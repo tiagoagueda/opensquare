@@ -851,6 +851,7 @@ platforms = {
   stairs = { step_rise = 0.15, ... },
   crowding = { comfortable = 0.93, ... },
   street_stops = { berth_gap = 3, ... },
+  fares = { bus = "on_board_front", metro = "gates", evasion_gates = 0.02, ... },
   regions = { eu = { countries = { "IT", ... }, danger_zone = { [120] = 0.6, [160] = 1.1 } }, spain = { countries = { "ES" }, inherits = "eu", ... } },
 }
 ```
@@ -898,6 +899,7 @@ The other sections:
 | `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
 | `structures` | what carries a drawn platform (#1398, A12): `cavern_below` (m of ground over the rails past which a platform on tunnel track gets a mined cavern, priced by `station_part_costs.cavern`, instead of a cut-and-cover box; 30), `max_cut` (the most ground above the rails a platform in a cutting may cut back, m; deeper is refused; 20). Estimates |
 | `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway`, `median_min_width`, `berth_gap` (metres between two vehicles at one stop) |
+| `fares` | where a new line's fares are checked (#1549; the player changes it per line): a word for each of `bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`, `commuter`, `main_line`, `high_speed`, `rack`, `maglev` and `vacuum_tube`: `gates` (ticket gates at the stations), `validators` (validators at the stops), `on_board_front` (on board, past the driver) or `on_board_all` (on board, a validator at every door); and the share of riders who do not pay under each, 0 to 1 (#1512): `evasion_gates`, `evasion_validators`, `evasion_on_board_front`, `evasion_on_board_all`, `evasion_unchecked` (a line checking at a station without the part it needs). Gates left open at an unstaffed station add 15 % (D5). core.rules: buses and coaches past the driver, trams at every door, light rail and rack lines validators, the rest gates (0.02, 0.06, 0.03, 0.10, 0.30); its `eu` region checks commuter, main-line and high-speed trains at validators, Spain's, Portugal's and France's commuter trains gates, the Netherlands' trains gates, Germany's and Austria's metros validators (Vienna's buses every door), Switzerland everything at validators, the UK's trains gates and trams validators, Japan's trams past the driver, the US's and Canada's commuter and main-line trains validators. Estimates. On-board validators are priced as `station_part_costs.validator` |
 
 `regions` change any of these for some countries: each region names its
 `countries` (ISO codes) and may `inherits` another region, whose values it

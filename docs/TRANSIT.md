@@ -2204,7 +2204,8 @@ its name. A station's kinds are any mix of its platforms' kinds (a bus bay, a
 tram stop and a metro platform are modules of one hub). A station also keeps
 its name, the old facility it stands for (legacy), its accessibility mark, its
 staffing state and the fare mode of each line calling (gates or validators,
-B4). A station with no platform left goes, with its parts.
+B4; on board since #1549, which overrides the line's own check there). A
+station with no platform left goes, with its parts.
 
 **Parts** are `StationPart`s of an append-only `StationPartKind`: stairs,
 escalators, lifts, ramps, footbridges, underpasses, foot crossings,
@@ -2323,11 +2324,68 @@ stand at its platforms (`LineCall`), and those given a fare mode there. The
 walk reads the state (assisted boarding only while `Staffed`) and the lines do
 (a closed station takes nobody on or off, "Lines at drawn platforms").
 
-Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Not
-yet: fare evasion: the game has no fares code that counts evasion, so
-`GatesChecked` and `EvasionBonusBp` (+15 %, Tiago 22 Dec 2026) wait for it;
-riders a day are not counted per station; freight yards'
-posts (D8, #1363); regional full-time hours beyond the ruleset's one figure.
+Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Fare
+evasion counts `GatesChecked` and `EvasionBonusBp` since #1512 and #1549 ("Fare
+checks per line" below). Not yet: riders a day are not counted per station;
+freight yards' posts (D8, #1363); regional full-time hours beyond the
+ruleset's one figure.
+
+### Fare checks per line (#1549, #1512)
+
+Each bus, tram, metro and train line has a **fare check** (`LineFareCheck`,
+Core/Transit/FareChecks.cs; on the line's entity as `TransitLineFare`,
+Simulation/Transport/LineFares.cs): **gates** (a closed system: ticket gates
+at its stations, staffed), **validators at the stop** (an open system:
+validators at every stop, riders board at every door, inspections) or **on
+board** (no station parts: the vehicles carry the validators), and on board
+where riders board: **past the driver** at the front door or at **every
+door**. A new line takes its mode's default in the game's region
+(`platforms.fares`, [RULESETS.md](RULESETS.md): buses and coaches past the
+driver, trams at every door, light rail validators, metro and main lines gates;
+continental Europe's railways validators, Japan's trams past the driver, …);
+the player changes it in the lines panel (four pictures in the timetable
+section, the name, effect and the validators' cost a year on mouse-over;
+`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one.
+
+At each stop (`FareChecks.At`): a station with ticket gates checks every line
+calling there at them, whatever the line's own check (they stand open while
+the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
+counts as gated; a line checking at the stop where a drawn station lacks the
+part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there, and
+the station's card warns. Old stations not rebuilt from parts and street stops
+have no parts known: they count as fitted, as before. A station's own fare
+mode for a line (B4) wins over the line's.
+
+- **Boarding** (`FareChecks.Boarding`, `StopBoarding.FareCheck`): off board,
+  every door at `DwellModel.OffBoardFareFactor` (0.75) of a bus's boarding
+  time; on board at every door 0.85 (`OnBoardAllDoorFactor`, a tap at the
+  door's validator); past the driver the vehicle's own time, at the front door
+  only. Vehicles that board at every door (trains, wide-door vehicles) take
+  those shares over their own off-board figure, so a gated metro boards as
+  before and a tram validating on board a little slower.
+- **Evasion** (#1512): the share of riders who do not pay under each check
+  (`platforms.fares.evasion_*`: gates 2 %, validators 6 %, past the driver
+  3 %, every door 10 %, unchecked 30 %; open gates add 15 %), the mean over a
+  line's calls (`BusService.EvasionOf`), taken off every fare the line
+  collects (`BusService.ChargeFare`). The lines panel shows it, marked where a
+  station lacks the line's part.
+- **Validators on board** cost each vehicle one by the driver or one at each
+  door, at the price of a station validator (`station_part_costs.validator`),
+  spread over ten years with its upkeep (`FareChecks.ValidatorYearlyCents`):
+  for the city's own company's vehicles in service, in the fleet's monthly
+  line, and in the lines panel's costs.
+
+A line of a save from before #1549 has no check: it runs as before (no
+evasion, no validators, the stop's own boarding) until the player chooses one.
+The stop card shows a picture of each line's check beside its badge
+(`StationFareCard`). Tested by `FareChecksTests` (.NET) and
+`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
+monorail, ferry, cable-car and funicular lines have no fare check (they are
+not bus/rail lines in the code); evasion is worked out when the lines are
+built, so a station's staffing changes it at the next rebuild; a mixed fleet's
+validators are priced by the line's own type; drawn street stops (phase 4,
+base lane) are taken as fitted until they report their validators; the planned
+dwell of the timetable ignores the check.
 
 ## The station tool draws platforms (#1389)
 
@@ -2969,7 +3027,9 @@ refuses:
   (`StationPartPlacer.SetScreenDoorLayout`), and a line whose trains' doors
   do not line up (cars within 0.5 m, as many doors a car, doors no wider
   than the openings, 300 mm wider than the first line's) is refused (P1,
-  P2). A line's fares need gates or validators (B4, `JudgeFares`).
+  P2). A line's fares need gates or validators (B4, `JudgeFares`): since
+  #1549 a line checking at the stop where they are missing runs unchecked
+  there, with a warning ("Fare checks per line").
 - **Underground** (P4): a platform drawn on tunnel track brings a
   cut-and-cover box (`StationBoxes`, a `StationBox` part on the platform),
   as long as the platform with 15 m end rooms, as wide as the platform with

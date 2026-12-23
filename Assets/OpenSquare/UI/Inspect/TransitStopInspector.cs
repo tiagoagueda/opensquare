@@ -84,10 +84,13 @@ namespace OpenSquare.UI
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);
             lines.Sort((a, b) => a.line.Number.CompareTo(b.line.Number));
             int calling = 0;
+            Dictionary<Entity, Entity> oldStations = LineFares.StationsByFacility(em); // fare checks here (#1549)
+            var callingLines = new List<Entity>();
             foreach ((Entity e, BusLine line) in lines)
             {
                 if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 calling++;
+                callingLines.Add(e);
                 (float r, float g, float b) = LineColours.Rgb(line.ColourRgb);
                 string label = LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e));
                 var chip = Ui.Raw(label, "os-line-badge");
@@ -96,8 +99,12 @@ namespace OpenSquare.UI
                 chip.style.color = UiColours.OnGround(LineColours.Dark(line.ColourRgb));
                 var row = Ui.Box("os-row", "os-inspect-row");
                 row.Add(chip);
+                VisualElement fare = StationFareCard.Mark(LineFares.AtStop(em, e, stop, oldStations)); // how its fares are checked here (#1549)
+                if (fare != null) row.Add(fare);
                 view.Add(row);
             }
+
+            StationFareCard.Fill(em, stop, callingLines, view); // a part the lines need is missing (#1549)
 
             if (calling == 0)
             {

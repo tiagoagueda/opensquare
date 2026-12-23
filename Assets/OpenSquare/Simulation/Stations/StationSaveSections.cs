@@ -254,7 +254,7 @@ namespace OpenSquare.Simulation.Stations
                 {
                     Entity line = r.ReadEntity();
                     byte mode = r.In.ReadByte();
-                    if (line != Entity.Null && mode <= (byte)StationFare.Validators) list.Add(new StationLineFare { Line = line, Mode = (StationFare)mode });
+                    if (line != Entity.Null && mode <= (byte)StationFare.OnBoard) list.Add(new StationLineFare { Line = line, Mode = (StationFare)mode });
                 }
 
                 bool keep = e != Entity.Null && em.Exists(e);

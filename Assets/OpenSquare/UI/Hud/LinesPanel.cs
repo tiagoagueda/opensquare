@@ -572,6 +572,7 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Calendar, "Timetable: how often vehicles leave, by time of day"));
             BuildTimetable(number, m_Pending != null && m_PendingLine == number ? m_Pending : info.Timetable);
             BuildHolding(number, info); // headway holding (#718)
+            BuildFareCheck(number, info); // where fares are checked (#1549): LinesPanel.FareCheck.cs
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));
@@ -1606,6 +1607,7 @@ namespace OpenSquare.UI
                 : yesterday ? service.Book.Yesterday[m_Selected]
                 : service.Book.Today.TryGetValue(m_Selected, out LineDayStats today) ? today : null;
             LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses));
+            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
             int scale = service?.Book.TripsPerRider ?? 1;
 
             // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too

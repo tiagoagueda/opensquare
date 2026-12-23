@@ -259,6 +259,7 @@ namespace OpenSquare.Simulation.Transport
             var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
+            Dictionary<Entity, Entity> oldStations = null; // old stations by facility, for the fare checks (#1549)
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
@@ -294,6 +295,7 @@ namespace OpenSquare.Simulation.Transport
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                     HoldingOff = !line.HoldsHeadways, // #718
                     StopFronts = fronts, // #1401
+                    Fare = LineFares.Get(em, e), // #1549
                 };
                 // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.
                 Stations.LinePlatforms.Refresh(em, e);
@@ -307,6 +309,7 @@ namespace OpenSquare.Simulation.Transport
                         long stationKey = (long)PersistentIds.Of(em, s.Stop);
                         keys[s.Stop] = stationKey;
                         input.Stops.Add((stationKey, stationAt.xz));
+                        if (input.Fare.IsSet) input.FareStops[stationKey] = LineFares.Equipment(em, s.Stop, e); // its gates and validators (#1549)
                     }
                     else if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
@@ -314,6 +317,10 @@ namespace OpenSquare.Simulation.Transport
                         TransportFacility stop = em.GetComponentData<TransportFacility>(s.Stop);
                         long stopKey = keys.TryGetValue(s.Stop, out long k) ? k : 0;
                         input.Stops.Add((stopKey, stop.Position.xz));
+                        if (input.Fare.IsSet && (oldStations ??= LineFares.StationsByFacility(em)).TryGetValue(s.Stop, out Entity oldStation))
+                        {
+                            input.FareStops[stopKey] = LineFares.Equipment(em, oldStation, e); // an old station: the line's mode set there (#1549)
+                        }
                         if (TransportCatalog.Type(stop.Type.ToString())?.Kind == TransportFacilityKind.BusStop)
                         {
                             input.Levels[stopKey] = (stop.Position.y, TransportEditor.StopOffGround(stop.Position)); // issue #824
@@ -380,6 +387,8 @@ namespace OpenSquare.Simulation.Transport
                     TypesOf(ids, input.VehicleTypes);
                 }
             }
+
+            KeepValidatorUpkeep(lines); // the validators on board of the city's vehicles (#1549)
 
             // Freight trains between the railways leaving the map and a freight yard in town (#207, #208); not the city's fleet.
             AddFreightServices(sim, keys, lines);
@@ -1450,7 +1459,7 @@ namespace OpenSquare.Simulation.Transport
             m_Budget = budget;
             m_Upkeep = TransportEditor.MonthlyUpkeepCents(EntityManager);
             budget.SetRecurring(UpkeepId, Translations.Mark("Car parks, bus depots and stops"), m_Upkeep);
-            budget.SetRecurring(FleetId, Translations.Mark("Transit vehicles: maintenance and insurance"), FleetMonthlyCents());
+            budget.SetRecurring(FleetId, Translations.Mark("Transit vehicles: maintenance and insurance"), FleetMonthlyCents() + m_ValidatorMonthlyCents);
         }
 
         /// <summary>
