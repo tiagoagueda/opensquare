@@ -3135,6 +3135,34 @@ sizes, the `.osmod` reads back).
   them to the placed part (stairs, escalators and ramps by their rise too)
   or repeats a section along it (footbridge 4 m, underpass 5 m, canopy 10 m,
   screen doors 5 m).
+- **`core.freight-parts`** (`Tools/assets/freight_parts.py`, #1363): what drawn
+  freight terminals are built from, and the stock no other pack has.
+  `freight-<part>`: the rail-mounted gantry and its runway, a rubber-tyred
+  gantry, a reach stacker, 40 ft containers in four colours and a chilled one,
+  the goods shed, open dock and lorry dock door, ramps for new cars and for
+  whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
+  grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
+  silo, a stockpile, a log stack, the steel hall, a forklift, the trailer
+  transfer module (its bed is a `gate-left` node) and a parked trailer, new
+  cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
+  floodlight, the buffer stop and the hump's control tower. Machines and
+  buildings are `transport` (dated), the rest props (`PROPS`), which the props
+  menu shows too. Drawn in the game's axes and mirrored, like the station
+  parts: the track is on the game's +X, the length along +Z, but the origin is
+  the ground in the middle of the model's own bounding box, and the size in the
+  module's `DESIGN` table is exactly that box. `FreightPartModels` repeats the
+  table and says where each stands at a place or a store, stretched, repeated,
+  or as many as it is full; a machine that works over the track reaches up to
+  5.3 m past its place's edge. `FreightPartModelsTests` checks both.
+  Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
+  `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
+  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
+  is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
+  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
+  1435, 1668 and 1000 mm, a centre coupler on the others. Lengths, masses and
+  prices are estimates of the usual kind of each wagon.
+  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
