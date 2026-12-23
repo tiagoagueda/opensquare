@@ -51,9 +51,11 @@ namespace OpenSquare.Tests
             Assert.That(GlyphNames.Gauge(1435), Is.EqualTo("os-gauge-1435"));
             Assert.That(GlyphNames.Gauge(1450), Is.EqualTo("os-gauge-1435"));
             Assert.That(GlyphNames.Gauge(900), Is.EqualTo("os-gauge-1000"));
-            Assert.That(GlyphNames.Gauge(1600), Is.EqualTo("os-gauge-1668"));
+            Assert.That(GlyphNames.Gauge(1600), Is.EqualTo("os-gauge-1600"));
+            Assert.That(GlyphNames.Gauge(1676), Is.EqualTo("os-gauge-1676"));
+            Assert.That(GlyphNames.Gauge(1668), Is.EqualTo("os-gauge-1668"));
             Assert.That(GlyphNames.Gauge(300), Is.EqualTo("os-gauge-600"));
-            Assert.That(GlyphNames.Gauge(2000), Is.EqualTo("os-gauge-1668"));
+            Assert.That(GlyphNames.Gauge(2000), Is.EqualTo("os-gauge-1676"));
             foreach (int mm in GlyphNames.GaugeGlyphsMm)
             {
                 foreach (int size in GlyphNames.Sizes) Assert.That(HasGlyph(GlyphNames.Gauge(mm), size), Is.True, $"{mm} mm at {size}");

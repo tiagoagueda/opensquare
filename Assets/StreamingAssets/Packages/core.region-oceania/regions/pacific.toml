@@ -1,0 +1,26 @@
+# The Pacific islands: metric units, one money (the Fiji dollar) for them all, Pacific buildings, vehicles and names. (issue #974, #779). Data only.
+id = "pacific"
+name = "Pacific islands"
+countries = ["FJ", "PG", "WS", "TO", "SB", "KI", "TV", "NR", "VU", "CK", "NU", "PW", "FM", "MH"]
+units = "metric"
+culture = "pacific"
+buildings = "Oceania"
+region = "oceania"
+picture = "core.region-oceania/pacific-fale"
+traffic = "left"
+packages = ["core.region-oceania", "core.europe-signs", "core.vehicles-trams"]
+
+[markings]
+centre_colour = "white"
+dash_length = 3.0
+dash_gap = 9.0
+
+[currency]
+code = "FJD"
+symbol = "$"
+format = "{symbol}{amount}"
+price_scale = 2.4
+
+[models]
+lamp = "core.region-oceania/street-lamp-bracket"
+distribution_pole = "core.region-oceania/power-pole-transformer"

@@ -1,0 +1,46 @@
+# Names in Australia (issue #974): given and family names from the many backgrounds of its people, firms named for a family or a trade, and suburbs. Invented pairings of common names, no one in particular.
+culture = "au"
+
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} & {family2} {trade}", "{adjective} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {place}", "{tree} {kind}", "{place} Park", "North {place}", "East {place}"]
+
+[parts]
+given = [
+  "Jack", "Charlotte", "Oliver", "Mia", "William", "Isla", "Lachlan", "Matilda",
+  "Noah", "Ruby", "Liam", "Chloe", "Mohammed", "Priya", "Thanh", "Mei",
+  "Archie", "Grace", "Hamish", "Zoe", "Giuseppe", "Eleni", "Kai", "Amelia",
+]
+middle = [
+  "Lee", "Rose", "James", "May", "John", "Grace", "Jay", "Anne",
+]
+family = [
+  "Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Patel",
+  "Kelly", "Murray", "Campbell", "Chen", "Stewart", "Anderson", "Rossi", "Papadopoulos",
+  "Singh", "Khan", "O'Brien", "McDonald", "Walker", "Thompson", "Lim", "Harris",
+]
+family2 = [
+  "Sons", "Partners", "Bros", "Daughters",
+]
+trade = [
+  "Plumbing", "Hardware", "Bakery", "Electrical", "Butcher", "Tiling", "Fencing", "Cafe",
+  "Pharmacy", "Timber", "Auto Repairs", "Real Estate", "Newsagency", "Roofing", "Surf Shop", "Fish and Chips",
+]
+place = [
+  "Bondi", "Kangaroo Point", "Riverbend", "Gumtree Flat", "Wattle Grove", "Bayside", "Cooee", "Redgum Hill",
+  "Coolabah", "Banksia", "Port Jackson", "Boomerang Creek", "Saltwater", "Ironbark", "Sunshine", "Stringybark",
+]
+adjective = [
+  "Old", "New", "Golden", "Southern", "Coastal", "Central", "Federation", "Outback",
+]
+tree = [
+  "Gum", "Wattle", "Banksia", "Ironbark", "Jacaranda", "Bottlebrush", "Casuarina", "Paperbark",
+]
+kind = [
+  "Heights", "Park", "Flat", "Point", "Beach", "Creek", "Hills", "Gardens",
+]

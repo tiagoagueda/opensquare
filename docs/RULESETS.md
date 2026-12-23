@@ -7,16 +7,17 @@ point, features that unlock as the game goes on, and objectives. Both are
 Lua files inside a package (see [MODDING.md](MODDING.md) for packages and
 the Lua sandbox).
 
-The game ships three packages you can read as examples:
+The game ships these packages you can read as examples:
 
 | Package | What it holds |
 | --- | --- |
 | `core.rules` | `core.rules/default`: the municipality runs every service and sets every tax |
 | `core.rules-portugal` | `core.rules-portugal/portugal`: Portuguese local government, with the laws named; building times (RJUE), setbacks (RGEU), road, bridge and tunnel prices and the tunnel safety rules of Decreto-Lei 75/2006 |
 | `core.rules-france` | `core.rules-france/france`: French communes (elections with the majority bonus, votes, taxes, debt, PLU zones, costs, road code, owners, hierarchy) and their fiscal profile |
+| `core.rules-north-america` | `core.rules-north-america/north-america`: the United States and Canada (#965): Euclidean zones from single-family homes to towers, a highway commercial strip, the north-east corridor's 60 Hz wires and dollars |
 | `core.scenarios` | `core.scenarios/river-town`: a village that unlocks services as it grows |
 
-All three live in `Assets/StreamingAssets/Packages/`.
+All of them live in `Assets/StreamingAssets/Packages/`.
 
 ## Units
 
@@ -94,7 +95,7 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros; the default ruleset declares no currency and shows bare
+France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
 numbers. Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
@@ -350,6 +351,44 @@ other zones' caps (60 m for high-density housing, 25 m for commercial) stay. A t
 zone groups in its `zones`: `residential` for towers of homes (residential towers), `commercial` for office and
 mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones).
 The zone itself is the ruleset's, and an asset never names it.
+
+#### The North American ruleset
+
+`core.rules-north-america/north-america` (issue #965) is the rules of the
+United States and Canada. The US kit and the Canada kit both name it (see
+"Region kits" in [MODDING.md](MODDING.md)). Its zones follow Euclidean
+zoning, after the Standard State Zoning Enabling Act (1926) and Euclid v.
+Ambler (1926): each zone allows one use, with few others mixed in.
+
+| Zone | Group | Height | Floor area ratio | Front setback | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `na_single_family` | residential | 11 m | 0.5 | 6 m | detached houses on wide lots, two parking places a home |
+| `na_townhouse` | residential | 16 m | 1.4 | 3 m | row houses, no side gaps |
+| `na_garden_apartments` | residential | 15 m | 1.0 | 6 m | low blocks set in lawns and car parks |
+| `na_apartments` | residential | 45 m | 3.5 | 3 m | mid-rise flats |
+| `residential_tower` | residential | 200 m | 12 | 3 m | residential towers, 0.4 parking places a flat |
+| `na_main_street` | mixed | 25 m | 3.0 | 0 m | shops below flats on the street line |
+| `na_highway_commercial` | commercial | 15 m | 0.5 | 12 m | the strip: shops behind a car park, four places per 100 m² |
+| `na_general_commercial` | commercial | 30 m | 2.0 | 3 m | shops and offices |
+| `business_district` | commercial | 350 m | 15 | 0 m | downtown office towers, 0.2 parking places per 100 m² of offices |
+| `na_light_industry` | industrial | 20 m | 1.0 | 10 m | pollution class 1 |
+| `na_heavy_industry` | industrial | 50 m | 0.8 | 15 m | pollution class 3 |
+
+Agricultural, natural and protected land are the default ruleset's. The
+tower zones keep the ids `residential_tower` and `business_district`, so
+the high-rise buildings of a region pack grow in them.
+
+Commuter, main and high-speed lines are standard gauge and may be wired at
+25 kV 60 Hz, 12.5 kV 60 Hz or 12 kV 25 Hz, as on the north-east corridor.
+Their wires hang from the `us-bridge` masts (`catenary = "us-bridge"`, see
+"Railways"). Money shows as US dollars (`price_scale = 1.1`); the Canada
+kit shows Canadian dollars instead. Everything else (elections, taxes,
+debt, services, the road code) is the default ruleset's, copied in. A
+ruleset that leaves a table out does not inherit it from the default. The
+ruleset names no governance, so the game's generic one applies.
+
+Its `country` is `"US"`. A Canadian map gets the same rules through the
+Canada kit's `ruleset` key.
 
 ### Services and networks
 
@@ -796,7 +835,8 @@ lines, on Irish lines, whose loading gauge core.rules sets from an
 estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
 A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
 region only (a region's key from `regions`; a region may name no gauges, as
-core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+core.rules' `british` and `north_american`; its `japanese` and `taiwan` build
+commuter and main lines in cape gauge, #969); a bare key is for every
 region and the region's own entry wins. A train whose model is wider or taller
 than the loading gauge of its track's gauge is refused on it, with the reason
 (TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
