@@ -39,6 +39,7 @@ gauge_mm = 1600
 power_systems = ["3kV DC"]
 line_kind = "commuter"
 train_cars = 8
+coupler = "dellner-lat-commuter-emu-3kv"
 
 [vehicle_performance]
 acceleration_ms2 = 0.9

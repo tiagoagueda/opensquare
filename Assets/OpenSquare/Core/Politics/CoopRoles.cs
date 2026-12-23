@@ -50,8 +50,9 @@ namespace OpenSquare.Core.Politics
             ["planning.workers"] = new[] { Permissions.PlanningZone },
             ["transport.jams"] = new[] { Permissions.RoadsTraffic, Permissions.RoadsBuild },
             ["transport.snow"] = new[] { Permissions.ServicesLevel },            // the winter service
-            ["transport.crowding"] = new[] { Permissions.TransportLines },
-            ["transport.quiet_lines"] = new[] { Permissions.TransportLines },
+            // Regional buses and trains (issue #1408): the region's president runs those, so hears these too.
+            ["transport.crowding"] = new[] { Permissions.TransportLines, Permissions.RegionNetworks },
+            ["transport.quiet_lines"] = new[] { Permissions.TransportLines, Permissions.RegionNetworks },
             ["transport.fares"] = new[] { Permissions.TransportLines },
             ["transport.budget.roads"] = new[] { Permissions.FinanceBudget },
             ["transport.budget.transport"] = new[] { Permissions.FinanceBudget },
@@ -61,6 +62,8 @@ namespace OpenSquare.Core.Politics
             ["politics.approval"] = new[] { Permissions.PoliticsDecide },
             ["politics.decisions"] = new[] { Permissions.PoliticsDecide },
             ["politics.promises"] = new[] { Permissions.PoliticsDecide },
+            // The town's requests for co-funding (issue #1408): the region's president answers them.
+            ["politics.region_funding"] = new[] { Permissions.RegionFunding },
         };
 
         // Panels that need no permission to open but belong to an area, by tool id prefix (longest wins).
@@ -85,7 +88,8 @@ namespace OpenSquare.Core.Politics
 
             if (checkId != null && checkId.StartsWith("utilities.", StringComparison.Ordinal))
             {
-                return new[] { Permissions.UtilitiesBuild, Permissions.UtilitiesOperator };   // power, water, gas, heat
+                // Power, water, gas, heat; bulk supply may be a regional network (issue #1408).
+                return new[] { Permissions.UtilitiesBuild, Permissions.UtilitiesOperator, Permissions.RegionNetworks };
             }
 
             return GrantsOf(area);

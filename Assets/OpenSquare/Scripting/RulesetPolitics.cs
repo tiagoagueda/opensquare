@@ -51,6 +51,7 @@ namespace OpenSquare.Scripting
                 By = tier.By == ApproverKind.Body ? Approver.Body
                     : tier.By == ApproverKind.Referendum ? Approver.Referendum
                     : tier.By == ApproverKind.State ? Approver.State
+                    : tier.By == ApproverKind.Region ? Approver.Region
                     : Approver.Mayor,
                 BodyId = tier.BodyId,
                 Majority = tier.Majority == Majority.Absolute ? VoteMajority.Absolute
@@ -58,6 +59,7 @@ namespace OpenSquare.Scripting
                     : VoteMajority.Simple,
                 ConsultationDays = tier.ConsultationDays,
                 StateOpinion = tier.StateOpinion,
+                RegionOpinion = tier.RegionOpinion,
                 ReferendumAllowed = tier.ReferendumAllowed,
             };
         }

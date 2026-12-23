@@ -160,7 +160,7 @@ namespace OpenSquare.Core.Politics
                     politics ??= new PoliticsWorld(home.Rules, services, unchecked(home.Seed * 31u + n), calendarMs);
 
                     politics.PlayerKeepsOffice = home.PlayerKeepsOffice;
-                    politics.PlayerActsAsState = home.PlayerActsAsState;
+                    politics.StateRoles = home.StateRoles is SessionStateRoles roles ? roles.For(n) : home.StateRoles;   // the state is one (issue #1413)
                     byte number = n;
                     politics.Enacted += p => NeighbourEnacted?.Invoke(number, p);
                     w.Politics = politics;

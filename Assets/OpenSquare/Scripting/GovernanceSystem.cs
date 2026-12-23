@@ -330,16 +330,10 @@ namespace OpenSquare.Scripting
                 GovernanceSession.LocalPlayer = LobbySession.Plan.LocalPlayer;
                 if (!loaded) GovernanceSession.NextVacancies = LobbySession.Plan.Vacancies;
             }
-            m_State = GovernanceSession.Start(rules.Governance, GovernanceSession.NextVacancies);
+            // God mode (issue #1413): set as the government starts, before the lobby seats the ministers.
+            GovernanceSession.NextGodMode = !loaded && Rules.GodMode ? LobbySession.GodModePlayer(GovernanceSession.LocalPlayer) : (int?)null;
+            m_State = GovernanceSession.Start(rules.Governance, GovernanceSession.NextVacancies, m_NowMs);
             m_State.NowMs = m_NowMs;
-            if (!loaded && Rules.GodMode)
-            {
-                int god = LobbySession.GodModePlayer(GovernanceSession.LocalPlayer);
-                if (GovernanceActors.IsHuman(god))
-                {
-                    m_State.SetGodMode(god);
-                }
-            }
 
             if (startingFromLobby && LobbySession.Plan != null)
             {

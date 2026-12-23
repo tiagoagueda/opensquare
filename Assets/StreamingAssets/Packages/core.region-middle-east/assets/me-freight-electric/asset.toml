@@ -36,6 +36,7 @@ power_systems = ["3kV DC"]
 train_cars = 31
 end_cars = 1
 middle_car = "me-phosphate-hopper"
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

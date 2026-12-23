@@ -65,6 +65,9 @@ namespace OpenSquare.Core.Politics
         public const int ReferendumDays = 45;
         public const int StateOpinionDays = 30;
         public const int StateDecisionDays = 90;
+
+        /// <summary>How long the region takes over its opinion and over a decision it is left (issue #1408) before the game gives them for it.</summary>
+        public const int RegionOpinionDays = 30, RegionDecisionDays = 60;
         public const int MayorDecisionDays = 30;
         public const int ChallengeWindowDays = 30;
         public const int PetitionExtensionDays = 15;
@@ -135,8 +138,23 @@ namespace OpenSquare.Core.Politics
         /// <summary>Cheat: the player governs whatever the elections say (elections still fill the assembly).</summary>
         public bool PlayerKeepsOffice;
 
-        /// <summary>Cheat (god mode): the player also acts as the national government and decides what the state decides.</summary>
-        public bool PlayerActsAsState;
+        /// <summary>
+        /// God mode (issue #1413): who acts as the national government and
+        /// decides what the state decides, person by person (the holders of
+        /// the state's offices: <see cref="GovernanceState.ActsAsState"/>).
+        /// Not saved: the game sets it when politics starts, from the
+        /// government, whose offices are saved. Null: nobody does.
+        /// </summary>
+        public IStateRoles StateRoles;
+
+        /// <summary>True when <paramref name="player"/> acts as the state (<see cref="StateRoles"/>); the rules always do.</summary>
+        public bool ActsAsState(int player) => player == GovernanceActors.Rules || (StateRoles?.ActsAsState(player) ?? false);
+
+        /// <summary>True when some person acts as the state (god mode): the state's own work is theirs, not the game's.</summary>
+        public bool AnyoneActsAsState => StateRoles?.AnyoneActsAsState ?? false;
+
+        /// <summary>True when the person heading the municipality also acts as the state: the state's approval of the town's own proposals is theirs at once.</summary>
+        public bool HeadActsAsState => StateRoles?.HeadActsAsState ?? false;
 
         /// <summary>
         /// Cheat (rule by decree, issue #894): whatever the player's side proposes that the mayor, the assembly or a
@@ -483,10 +501,11 @@ namespace OpenSquare.Core.Politics
             m_Open[p.Id] = p;
 
             bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
-            bool asState = p.Rule.By == Approver.State && PlayerActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
             bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
                 && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !p.Rule.StateOpinion && mayorsSide) || asState || decree)
+            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
+            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree)
             {
                 p.Stage = ProposalStage.Enacted;
                 p.SettledDay = Day;
@@ -581,11 +600,13 @@ namespace OpenSquare.Core.Politics
         /// acting as the state, decides a proposal the ruleset leaves to the
         /// state (an approval <c>by = "state"</c>), instead of the game's
         /// national government at the end of <see cref="StateDecisionDays"/>.
+        /// Only someone who acts as the state (<see cref="ActsAsState"/>:
+        /// <paramref name="player"/>, who holds a state office) may (issue #1413).
         /// </summary>
-        public bool DecideAsState(int proposalId, bool approve)
+        public bool DecideAsState(int proposalId, bool approve, int player = GovernanceActors.LocalPlayer)
         {
             Proposal p = Proposal(proposalId);
-            if (p == null || !PlayerActsAsState || p.Stage != ProposalStage.AwaitingDecision || p.Rule.By != Approver.State)
+            if (p == null || !ActsAsState(player) || p.Stage != ProposalStage.AwaitingDecision || p.Rule.By != Approver.State)
             {
                 return false;
             }
@@ -599,12 +620,13 @@ namespace OpenSquare.Core.Politics
         /// acting as the state, gives the state's opinion on a proposal waiting
         /// for it (an approval with <c>state_opinion</c>, such as a land-use
         /// plan change), instead of the game's national government at the end
-        /// of <see cref="StateOpinionDays"/>.
+        /// of <see cref="StateOpinionDays"/>. Only someone who acts as the
+        /// state (<paramref name="player"/>, <see cref="ActsAsState"/>) may.
         /// </summary>
-        public bool GiveStateOpinion(int proposalId, bool support)
+        public bool GiveStateOpinion(int proposalId, bool support, int player = GovernanceActors.LocalPlayer)
         {
             Proposal p = Proposal(proposalId);
-            if (p == null || !PlayerActsAsState || p.Stage != ProposalStage.StateOpinion)
+            if (p == null || !ActsAsState(player) || p.Stage != ProposalStage.StateOpinion || p.AwaitsRegion)
             {
                 return false;
             }
@@ -612,6 +634,57 @@ namespace OpenSquare.Core.Politics
             StateGivesOpinion(p, support);
             return true;
         }
+
+        /// <summary>
+        /// The regional president (issue #1408, permission <c>region.opinion</c>,
+        /// checked by the command layer) decides a proposal the ruleset leaves to
+        /// the region (an approval <c>by = "region"</c>), instead of the game at
+        /// the end of <see cref="RegionDecisionDays"/>.
+        /// </summary>
+        public bool DecideAsRegion(int proposalId, bool approve)
+        {
+            Proposal p = Proposal(proposalId);
+            if (p == null || p.Stage != ProposalStage.AwaitingDecision || p.Rule.By != Approver.Region)
+            {
+                return false;
+            }
+
+            Decided(p, approve);
+            return true;
+        }
+
+        /// <summary>
+        /// The regional president (issue #1408, permission <c>region.opinion</c>)
+        /// gives the region's opinion on a proposal waiting for it (an approval
+        /// with <c>region_opinion</c>), instead of the game at the end of
+        /// <see cref="RegionOpinionDays"/>.
+        /// </summary>
+        public bool GiveRegionOpinion(int proposalId, bool support)
+        {
+            Proposal p = Proposal(proposalId);
+            if (p == null || !p.AwaitsRegion)
+            {
+                return false;
+            }
+
+            RegionGivesOpinion(p, support);
+            return true;
+        }
+
+        void RegionGivesOpinion(Proposal p, bool support)
+        {
+            p.RegionOpinion = support ? 1 : -1;
+            // TRANSLATORS: "The region supports {0}": A heading in the politics world. {0} is a proposal's title | "The region objects to {0}": A heading in the politics world. {0} is a proposal's title
+            Publish(NewsKind.National, p.RegionOpinion > 0 ? "The region supports {0}" : "The region objects to {0}", -1, 0, 0, p, args: p.Title);
+            AfterConsultation(p);
+        }
+
+        /// <summary>
+        /// What the region says when the game says it (issue #1408: the office
+        /// is vacant, run by the game, or its holder let the time pass): it goes
+        /// with the town, for what more of its people are for than against.
+        /// </summary>
+        static bool RegionWould(Proposal p) => p.CityFor >= p.CityAgainst;
 
         void StateGivesOpinion(Proposal p, bool support)
         {
@@ -623,6 +696,14 @@ namespace OpenSquare.Core.Politics
 
         void AfterConsultation(Proposal p)
         {
+            // The region's opinion first (issue #1408), then the state's: the same stage, one after the other.
+            if (p.Rule.RegionOpinion && p.RegionOpinion == 0)
+            {
+                p.Stage = ProposalStage.StateOpinion;
+                p.StageEndsDay = Day + RegionOpinionDays;
+                return;
+            }
+
             if (p.Rule.StateOpinion && p.StateOpinion == 0)
             {
                 p.Stage = ProposalStage.StateOpinion;
@@ -645,6 +726,10 @@ namespace OpenSquare.Core.Politics
                 case Approver.State:
                     p.Stage = ProposalStage.AwaitingDecision;
                     p.StageEndsDay = Day + StateDecisionDays;
+                    break;
+                case Approver.Region:
+                    p.Stage = ProposalStage.AwaitingDecision;
+                    p.StageEndsDay = Day + RegionDecisionDays;
                     break;
                 default:
                     p.Stage = ProposalStage.AwaitingDecision;
@@ -698,7 +783,8 @@ namespace OpenSquare.Core.Politics
                         AfterConsultation(p);
                         break;
                     case ProposalStage.StateOpinion:
-                        StateGivesOpinion(p, National.Ideology.Agreement(p.Stance) >= -20);
+                        if (p.AwaitsRegion) RegionGivesOpinion(p, RegionWould(p));
+                        else StateGivesOpinion(p, National.Ideology.Agreement(p.Stance) >= -20);
                         break;
                     case ProposalStage.AwaitingVote:
                         BodyVote(p);
@@ -710,6 +796,10 @@ namespace OpenSquare.Core.Politics
                         if (p.Rule.By == Approver.State)
                         {
                             Decided(p, National.Ideology.Agreement(p.Stance) + (p.CityFor > p.CityAgainst ? 20 : -20) >= 0);
+                        }
+                        else if (p.Rule.By == Approver.Region)
+                        {
+                            Decided(p, RegionWould(p));
                         }
                         else if (PlayerIsMayor)
                         {

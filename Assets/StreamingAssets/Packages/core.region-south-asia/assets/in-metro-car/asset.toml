@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["25kV 50Hz"]
 line_kind = "metro"
 train_cars = 6
+coupler = "scharfenberg-in-metro-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.2

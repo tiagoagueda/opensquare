@@ -146,6 +146,11 @@ namespace OpenSquare.Core.Advisors
         public int PromisesDueSoon;
         public string NearestPromise;
         public long NearestPromiseDays;
+
+        // ---- The region (issue #1408, AdvisorGather.Region) ----
+        /// <summary>The town's requests for co-funding waiting for the regional president (0 while nobody plays the region), and months to the nearest deadline.</summary>
+        public int RegionAsksWaiting;
+        public long RegionAskMonthsLeft;
     }
 
     /// <summary>One budget department's last month, for the advisors.</summary>
@@ -369,6 +374,7 @@ namespace OpenSquare.Core.Advisors
             yield return new ApprovalCheck();
             yield return new DecisionsCheck();
             yield return new PromisesCheck();
+            yield return new RegionFundingCheck(); // issue #1408: RegionChecks.cs
         }
 
         /// <summary>The notification source of an area's advisor, "advisor.finance".</summary>

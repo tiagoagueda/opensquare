@@ -17,16 +17,10 @@ namespace OpenSquare.Core.Blueprints
         Own,
     }
 
-    /// <summary>What makes a blueprint a station preset (#1381): how it meets track, whether it is a landmark, and the old station types it rebuilds.</summary>
+    /// <summary>What makes a blueprint a station preset (#1381): how it meets track, and the old station types it rebuilds. Whether it is a landmark: <see cref="Blueprint.Landmark"/>.</summary>
     public sealed class PresetInfo
     {
         public PresetTracks Tracks = PresetTracks.Fit;
-
-        /// <summary>
-        /// A real landmark preset (X1): only these are exempt from the region's platform limits, and the track under them
-        /// may not change (X2). The game honours it only for a preset a package ships, never one in the player's own content.
-        /// </summary>
-        public bool Landmark;
 
         /// <summary>The transport facility types it rebuilds from parts (<c>rail.station</c>…): an old station of one converts to it.</summary>
         public readonly List<string> Replaces = new List<string>();
@@ -42,6 +36,9 @@ namespace OpenSquare.Core.Blueprints
 
         /// <summary>Stations a preset names at most.</summary>
         public const int MaxStations = 16;
+
+        /// <summary>Characters a piece's id has at most.</summary>
+        public const int MaxPieceId = 60;
 
         /// <summary>Links one part has at most.</summary>
         public const int MaxLinks = 16;
@@ -67,6 +64,9 @@ namespace OpenSquare.Core.Blueprints
         /// </summary>
         public struct Platform
         {
+            /// <summary>Its name in the file, which links may use instead of its index (#1590); empty or null for none.</summary>
+            public string Id;
+
             public float Ax, Az, Bx, Bz;
             public sbyte Side;
             public float Width, EndWidth;
@@ -91,6 +91,9 @@ namespace OpenSquare.Core.Blueprints
         public sealed class Part
         {
             public StationPartKind Kind;
+
+            /// <summary>Its name in the file, which links may use instead of its index (#1590); empty for none.</summary>
+            public string Id = string.Empty;
 
             /// <summary>A unit's asset (full id); empty for a placed part.</summary>
             public string Asset = string.Empty;
@@ -128,11 +131,11 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Whether it holds platforms, parts or transport facilities.</summary>
         public bool HasStationPieces => Platforms.Count > 0 || Parts.Count > 0 || Transport.Count > 0;
 
-        /// <summary>Whether it is a station preset or holds station pieces: written as format 2.</summary>
+        /// <summary>Whether it is a station preset or holds station pieces: written as format 3.</summary>
         public bool HasStation => Preset != null || HasStationPieces;
 
-        /// <summary>Whether its platforms are exempt from the region's limits (X1): a landmark preset's only.</summary>
-        public bool Exempt => Preset != null && Preset.Landmark;
+        /// <summary>Whether its platforms are exempt from the region's limits (X1): only a landmark's that says so. The game honours it only for a blueprint a package ships (<c>StationPresets.MayBeExempt</c>).</summary>
+        public bool Exempt => Landmark != null && Landmark.ExemptPlatforms;
 
         /// <summary>Why presets never hold a throat (X4), marked for translation.</summary>
         public static readonly string NoThroat = Localization.Translations.Mark("presets never include a throat: turnouts, signals and interlockings are drawn and paid apart");
@@ -144,7 +147,6 @@ namespace OpenSquare.Core.Blueprints
             var preset = new StringBuilder("{");
             PresetInfo info = Preset ?? new PresetInfo();
             preset.Append("\"tracks\": ").Append(Quote(info.Tracks == PresetTracks.Own ? "own" : "fit"));
-            if (info.Landmark) preset.Append(", \"landmark\": true");
             if (info.Replaces.Count > 0)
             {
                 preset.Append(", \"replaces\": [");
@@ -158,7 +160,7 @@ namespace OpenSquare.Core.Blueprints
                                                  ", \"yaw\": " + Num(t.Yaw) + (t.Levels > 0 ? ", \"levels\": " + t.Levels.ToString(CultureInfo.InvariantCulture) : string.Empty) + "}");
             List(o, "platforms", Platforms, p =>
             {
-                var s = new StringBuilder("{\"a\": [").Append(Num(p.Ax)).Append(", ").Append(Num(p.Az)).Append("], \"b\": [").Append(Num(p.Bx)).Append(", ").Append(Num(p.Bz))
+                var s = new StringBuilder("{").Append(string.IsNullOrEmpty(p.Id) ? string.Empty : "\"id\": " + Quote(p.Id) + ", ").Append("\"a\": [").Append(Num(p.Ax)).Append(", ").Append(Num(p.Az)).Append("], \"b\": [").Append(Num(p.Bx)).Append(", ").Append(Num(p.Bz))
                     .Append("], \"side\": ").Append(p.Side < 0 ? "-1" : "1");
                 if (p.Width > 0f) s.Append(", \"width\": ").Append(Num(p.Width));
                 if (p.EndWidth > 0f) s.Append(", \"end_width\": ").Append(Num(p.EndWidth));
@@ -171,7 +173,7 @@ namespace OpenSquare.Core.Blueprints
 
         static string WritePart(Part p)
         {
-            var s = new StringBuilder("{\"kind\": ").Append(Quote(StationPartKinds.Key(p.Kind)));
+            var s = new StringBuilder("{").Append(string.IsNullOrEmpty(p.Id) ? string.Empty : "\"id\": " + Quote(p.Id) + ", ").Append("\"kind\": ").Append(Quote(StationPartKinds.Key(p.Kind)));
             if (p.Asset.Length > 0) s.Append(", \"asset\": ").Append(Quote(p.Asset));
             if (p.Platform >= 0) s.Append(", \"platform\": ").Append(p.Platform.ToString(CultureInfo.InvariantCulture));
             if (StationPartKinds.IsAlongPlatform(p.Kind))
@@ -218,7 +220,10 @@ namespace OpenSquare.Core.Blueprints
 
         // ---------- Reading ----------
 
-        /// <summary>Reads the station content of a format-2 file: what cannot be read is left out and said; a link or platform index left dangling goes with it.</summary>
+        /// <summary>
+        /// Reads the station content of a file of format 2 or 3: what cannot be read is left out and said; a link or platform
+        /// left dangling goes with it. A platform or part is named by its index in the file or by its id (#1590).
+        /// </summary>
         void ReadStation(Dictionary<string, object> top, List<string> problems)
         {
             if (JsonLite.Obj(top, "preset") is Dictionary<string, object> preset)
@@ -227,7 +232,13 @@ namespace OpenSquare.Core.Blueprints
                 string tracks = Text(preset, "tracks");
                 if (tracks == "own") info.Tracks = PresetTracks.Own;
                 else if (tracks.Length > 0 && tracks != "fit") problems.Add($"preset: tracks '{tracks}' is neither 'fit' nor 'own'; it fits onto track laid");
-                info.Landmark = preset.TryGetValue("landmark", out object lm) && lm is bool l && l;
+                // Format 2's flag: a landmark whose platforms are exempt, all it ever meant. The landmark block says more and wins.
+                if (Landmark == null && preset.TryGetValue("landmark", out object lm) && lm is bool l && l)
+                {
+                    Landmark = new LandmarkInfo();
+                    Landmark.Exempt.Add(LandmarkInfo.PlatformLimits);
+                }
+
                 if (JsonLite.Arr(preset, "replaces") is List<object> replaces)
                 {
                     foreach (object r in replaces)
@@ -259,6 +270,10 @@ namespace OpenSquare.Core.Blueprints
                 return null;
             });
 
+            // The ids first, so a part may link one that comes later in the file.
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            Dictionary<string, int> platformIds = Ids(top, "platforms", MaxPlatforms, ids, problems), partIds = Ids(top, "parts", MaxParts, ids, problems);
+
             // Platforms, keeping each one's index in the file so the parts' references follow what is kept.
             var platformAt = new Dictionary<int, int>();
             ReadList(top, "platforms", MaxPlatforms, problems, (o, n) =>
@@ -281,6 +296,7 @@ namespace OpenSquare.Core.Blueprints
                 int station = JsonLite.Int(o, "station", 0);
                 if (station < 0 || station >= Math.Max(1, StationNames.Count)) return "it names a station the file does not have";
                 p.Station = station;
+                p.Id = OwnId(o, n, platformIds);
                 platformAt[n] = Platforms.Count;
                 Platforms.Add(p);
                 return null;
@@ -296,11 +312,12 @@ namespace OpenSquare.Core.Blueprints
                     return StationPricing.IsThroatItem(key) ? NoThroat : $"'{key}' is not a station part";
                 }
 
-                var part = new Part { Kind = kind, Asset = Text(o, "asset") };
+                var part = new Part { Kind = kind, Id = OwnId(o, n, partIds), Asset = Text(o, "asset") };
                 bool unit = StationPartKinds.IsUnit(kind);
                 if (unit && part.Asset.Length == 0) return "a unit names no asset";
                 if (!unit && part.Asset.Length > 0) return "only a unit names an asset";
-                part.Platform = JsonLite.Int(o, "platform", -1);
+                if (!Reference(o, "platform", platformIds, out int standsOn)) return $"platform '{Text(o, "platform")}' is not in the file";
+                part.Platform = standsOn;
                 bool along = StationPartKinds.IsAlongPlatform(kind);
                 if (along)
                 {
@@ -353,9 +370,13 @@ namespace OpenSquare.Core.Blueprints
                     if (links.Count > MaxLinks) return $"it has more than {MaxLinks} links";
                     foreach (object l in links)
                     {
-                        if (JsonLite.Num(l, "platform") is double lp) platforms.Add((int)lp);
-                        else if (JsonLite.Num(l, "part") is double lq) parts.Add((int)lq);
-                        else return "a link names neither a platform nor a part";
+                        var link = l as Dictionary<string, object>;
+                        bool toPlatform = link != null && link.ContainsKey("platform");
+                        if (!toPlatform && (link == null || !link.ContainsKey("part"))) return "a link names neither a platform nor a part";
+                        string to = toPlatform ? "platform" : "part";
+                        if (!Reference(link, to, toPlatform ? platformIds : partIds, out int linked)) problems.Add($"parts {n + 1}: its link to {to} '{Text(link, to)}' is left out: it is not in the file");
+                        else if (JsonLite.Str(link, to) == null && JsonLite.Num(link, to) == null) return "a link names neither a platform nor a part";
+                        else (toPlatform ? platforms : parts).Add(linked);
                     }
                 }
 
@@ -397,6 +418,53 @@ namespace OpenSquare.Core.Blueprints
                     else if (!partAt.ContainsKey(lq)) problems.Add($"a link to part {lq + 1} is left out: no such part");
                 }
             }
+        }
+
+        /// <summary>
+        /// The ids of a list's pieces and their indices in the file. An id is one piece's in the whole file: a second one's
+        /// is said and dropped (the piece stays).
+        /// </summary>
+        static Dictionary<string, int> Ids(Dictionary<string, object> top, string key, int max, HashSet<string> taken, List<string> problems)
+        {
+            var at = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (!(JsonLite.Arr(top, key) is List<object> list)) return at;
+            for (int i = 0; i < list.Count && i < max; i++)
+            {
+                if (!(list[i] is Dictionary<string, object> o)) continue;
+                string id = Text(o, "id");
+                if (id.Length == 0) continue;
+                if (!PieceId(id)) problems.Add($"{key} {i + 1}: its id '{id}' is dropped: an id is letters, digits, - and _, at most {MaxPieceId}");
+                else if (taken.Add(id)) at[id] = i;
+                else problems.Add($"{key} {i + 1}: its id '{id}' is another piece's already; links to it mean the first");
+            }
+
+            return at;
+        }
+
+        /// <summary>Whether a text may be a piece's id: letters, digits, dash and underscore (a slash is kept for included blueprints).</summary>
+        static bool PieceId(string id)
+        {
+            if (id.Length > MaxPieceId) return false;
+            foreach (char c in id)
+            {
+                if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>A piece's own id, empty when it has none or the id is another piece's.</summary>
+        static string OwnId(Dictionary<string, object> o, int index, Dictionary<string, int> ids)
+        {
+            string id = Text(o, "id");
+            return id.Length > 0 && ids.TryGetValue(id, out int at) && at == index ? id : string.Empty;
+        }
+
+        /// <summary>A reference to a piece by index (a number) or id (text), as its index in the file; −1 for none. False when no piece has the id.</summary>
+        static bool Reference(Dictionary<string, object> o, string key, Dictionary<string, int> ids, out int index)
+        {
+            index = JsonLite.Int(o, key, -1);
+            return JsonLite.Str(o, key) == null || ids.TryGetValue(Text(o, key), out index);
         }
 
         static bool Point2(double[] p) => p != null && p.Length == 2 && Finite(p[0]) && Finite(p[1]) && Math.Abs(p[0]) <= MaxReach && Math.Abs(p[1]) <= MaxReach;

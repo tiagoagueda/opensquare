@@ -358,7 +358,7 @@ namespace OpenSquare.UI
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null) return false;
             ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents);
-            return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion;
+            return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion || rule.RegionOpinion;
         }
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);

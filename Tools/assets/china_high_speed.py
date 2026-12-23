@@ -204,7 +204,7 @@ def register(api):
         for i in ((0, cars - 3) if cars <= 8 else (0, 4, cars - 7, cars - 3)):
             formation[i] = pan["id"]
         end["formation"] = tuple(formation)
-        end["max_units"] = 2 if cars == 8 else 1
+        end["max_units"] = 2 if cars <= 8 else 1  # the four-car CRH6A-A too: alone or two coupled (#1571)
         api.VEHICLES.append(pan)
     register_maglevs(api)
 

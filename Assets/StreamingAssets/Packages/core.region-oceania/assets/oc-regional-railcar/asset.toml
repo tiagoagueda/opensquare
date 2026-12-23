@@ -37,6 +37,7 @@ max_units = 4
 gauge_mm = 1435
 line_kind = "intercity"
 train_cars = 2
+coupler = "scharfenberg-oc-regional-railcar"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

@@ -11,8 +11,8 @@ using Unity.Mathematics;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// Station presets (#1381): blueprint format 2 with transport facilities, stations, platforms, parts and units,
-    /// read strictly and written back; format 1 still loads; never a throat (X4); only landmarks exempt (X1); the pose
+    /// Station presets (#1381): blueprint format 3 with transport facilities, stations, platforms, parts and units,
+    /// read strictly and written back; formats 1 and 2 still load; the landmark block, ids and required features (#1590); never a throat (X4); only landmarks exempt (X1); the pose
     /// a preset is put down at and how its platforms meet the track; its price as the sum of its parts (X3); the five
     /// rebuilt types shipped in core.stations. Pure: runs in .NET too.
     /// </summary>
@@ -27,7 +27,7 @@ namespace OpenSquare.Tests
         }
 
         const string Small = @"{
-  ""format"": 2, ""name"": ""Halt"",
+  ""format"": 3, ""name"": ""Halt"",
   ""preset"": {""tracks"": ""fit"", ""replaces"": [""rail.station""]},
   ""stations"": [{""name"": ""Halt""}],
   ""transport"": [{""type"": ""bus.stop"", ""x"": 20, ""z"": 5, ""yaw"": 90}],
@@ -44,7 +44,7 @@ namespace OpenSquare.Tests
         // ---- the file ----
 
         [Test]
-        public void AFormatTwoPresetComesBackFromItsFileWithEveryPiece()
+        public void APresetComesBackFromItsFileWithEveryPiece()
         {
             Blueprint b = Read(Small);
             Assert.That(b.Preset, Is.Not.Null);
@@ -67,10 +67,10 @@ namespace OpenSquare.Tests
             Assert.That(b.Parts[4].Relative, Is.False);
             Assert.That(b.Parts[4].Yaw, Is.EqualTo(45f));
             Assert.That(b.PackagesUsed(), Has.Member("core.europe-transit"));
-            Assert.That(b.Format, Is.EqualTo(2));
+            Assert.That(b.Format, Is.EqualTo(3));
 
             string json = b.ToJson();
-            StringAssert.Contains("\"format\": 2", json);
+            StringAssert.Contains("\"format\": 3", json);
             Blueprint again = Read(json);
             Assert.That(again.ToJson(), Is.EqualTo(json), "written, read and written again, the file is the same");
             Assert.That(again.Parts[2].LinkParts, Is.EqualTo(new[] { 1 }));
@@ -95,8 +95,8 @@ namespace OpenSquare.Tests
         public void AFileOfANewerFormatIsRefused()
         {
             var problems = new List<string>();
-            Assert.That(Blueprint.Parse("{\"format\": 3, \"name\": \"x\"}", problems), Is.Null);
-            Assert.That(problems[0], Does.Contain("format 3"));
+            Assert.That(Blueprint.Parse("{\"format\": 4, \"name\": \"x\"}", problems), Is.Null);
+            Assert.That(problems[0], Does.Contain("format 4"));
         }
 
         [Test]
@@ -141,10 +141,101 @@ namespace OpenSquare.Tests
         public void OnlyALandmarkPresetIsExempt()
         {
             Assert.That(Read(Small).Exempt, Is.False, "rebuilt and generic presets keep to the region's rules (X1)");
-            Blueprint landmark = Read(Small.Replace("\"tracks\": \"fit\"", "\"tracks\": \"own\", \"landmark\": true"));
+            Blueprint landmark = Read(Small.Replace("\"tracks\": \"fit\"", "\"tracks\": \"own\"").Replace("\"name\": \"Halt\",\n", "\"name\": \"Halt\", \"landmark\": {\"exempt\": [\"platforms\"]},\n"));
             Assert.That(landmark.Exempt, Is.True);
             Assert.That(landmark.Preset.Tracks, Is.EqualTo(PresetTracks.Own));
-            StringAssert.Contains("\"landmark\": true", landmark.ToJson());
+            Assert.That(Read(Halt("\"landmark\": {\"real_name\": \"Rossio\", \"unique\": true}")).Exempt, Is.False, "a landmark that does not ask for it");
+            Assert.That(Read(Halt("\"landmark\": {\"exempt\": [\"tunnels\"]}")).Exempt, Is.False, "exempt from something else");
+            Assert.That(Read(Halt("\"landmark\": {\"exempt\": true}")).Landmark.Exempt, Is.EqualTo(new[] { "platforms" }));
+        }
+
+        // ---- format 3 (#1590) ----
+
+        /// <summary>A file of one platform and one prop, with more top-level keys.</summary>
+        static string Halt(string more, int format = 3) =>
+            "{\"format\": " + format + ", \"name\": \"h\", " + more + ", \"props\": [{\"asset\": \"a/b\", \"x\": 0, \"z\": 0}], \"platforms\": [{\"a\": [0, 0], \"b\": [0, 80], \"side\": 1}]}";
+
+        [Test]
+        public void TheOldLandmarkFlagReadsAsAnExemptLandmarkAndIsWrittenAsTheBlock()
+        {
+            Blueprint old = Read(Halt("\"preset\": {\"tracks\": \"own\", \"landmark\": true}", format: 2));
+            Assert.That(old.Exempt, Is.True);
+            string json = old.ToJson();
+            StringAssert.Contains("\"landmark\": {\"exempt\": [\"platforms\"]}", json);
+            StringAssert.DoesNotContain("\"landmark\": true", json);
+
+            Blueprint both = Read(Halt("\"landmark\": {\"real_name\": \"Rossio\"}, \"preset\": {\"landmark\": true}"));
+            Assert.That(both.Exempt, Is.False, "the block wins over the old flag");
+        }
+
+        [Test]
+        public void ALandmarkBlockComesBackWithEveryKey()
+        {
+            const string Block = "\"landmark\": {\"real_name\": \"Ponte Vasco da Gama\", \"unique\": true, \"exempt\": [\"platforms\", \"waterworks\"], " +
+                "\"location\": {\"latitude\": 38.7858457, \"longitude\": -9.0880926, \"elevation_m\": 0, \"osm\": \"way/405372510\"}, " +
+                "\"stands_in_for\": [\"core.landmarks-portugal/one\"], \"hold_from_release\": \"rights\", \"since\": 1998, \"until\": 2098, " +
+                "\"attraction\": {\"kind\": \"landmark\", \"visitors\": 1200.5, \"open\": [9, 18], \"night\": false, \"note\": null, \"more\": {\"a\": \"b\"}}}";
+            Blueprint b = Read(Halt(Block + ", \"former_ids\": [\"a/old\"]"));
+            Assert.That(b.Landmark.Latitude, Is.EqualTo(38.7858457));
+            Assert.That(b.Landmark.Since, Is.EqualTo(1998));
+            Assert.That(b.FormerIds, Is.EqualTo(new[] { "a/old" }));
+            string json = b.ToJson();
+            StringAssert.Contains(Block, json, "every key is written back as it was, the place to the centimetre");
+            StringAssert.Contains("\"former_ids\": [\"a/old\"]", json);
+            StringAssert.Contains("\"requires\": [\"landmark\"]", json);
+            Assert.That(Read(json).ToJson(), Is.EqualTo(json));
+
+            Blueprint plain = Read("{\"format\": 3, \"landmark\": {\"unique\": true}, \"props\": [{\"asset\": \"a/b\", \"x\": 0, \"z\": 0}]}");
+            Assert.That(plain.HasStation, Is.False);
+            Assert.That(plain.Format, Is.EqualTo(3), "a landmark without a station needs format 3 too");
+        }
+
+        [Test]
+        public void ABadLandmarkBlockLosesOnlyWhatCannotBeRead()
+        {
+            var problems = new List<string>();
+            Blueprint b = Read(Halt("\"landmark\": {\"unique\": true, \"location\": {\"latitude\": 138, \"longitude\": 0}, \"since\": \"soon\"}"), problems);
+            Assert.That(b.Landmark.Unique, Is.True);
+            Assert.That(b.Landmark.Latitude, Is.Null);
+            Assert.That(b.Landmark.Since, Is.Null);
+            Assert.That(problems.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AFileThatNeedsAFeatureThisGameLacksIsRefusedByName()
+        {
+            var problems = new List<string>();
+            Assert.That(Blueprint.Parse(Halt("\"requires\": [\"landmark\", \"ground\", \"script\"]"), problems), Is.Null);
+            Assert.That(problems.Count, Is.EqualTo(1));
+            Assert.That(problems[0], Does.Contain("ground, script").And.Not.Contain("landmark"));
+            Assert.That(Blueprint.Parse(Halt("\"requires\": \"ground\""), new List<string>()), Is.Null, "not a list");
+            Read(Halt("\"requires\": [\"landmark\"]"));
+            Read(Halt("\"requires\": []"));
+        }
+
+        [Test]
+        public void PlatformsAndPartsMayBeNamedByIdOrIndex()
+        {
+            var problems = new List<string>();
+            Blueprint b = Read("{\"format\": 3, \"name\": \"i\", \"platforms\": [{\"a\": [0, 0], \"b\": [0, 0], \"side\": 1}, " +
+                "{\"id\": \"north\", \"a\": [0, 0], \"b\": [0, 80], \"side\": 1}, {\"id\": \"south\", \"a\": [0, 0], \"b\": [0, 80], \"side\": -1}], \"parts\": [" +
+                "{\"id\": \"up\", \"kind\": \"stairs\", \"platform\": \"south\", \"along\": 30, \"rise\": 7, \"links\": [{\"platform\": 1}, {\"part\": \"over\"}, {\"part\": \"gone\"}]}, " +
+                "{\"id\": \"over\", \"kind\": \"footbridge\", \"platform\": 1, \"along\": 30, \"on_track\": true, \"length\": 20, \"width\": 3, \"links\": [{\"platform\": \"north\"}, {\"platform\": \"south\"}]}, " +
+                "{\"kind\": \"bench\", \"platform\": \"west\", \"along\": 3}, {\"id\": \"north\", \"kind\": \"bench\", \"x\": 3, \"z\": 1}, {\"id\": \"a/b\", \"kind\": \"bench\", \"x\": 4, \"z\": 1}]}", problems);
+            Assert.That(b.Platforms.Count, Is.EqualTo(2), "the first has no length");
+            Assert.That(b.Platforms[0].Id, Is.EqualTo("north"));
+            Assert.That(b.Parts.Count, Is.EqualTo(4), "the bench on an unknown platform is left out");
+            Assert.That(b.Parts[0].Platform, Is.EqualTo(1));
+            Assert.That(b.Parts[0].LinkPlatforms, Is.EqualTo(new[] { 0 }));
+            Assert.That(b.Parts[0].LinkParts, Is.EqualTo(new[] { 1 }), "a part later in the file");
+            Assert.That(b.Parts[1].LinkPlatforms, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(b.Parts[2].Id, Is.Empty, "north is the platform's");
+            Assert.That(b.Parts[3].Id, Is.Empty, "no slash in an id");
+            Assert.That(problems.Count, Is.EqualTo(5), string.Join("; ", problems));
+
+            string json = b.ToJson();
+            StringAssert.Contains("{\"id\": \"south\", \"a\"", json);
+            Assert.That(Read(json).ToJson(), Is.EqualTo(json), "ids are kept, links written as indices");
         }
 
         // ---- the pose and the track ----

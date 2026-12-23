@@ -228,6 +228,17 @@ namespace OpenSquare.Core.Politics
             return false;
         }
 
+        /// <summary>
+        /// The state permission a deal over the asset <paramref name="key"/>
+        /// needs: its group's (<see cref="PermissionOf(NationalAssetGroup)"/>),
+        /// but <c>state.telecom</c> for a telecom network (<c>utilities.telecom.backbone</c>
+        /// and the rest, issue #1413).
+        /// </summary>
+        public static string PermissionOf(NationalAssetGroup group, string key) =>
+            group == NationalAssetGroup.Utilities && key != null && key.StartsWith("utilities.telecom.", StringComparison.Ordinal)
+                ? Permissions.StateTelecom
+                : PermissionOf(group);
+
         /// <summary>The state permission a deal over the group needs.</summary>
         public static string PermissionOf(NationalAssetGroup group) => group switch
         {

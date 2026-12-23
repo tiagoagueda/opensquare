@@ -33,11 +33,27 @@ return {
     { id = "head_of_government", name = "Head of government", icon = "landmark", level = "state",
       filled_by = "election", elected_by = "parliament", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*" } },
+    -- Sector ministers (issue #1413), also played only in god mode: in
+    -- god-mode co-op each player can take a share of the state. The head of
+    -- government keeps every state.* power and runs a ministry nobody holds.
+    { id = "minister_transport", name = "Minister of transport", icon = "train-front", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "minister_telecom", name = "Minister of telecommunications", icon = "radio-tower", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "minister_energy", name = "Minister of energy", icon = "zap", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.grid" } },
 
-    -- The region is run by the game: it gives opinions and funds.
+    -- The region: it co-funds what the town builds, builds and runs the
+    -- intermunicipal networks, and gives its opinion where the approvals ask
+    -- for it (docs/GOVERNANCE.md, "Above the town"). A player may hold it
+    -- from the lobby; the game runs it while nobody does, and wins its
+    -- elections (one game holds one town, not the region's voters).
     { id = "regional_president", name = "Regional president", icon = "map", level = "region",
-      filled_by = "election", head = true, playable = false,
-      permissions = { "state.oversight" } },
+      filled_by = "election", head = true, playable = true,
+      permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },
 
     -- The mayor: head of the list that wins the assembly. Leads the team,
     -- decides what is the mayor's to decide, deals with the other parties.
@@ -85,4 +101,40 @@ return {
   },
 
   opposition_office = "councillor",
+
+  -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
+  -- "Organisations"). Each owns what `owns` lists (transit_operator:<id>,
+  -- the lines and fleet of a transit operator; utility_concession:<layer>,
+  -- what is built on a utility layer while a concessionaire runs it), and
+  -- its offices act only on that. While nobody plays a company the town
+  -- runs what it owns, as before; while someone does, it is the company's.
+  -- The national operator is not one: the state runs it.
+  organisations = {
+    -- The town's own transport company: the mayor appoints its chief
+    -- executive, who answers to the public transport manager (either may
+    -- remove them). While nobody plays it the town runs its lines as before.
+    { id = "municipal_transport", name = "Municipal transport company", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "municipal_transport_ceo", name = "Chief executive", icon = "briefcase", appointed_by = "mayor",
+          reports_to = "transport", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "municipal_transport_operations", name = "Head of operations", icon = "route", appointed_by = "municipal_transport_ceo", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "transit_concessionaire", name = "Transit concessionaire", kind = "company", icon = "bus",
+      owns = { "transit_operator:concession" },
+      offices = {
+        { id = "transit_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "transit_operations", name = "Head of operations", icon = "route", appointed_by = "transit_ceo", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "utility_concessionaire", name = "Utility concessionaire", kind = "company", icon = "zap",
+      owns = { "utility_concession:*" },
+      offices = {
+        { id = "utility_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+  },
 }

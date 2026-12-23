@@ -23,10 +23,13 @@ namespace OpenSquare.UI
             // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("LANGUAGE", "os-h3"));
             List<TranslationSource> sources = UserSettings.LanguageSources;
-            // The made-up test language (console: language qps-ploc) is listed only while it is on.
+            // The made-up test language (console: language qps-ploc) is listed only while it is on. A language
+            // less than half translated is greyed, its share on hover (#1509), unless it is the one in use.
+            Dictionary<string, double> shares = Translations.Shares(sources);
             List<LanguageChoice> languages = KnownLanguages.Choices(
-                Translations.Available(sources, includePseudo: settings.Language == Translations.Pseudo),
-                code => Translations.NativeName(code, sources)); // a language's own name is never translated
+                Translations.AvailableFrom(shares, includePseudo: settings.Language == Translations.Pseudo, chosen: settings.Language),
+                code => Translations.NativeName(code, sources), // a language's own name is never translated
+                shares);
             Button language = Ui.Dropdown(
                 languages.Select(l => (l.Name, l.Available)).ToList(),
                 () => languages.FindIndex(l => l.Code == settings.Language),
@@ -35,7 +38,11 @@ namespace OpenSquare.UI
                     settings.Language = languages[i].Code;
                     Changed();
                     languageChanged?.Invoke();
-                });
+                },
+                i => languages[i].Share < 0
+                    ? null
+                    // TRANSLATORS: A language's tooltip in the settings' language menu. {0} is a whole number from 0 to 100. Short text: keep the translation short too
+                    : Translations.T("{0} % translated", (int)Math.Floor(languages[i].Share * 100)));
             language.name = "language";
             // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Language", language));

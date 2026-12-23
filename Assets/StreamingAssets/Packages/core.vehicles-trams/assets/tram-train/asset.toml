@@ -38,6 +38,7 @@ gauge_mm = 1435
 tram_train = true
 power_systems = ["750V DC", "15kV 16.7Hz"]
 line_kind = "tram"
+coupler = "scharfenberg-tram-train"
 
 [vehicle_performance]
 acceleration_ms2 = 1.1

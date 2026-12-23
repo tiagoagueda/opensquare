@@ -292,7 +292,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Loan] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules);
             Assert.AreNotEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "the state decides");
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "god mode: the player is the state");
         }
 
@@ -328,7 +328,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.AwaitingDecision, p.Stage, "waiting for the state");
             Assert.IsFalse(w.DecideAsState(p.Id, false), "outside god mode the game's state decides");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsFalse(w.DecideAsMayor(p.Id, false), "not the mayor's to decide");
             Assert.IsTrue(w.DecideAsState(p.Id, false));
             Assert.AreEqual(ProposalStage.Rejected, p.Stage);
@@ -345,11 +345,99 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.StateOpinion, p.Stage);
             Assert.IsFalse(w.GiveStateOpinion(p.Id, false), "outside god mode the game's state gives it");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsTrue(w.GiveStateOpinion(p.Id, false));
             Assert.AreEqual(-1, p.StateOpinion, "the state objects");
             Assert.AreNotEqual(ProposalStage.StateOpinion, p.Stage, "the proposal moves on");
             Assert.IsFalse(w.GiveStateOpinion(p.Id, true), "given already");
+        }
+
+        [Test]
+        public void TheRegionsOpinionComesBeforeTheStatesAndTheGameGivesItAtTheDeadline()
+        {
+            // Issue #1408: region_opinion and state_opinion on one approval.
+            var rules = new SimpleRules();
+            rules.Approvals[Decisions.LandUsePlanChange] = new ApprovalRule { By = Approver.Mayor, RegionOpinion = true, StateOpinion = true };
+            PoliticsWorld w = World(out _, rules: rules);
+            Proposal p = w.Submit(new ProposalRequest { Kind = Decisions.LandUsePlanChange, Title = "Rezone the riverside", SponsorParty = w.PlayerPartyId });
+            Assert.AreEqual(ProposalStage.StateOpinion, p.Stage);
+            Assert.IsTrue(p.AwaitsRegion, "the region is asked first");
+            Assert.AreEqual(w.Day + PoliticsWorld.RegionOpinionDays, p.StageEndsDay);
+            w.StateRoles = StatePlayers.Local;
+            Assert.IsFalse(w.GiveStateOpinion(p.Id, true), "not the state's turn yet");
+
+            Assert.IsTrue(w.GiveRegionOpinion(p.Id, false));
+            Assert.AreEqual(-1, p.RegionOpinion, "the region objects");
+            Assert.IsFalse(p.AwaitsRegion);
+            Assert.AreEqual(ProposalStage.StateOpinion, p.Stage, "then the state");
+            Assert.IsFalse(w.GiveRegionOpinion(p.Id, true), "given already");
+            Assert.IsTrue(w.GiveStateOpinion(p.Id, true));
+            Assert.AreNotEqual(ProposalStage.StateOpinion, p.Stage);
+
+            // Nobody gives it: the game does, at the deadline, and the state's comes after.
+            Proposal q = w.Submit(new ProposalRequest { Kind = Decisions.LandUsePlanChange, Title = "Rezone the station", SponsorParty = w.PlayerPartyId });
+            RunDays(w, PoliticsWorld.RegionOpinionDays + 1);
+            Assert.AreNotEqual(0, q.RegionOpinion, "the game gave the region's opinion");
+            Assert.IsFalse(q.AwaitsRegion);
+        }
+
+        [Test]
+        public void TheRegionDecidesWhatTheRulesLeaveToIt()
+        {
+            // Issue #1408: by = "region".
+            var rules = new SimpleRules();
+            rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.Region };
+            PoliticsWorld w = World(out _, rules: rules);
+            Proposal p = w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId });
+            Assert.AreEqual(ProposalStage.AwaitingDecision, p.Stage, "waiting for the region");
+            Assert.AreEqual(w.Day + PoliticsWorld.RegionDecisionDays, p.StageEndsDay);
+            Assert.IsFalse(w.DecideAsMayor(p.Id, true), "not the mayor's to decide");
+            Assert.IsFalse(w.DecideAsState(p.Id, true), "nor the state's");
+            Assert.IsTrue(w.DecideAsRegion(p.Id, false));
+            Assert.AreEqual(ProposalStage.Rejected, p.Stage);
+            Assert.IsFalse(w.DecideAsRegion(p.Id, true), "decided already");
+
+            // Left to the deadline, the game decides for the region.
+            Proposal q = w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the far town", SponsorParty = w.PlayerPartyId });
+            RunDays(w, PoliticsWorld.RegionDecisionDays + 1);
+            Assert.That(q.Stage, Is.Not.EqualTo(ProposalStage.AwaitingDecision));
+        }
+
+        [Test]
+        public void TheRegionsSayIsSavedAndOlderSavesHaveNone()
+        {
+            var rules = new SimpleRules();
+            rules.Approvals[Decisions.LandUsePlanChange] = new ApprovalRule { By = Approver.Mayor, RegionOpinion = true };
+            rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.Region };
+            PoliticsWorld w = World(out _, rules: rules);
+            Proposal asked = w.Submit(new ProposalRequest { Kind = Decisions.LandUsePlanChange, Title = "Rezone the riverside", SponsorParty = w.PlayerPartyId });
+            Proposal given = w.Submit(new ProposalRequest { Kind = Decisions.LandUsePlanChange, Title = "Rezone the station", SponsorParty = w.PlayerPartyId });
+            Assert.IsTrue(w.GiveRegionOpinion(given.Id, true));
+            Proposal merger = w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId });
+
+            byte[] saved = Save(w);
+            var services = new PoliticsServices { Voters = new StubVoters { Count = () => 600, Seed = 3 }, City = new Taxes() };
+            PoliticsWorld b;
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(saved)))
+            {
+                b = PoliticsWorld.Read(reader, rules, services);
+            }
+
+            CollectionAssert.AreEqual(saved, Save(b), "a loaded game saves to the same bytes");
+            Assert.IsTrue(b.Proposal(asked.Id).AwaitsRegion);
+            Assert.AreEqual(1, b.Proposal(given.Id).RegionOpinion);
+            Assert.AreEqual(Approver.Region, b.Proposal(merger.Id).Rule.By);
+
+            // Version 13 ends before the region's list (and version 15's people answering for the state after it).
+            PoliticsWorld plain = World(out _);
+            byte[] current = Save(plain);
+            byte[] v13 = current.Take(current.Length - 8).ToArray();
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(v13)))
+            {
+                b = PoliticsWorld.Read(reader, new SimpleRules(), services, 13);
+            }
+
+            CollectionAssert.AreEqual(current, Save(b));
         }
 
         [Test]
@@ -626,7 +714,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules, player: new Ideology(100, -100, 100, -100));
             w.PlayerKeepsOffice = true;
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             w.PlayerParty.TrustBp = 500;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId }).Stage);
             RunUntil(w, w.NextElectionDay);
@@ -767,8 +855,13 @@ namespace OpenSquare.Tests
             // which a load sets for the year (nothing granted from it here).
             // Version 12 then adds the lines the state runs (#893): a version 11 save is a current one without its count.
             // Version 13 then adds the state's ledger for them (#893): a version 12 save is a current one without its month and count.
+            // Version 14 then adds the region's say on proposals (#1408): a version 13 save is a current one without its count.
             byte[] settled = Save(b);
-            byte[] version12 = settled.Take(settled.Length - 8).ToArray();
+            byte[] version14 = settled.Take(settled.Length - 4).ToArray();
+            CollectionAssert.AreEqual(settled, Save(Load(version14, 14)), "nobody answering for the state: an empty count");
+            byte[] version13 = version14.Take(version14.Length - 4).ToArray();
+            CollectionAssert.AreEqual(settled, Save(Load(version13, 13)), "no region's say: an empty count");
+            byte[] version12 = version13.Take(version13.Length - 8).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version12, 12)), "no state ledger: no month booked, an empty count");
             byte[] version11 = version12.Take(version12.Length - 4).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version11, 11)), "no state lines: an empty count");
@@ -781,7 +874,7 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(settled, Save(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
             byte[] version7 = version8.Take(version8.Length - PollAndReasonBytes(b)).ToArray();
             CollectionAssert.AreEqual(new byte[8], version7.Skip(version7.Length - 8).ToArray(), "nothing settled long enough for the history, no state projects");
-            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[12]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger
+            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[20]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say, nobody answering for the state
             CollectionAssert.AreEqual(emptied, Save(Load(version7, 7)));
             byte[] version6 = version7.Take(version7.Length - 4).ToArray();
             CollectionAssert.AreEqual(emptied, Save(Load(version6, 6)));

@@ -8,14 +8,18 @@ namespace OpenSquare.Core.Localization
     {
         public readonly string Code, Name;
 
-        /// <summary>The game has a translation for it, so it can be chosen.</summary>
+        /// <summary>The game has enough of a translation for it (<see cref="Translations.MinimumShare"/>), or it is the one in use, so it can be chosen.</summary>
         public readonly bool Available;
 
-        public LanguageChoice(string code, string name, bool available)
+        /// <summary>The share of its texts translated (0 to 1, <see cref="Translations.Shares"/>), or -1 when it has no file or is English.</summary>
+        public readonly double Share;
+
+        public LanguageChoice(string code, string name, bool available, double share = -1)
         {
             Code = code;
             Name = name;
             Available = available;
+            Share = share;
         }
     }
 
@@ -40,19 +44,41 @@ namespace OpenSquare.Core.Localization
         };
 
         /// <summary>
-        /// The dropdown's list: first the languages the game has
+        /// The dropdown's list: first the languages that can be chosen
         /// (<paramref name="available"/>, in its order, named by
-        /// <paramref name="nameOf"/>), then the other known ones by name, not
-        /// available. A translation for a bare language (<c>pt</c>) serves all
-        /// its regions, so those are not listed as missing.
+        /// <paramref name="nameOf"/>), then, greyed and sorted by name, those
+        /// with a file too little translated (in <paramref name="shares"/> but
+        /// not available, #1509) and the other known ones. A translation for a
+        /// bare language (<c>pt</c>) serves all its regions, so those are not
+        /// listed as missing. A language with a file carries its share.
         /// </summary>
-        public static List<LanguageChoice> Choices(IReadOnlyList<string> available, Func<string, string> nameOf)
+        public static List<LanguageChoice> Choices(IReadOnlyList<string> available, Func<string, string> nameOf,
+            IReadOnlyDictionary<string, double> shares = null)
         {
             var list = new List<LanguageChoice>();
             var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            double ShareOf(string code) => shares != null && shares.TryGetValue(code, out double s) ? s : -1;
+            string NameOf(string code)
+            {
+                // A file without a Language-Name header is named by its code; a known language has a better name.
+                string name = nameOf(code);
+                return name == code ? KnownName(code) ?? name : name;
+            }
+
             foreach (string code in available ?? Array.Empty<string>())
             {
-                if (have.Add(code)) list.Add(new LanguageChoice(code, nameOf(code), true));
+                if (have.Add(code)) list.Add(new LanguageChoice(code, NameOf(code), true, ShareOf(code)));
+            }
+
+            var greyed = new List<LanguageChoice>();
+            if (shares != null)
+            {
+                var codes = new List<string>(shares.Keys);
+                codes.Sort(StringComparer.Ordinal);
+                foreach (string code in codes)
+                {
+                    if (have.Add(code)) greyed.Add(new LanguageChoice(code, NameOf(code), false, shares[code]));
+                }
             }
 
             var missing = new List<LanguageChoice>();
@@ -65,9 +91,20 @@ namespace OpenSquare.Core.Localization
                 }
             }
 
+            missing.AddRange(greyed);
             missing.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.InvariantCulture));
             list.AddRange(missing);
             return list;
+        }
+
+        static string KnownName(string code)
+        {
+            foreach ((string c, string name) in s_All)
+            {
+                if (c == code) return name;
+            }
+
+            return null;
         }
     }
 }

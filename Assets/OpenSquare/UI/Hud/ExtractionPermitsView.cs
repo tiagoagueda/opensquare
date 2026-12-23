@@ -76,7 +76,7 @@ namespace OpenSquare.UI
         static string Waiting(Proposal p, RequestExtractionPermitCommand c)
         {
             // TRANSLATORS: A heading in the extraction permits view. {0} is the to string; {1} is the stage name
-            string text = Translations.T("Waiting: {0}. {1}.", p.Title.ToString(), PoliticsHud.StageName(p.Stage));
+            string text = Translations.T("Waiting: {0}. {1}.", p.Title.ToString(), PoliticsHud.StageName(p));
             if (c == null) return text;
             // TRANSLATORS: A label in the extraction permits view. {0} is the t; {1} is a length; {2} is a value; {3} is a value
             return text + " " + Translations.T("For {0} within {1} of ({2}, {3}).", Translations.T(ExtractionPermits.Label(c.Resource)),

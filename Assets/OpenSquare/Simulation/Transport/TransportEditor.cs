@@ -496,11 +496,15 @@ namespace OpenSquare.Simulation.Transport
         public static bool IsRailway(EntityManager em, Entity segment) =>
             segment != Entity.Null && SegmentCrossSection.Read(em, segment).Network == TrackNetwork.Rail;
 
-        /// <summary>Why the municipality may not build what another level owns (English, marked for translation), or null. In god mode the state's is the player's.</summary>
+        /// <summary>
+        /// Why the municipality may not build what another level owns (English, marked for translation), or null. In god mode the state's is the player's;
+        /// while a player plays the region (issue #1408), the region's is theirs (the command layer asks <c>region.networks</c> of who builds it).
+        /// </summary>
         public static string OwnerReason(TransportOwner owner) => owner switch
         {
             TransportOwner.Municipal => null,
             TransportOwner.State when TransportRules.GodMode => null,
+            TransportOwner.Regional when Core.Politics.RegionalOffice.Played(Core.Politics.Permissions.RegionNetworks) => null,
             TransportOwner.Regional => Translations.Mark("The metropolitan transport authority builds and runs this, not the municipality."),
             TransportOwner.State => Translations.Mark("The state builds and runs this, not the municipality."),
             _ => Translations.Mark("Private operators build and run this, not the municipality."),

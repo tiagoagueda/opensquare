@@ -39,6 +39,7 @@ gauge_mm = 1067
 power_systems = ["25kV 60Hz"]
 line_kind = "commuter"
 train_cars = 8
+coupler = "aar-knuckle-ea-commuter-cape-ac"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

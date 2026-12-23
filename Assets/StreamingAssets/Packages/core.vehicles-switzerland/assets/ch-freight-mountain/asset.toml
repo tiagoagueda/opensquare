@@ -37,6 +37,7 @@ power_systems = ["15kV 16.7Hz"]
 train_cars = 21
 end_cars = 1
 middle_car = "ch-covered-wagon"
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

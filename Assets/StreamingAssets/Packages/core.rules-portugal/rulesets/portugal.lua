@@ -117,7 +117,8 @@ return {
     tax_rate             = { by = "assembleia" },                       -- art. 25.º 1 d)
     fees                 = { by = "assembleia" },                       -- taxas: art. 25.º 1 b)
     loan                 = { by = "assembleia" },                       -- art. 25.º 1 f); Lei 73/2013, art. 49.º
-    land_use_plan_change = { by = "assembleia", consultation_days = 30, state_opinion = true },  -- PDM: public discussion, CCDR opinion
+    -- PDM: public discussion, the CCDR's opinion (the region's, #1408), then the state bodies' in the conferência procedimental.
+    land_use_plan_change = { by = "assembleia", consultation_days = 30, region_opinion = true, state_opinion = true },
     expropriation        = { by = "assembleia" },                       -- declaration of public utility
     contested_project    = { by = "assembleia", consultation_days = 30, referendum_allowed = true },  -- local referendum: Lei Orgânica 4/2000
     works = {                                                           -- Decreto-Lei 197/99, art. 18.º
