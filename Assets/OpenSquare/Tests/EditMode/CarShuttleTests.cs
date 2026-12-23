@@ -564,7 +564,7 @@ namespace OpenSquare.Tests
             // The passenger shuttle of core.vehicles-channel-tunnel over 55 km in 35 minutes: EUR 20 a km, one crew.
             const double km = 55.0, hours = 35.0 / 60.0;
             const int places = 132;
-            var type = new TransitVehicleType { Id = "shuttle", Mode = TransitMode.HeavyRail, CostPerKmCents = 2_000, CostPerHourCents = 2_800 };
+            var type = new TransitVehicleType { Id = "shuttle", Mode = TransitMode.HeavyRail, MaintenanceCentsPerKm = 2_000, CostPerHourCents = 2_800 };
             var company = new TransitOperator { Id = "shuttle", Kind = OperatorKind.Concession, Contract = ConcessionContract.NetCost };
             long fare = ShuttleRules.Default.CarFareCents;
 
