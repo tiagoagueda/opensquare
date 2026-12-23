@@ -209,6 +209,7 @@ namespace OpenSquare.Commands
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },
+            { typeof(SetShuttleFaresCommand), Permissions.TransportLines }, // a car shuttle's own (#1414)
             { typeof(BuyTransitVehiclesCommand), Permissions.TransportLines },
             { typeof(SellTransitVehiclesCommand), Permissions.TransportLines },
             { typeof(SetFleetRenewalCommand), Permissions.TransportLines },

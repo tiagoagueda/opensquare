@@ -1,3 +1,5 @@
+using OpenSquare.Commands;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
@@ -13,7 +15,7 @@ namespace OpenSquare.UI
     /// The car shuttle on a car-shuttle terminal's card (#1197, docs/TRANSIT.md "Car shuttles"): a
     /// click on the terminal (<see cref="TransitStopInspector"/>) shows, as pictures with the numbers
     /// on mouse-over, the cars, coaches and lorries queueing there, the check-in and its lanes, each
-    /// of the line's trains with how full it is, and what the terminal has carried.
+    /// of the line's trains with how full it is, what the terminal has carried, and the line's fares.
     /// </summary>
     static class ShuttleTerminalCard
     {
@@ -86,6 +88,60 @@ namespace OpenSquare.UI
             // TRANSLATORS: mouse-over on a car-shuttle terminal's card: vehicles driven onto and off the line's trains, and left behind when a train or the line stopped.
             Tile(totals, IconKind.Clock, Translations.T("Driven on {0}, driven off {1}, left behind {2}", line.Boarded, line.DrivenOff, line.Stranded));
             view.Add(totals);
+            Fares(em, system, line, view);
+        }
+
+        // Its fares (#1414): a row for each kind of vehicle its trains take, on ordinary days and in the peak season, with cheaper and dearer.
+        static void Fares(EntityManager em, CarShuttleSystem system, ShuttleLine line, InspectView view)
+        {
+            if (line.Train == null) return;
+            ShuttleFares fares = system.Shuttles.FaresOf(line);
+            ShuttleFares rules = ShuttleFares.From(system.Shuttles.Rules);
+            bool editable = TransportEditor.StateLineReason(em, line.Number) == null;
+            foreach (ShuttleVehicle kind in new[] { ShuttleVehicle.Car, ShuttleVehicle.Coach, ShuttleVehicle.Lorry })
+            {
+                if (line.Train.PlacesFor(kind) <= 0) continue;
+                var row = Ui.Box("os-row", "os-lines-section");
+                // A tenth of the rules' fare a click, whatever the currency.
+                long step = System.Math.Max(1, rules.FareOf(kind, false) / 10);
+                IconKind icon = kind == ShuttleVehicle.Coach ? IconKind.Coach : kind == ShuttleVehicle.Lorry ? IconKind.Freight : IconKind.Traffic;
+                Price(row, icon, line.Number, fares, kind, false, step, editable);
+                Price(row, IconKind.Sun, line.Number, fares, kind, true, step, editable);
+                view.Add(row);
+            }
+
+            if (editable && line.Fares.HasValue)
+            {
+                int number = line.Number;
+                var back = Ui.Box("os-row", "os-lines-section");
+                back.Add(Ui.IconButton(IconKind.Restore, "Back to the rules' fares", () => CommandQueue.Enqueue(new SetShuttleFaresCommand(number))));
+                view.Add(back);
+            }
+        }
+
+        static void Price(VisualElement row, IconKind icon, int number, ShuttleFares fares, ShuttleVehicle kind, bool peak, long step, bool editable)
+        {
+            long cents = fares.FareOf(kind, peak);
+            if (editable)
+            {
+                Button down = Ui.IconButton(IconKind.Minus, "Cheaper", () => CommandQueue.Enqueue(new SetShuttleFaresCommand(number, fares.With(kind, peak, cents - step))));
+                down.SetEnabled(cents > 0);
+                row.Add(down);
+            }
+
+            var value = Ui.Box("os-row", "os-lines-stat");
+            value.Add(new Icon(icon).Classes("os-lead-sm"));
+            value.Add(Ui.Raw(MunicipalBudget.Money(cents), "os-stat-value"));
+            value.tooltip = peak
+                // TRANSLATORS: mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays on days when many people travel.
+                ? Translations.T("Fare a vehicle in the peak season: summer holidays, festivals")
+                // TRANSLATORS: mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays outside the peak season.
+                : Translations.T("Fare a vehicle on ordinary days, its people included");
+            row.Add(value);
+            if (!editable) return;
+            Button up = Ui.IconButton(IconKind.Plus, "Dearer", () => CommandQueue.Enqueue(new SetShuttleFaresCommand(number, fares.With(kind, peak, cents + step))));
+            up.SetEnabled(cents < ShuttleFares.MaxCents);
+            row.Add(up);
         }
 
         static void Tile(VisualElement row, IconKind icon, string tooltip)

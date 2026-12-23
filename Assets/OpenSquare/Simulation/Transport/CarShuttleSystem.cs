@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
@@ -76,16 +78,19 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            ulong now = SystemAPI.GetSingleton<SimClock>().Tick;
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            ulong now = clock.Tick;
             if (m_Loaded)
             {
                 // Kept while the lines are built again after a load.
                 Shuttles.SeeAll(now);
                 m_TerminalsTick = ulong.MaxValue;
+                m_PeakDay = int.MinValue;
                 m_Loaded = false;
             }
 
             Shuttles.Rules = TransitRules.Current.CarShuttles ?? ShuttleRules.Default;
+            KeepSeason((int)GameCalendar.DayNumber(clock.CalendarMs));
             TrafficSystem traffic = World.GetExistingSystemManaged<TrafficSystem>();
             Journeys.Follow(TrafficOf(World), now);
             BusService buses = TransportSystem.Of(World)?.Buses;
@@ -120,6 +125,31 @@ namespace OpenSquare.Simulation.Transport
                 m_CoachOn.Remove((line, run));
                 buses?.CoachOffShuttle(line, run, lost ? null : GateOf(shuttle, end), now);
             }
+        }
+
+        // The day the season was last looked up for.
+        int m_PeakDay = int.MinValue;
+
+        // Whether the lines' peak fares are charged today (#1414), by the season of leisure travel here.
+        void KeepSeason(int day)
+        {
+            if (day == m_PeakDay) return;
+            m_PeakDay = day;
+            Shuttles.Peak = ShuttleFares.IsPeak(day, Core.Sky.SkySession.Climate, TourismSeason.Southern(Core.Sky.SkySession.Latitude),
+                SchoolCalendar.Current.IsSchoolHoliday(day));
+        }
+
+        /// <summary>
+        /// Sets the fares of car-shuttle line <paramref name="number"/> (issue #1414), or gives it back the ruleset's (null).
+        /// They hold for vehicles that set off from then on. Why nothing changed (English, marked for translation), or null.
+        /// </summary>
+        public static string SetFares(World world, int number, ShuttleFares? fares)
+        {
+            ShuttleLine line = Of(world)?.Shuttles.Find(number);
+            // TRANSLATORS: why the fares of a rail line were not set: it is no car shuttle (its trains carry no road vehicles).
+            if (line == null) return Translations.Mark("That line is no car shuttle.");
+            line.Fares = fares;
+            return null;
         }
 
         /// <summary>The traffic on the player's roads, or null (none yet, or a demo grid runs).</summary>
@@ -447,7 +477,7 @@ namespace OpenSquare.Simulation.Transport
             if (ticket == 0) return false;
             m_CoachOn[(coachLine, coachRun)] = shuttle;
             // A coach's run stands for as many as the train's does (#1581).
-            TransportSystem.Of(World)?.Buses?.ChargeFare(shuttle, CarriedVehicles.FareCents(Shuttles.Rules.CoachFareCents, 1, TimeScale));
+            TransportSystem.Of(World)?.Buses?.ChargeFare(shuttle, CarriedVehicles.FareCents(Shuttles.FareOf(Shuttles.Find(shuttle), ShuttleVehicle.Coach), 1, TimeScale));
             return true;
         }
 

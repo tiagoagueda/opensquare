@@ -445,6 +445,9 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public int Beyond = -1;
 
+        /// <summary>The fares its operator set (issue #1414, saved); null for the ruleset's.</summary>
+        public ShuttleFares? Fares;
+
         // Real vehicles that came to an end but do not make up a place yet, by end and kind (#1581, saved).
         internal readonly long[] Parts = new long[2 * PartKinds];
         internal const int PartKinds = 3;
@@ -545,7 +548,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Door to door: the drive there, check-in, the wait for a train with room, the run, driving off, the drive on.</summary>
         public float Seconds;
 
-        /// <summary>The fare a vehicle.</summary>
+        /// <summary>The fare a vehicle, on the line today (<see cref="CarShuttles.FareOf"/>); not in <see cref="Seconds"/>.</summary>
         public long FareCents;
 
         /// <summary>Seconds with the fare at the value of time.</summary>
@@ -565,7 +568,8 @@ namespace OpenSquare.Core.Transit
     {
         /// <summary>
         /// Layout of <see cref="Write"/>: 2 adds each booking's ticket and the tickets aboard each train (#1197),
-        /// 3 the vehicles that do not make up a place yet (#1581).
+        /// 3 the vehicles that do not make up a place yet (#1581),
+        /// each line's fares and whether it is the peak season (#1414).
         /// </summary>
         public const byte SaveVersion = 3;
 
@@ -573,6 +577,15 @@ namespace OpenSquare.Core.Transit
         public const int GoneSeconds = 30;
 
         public ShuttleRules Rules = ShuttleRules.Default;
+
+        /// <summary>Whether today is in the peak season (<see cref="ShuttleFares.IsPeak"/>), when the lines' peak fares are charged; set by the caller each day (saved).</summary>
+        public bool Peak;
+
+        /// <summary>A line's fares: its operator's, else the ruleset's.</summary>
+        public ShuttleFares FaresOf(ShuttleLine line) => line?.Fares ?? ShuttleFares.From(Rules);
+
+        /// <summary>What a vehicle of a kind pays on a line today.</summary>
+        public long FareOf(ShuttleLine line, ShuttleVehicle kind) => line?.Fares?.FareOf(kind, Peak) ?? Rules.FareOf(kind);
 
         readonly List<ShuttleLine> m_Lines = new List<ShuttleLine>();
 
@@ -820,7 +833,7 @@ namespace OpenSquare.Core.Transit
             float off = 0.5f * places / lanes * Rules.DriveOffSeconds;
             q.Ok = true;
             q.Seconds = checkIn + wait + run + off;
-            q.FareCents = Rules.FareOf(kind);
+            q.FareCents = FareOf(line, kind);
             q.Reason = string.Empty;
             return q;
         }
@@ -1093,7 +1106,9 @@ namespace OpenSquare.Core.Transit
         /// booking: kind, count, arrival and ready ticks, and since layout 2 its ticket); each train by
         /// run (run, bound for, next move tick, carriers, then each carrier's cars, coaches and lorries,
         /// and since layout 2 the bookings aboard: ticket, kind, carrier, count); and since layout 3 the
-        /// vehicles that do not make up a place yet, for each end cars, coaches and lorries.
+        /// vehicles that do not make up a place yet, for each end cars, coaches and lorries, and whether the line
+        /// has its own fares (then cars', coaches' and lorries', and the same for the peak season). After the
+        /// lines, since layout 3, whether it is the peak season.
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -1145,7 +1160,19 @@ namespace OpenSquare.Core.Transit
                 }
 
                 foreach (long part in l.Parts) w.Write(part);
+                w.Write(l.Fares.HasValue);
+                if (l.Fares is ShuttleFares f)
+                {
+                    w.Write(f.Car);
+                    w.Write(f.Coach);
+                    w.Write(f.Lorry);
+                    w.Write(f.PeakCar);
+                    w.Write(f.PeakCoach);
+                    w.Write(f.PeakLorry);
+                }
             }
+
+            w.Write(Peak);
         }
 
         /// <summary>
@@ -1218,15 +1245,25 @@ namespace OpenSquare.Core.Transit
                         l.Parts[p] = r.ReadInt64();
                         if (l.Parts[p] < 0) throw new InvalidDataException("The save is damaged (a car shuttle's vehicles short of a place).");
                     }
+
+                    if (r.ReadBoolean())
+                    {
+                        var fares = new ShuttleFares(r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64());
+                        if (!fares.IsValid) throw new InvalidDataException("The save is damaged (a car shuttle's fares).");
+                        l.Fares = fares;
+                    }
                 }
 
                 lines.Add(l);
             }
 
+            bool peak = layout >= 3 && r.ReadBoolean();
+
             m_Lines.Clear();
             m_Lines.AddRange(lines);
             m_Released.Clear();
             Stranded = stranded;
+            Peak = peak;
         }
 
         /// <summary>Marks every line seen at <paramref name="nowTick"/> (a game was loaded: its lines are kept while they are built again).</summary>
@@ -1241,6 +1278,7 @@ namespace OpenSquare.Core.Transit
             m_Lines.Clear();
             m_Released.Clear();
             Stranded = 0;
+            Peak = false;
         }
     }
 }

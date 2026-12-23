@@ -5317,7 +5317,7 @@ places. Trips to and from beyond the map (`TakeBeyond`) still take a place
 for every car and pay one fare each.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers,
-those that do not make up a place yet and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
+those that do not make up a place yet, the totals and the lines' fares are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
 everything follows the lines, the clock and the trips in a fixed order, so
 every machine of a multiplayer game does the same. A line no longer running
 shuttle trains (removed, given other trains) is closed after 30 seconds and
@@ -5381,6 +5381,23 @@ map do not take such a line.
 **Boarding closes (#1197).** At a terminus the train leaves at its
 timetable's time; boarding closes `boarding_closes_seconds` (120) before,
 and vehicles through check-in after that wait for the next train.
+
+**Fares (#1414).** Each shuttle line may have its own: a car, a coach and a
+lorry, on ordinary days and in the peak season (`Core/Transit/ShuttleFares.cs`).
+Its operator sets them with `SetShuttleFaresCommand` (`transport.lines`; a
+company someone plays for its own lines, the town otherwise, nobody for a
+line the state runs): on the terminal's card, a price with cheaper and dearer
+for each kind of vehicle the trains take, the sun marking the peak season, or
+console `shuttle fare`. They need no vote. A line without its own charges the
+ruleset's, the same all year. A day is in the peak season when leisure travel
+there is at least 1.2 times an average day's (`TourismSeason.LeisurePermille`:
+the climate, the hemisphere, the school holidays and the festivals), which in
+temperate places is usually the summer and Easter school holidays and the
+new year. A quote
+counts the day's fare at the value of time, so a dearer shuttle loses trips
+to the road and the ferry; its times do not depend on the fare. Fares stay
+with the line when another operator takes it over; a line closed, or opened
+again by undo, starts with the ruleset's.
 
 **Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
 ([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,

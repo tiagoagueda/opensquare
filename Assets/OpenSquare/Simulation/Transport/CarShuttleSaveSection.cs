@@ -18,7 +18,7 @@ namespace OpenSquare.Simulation.Transport
     /// are. The lines themselves are the rail lines, saved with them: a line read here is kept
     /// while they are built again. A version 1 save reads with no journeys (its bookings have no
     /// tickets); a save without it opens with no vehicles booked. Version 3 adds the vehicles that do not
-    /// make up a place yet and the journeys without a place of their own (#1581).
+    /// make up a place yet and the journeys without a place of their own (#1581), each line's fares and the season (#1414).
     /// </summary>
     [SaveSection]
     public sealed class CarShuttleSaveSection : SaveSection

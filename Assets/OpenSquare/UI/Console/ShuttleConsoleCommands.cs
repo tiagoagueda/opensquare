@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Text;
+using OpenSquare.Commands;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Transport;
@@ -17,8 +20,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "shuttle",
-                Usage = "",
-                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried.",
+                Usage = "[fare <line> <car | coach | lorry> <fare> [<peak fare>] | fare <line> default]",
+                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares.",
                 Run = Run,
             });
         }
@@ -30,6 +33,8 @@ namespace OpenSquare.UI
             {
                 return Translations.T("No city is open.");
             }
+
+            if (args.Length > 0) return Fare(system, args);
 
             if (system.Shuttles.Lines.Count == 0)
             {
@@ -61,6 +66,10 @@ namespace OpenSquare.UI
                 }
 
                 sb.Append('\n');
+                ShuttleFares f = system.Shuttles.FaresOf(l);
+                // TRANSLATORS: under a line of the shuttle console command, its fares a vehicle, all amounts of money: {0} a car, {1} a coach, {2} a lorry on ordinary days; {3}, {4} and {5} the same in the peak season. Starts with two spaces.
+                sb.Append(Translations.T("  Fares: car {0}, coach {1}, lorry {2}; in the peak season {3}, {4}, {5}", MunicipalBudget.Money(f.Car), MunicipalBudget.Money(f.Coach),
+                    MunicipalBudget.Money(f.Lorry), MunicipalBudget.Money(f.PeakCar), MunicipalBudget.Money(f.PeakCoach), MunicipalBudget.Money(f.PeakLorry))).Append('\n');
             }
 
             CarShuttleJourneys j = system.Journeys;
@@ -69,6 +78,37 @@ namespace OpenSquare.UI
                 j.CountOf(ShuttleRider.Trip), j.CountOf(ShuttleRider.Lorry), j.CountOf(ShuttleRider.Coach))).Append('\n');
 
             return sb.ToString().TrimEnd();
+        }
+
+        // shuttle fare <line> <kind> <fare> [<peak fare>] | default: one fare for the whole year, or one for ordinary days and one for the peak season.
+        static string Fare(CarShuttleSystem system, string[] args)
+        {
+            string usage = Translations.T("Use: shuttle fare <line> <car|coach|lorry> <fare> [<peak fare>], or shuttle fare <line> default.");
+            if (args[0].ToLowerInvariant() != "fare" || args.Length < 3 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) return usage;
+            ShuttleLine line = system.Shuttles.Find(number);
+            if (line == null) return Translations.T("That line is no car shuttle.");
+            if (args.Length == 3 && args[2].ToLowerInvariant() == "default")
+            {
+                CommandQueue.Enqueue(new SetShuttleFaresCommand(number));
+                // TRANSLATORS: Console output of the shuttle command. {0} is a rail line's number.
+                return Translations.T("Line {0} goes back to the rules' fares.", number);
+            }
+
+            ShuttleVehicle kind = ShuttlePlaces.Parse(args[2].ToLowerInvariant());
+            if (kind == ShuttleVehicle.None || args.Length < 4 || args.Length > 5 || !TryCents(args[3], out long cents)) return usage;
+            long peak = cents;
+            if (args.Length == 5 && !TryCents(args[4], out peak)) return usage;
+            CommandQueue.Enqueue(new SetShuttleFaresCommand(number, system.Shuttles.FaresOf(line).With(kind, false, cents).With(kind, true, peak)));
+            // TRANSLATORS: Console output of the shuttle command. {0} is a rail line's number, {1} and {2} amounts of money: a vehicle's fare on ordinary days and in the peak season.
+            return Translations.T("Line {0}: {1} a vehicle, {2} in the peak season.", number, MunicipalBudget.Money(cents), MunicipalBudget.Money(peak));
+        }
+
+        static bool TryCents(string text, out long cents)
+        {
+            cents = 0;
+            if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal amount) || amount > ShuttleFares.MaxCents / 100) return false;
+            cents = (long)decimal.Round(amount * 100);
+            return true;
         }
     }
 }

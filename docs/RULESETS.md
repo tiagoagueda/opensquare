@@ -707,7 +707,8 @@ the defaults for ride-hailing, robotaxis, car sharing and self-driving cars
 before any policy (see "On-demand mobility" in [TRANSIT.md](TRANSIT.md));
 the services themselves are content (core.transport's `mobility.toml`).
 `car_shuttles` sets the car shuttles' check-in, how fast vehicles drive on
-and off, when boarding closes and the fares (issue #1197; see "Car shuttles"
+and off, when boarding closes and the fares of lines whose operator set
+none (issue #1197; see "Car shuttles"
 in [TRANSIT.md](TRANSIT.md)).
 `helicopters` sets where passenger helicopter lines may fly over the town:
 what is dense built-up, the height over it, and whether a line with no

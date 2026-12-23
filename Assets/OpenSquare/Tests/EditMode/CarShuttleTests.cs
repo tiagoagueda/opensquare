@@ -591,6 +591,72 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALinesOwnFaresAreQuotedAndLeaveTheTimesAlone()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.Keep(8, Passenger(), 0f, 0f, 2000f, 0f, 120f, 130f, 600, 0);
+            ShuttleQuote before = s.Quote(line, 0, C, 1, 0, Tps);
+            ShuttleFares fares = s.FaresOf(line);
+            Assert.That(fares, Is.EqualTo(ShuttleFares.From(ShuttleRules.Default)), "the ruleset's until its operator sets some");
+            Assert.That(fares.FareOf(K, true), Is.EqualTo(ShuttleRules.Default.CoachFareCents), "the same in the peak season");
+
+            line.Fares = fares.With(C, false, 2_500).With(C, true, 6_000);
+            ShuttleQuote ordinary = s.Quote(line, 0, C, 1, 0, Tps);
+            Assert.That(ordinary.FareCents, Is.EqualTo(2_500));
+            Assert.That(ordinary.Seconds, Is.EqualTo(before.Seconds), "a fare changes no time");
+            Assert.That(s.Quote(line, 0, K, 1, 0, Tps).FareCents, Is.EqualTo(ShuttleRules.Default.CoachFareCents));
+            s.Peak = true;
+            Assert.That(s.Quote(line, 0, C, 1, 0, Tps).FareCents, Is.EqualTo(6_000));
+            Assert.That(s.Quote(s.Find(8), 0, C, 1, 0, Tps).FareCents, Is.EqualTo(before.FareCents), "the other line keeps the ruleset's");
+            line.Fares = null;
+            Assert.That(s.FareOf(line, C), Is.EqualTo(before.FareCents));
+
+            Assert.That(fares.With(L, true, -5).PeakLorry, Is.Zero);
+            Assert.That(fares.With(L, true, long.MaxValue).PeakLorry, Is.EqualTo(ShuttleFares.MaxCents));
+        }
+
+        [Test]
+        public void ThePeakSeasonFollowsTheHemisphereAndTheHolidays()
+        {
+            int august = (int)GameCalendar.DayNumber(GameCalendar.ToMilliseconds(1998, 8, 10, 12));
+            int november = (int)GameCalendar.DayNumber(GameCalendar.ToMilliseconds(1998, 11, 10, 12));
+            int january = (int)GameCalendar.DayNumber(GameCalendar.ToMilliseconds(1998, 1, 20, 12));
+            Assert.That(ShuttleFares.IsPeak(august, null, false, true), Is.True, "summer holidays in the north");
+            Assert.That(ShuttleFares.IsPeak(november, null, false, false), Is.False);
+            Assert.That(ShuttleFares.IsPeak(january, null, false, false), Is.False);
+            Assert.That(ShuttleFares.IsPeak(january, null, true, true), Is.True, "summer holidays in the south");
+            Assert.That(ShuttleFares.IsPeak(august, null, true, false), Is.False);
+        }
+
+        [Test]
+        public void FaresAndTheSeasonAreSavedAndDamagedOnesRefused()
+        {
+            byte[] Bytes(CarShuttles s)
+            {
+                var m = new MemoryStream();
+                using (var w = new BinaryWriter(m)) s.Write(w);
+                return m.ToArray();
+            }
+
+            (CarShuttles shuttles, ShuttleLine line) = Line(Passenger());
+            shuttles.Keep(8, Passenger(), 0f, 0f, 2000f, 0f, 120f, 130f, 600, 0);
+            var fares = new ShuttleFares(1, 2, 3, 4, 5, 6);
+            line.Fares = fares;
+            shuttles.Peak = true;
+            byte[] saved = Bytes(shuttles);
+            var read = new CarShuttles();
+            using (var r = new BinaryReader(new MemoryStream(saved))) read.Read(r, 0);
+            Assert.That(read.Find(7).Fares, Is.EqualTo((ShuttleFares?)fares));
+            Assert.That(read.Find(8).Fares, Is.Null);
+            Assert.That(read.Peak, Is.True);
+            Assert.That(Bytes(read), Is.EqualTo(saved));
+
+            line.Fares = new ShuttleFares(-1, 2, 3, 4, 5, 6);
+            byte[] bad = Bytes(shuttles);
+            using (var r = new BinaryReader(new MemoryStream(bad))) Assert.Throws<InvalidDataException>(() => new CarShuttles().Read(r, 0));
+        }
+
+        [Test]
         public void VehiclesShortOfAPlaceAreSaved()
         {
             (CarShuttles s, ShuttleLine line) = Line(Passenger());

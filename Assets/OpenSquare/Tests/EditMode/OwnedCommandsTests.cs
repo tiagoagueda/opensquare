@@ -63,10 +63,35 @@ namespace OpenSquare.Tests
             Assert.That(new SetBusLineStopsCommand(4, new[] { float3.zero, new float3(100, 0, 0) }).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetLineHeadwayHoldingCommand(4, false).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetLineTopSpeedCommand(4, 80).OwnersIn(Em), Is.EqualTo(new[] { concession }));
+            Assert.That(new SetShuttleFaresCommand(4).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new RemoveBusLineCommand(4).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetBusLineBusesCommand(5, 1).OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }),
                 "no operator: the rules' default for buses, the municipal company");
             Assert.That(new SetBusLineBusesCommand(9, 1).OwnersIn(Em), Is.Empty, "no such line");
+        }
+
+        [Test]
+        public void ShuttleFaresNeedACarShuttleAndTheLinesPermission()
+        {
+            // Issue #1414.
+            Line(4, "concession");
+            var fares = new ShuttleFares(1_000, 2_000, 3_000, 1_500, 2_500, 3_500);
+            var set = new SetShuttleFaresCommand(4, fares);
+            Assert.That(set.Fares, Is.EqualTo(fares));
+            Assert.That(set.Validate(), Is.Null);
+            Assert.That(new SetShuttleFaresCommand(4, new ShuttleFares(-1, 0, 0, 0, 0, 0)).Validate(), Is.Not.Null);
+            Assert.That(new SetShuttleFaresCommand(4, new ShuttleFares(0, 0, 0, 0, 0, ShuttleFares.MaxCents + 1)).Validate(), Is.Not.Null);
+            Assert.That(CommandPermissions.For(set), Is.EqualTo(Permissions.TransportLines));
+            set.Apply(Em, 0);
+            Assert.That(set.Reason, Is.EqualTo("That line is no car shuttle."));
+
+            CarShuttleSystem shuttles = m_World.GetOrCreateSystemManaged<CarShuttleSystem>();
+            ShuttleLine line = shuttles.Shuttles.Keep(4, null, 0f, 0f, 1_000f, 0f, 60f, 60f, 600, 0);
+            set.Apply(Em, 0);
+            Assert.That(set.Reason, Is.Null);
+            Assert.That(line.Fares, Is.EqualTo((ShuttleFares?)fares));
+            new SetShuttleFaresCommand(4).Apply(Em, 0);
+            Assert.That(line.Fares, Is.Null, "the ruleset's again");
         }
 
         [Test]
