@@ -1194,7 +1194,14 @@ warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn)
 refuses only homes where the raw contour reaches the refusal level: a zone with housing grows as
 `ZoneRules.WithoutHousing` (its other uses, shops, offices, industry, as usual), and a zone of homes alone
 grows nothing; what stands stays. The verdict's
-message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
+message is `AirportNoiseZoning.Message`. While a zone with homes is painted (`ZoningTool.AirportNoise.cs`, issue #1435)
+the rings are drawn, and the card by the cursor shows the warning or the refusal for the place under it; so it does
+for a plot a building is started on. The zone is painted all the same.
+
+**The rings (issue #1435).** The map mode "Aircraft noise" (`UI/Hud/AirportNoiseOverlay.cs`) draws the contours as
+lines on the ground, one colour a level, over any tint another map mode gives it; the legend names each ring, what
+zoning does from it and the metric. `Core/Air/AirportNoiseRings.cs` cuts the lines out of the layer's cells (marching
+squares); a refusal or warning level that is not among the contours gets a ring of its own.
 
 **Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
 insulate that share of the homes inside the refusal level. The cost is `insulation_cents_per_home`

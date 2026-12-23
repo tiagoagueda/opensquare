@@ -54,8 +54,10 @@ namespace OpenSquare.Core.Air
             switch (verdict)
             {
                 case NoiseVerdict.Refused:
+                    // TRANSLATORS: On the card by the cursor while homes are zoned near an airport: homes will not be built there
                     return Translations.Mark("Aircraft noise here is too loud for new homes.");
                 case NoiseVerdict.Warned:
+                    // TRANSLATORS: On the card by the cursor while homes are zoned near an airport: homes are allowed there
                     return Translations.Mark("Aircraft noise here will annoy people who live in new homes.");
                 default:
                     return string.Empty;
