@@ -38,6 +38,13 @@ namespace OpenSquare.Core.Transit
             /// </summary>
             public StationWalk Walk;
 
+            /// <summary>
+            /// A stop in the street (#1401, #1404): how it boards a rider who needs step-free access
+            /// (<see cref="StreetStopAccess"/>; an old street stop is not step-free until redrawn, C11). Null for any other
+            /// stop (a bus station, an old rail station, a drawn station), which keeps the vehicle's own answer (X18) or its walk graph's.
+            /// </summary>
+            public StreetBoarding? Street;
+
             /// <summary>The platform of the walk graph each call boards at, by (line id, place in its round) (#1391; the lines lane's <c>LineCall</c>). A call not here may board at any of its platforms.</summary>
             public readonly Dictionary<(int line, int place), int> CallPlatforms = new Dictionary<(int line, int place), int>();
 
@@ -193,6 +200,12 @@ namespace OpenSquare.Core.Transit
             s.Walk = walk;
             s.Entrances.Clear();
             if (walk != null) s.Entrances.AddRange(walk.StreetEntrances());
+        }
+
+        /// <summary>Marks a stop as a street stop with its step-free boarding (#1401, #1404; see <see cref="Stop.Street"/>); nothing for a stop not in the graph.</summary>
+        public void SetStreetBoarding(long key, StreetBoarding boarding)
+        {
+            if (m_Stops.TryGetValue(key, out Stop s)) s.Street = boarding;
         }
 
         /// <summary>Sets the platform of <paramref name="key"/>'s walk graph a call boards at (#1391; the lines lane's platform choice); nothing for a stop not in the graph.</summary>
