@@ -52088,7 +52088,8 @@ msgid "A timber house on a stone ground floor with wide eaves and balconies, as 
 msgstr ""
 
 #. name of the asset core.europe-city/business-park-offices.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/business-park-offices/asset.toml
+#. name of the asset core.region-oceania/business-park-offices.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/business-park-offices/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/business-park-offices/asset.toml
 msgid "Business park offices"
 msgstr ""
 
@@ -57377,7 +57378,8 @@ msgid "A 140 m feeder ship carrying containers between ports."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/container-wagon.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/container-wagon/asset.toml
+#. name of the asset core.region-oceania/oc-container-flat.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/container-wagon/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-container-flat/asset.toml
 msgid "Container flat wagon"
 msgstr ""
 
@@ -58255,7 +58257,8 @@ msgid "A big steel shed split into two stores, for DIY, furniture or electricals
 msgstr ""
 
 #. name of the asset core.europe-workplaces/sawmill.
-#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/sawmill/asset.toml
+#. name of the asset core.region-oceania/sawmill.
+#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/sawmill/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/sawmill/asset.toml
 msgid "Sawmill"
 msgstr ""
 
@@ -60951,7 +60954,8 @@ msgid "A stepped cluster of self-built brick and concrete houses of three and fo
 msgstr ""
 
 #. name of the asset core.region-latin-america/ingenio-azucarero.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/ingenio-azucarero/asset.toml
+#. name of the asset core.region-oceania/sugar-mill.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/ingenio-azucarero/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/sugar-mill/asset.toml
 msgid "Sugar mill"
 msgstr ""
 
@@ -61459,7 +61463,8 @@ msgid "A 10 m yellow school bus with a hood and a stop sign that swings out, a s
 msgstr ""
 
 #. name of the asset core.region-latin-america/lat-scooter.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-scooter/asset.toml
+#. name of the asset core.region-oceania/oc-scooter.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scooter/asset.toml
 msgid "Scooter"
 msgstr ""
 
@@ -61534,7 +61539,8 @@ msgid "A black saloon with a yellow roof and a roof sign, the taxi of Buenos Air
 msgstr ""
 
 #. name of the asset core.region-latin-america/lat-tow-truck.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-tow-truck/asset.toml
+#. name of the asset core.region-oceania/oc-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-tow-truck/asset.toml
 msgid "Tow truck"
 msgstr ""
 
@@ -61711,6 +61717,1058 @@ msgstr ""
 #. description of the asset core.region-latin-america/torre-residencial.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/torre-residencial/asset.toml
 msgid "A thirty-storey tower of apartments with balconies on every floor, a glazed lobby and a pool terrace on the roof of its podium, the skyline of São Paulo, Bogotá and Mexico City's new districts."
+msgstr ""
+
+#. name of the asset core.region-oceania/art-deco-flats.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/art-deco-flats/asset.toml
+msgid "Art Deco flats"
+msgstr ""
+
+#. description of the asset core.region-oceania/art-deco-flats.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/art-deco-flats/asset.toml
+msgid "A four-storey block of flats in cream render with a central fin, horizontal bands and rounded corners, the style of 1930s Sydney and Wellington."
+msgstr ""
+
+#. name of the asset core.region-oceania/awning-shops.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/awning-shops/asset.toml
+msgid "Shops under a verandah"
+msgstr ""
+
+#. description of the asset core.region-oceania/awning-shops.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/awning-shops/asset.toml
+msgid "A row of five shops with a continuous street verandah on posts and a parapet above, the high street of Australian country and suburban towns."
+msgstr ""
+
+#. name of the asset core.region-oceania/base-hospital.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/base-hospital/asset.toml
+msgid "Base hospital"
+msgstr ""
+
+#. description of the asset core.region-oceania/base-hospital.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/base-hospital/asset.toml
+msgid "A five-storey regional hospital in cream brick and glass: a central block, two ward wings, an emergency entrance with a canopy and a helipad on the roof."
+msgstr ""
+
+#. name of the asset core.region-oceania/bin-pair.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bin-pair/asset.toml
+msgid "Wheelie bins"
+msgstr ""
+
+#. description of the asset core.region-oceania/bin-pair.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bin-pair/asset.toml
+msgid "A pair of wheelie bins, a general-waste bin with a dark lid and a recycling bin with a yellow lid, put out at the kerb."
+msgstr ""
+
+#. name of the asset core.region-oceania/brick-veneer-home.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/brick-veneer-home/asset.toml
+msgid "Brick veneer home"
+msgstr ""
+
+#. description of the asset core.region-oceania/brick-veneer-home.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/brick-veneer-home/asset.toml
+msgid "A 1970s suburban brick home with a hipped tile roof, a wide front window and a double garage, the commonest house of Australian suburbs."
+msgstr ""
+
+#. name of the asset core.region-oceania/bulky-goods-warehouse.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bulky-goods-warehouse/asset.toml
+msgid "Big-shed store"
+msgstr ""
+
+#. description of the asset core.region-oceania/bulky-goods-warehouse.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bulky-goods-warehouse/asset.toml
+msgid "A single-storey home-improvement and furniture warehouse with a low-pitched roof, a big sign band and a car park in front, the 'big shed' of Australian retail parks."
+msgstr ""
+
+#. name of the asset core.region-oceania/bus-shelter-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bus-shelter-oc/asset.toml
+msgid "Bus shelter, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/bus-shelter-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/bus-shelter-oc/asset.toml
+msgid "A shelter with a curved iron roof on steel posts, a bench and a timetable case, with a bus-stop flag beside it."
+msgstr ""
+
+#. description of the asset core.region-oceania/business-park-offices.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/business-park-offices/asset.toml
+msgid "Three storeys of offices round a glazed atrium with a flat roof, ground-floor parking and a landscaped forecourt, as in the business parks of the outer suburbs."
+msgstr ""
+
+#. name of the asset core.region-oceania/community-clinic.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/community-clinic/asset.toml
+msgid "Community health clinic"
+msgstr ""
+
+#. description of the asset core.region-oceania/community-clinic.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/community-clinic/asset.toml
+msgid "A single-storey health clinic under a hipped iron roof with a wide entrance verandah, an ambulance bay and a green cross on its sign."
+msgstr ""
+
+#. name of the asset core.region-oceania/corner-pub.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/corner-pub/asset.toml
+msgid "Corner pub"
+msgstr ""
+
+#. description of the asset core.region-oceania/corner-pub.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/corner-pub/asset.toml
+msgid "A two-storey corner hotel in cream brick with iron-lace verandahs on both floors, a hipped iron roof and a painted sign, the local of every Australian town."
+msgstr ""
+
+#. name of the asset core.region-oceania/cross-plan-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/cross-plan-tower/asset.toml
+msgid "Cross-plan housing tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/cross-plan-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/cross-plan-tower/asset.toml
+msgid "A twelve-storey tower of four wings round a central lift core, in cream brick, as in the housing estates built from the 1960s."
+msgstr ""
+
+#. name of the asset core.region-oceania/deco-main-street-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/deco-main-street-block/asset.toml
+msgid "Art Deco main-street block"
+msgstr ""
+
+#. description of the asset core.region-oceania/deco-main-street-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/deco-main-street-block/asset.toml
+msgid "A three-storey block of shops under flats in pastel render with zig-zag parapets and a recessed corner, the rebuilt main streets of Napier and Hastings."
+msgstr ""
+
+#. name of the asset core.region-oceania/distribution-centre.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/distribution-centre/asset.toml
+msgid "Distribution centre"
+msgstr ""
+
+#. description of the asset core.region-oceania/distribution-centre.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/distribution-centre/asset.toml
+msgid "A long logistics shed with a row of dock doors, a canopy over the loading bay, a trailer yard and an office block at one end."
+msgstr ""
+
+#. name of the asset core.region-oceania/federation-church.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/federation-church/asset.toml
+msgid "Federation stone church"
+msgstr ""
+
+#. description of the asset core.region-oceania/federation-church.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/federation-church/asset.toml
+msgid "A stone church with a gabled nave, buttresses, pointed windows and a square tower with a spire, under a corrugated-iron roof, as in country towns across the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/federation-terraces.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/federation-terraces/asset.toml
+msgid "Federation terraces"
+msgstr ""
+
+#. description of the asset core.region-oceania/federation-terraces.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/federation-terraces/asset.toml
+msgid "A row of three brick terrace houses with cast-iron lace verandahs and balconies and parapets, as in Sydney's Paddington and Melbourne's Carlton."
+msgstr ""
+
+#. name of the asset core.region-oceania/fire-station-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/fire-station-oc/asset.toml
+msgid "Fire station, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/fire-station-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/fire-station-oc/asset.toml
+msgid "A fire station with two roller-door bays, a hose-drying tower and a brick front, with a crew room above."
+msgstr ""
+
+#. name of the asset core.region-oceania/glass-apartment-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/glass-apartment-tower/asset.toml
+msgid "Glass apartment tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/glass-apartment-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/glass-apartment-tower/asset.toml
+msgid "A 45-storey glass tower of flats with a balcony on every floor and a lit crown, over a three-level podium, as on the Gold Coast and in Melbourne's Docklands."
+msgstr ""
+
+#. name of the asset core.region-oceania/glass-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/glass-office-tower/asset.toml
+msgid "Glass office tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/glass-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/glass-office-tower/asset.toml
+msgid "A 36-storey glass office tower with a chamfered crown and a plaza, for the business district's skyline."
+msgstr ""
+
+#. name of the asset core.region-oceania/housing-slab-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/housing-slab-block/asset.toml
+msgid "Slab apartment block"
+msgstr ""
+
+#. description of the asset core.region-oceania/housing-slab-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/housing-slab-block/asset.toml
+msgid "A ten-storey concrete slab with balcony access along its front, the public housing of the 1960s and 1970s, rising from a plinth of garages."
+msgstr ""
+
+#. name of the asset core.region-oceania/hydrant-marker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/hydrant-marker/asset.toml
+msgid "Hydrant marker post"
+msgstr ""
+
+#. description of the asset core.region-oceania/hydrant-marker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/hydrant-marker/asset.toml
+msgid "A yellow marker post and a blue pavement reflector beside a ground hydrant, which the region marks instead of raising a hydrant above the pavement."
+msgstr ""
+
+#. name of the asset core.region-oceania/milk-bar.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/milk-bar/asset.toml
+msgid "Milk bar"
+msgstr ""
+
+#. description of the asset core.region-oceania/milk-bar.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/milk-bar/asset.toml
+msgid "A corner shop with a street awning, a hand-painted sign board and a flat above, the milk bars and dairies of Australian and New Zealand suburbs."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-ambulance/asset.toml
+msgid "Ambulance, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-ambulance/asset.toml
+msgid "A van-bodied ambulance in white with a green and yellow band."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-articulated-bus/asset.toml
+msgid "Articulated bus, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-articulated-bus/asset.toml
+msgid "An 18 m articulated bus for the busy lines, three doors on the left."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-b-double.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-b-double/asset.toml
+msgid "B-double"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-b-double.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-b-double/asset.toml
+msgid "A prime mover with two 9 m trailers, 26 m and 62.5 tonnes, the freight lorry of the main highways."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-box-lorry/asset.toml
+msgid "Box lorry, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-box-lorry/asset.toml
+msgid "A two-axle pantech lorry with a roller door, for city deliveries."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-broad-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-broad-diesel-loco/asset.toml
+msgid "Diesel locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-broad-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-broad-diesel-loco/asset.toml
+msgid "A 2 600 kW six-axle diesel-electric for 1600 mm lines in Victoria and South Australia."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-broad-gauge-emu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-broad-gauge-emu/asset.toml
+msgid "Suburban electric unit, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-broad-gauge-emu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-broad-gauge-emu/asset.toml
+msgid "A 23 m suburban electric car for 1600 mm track at 1.5 kV DC, three cars to a set, 130 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-cape-ac-emu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-ac-emu/asset.toml
+msgid "Suburban electric unit, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cape-ac-emu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-ac-emu/asset.toml
+msgid "A 20 m electric car for 1067 mm lines at 25 kV, three cars to a set, 110 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-cape-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-diesel-loco/asset.toml
+msgid "Diesel locomotive, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cape-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-diesel-loco/asset.toml
+msgid "A 1 600 kW diesel-electric for 1067 mm freight in Queensland and New Zealand."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-cape-electric-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-electric-loco/asset.toml
+msgid "Electric locomotive, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cape-electric-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-electric-loco/asset.toml
+msgid "A 3 600 kW six-axle 25 kV electric for the 1067 mm coal lines of Queensland, heavy trains at 80 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-cape-railcar.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-railcar/asset.toml
+msgid "Regional diesel railcar, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cape-railcar.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cape-railcar/asset.toml
+msgid "A 20 m diesel railcar for 1067 mm country lines in Queensland and New Zealand, 110 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-city-bus/asset.toml
+msgid "City bus, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-city-bus/asset.toml
+msgid "A 12.5 m low-floor city bus with two doors on the left."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-coal-hopper/asset.toml
+msgid "Coal hopper wagon, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-coal-hopper/asset.toml
+msgid "A four-axle bottom-dump coal hopper for the 1067 mm lines from the mines to the ports."
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-container-flat/asset.toml
+msgid "A 19.5 m flat wagon for a 40 ft and a 20 ft container on the long hauls between the capitals."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-dd-suburban-emu.
+#. name of the asset core.vehicles-france/fr-suburban-double-deck.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-dd-suburban-emu/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-suburban-double-deck/asset.toml
+msgid "Double-deck suburban unit"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-dd-suburban-emu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-dd-suburban-emu/asset.toml
+msgid "A 20 m double-deck suburban electric car at 1.5 kV DC, run in sets of four on the standard-gauge city network, 130 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-diesel-shunter.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-diesel-shunter/asset.toml
+msgid "Diesel shunter"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-diesel-shunter.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-diesel-shunter/asset.toml
+msgid "A 450 kW shunter with a cab at one end, for yards and sidings."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-double-deck-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-double-deck-bus/asset.toml
+msgid "Double-deck bus, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-double-deck-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-double-deck-bus/asset.toml
+msgid "A 12.5 m double-deck bus with two doors on the left, 70 seats."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-driverless-metro.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-driverless-metro/asset.toml
+msgid "Driverless metro car"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-driverless-metro.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-driverless-metro/asset.toml
+msgid "A 22 m driverless metro car with four doors a side and no cab, under 1.5 kV DC wire, run in sets of six."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-dual-cab.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-dual-cab/asset.toml
+msgid "Dual-cab pickup"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-dual-cab.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-dual-cab/asset.toml
+msgid "A four-wheel-drive pickup with a double cab, a tray and a bull bar: the bestseller of the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-fire-tanker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fire-tanker/asset.toml
+msgid "Bushfire tanker"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-fire-tanker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fire-tanker/asset.toml
+msgid "A four-wheel-drive crew-cab tanker with 3 000 litres, for rural brigades."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-flatbed/asset.toml
+msgid "Flatbed truck"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-flatbed/asset.toml
+msgid "A two-axle tray truck for building materials and farm loads."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-fuel-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fuel-tank-wagon/asset.toml
+msgid "Fuel tank wagon"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-fuel-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fuel-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for diesel and petrol from the coast to the inland depots."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-fuel-tanker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fuel-tanker/asset.toml
+msgid "Fuel tanker, semi-trailer"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-fuel-tanker.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-fuel-tanker/asset.toml
+msgid "A prime mover and a fuel tank semi-trailer, 19 m, for the fuel depots and country towns."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-grain-hopper.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-grain-hopper/asset.toml
+msgid "Grain hopper wagon"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-grain-hopper.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-grain-hopper/asset.toml
+msgid "A four-axle covered hopper with roof hatches for wheat, barley and sorghum from the country silos to the ports."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hatchback/asset.toml
+msgid "Small hatchback"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hatchback/asset.toml
+msgid "A small five-door hatchback, the commonest new car in the cities of the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-heavy-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-heavy-diesel-loco/asset.toml
+msgid "Main-line diesel locomotive"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-heavy-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-heavy-diesel-loco/asset.toml
+msgid "A 3 000 kW six-axle diesel-electric for the standard-gauge main lines, hauling grain, coal, containers and fuel."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-hst-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hst-coach/asset.toml
+msgid "High-speed train coach"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-hst-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hst-coach/asset.toml
+msgid "A 24 m air-conditioned coach with large windows for a 160 km/h diesel intercity train."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-hst-power-car.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hst-power-car/asset.toml
+msgid "Diesel high-speed power car"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-hst-power-car.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-hst-power-car/asset.toml
+msgid "A streamlined 1 500 kW diesel power car at the head of a fast intercity train of the standard-gauge east coast, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-large-saloon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-large-saloon/asset.toml
+msgid "Large saloon"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-large-saloon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-large-saloon/asset.toml
+msgid "A rear-drive family saloon of the kind built in Australia until the 2010s, with a long bonnet and a separate boot."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-light-rail-vehicle.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-light-rail-vehicle/asset.toml
+msgid "Light rail vehicle, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-light-rail-vehicle.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-light-rail-vehicle/asset.toml
+msgid "A 40 m seven-section light rail vehicle under 750 V wires, for the long city lines with their own corridors."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-log-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-log-wagon/asset.toml
+msgid "Log wagon, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-log-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-log-wagon/asset.toml
+msgid "A four-axle flat wagon with stanchions for pine logs from New Zealand's forests to the ports and mills."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-low-floor-tram/asset.toml
+msgid "Low-floor tram, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-low-floor-tram/asset.toml
+msgid "A 32 m five-section low-floor tram under 750 V wires for the standard-gauge city networks."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-maxi-taxi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-maxi-taxi/asset.toml
+msgid "Maxi taxi"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-maxi-taxi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-maxi-taxi/asset.toml
+msgid "A wheelchair-accessible people-mover taxi with a roof sign."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-motorbike/asset.toml
+msgid "Motorbike"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-motorbike/asset.toml
+msgid "A road motorbike with a high handlebar."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-open-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-open-wagon-1600/asset.toml
+msgid "Open wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-open-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-open-wagon-1600/asset.toml
+msgid "A four-axle open wagon for 1600 mm lines, for steel, mineral sands and scrap."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-outback-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-outback-coach/asset.toml
+msgid "Stainless-steel sleeper coach"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-outback-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-outback-coach/asset.toml
+msgid "A 25.6 m stainless-steel day and sleeper coach for the trans-continental trains."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-outback-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-outback-loco/asset.toml
+msgid "Long-distance diesel locomotive"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-outback-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-outback-loco/asset.toml
+msgid "A six-axle 2 650 kW diesel-electric hauling stainless-steel coaches over the continent's long single-track lines, 115 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-people-mover.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-people-mover/asset.toml
+msgid "People mover"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-people-mover.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-people-mover/asset.toml
+msgid "A seven-seat people carrier with sliding doors."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-pmv-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-pmv-bus/asset.toml
+msgid "Passenger truck-bus"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-pmv-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-pmv-bus/asset.toml
+msgid "A truck chassis with an open timber body, benches and a canvas roof: the cross-island bus of Papua New Guinea, Fiji and Samoa."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-police-car.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-police-car/asset.toml
+msgid "Highway patrol car"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-police-car.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-police-car/asset.toml
+msgid "A saloon in chequered patrol markings with a light bar."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-quad-bike.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-quad-bike/asset.toml
+msgid "Quad bike"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-quad-bike.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-quad-bike/asset.toml
+msgid "A farm all-terrain vehicle with a carrier front and back, as on every sheep and cattle station."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-refuse-truck.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-refuse-truck/asset.toml
+msgid "Refuse lorry, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-refuse-truck.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-refuse-truck/asset.toml
+msgid "A three-axle side-loader with a lifting arm for the wheelie bins."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-regional-railcar.
+#. name of the asset core.vehicles-portugal/pt-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-regional-railcar/asset.toml Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-regional-dmu/asset.toml
+msgid "Regional diesel railcar"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-regional-railcar.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-regional-railcar/asset.toml
+msgid "A 23 m diesel railcar for country lines of the standard gauge, 145 km/h, run singly or in pairs."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-road-train.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-road-train/asset.toml
+msgid "Road train"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-road-train.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-road-train/asset.toml
+msgid "A prime mover with three trailers, 53.5 m and 115 tonnes, hauling cattle and ore along the outback highways where no other lorry may."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-scenic-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scenic-coach/asset.toml
+msgid "Scenic coach, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-scenic-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scenic-coach/asset.toml
+msgid "A 20 m coach with panoramic windows and an open viewing platform at one end, for cape-gauge scenic trains."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-scenic-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scenic-loco/asset.toml
+msgid "Scenic-train diesel locomotive, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-scenic-loco.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scenic-loco/asset.toml
+msgid "A 1 500 kW diesel-electric for New Zealand's 1067 mm scenic and long-distance trains, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-school-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-school-bus/asset.toml
+msgid "School bus, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-school-bus.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-school-bus/asset.toml
+msgid "A 10 m school bus with high-backed seats and one door on the left."
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-scooter.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scooter/asset.toml
+msgid "A 50 cc scooter for the town centre."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-suv.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-suv/asset.toml
+msgid "Family SUV"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-suv.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-suv/asset.toml
+msgid "A mid-size SUV, the family car of the suburbs, with roof rails."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-taxi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-taxi/asset.toml
+msgid "Taxi, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-taxi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-taxi/asset.toml
+msgid "A saloon in taxi colours with a roof sign."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-touring-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-touring-coach/asset.toml
+msgid "Touring coach"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-touring-coach.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-touring-coach/asset.toml
+msgid "A 14 m three-axle coach with a luggage hold, for the long routes and tours."
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-tow-truck/asset.toml
+msgid "A two-axle truck with a tilting tray for broken-down and crashed cars."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-ute.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-ute/asset.toml
+msgid "Utility (ute)"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-ute.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-ute/asset.toml
+msgid "A car-based coupe utility: a saloon's cab with an open tray behind, as built in Australia and New Zealand for farm and tradesperson alike."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-van.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-van/asset.toml
+msgid "Van, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-van.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-van/asset.toml
+msgid "A 3.5 tonne panel van for trades and parcels."
+msgstr ""
+
+#. name of the asset core.region-oceania/office-block-1960s.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/office-block-1960s/asset.toml
+msgid "1960s office block"
+msgstr ""
+
+#. description of the asset core.region-oceania/office-block-1960s.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/office-block-1960s/asset.toml
+msgid "A six-storey concrete-frame office block with vertical sun-shading fins and a plant room, the first modern offices of every city."
+msgstr ""
+
+#. name of the asset core.region-oceania/pacific-church.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-church/asset.toml
+msgid "Pacific church"
+msgstr ""
+
+#. description of the asset core.region-oceania/pacific-church.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-church/asset.toml
+msgid "A white two-towered church with a tiled roof and blue-framed windows, the building that anchors a Pacific village and fills on Sundays."
+msgstr ""
+
+#. name of the asset core.region-oceania/pacific-fale.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-fale/asset.toml
+msgid "Pacific fale compound"
+msgstr ""
+
+#. description of the asset core.region-oceania/pacific-fale.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-fale/asset.toml
+msgid "A family compound of open-sided timber fale on raised platforms, a main house with a thatched oval roof, a smaller fale and a cookhouse, with woven blinds, as in Samoa, Tonga and Fiji."
+msgstr ""
+
+#. name of the asset core.region-oceania/pacific-market-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-market-block/asset.toml
+msgid "Pacific shophouse block"
+msgstr ""
+
+#. description of the asset core.region-oceania/pacific-market-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-market-block/asset.toml
+msgid "A two-storey block of concrete shops with a deep verandah and a corrugated-iron roof, flats above, as in the town centres of Suva, Apia and Port Moresby."
+msgstr ""
+
+#. name of the asset core.region-oceania/podium-apartments.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-apartments/asset.toml
+msgid "Podium apartments"
+msgstr ""
+
+#. description of the asset core.region-oceania/podium-apartments.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-apartments/asset.toml
+msgid "Eight storeys of flats with balconies over a three-level podium of shops and car parking."
+msgstr ""
+
+#. name of the asset core.region-oceania/podium-mixed-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-mixed-block/asset.toml
+msgid "Podium mixed block"
+msgstr ""
+
+#. description of the asset core.region-oceania/podium-mixed-block.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-mixed-block/asset.toml
+msgid "Eight storeys of flats over a row of shops and cafés with an upper terrace, the infill blocks of inner-city main streets."
+msgstr ""
+
+#. name of the asset core.region-oceania/police-station-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/police-station-oc/asset.toml
+msgid "Police station, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/police-station-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/police-station-oc/asset.toml
+msgid "A single-storey police station in brick under an iron roof, with a blue lamp, a radio mast and a yard of patrol cars."
+msgstr ""
+
+#. name of the asset core.region-oceania/power-pole-transformer.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/power-pole-transformer/asset.toml
+msgid "Power pole with transformer"
+msgstr ""
+
+#. description of the asset core.region-oceania/power-pole-transformer.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/power-pole-transformer/asset.toml
+msgid "An 11 m hardwood pole with a crossarm of three insulators, wires, a pole-top transformer and a street light bracket, as on every street of the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/primary-school-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/primary-school-oc/asset.toml
+msgid "Primary school, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/primary-school-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/primary-school-oc/asset.toml
+msgid "Single-storey classroom blocks under iron roofs joined by covered walkways, a hall, demountable classrooms and a playground, as in Australian and New Zealand primary schools."
+msgstr ""
+
+#. name of the asset core.region-oceania/produce-market.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/produce-market/asset.toml
+msgid "Produce market"
+msgstr ""
+
+#. description of the asset core.region-oceania/produce-market.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/produce-market/asset.toml
+msgid "A big open-sided market hall of a gabled iron roof on posts over rows of stalls and tables, where villagers and farmers sell fruit, root crops and fish."
+msgstr ""
+
+#. name of the asset core.region-oceania/queenslander.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/queenslander/asset.toml
+msgid "Queenslander"
+msgstr ""
+
+#. description of the asset core.region-oceania/queenslander.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/queenslander/asset.toml
+msgid "A timber house raised on stumps with a verandah on three sides, weatherboard walls and a corrugated-iron roof, open and shaded underneath, as in Queensland."
+msgstr ""
+
+#. name of the asset core.region-oceania/rainwater-tank.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/rainwater-tank/asset.toml
+msgid "Rainwater tank"
+msgstr ""
+
+#. description of the asset core.region-oceania/rainwater-tank.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/rainwater-tank/asset.toml
+msgid "A corrugated steel rainwater tank on a stand, 3 m across, beside the house or the shed, as on most properties in the dry parts of the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/roadhouse.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/roadhouse/asset.toml
+msgid "Roadhouse"
+msgstr ""
+
+#. description of the asset core.region-oceania/roadhouse.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/roadhouse/asset.toml
+msgid "An outback roadhouse: a long low diner and shop under an iron roof, a fuel canopy with pumps, a tall price sign and parking for road trains."
+msgstr ""
+
+#. description of the asset core.region-oceania/sawmill.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/sawmill/asset.toml
+msgid "A pine sawmill with a long open shed, a log yard of stacked logs, a debarker and kilns, as beside New Zealand's and Australia's plantations."
+msgstr ""
+
+#. name of the asset core.region-oceania/secondary-school-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/secondary-school-oc/asset.toml
+msgid "Secondary school, Oceania"
+msgstr ""
+
+#. description of the asset core.region-oceania/secondary-school-oc.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/secondary-school-oc/asset.toml
+msgid "A campus of two-storey classroom blocks round a quadrangle, a gymnasium and a library, with verandah walkways between them."
+msgstr ""
+
+#. name of the asset core.region-oceania/shop-top-terrace.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/shop-top-terrace/asset.toml
+msgid "Shop-top terrace"
+msgstr ""
+
+#. description of the asset core.region-oceania/shop-top-terrace.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/shop-top-terrace/asset.toml
+msgid "A two-storey Victorian shop with a parapet, a street awning on posts and a flat above, in a row of main-street shops."
+msgstr ""
+
+#. name of the asset core.region-oceania/sign-wildlife-diamond.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/sign-wildlife-diamond/asset.toml
+msgid "Wildlife warning sign"
+msgstr ""
+
+#. description of the asset core.region-oceania/sign-wildlife-diamond.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/sign-wildlife-diamond/asset.toml
+msgid "A yellow diamond warning sign with the black silhouette of a kangaroo, for roads through the bush where animals cross."
+msgstr ""
+
+#. name of the asset core.region-oceania/southern-windmill.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/southern-windmill/asset.toml
+msgid "Pumping windmill"
+msgstr ""
+
+#. description of the asset core.region-oceania/southern-windmill.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/southern-windmill/asset.toml
+msgid "A steel-lattice windmill with a many-bladed wheel and a tail vane over a bore, pumping water for stock on farms and stations."
+msgstr ""
+
+#. name of the asset core.region-oceania/split-level-house.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/split-level-house/asset.toml
+msgid "Split-level house"
+msgstr ""
+
+#. description of the asset core.region-oceania/split-level-house.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/split-level-house/asset.toml
+msgid "A 1970s split-level brick house, a two-storey wing beside a single-storey one on the slope, with low-pitched roofs."
+msgstr ""
+
+#. name of the asset core.region-oceania/stepped-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/stepped-tower/asset.toml
+msgid "Stepped tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/stepped-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/stepped-tower/asset.toml
+msgid "A 36-storey tower that steps back in three stages, with a roof garden on each setback and a slim crown, the shape of recent towers in Sydney and Auckland."
+msgstr ""
+
+#. name of the asset core.region-oceania/street-lamp-bracket.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/street-lamp-bracket/asset.toml
+msgid "Street light on a bracket arm"
+msgstr ""
+
+#. description of the asset core.region-oceania/street-lamp-bracket.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/street-lamp-bracket/asset.toml
+msgid "A 9 m steel pole with a bracket arm and an LED luminaire reaching over the carriageway, the standard street light of Australian and New Zealand suburbs."
+msgstr ""
+
+#. name of the asset core.region-oceania/suburban-shopping-centre.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/suburban-shopping-centre/asset.toml
+msgid "Suburban shopping centre"
+msgstr ""
+
+#. description of the asset core.region-oceania/suburban-shopping-centre.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/suburban-shopping-centre/asset.toml
+msgid "A supermarket and arcade of shops under one flat roof with a tall sign pylon, rooftop parking and a glazed entrance, as at the heart of every suburb."
+msgstr ""
+
+#. description of the asset core.region-oceania/sugar-mill.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/sugar-mill/asset.toml
+msgid "A cane sugar mill with a tall boiler chimney, steam stacks, a cane yard and raised cane bins, the landmark of the Queensland coast towns."
+msgstr ""
+
+#. name of the asset core.region-oceania/surfers-balcony-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/surfers-balcony-tower/asset.toml
+msgid "Wrap-balcony resort tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/surfers-balcony-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/surfers-balcony-tower/asset.toml
+msgid "A 40-storey beach tower whose slabs project into wrap-round balconies, with sun-hoods and a pool deck on a low podium, as along the Gold Coast."
+msgstr ""
+
+#. name of the asset core.region-oceania/tilt-slab-unit.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tilt-slab-unit/asset.toml
+msgid "Tilt-slab industrial unit"
+msgstr ""
+
+#. description of the asset core.region-oceania/tilt-slab-unit.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tilt-slab-unit/asset.toml
+msgid "A tilt-up concrete factory unit with a low-pitched iron roof, roller doors, an office corner and a truck apron, as on every industrial estate."
+msgstr ""
+
+#. name of the asset core.region-oceania/tree-jacaranda.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tree-jacaranda/asset.toml
+msgid "Jacaranda"
+msgstr ""
+
+#. description of the asset core.region-oceania/tree-jacaranda.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tree-jacaranda/asset.toml
+msgid "A broad, lacy tree that flowers in a cloud of purple-blue in early summer, planted along the streets of Sydney, Brisbane and Auckland."
+msgstr ""
+
+#. name of the asset core.region-oceania/tree-pohutukawa.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tree-pohutukawa/asset.toml
+msgid "Pohutukawa"
+msgstr ""
+
+#. description of the asset core.region-oceania/tree-pohutukawa.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/tree-pohutukawa/asset.toml
+msgid "A spreading coastal tree of New Zealand with a gnarled trunk, dark leathery leaves and a crown of crimson flowers at Christmas."
+msgstr ""
+
+#. name of the asset core.region-oceania/vendor-stall.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/vendor-stall/asset.toml
+msgid "Vendor stall"
+msgstr ""
+
+#. description of the asset core.region-oceania/vendor-stall.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/vendor-stall/asset.toml
+msgid "A market and street stall with a striped awning on poles, a trestle table and crates of fruit, for markets and beach fronts across the region."
+msgstr ""
+
+#. name of the asset core.region-oceania/verandah-homestead.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/verandah-homestead/asset.toml
+msgid "Verandah homestead"
+msgstr ""
+
+#. description of the asset core.region-oceania/verandah-homestead.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/verandah-homestead/asset.toml
+msgid "A station homestead with a hipped iron roof and a verandah all round, a detached kitchen, two water tanks on stands and a windmill, as on outback stations."
+msgstr ""
+
+#. name of the asset core.region-oceania/victorian-town-hall.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/victorian-town-hall/asset.toml
+msgid "Victorian town hall"
+msgstr ""
+
+#. description of the asset core.region-oceania/victorian-town-hall.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/victorian-town-hall/asset.toml
+msgid "A two-storey sandstone town hall with a colonnaded front, a central clock tower with a pyramid roof and a pediment, the civic centre of an old town."
+msgstr ""
+
+#. name of the asset core.region-oceania/walk-up-flats.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/walk-up-flats/asset.toml
+msgid "Walk-up flats"
+msgstr ""
+
+#. description of the asset core.region-oceania/walk-up-flats.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/walk-up-flats/asset.toml
+msgid "A three-storey brick block of flats with balcony access and an open stair, one of the six-packs of the 1950s to 1970s."
+msgstr ""
+
+#. name of the asset core.region-oceania/waterfront-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/waterfront-office-tower/asset.toml
+msgid "Waterfront office tower"
+msgstr ""
+
+#. description of the asset core.region-oceania/waterfront-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/waterfront-office-tower/asset.toml
+msgid "A ten-storey glass office tower with a podium café and a canopy over its entrance, built where the old wharves stood."
+msgstr ""
+
+#. name of the asset core.region-oceania/weatherboard-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/weatherboard-bungalow/asset.toml
+msgid "Weatherboard bungalow"
+msgstr ""
+
+#. description of the asset core.region-oceania/weatherboard-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/weatherboard-bungalow/asset.toml
+msgid "A weatherboard villa with a hipped corrugated roof, a projecting front gable and a bull-nose verandah, as in New Zealand and Australian suburbs."
+msgstr ""
+
+#. name of the asset core.region-oceania/woolshed.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/woolshed/asset.toml
+msgid "Woolshed"
+msgstr ""
+
+#. description of the asset core.region-oceania/woolshed.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/woolshed/asset.toml
+msgid "A long timber shearing shed on stumps under a corrugated-iron roof with a ventilator ridge, with sheep yards and a loading ramp beside it."
 msgstr ""
 
 #. name of a public holiday.
@@ -65887,11 +66945,6 @@ msgstr ""
 msgid "One 15 m car of a five-car metro train on rubber tyres, steered by guide bars that also carry the 750 V current."
 msgstr ""
 
-#. name of the asset core.vehicles-france/fr-suburban-double-deck.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-suburban-double-deck/asset.toml
-msgid "Double-deck suburban unit"
-msgstr ""
-
 #. description of the asset core.vehicles-france/fr-suburban-double-deck.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-suburban-double-deck/asset.toml
 msgid "A five-car double-deck suburban unit for the busiest commuter lines, dual voltage (25 kV and 1.5 kV DC), with three wide doors a side."
@@ -66729,11 +67782,6 @@ msgstr ""
 #. description of the asset core.vehicles-spain/es-open-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-open-wagon/asset.toml
 msgid "A four-axle open wagon on Iberian gauge with high sides, for scrap, timber and steel."
-msgstr ""
-
-#. name of the asset core.vehicles-portugal/pt-regional-dmu.
-#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-regional-dmu/asset.toml
-msgid "Regional diesel railcar"
 msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-regional-dmu.

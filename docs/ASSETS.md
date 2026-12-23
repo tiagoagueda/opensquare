@@ -1726,7 +1726,7 @@ There are nine regions:
 | `core.region-south-asia` | South Asia |
 | `core.region-middle-east` | The Middle East, with North Africa |
 | `core.region-africa` | Sub-Saharan Africa |
-| `core.region-oceania` | Oceania |
+| `core.region-oceania` | Oceania: built (#974), see "The Oceania pack" below |
 
 Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
 Nordic and so on) remain looks within it.
@@ -1753,6 +1753,34 @@ Nordic and so on) remain looks within it.
   - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
     North America.
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
+
+### The Oceania pack
+
+`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
+truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
+writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
+`country_vehicles.py` and the building builders of `europe_city.py`, and edits neither.
+
+| Kind | Models |
+|---|---|
+| Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
+| Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
+| High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
+| Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
+| Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
+| Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
+
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
+lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
+`pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
+Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
+(1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
 
 ### Nature
 
