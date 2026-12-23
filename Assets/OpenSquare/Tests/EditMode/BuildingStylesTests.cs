@@ -1,10 +1,51 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Regions;
 using OpenSquare.Core.Zoning;
 
 namespace OpenSquare.Tests.EditMode
 {
     public class BuildingStylesTests
     {
+        RegionPlaces m_Places;
+        StylePlaces m_Styles;
+
+        /// <summary>The tables of core.regions (#962): the world regions' places and Europe's finer styles.</summary>
+        [SetUp]
+        public void UseTheShippedTables()
+        {
+            m_Places = RegionPlaces.Current;
+            m_Styles = StylePlaces.Current;
+            string package = null;
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null && package == null; d = Path.GetDirectoryName(d))
+                {
+                    string p = Path.Combine(d, "Assets", "StreamingAssets", "Packages", "core.regions");
+                    if (Directory.Exists(p)) package = p;
+                }
+            }
+
+            Assert.That(package, Is.Not.Null, "core.regions was not found");
+            var errors = new List<string>();
+            var places = new RegionPlaces();
+            var styles = new StylePlaces();
+            places.Add("places", File.ReadAllText(Path.Combine(package, RegionPlaces.FilePath)), errors);
+            styles.Add("styles", File.ReadAllText(Path.Combine(package, StylePlaces.FilePath)), errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            RegionPlaces.Current = places;
+            StylePlaces.Current = styles;
+        }
+
+        [TearDown]
+        public void PutTheTablesBack()
+        {
+            RegionPlaces.Current = m_Places;
+            StylePlaces.Current = m_Styles;
+        }
+
         [Test]
         public void RealPlacesPickTheirRegion()
         {
@@ -20,8 +61,46 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(BuildingStyles.RegionAt(41.90, 12.50), Is.EqualTo(BuildingRegion.Mediterranean), "Rome");
             Assert.That(BuildingStyles.RegionAt(37.98, 23.73), Is.EqualTo(BuildingRegion.Mediterranean), "Athens");
             Assert.That(BuildingStyles.RegionAt(40.71, -74.01), Is.EqualTo(BuildingRegion.NorthAmerica), "New York");
-            Assert.That(BuildingStyles.RegionAt(-33.87, 151.21), Is.EqualTo(BuildingRegion.Generic), "Sydney is not in the table");
+            Assert.That(BuildingStyles.RegionAt(-33.87, 151.21), Is.EqualTo(BuildingRegion.Oceania), "Sydney");
+            Assert.That(BuildingStyles.RegionAt(25.67, -100.31), Is.EqualTo(BuildingRegion.LatinAmerica), "Monterrey");
+            Assert.That(BuildingStyles.RegionAt(-12.05, -77.04), Is.EqualTo(BuildingRegion.LatinAmerica), "Lima, in an America/ time zone too");
+            Assert.That(BuildingStyles.RegionAt(41.01, 28.98), Is.EqualTo(BuildingRegion.Mediterranean), "Istanbul");
             Assert.That(BuildingStyles.RegionAt(double.NaN, double.NaN), Is.EqualTo(BuildingRegion.Generic));
+        }
+
+        [Test]
+        public void ATimeZoneSaysOnlyWhatTheTableSays()
+        {
+            Assert.That(BuildingStyles.RegionOfZone("Europe/Lisbon"), Is.EqualTo(BuildingRegion.Iberian));
+            Assert.That(BuildingStyles.RegionOfZone("Europe/Oslo"), Is.EqualTo(BuildingRegion.Nordic));
+            Assert.That(BuildingStyles.RegionOfZone("America/Lima"), Is.EqualTo(BuildingRegion.Generic), "America/ is not one region (#962)");
+            Assert.That(BuildingStyles.RegionOfZone("America/New_York"), Is.EqualTo(BuildingRegion.Generic), "the place table has it");
+            Assert.That(BuildingStyles.RegionOfZone(null), Is.EqualTo(BuildingRegion.Generic));
+        }
+
+        [Test]
+        public void EveryEuropeanCountryIsInOneStyleAtMostAndEveryStyleIsNamed()
+        {
+            foreach (BuildingRegion style in new[] { BuildingRegion.Iberian, BuildingRegion.LowCountries, BuildingRegion.British, BuildingRegion.Nordic, BuildingRegion.CentralEurope, BuildingRegion.Mediterranean })
+            {
+                Assert.That(RegionPlaces.Current.CountriesOf("europe").Any(c => BuildingStyles.RegionOfCountry(c) == style), Is.True, style.ToString());
+            }
+        }
+
+        [TestCase("[countries]\natlantean = [\"PT\"]\n", "atlantean")]
+        [TestCase("[countries]\niberian = [\"pt\"]\n", "ISO 3166")]
+        [TestCase("[countries]\niberian = [\"PT\"]\nnordic = [\"PT\"]\n", "twice")]
+        [TestCase("[zones]\niberian = \"Europe/Lisbon\"\n", "list")]
+        [TestCase("[[box]]\nstyle = \"iberian\"\nsouth = 50\nnorth = 40\nwest = 0\neast = 1\n", "smaller first")]
+        [TestCase("[[box]]\nstyle = \"x\"\nsouth = 0\nnorth = 1\nwest = 0\neast = 1\n", "style")]
+        [TestCase("[places]\nx = 1\n", "unknown key")]
+        public void AnUnsoundStyleTableIsRefusedWhole(string text, string why)
+        {
+            var errors = new List<string>();
+            var table = new StylePlaces();
+            Assert.That(table.Add("t", text, errors), Is.False);
+            Assert.That(errors.Single(), Does.Contain(why));
+            Assert.That(table.Count, Is.Zero);
         }
 
         [Test]
@@ -34,7 +113,7 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(BuildingStyles.RegionFor(false, double.NaN, double.NaN, string.Empty), Is.EqualTo(BuildingRegion.Generic));
             Assert.That(BuildingStyles.RegionFor(false, double.NaN, double.NaN, null), Is.EqualTo(BuildingRegion.Generic));
             // A real place the table does not know falls back on the ruleset.
-            Assert.That(BuildingStyles.RegionFor(true, -33.87, 151.21, "PT"), Is.EqualTo(BuildingRegion.Iberian));
+            Assert.That(BuildingStyles.RegionFor(true, -40, -120, "PT"), Is.EqualTo(BuildingRegion.Iberian));
         }
 
         [Test]
@@ -108,7 +187,9 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(BuildingStyles.RegionOfCountry("IT"), Is.EqualTo(BuildingRegion.Mediterranean));
             Assert.That(BuildingStyles.RegionOfCountry("DE"), Is.EqualTo(BuildingRegion.CentralEurope));
             Assert.That(BuildingStyles.RegionOfCountry("US"), Is.EqualTo(BuildingRegion.NorthAmerica));
-            Assert.That(BuildingStyles.RegionOfCountry("JP"), Is.EqualTo(BuildingRegion.Generic));
+            Assert.That(BuildingStyles.RegionOfCountry("JP"), Is.EqualTo(BuildingRegion.EastAsia));
+            Assert.That(BuildingStyles.RegionOfCountry("PE"), Is.EqualTo(BuildingRegion.LatinAmerica));
+            Assert.That(BuildingStyles.RegionOfCountry("ZZ"), Is.EqualTo(BuildingRegion.Generic));
         }
 
         [Test]
