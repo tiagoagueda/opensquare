@@ -401,7 +401,7 @@ namespace OpenSquare.Commands
             }
 
             // A station its trains do not fit is passed over (#209): a longer one goes beside it.
-            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || TransportEditor.BesideTramTrack(em, e)) && ThisWays(e));
+            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || (TransportEditor.BesideTramTrack(em, e) && TransportEditor.TramsMayCall(em, e))) && ThisWays(e));
             if (stop != Entity.Null && !rail && !tram && !TransportEditor.BusesCallAt(em, stop))
             {
                 // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.

@@ -197,12 +197,14 @@ namespace OpenSquare.Simulation.Roads
         {
             if (section == null || section.Validate().Count > 0) return false;
             if (Stations.PlatformGuard.SectionRefusal(em, segments, section) != null) return false;   // #1388: as SetCrossSection
+            if (Transport.TransportEditor.StopSectionRefusal(em, segments, section) != null) return false;   // #1401
             var touched = new HashSet<Entity>();
             foreach (Entity segment in segments)
             {
                 if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) continue;
                 CrossSection old = SegmentCrossSection.Read(em, segment);
                 SegmentCrossSection.Write(em, segment, section.Clone());
+                Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // #1401
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 float reworked = RoadWorksSystem.ReworkedWidth(old, section);
                 if (reworked > 0f && context == TerraformContext.Game)

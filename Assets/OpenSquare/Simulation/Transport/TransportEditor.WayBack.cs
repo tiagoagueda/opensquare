@@ -71,6 +71,7 @@ namespace OpenSquare.Simulation.Transport
                         if (LayoutAcross(m_Em, segment, across, out TramStopLayout layout)) form = layout.Form;
                     }
 
+                    if (!TramsMayCall(m_Em, stop)) street.Track = false; // drawn for buses alone (#1401): no tram's way back
                     street.Central = form == TramStopForm.CentralPlatform;
                     street.Buses = TramStops.BusesCall(form) || BusesCallAtTramStop(m_Em, stop); // a tram island or cape buses call at too (#1558)
                 }
@@ -184,7 +185,7 @@ namespace OpenSquare.Simulation.Transport
             var stops = new List<Entity>();
             foreach (float3 p in stopPoints)
             {
-                Entity stop = FindFacility(em, p, radius, (f, t) => t.Kind == TransportFacilityKind.BusStop && (system.StreetTrack ? BesideTramTrack(em, f) : BusesCallAt(em, f)));
+                Entity stop = FindFacility(em, p, radius, (f, t) => t.Kind == TransportFacilityKind.BusStop && (system.StreetTrack ? BesideTramTrack(em, f) && TramsMayCall(em, f) : BusesCallAt(em, f)));
                 if (stop == Entity.Null)
                 {
                     return Translations.Mark("Every point of a line must be a bus stop.");

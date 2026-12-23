@@ -144,6 +144,8 @@ namespace OpenSquare.Simulation.Transport
         /// one used from both (C10). An old street stop
         /// (#1404) standing in the stretch on that side is drawn again (<paramref name="redraws"/>, C11): its lines keep it.
         /// The longest vehicle is the longest of the lines calling at that old stop, else the request's (or the kind's default).
+        /// An old stop trams call at is refused as a stop for buses alone (<see cref="TramsCallHere"/>); one buses call at,
+        /// drawn for trams alone, only warns (both at one kerb cannot be drawn yet, #1565).
         /// </summary>
         public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws)
         {
@@ -166,6 +168,12 @@ namespace OpenSquare.Simulation.Transport
                 request.OtherSideUsed = true;
                 plan = PlanWithIsland(em, segment, request);
                 if (!plan.Allowed) return plan;
+            }
+
+            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Trams) == 0 && LinesCallAt(em, redraws, trams: true)) plan.Refuse(TramsCallHere);
+            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Buses) == 0 && LinesCallAt(em, redraws, trams: false))
+            {
+                plan.Judgements.Add(new Judgement(LimitVerdict.Warn, BusesCallHereToo, 0f, 0f));
             }
 
             if (meeting == StreetStopMeeting.Clash) plan.Refuse(StreetStopPlan.Overlaps);
@@ -208,7 +216,8 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Builds a planned street stop: a new bus stop (with a shelter when asked), or the old one it
-        /// <paramref name="redraws"/> moved to its place and given the drawing (its lines keep calling). The caller has
+        /// <paramref name="redraws"/> moved to its place and given the drawing (its lines keep calling); a pole or a shelter
+        /// becomes what was asked and paid for, any other type of stop on the street stays. The caller has
         /// checked and priced it; <paramref name="paidCents"/> is what the city paid. Returns the stop.
         /// </summary>
         public static Entity BuildStreetStop(EntityManager em, Entity segment, StreetStopPlan plan, bool shelter, Entity redraws, long paidCents)
@@ -234,6 +243,8 @@ namespace OpenSquare.Simulation.Transport
                 f.Position = position;
                 f.Yaw = yaw;
                 f.CostCents += paidCents;
+                string wanted = shelter ? "bus.shelter" : "bus.stop", had = f.Type.ToString();
+                if (had != wanted && (had == "bus.stop" || had == "bus.shelter") && TransportCatalog.Type(wanted) != null) f.Type = new FixedString64Bytes(wanted);
                 em.SetComponentData(e, f);
             }
 
@@ -262,13 +273,13 @@ namespace OpenSquare.Simulation.Transport
             return e;
         }
 
-        /// <summary>Takes the drawing off a stop (undo of a redraw, its road gone): it is an old street stop again, where it stands.</summary>
-        public static void ForgetStreetStop(EntityManager em, Entity stop)
+        /// <summary>Takes the drawing off a stop (undo of a redraw, its road <paramref name="leaving"/>): it is an old street stop again, where it stands, and its new crossing goes (<see cref="UndoIslandAccess"/>).</summary>
+        public static void ForgetStreetStop(EntityManager em, Entity stop, Entity leaving = default)
         {
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
+            UndoIslandAccess(em, stop, leaving); // #1402
             em.RemoveComponent<StreetStop>(stop);
             if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
-            if (em.HasComponent<StreetStopIsland>(stop)) em.RemoveComponent<StreetStopIsland>(stop); // #1402
             Bump(em);
         }
 
@@ -408,7 +419,7 @@ namespace OpenSquare.Simulation.Transport
         public static void StreetStopsGone(EntityManager em, Entity segment)
         {
             if (segment == Entity.Null) return;
-            foreach (Entity e in StreetStopsOn(em, segment)) ForgetStreetStop(em, e);
+            foreach (Entity e in StreetStopsOn(em, segment)) ForgetStreetStop(em, e, segment);
         }
     }
 }

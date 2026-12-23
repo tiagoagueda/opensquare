@@ -1525,6 +1525,12 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            // Nor may a drawn street stop lose its lane, track or kerb (#1401).
+            if (Transport.TransportEditor.StopSectionRefusal(em, segment, section) != null)
+            {
+                return false;
+            }
+
             float oldHalfWidth = SegmentCrossSection.HalfWidth(em, segment);
             CrossSection old = SegmentCrossSection.Read(em, segment);
             // A railway changed to another kind keeps apart from the other systems it meets at its ends (#433).
@@ -1536,6 +1542,7 @@ namespace OpenSquare.Simulation.Roads
 
             SegmentCrossSection.Write(em, segment, section);
             Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
+            Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // drawn street stops follow their lanes (#1401)
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
@@ -1572,6 +1579,11 @@ namespace OpenSquare.Simulation.Roads
             if (Stations.PlatformGuard.SectionRefusal(em, segment, section) != null)
             {
                 return false;   // #1388: as SetCrossSection refuses it
+            }
+
+            if (Transport.TransportEditor.StopSectionRefusal(em, segment, section) != null)
+            {
+                return false;   // #1401: likewise
             }
 
             Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
