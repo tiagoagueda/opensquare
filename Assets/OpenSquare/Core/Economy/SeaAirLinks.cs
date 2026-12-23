@@ -18,6 +18,10 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Berths for ferries and cruise ships.</summary>
         public int PassengerBerths;
+
+        /// <summary>What it handles, none when it does not say, and whether it has a food-grade tank farm and water for a food-grade tanker (#1363).</summary>
+        public Transport.PortCargo Handles;
+        public bool FoodGrade;
     }
 
     /// <summary>
@@ -118,6 +122,8 @@ namespace OpenSquare.Core.Economy
         {
             view.CapacityKgPerDay = FreightKgPerDay(port.CargoBerths);
             view.CommutersPerDay = PassengersPerDay(port.PassengerBerths);
+            view.PortHandles = port.Handles;
+            view.FoodGrade = port.FoodGrade;
         }
     }
 

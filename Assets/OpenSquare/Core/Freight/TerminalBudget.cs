@@ -1,10 +1,22 @@
 using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Core.Freight
 {
-    /// <summary>A terminal's staff (#1363): its parts' posts [D1], worked for the hours it keeps, as jobs in the labour market.</summary>
+    /// <summary>What a terminal can do as a train calls: the share of its staff that is there, and the movement seconds until it opens (0: open).</summary>
+    public struct TerminalDuty
+    {
+        public float Staffing;
+        public int ClosedSeconds;
+    }
+
+    /// <summary>
+    /// A terminal's staff (#1363): its parts' posts [D1], worked for the hours it keeps, as jobs in the labour market; and what
+    /// it costs a year and how loud it is.
+    /// </summary>
     public static class TerminalBudget
     {
         /// <summary>Terminals' post ids start here, above the airports' (1 &lt;&lt; 27) and below the ports' (1 &lt;&lt; 28).</summary>
@@ -14,6 +26,45 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>The default hours: 05:00 to 21:00, Monday to Friday, a year.</summary>
         public static readonly OpeningHours DefaultHours = new OpeningHours(5 * 60, 21 * 60, OpeningHours.Weekdays);
+
+        /// <summary>The terminals' line on the city's budget, under transport.</summary>
+        public const string UpkeepId = "transport.freight-terminals";
+
+        /// <summary>A terminal's hours as it keeps them: the usual ones where none are set, the whole of its days where it closes the minute it opens.</summary>
+        public static OpeningHours HoursOf(int openMinute, int closeMinute, byte days)
+        {
+            if ((days & OpeningHours.EveryDay) == 0 || openMinute < 0 || openMinute >= OpeningHours.MinutesPerDay || closeMinute < 0 || closeMinute > OpeningHours.MinutesPerDay) return DefaultHours;
+            return openMinute == closeMinute % OpeningHours.MinutesPerDay ? new OpeningHours(0, OpeningHours.MinutesPerDay, days) : new OpeningHours(openMinute, closeMinute, days);
+        }
+
+        /// <summary>
+        /// Movement seconds from a time of the calendar until a terminal opens; 0 when it is open or keeps no hours. The two
+        /// clocks run apart: at the usual pace a night is under a minute.
+        /// </summary>
+        public static int SecondsUntilOpen(OpeningHours hours, long calendarMs, int calendarMsPerTick)
+        {
+            if (!hours.IsSet || calendarMsPerTick <= 0 || hours.IsOpenAt(calendarMs)) return 0;
+            long today = GameCalendar.DayNumber(calendarMs);
+            for (long day = today; day <= today + 14; day++)
+            {
+                long opens = day * GameCalendar.MsPerDay + hours.OpenMinute * GameCalendar.MsPerMinute;
+                if (opens <= calendarMs || !hours.OpensOn(OpeningHours.EffectiveDayOfWeek(day))) continue;
+                long perSecond = (long)calendarMsPerTick * SimConstants.TicksPerSecond;
+                return (int)Math.Min(int.MaxValue, (opens - calendarMs + perSecond - 1) / perSecond);
+            }
+
+            return 0;
+        }
+
+        /// <summary>The share of its staff that is there: 1 for a terminal without jobs.</summary>
+        public static float Staffing(int workers, int jobs) => jobs <= 0 ? 1f : Math.Max(0f, Math.Min(1f, workers / (float)jobs));
+
+        /// <summary>The jobs of a terminal, worked for its own hours.</summary>
+        public static int JobsOf(TerminalModel terminal, FreightPartCosts costs = null, StationStaffRules rules = null)
+        {
+            double hours = HoursPerYear(terminal.Hours.IsSet ? terminal.Hours : DefaultHours);
+            return Jobs(PostsAt(terminal, costs, hours), hours, rules);
+        }
 
         /// <summary>Hours a hump is worked in a year: always (X13).</summary>
         public const double HoursAlways = 365 * 24;
@@ -79,16 +130,68 @@ namespace OpenSquare.Core.Freight
             return Math.Max(1, (int)Math.Round(posts * hoursPerYear / Math.Max(1, rules.FteHours)));
         }
 
-        /// <summary>A terminal's posts for the labour market, by its number; false when it has no jobs.</summary>
-        public static bool TryPost(int terminalNumber, MapPoint at, float posts, double hoursPerYear, OpeningHours hours, StationStaffRules rules, out PublicPost post)
+        /// <summary>A terminal's posts for the labour market, by its persistent id; false when it has no jobs.</summary>
+        public static bool TryPost(ulong persistentId, MapPoint at, float posts, double hoursPerYear, OpeningHours hours, StationStaffRules rules, out PublicPost post)
         {
             post = default;
             int jobs = Jobs(posts, hoursPerYear, rules);
             if (jobs <= 0) return false;
-            post = new PublicPost { Id = PostId(terminalNumber), Position = at, Posts = StationStaffing.Split(jobs, rules), Hours = hours };
+            post = new PublicPost { Id = PostId(persistentId), Position = at, Posts = StationStaffing.Split(jobs, rules), Hours = hours };
             return true;
         }
 
-        public static int PostId(int terminalNumber) => PostIdBase + (int)((uint)terminalNumber % PostIdLimit);
+        public static int PostId(ulong persistentId) => PostIdBase + (int)(persistentId % PostIdLimit);
+
+        // ---- upkeep ----------------------------------------------------------------
+
+        /// <summary>
+        /// A place's upkeep a year, cents: its parts' shares of what it is worth [X3], so one that says its own positions or
+        /// price pays for those.
+        /// </summary>
+        public static long PlaceUpkeepCents(LoadingPlaceKind kind, float length, float width, int positions, long valueCents, FreightPartCosts costs = null)
+        {
+            costs ??= FreightPartCosts.Current;
+            return OfValue(valueCents, costs.PlaceCents(kind, length, width, positions), costs.PlaceUpkeepCents(kind, length, width, positions));
+        }
+
+        /// <summary>A store's, the same way.</summary>
+        public static long StorageUpkeepCents(FreightStorageKind kind, float areaM2, int size, TankProduct product, long valueCents, FreightPartCosts costs = null)
+        {
+            costs ??= FreightPartCosts.Current;
+            return OfValue(valueCents, costs.StorageCents(kind, areaM2, size, product), costs.StorageUpkeepCents(kind, areaM2, size, product));
+        }
+
+        public static long GateUpkeepCents(long valueCents, FreightPartCosts costs = null) => (costs ?? FreightPartCosts.Current).Part(FreightPartKeys.GateLane).UpkeepCentsPerYear(valueCents);
+
+        static long OfValue(long valueCents, long priceCents, long upkeepCents) => priceCents <= 0 ? 0 : EconomyMath.MulDiv(Math.Max(0, valueCents), upkeepCents, priceCents);
+
+        /// <summary>The upkeep of its hump's crest and its bowl's brakes. The tracks themselves are kept with every other railway.</summary>
+        public static long SortingUpkeepCents(TerminalModel terminal, FreightPartCosts costs = null)
+        {
+            costs ??= FreightPartCosts.Current;
+            int bowls = 0;
+            foreach (TerminalTrack t in terminal.Tracks)
+            {
+                if (t.Role == FreightTrackRole.Bowl) bowls++;
+            }
+
+            return (HasHump(terminal) ? costs.RoleUpkeepCents(FreightTrackRole.Hump) : 0) + bowls * costs.RoleUpkeepCents(FreightTrackRole.Bowl);
+        }
+
+        // ---- noise -----------------------------------------------------------------
+
+        /// <summary>The sound power of a terminal at work, dB(A), its places, parks and sorting together: a hump's crest, or the shunting of a flat yard; 0 for a silent one.</summary>
+        public static float NoiseDb(TerminalModel terminal, FreightPartCosts costs = null)
+        {
+            costs ??= FreightPartCosts.Current;
+            var levels = new List<float>();
+            foreach (TerminalPlace p in terminal.Places) levels.Add(costs.NoiseOf(p.Kind, p.Positions));
+            foreach (TerminalStore s in terminal.Stores) levels.Add(costs.NoiseOf(s.Kind));
+            bool sorting = false;
+            foreach (TerminalTrack t in terminal.Tracks) sorting |= t.Role == FreightTrackRole.Arrival || t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl;
+            if (HasHump(terminal)) levels.Add(costs.Part(FreightPartKeys.HumpCrest).AverageNoiseDb);
+            else if (sorting) levels.Add(costs.Part(FreightPartKeys.FlatYard).AverageNoiseDb);
+            return FreightPartCosts.AddNoise(levels);
+        }
     }
 }

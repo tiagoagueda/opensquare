@@ -322,6 +322,13 @@ namespace OpenSquare.Core.Economy
         /// Roads: <see cref="RoadLinkCapacity"/>; railways: <see cref="RailLinkCapacity"/>.
         /// </summary>
         public int CommutersPerDay;
+
+        /// <summary>
+        /// Sea links: what the port handles, none when that is not known, and whether food liquids come ashore there (#1363,
+        /// <see cref="Transport.SeaCargo"/>). Not saved: a loaded game asks for its links again.
+        /// </summary>
+        public Transport.PortCargo PortHandles;
+        public bool FoodGrade;
     }
 
     /// <summary>External connections, from the networks (roads, rail, ports, airports).</summary>

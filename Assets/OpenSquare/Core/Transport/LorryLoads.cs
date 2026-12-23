@@ -29,6 +29,23 @@ namespace OpenSquare.Core.Transport
             };
         }
 
+        /// <summary>
+        /// The model milk and other food liquids travel in by road (#1363): the first road vehicle by full id with a food-grade
+        /// tank; null when none is loaded. They then go in a plain lorry, never in one drawn as a fuel tanker.
+        /// </summary>
+        public static string FoodTankAsset(Assets.AssetCatalog catalog)
+        {
+            string first = null;
+            if (catalog == null) return null;
+            foreach (Assets.CatalogAsset a in catalog.Vehicles)
+            {
+                if (a.Definition.Mode != Assets.VehicleMode.Road || !a.Definition.Spec.FoodGrade || a.Definition.Spec.CargoKind != "liquid") continue;
+                if (first == null || string.CompareOrdinal(a.FullId, first) < 0) first = a.FullId;
+            }
+
+            return first;
+        }
+
         /// <summary>How full a vehicle is, 0 to 1: <paramref name="massKg"/> aboard out of what its type takes (<see cref="Deliveries.PayloadKg"/>).</summary>
         public static float Share(DeliveryVehicle vehicle, long massKg)
         {

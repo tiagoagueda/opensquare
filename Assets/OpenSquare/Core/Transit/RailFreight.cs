@@ -142,15 +142,12 @@ namespace OpenSquare.Core.Transit
                 return (ulong)HandlingSeconds(offKg, perWagon, KgPerWagon, positions) + (ulong)HandlingSeconds(onKg, perWagon, KgPerWagon, positions);
             }
 
-            FreightPlaceRules places = FreightPlaceRules.Current;
-            long seconds = places.ShuntSeconds(yard.Work.Parcels ? LoadingPlaceKind.ParcelPlatform : LoadingPlaceKind.None);
-            seconds += Math.Max(0, yard.Cuts) * (long)FreightTrackRules.Current.RespotSeconds;
-            seconds += SecondsAt(offKg, yard.Work.KgPerHour(stock, false, wagons)) + SecondsAt(onKg, yard.Work.KgPerHour(stock, true, wagons));
-            return (ulong)seconds;
+            return (ulong)(TerminalCalls.OffSeconds(yard.Work, stock, offKg, wagons, yard.Cuts)
+                + TerminalCalls.OnSeconds(yard.Work, stock, onKg, wagons, yard.Cuts, offKg > 0, yard.Cuts));
         }
 
         // Goods a place there no longer works (it was removed, or loads only) come off by hand, as slowly as one goods dock position.
-        static long SecondsAt(long kg, long kgPerHour)
+        internal static long SecondsAt(long kg, long kgPerHour)
         {
             if (kg <= 0) return 0;
             long rate = kgPerHour > 0 ? kgPerHour : HandKgPerHour;
@@ -200,10 +197,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>The service's timetable: a train every <see cref="HeadwaySeconds"/>, all day, every day.</summary>
-        public static Timetable Timetable()
+        public static Timetable Timetable() => Timetable(HeadwaySeconds);
+
+        /// <summary>The same with a train every <paramref name="headwaySeconds"/> (#1363: a drawn terminal's service, by its trains).</summary>
+        public static Timetable Timetable(int headwaySeconds)
         {
             var t = new Timetable();
-            t.SetAllDays(new[] { new ServicePeriod(0, 24 * 60, HeadwaySeconds) });
+            t.SetAllDays(new[] { new ServicePeriod(0, 24 * 60, headwaySeconds) });
             return t;
         }
 
@@ -406,6 +406,9 @@ namespace OpenSquare.Core.Transit
         public long EdgeKey;
         public MapPoint Edge;
 
+        /// <summary>The drawn terminal its yard is (#1363); null for an old yard or a station, which take every good.</summary>
+        public TerminalModel Work;
+
         /// <summary>Its trains (run indices are below this).</summary>
         public int Trains;
 
@@ -471,14 +474,16 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The freight services now (after the lines were built). Goods of a
         /// service no longer there, waiting at a stop it no longer has, or aboard
-        /// a train beyond its trains, are released.
+        /// a train beyond its trains, are released; those of a drawn terminal that
+        /// still has a service go by that one instead (#1363).
         /// </summary>
         public void SetRoutes(IEnumerable<FreightRoute> routes)
         {
+            var before = new List<FreightRoute>(m_Routes);
             m_Routes.Clear();
             if (routes != null) m_Routes.AddRange(routes);
             m_Routes.Sort((a, b) => a.Line.CompareTo(b.Line));
-            Reconcile();
+            Reconcile(before);
         }
 
         /// <summary>The service whose railway end is at a rail link's position (nearest, then the lower line), or false.</summary>
@@ -507,9 +512,63 @@ namespace OpenSquare.Core.Transit
             return found;
         }
 
-        bool TryLine(int line, out FreightRoute route)
+        /// <summary>
+        /// The service for goods booked at no terminal in particular: of those at the link's railway end the one whose terminal
+        /// takes the good (<see cref="FreightRouting.Choose"/>), without asking for room; where none does, any
+        /// (<see cref="TryRoute(MapPoint, out FreightRoute)"/>), since the goods are on their way already.
+        /// </summary>
+        public bool TryRoute(MapPoint link, GoodDef good, MapPoint firm, FreightDirection direction, out FreightRoute route)
         {
+            List<RouteCandidate> at = CandidatesAt(link);
+            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
+            return best < 0 ? TryRoute(link, out route) : TryLine(at[best].Line, out route);
+        }
+
+        /// <summary>The services at a rail link's railway end, as <see cref="FreightRouting.Choose"/> asks for them, by line number.</summary>
+        public List<RouteCandidate> CandidatesAt(MapPoint link)
+        {
+            var at = new List<RouteCandidate>();
             foreach (FreightRoute r in m_Routes)
+            {
+                long dx = (long)r.Edge.X - link.X, dz = (long)r.Edge.Z - link.Z;
+                if (dx * dx + dz * dz <= (long)EdgeSnapMetres * EdgeSnapMetres) at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work });
+            }
+
+            return at;
+        }
+
+        /// <summary>
+        /// Adds the goods of the book to what lies at each terminal (#1363) and what is on its way there or away: unloaded off a
+        /// train and not fetched yet, or brought by lorry and ready to load; else aboard a train or a lorry, or not in yet.
+        /// </summary>
+        public void AddTo(TerminalStock stock, ulong now)
+        {
+            foreach (Consignment c in m_Waiting) Add(stock, c, !c.IsImport && c.ReadyTick <= now);
+            foreach (KeyValuePair<(int line, int run), List<Consignment>> kv in m_Aboard)
+            {
+                foreach (Consignment c in kv.Value) Add(stock, c, false);
+            }
+
+            foreach (FreightUnloaded u in m_Unloaded)
+            {
+                if (u.Goods.IsImport && !u.Released) Add(stock, u.Goods, true);
+            }
+
+            foreach (KeyValuePair<int, Consignment> kv in m_Lorries) Add(stock, kv.Value, false);
+        }
+
+        static void Add(TerminalStock stock, in Consignment c, bool there)
+        {
+            long terminal = c.IsImport ? c.AlightKey : c.BoardKey;
+            if (there) stock.AddStock(terminal, c.Stock, c.Good, c.MassKg);
+            else stock.AddOnTheWay(terminal, c.Stock, c.Good, c.MassKg);
+        }
+
+        bool TryLine(int line, out FreightRoute route) => TryLine(m_Routes, line, out route);
+
+        static bool TryLine(List<FreightRoute> routes, int line, out FreightRoute route)
+        {
+            foreach (FreightRoute r in routes)
             {
                 if (r.Line == line)
                 {
@@ -524,6 +583,51 @@ namespace OpenSquare.Core.Transit
 
         static bool Serves(FreightRoute r, long key) => key == r.YardKey || key == r.EdgeKey;
 
+        bool Carries(in Consignment c) => TryLine(c.Line, out FreightRoute r) && Serves(r, c.BoardKey) && Serves(r, c.AlightKey);
+
+        /// <summary>
+        /// Puts goods whose service no longer carries them on the one that now runs between the same yard and railway end, else
+        /// (a drawn terminal) on another of the same yard (#1363): an old yard made into a terminal, or a terminal that one of
+        /// two railways no longer goes to, changes line and keeps its goods. Between old yards nothing moves: goods are
+        /// released, as ever.
+        /// </summary>
+        /// <param name="before">The services as they were; null when not known (a loaded game, a lorry that arrives late).</param>
+        /// <param name="sameEnd">Whether the new service goes to the same railway end.</param>
+        bool TryMove(List<FreightRoute> before, ref Consignment c, out FreightRoute to, out bool sameEnd)
+        {
+            to = default;
+            sameEnd = false;
+            FreightRoute was = default;
+            long yard = c.IsImport ? c.AlightKey : c.BoardKey;
+            bool known = before != null && TryLine(before, c.Line, out was) && was.YardKey == yard;
+            bool found = false;
+            foreach (FreightRoute r in m_Routes)
+            {
+                if (r.YardKey != yard) continue;
+                bool same = known && r.Edge.X == was.Edge.X && r.Edge.Z == was.Edge.Z;
+                if ((r.Work == null && (!same || was.Work == null)) || (found && !same)) continue;
+                found = true;
+                to = r;
+                sameEnd = same;
+                if (same) break;
+            }
+
+            if (!found) return false;
+            c.Line = to.Line;
+            c.Yard = to.Yard;
+            c.BoardKey = c.IsImport ? to.EdgeKey : to.YardKey;
+            c.AlightKey = c.IsImport ? to.YardKey : to.EdgeKey;
+            return true;
+        }
+
+        // Goods off a train that no longer runs wait again where they got on, at the place they were handed in.
+        void WaitAgain(in Consignment c)
+        {
+            int at = m_Waiting.Count;
+            while (at > 0 && m_Waiting[at - 1].Sequence > c.Sequence) at--;
+            m_Waiting.Insert(at, c);
+        }
+
         /// <summary>The lorry gates of the freight yard whose gate is at <paramref name="yard"/> (the most any service there has), or 0 when no yard is there.</summary>
         public int LorryGatesAt(MapPoint yard)
         {
@@ -536,13 +640,17 @@ namespace OpenSquare.Core.Transit
             return gates;
         }
 
-        /// <summary>Hands goods in at their <see cref="Consignment.BoardKey"/>, behind everything already waiting.</summary>
+        /// <summary>
+        /// Hands goods in at their <see cref="Consignment.BoardKey"/>, behind everything already waiting. A lorry may bring them
+        /// after their service went: they take the terminal's present one, or are released where it has none.
+        /// </summary>
         public void Consign(Consignment goods)
         {
             goods = Classed(goods);
             goods.Sequence = m_Sequence++;
-            m_Waiting.Add(goods);
             Stats.Consigned++;
+            if (Carries(goods) || TryMove(null, ref goods, out _, out _)) m_Waiting.Add(goods);
+            else Release(goods);
         }
 
         /// <summary>A lorry (traffic agent) taking goods to the yard for a train: they are handed in when it has unloaded (<see cref="TakeLorry"/>).</summary>
@@ -566,6 +674,9 @@ namespace OpenSquare.Core.Transit
 
             return false;
         }
+
+        /// <summary>The goods a lorry carries to the yard, still aboard; false when it carries none for a train.</summary>
+        public bool TryLorry(int agent, out Consignment goods) => m_Lorries.TryGetValue(agent, out goods);
 
         /// <summary>Lorries on their way to a yard, by agent (read only).</summary>
         public IEnumerable<int> LorryAgents => m_Lorries.Keys;
@@ -760,18 +871,32 @@ namespace OpenSquare.Core.Transit
             m_Splits.Clear();
         }
 
-        /// <summary>Releases goods the services no longer carry (see <see cref="SetRoutes"/>).</summary>
-        void Reconcile()
+        /// <summary>Moves goods the services no longer carry to the one that does now, and releases the rest (see <see cref="SetRoutes"/>).</summary>
+        void Reconcile(List<FreightRoute> before)
         {
             for (int i = 0; i < m_Waiting.Count; i++)
             {
                 Consignment c = m_Waiting[i];
-                if (TryLine(c.Line, out FreightRoute r) && Serves(r, c.BoardKey) && Serves(r, c.AlightKey)) continue;
+                if (Carries(c)) continue;
+                if (TryMove(before, ref c, out _, out _))
+                {
+                    m_Waiting[i] = c;
+                    continue;
+                }
+
                 Release(c);
                 m_Waiting.RemoveAt(i--);
             }
 
+            // What a lorry carries for a service that went, with none in its place, is settled as it gets there (Consign).
+            foreach (int agent in new List<int>(m_Lorries.Keys))
+            {
+                Consignment c = m_Lorries[agent];
+                if (!Carries(c) && TryMove(before, ref c, out _, out _)) m_Lorries[agent] = c;
+            }
+
             var gone = new List<(int line, int run)>();
+            var stayed = new List<(int line, int run, Consignment goods)>();
             foreach (KeyValuePair<(int line, int run), List<Consignment>> kv in m_Aboard)
             {
                 bool keep = TryLine(kv.Key.line, out FreightRoute r) && kv.Key.run < r.Trains;
@@ -779,7 +904,11 @@ namespace OpenSquare.Core.Transit
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (keep && Serves(r, list[i].AlightKey)) continue;
-                    Release(list[i]);
+                    Consignment c = list[i];
+                    if (!TryMove(before, ref c, out FreightRoute to, out bool sameEnd)) Release(c);
+                    // The same train under a new number (BusService.Renumbered) keeps its goods; those of any other wait again.
+                    else if (sameEnd && kv.Key.run < to.Trains && !TryLine(before, to.Line, out _)) stayed.Add((to.Line, kv.Key.run, c));
+                    else WaitAgain(c);
                     list.RemoveAt(i--);
                 }
 
@@ -787,6 +916,11 @@ namespace OpenSquare.Core.Transit
             }
 
             foreach ((int line, int run) k in gone) m_Aboard.Remove(k);
+            foreach ((int line, int run, Consignment goods) in stayed)
+            {
+                if (!m_Aboard.TryGetValue((line, run), out List<Consignment> aboard)) m_Aboard[(line, run)] = aboard = new List<Consignment>();
+                aboard.Add(goods);
+            }
         }
 
         void Release(Consignment c)
@@ -923,7 +1057,7 @@ namespace OpenSquare.Core.Transit
                 m_Lorries[agent] = ReadGoods(r, layout);
             }
 
-            Reconcile();
+            Reconcile(null);
         }
 
         static void WriteGoods(BinaryWriter w, in Consignment c, byte layout)

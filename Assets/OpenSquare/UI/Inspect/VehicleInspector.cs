@@ -459,11 +459,27 @@ namespace OpenSquare.UI
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
                 view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) / 1000.0)),
-                    train == null || train.Id == RailFreight.TypeId
+                    train == null || RailFreight.Find(train.Id) != null
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
-                        ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", RailFreight.Wagons)
+                        ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
-                        : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - 1)));
+                        : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars)));
+                if (run.Stock != Core.Freight.StockClass.None)
+                {
+                    // Made up at a drawn terminal for one kind of goods (#1363).
+                    view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(run.Stock)),
+                        // TRANSLATORS: A row in the vehicle inspector, for a freight train, below the kind of goods it carries (such as "Bulk goods")
+                        Translations.T("Its wagons take only these goods; it is made up afresh at each end for what waits"));
+                }
+
+                if (run.HeldUntil != 0)
+                {
+                    // TRANSLATORS: A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
+                    view.Row(IconKind.Clock, Translations.T("Waiting for the points to be set by hand"),
+                        // TRANSLATORS: A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
+                        Translations.T("No other train can use the line here meanwhile"));
+                }
+
                 return;
             }
 

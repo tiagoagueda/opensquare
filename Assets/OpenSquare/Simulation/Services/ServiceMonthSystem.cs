@@ -124,7 +124,7 @@ namespace OpenSquare.Simulation.Services
             Core.Air.AirportCharges.AddPosts(Transport.AirportSystem.Of(em.World)?.Book, posts);
             Core.Transport.PortBudget.AddPosts(Transport.PortSession.Current, posts);
             Stations.StationStaffBook.AddPosts(posts); // and the stations' (#1377)
-            Freight.FreightTerminalStaff.AddPosts(posts); // and the freight terminals' (#1363)
+            Freight.FreightTerminalStaff.AddPosts(em, posts); // and the freight terminals' (#1363)
             economy.SetPublicPosts(posts);
         }
 

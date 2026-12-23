@@ -749,6 +749,11 @@ namespace OpenSquare.Simulation.Traffic
                 services.Freight = Freight;
             }
 
+            if (services.Terminals != Freight.Rooms)
+            {
+                services.Terminals = Freight.Rooms; // #1363
+            }
+
             if (services.Travel != TravelTimes)
             {
                 services.Travel = TravelTimes;

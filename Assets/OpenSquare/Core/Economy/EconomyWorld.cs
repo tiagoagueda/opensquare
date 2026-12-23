@@ -386,29 +386,43 @@ namespace OpenSquare.Core.Economy
         }
 
         /// <summary>
-        /// Whether a link carries a good to or from premises at <paramref name="at"/>: an oil
+        /// Whether a link carries a good to or from a firm: an oil
         /// pipeline's only its product, and only for premises on its network (issue #255); any
-        /// other link by its mode.
+        /// other link by its mode, a rail link by the terminals its trains serve (#1363).
         /// </summary>
-        bool LinkCarries(ExternalLink l, GoodDef good, MapPoint at)
+        bool LinkCarries(ExternalLink l, GoodDef good, Firm firm, Freight.FreightDirection direction)
         {
             IPipelines pipes = Services.Pipelines;
             if (l.View.Mode == TransportMode.Pipeline && pipes != null && pipes.OwnsLink(l.Id, out int network, out string product))
             {
-                return good.Pipeline == product && pipes.NetworkFor(at, good) == network;
+                return good.Pipeline == product && pipes.NetworkFor(firm.Position, good) == network;
             }
 
-            return ModeCarries(l.View.Mode, good);
+            // What the port's berths and tanks take (#1363).
+            if (l.View.Mode == TransportMode.Sea) return Transport.SeaCargo.Carries(l.View.PortHandles, l.View.FoodGrade, good);
+            return ModeCarries(l.View.Mode, good) && (!ByTerminal(l) || Services.Terminals.Carries(l.Id, good, firm.Position, firm.SiteId, direction));
         }
+
+        /// <summary>Whether freight terminals answer for a link (#1363): one by rail, in a city that has them.</summary>
+        bool ByTerminal(ExternalLink l) => l.View.Mode == TransportMode.Rail && Services.Terminals != null;
 
         /// <summary>The oil pipeline network a link leaves the map from (issue #255), or -1.</summary>
         int PipelineOfLink(ExternalLink l) =>
             l.View.Mode == TransportMode.Pipeline && Services.Pipelines != null && Services.Pipelines.OwnsLink(l.Id, out int network, out _) ? network : -1;
 
-        /// <summary>What a link can still carry of a good today, milli-units: a pipeline's link no more than its network has room for.</summary>
-        long LinkRoomFor(ExternalLink l, GoodDef good)
+        /// <summary>
+        /// What a link can still carry of a good today, milli-units: a pipeline's link no more than its network has room for, a
+        /// rail link no more than the terminal that would take the firm's goods has (#1363).
+        /// </summary>
+        long LinkRoomFor(ExternalLink l, GoodDef good, Firm firm, Freight.FreightDirection direction, long wanted)
         {
             long room = LinkRoomMu(l, good);
+            if (room > 0 && ByTerminal(l))
+            {
+                long roomKg = Services.Terminals.RoomKg(l.Id, good, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(wanted, good.MassKgPerUnit, EconomyMath.MilliPerUnit));
+                if (roomKg != long.MaxValue) room = Math.Min(room, EconomyMath.MulDiv(roomKg, EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
+            }
+
             int network = PipelineOfLink(l);
             return network < 0 ? room : Math.Min(room, PipelineRoomMu(network, good));
         }
@@ -443,11 +457,20 @@ namespace OpenSquare.Core.Economy
         // ---------------- Freight ----------------
 
         /// <summary>Freight cost per whole unit, in cents, over a straight distance.</summary>
-        public long FreightPerUnit(GoodDef good, long straightM, TransportMode mode)
+        public long FreightPerUnit(GoodDef good, long straightM, TransportMode mode) => FreightPerUnit(good, straightM, mode, 0);
+
+        /// <summary>The same through a link to or from a firm: by rail less the handling its own siding saves it (#1363).</summary>
+        long LinkFreightPerUnit(ExternalLink l, GoodDef good, Firm firm, Freight.FreightDirection direction)
+        {
+            int rebate = !good.IsService && ByTerminal(l) ? Services.Terminals.HandlingRebateCents(l.Id, good, firm.Position, firm.SiteId, direction) : 0;
+            return FreightPerUnit(good, l.View.Position.DistanceTo(firm.Position), l.View.Mode, rebate);
+        }
+
+        long FreightPerUnit(GoodDef good, long straightM, TransportMode mode, int rebateCentsPerTonne)
         {
             if (good.IsService) return 0;
             long km1000 = straightM * Tuning.DetourMilli / 1000; // metres of route
-            long perTonne = Tuning.HandlingCentsPerTonne + Tuning.FreightCentsPerTonneKm[(int)mode] * km1000 / 1000;
+            long perTonne = Math.Max(0, Tuning.HandlingCentsPerTonne - rebateCentsPerTonne) + Tuning.FreightCentsPerTonneKm[(int)mode] * km1000 / 1000;
             return EconomyMath.MulDiv(perTonne, good.MassKgPerUnit, 1000);
         }
 
@@ -456,7 +479,8 @@ namespace OpenSquare.Core.Economy
         /// <paramref name="freightPaid"/> of freight for (at the outside rate) goes with a
         /// local haulier when one takes it, and waits for its vehicles (Hauliers.cs, issue #301).
         /// </summary>
-        long Ship(int good, long qty, MapPoint from, MapPoint to, int fromFirm, int toFirm, int linkId, TransportMode mode, Firm payer = null, long freightPaid = 0)
+        long Ship(int good, long qty, MapPoint from, MapPoint to, int fromFirm, int toFirm, int linkId, TransportMode mode, Firm payer = null, long freightPaid = 0,
+            Freight.TerminalBooking booking = default)
         {
             GoodDef g = Catalog.Goods[good];
             var s = new Shipment
@@ -472,11 +496,38 @@ namespace OpenSquare.Core.Economy
                 LinkId = linkId,
                 Mode = mode,
                 DispatchedMs = NowMs,
+                Terminal = booking.Terminal,
+                Stock = booking.Stock,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
             Services.Freight.Dispatch(s);
             return s.Id;
+        }
+
+        readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
+
+        /// <summary>
+        /// Sends a firm's goods in or out by a link: by rail booked at the terminal that quoted for them (#1363), one shipment
+        /// for each booking. A part too small for a quantity goes with the next one.
+        /// </summary>
+        void ShipByLink(int good, long qty, Firm firm, ExternalLink l, Freight.FreightDirection direction, long freightPaid)
+        {
+            bool import = direction == Freight.FreightDirection.Import;
+            MapPoint from = import ? l.View.Position : firm.Position, to = import ? firm.Position : l.View.Position;
+            int seller = import ? -1 : firm.Id, buyer = import ? firm.Id : -1;
+            m_Bookings.Clear();
+            GoodDef g = Catalog.Goods[good];
+            if (ByTerminal(l)) Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings);
+            for (int i = 0; i + 1 < m_Bookings.Count; i++)
+            {
+                long part = Math.Min(qty, EconomyMath.MulDiv(m_Bookings[i].Kg, EconomyMath.MilliPerUnit, Math.Max(1, g.MassKgPerUnit)));
+                if (part <= 0 || part == qty) continue;
+                Ship(good, part, from, to, seller, buyer, l.Id, l.View.Mode, firm, 0, m_Bookings[i]);
+                qty -= part;
+            }
+
+            Ship(good, qty, from, to, seller, buyer, l.Id, l.View.Mode, firm, freightPaid, m_Bookings.Count > 0 ? m_Bookings[m_Bookings.Count - 1] : default);
         }
 
         void CollectDeliveries()
@@ -990,16 +1041,17 @@ namespace OpenSquare.Core.Economy
 
                 foreach (ExternalLink l in m_Links)
                 {
-                    if (g.IsService || !LinkCarries(l, g, buyer.Position)) continue;
-                    long freight = -1;
+                    if (g.IsService || !LinkCarries(l, g, buyer, Freight.FreightDirection.Import)) continue;
+                    long freight = -1, room = -1;
                     for (int k = 0; k < l.RegionCount; k++)
                     {
                         ExternalRegion r = m_Regions[l.RegionAt(k)];
                         if (r.SoldToday[good] >= r.SupplyMuPerDay[good]) continue;
                         anyOffer = true;
                         // A link full for today is passed over: the goods come by the next cheapest, or wait for tomorrow.
-                        if (LinkRoomFor(l, g) <= 0) continue;
-                        if (freight < 0) freight = FreightPerUnit(g, l.View.Position.DistanceTo(buyer.Position), l.View.Mode);
+                        if (room < 0) room = LinkRoomFor(l, g, buyer, Freight.FreightDirection.Import, need);
+                        if (room <= 0) break;
+                        if (freight < 0) freight = LinkFreightPerUnit(l, g, buyer, Freight.FreightDirection.Import);
                         long cost = r.Price[good] + freight;
                         // At the same price a neighbouring town, nearer than the world market, sells first (issue #304).
                         if (cost < bestCost || (cost == bestCost && bestLink != null && NearerAtSamePrice(r, bestRegion)))
@@ -1028,7 +1080,7 @@ namespace OpenSquare.Core.Economy
                 {
                     ExternalRegion r = bestRegion;
                     qty = Math.Min(qty, r.SupplyMuPerDay[good] - r.SoldToday[good]);
-                    if (!g.IsService) qty = Math.Min(qty, LinkRoomFor(bestLink, g));
+                    if (!g.IsService) qty = Math.Min(qty, LinkRoomFor(bestLink, g, buyer, Freight.FreightDirection.Import, qty));
                 }
 
                 if (qty <= 0) break;
@@ -1084,7 +1136,7 @@ namespace OpenSquare.Core.Economy
                     bestLink.UsedKgToday += EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit);
                     CarryByPipeline(PipelineOfLink(bestLink), g, qty);
                     buyer.InTransit[good] += qty;
-                    Ship(good, qty, bestLink.View.Position, buyer.Position, -1, buyer.Id, bestLink.Id, bestLink.View.Mode, buyer, freightCost);
+                    ShipByLink(good, qty, buyer, bestLink, Freight.FreightDirection.Import, freightCost);
                 }
 
                 need -= qty;
@@ -1126,13 +1178,13 @@ namespace OpenSquare.Core.Economy
                     long bestNet = 0;
                     foreach (ExternalLink l in m_Links)
                     {
-                        if (!LinkCarries(l, g, f.Position) || LinkRoomFor(l, g) <= 0) continue;
+                        if (!LinkCarries(l, g, f, Freight.FreightDirection.Export) || LinkRoomFor(l, g, f, Freight.FreightDirection.Export, surplus) <= 0) continue;
                         long linkFreight = -1;
                         for (int k = 0; k < l.RegionCount; k++)
                         {
                             ExternalRegion region = m_Regions[l.RegionAt(k)];
                             if (region.BoughtToday[r.Good] >= region.DemandMuPerDay[r.Good]) continue;
-                            if (linkFreight < 0) linkFreight = FreightPerUnit(g, l.View.Position.DistanceTo(f.Position), l.View.Mode);
+                            if (linkFreight < 0) linkFreight = LinkFreightPerUnit(l, g, f, Freight.FreightDirection.Export);
                             long net = region.Price[r.Good] - linkFreight;
                             // At the same price a neighbouring town, nearer than the world market, buys first (issue #304).
                             if (net > bestNet || (net == bestNet && best != null && NearerAtSamePrice(region, to)))
@@ -1146,7 +1198,7 @@ namespace OpenSquare.Core.Economy
 
                     if (best == null) break;
                     long qty = Math.Min(surplus, to.DemandMuPerDay[r.Good] - to.BoughtToday[r.Good]);
-                    qty = Math.Min(qty, LinkRoomFor(best, g));
+                    qty = Math.Min(qty, LinkRoomFor(best, g, f, Freight.FreightDirection.Export, qty));
                     if (qty <= 0) break;
                     long revenue = EconomyMath.Value(qty, to.Price[r.Good]);
                     long freight = EconomyMath.Value(qty, to.Price[r.Good] - bestNet);
@@ -1160,7 +1212,7 @@ namespace OpenSquare.Core.Economy
                     CarryByPipeline(PipelineOfLink(best), g, qty);
                     m_ThisMonth[r.Good].ExportedMu += qty;
                     m_ThisMonth[r.Good].ExportCents += revenue;
-                    Ship(r.Good, qty, f.Position, best.View.Position, f.Id, -1, best.Id, best.View.Mode, f, freight);
+                    ShipByLink(r.Good, qty, f, best, Freight.FreightDirection.Export, freight);
                     surplus -= qty;
                 }
             }

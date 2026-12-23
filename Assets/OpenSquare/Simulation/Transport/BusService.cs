@@ -720,8 +720,8 @@ namespace OpenSquare.Simulation.Transport
                         line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
                         line.CutCornerRadius = BlockingCorner(sim, input, cutFrom, cutTo); // #1258
                     }
-                    old.TryGetValue(input.Number, out Line before);
-                    bool same = before != null && SameRound(before, line);
+                    if (!old.TryGetValue(input.Number, out Line before)) before = Renumbered(old, inputs, line); // #1363: BusService.Freight.cs
+                    bool same = before != null && SameRound(before, line, IsDrawn(line));
                     if (before != null)
                     {
                         line.DeparturesSoFar = before.DeparturesSoFar;
@@ -758,7 +758,8 @@ namespace OpenSquare.Simulation.Transport
                     {
                         Run run = same && i < before.Runs.Count ? before.Runs[i] : new Run { ReadyTick = tick + (ulong)(i * 10 * SimConstants.TicksPerSecond), Battery = TrolleyBattery.Full(line.Type) };
                         run.VehicleId = i < input.Vehicles.Count ? input.Vehicles[i] : 0;
-                        run.Type = RunType(line, i < input.VehicleTypes.Count ? input.VehicleTypes[i] : null);
+                        run.Type = IsDrawn(line) && same ? OwnType(line, before.TypeOf(run)) // made up at its last call (#1363)
+                            : RunType(line, i < input.VehicleTypes.Count ? input.VehicleTypes[i] : null);
 
                         // Lane numbers belong to the old network: find the stops' lanes again.
                         bool stays = Stays(run, out int stoodOn, out float stoodAt);
@@ -897,16 +898,19 @@ namespace OpenSquare.Simulation.Transport
             KeepRoutes();
         }
 
-        static bool SameRound(Line a, Line b)
+        // anyTrain: a drawn terminal's trains keep what they were made up as when its usual train changes (#1363).
+        static bool SameRound(Line a, Line b, bool anyTrain)
         {
-            if (a.Round.Count != b.Round.Count || a.Type != b.Type)
+            if (a.Round.Count != b.Round.Count || (a.Type != b.Type && !(anyTrain && a.Freight)))
             {
                 return false;
             }
 
             for (int i = 0; i < a.Round.Count; i++)
             {
-                if (a.Round[i].Key != b.Round[i].Key)
+                // A freight line's railway end is keyed by the line's number, which may change (#1363, Renumbered).
+                bool end = a.Freight && a.Number != b.Number && i == a.OutsideIndex && i == b.OutsideIndex;
+                if (a.Round[i].Key != b.Round[i].Key && !end)
                 {
                     return false;
                 }
@@ -1829,6 +1833,7 @@ namespace OpenSquare.Simulation.Transport
             run.ShortLeg = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();
+            run.HeldUntil = 0;
         }
 
         /// <summary>Whether every block of <paramref name="blocks"/> is free or the train's own, or (metro trains on moving blocks, given the leg's route and end) one it may follow another train into (<see cref="CanHave"/>).</summary>
@@ -1853,7 +1858,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             if (held.Count == 0) return line.Profile;
-            AgentProfile profile = line.Profile.Clone();
+            AgentProfile profile = line.ProfileFor(run).Clone();
             System.Func<Lane, bool> keep = line.Profile.LaneFilter;
             profile.LaneFilter = lane => (keep == null || keep(lane)) && !held.Contains(BlockOf(lane));
             return profile;
@@ -2050,6 +2055,7 @@ namespace OpenSquare.Simulation.Transport
         int SetOff(Line line, Run run, AgentProfile profile, Route route, List<long> claim, List<long> onward, bool shortLeg,
             int fromLane, float fromDistance, int endLane, float endDistance, ulong tick)
         {
+            if (HoldsAtGroundFrame(line, run, claim, onward, tick)) return -1; // #1363: BusService.Freight.cs
             Hold(run, claim);
             run.TrainLength = profile.Length;
             run.Onward.Clear();
@@ -2401,6 +2407,7 @@ namespace OpenSquare.Simulation.Transport
 
                 foreach (Run run in line.Runs)
                 {
+                    if (run.HeldUntil != 0) EndHoldIn(line, run, tick); // #1363: BusService.Freight.cs
                     if (run.Agent >= 0 || run.ReadyTick > tick)
                     {
                         continue;
@@ -2442,6 +2449,13 @@ namespace OpenSquare.Simulation.Transport
 
         void Depart(Line line, Run run, ulong tick, int hour)
         {
+            if (run.HeldUntil > tick)
+            {
+                // Its way out of a terminal is claimed, its points not yet set (#1363): another train of the line may have asked it.
+                run.ReadyTick = run.HeldUntil;
+                return;
+            }
+
             if (line.Suspended)
             {
                 // The depot cannot reach every stop: nothing sets off until the way is open again; its bay is left for other lines.
@@ -2482,7 +2496,11 @@ namespace OpenSquare.Simulation.Transport
             }
             else
             {
-                if (line.IsTerminus(run.At))
+                if (run.HeldUntil != 0)
+                {
+                    leavesTerminus = true; // its turn came before the hold at the ground frame (#1363)
+                }
+                else if (line.IsTerminus(run.At))
                 {
                     // Leave a terminus only at the headway, and not while the line is not running.
                     if (line.HeadwayNow <= 0)
@@ -2529,7 +2547,7 @@ namespace OpenSquare.Simulation.Transport
 
             m_HeldBack = false;
             int agent = fromLane >= 0 && to.Reachable ? AddLeg(line, run, fromLane, fromDistance, to, tick, out run.NextLane, out run.NextDistance, toIndex) : -1;
-            if (agent < 0 && to.Reachable && ReverseHere(line, run.At) && !goingOn)
+            if (agent < 0 && to.Reachable && ReverseHere(line, run.At) && !goingOn && run.HeldUntil <= tick)
             {
                 // A train that cannot go on forwards changes ends and leaves on the track the other way, from the same place.
                 Point here = run.At < 0 ? line.Depot : line.Round[run.At];
@@ -2537,16 +2555,17 @@ namespace OpenSquare.Simulation.Transport
                 {
                     if (lane == fromLane) continue;
                     agent = AddLeg(line, run, lane, along, to, tick, out run.NextLane, out run.NextDistance, toIndex);
-                    if (agent >= 0) break;
+                    if (agent >= 0 || run.HeldUntil > tick) break;
                 }
             }
 
             if (agent < 0 && m_HeldBack)
             {
                 // The way is clear but another train holds a block of it: wait where it stands and try again shortly.
-                run.ReadyTick = tick + (ulong)(run.MovingBlock ? MovingBlockWaitTicks : BlockWaitTicks);
+                run.ReadyTick = math.max(tick + (ulong)(run.MovingBlock ? MovingBlockWaitTicks : BlockWaitTicks), run.HeldUntil);
                 return;
             }
+            run.HeldUntil = 0;
             if (agent < 0)
             {
                 // Skip the stop it cannot reach, so one bad stop does not stop the line; its riders are set down here.
@@ -3332,7 +3351,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 SavedLine saved = s.Lines[l];
                 Line line = LineByNumber(saved.Number);
-                bool sameType = line != null && line.Type != null && line.Type.Id == saved.Type;
+                bool sameType = line != null && line.Type != null && (line.Type.Id == saved.Type || (IsDrawn(line) && IsFreightTrain(saved.Type)));
                 bool same = sameType && line.Round.Count == saved.Round.Count;
                 for (int i = 0; same && i < saved.Round.Count; i++)
                 {
