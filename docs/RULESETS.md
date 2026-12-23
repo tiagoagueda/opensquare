@@ -1033,6 +1033,70 @@ parts' `posts` are in `station_part_costs`):
 Wages are the labour market's, so need no factor; energy is the ruleset's one
 electricity price. See "Station staff" in [TRANSIT.md](TRANSIT.md).
 
+### Freight terminals
+
+(#1363.) Three tables; every entry is optional and keeps the game's value
+where left out. A name the table does not know is an error.
+
+**`freight_track`** has a table per rail kind (`heavy`, `commuter`, ...), a
+`regions` table, and in a kind `inherits = "<kind>"`. A field with a
+`preferred_` twin warns at that value and refuses at the plain one; the
+others never refuse. Distances are metres, grades fractions.
+
+| Field | What it sets |
+|---|---|
+| `train_length` | the usual freight train, which terminals make their trains up to (740; US and Canada 2400, Australia 1800, the CIS 1050, China 850, India 650, Japan 520) |
+| `parking_max_grade` | the steepest track where wagons stand (0 preferred); its limit, left out, is the kind's `parking_max_grade` in `platforms` |
+| `min_radius` | the tightest yard curve (190 / 100); the limit, left out, is the kind's curve in stations and yards (100 m for main and commuter lines) |
+| `loop_max_grade`, `loop_min_radius` | the same for a loop track |
+| `bowl_max_grade`, `hump_descent`, `hump_min_radius` | sorting tracks below a hump, and the hump |
+| `track_spacing`, `ladder_spacing` | between the centre lines of yard tracks, and at a yard's sides, where people walk between trains |
+| `buffer_clearance` | metres of a track no train can use |
+| `respot_minutes` | what each cut of a train longer than its loading track takes |
+| `sorted_flat_per_track`, `sorted_flat_most`, `sorted_hump_per_track`, `sorted_hump_most` | wagons a yard sorts in a day, a figure on its card |
+
+A region has `countries` (ISO 3166 codes, each in one region only), may
+`inherits` another, and sets single fields of single kinds:
+`us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
+
+**`freight_places`** has the loading places, the stores and what is around
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
+dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+`trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
+`parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
+`fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
+lorry's kilometre only weigh in its choice, nobody is paid).
+
+- `places`, by kind (`container_gantry`, `container_pad`, `container_platform`,
+  `trailer_transfer`, `rolling_road_ramp`, `goods_dock_rail`,
+  `goods_dock_road`, `vehicle_ramp`, `bulk_loader`, `bulk_pit`,
+  `rotary_dumper`, `bulk_grab`, `tank_rack`, `gas_rack`, `timber_yard`,
+  `steel_hall`, `livestock_ramp`, `parcel_platform`): `load_tph` and
+  `unload_tph` (tonnes an hour each position; 0: it does not work
+  that way) or `m3_per_hour` for hoses, `metres_per_position` (0: one
+  position however long), `min_length`, `min_width`, `preferred_width` and
+  `max_width`, `straight`, and `max_grade` with `preferred_max_grade` where it
+  is stricter than its track.
+- `storage`, by kind (`container_stack`, `stockpile`, `silo`, `tank`,
+  `gas_tank`, `shed`, `car_park`, `log_deck`, `pen`, `trailer_park`,
+  `lorry_park`): `kg_per_m2` (a container stack also `kg_per_m2_pad`, behind
+  reach stackers), `m2_per_bay` for lorries, and `steps` with `fill` for what
+  is built in sizes (tonnes of a silo, m³ of a tank).
+
+**`freight_part_costs`** prices the parts, with the fields of
+`station_part_costs`: `yard_track`, `flat_yard`, `hump_crest`, `bowl_track`,
+`container_gantry_rmg`, `container_gantry_rtg`, `reach_stacker`,
+`container_pad`, `goods_shed`, `dock_door`, `vehicle_ramp`,
+`trailer_transfer`, `rolling_road_ramp`, `trailer_park`, `lorry_park`,
+`parcel_platform`, `silo` (`per_m3`: a tonne it holds), `flood_loader`,
+`track_hopper`, `rotary_dumper`, `grab_crane`, `tank_rack`, `gas_rack`,
+`tank_steel`, `tank_stainless`, `tank_cryogenic`, `stockpile`, `timber_yard`,
+`steel_hall`, `livestock_ramp`, `pen`, `car_park` and `gate_lane`. A loading
+place is the sum of its positions and its ground. `posts` are people on duty
+while the terminal is open (a hump's day and night); `small_gate_posts` are
+those of a gate lane where only papers are checked. Design and live-line
+markups are `signalling_costs`'.
+
 ### Tunnels
 
 ```lua
