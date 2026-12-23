@@ -1112,6 +1112,7 @@ same fields in a `terminals` table of their own):
 | `kerb_m_per_thousand`, `car_park_pax_h_per_space` | 120, 0.4 | landside capacity |
 | `park_share_pct`, `park_stay_days`, `parking_cents_per_day` | 25, 2.5, 1 500 | who parks, for how long, at what fee |
 | `rail_share_pct`, `metro_share_pct`, `bus_share_pct`, `transit_share_max_pct` | 40, 25, 8, 70 | the mode share of what serves the terminal |
+| `hotel_guest_permille` | 20 | of a thousand passengers who land, how many stay at the airport's hotels |
 
 **Seams.** The hall is a footprint with counted processors and the gates
 are boarding places as parts, the shape station parts (#1362) and modular
@@ -1120,9 +1121,48 @@ building whose processors are its modules without changing the chain. Air
 cargo's loading places are the documented extension point
 `ICargoLoadingPlaces` (#1363, for #1421); nothing implements it yet.
 
-**Not yet.** Presets lay out linear terminals only (piers and satellites are
-drawn by hand); hotel guests are not modelled as visitors; the walk is
-counted, not walked by people; processors are not drawn inside the hall.
+**Inside the terminal** (#1450). Processors are counts (AT1), so where each
+stands is worked out (`TerminalInterior`), not placed: in rows from the
+landside face in the order passengers meet them (check-in and bag drops,
+security, passport desks, shops) on the top level, then the one below, the
+reclaim belts on the ground from the airside face, an aisle of 6 m through
+the middle of every row. Each takes the floor its count takes; if the rows
+do not fit, all are drawn smaller together. The inside view (`TerminalView`)
+draws the halls, satellites, piers and connectors as open floors with low
+walls and plain blocks in place of their models, up to the floor chosen in
+the airport submenu or with `airport inside`; it is on by itself while the
+processors tool is in hand. The view of the whole city is unchanged.
+
+**Passengers on foot** (#1451). While a plane is at its stand, one in six of
+its passengers, at most 30 each way, is drawn walking
+(`TerminalWalkers`): out from the gate past the reclaim belts to the
+kerb, a car park, the rail hub or the hotel in its deplaning time, and in from there
+through check-in, security and passport control to the gate, aboard in its
+boarding time. They take the way the walk is measured on
+(`AirportTerminals.Paths`), ride the people movers out of sight (the cars of
+those above the ground run to and fro in the inside view), and at a walk-out
+stand cross the apron. Those indoors are drawn in the inside view only. Their
+places follow from the minute of the turn: nothing is simulated or
+saved, a flight's walks are worked out once, for planes within 1 200 m of the
+camera, and at most 600 people are drawn. They are looks only; the capacity is the
+chain's. A passenger who could not reach the gate in time from the kerb after
+the plane has parked is not drawn.
+
+**Hotel guests** (#1451, AT6). A few of the passengers who land
+(`hotel_guest_permille`) stay one to three nights at the hotels on the
+airport's land, as many as 85 % of the rooms take, and spend their days in
+town as the city's hotel guests do (`AirportHotels`, `Tourism.PlanDays`):
+sights, meals, shops and events, counted among the tourists. They come and leave by
+plane. The parties are drawn again from the seed and the day, so nothing is
+saved. Their room price is the hotel firm's and pays the city no tax yet.
+
+**Staff by employer** (#1452). `airport staff` and a row of the airport
+submenu show the posts of the airport in view by employer, with an icon and
+a name for each (`AirportEmployers`), the firms on airport land and the border and customs
+officers among them.
+
+**Not yet.** An airport with the old single terminal part has no walkers and
+no inside; no passengers are drawn on the buses to remote stands.
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
