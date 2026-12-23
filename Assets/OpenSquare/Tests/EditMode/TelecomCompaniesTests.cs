@@ -12,6 +12,7 @@ using OpenSquare.Core.Undo;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;

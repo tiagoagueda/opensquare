@@ -73,7 +73,7 @@ namespace OpenSquare.UI
             if (c.IsProject)
             {
                 row.Add(CompanyStat(IconKind.Income, Euros(c.FeeCents), Translations.T("The town's fee a month")));
-                row.Add(CompanyStat(IconKind.Expense, Euros(ConcessionContracts.ProjectCostCents(em, c.Facility)), Translations.T("Its upkeep and staff a month")));
+                row.Add(CompanyStat(IconKind.Expense, Euros(UtilityConcessionSystem.ProjectCostCents(em, c.Facility)), Translations.T("Its upkeep and staff a month")));
                 return row;
             }
 

@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Utilities
         public string FibreOperator;
 
         /// <summary>Premises in it that could each take a fibre line.</summary>
-        public int Premises;
+        public long Premises;
 
         /// <summary>The operator whose mast serves its phones best, or null.</summary>
         public string MobileOperator;

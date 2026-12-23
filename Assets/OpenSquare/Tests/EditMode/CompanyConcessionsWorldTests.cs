@@ -290,7 +290,7 @@ namespace OpenSquare.Tests
             ulong id = PersistentIds.Of(Em, build.Placed);
             Assert.That(ConcessionContracts.TryGetProject(Em, id, out ConcessionContract c), Is.True);
             Assert.That(c.Outside, Is.False);
-            long running = ConcessionContracts.ProjectCostCents(Em, id);
+            long running = UtilityConcessionSystem.ProjectCostCents(Em, id);
             Assert.That(running, Is.GreaterThan(0));
             UtilityConcessionSystem.Step(Em, May);
             CompanyMonth may = book.Of(CompanyBooks.MonthOf(May));
@@ -340,7 +340,7 @@ namespace OpenSquare.Tests
             UtilityConcessionSystem.Step(Em, May);
             CompanyMonth may = CompanyAccounts.Current.Of("water").Of(CompanyBooks.MonthOf(May));
             Assert.That(may[CompanyMoney.Contract], Is.EqualTo(c.FeeCents));
-            Assert.That(may[CompanyMoney.Upkeep], Is.EqualTo(ConcessionContracts.ProjectCostCents(Em, id)));
+            Assert.That(may[CompanyMoney.Upkeep], Is.EqualTo(UtilityConcessionSystem.ProjectCostCents(Em, id)));
         }
 
         [Test]
