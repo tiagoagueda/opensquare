@@ -2307,6 +2307,7 @@ namespace OpenSquare.Simulation.Roads
 
             List<RoadBridgeSpan> bridges = ReadBridgeSpans(em, segment);
             List<Stations.StationEditor.Taken> platforms = Stations.StationEditor.TakeFrom(em, segment);   // #1388: they go to the pieces
+            List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
             bool tunnelled = em.HasComponent<RoadTunnel>(segment);
             RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(segment) : default;
             bool underWorks = em.HasComponent<RoadWorks>(segment);
@@ -2342,6 +2343,14 @@ namespace OpenSquare.Simulation.Roads
                 // Drawn platforms (#1388): their stretches move onto the pieces, as bridge spans do.
                 var arc = new ArcLength(data.Curve);
                 Stations.StationEditor.CarryOverSplit(em, platforms, arc.DistanceAt(t), arc.Length,
+                    leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
+            }
+
+            if (streetStops.Count > 0)
+            {
+                // Drawn street stops (#1401): their stretches move onto the pieces, as drawn platforms do.
+                var arc = new ArcLength(data.Curve);
+                Transport.TransportEditor.CarryOverStreetStops(em, streetStops, arc.DistanceAt(t), arc.Length,
                     leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
             }
 
@@ -2431,6 +2440,7 @@ namespace OpenSquare.Simulation.Roads
             if (indexed) Unindex(s_SegmentGrid, s_SegmentOf, segment);
             RemoveRoadWalls(em, segment);   // its retaining walls come down with it (#571)
             Stations.StationEditor.SegmentGone(em, segment);   // drawn platforms left beside it go with it (#1388)
+            Transport.TransportEditor.StreetStopsGone(em, segment);   // drawn street stops on it are old street stops again (#1401, #1404)
             em.DestroyEntity(segment);
 
             if (removeOrphanNodes)

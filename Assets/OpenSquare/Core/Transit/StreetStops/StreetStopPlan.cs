@@ -182,6 +182,7 @@ namespace OpenSquare.Core.Transit
         public static readonly string MedianTooNarrow = Translations.Mark("A median used from both sides is too narrow for a stop");
         public static readonly string SteeperThanPreferred = Translations.Mark("Steeper than a stop should be");
         public static readonly string TooSteep = Translations.Mark("Too steep for a stop");
+        public static readonly string Overlaps = Translations.Mark("There is a stop here already.");
 
         // ---- the check ----------------------------------------------------------------------------------------
 
@@ -278,7 +279,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>A tram central platform serves both tracks: its median is used from both sides.</summary>
         bool BothSides => Tram != null && Tram.Form == TramStopForm.CentralPlatform;
 
-        void Refuse(string reason) => Judgements.Add(new Judgement(LimitVerdict.Refuse, reason, 0f, 0f));
+        /// <summary>Refuses the plan for <paramref name="reason"/>: what the game adds to the plan's own checks (another stop in the way).</summary>
+        public void Refuse(string reason) => Judgements.Add(new Judgement(LimitVerdict.Refuse, reason, 0f, 0f));
 
         static float Clamp(float x, float a, float b) => x < a ? a : x > b ? b : x;
 

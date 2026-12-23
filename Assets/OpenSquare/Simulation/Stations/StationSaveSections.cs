@@ -11,12 +11,13 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Stations
 {
-    /// <summary>The three records the station sections write, one per platform, station and part.</summary>
+    /// <summary>The records the station sections write, one per platform, station and part; and one per drawn street stop (#1401, transport.street-stops).</summary>
     public enum StationRecord : byte
     {
         Platform,
         Station,
         Part,
+        StreetStop,
     }
 
     /// <summary>

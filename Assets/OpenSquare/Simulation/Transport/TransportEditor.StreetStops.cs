@@ -48,7 +48,9 @@ namespace OpenSquare.Simulation.Transport
                 TramStopLayout layout = StopLayout(em, stop, out Entity segment, out float t);
                 if (layout == null || TramStops.BusesCall(layout.Form)) continue;
                 if (!result.TryGetValue(segment, out List<StopOnStreet> stops)) result[segment] = stops = new List<StopOnStreet>();
-                stops.Add(new StopOnStreet { Id = PersistentIds.Of(em, stop), T = t, Across = layout.Offset, Length = PlatformLength(em, stop, segment, t, trams ??= LongestTrams(em)) });
+                // A drawn one (#1401) is as long as drawn, round its stretch's middle.
+                float length = IsDrawnStreetStop(em, stop) ? em.GetComponentData<StreetStop>(stop).Length : PlatformLength(em, stop, segment, t, trams ??= LongestTrams(em));
+                stops.Add(new StopOnStreet { Id = PersistentIds.Of(em, stop), T = t, Across = layout.Offset, Length = length });
             }
 
             return result;
