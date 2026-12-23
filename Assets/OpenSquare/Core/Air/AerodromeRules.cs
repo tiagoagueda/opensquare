@@ -257,7 +257,8 @@ namespace OpenSquare.Core.Air
                     // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>"; the terminals' (#1416).
                     if (ApplyHandling(key, value)) break;
                     if (ApplyTerminals(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
+                    if (ApplyLight(key, value)) break;
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)}, or {string.Join(", ", LightKeys)})");
             }
         }
 

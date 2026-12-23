@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The share of the movements that use the runway from end A (the rest from B): 0.5 unless the wind favours one way.</summary>
         public double FromAShare = 0.5;
+
+        /// <summary>Its light aircraft (issue #1430), or null.</summary>
+        public LightNoiseSource Light;
     }
 
     /// <summary>
@@ -37,7 +40,7 @@ namespace OpenSquare.Core.Air
     /// out along the runway, as the contours of noise maps do. Deterministic: sources in order,
     /// pieces in order, one thread.
     /// </summary>
-    public static class AirportNoise
+    public static partial class AirportNoise
     {
         /// <summary>The layer's name (dB, Lden or DNL); land value, wellbeing and the overlays read it through <see cref="Traffic.TrafficNoise.LevelAt"/>.</summary>
         public const string LayerName = "airport-noise";
@@ -256,7 +259,9 @@ namespace OpenSquare.Core.Air
             {
                 foreach (AirportNoiseSource source in sources)
                 {
-                    if (source?.Field != null) Pieces(source, rules, pieces);
+                    if (source?.Field == null) continue;
+                    Pieces(source, rules, pieces);
+                    LightPieces(source, rules, pieces);
                 }
             }
 
