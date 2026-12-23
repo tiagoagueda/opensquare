@@ -16953,6 +16953,16 @@ msgstr ""
 msgid "There is a stop here already."
 msgstr ""
 
+#. Why a street's lanes cannot be changed as the player asked: a drawn bus or tram stop needs what the change takes away.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
+msgid "A stop drawn along this street would lose its lane, its track or its kerb: remove the stop first."
+msgstr ""
+
+#. Why a street's lanes cannot be changed as the player asked: two bus or tram stops drawn along it would then need the same lane or the same platform.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
+msgid "Two stops drawn along this street would end up in the same place: remove one of them first."
+msgstr ""
+
 #. A text in the transit hub. {0} is a value
 #: Assets/OpenSquare/Core/Transit/TransitHubs.cs
 #, csharp-format
@@ -20459,6 +20469,17 @@ msgstr ""
 msgid "Buses call too, in the track lane"
 msgstr ""
 
+#. On the card while drawing a tram or bus stop again: the vehicles that call do not board level, but the crew put out a ramp. Short text: keep the translation short too
+#. The accessibility mark on a station's card: step-free with a ramp put out by staff or the train's crew. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Step-free, assisted"
+msgstr ""
+
+#. On the card while drawing a tram or bus stop again: the platform is raised, but the floors of the vehicles that call there are too high or too low for it
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Not step-free: the vehicles that call do not match its height"
+msgstr ""
+
 #. On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Crossing at the junction's lights"
@@ -22628,6 +22649,21 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
 msgid "No vehicle for this kind of line is made yet."
+msgstr ""
+
+#. Why a tram line cannot call at a stop: it was drawn along a bus lane or kerb lane, for buses.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Only buses call at this stop: it was drawn for buses."
+msgstr ""
+
+#. Why an old stop cannot be drawn again as a bus stop: a tram line calls there.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Trams call at this stop: draw it for trams, or take it off their lines first."
+msgstr ""
+
+#. A warning while drawing an old stop again for trams: bus lines call there too.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Bus lines call at this stop, and it is drawn for trams only"
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
@@ -36297,6 +36333,12 @@ msgstr ""
 msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
 msgstr ""
 
+#. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+msgstr ""
+
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
@@ -46987,11 +47029,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
 msgid "Every platform has a step-free way from the street, and the trains board level"
-msgstr ""
-
-#. The accessibility mark on a station's card: step-free with a ramp put out by staff or the train's crew. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
-msgid "Step-free, assisted"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
