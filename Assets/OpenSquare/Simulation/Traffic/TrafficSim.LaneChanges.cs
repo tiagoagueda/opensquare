@@ -210,7 +210,8 @@ namespace OpenSquare.Simulation.Traffic
             // Now: behind its leader, and the follower behind it.
             List<int> queue = m_Queues[lane];
             int index = QueueIndexOf(agent, lane);
-            TrafficAgent leader = index > 0 ? m_Agents[queue[index - 1]] : null;
+            int leading = index > 0 && m_Filter.Allowed ? FilterAhead(agent, lane, index) : index - 1; // not a motorcycle beside it (#935)
+            TrafficAgent leader = leading >= 0 ? m_Agents[queue[leading]] : null;
             TrafficAgent follower = index + 1 < queue.Count ? m_Agents[queue[index + 1]] : null;
             float leadGap = leader != null ? CurrentDistance(leader) - leader.Profile.Length - d : float.PositiveInfinity;
             float leadSpeed = leader != null ? LeaderSpeed(leader) : 0f;

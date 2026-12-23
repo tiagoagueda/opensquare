@@ -572,6 +572,7 @@ namespace OpenSquare.Simulation.Traffic
             m_DrawGeneration++; // where vehicles are drawn is worked out again (TrafficSim.Queues.cs)
             StepSignals(); // actuated and adaptive signals: TrafficSim.Signals.cs
             FindEmergencies(); // signal pre-emption: TrafficSim.Emergency.cs
+            FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             FindTransitCalls(); // transit signal priority, after the emergencies: TrafficSim.TransitPriority.cs
             EndPart(TrafficStepPart.Signals);
             m_JamSearchesLeft = JamSearchesPerTick;
@@ -588,6 +589,7 @@ namespace OpenSquare.Simulation.Traffic
             StepIncidents(); // crashes and stalls in flood water, once a second: TrafficSim.Incidents.cs (#580)
             EndPart(TrafficStepPart.Incidents);
             MoveTicked(); // ends the car-following and moving parts
+            OrderRiders(); // motorcycles beside others take their places (#935): TrafficSim.Filtering.cs
             ChangeLanes(); // TrafficSim.LaneChanges.cs
             EndPart(TrafficStepPart.LaneChanges);
             foreach (int id in m_Active)
@@ -1555,6 +1557,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
+            RideUpTheQueue(agent, trav); // a motorcycle, past those standing ahead of it (#935): TrafficSim.Filtering.cs
             if (agent.IsVehicle && m_Queues[trav][0] != agent.Id)
             {
                 return; // waits behind its leader; woken when the leader leaves
@@ -1853,6 +1856,11 @@ namespace OpenSquare.Simulation.Traffic
         {
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
+            if (index > 0 && m_Filter.Allowed)
+            {
+                index = FilterAhead(agent, trav, index) + 1; // motorcycles between the queues (#935): TrafficSim.Filtering.cs
+            }
+
             if (index > 0)
             {
                 TrafficAgent leader = m_Agents[queue[index - 1]];

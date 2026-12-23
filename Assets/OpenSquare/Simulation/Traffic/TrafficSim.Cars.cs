@@ -541,6 +541,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_Filter.Allowed && NearRider(cars, car, trav))
+                {
+                    c.Flags = flags; // a motorcycle that may filter, or a vehicle behind one (#935, TrafficSim.Filtering.cs): the managed step
+                    continue;
+                }
+
                 float v0;
                 if (keep && cars.FreeTrav[car] == trav && cars.FreeEpoch[car] == m_CarEpoch)
                 {

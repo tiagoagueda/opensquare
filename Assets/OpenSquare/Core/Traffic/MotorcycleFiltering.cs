@@ -67,9 +67,6 @@ namespace OpenSquare.Core.Traffic
         /// <summary>How much slower than the vehicle beside it a motorcycle dropping back rides, m/s.</summary>
         public const float DropBackDifference = 1.5f;
 
-        /// <summary>The hardest a driver brakes for a motorcycle that has just come in ahead and is no slower, m/s².</summary>
-        public const float EaseOff = 2f;
-
         /// <summary>How far ahead a motorcycle looks past the vehicles it filters by, metres.</summary>
         public const float LookAhead = 60f;
 
