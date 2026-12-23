@@ -68,6 +68,7 @@ namespace OpenSquare.UI
 
             // The buildings (#1428) and navigation aids (#1448) by picture, the footprint and zones drawn while placing.
             AirportBuildingTools(group, add);
+            AirportNavaidTools(group, add);
             AirportPictures();
         }
 
