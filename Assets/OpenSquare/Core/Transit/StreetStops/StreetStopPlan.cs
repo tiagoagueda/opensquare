@@ -28,6 +28,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The steepest grade along the street, a fraction (0.03 = 3 %); 0 when unknown.</summary>
         public float Grade;
+
+        /// <summary>
+        /// A junction (three or more streets) is at the street's start or end: a stop keeps
+        /// <see cref="StreetStopRules.StopLineDistance"/> from its stop line there (#1403, C7). False at a bend or a dead end.
+        /// </summary>
+        public bool StartJunction, EndJunction;
     }
 
     /// <summary>What the player draws (#1401): for buses or trams, the stretch along the street and where across it the pointer is.</summary>
@@ -50,6 +56,22 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>A shelter instead of a plain pole.</summary>
         public bool Shelter;
+
+        /// <summary>
+        /// Step-free boarding at a kerbside stop or a cape (#1403, C1, C9): a raised kerb or platform with a ramp beyond each
+        /// end of the boarding, and at a kerbside tram stop with traffic lanes before the track the road raised to it.
+        /// False: a plain kerb, not step-free.
+        /// </summary>
+        public bool StepFree;
+
+        /// <summary>The player took the parking lane beside a kerbside stop whose pavement is too narrow for its ramps and a clear footway (#1403, C9).</summary>
+        public bool TakeParking;
+
+        /// <summary>The raised kerb's height, mm: one of the region's heights for the kind (0: the one nearest <see cref="VehicleFloorsMm"/>, else the region's first).</summary>
+        public int HeightMm;
+
+        /// <summary>The floors of the vehicles that call, mm (null: none known), for the height (#1403).</summary>
+        public IReadOnlyList<int> VehicleFloorsMm;
     }
 
     /// <summary>One line of a stop's road markings (#1401): from <see cref="From"/> to <see cref="To"/> along the street at <see cref="Across"/>, or a bar across a lane at <see cref="From"/> from <see cref="Across"/> to <see cref="AcrossTo"/>.</summary>
@@ -79,7 +101,7 @@ namespace OpenSquare.Core.Transit
     /// refusal with the reason, E3). The street stop tool previews it and the draw command builds what it says, so both
     /// agree. Unity-free.
     /// </summary>
-    public sealed class StreetStopPlan
+    public sealed partial class StreetStopPlan
     {
         /// <summary>A bus when nobody longer calls yet (a 12 m single-deck bus), m.</summary>
         public const float DefaultBusMetres = 12f;
@@ -227,6 +249,9 @@ namespace OpenSquare.Core.Transit
 
             // Kept off the junctions: the stretch clipped to the street between them.
             float start = Math.Max(0f, site.StartClear), end = Math.Max(start, site.Length - Math.Max(0f, site.EndClear));
+            // #1403: and its stop lines (C7); its ramps may lie in that distance, not in the junction (C9).
+            float trimStart = start, trimEnd = end;
+            KeepOffStopLines(site, rules, ref start, ref end);
             plan.From = Clamp(lo, start, end);
             plan.To = Clamp(hi, start, end);
             if (end - start < MinMetres)
@@ -235,6 +260,7 @@ namespace OpenSquare.Core.Transit
                 return plan;
             }
 
+            plan.Raise(site, request, rules, trimStart, trimEnd); // #1403: raised boarding, its ramps, the stop signal (C1, C9)
             if (plan.Length < MinMetres) plan.Refuse(TooShort);
             plan.VehicleMetres = request.LongestVehicle > 0f ? request.LongestVehicle
                 : plan.Serves == StreetStopServes.Trams ? DefaultTramMetres : DefaultBusMetres;
@@ -546,6 +572,8 @@ namespace OpenSquare.Core.Transit
                 Add(StreetStopKeys.TramPlatform, new PartMeasure(Length, Length * PlatformWidth));
                 if (Layout == StreetStopLayout.Island) Add(StreetStopKeys.IslandExtra, new PartMeasure(Length));
             }
+
+            PriceRaised(costs, factors); // #1403
         }
     }
 }
