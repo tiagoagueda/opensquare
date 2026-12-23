@@ -542,7 +542,7 @@ namespace OpenSquare.Presentation.Transport
 
                 case Mode.Remove:
                 {
-                    m_Valid = TransportEditor.FindFacility(em, ground, 4f) != Entity.Null;
+                    m_Valid = OpenSquare.Simulation.Freight.YardConversion.FindStanding(em, ground, 4f) != Entity.Null; // #1363: as the command finds it
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         Send(new RemoveTransportFacilityCommand(ground));

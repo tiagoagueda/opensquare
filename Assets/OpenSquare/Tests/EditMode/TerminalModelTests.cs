@@ -162,8 +162,11 @@ namespace OpenSquare.Tests
             Assert.That(noGate, Is.Not.Null.And.Not.EqualTo(noPlace));
             t.Firm = 7;
             Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Null, "a firm's siding needs none");
+            t.NeedsConnection = true;
+            string notPaid = t.Figures(null, Loco, Wagon).Missing;
+            Assert.That(notPaid, Is.Not.Null.And.Not.EqualTo(noGate), "a ready-made terminal waits for its points");
             t.Connected = false;
-            Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Not.Null.And.Not.EqualTo(noGate));
+            Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Not.Null.And.Not.EqualTo(noGate).And.Not.EqualTo(notPaid), "first a line to join");
             t.LegacyAccess = true;
             Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Null, "a converted yard keeps its old way in");
         }

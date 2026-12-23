@@ -71,6 +71,13 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < Stretches.Count; i++) Stretches[i] = (Stretches[i].from, Stretches[i].to, Judgement.Worst(Stretches[i].judgement, j));
         }
 
+        /// <summary>Refuses the whole place for what stands around it, which the simulation asks.</summary>
+        public LoadingPlacePlan Refuse(string reason)
+        {
+            SayAll(new Judgement(LimitVerdict.Refuse, reason, 0f, 0f));
+            return this;
+        }
+
         internal LoadingPlacePlan Refuse(string reason, float from, float to)
         {
             var j = new Judgement(LimitVerdict.Refuse, reason, 0f, 0f);
@@ -187,7 +194,8 @@ namespace OpenSquare.Core.Freight
             float length = math.length(along);
             float2 forward = length > 1e-4f ? along / length : track.Curve.Direction(ta).xz;
             float2 right = new float2(forward.y, -forward.x);
-            float across = side == 0 ? 0f : side * (PlatformGeometry.TrackToEdge + width / 2f);
+            float edge = side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side);
+            float across = side == 0 ? 0f : side * ((float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge) + width / 2f);
             return new Rect2((a.xz + b.xz) / 2f + right * across, forward, new float2(width / 2f, math.max(length, 0.01f) / 2f));
         }
 
@@ -248,7 +256,7 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: why a loading place cannot be drawn beside this track: freight trains do not run on it (a metro, a tram...).
         static readonly string NotFreightTrack = Translations.Mark("Freight trains do not run on this track");
         // TRANSLATORS: why a loading place cannot be drawn beside this track: the player has marked the track for something else, such as sorting wagons.
-        static readonly string OtherUse = Translations.Mark("This track is for something else");
+        public static readonly string OtherUse = Translations.Mark("This track is for something else");
         // TRANSLATORS: why a loading place cannot be drawn on a firm's own land: this kind is only for public goods terminals.
         static readonly string NotAtFirms = Translations.Mark("This kind of place is only for goods terminals, not for a firm's siding");
         // TRANSLATORS: why a loading place cannot be drawn: it runs past the end of the track.
@@ -260,11 +268,11 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
         static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
         // TRANSLATORS: why lorry docks cannot be drawn: no road runs along their front.
-        static readonly string NoRoad = Translations.Mark("Its front must face a road");
+        internal static readonly string NoRoad = Translations.Mark("Its front must face a road");
         // TRANSLATORS: warning while drawing lorry docks: the ground slopes.
-        static readonly string SlopesMuch = Translations.Mark("The ground slopes more than it should");
+        internal static readonly string SlopesMuch = Translations.Mark("The ground slopes more than it should");
         // TRANSLATORS: why lorry docks cannot be drawn: the ground slopes too much.
-        static readonly string TooSloping = Translations.Mark("The ground slopes too much");
+        internal static readonly string TooSloping = Translations.Mark("The ground slopes too much");
         // TRANSLATORS: why parcels cannot be loaded at a platform: it belongs to an old station, which the player can convert to a new one first.
         static readonly string OldPlatform = Translations.Mark("Convert the station first");
         // TRANSLATORS: why parcels cannot be loaded at a platform: it is not at ground level.

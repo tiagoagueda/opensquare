@@ -4487,9 +4487,86 @@ stations (`rail.commuter` in the ruleset's networks):
   station, and the trains in sidings now.
 
 **Later**: the trains drawn on the sidings rather than on the running line
-beside them; sidings as real track (points and roads the trains drive into,
-and sorting wagons between trains); yards that handle some cargo only (bulk,
-tanks); jobs at the sidings (the model has none).
+beside them. Sidings of real track, yards for some cargo only and jobs at them
+are what a freight terminal of parts has, below.
+
+## Freight terminals of parts
+
+A freight terminal (#1363) is whatever the player draws: tracks, places where
+goods change between train and road, stores and a lorry gate
+(`Core/Freight`, `Simulation/Freight`, `Commands/Freight*Commands.cs`; the
+figures are the ruleset's, see [MODDING.md](MODDING.md)). Nothing marks its
+edge: a part joins the terminal within 40 m of it
+(`FreightPartChecks.JoinReach`), else it starts one, and a terminal goes with
+its last part.
+
+- **Tracks** (`LayYardCommand`): several parallel tracks in one drag, main-line
+  or commuter, each with a role (`FreightTrackRole`: loading, arrivals,
+  departures, sorting and so on). `SetTrackRoleCommand` gives ordinary track a
+  role, paid once a track.
+- **Loading places** (`DrawLoadingPlaceCommand`, `ResizeLoadingPlaceCommand`):
+  a stretch beside a track, or a rectangle on the ground whose front faces a
+  road within 40 m. The kind says what it works and how fast. Ordinary track
+  beside a new place becomes a loading track.
+- **Stores and gates** (`PlaceFreightStorageCommand`,
+  `PlaceTerminalPartCommand`): stacks, piles, sheds and car parks by their
+  area, silos and tanks by a size of their own, a gate by its lanes.
+- **The points to the line** (`SetTerminalConnectionCommand`): a ground frame
+  or signals. The first place beside a track brings and pays for one: a ground
+  frame for one loading track, signals for more.
+- **Edits of the track**: a junction beside a loading place, or a switch too
+  near it, is refused, as is removing or rebuilding the track under it
+  (`FreightGuard`). Where a track is split, the place is split with it: the
+  two halves are together as long, work as many positions and are worth as much
+  as the whole. Roads cross a terminal on a bridge or in a tunnel only.
+
+**Converting an old yard** (`ConvertYardCommand`, `YardConversion`). Both old
+yards above can be made into a terminal, free and for good (no undo), in
+their place. Their type's `parts` list says what they become: real tracks and
+places squeezed into the old ground, which drawn ones would not be allowed, so
+they are marked exempt. The yard's card says before what changes, from the same
+plan the conversion carries out (`YardConversion.Preview`): the goods the
+terminal would not take (gas at both; bulk and liquids too at the goods shed),
+what it holds of each kind, its trains and wagons, its posts and its bill.
+
+- The yard keeps its key (its facility stays, without a building), its lorry
+  gate and its chosen train, so goods that wait and lorries on their way are
+  not lost, even where more waits than the stores hold. Its trains reach the
+  line as before, without track to it (`FreightTerminal.LegacyAccess`).
+- It is refused whole, and nothing changes, where its ground slopes too much or
+  something else, such as the player's own track, stands on it. A tube container
+  yard stays as it is.
+- Its tracks and parts cost nothing, so bulldozing its tracks gives nothing
+  back. A part keeps to the ordinary rules once it is resized.
+- The old yard's building is out of reach from then on: its train, track, removal
+  and undo commands do not find it (`YardConversion.FindStanding`); its parts have
+  their own.
+- Taking away the last part takes the yard. If the yard itself is lost, its old
+  parts go with it, and what was drawn there since stays as a terminal.
+
+**Ready-made terminals** (`PlaceTerminalPresetCommand`,
+`FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
+their type), put down in one go: every part is checked and priced as if drawn,
+and one that is refused refuses the whole. Parts of a kind the ruleset does not
+enable yet are left out. It is a terminal of its own even beside another, and
+one undo takes it all back at its full price. The way to the line is not part of
+it or of its price: the player joins its tracks and pays for the points
+(`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
+stays closed until then.
+
+**What stands there.** Nothing is built on a part (`FreightZones.BuildingRefusal`),
+and a road or track keeps its whole width off one on the level
+(`FreightGuard.CrossingRefusal`). A road may end at a gate, but not go out at its
+back. Where track with a loading place is cut, the place is cut with it; one with a
+single position stays whole on the longer side.
+
+**Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
+`RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
+bulldozer ([ROADS.md](ROADS.md), "Clearing an area"), which can be undone.
+Nothing is given back for them.
+
+**Saved**: `transport.freight-terminals` ([SAVES.md](SAVES.md)). Terminals are
+numbered from 1 and a number is never used again.
 
 ## Ports and piers
 

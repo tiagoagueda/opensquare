@@ -581,7 +581,7 @@ no command reaches them in that test; each has its own round-trip test:
 | `transport.parking-rules` | no command sets a district's parking rules there | `ParkingZonesTests.TheRulesAndWhatTheyDidAreSavedAndDeletedDistrictsLoseThem` (the rules' write and read; the section only calls them) |
 | `transport.stations`, `transport.platforms`, `transport.parts` | no command draws a platform there | `StationPlatformTests.PlatformsStationsAndPartsAreSaved`, `StationPlatformTests.AStationsBlockIsSavedAndOneThisGameDoesNotKnowIsSkipped`, `StationPlatformTests.ASaveWithoutTheSectionsHasNoStations`, `PlatformStructureTests.APlatformOnTheGroundKeepsItsCarrierAndTheSaveBringsItBack` (#1398) |
 | `transport.hubs` | no command groups a hub there | `TransitHubTests.HubsSurviveWritingAndReading` (the hubs' write and read; the section only calls them) |
-| `transport.freight-terminals` | nothing builds a freight terminal yet | `FreightTerminalRecordTests` (the terminals' write and read, damaged ones refused); the section by reading |
+| `transport.freight-terminals` | no command builds a freight terminal there | `FreightTerminalSaveTests` (a drawn terminal and a converted yard, the same bytes again; a save without the section); `FreightTerminalRecordTests` (damaged ones refused) |
 | `underground.mitigations` | no command builds an underground car park there | `CommandTrustTests` (the command's choice is checked); the section by reading |
 | `underground.malls` | no command places a mall there | `UndergroundMallTests` (the arithmetic only; the section by reading) |
 | `underground.stations` | needs a railway tunnel the test map cannot promise | `UndergroundStationTests` (the arithmetic only; the section by reading) |

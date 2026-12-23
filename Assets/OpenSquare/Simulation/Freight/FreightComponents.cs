@@ -117,10 +117,19 @@ namespace OpenSquare.Simulation.Freight
     public sealed class FreightTaken
     {
         public FreightTrackRole Role;
+
+        /// <summary>The persistent id of the loading place that gave the role (<see cref="FreightRoleFromPlace"/>); 0: the player did.</summary>
+        public ulong RoleFrom;
         public readonly List<LoadingPlace> Places = new List<LoadingPlace>();
 
         /// <summary>The persistent id of each of <see cref="Places"/>: the places keep it.</summary>
         public readonly List<ulong> Ids = new List<ulong>();
+
+        /// <summary>The places themselves, without a track until they are put back.</summary>
+        public readonly List<Entity> Entities = new List<Entity>();
+
+        /// <summary>The changes of role its undo may still take back.</summary>
+        public readonly List<FreightRoleChange> Changes = new List<FreightRoleChange>();
     }
 
     /// <summary>Singleton: the number the next terminal gets. Saved with the terminals.</summary>

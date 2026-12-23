@@ -93,6 +93,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Its loading tracks reach a running line.</summary>
         public bool Connected;
 
+        /// <summary>Nobody has paid for the points to the line yet (a ready-made terminal's).</summary>
+        public bool NeedsConnection;
+
         /// <summary>Lorries its gates let through at once.</summary>
         public int GateLanes;
 
@@ -362,7 +365,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalTrack t in Tracks) any |= WorkedAt(t, rolling);
             return !any ? rolling ? NoRamp : NoPlace
                 : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
-                : !Connected && !LegacyAccess ? NotConnected : null;
+                : LegacyAccess ? null : !Connected ? NotConnected : NeedsConnection ? NoConnection : null;
         }
 
         /// <summary>What it still needs before goods or parcel trains call, English, translated when shown; null when it is open (as <see cref="TerminalFigures.Missing"/>).</summary>
@@ -379,5 +382,7 @@ namespace OpenSquare.Core.Freight
         static readonly string NoGate = Translations.Mark("It needs a gate or lorry docks");
         // TRANSLATORS: what a railway goods terminal still needs before it opens: its tracks must join a railway line.
         static readonly string NotConnected = Translations.Mark("Its loading track does not reach a railway line");
+        // TRANSLATORS: what a railway goods terminal still needs before it opens: the player must choose, and pay for, the way its points (where its track leaves the line) are worked: by hand or from a signal box.
+        static readonly string NoConnection = Translations.Mark("Choose how its points to the line are worked");
     }
 }

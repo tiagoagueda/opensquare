@@ -1,0 +1,394 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Networks;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Old freight yards made into terminals of parts (#1363): what is built works as the old yard did, is what the card said
+    /// before, and keeps the yard's key, gate and train; refused whole or not at all. And the ready-made terminals.
+    /// </summary>
+    public class YardConversionTests
+    {
+        const string Sidings = "rail.freight.sidings", Shed = "rail.goods.shed";
+        static readonly float3 YardAt = new float3(400f, 0f, 300f);
+
+        World m_World;
+        bool m_Editor;
+
+        EntityManager Em => m_World.EntityManager;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_World = new World("yard conversion");
+            Entity clock = Em.CreateEntity(typeof(Core.SimClock));
+            Em.SetComponentData(clock, Core.SimClock.Create(1, GameCalendar.DefaultStartMs));
+            m_Editor = Core.GameSession.IsScenarioEditor;
+            Core.GameSession.IsScenarioEditor = false;
+            FreightFixtures.ResetRules();
+            EconomySession.Prepare(FreightFixtures.Goods, new FixedFiscalRules());
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Core.GameSession.IsScenarioEditor = m_Editor;
+            EconomySession.Reset();
+            m_World.Dispose();
+        }
+
+        Entity Yard(string type, float yaw = 0.4f)
+        {
+            TransportEditor.GetOrCreateNetworks(Em);
+            Entity e = Em.CreateEntity(typeof(TransportFacility));
+            Em.SetComponentData(e, new TransportFacility { Type = new FixedString64Bytes(type), Position = YardAt, Yaw = yaw, CostCents = 5_000_00 });
+            PersistentIds.Assign(Em, e);
+            return e;
+        }
+
+        Entity Track(float3 a, float3 b)
+        {
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(a, b), FreightQueries.YardSection(), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            return RoadNetworkEditor.FindSegment(Em, (a + b) * 0.5f, RoadSpec.SnapRadius, out _);
+        }
+
+        T Do<T>(T command) where T : ISimCommand
+        {
+            Assert.That((command as IValidatedCommand)?.Validate(), Is.Null);
+            command.Apply(Em, 1);
+            return command;
+        }
+
+        Entity Only<T>() where T : unmanaged, IComponentData
+        {
+            List<Entity> all = FreightQueries.All<T>(Em);
+            Assert.That(all.Count, Is.EqualTo(1), typeof(T).Name);
+            return all[0];
+        }
+
+        TerminalModel Model()
+        {
+            Assert.That(FreightQueries.TryModel(Em, Only<FreightTerminal>(), out TerminalModel model), Is.True);
+            return model;
+        }
+
+        static List<string> Sorted(IEnumerable<string> lines) => lines.OrderBy(s => s, System.StringComparer.Ordinal).ToList();
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void AConvertedYardWorksAsTheOldOneAndAsItsCardSaid(string id)
+        {
+            Entity yard = Yard(id);
+            TransportFacility before = Em.GetComponentData<TransportFacility>(yard);
+            TransportFacilityType type = TransportCatalog.Type(id);
+            float2 at = before.LorryGate(type);
+            var gate = new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+            FreightYard old = FreightYard.Of(type, gate);
+            ConversionPreview said = YardConversion.Preview(Em, yard, out string reason);
+            Assert.That(said, Is.Not.Null, reason);
+            Assert.That(FreightQueries.Any(Em), Is.False, "asking changes nothing");
+            Assert.That(FreightQueries.All<RoadSegment>(Em), Is.Empty);
+
+            ConvertYardCommand command = Do(new ConvertYardCommand(YardAt));
+            Assert.That(command.Reason, Is.Null);
+            Assert.That(command.CostCents, Is.Zero);
+            TerminalModel now = Model();
+            Assert.That(now.Key, Is.EqualTo((long)PersistentIds.Of(Em, yard)), "the goods that wait know it by this");
+            Assert.That(now.Gate, Is.EqualTo(old.Gate));
+            Assert.That(now.LegacyAccess, Is.True);
+            Assert.That(now.Missing, Is.Null, "it stays open");
+            Assert.That(now.LorryDocks, Is.EqualTo(old.LorryGates));
+            Assert.That(now.Holds(null, RailFreight.Train.LengthMetres), Is.EqualTo(old.TrainsHeld));
+
+            TerminalModel declared = TerminalLayouts.Model(type, gate, now.Key, FreightFixtures.Goods.Goods);
+            Assert.That(Sorted(now.Places.Select(p => $"{p.Kind} {p.Product} {p.Positions}")), Is.EqualTo(Sorted(declared.Places.Select(p => $"{p.Kind} {p.Product} {p.Positions}"))));
+            Assert.That(Sorted(now.Stores.Select(s => $"{s.Kind} {s.Product} {s.CapKg}")), Is.EqualTo(Sorted(declared.Stores.Select(s => $"{s.Kind} {s.Product} {s.CapKg}"))));
+            Assert.That(now.Tracks.Count, Is.EqualTo(declared.Tracks.Count));
+            foreach (TerminalTrack t in now.Tracks)
+            {
+                Assert.That(t.Length, Is.EqualTo(type.SidingMetres).Within(0.1f));
+                Assert.That(t.HasPlace, Is.True);
+            }
+
+            Assert.That((now.Connection, now.GateLanes), Is.EqualTo((declared.Connection, declared.GateLanes)));
+
+            foreach ((StockClass stock, long capKg) in said.Caps) Assert.That(now.CapKg(stock, null), Is.EqualTo(capKg), stock.ToString());
+            Assert.That(said.Caps, Is.Not.Empty);
+            Assert.That(FreightRouting.TrainsOf(now, TerminalServiceKind.Goods, FreightTrackRules.Current), Is.EqualTo(said.Trains));
+            Assert.That(now.Figures(null, RailFreight.LocoMetres, RailFreight.WagonMetres).Wagons, Is.EqualTo(said.Wagons));
+            Assert.That(TerminalBudget.Posts(now, null), Is.EqualTo(said.Posts).Within(1e-3f));
+            foreach (GoodDef g in FreightFixtures.Goods.Goods)
+            {
+                if (g.IsService) continue;
+                bool takes = now.Takes(g, FreightDirection.Export) || now.Takes(g, FreightDirection.Import);
+                if (StockClasses.Of(g, false) != StockClass.None) Assert.That(said.GoodsThatStop.Contains(g.Id), Is.EqualTo(!takes), g.Id);
+            }
+
+            Assert.That(said.GoodsThatStop.Any(g => FreightFixtures.Good(g).Cargo == CargoClass.Gas), Is.True, "no gas at either any more");
+            Assert.That(said.GoodsThatStop.Any(g => FreightFixtures.Good(g).Cargo == CargoClass.Bulk), Is.EqualTo(id == Shed));
+        }
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void ItsPartsAreWorthTheirPriceAndNobodyPaid(string id)
+        {
+            Entity yard = Yard(id);
+            Do(new ConvertYardCommand(YardAt));
+            TransportFacilityType type = TransportCatalog.Type(id);
+            long value = FreightQueries.All<LoadingPlace>(Em).Sum(e => Em.GetComponentData<LoadingPlace>(e).ValueCents) +
+                         FreightQueries.All<FreightStorage>(Em).Sum(e => Em.GetComponentData<FreightStorage>(e).ValueCents) + Em.GetComponentData<TerminalPart>(Only<TerminalPart>()).ValueCents;
+            Assert.That(value, Is.EqualTo(TerminalLayouts.Of(type).Where(p => !p.IsTrack).Sum(p => TerminalLayouts.ValueCents(p, FreightPlaceRules.Current, FreightPartCosts.Current))));
+            Assert.That(Em.GetComponentData<TransportFacility>(yard).CostCents, Is.Zero);
+            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em))
+            {
+                LoadingPlace p = Em.GetComponentData<LoadingPlace>(e);
+                Assert.That(p.PaidCents, Is.Zero);
+                Assert.That(p.Flags & (PlaceFlags.Exempt | PlaceFlags.Legacy), Is.EqualTo(PlaceFlags.Exempt | PlaceFlags.Legacy));
+            }
+
+            foreach (Entity e in FreightQueries.All<FreightTrack>(Em)) Assert.That(Em.GetComponentData<RoadBuilt>(e).PaidCents, Is.Zero, "bulldozing its tracks gives nothing back");
+
+            // A park is worth the cars it holds, not its squeezed ground.
+            FreightStorage park = FreightQueries.All<FreightStorage>(Em).Select(e => Em.GetComponentData<FreightStorage>(e)).Single(s => s.Kind == FreightStorageKind.CarPark);
+            float area = park.CapTonnes * 1_000f / FreightPlaceRules.Current.Of(FreightStorageKind.CarPark).KgPerSquareMetre;
+            Assert.That(park.ValueCents, Is.EqualTo(FreightPartCosts.Current.StorageCents(FreightStorageKind.CarPark, area, 0, TankProduct.None)));
+        }
+
+        [Test]
+        public void ThePlayersTrainIsKept()
+        {
+            Entity yard = Yard(Sidings);
+            Em.AddComponentData(yard, new FreightYardTrain { Locomotive = "a/loco", Wagons = "a/wagon" });
+            Do(new ConvertYardCommand(YardAt));
+            FreightTerminalTrain train = Em.GetComponentData<FreightTerminalTrain>(Only<FreightTerminal>());
+            Assert.That(train.Automatic, Is.Zero);
+            Assert.That(train.Train.ToString(), Is.EqualTo("a/loco|a/wagon"));
+        }
+
+        [Test]
+        public void AYardWithSomethingElseOnItsGroundStaysAsItIs()
+        {
+            Entity yard = Yard(Sidings, 0f);
+            Track(YardAt + new float3(20f, 0f, -60f), YardAt + new float3(20f, 0f, 60f));
+            Assert.That(YardConversion.CanConvert(Em, yard), Is.True);
+            Assert.That(YardConversion.Preview(Em, yard, out string said), Is.Null);
+            ConvertYardCommand command = Do(new ConvertYardCommand(YardAt));
+            Assert.That(command.Reason, Is.Not.Null.And.EqualTo(said));
+            Assert.That(FreightQueries.Any(Em), Is.False);
+            Assert.That(FreightQueries.All<RoadSegment>(Em).Count, Is.EqualTo(1), "nothing half done");
+            Assert.That(Em.GetComponentData<TransportFacility>(yard).CostCents, Is.EqualTo(5_000_00));
+        }
+
+        [Test]
+        public void AYardIsConvertedOnce()
+        {
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Assert.That(YardConversion.CanConvert(Em, yard), Is.False);
+            Assert.That(YardConversion.ConvertedFacilities(Em), Is.EquivalentTo(new[] { yard }));
+            Assert.That(Do(new ConvertYardCommand(YardAt)).Reason, Is.EqualTo(YardConversion.NoOldYard));
+            Only<FreightTerminal>();
+        }
+
+        [Test]
+        public void ItsLastPartTakesTheOldYardAlong()
+        {
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em)) FreightEditor.Remove(Em, e);
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em)) FreightEditor.Remove(Em, e);
+            Assert.That(Em.Exists(yard), Is.True);
+            FreightEditor.Remove(Em, Only<TerminalPart>());
+            Assert.That(FreightQueries.Any(Em), Is.False);
+            Assert.That(Em.Exists(yard), Is.False, "else it would be an old yard again");
+        }
+
+        [Test]
+        public void AYardTakenAwayTakesItsPartsAndLeavesWhatWasDrawnSince()
+        {
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity terminal = Only<FreightTerminal>();
+            Entity drawn = FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.Stockpile, Terminal = terminal, Centre = YardAt.xz + 60f, Size = new float2(20f, 20f) });
+            uint roads = uint.MaxValue, transport = uint.MaxValue;
+            int terminals = -1;
+            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals);
+            Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.Not.Empty);
+
+            TransportEditor.Remove(Em, yard);
+            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals);
+            Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.Empty);
+            Assert.That(Only<FreightStorage>(), Is.EqualTo(drawn));
+            Assert.That(Em.GetComponentData<FreightTerminal>(terminal).Facility, Is.EqualTo(Entity.Null));
+            Assert.That(Em.GetComponentData<FreightTerminal>(terminal).LegacyAccess, Is.Zero);
+        }
+
+        // ---- ready-made terminals ---------------------------------------------------------------
+
+        void RoadInFront() => Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(YardAt + new float3(-250f, 0f, -110f), YardAt + new float3(250f, 0f, -110f)), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void AReadyMadeTerminalCostsWhatItShowedAndIsOneUndo(string id)
+        {
+            RoadInFront();
+            // The shed is shallower than the sidings: nearer the road.
+            float2 at = YardAt.xz - (id == Shed ? new float2(0f, 35f) : float2.zero);
+            PresetOffer offer = FreightQueries.CheckPreset(Em, id, at, 0f, TerraformContext.Game);
+            Assert.That(offer.Allowed, Is.True, offer.Reason);
+            IReadOnlyList<DeclaredPart> parts = TerminalLayouts.Preset(TransportCatalog.Type(id));
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            Assert.That(offer.Parts.Count, Is.EqualTo(parts.Count(p => p.IsGate || rules.Of(p.Place)?.Enabled == true || rules.Of(p.Store)?.Enabled == true)), "all but the kinds not in the game yet");
+
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            budget.Receive("grants:test", offer.CostCents * 2);
+            long had = budget.BalanceCents;
+            int roads = FreightQueries.All<RoadSegment>(Em).Count;
+            PlaceTerminalPresetCommand command = Do(new PlaceTerminalPresetCommand(id, at, 0f, false));
+            Assert.That(command.Reason, Is.Null);
+            Assert.That(command.CostCents, Is.EqualTo(offer.CostCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(had - offer.CostCents));
+            Assert.That(FreightQueries.All<LoadingPlace>(Em).Count + FreightQueries.All<FreightStorage>(Em).Count + 1, Is.EqualTo(offer.Parts.Count));
+            Assert.That(FreightQueries.All<FreightTrack>(Em).Count, Is.EqualTo(offer.Tracks.Plan.Tracks.Count));
+            Assert.That(command.Pieces, Is.EqualTo(offer.Parts.Count + offer.Tracks.Plan.Tracks.Count));
+            Assert.That(Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>()).Connection, Is.EqualTo(YardConnection.None), "joining the line is the player's");
+            Assert.That(Model().NeedsConnection, Is.True);
+            Assert.That(Model().Missing, Is.Not.Null, "not open until it is paid for");
+
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(Core.SimClock)))
+            {
+                UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, q.GetSingleton<Core.SimClock>().CalendarMs, 1, 0.0);
+                Assert.That(entry?.Kind, Is.EqualTo(UndoKind.TerminalPreset));
+                Assert.That(entry.Count, Is.EqualTo(command.Pieces));
+                Do((UndoBuildCommand)entry.Inverse);
+            }
+
+            Assert.That(FreightQueries.Any(Em), Is.False);
+            Assert.That(FreightQueries.All<RoadSegment>(Em).Count, Is.EqualTo(roads));
+            Assert.That(budget.BalanceCents, Is.EqualTo(had), "all of the price comes back");
+        }
+
+        [Test]
+        public void AReadyMadeTerminalNeedsARoadAndRoom()
+        {
+            PresetOffer offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz, 0f, TerraformContext.Game);
+            Assert.That(offer.Allowed, Is.False, "no road at its gate");
+            Assert.That(Do(new PlaceTerminalPresetCommand(Shed, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason));
+            Assert.That(FreightQueries.Any(Em), Is.False);
+
+            RoadInFront();
+            Track(YardAt + new float3(0f, 0f, -60f), YardAt + new float3(0f, 0f, 60f));
+            offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz - new float2(0f, 35f), 0f, TerraformContext.Game);
+            Assert.That(offer.Allowed, Is.False, "a track runs through it");
+            Assert.That(FreightQueries.CheckPreset(Em, "bus.depot", YardAt.xz, 0f, TerraformContext.Game).Allowed, Is.False, "not a yard");
+        }
+
+        // ---- what the old yard's commands and records do after ------------------------------------
+
+        [Test]
+        public void TheOldBuildingIsNotUndoneOnceConverted()
+        {
+            Entity yard = Yard(Shed);
+            NetworkBuilt.Stamp(Em, yard, 5_000_00);
+            NetworkBuilt built = NetworkBuilt.Of(Em, yard);
+            Do(new ConvertYardCommand(YardAt));
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            long had = budget.BalanceCents;
+            UndoBuildCommand undo = Do(UndoBuildCommand.ForPlaces(UndoKind.TransportFacility, built.CalendarMs, 1, new[] { YardAt }));
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(budget.BalanceCents, Is.EqualTo(had), "its price is in its tracks and parts now");
+            Assert.That(Em.Exists(yard), Is.True);
+            Only<FreightTerminal>();
+        }
+
+        [Test]
+        public void TheOldYardsCommandsDoNotFindAConvertedOne()
+        {
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Assert.That(Do(new SetFreightYardTrainCommand(YardAt.xz, "a/loco", "a/wagon")).Reason, Is.Not.Null);
+            Assert.That(Em.HasComponent<FreightYardTrain>(yard), Is.False);
+            Assert.That(Do(new SetFreightYardTrackCommand(YardAt.xz, true, 0, false, false)).Reason, Is.Not.Null);
+            RemoveTransportFacilityCommand remove = Do(new RemoveTransportFacilityCommand(YardAt));
+            Assert.That(remove.Removed, Is.Null);
+            Assert.That(remove.Remake, Is.Null, "nothing to put back as an old yard");
+            Assert.That(Em.Exists(yard), Is.True);
+            Only<FreightTerminal>();
+        }
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void TheGoodsThatWaitStay(string id)
+        {
+            const int line = RailFreight.LineNumberBase + 5;
+            const long edge = -(1L << 40) - line;
+            Entity yard = Yard(id);
+            float2 at = Em.GetComponentData<TransportFacility>(yard).LorryGate(TransportCatalog.Type(id));
+            var gate = new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+            long key = (long)PersistentIds.Of(Em, yard);
+            FreightRoute Route(long yardKey, MapPoint yardGate) => new FreightRoute { Line = line, YardKey = yardKey, Yard = yardGate, EdgeKey = edge, Edge = new MapPoint(-4_990, 12), Trains = 2 };
+            var book = new RailFreightBook();
+            book.SetRoutes(new[] { Route(key, gate) });
+            foreach ((string good, StockClass stock, long kg) in new[] { ("textiles", StockClass.Box, 40_000L), ("grain", StockClass.Bulk, 30_000L) })
+            {
+                book.Consign(new Consignment { Shipment = kg, MassKg = kg, Good = good, Stock = stock, ToFirm = -1, LinkId = 1 << 20, Yard = gate, Line = line, BoardKey = key, AlightKey = edge });
+            }
+
+            Do(new ConvertYardCommand(YardAt));
+            TerminalModel now = Model();
+            book.SetRoutes(new[] { Route(now.Key, now.Gate) });
+            Assert.That(book.Waiting.Count, Is.EqualTo(2));
+            Assert.That(book.WaitingKg(line, now.Key, StockClass.Box), Is.EqualTo(40_000));
+            Assert.That(book.WaitingKg(line, now.Key, StockClass.Bulk), Is.EqualTo(30_000));
+        }
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void ItsBillIsTheOldYardsAndThatOfWhatIsBuilt(string id)
+        {
+            Entity yard = Yard(id);
+            ConversionPreview said = YardConversion.Preview(Em, yard, out string reason);
+            Assert.That(said, Is.Not.Null, reason);
+            TransportFacility f = Em.GetComponentData<TransportFacility>(yard);
+            Assert.That(said.YearlyBillBefore, Is.EqualTo(TransportRules.Current.MonthlyUpkeepCents(TransportCatalog.Type(id), f.Levels) * 12));
+            Do(new ConvertYardCommand(YardAt));
+
+            FreightPartCosts costs = FreightPartCosts.Current;
+            double bill = costs.Part(FreightPartKeys.GateLane).UpkeepCentsPerYear(Em.GetComponentData<TerminalPart>(Only<TerminalPart>()).ValueCents);
+            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em))
+            {
+                LoadingPlace p = Em.GetComponentData<LoadingPlace>(e);
+                bool ground = p.Host == LoadingHost.Ground;
+                bill += costs.PlaceUpkeepCents(p.Kind, ground ? p.Size.x : p.To - p.From, ground ? p.Size.y : p.Width, p.Positions);
+            }
+
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            {
+                FreightStorage s = Em.GetComponentData<FreightStorage>(e);
+                bill += s.ValueCents * (double)costs.StorageUpkeepCents(s.Kind, 10_000f, 1_000, s.Product) / costs.StorageCents(s.Kind, 10_000f, 1_000, s.Product);
+            }
+
+            Assert.That((double)said.YearlyBillAfter, Is.EqualTo(bill).Within(bill * 0.01));
+        }
+    }
+}

@@ -359,7 +359,7 @@ namespace OpenSquare.Commands
         public static IReadOnlyList<MunicipalPlace> MunicipalPlacesOf(ISimCommand command, Unity.Entities.EntityManager em)
         {
             // Placed commands, and the land commands (roads, zoning, buildings: LandPlaces), which stay city-wide for districts.
-            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command);
+            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command, em);
             if (where == null || !Core.Terrain.MapSession.HasMap)
             {
                 return null;
