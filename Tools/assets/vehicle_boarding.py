@@ -189,6 +189,23 @@ BOARDING = {
     "cn-maglev-qingyuan*": b(880, 1300, 1800),          # Zhuzhou car [E]
     "cn-maglev-beijing-s1*": b(950, 1300, 1800),        # Tangshan car not found; the standard's 950 [E]
     "cn-maglev-shanghai*": b(1200, 1100, 1900),         # TR08 not found; as cn-maglev, the model floor [E]
+    # --- Sub-Saharan Africa (region_africa.py) ---
+    # Road vehicles with steps give their first step, as `coach` does; the saloon floor is in the comment.
+    "af-airport-express-emu": b(1150, 1300, 1900),      # Gautrain Electrostar, level boarding [S]; 377's ~1,150 [E]
+    "af-sgr-intercity-emu": b(1250, 1000, 1900),        # Tanzania SGR Rotem EMU not found [E]
+    "af-metrorail-emu": b(1100, 1400, 1950),            # X'Trapolis Mega 1,100, platforms 1,070 [S]; doors [E]
+    "af-suburban-dmu-metre": b(1100, 900, 1900),        # Nairobi commuter DMU, hinged leaves [E]
+    "af-regional-dmu-cape": b(1100, 800, 1900),         # Cape-gauge railcar [E]
+    "af-cape-coach": b(1150, 750, 1900),                # Shosholoza Meyl coach, fixed steps [E]
+    "af-sgr-coach": b(1250, 800, 1900),                 # Madaraka Express 25-type coach [E]
+    "af-light-rail": b(350, 1300, 2000),                # Addis Ababa CNR 70 % low floor, entrance 350 [S]; doors [E]
+    "af-low-floor-tram": _TRAM,
+    "af-classic-tram": _HERITAGE_TRAM,                  # Johannesburg/Durban two-axle cars [E]
+    "af-city-bus": b(400, 1100, 1900),                  # high-floor city bus: first step ~400, saloon ~900 [E]
+    "af-brt-articulated": b(900, 1250, 2000),           # DART: floor level with the stations, gap < 120 [P]; 900 [E]
+    "af-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
+    "af-matatu": b(400, 700, 1800),                     # Isuzu NQR 33-seater: first step ~400, floor ~900 [E]
+    "af-minibus-taxi": b(550, 1000, 1300),              # Toyota Quantum sliding door [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
@@ -201,6 +218,11 @@ STEP_FREE = {
     "es-variable-gauge-car": True,      # level at 760
     "es-variable-gauge-end": True,
     "es-commuter-emu": False,           # only one car of the unit is level
+    # Region packs (wave 15): the city-bus and tram families say step-free, these have steps.
+    "af-city-bus": False, "af-city-bus-lh": False,        # high floor, two or three steps
+    "af-matatu": False, "af-matatu-lh": False,            # truck-chassis midibus
+    "af-minibus-taxi": False, "af-minibus-taxi-lh": False,  # van with a sill and a step
+    "af-classic-tram": False,           # open end platforms with steps
 }
 
 # Doorways a side the research found wrong (#1371): (the file's count now, the real count). They land with the
