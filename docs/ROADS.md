@@ -2948,6 +2948,14 @@ by at most 10 m, turning off OSM's line by at most 0.12 m a metre. Where they me
 a carriageway they stay; where two slip roads join they are one surface. At the
 Eixo Norte-Sul in Lumiar the lower one was drawn 2.2 m into the carriageway, at a
 different height, and slid under its edge in a trench.
+A slip road is never moved onto a slip road on the ground that is not moved
+itself (one that passes under nothing and goes on from no bridge): it moves
+only as far as their edges touch, the move halved until it fits, and not at
+all when they overlap already. Left out are slip roads that share a node with
+it that no carriageway holds in place: they move with it (#1238). Three roads
+run side by side into one node at the Radial de Odivelas, and the middle slip
+road, which a viaduct's goes on as, was moved off the carriageway onto the
+outer one's line and joined to it 42 m early.
 
 Laying the ribbons can undo that: the carriageway is laid into its next merge
 and the slip road into its own, each a metre or two towards the other. So a

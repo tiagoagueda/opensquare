@@ -1,0 +1,890 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- three-roads-merge-radial-odivelas: three one-way roads side by side into one node where the Radial de Odivelas (A40) leaves the CRIL, Lisbon: a trunk road, a slip road beside it that a viaduct link goes on as (way 970130218) and another beside that (#1238 Lisbon 78 km run: the middle one, moved off the trunk road, landed on the outer one's line, was joined to it 42 m early and refused as a duplicate); the box holds the links the viaduct link passes over. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 180 m of 38.79231, -9.17089 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7906970" minlon="-9.1729626" maxlat="38.7939310" maxlon="-9.1688134"/>
+  <node id="25434851" lat="38.7934191" lon="-9.1726505">
+    <tag k="destination" v="IC 17 - CRIL;Algés;IC 16;Odivelas Oeste"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="25434853" lat="38.7935385" lon="-9.1726168"/>
+  <node id="146310768" lat="38.7904382" lon="-9.1702953"/>
+  <node id="146310778" lat="38.7912313" lon="-9.1696859"/>
+  <node id="146311171" lat="38.7916636" lon="-9.1692072"/>
+  <node id="146311240" lat="38.7906719" lon="-9.1701648"/>
+  <node id="8975504264" lat="38.7947510" lon="-9.1735277"/>
+  <node id="8975504265" lat="38.7931790" lon="-9.1723099"/>
+  <node id="8975504266" lat="38.7946089" lon="-9.1733453"/>
+  <node id="8975504267" lat="38.7929783" lon="-9.1719961"/>
+  <node id="8975504268" lat="38.7940055" lon="-9.1730529"/>
+  <node id="8975504269" lat="38.7935950" lon="-9.1726854"/>
+  <node id="8975504270" lat="38.7943852" lon="-9.1732594"/>
+  <node id="8975504272" lat="38.7944947" lon="-9.1733024"/>
+  <node id="8975504274" lat="38.7940954" lon="-9.1731119"/>
+  <node id="8975504275" lat="38.7937559" lon="-9.1730127"/>
+  <node id="8975504276" lat="38.7942828" lon="-9.1732138"/>
+  <node id="8975504277" lat="38.7936932" lon="-9.1729590"/>
+  <node id="8975504278" lat="38.7933533" lon="-9.1725647"/>
+  <node id="8975504280" lat="38.7934892" lon="-9.1727364"/>
+  <node id="8975504281" lat="38.7950040" lon="-9.1736054"/>
+  <node id="8975504284" lat="38.7963030" lon="-9.1738924"/>
+  <node id="8975504285" lat="38.7936272" lon="-9.1728893"/>
+  <node id="8975504288" lat="38.7941477" lon="-9.1732809"/>
+  <node id="8975504289" lat="38.7943956" lon="-9.1734016"/>
+  <node id="8975504291" lat="38.7935665" lon="-9.1728222"/>
+  <node id="8975504295" lat="38.7951804" lon="-9.1735277"/>
+  <node id="8975504302" lat="38.7957649" lon="-9.1737127"/>
+  <node id="8975504303" lat="38.7949086" lon="-9.1734418"/>
+  <node id="8975504309" lat="38.7955141" lon="-9.1736323"/>
+  <node id="8975504310" lat="38.7945106" lon="-9.1734472"/>
+  <node id="8975504312" lat="38.7946319" lon="-9.1734901"/>
+  <node id="8975504313" lat="38.7932479" lon="-9.1724145"/>
+  <node id="8975504315" lat="38.7937275" lon="-9.1728249"/>
+  <node id="8975504316" lat="38.7936577" lon="-9.1727525"/>
+  <node id="8975545517" lat="38.7938709" lon="-9.1729510"/>
+  <node id="8975545518" lat="38.7942731" lon="-9.1733453"/>
+  <node id="8975545520" lat="38.7960471" lon="-9.1738039"/>
+  <node id="8975545521" lat="38.7939336" lon="-9.1730019"/>
+  <node id="8975545523" lat="38.7940653" lon="-9.1732326"/>
+  <node id="8975545524" lat="38.7963899" lon="-9.1739269"/>
+  <node id="8975545526" lat="38.7939671" lon="-9.1731736"/>
+  <node id="8975545527" lat="38.7931141" lon="-9.1722107"/>
+  <node id="8975545528" lat="38.7938989" lon="-9.1731253"/>
+  <node id="8975545529" lat="38.7937957" lon="-9.1728893"/>
+  <node id="8975545530" lat="38.7947448" lon="-9.1733909"/>
+  <node id="8975545532" lat="38.7941824" lon="-9.1731629"/>
+  <node id="8975545533" lat="38.7938207" lon="-9.1730663"/>
+  <node id="8975545534" lat="38.7932918" lon="-9.1724762"/>
+  <node id="8977512442" lat="38.7921480" lon="-9.1694266"/>
+  <node id="8977512444" lat="38.7916026" lon="-9.1703117"/>
+  <node id="8977512446" lat="38.7903127" lon="-9.1703492"/>
+  <node id="8977512447" lat="38.7916967" lon="-9.1690376"/>
+  <node id="8977512454" lat="38.7891710" lon="-9.1701159"/>
+  <node id="8977512455" lat="38.7917134" lon="-9.1706228"/>
+  <node id="8977512457" lat="38.7893615" lon="-9.1692415"/>
+  <node id="8977512459" lat="38.7912658" lon="-9.1693783"/>
+  <node id="8977512461" lat="38.7922030" lon="-9.1688137"/>
+  <node id="8977512463" lat="38.7894451" lon="-9.1701186"/>
+  <node id="8977512464" lat="38.7925664" lon="-9.1710117"/>
+  <node id="8977512465" lat="38.7899594" lon="-9.1704753"/>
+  <node id="8977512470" lat="38.7901560" lon="-9.1695067"/>
+  <node id="8977512478" lat="38.7887978" lon="-9.1700657"/>
+  <node id="8977512480" lat="38.7914749" lon="-9.1697726"/>
+  <node id="8977512481" lat="38.7893217" lon="-9.1701213"/>
+  <node id="8977512483" lat="38.7921961" lon="-9.1703144"/>
+  <node id="8977512485" lat="38.7900443" lon="-9.1690755"/>
+  <node id="8977512486" lat="38.7898356" lon="-9.1690976"/>
+  <node id="8977512487" lat="38.7894555" lon="-9.1691986"/>
+  <node id="8977512490" lat="38.7906209" lon="-9.1694687"/>
+  <node id="8977512491" lat="38.7928235" lon="-9.1714007"/>
+  <node id="8977512492" lat="38.7913871" lon="-9.1693166"/>
+  <node id="8977512494" lat="38.7931434" lon="-9.1719371"/>
+  <node id="8977512495" lat="38.7910005" lon="-9.1701078"/>
+  <node id="8977512496" lat="38.7917928" lon="-9.1700515"/>
+  <node id="8977512497" lat="38.7896978" lon="-9.1700971"/>
+  <node id="8977512500" lat="38.7896332" lon="-9.1691396"/>
+  <node id="8977512501" lat="38.7921545" lon="-9.1705263"/>
+  <node id="8977512504" lat="38.7926247" lon="-9.1711271"/>
+  <node id="8977512506" lat="38.7928640" lon="-9.1716366"/>
+  <node id="8977512508" lat="38.7923843" lon="-9.1710681"/>
+  <node id="8977512510" lat="38.7910714" lon="-9.1695553"/>
+  <node id="8977512512" lat="38.7925852" lon="-9.1678199"/>
+  <node id="8977512514" lat="38.7892818" lon="-9.1706899"/>
+  <node id="8977512515" lat="38.7913455" lon="-9.1704646"/>
+  <node id="8977512516" lat="38.7920751" lon="-9.1704109"/>
+  <node id="8977516119" lat="38.7916839" lon="-9.1699415"/>
+  <node id="8977516120" lat="38.7900744" lon="-9.1704404"/>
+  <node id="8977516122" lat="38.7921599" lon="-9.1695091"/>
+  <node id="8977516123" lat="38.7929698" lon="-9.1716501"/>
+  <node id="8977516125" lat="38.7903733" lon="-9.1698128"/>
+  <node id="8977516126" lat="38.7926540" lon="-9.1714838"/>
+  <node id="8977516127" lat="38.7906930" lon="-9.1697833"/>
+  <node id="8977516129" lat="38.7910170" lon="-9.1694641"/>
+  <node id="8977516134" lat="38.7922988" lon="-9.1700354"/>
+  <node id="8977516135" lat="38.7909020" lon="-9.1695137"/>
+  <node id="8977516136" lat="38.7896960" lon="-9.1706121"/>
+  <node id="8977516138" lat="38.7918449" lon="-9.1687453"/>
+  <node id="8977516140" lat="38.7904925" lon="-9.1690993"/>
+  <node id="8977516141" lat="38.7929218" lon="-9.1716421"/>
+  <node id="8977516142" lat="38.7908186" lon="-9.1703895"/>
+  <node id="8977516143" lat="38.7913643" lon="-9.1694400"/>
+  <node id="8977516144" lat="38.7930198" lon="-9.1718057"/>
+  <node id="8977516146" lat="38.7927169" lon="-9.1714087"/>
+  <node id="8977516147" lat="38.7917887" lon="-9.1697887"/>
+  <node id="8977516150" lat="38.7895494" lon="-9.1691637"/>
+  <node id="8977516151" lat="38.7895726" lon="-9.1706443"/>
+  <node id="8977516152" lat="38.7903950" lon="-9.1701233"/>
+  <node id="8977516153" lat="38.7904841" lon="-9.1697645"/>
+  <node id="8977516158" lat="38.7901327" lon="-9.1704968"/>
+  <node id="8977516161" lat="38.7910108" lon="-9.1695446"/>
+  <node id="8977516164" lat="38.7921439" lon="-9.1691610"/>
+  <node id="8977516168" lat="38.7912198" lon="-9.1694507"/>
+  <node id="8977516170" lat="38.7902583" lon="-9.1704646"/>
+  <node id="8977516172" lat="38.7923293" lon="-9.1685271"/>
+  <node id="8977516175" lat="38.7922172" lon="-9.1708428"/>
+  <node id="8977516176" lat="38.7900491" lon="-9.1695332"/>
+  <node id="8977516177" lat="38.7928214" lon="-9.1714838"/>
+  <node id="8977516183" lat="38.7905218" lon="-9.1704136"/>
+  <node id="8977516191" lat="38.7895789" lon="-9.1701105"/>
+  <node id="8977516192" lat="38.7931057" lon="-9.1720203"/>
+  <node id="8977516193" lat="38.7891997" lon="-9.1707257"/>
+  <node id="8977516196" lat="38.7900135" lon="-9.1699281"/>
+  <node id="8977516198" lat="38.7921399" lon="-9.1692710"/>
+  <node id="8977516199" lat="38.7917174" lon="-9.1688767"/>
+  <node id="8977516200" lat="38.7899074" lon="-9.1690875"/>
+  <node id="8977516202" lat="38.7921608" lon="-9.1709666"/>
+  <node id="8977516205" lat="38.7891263" lon="-9.1707673"/>
+  <node id="8977516209" lat="38.7906347" lon="-9.1704002"/>
+  <node id="8977516210" lat="38.7911427" lon="-9.1704163"/>
+  <node id="8977516211" lat="38.7907677" lon="-9.1700928"/>
+  <node id="8977516213" lat="38.7915002" lon="-9.1702580"/>
+  <node id="8977516214" lat="38.7897462" lon="-9.1699822"/>
+  <node id="8977516215" lat="38.7931245" lon="-9.1722885"/>
+  <node id="8977516218" lat="38.7927125" lon="-9.1716769"/>
+  <node id="8977516222" lat="38.7888567" lon="-9.1699712"/>
+  <node id="8977516227" lat="38.7924956" lon="-9.1713641"/>
+  <node id="8977516228" lat="38.7903368" lon="-9.1694750"/>
+  <node id="8977516229" lat="38.7902567" lon="-9.1694870"/>
+  <node id="8977516231" lat="38.7917134" lon="-9.1703814"/>
+  <node id="8977516232" lat="38.7919329" lon="-9.1705450"/>
+  <node id="8977516233" lat="38.7905301" lon="-9.1701052"/>
+  <node id="8977516234" lat="38.7910402" lon="-9.1692603"/>
+  <node id="8977516238" lat="38.7931787" lon="-9.1720659"/>
+  <node id="8977516247" lat="38.7902398" lon="-9.1690744"/>
+  <node id="8977516248" lat="38.7907057" lon="-9.1691422"/>
+  <node id="8977516249" lat="38.7924449" lon="-9.1704431"/>
+  <node id="8977516252" lat="38.7908268" lon="-9.1697109"/>
+  <node id="8977516253" lat="38.7911278" lon="-9.1693863"/>
+  <node id="8977516255" lat="38.7902623" lon="-9.1698530"/>
+  <node id="8977516256" lat="38.7891022" lon="-9.1700006"/>
+  <node id="8977516259" lat="38.7919016" lon="-9.1701803"/>
+  <node id="8977516262" lat="38.7891649" lon="-9.1707408"/>
+  <node id="8977516263" lat="38.7929489" lon="-9.1720337"/>
+  <node id="8977516269" lat="38.7915859" lon="-9.1705558"/>
+  <node id="8977516274" lat="38.7921209" lon="-9.1707328"/>
+  <node id="8977516275" lat="38.7927901" lon="-9.1713309"/>
+  <node id="8977516276" lat="38.7922358" lon="-9.1706550"/>
+  <node id="8977516277" lat="38.7921167" lon="-9.1684368"/>
+  <node id="8977516280" lat="38.7912932" lon="-9.1692603"/>
+  <node id="8977516281" lat="38.7904402" lon="-9.1699013"/>
+  <node id="8977516286" lat="38.7926017" lon="-9.1708857"/>
+  <node id="8977516290" lat="38.7910256" lon="-9.1704002"/>
+  <node id="8977516291" lat="38.7923950" lon="-9.1712298"/>
+  <node id="8977516297" lat="38.7930618" lon="-9.1718003"/>
+  <node id="8977516299" lat="38.7907094" lon="-9.1694770"/>
+  <node id="8977516300" lat="38.7924365" lon="-9.1707543"/>
+  <node id="8977516303" lat="38.7894994" lon="-9.1700048"/>
+  <node id="8977516304" lat="38.7897545" lon="-9.1691127"/>
+  <node id="8977516309" lat="38.7929989" lon="-9.1718486"/>
+  <node id="8977516311" lat="38.7915564" lon="-9.1691718"/>
+  <node id="8977516313" lat="38.7911176" lon="-9.1701266"/>
+  <node id="8977516317" lat="38.7914333" lon="-9.1691449"/>
+  <node id="8977516318" lat="38.7926979" lon="-9.1712639"/>
+  <node id="8977516323" lat="38.7921731" lon="-9.1689330"/>
+  <node id="8977516327" lat="38.7933127" lon="-9.1722348"/>
+  <node id="8977516328" lat="38.7908813" lon="-9.1700971"/>
+  <node id="8977516329" lat="38.7924681" lon="-9.1711915"/>
+  <node id="8977516330" lat="38.7926124" lon="-9.1715240"/>
+  <node id="8977516332" lat="38.7923090" lon="-9.1709635"/>
+  <node id="8977516333" lat="38.7898862" lon="-9.1699576"/>
+  <node id="8977516335" lat="38.7909252" lon="-9.1703922"/>
+  <node id="8977516336" lat="38.7890184" lon="-9.1701025"/>
+  <node id="8977516339" lat="38.7893029" lon="-9.1707113"/>
+  <node id="8977516342" lat="38.7898421" lon="-9.1705102"/>
+  <node id="8977516344" lat="38.7922438" lon="-9.1710501"/>
+  <node id="8977516345" lat="38.7909106" lon="-9.1692066"/>
+  <node id="8977516347" lat="38.7896071" lon="-9.1699976"/>
+  <node id="8977516348" lat="38.7932937" lon="-9.1722965"/>
+  <node id="8977516350" lat="38.7926321" lon="-9.1712754"/>
+  <node id="8977516351" lat="38.7902563" lon="-9.1701454"/>
+  <node id="8977516353" lat="38.7907162" lon="-9.1703922"/>
+  <node id="8977516356" lat="38.7901119" lon="-9.1690730"/>
+  <node id="8977516359" lat="38.7905133" lon="-9.1694664"/>
+  <node id="8977516360" lat="38.7916317" lon="-9.1696385"/>
+  <node id="8977516361" lat="38.7912221" lon="-9.1704324"/>
+  <node id="8977516362" lat="38.7918386" lon="-9.1704699"/>
+  <node id="8977516366" lat="38.7923594" lon="-9.1706014"/>
+  <node id="8977516370" lat="38.7907419" lon="-9.1691526"/>
+  <node id="8977516373" lat="38.7888741" lon="-9.1700837"/>
+  <node id="8977516374" lat="38.7920249" lon="-9.1700649"/>
+  <node id="8977516375" lat="38.7892695" lon="-9.1692924"/>
+  <node id="8977516376" lat="38.7891637" lon="-9.1693562"/>
+  <node id="8977516377" lat="38.7932184" lon="-9.1720685"/>
+  <node id="8977516378" lat="38.7922737" lon="-9.1704431"/>
+  <node id="8977516382" lat="38.7932121" lon="-9.1721812"/>
+  <node id="8977516384" lat="38.7889391" lon="-9.1699818"/>
+  <node id="8977516391" lat="38.7914542" lon="-9.1695017"/>
+  <node id="8977516392" lat="38.7892674" lon="-9.1700113"/>
+  <node id="8977516393" lat="38.7922110" lon="-9.1697484"/>
+  <node id="8977516396" lat="38.7908073" lon="-9.1694933"/>
+  <node id="8977516398" lat="38.7899724" lon="-9.1690805"/>
+  <node id="8977516399" lat="38.7920186" lon="-9.1706255"/>
+  <node id="8977516400" lat="38.7907998" lon="-9.1691691"/>
+  <node id="8977516401" lat="38.7908707" lon="-9.1695607"/>
+  <node id="8977516403" lat="38.7919810" lon="-9.1702822"/>
+  <node id="8977516406" lat="38.7906556" lon="-9.1700944"/>
+  <node id="8977516407" lat="38.7925599" lon="-9.1713309"/>
+  <node id="8977516409" lat="38.7893991" lon="-9.1700098"/>
+  <node id="8977516410" lat="38.7899552" lon="-9.1700542"/>
+  <node id="8977516412" lat="38.7934651" lon="-9.1725245"/>
+  <node id="8977516413" lat="38.7922547" lon="-9.1699067"/>
+  <node id="8977516414" lat="38.7903650" lon="-9.1690832"/>
+  <node id="8977516415" lat="38.7913620" lon="-9.1701990"/>
+  <node id="8977516416" lat="38.7904151" lon="-9.1704324"/>
+  <node id="8977516419" lat="38.7907392" lon="-9.1696358"/>
+  <node id="8977516420" lat="38.7912451" lon="-9.1701588"/>
+  <node id="8977516421" lat="38.7899343" lon="-9.1705477"/>
+  <node id="8977516422" lat="38.7909439" lon="-9.1696411"/>
+  <node id="8977516423" lat="38.7924846" lon="-9.1679621"/>
+  <node id="8977516424" lat="38.7923780" lon="-9.1681042"/>
+  <node id="8977516427" lat="38.7901390" lon="-9.1698933"/>
+  <node id="8977516428" lat="38.7913517" lon="-9.1696975"/>
+  <node id="8977516429" lat="38.7912284" lon="-9.1696304"/>
+  <node id="8977516430" lat="38.7927313" lon="-9.1712129"/>
+  <node id="8977516431" lat="38.7915355" lon="-9.1695607"/>
+  <node id="8977516432" lat="38.7917092" lon="-9.1697082"/>
+  <node id="8977516435" lat="38.7911280" lon="-9.1695875"/>
+  <node id="8977516438" lat="38.7911573" lon="-9.1693166"/>
+  <node id="8977516442" lat="38.7890674" lon="-9.1694298">
+    <tag k="direction" v="195"/>
+    <tag k="mapillary:image" v="368310434603538"/>
+    <tag k="mapillary:map_feature" v="464155847987253"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="8977516443" lat="38.7894302" lon="-9.1706792"/>
+  <node id="8977516446" lat="38.7898170" lon="-9.1700810"/>
+  <node id="8977516447" lat="38.7919871" lon="-9.1685897"/>
+  <node id="8977516448" lat="38.7927566" lon="-9.1713712"/>
+  <node id="8977516450" lat="38.7892083" lon="-9.1707374"/>
+  <node id="8977516451" lat="38.7921422" lon="-9.1693454"/>
+  <node id="8977516452" lat="38.7926435" lon="-9.1710037"/>
+  <node id="8977516453" lat="38.7901935" lon="-9.1703975"/>
+  <node id="8977516455" lat="38.7922590" lon="-9.1682598"/>
+  <node id="8977516456" lat="38.7923251" lon="-9.1711437"/>
+  <node id="8977516461" lat="38.7922860" lon="-9.1686112"/>
+  <node id="8977516463" lat="38.7919446" lon="-9.1707779"/>
+  <node id="8977516464" lat="38.7920524" lon="-9.1708674"/>
+  <node id="8977516469" lat="38.7921106" lon="-9.1701829"/>
+  <node id="8977516472" lat="38.7915919" lon="-9.1690028"/>
+  <node id="8977516474" lat="38.7918324" lon="-9.1706979"/>
+  <node id="8977516475" lat="38.7903125" lon="-9.1699496"/>
+  <node id="8977516476" lat="38.7928337" lon="-9.1718566"/>
+  <node id="8977516477" lat="38.7906094" lon="-9.1697028"/>
+  <node id="8977516478" lat="38.7928820" lon="-9.1715053"/>
+  <node id="8977516479" lat="38.7905675" lon="-9.1698450"/>
+  <node id="8977516481" lat="38.7921796" lon="-9.1696170"/>
+  <node id="8977516483" lat="38.7919413" lon="-9.1699603"/>
+  <node id="8977516484" lat="38.7921543" lon="-9.1690430"/>
+  <node id="8977516485" lat="38.7933440" lon="-9.1725736"/>
+  <node id="8977516487" lat="38.7926876" lon="-9.1711137"/>
+  <node id="8977516488" lat="38.7904213" lon="-9.1694671"/>
+  <node id="8977516491" lat="38.7932697" lon="-9.1724856"/>
+  <node id="8977516492" lat="38.7914646" lon="-9.1705048"/>
+  <node id="8977516493" lat="38.7901975" lon="-9.1699898"/>
+  <node id="8977516494" lat="38.7896769" lon="-9.1705585"/>
+  <node id="8977516495" lat="38.7905908" lon="-9.1691181"/>
+  <node id="8977516496" lat="38.7918637" lon="-9.1698691"/>
+  <node id="8977516498" lat="38.7930156" lon="-9.1721356"/>
+  <node id="8977516499" lat="38.7890416" lon="-9.1708025"/>
+  <node id="8977516501" lat="38.7915838" lon="-9.1698557"/>
+  <node id="8977516502" lat="38.7900804" lon="-9.1700247"/>
+  <node id="8977516504" lat="38.7925144" lon="-9.1710940"/>
+  <node id="8977516505" lat="38.7933752" lon="-9.1724065"/>
+  <node id="8979760067" lat="38.7919469" lon="-9.1687775"/>
+  <node id="8979760070" lat="38.7925783" lon="-9.1681069"/>
+  <node id="8979760072" lat="38.7910019" lon="-9.1699124"/>
+  <node id="8979760079" lat="38.7922396" lon="-9.1684315"/>
+  <node id="8979760081" lat="38.7924617" lon="-9.1682625"/>
+  <node id="8979760084" lat="38.7923086" lon="-9.1684556"/>
+  <node id="8979760086" lat="38.7913815" lon="-9.1695263"/>
+  <node id="8979760091" lat="38.7918633" lon="-9.1689786"/>
+  <node id="8979760093" lat="38.7908886" lon="-9.1700136"/>
+  <node id="8979760094" lat="38.7923772" lon="-9.1682577"/>
+  <node id="8979760096" lat="38.7911185" lon="-9.1698018"/>
+  <node id="8979760097" lat="38.7929007" lon="-9.1675276"/>
+  <node id="8979760101" lat="38.7918173" lon="-9.1689169"/>
+  <node id="8979760102" lat="38.7926033" lon="-9.1679540"/>
+  <node id="8979760103" lat="38.7933099" lon="-9.1669080"/>
+  <node id="8979760104" lat="38.7931749" lon="-9.1668389"/>
+  <node id="8979760108" lat="38.7924993" lon="-9.1680962"/>
+  <node id="8979760111" lat="38.7893811" lon="-9.1706524"/>
+  <node id="8979811417" lat="38.7895230" lon="-9.1706048"/>
+  <node id="8979811419" lat="38.7922299" lon="-9.1687372"/>
+  <node id="8979811424" lat="38.7905945" lon="-9.1702129"/>
+  <node id="8979811428" lat="38.7929105" lon="-9.1673053"/>
+  <node id="8979811429" lat="38.7922627" lon="-9.1686603"/>
+  <node id="8979811432" lat="38.7927795" lon="-9.1675276"/>
+  <node id="8979811433" lat="38.7920807" lon="-9.1686246"/>
+  <node id="8979811437" lat="38.7932603" lon="-9.1666773"/>
+  <node id="8979811438" lat="38.7907905" lon="-9.1700868"/>
+  <node id="8979811440" lat="38.7930387" lon="-9.1670823"/>
+  <node id="8979811444" lat="38.7905093" lon="-9.1702591"/>
+  <node id="8979811445" lat="38.7921502" lon="-9.1686514"/>
+  <node id="8979811449" lat="38.7927346" lon="-9.1678911">
+    <tag k="destination" v="IC 22;Odivelas;A9 - CREL"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="10"/>
+  </node>
+  <node id="8979811460" lat="38.7927141" lon="-9.1678011"/>
+  <node id="8979811462" lat="38.7926791" lon="-9.1676831"/>
+  <node id="11206091734" lat="38.7921115" lon="-9.1686955">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="note" v="F080390478"/>
+    <tag k="ref" v="PT_FIXO 80"/>
+  </node>
+  <node id="12308276158" lat="38.7937535" lon="-9.1728495">
+    <tag k="maxspeed" v="80"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="12308276167" lat="38.7952412" lon="-9.1736789"/>
+  <way id="4250279">
+    <nd ref="8977516330"/>
+    <nd ref="8977516227"/>
+    <nd ref="8977516291"/>
+    <nd ref="8977516456"/>
+    <nd ref="8977516344"/>
+    <nd ref="8977516202"/>
+    <nd ref="8977516464"/>
+    <nd ref="8977516463"/>
+    <nd ref="8977516474"/>
+    <nd ref="8977512455"/>
+    <nd ref="8977516269"/>
+    <nd ref="8977516492"/>
+    <nd ref="8977512515"/>
+    <nd ref="8977516361"/>
+    <nd ref="8977516210"/>
+    <nd ref="8977516290"/>
+    <nd ref="8977516335"/>
+    <nd ref="8977516142"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Leiria;Loures;Lisboa"/>
+    <tag k="destination:ref" v="IC 22;IC 17 - CRIL"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Acesso A 36 / IC 17 / CRIL"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4250280">
+    <nd ref="8977516231"/>
+    <nd ref="8977512444"/>
+    <nd ref="8977516213"/>
+    <nd ref="8977516415"/>
+    <nd ref="8977516420"/>
+    <nd ref="8977516313"/>
+    <nd ref="8977512495"/>
+    <nd ref="8977516328"/>
+    <nd ref="8977516211"/>
+    <nd ref="8977516406"/>
+    <nd ref="8977516233"/>
+    <nd ref="8977516152"/>
+    <nd ref="8977516351"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+    <tag k="turn:lanes" v="through|through;right"/>
+  </way>
+  <way id="4250282">
+    <nd ref="8977516172"/>
+    <nd ref="8977516461"/>
+    <nd ref="8979811429"/>
+    <nd ref="8979811419"/>
+    <nd ref="8977512461"/>
+    <nd ref="8977516323"/>
+    <nd ref="8977516484"/>
+    <nd ref="8977516164"/>
+    <nd ref="8977516198"/>
+    <nd ref="8977516451"/>
+    <nd ref="8977512442"/>
+    <nd ref="8977516122"/>
+    <nd ref="8977516481"/>
+    <nd ref="8977516393"/>
+    <nd ref="8977516413"/>
+    <nd ref="8977516134"/>
+    <nd ref="8977516249"/>
+    <nd ref="8977516286"/>
+    <nd ref="8977516452"/>
+    <nd ref="8977516487"/>
+    <nd ref="8977516430"/>
+    <nd ref="8977516275"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Odivelas;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="4319332">
+    <nd ref="12308276158"/>
+    <nd ref="8975545529"/>
+    <nd ref="8975545517"/>
+    <nd ref="8975545521"/>
+    <nd ref="8975504268"/>
+    <nd ref="8975504274"/>
+    <nd ref="8975545532"/>
+    <nd ref="8975504276"/>
+    <nd ref="8975504270"/>
+    <nd ref="8975504272"/>
+    <nd ref="8975504266"/>
+    <nd ref="8975545530"/>
+    <nd ref="8975504303"/>
+    <nd ref="8975504295"/>
+    <nd ref="8975504309"/>
+    <nd ref="8975504302"/>
+    <nd ref="8975545520"/>
+    <nd ref="8975504284"/>
+    <nd ref="8975545524"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="14813718">
+    <nd ref="8979760103"/>
+    <nd ref="8979760097"/>
+    <nd ref="8979811460"/>
+    <nd ref="8979760102"/>
+    <nd ref="8979760108"/>
+    <nd ref="8979760094"/>
+    <nd ref="8979760079"/>
+    <nd ref="8979811433"/>
+    <nd ref="8979760067"/>
+    <nd ref="8979760101"/>
+    <nd ref="8977512447"/>
+    <nd ref="8977516311"/>
+    <nd ref="8977512492"/>
+    <nd ref="8977516168"/>
+    <nd ref="8977512510"/>
+    <nd ref="8977516422"/>
+    <nd ref="8977516252"/>
+    <nd ref="8977516127"/>
+    <nd ref="8977516479"/>
+    <nd ref="8977516281"/>
+    <nd ref="8977516475"/>
+    <nd ref="8977516493"/>
+    <nd ref="8977516502"/>
+    <nd ref="8977516410"/>
+    <nd ref="8977516446"/>
+    <nd ref="8977512497"/>
+    <nd ref="8977516191"/>
+    <nd ref="8977512463"/>
+    <nd ref="8977512481"/>
+    <nd ref="8977512454"/>
+    <nd ref="8977516336"/>
+    <nd ref="8977516373"/>
+    <nd ref="8977512478"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Lisboa;Lumiar"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="14813720">
+    <nd ref="8979811449"/>
+    <nd ref="8979760070"/>
+    <nd ref="8979760081"/>
+    <nd ref="8979760084"/>
+    <nd ref="8979811445"/>
+    <nd ref="11206091734"/>
+    <nd ref="8979760091"/>
+    <nd ref="146311171"/>
+    <nd ref="8979760086"/>
+    <nd ref="146310778"/>
+    <nd ref="8979760096"/>
+    <nd ref="8979760072"/>
+    <nd ref="8979760093"/>
+    <nd ref="8979811438"/>
+    <nd ref="146311240"/>
+    <nd ref="8979811424"/>
+    <nd ref="8979811444"/>
+    <nd ref="146310768"/>
+    <nd ref="8977512446"/>
+    <nd ref="8977516453"/>
+    <nd ref="8977516120"/>
+    <nd ref="8977512465"/>
+    <nd ref="8977516342"/>
+    <nd ref="8977516494"/>
+    <nd ref="8979811417"/>
+    <nd ref="8979760111"/>
+    <nd ref="8977512514"/>
+    <nd ref="8977516193"/>
+    <nd ref="8977516262"/>
+    <nd ref="8977516499"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Algés;Odivelas Oeste"/>
+    <tag k="destination:ref:to" v="IC 16"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 36;IC 17;CRIL"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="14813723">
+    <nd ref="8977516442"/>
+    <nd ref="8977516376"/>
+    <nd ref="8977516375"/>
+    <nd ref="8977512457"/>
+    <nd ref="8977512487"/>
+    <nd ref="8977516150"/>
+    <nd ref="8977512500"/>
+    <nd ref="8977516304"/>
+    <nd ref="8977512486"/>
+    <nd ref="8977516200"/>
+    <nd ref="8977516398"/>
+    <nd ref="8977512485"/>
+    <nd ref="8977516356"/>
+    <nd ref="8977516247"/>
+    <nd ref="8977516414"/>
+    <nd ref="8977516140"/>
+    <nd ref="8977516495"/>
+    <nd ref="8977516248"/>
+    <nd ref="8977516370"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Odivelas;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="24583197">
+    <nd ref="8977516275"/>
+    <nd ref="8977512491"/>
+    <nd ref="8977516478"/>
+    <nd ref="8977516123"/>
+    <nd ref="8977516297"/>
+    <nd ref="8977512494"/>
+    <nd ref="8977516377"/>
+    <nd ref="8977516327"/>
+    <nd ref="25434853"/>
+    <tag k="destination" v="Odivelas;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="24583198">
+    <nd ref="8977516370"/>
+    <nd ref="8977516400"/>
+    <nd ref="8977516345"/>
+    <nd ref="8977516234"/>
+    <nd ref="8977516438"/>
+    <nd ref="8977512459"/>
+    <nd ref="8977516143"/>
+    <nd ref="8977516391"/>
+    <nd ref="8977516431"/>
+    <nd ref="8977516360"/>
+    <nd ref="8977516432"/>
+    <nd ref="8977516147"/>
+    <nd ref="8977516496"/>
+    <nd ref="8977516483"/>
+    <nd ref="8977516374"/>
+    <nd ref="8977516469"/>
+    <nd ref="8977512483"/>
+    <nd ref="8977516378"/>
+    <nd ref="8977516366"/>
+    <nd ref="8977516300"/>
+    <nd ref="8977512464"/>
+    <nd ref="8977512504"/>
+    <nd ref="8977516318"/>
+    <nd ref="8977516448"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Odivelas;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="24583199">
+    <nd ref="8977516176"/>
+    <nd ref="8977512470"/>
+    <nd ref="8977516229"/>
+    <nd ref="8977516228"/>
+    <nd ref="8977516488"/>
+    <nd ref="8977516359"/>
+    <nd ref="8977512490"/>
+    <nd ref="8977516299"/>
+    <nd ref="8977516396"/>
+    <nd ref="8977516135"/>
+    <nd ref="8977516161"/>
+    <nd ref="8977516435"/>
+    <nd ref="8977516429"/>
+    <nd ref="8977516428"/>
+    <nd ref="8977512480"/>
+    <nd ref="8977516501"/>
+    <nd ref="8977516119"/>
+    <nd ref="8977512496"/>
+    <nd ref="8977516259"/>
+    <nd ref="8977516403"/>
+    <nd ref="8977512516"/>
+    <nd ref="8977512501"/>
+    <nd ref="8977516276"/>
+    <nd ref="8977516504"/>
+    <nd ref="8977516350"/>
+    <nd ref="8977516146"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Odivelas Norte;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="24583201">
+    <nd ref="8977516142"/>
+    <nd ref="8977516353"/>
+    <nd ref="8977516209"/>
+    <nd ref="8977516183"/>
+    <nd ref="8977516416"/>
+    <nd ref="8977516170"/>
+    <nd ref="8977516158"/>
+    <nd ref="8977516421"/>
+    <nd ref="8977516136"/>
+    <nd ref="8977516151"/>
+    <nd ref="8977516443"/>
+    <nd ref="8977516339"/>
+    <nd ref="8977516450"/>
+    <nd ref="8977516205"/>
+    <nd ref="8977516499"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="CRIL;Algés;Odivelas Oeste"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Acesso A 36 / IC 17 / CRIL"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="24583205">
+    <nd ref="8977516222"/>
+    <nd ref="8977516384"/>
+    <nd ref="8977516256"/>
+    <nd ref="8977516392"/>
+    <nd ref="8977516409"/>
+    <nd ref="8977516303"/>
+    <nd ref="8977516347"/>
+    <nd ref="8977516214"/>
+    <nd ref="8977516333"/>
+    <nd ref="8977516196"/>
+    <nd ref="8977516427"/>
+    <nd ref="8977516255"/>
+    <nd ref="8977516125"/>
+    <nd ref="8977516153"/>
+    <nd ref="8977516477"/>
+    <nd ref="8977516419"/>
+    <nd ref="8977516401"/>
+    <nd ref="8977516129"/>
+    <nd ref="8977516253"/>
+    <nd ref="8977516280"/>
+    <nd ref="8977516317"/>
+    <nd ref="8977516472"/>
+    <nd ref="8977516199"/>
+    <nd ref="8977516138"/>
+    <nd ref="8977516447"/>
+    <nd ref="8977516277"/>
+    <nd ref="8977516455"/>
+    <nd ref="8977516424"/>
+    <nd ref="8977516423"/>
+    <nd ref="8977512512"/>
+    <nd ref="8979811462"/>
+    <nd ref="8979811432"/>
+    <nd ref="8979811428"/>
+    <nd ref="8979811440"/>
+    <nd ref="8979760104"/>
+    <nd ref="8979811437"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Leiria;Loures"/>
+    <tag k="destination:ref" v="A 8"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Acesso A 36 / IC 17 / CRIL"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="182887104">
+    <nd ref="12308276167"/>
+    <nd ref="8975504281"/>
+    <nd ref="8975504264"/>
+    <nd ref="8975504312"/>
+    <nd ref="8975504310"/>
+    <nd ref="8975504289"/>
+    <nd ref="8975545518"/>
+    <nd ref="8975504288"/>
+    <nd ref="8975545523"/>
+    <nd ref="8975545526"/>
+    <nd ref="8975545528"/>
+    <nd ref="8975545533"/>
+    <nd ref="8975504275"/>
+    <nd ref="8975504277"/>
+    <nd ref="8975504285"/>
+    <nd ref="8975504291"/>
+    <nd ref="8975504280"/>
+    <nd ref="25434851"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="182887119">
+    <nd ref="8977516146"/>
+    <nd ref="8977512506"/>
+    <nd ref="8977516309"/>
+    <nd ref="8977516192"/>
+    <nd ref="8977516382"/>
+    <nd ref="8977516348"/>
+    <nd ref="8977516505"/>
+    <nd ref="8977516412"/>
+    <nd ref="25434853"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="416722178">
+    <nd ref="25434851"/>
+    <nd ref="8977516485"/>
+    <nd ref="8977516491"/>
+    <nd ref="8977516215"/>
+    <nd ref="8977516498"/>
+    <nd ref="8977516263"/>
+    <nd ref="8977516476"/>
+    <nd ref="8977516218"/>
+    <nd ref="8977516330"/>
+    <tag k="destination" v="Leiria;Loures;Lisboa"/>
+    <tag k="destination:ref" v="IC 22;IC 17 - CRIL"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Acesso A 36 / IC 17 / CRIL"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="970130218">
+    <nd ref="8977516448"/>
+    <nd ref="8977516177"/>
+    <nd ref="8977516141"/>
+    <nd ref="8977516144"/>
+    <nd ref="8977516238"/>
+    <nd ref="25434853"/>
+    <tag k="destination" v="Odivelas;CREL"/>
+    <tag k="destination:ref" v="IC 22"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Acesso A 40 / IC 22"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="970130219">
+    <nd ref="25434851"/>
+    <nd ref="8975504278"/>
+    <nd ref="8975545534"/>
+    <nd ref="8975504313"/>
+    <nd ref="8975504265"/>
+    <nd ref="8975545527"/>
+    <nd ref="8975504267"/>
+    <nd ref="8977516126"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="1307223929">
+    <nd ref="8977516126"/>
+    <nd ref="8977516407"/>
+    <nd ref="8977516329"/>
+    <nd ref="8977512508"/>
+    <nd ref="8977516332"/>
+    <nd ref="8977516175"/>
+    <nd ref="8977516274"/>
+    <nd ref="8977516399"/>
+    <nd ref="8977516232"/>
+    <nd ref="8977516362"/>
+    <nd ref="8977516231"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+  <way id="1330283903">
+    <nd ref="25434853"/>
+    <nd ref="8975504269"/>
+    <nd ref="8975504316"/>
+    <nd ref="8975504315"/>
+    <nd ref="12308276158"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Radial de Odivelas"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 40;IC 22"/>
+  </way>
+</osm>

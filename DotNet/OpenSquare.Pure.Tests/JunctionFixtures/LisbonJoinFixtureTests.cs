@@ -190,5 +190,68 @@ namespace OpenSquare.Tests.JunctionFixtures
                 Assert.That(OsmDeckJoins.Fit(piece, DeckNetwork.Road, decks, ends, (x, z) => 0).Changed, Is.False, "a later piece of way 22935178");
             }
         }
+
+        /// <summary>
+        /// The Radial de Odivelas (A40) where it leaves the CRIL: three one-way roads run side by side for 140 m into one node
+        /// (25434853), the trunk road (way 182887119), a slip road beside it (way 970130218, which a viaduct link goes on as)
+        /// and another slip road beside that (way 24583197), each some 4 m from the next. The middle one, moved off the trunk
+        /// road as a slip road at another height may be (<c>KeepLevelsApart</c>), was moved onto the outer one's line: the outer
+        /// one is not moved (it passes under nothing), and only carriageways and moved slip roads counted. The two were
+        /// joined 42 m before their node, and the rest of the middle one was refused as a road built twice (import-refused
+        /// Duplicate, import-gap).
+        /// Waits for the clip <c>three-roads-merge-radial-odivelas</c> (its row is in Tools/osm/junction_clips.tsv); the box
+        /// holds the links the viaduct link passes over 250 m back, without which the middle one is not moved at all.
+        /// </summary>
+        [Test]
+        public void ASlipRoadBetweenACarriagewayAndAnotherSlipRoadIsNotMovedOntoTheOther()
+        {
+            ImportedJunction j = ImportedJunction.Of("three-roads-merge-radial-odivelas");
+            Vector2 node = OsmStreetNetwork.Project(j.CentreLatitude, j.CentreLongitude, -9.1726168, 38.7935385);
+            OsmStreetPiece[] middle = j.Streets.Pieces.Where(p => p.WayId == 970130218 && p.Profile != null).ToArray();
+            OsmStreetPiece[] outer = j.Streets.Pieces.Where(p => p.WayId == 24583197 && p.Profile != null).ToArray();
+            Assert.That(middle, Is.Not.Empty);
+            Assert.That(outer, Is.Not.Empty);
+            Assert.That(j.Streets.Pieces.Any(p => p.WayId == 24583198) && j.Streets.Pieces.Any(p => p.WayId == 24583205 || p.WayId == 14813718), Is.True,
+                "the viaduct link the middle one goes on from, and a link under it: what has the middle one moved");
+            Assert.That(middle.Min(p => System.Math.Min(Vector2.Distance(p.A, node), Vector2.Distance(p.D, node))), Is.LessThan(3f), "the middle slip road reaches the node");
+            Assert.That(outer.Min(p => System.Math.Min(Vector2.Distance(p.A, node), Vector2.Distance(p.D, node))), Is.LessThan(3f), "the outer slip road reaches the node");
+
+            // More than 30 m before the node OSM has them 1.6 m and more apart: never on one line.
+            const int samples = 100;
+            float nearest = float.MaxValue;
+            Vector2 where = default;
+            foreach (OsmStreetPiece p in middle)
+            {
+                for (int i = 0; i <= samples; i++)
+                {
+                    Vector2 at = OsmStreetNetwork.Bezier(p.A, p.B, p.C, p.D, i / (float)samples);
+                    if (Vector2.Distance(at, node) < 30f) continue;
+                    foreach (OsmStreetPiece q in outer)
+                    {
+                        for (int k = 0; k <= samples; k++)
+                        {
+                            float d = Vector2.Distance(at, OsmStreetNetwork.Bezier(q.A, q.B, q.C, q.D, k / (float)samples));
+                            if (d >= nearest) continue;
+                            nearest = d;
+                            where = at;
+                        }
+                    }
+                }
+            }
+
+            Assert.That(nearest, Is.GreaterThan(1f), $"the middle slip road lies on the outer one's line at ({where.X:0.0},{where.Y:0.0})");
+
+            // And no piece of the middle one ends on the outer one before the node: the join OSM does not have.
+            foreach (OsmStreetPiece p in middle)
+            foreach (Vector2 end in new[] { p.A, p.D })
+            {
+                if (Vector2.Distance(end, node) < 3f) continue;
+                foreach (OsmStreetPiece q in outer)
+                {
+                    Assert.That(Vector2.Distance(end, q.A), Is.GreaterThan(ImportedJunction.Snap), "ends on an end of the outer one");
+                    Assert.That(Vector2.Distance(end, q.D), Is.GreaterThan(ImportedJunction.Snap), "ends on an end of the outer one");
+                }
+            }
+        }
     }
 }

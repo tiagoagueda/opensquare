@@ -33,6 +33,8 @@ namespace OpenSquare.Core.Roads.Osm
         /// on the ground beside them and off each other, until their edges are <see cref="LevelsApartGap"/> apart: square to the road
         /// beside, by at most <see cref="ApartMost"/>, eased in and out along them (<see cref="LevelsApartSlope"/>), never at a node they
         /// share with a carriageway, nor near a fork of their own off one. Nearest the carriageway first; in the order of the ways.
+        /// Never onto a slip road on the ground that is not moved itself (#1238): of three roads side by side into one node, the
+        /// middle one, which a viaduct's slip road went on as, was moved off the carriageway onto the outer one's line.
         /// </summary>
         void KeepLevelsApart(List<Way> ways, Dictionary<long, Vector2> positions)
         {
@@ -114,10 +116,22 @@ namespace OpenSquare.Core.Roads.Osm
                 order.Add(link);
             }
 
+            // The slip roads on the ground that are not moved: one that is moved keeps off them (#1238).
+            var moving = new HashSet<Way>();
+            foreach (SlipBeside link in order) moving.Add(link.Way);
+            var stay = new List<(Way Way, Vector2[] Line, float Half, Vector2 Min, Vector2 Max)>();
+            foreach (Way way in links)
+            {
+                if (moving.Contains(way) || !OnGround(way)) continue;
+                Vector2[] line = AsLaid(Points(way, positions).ToArray(), way.Profile.PlacementOffset);
+                Box(line, out Vector2 min, out Vector2 max);
+                stay.Add((way, line, way.Profile.TotalWidth * 0.5f, min, max));
+            }
+
             order.Sort((a, b) => a.FromMain != b.FromMain ? a.FromMain.CompareTo(b.FromMain) : a.Way.Id.CompareTo(b.Way.Id));
             foreach (SlipBeside link in order)
             {
-                MoveOff(link, still, waysAt, positions);
+                MoveOff(link, still, stay, waysAt, positions);
                 still.Add((link.Way, AsLaid(Points(link.Way, positions).ToArray(), link.Way.Profile.PlacementOffset), link.Half));
             }
         }
@@ -138,11 +152,33 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>Moves one slip road off the roads that stay, its joins left where they are.</summary>
-        void MoveOff(SlipBeside link, List<(Way Way, Vector2[] Line, float Half)> still, Dictionary<long, List<Way>> waysAt, Dictionary<long, Vector2> positions)
+        void MoveOff(SlipBeside link, List<(Way Way, Vector2[] Line, float Half)> still, List<(Way Way, Vector2[] Line, float Half, Vector2 Min, Vector2 Max)> stay,
+            Dictionary<long, List<Way>> waysAt, Dictionary<long, Vector2> positions)
         {
             Way way = link.Way;
             List<Vector2> drawn = Points(way, positions);
             Vector2[] laid = AsLaid(drawn.ToArray(), way.Profile.PlacementOffset);
+
+            // The slip roads that stay near enough for this one to be moved onto, those that move with it left out: they
+            // share a node no carriageway holds in place.
+            var beside = new List<(Vector2[] Line, float Half)>();
+            Box(laid, out Vector2 low, out Vector2 high);
+            foreach ((Way other, Vector2[] line, float half, Vector2 min, Vector2 max) in stay)
+            {
+                float reach = link.Half + half + ApartMost;
+                if (min.X - reach > high.X || max.X + reach < low.X || min.Y - reach > high.Y || max.Y + reach < low.Y) continue;
+                bool movesWith = false;
+                foreach (long n in way.Nodes)
+                {
+                    List<Way> at = waysAt[n];
+                    if (!at.Contains(other)) continue;
+                    bool held = false;
+                    foreach (Way there in at) held |= there.Profile.Rail != null || !IsLink(there.Profile);
+                    movesWith |= !held;
+                }
+
+                if (!movesWith) beside.Add((line, half));
+            }
             var run = new List<(long Node, int After, Vector2 At, float Along, Vector2 Push, float Most)>();
             float walked = 0f;
             for (int k = 0; k < laid.Length; k++)
@@ -204,7 +240,8 @@ namespace OpenSquare.Core.Roads.Osm
                 return false;
             }
 
-            // As far as the road that needs the most; none at all between two that push opposite ways.
+            // As far as the road that needs the most; none at all between two that push opposite ways. Never onto a slip
+            // road that stays on the far side: only as far as there is room, halved until it fits (as KeepApart does).
             Vector2 Off(Vector2 p, Vector2 along)
             {
                 Vector2 push = Vector2.Zero;
@@ -221,7 +258,27 @@ namespace OpenSquare.Core.Roads.Osm
                     if (off.LengthSquared() > push.LengthSquared()) push = off;
                 }
 
-                return push;
+                if (push == Vector2.Zero || beside.Count == 0) return push;
+                for (int halving = 0; halving < 4 && !Room(p + push); halving++) push *= 0.5f;
+                return Room(p + push) ? push : Vector2.Zero;
+
+                bool Room(Vector2 to)
+                {
+                    foreach ((Vector2[] line, float half) in beside)
+                    {
+                        float need = link.Half + half;   // at one height two roads may touch: nearer, they are drawn over each other
+                        Vector2 q = NearestOnLine(p, line, (1, line.Length - 1), out Vector2 direction);
+                        float now = Vector2.Distance(p, q);
+                        if (now < 1e-3f || now >= need + ApartMost || Math.Abs(Vector2.Dot(along, direction)) < ApartCosine) continue;
+                        if (Math.Abs(Vector2.Dot((p - q) / now, direction)) > 0.5f) continue;   // past its end, not beside it
+                        float towards = Vector2.Dot(to - p, (q - p) / now);
+                        if (towards <= 0f) continue;   // away from it
+                        float then = Vector2.Distance(to, NearestOnLine(to, line, (1, line.Length - 1), out _));
+                        if (towards >= now || then < need - 0.01f) return false;   // over its line, or onto the road
+                    }
+
+                    return true;
+                }
             }
         }
     }
