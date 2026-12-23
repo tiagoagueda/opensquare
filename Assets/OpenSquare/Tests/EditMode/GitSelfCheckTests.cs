@@ -1,5 +1,5 @@
+using System;
 using System.IO;
-using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Modding;
 
@@ -24,11 +24,23 @@ namespace OpenSquare.Tests
         [Test]
         public void LeavesNoFolderInTheTemporaryFolder()
         {
-            string[] before = Directory.GetDirectories(Path.GetTempPath(), "os-git-selfcheck-*");
+            // A temporary folder of this run's own: in the computer's, other runs make and remove theirs meanwhile (#1477).
+            string temp = Path.Combine(Path.GetTempPath(), "os-selfcheck-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            try
+            {
+                Assert.That(GitSelfCheck.Run(temp, out string line), Is.True, line);
+                Assert.That(Directory.GetFileSystemEntries(temp), Is.Empty);
 
-            GitSelfCheck.Run(out string _);
-
-            Assert.That(Directory.GetDirectories(Path.GetTempPath(), "os-git-selfcheck-*").Except(before), Is.Empty);
+                // It works nowhere but there: with a file in the folder's place it cannot.
+                string file = Path.Combine(temp, "file");
+                File.WriteAllText(file, "x");
+                Assert.That(GitSelfCheck.Run(file, out line), Is.False, line);
+            }
+            finally
+            {
+                Directory.Delete(temp, true);
+            }
         }
     }
 }
