@@ -80,6 +80,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>Seasonal looks: which model each asset with seasonal variants shows in each season (<see cref="SeasonalVariants"/>).</summary>
         public SeasonalVariants Seasons { get; private set; } = SeasonalVariants.Empty;
 
+        /// <summary>The region looks of its assets (#962): which are drawn is <see cref="RegionLooks"/>'.</summary>
+        public RegionLookTable Looks { get; private set; } = RegionLookTable.Empty;
+
         /// <summary>The asset with this key, or the one an old key now names (<see cref="Canonical"/>); null when none.</summary>
         public CatalogAsset Find(uint key) =>
             key == 0 ? null : m_ByKey.TryGetValue(key, out CatalogAsset a) ? a : m_AliasByKey.TryGetValue(key, out a) ? a : null;
@@ -104,8 +107,8 @@ namespace OpenSquare.Core.Assets
         /// Lets <paramref name="oldFullId"/> name <paramref name="asset"/>. Only
         /// while the old id names nothing loaded: a loaded asset of that id or
         /// key, or an earlier alias, wins, so the first in load order decides.
-        /// Package <c>replaces</c> adds them in <see cref="Build"/>; per-asset
-        /// aliases (#920) would be added before them, being more precise.
+        /// <see cref="Build"/> adds each asset's own <c>aliases</c> (#962) before
+        /// the ones of its package's <c>replaces</c>, being more precise.
         /// False when the old id was taken.
         /// </summary>
         public bool AddAlias(string oldFullId, CatalogAsset asset)
@@ -215,6 +218,25 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
+            // Each asset's own aliases (#962), after the ids of former_id and before the package aliases.
+            foreach (CatalogAsset asset in catalog.m_All)
+            {
+                foreach (string alias in asset.Definition.Aliases)
+                {
+                    string old = alias.Contains('/') ? alias : AssetDefinition.FullId(asset.Package.Id, alias);
+                    if (catalog.AddAlias(old, asset)) continue;
+                    uint key = KeyOf(old);
+                    if (catalog.m_ByKey.TryGetValue(key, out CatalogAsset live))
+                    {
+                        errors?.Add($"{asset.FullId}: its alias {old} is {(live == asset ? "its own id" : live.FullId == old ? "a loaded asset" : $"in the way of {live.FullId}: their keys clash")}; an alias names an id no longer used");
+                    }
+                    else if (catalog.m_AliasByKey[key] != asset)
+                    {
+                        errors?.Add($"{asset.FullId}: its alias {old} already names {catalog.m_AliasByKey[key].FullId}");
+                    }
+                }
+            }
+
             // Packages that replace older ones (#921): old/asset names this package's asset of the same id.
             foreach (CatalogAsset asset in catalog.m_All)
             {
@@ -224,18 +246,21 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
-            catalog.Growables = catalog.m_All.Where(a => AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
+            // A region look (#962) is only drawn in place of its base: never grown, offered, bought or placed by itself.
+            catalog.Looks = RegionLookTable.Build(catalog, errors);
+            List<CatalogAsset> own = catalog.m_All.Where(a => a.Definition.LookOf.Length == 0).ToList();
+            catalog.Growables = own.Where(a => AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
             // A seasonal look of another asset is not placed by itself: placing the base shows it in its season.
             catalog.Seasons = SeasonalVariants.Build(catalog);
             // Creatures (props named creature-...) are drawn by god mode's monster attack, never placed by hand (issue #356).
             // Port facilities (a [port] table) are placed by hand like props wherever they stand: quays and pontoons, and the
             // cranes and ferry terminals drawn as transport buildings (#436). So is a building that says props_menu (#618).
-            catalog.Props = catalog.m_All.Where(a => (a.Definition.Type == BuildingType.Prop || ((a.Definition.Port != null || a.Definition.PropsMenu) && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)))
+            catalog.Props = own.Where(a => (a.Definition.Type == BuildingType.Prop || ((a.Definition.Port != null || a.Definition.PropsMenu) && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)))
                 && !catalog.Seasons.IsVariant(a.Key)
                 && !(a.Definition.Id ?? string.Empty).StartsWith(Disasters.MonsterSpecies.AssetPrefix, System.StringComparison.Ordinal)).ToList();
-            catalog.Vehicles = catalog.m_All.Where(a => a.Definition.Type == BuildingType.Vehicle).ToList();
-            catalog.Landmarks = catalog.m_All.Where(a => a.Definition.Type == BuildingType.Landmark).ToList();
-            catalog.Located = catalog.m_All.Where(a => a.Definition.Location != null && a.Definition.Location.IsValid && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
+            catalog.Vehicles = own.Where(a => a.Definition.Type == BuildingType.Vehicle).ToList();
+            catalog.Landmarks = own.Where(a => a.Definition.Type == BuildingType.Landmark).ToList();
+            catalog.Located = own.Where(a => a.Definition.Location != null && a.Definition.Location.IsValid && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
             catalog.ResolveStandIns(errors);
             return catalog;
         }

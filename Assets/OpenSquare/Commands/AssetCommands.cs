@@ -138,7 +138,7 @@ namespace OpenSquare.Commands
         }
 
         public static bool CanPlace(AssetDefinition d) =>
-            d.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(d.Type);
+            d.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(d.Type) && d.LookOf.Length == 0; // a region look is only drawn (#962)
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

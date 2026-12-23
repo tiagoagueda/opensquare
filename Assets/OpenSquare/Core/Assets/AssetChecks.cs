@@ -135,6 +135,7 @@ namespace OpenSquare.Core.Assets
             CheckDates(asset, Add);
             CheckAnimation(asset, model, Add);
             CheckSeason(asset, Add);
+            CheckRegionLook(asset, Add);
             CheckSections(asset, model, Add);
 
             // The model itself.
@@ -219,6 +220,21 @@ namespace OpenSquare.Core.Assets
             if (of && asset.VariantOf == asset.Id)
             {
                 add(CheckSeverity.Error, "season", T("An asset cannot be a seasonal look of itself."));
+            }
+        }
+
+        /// <summary>A region look (look_of, #962) is of another asset, and nothing that only an asset of its own can be.</summary>
+        static void CheckRegionLook(AssetDefinition asset, Action<CheckSeverity, string, string> add)
+        {
+            if (string.IsNullOrEmpty(asset.LookOf)) return;
+            if (asset.LookOf == asset.Id)
+            {
+                add(CheckSeverity.Error, "look", T("An asset cannot be a region look of itself."));
+            }
+
+            if (asset.Location != null || asset.Unique)
+            {
+                add(CheckSeverity.Warning, "look", T("A region look is only drawn in place of the asset it names: its own location, and whether it is unique, are never used."));
             }
         }
 

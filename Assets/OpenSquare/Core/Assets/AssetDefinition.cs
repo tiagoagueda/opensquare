@@ -300,6 +300,19 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public string[] Countries = Array.Empty<string>();
 
+        /// <summary>
+        /// The asset this one is a region look of (<c>look_of</c>, #962): its id in the same package or
+        /// its full id. Where one of <see cref="Regions"/> is home, the base asset is drawn with this
+        /// model (<see cref="RegionLooks"/>); the look itself is never offered nor placed. Empty when none.
+        /// </summary>
+        public string LookOf = string.Empty;
+
+        /// <summary>
+        /// Full ids this asset had before (<c>aliases</c>, #962; an id alone is of its own package): a
+        /// saved game that holds one loads this asset (<see cref="AssetCatalog.Canonical"/>).
+        /// </summary>
+        public List<string> Aliases = new List<string>();
+
         /// <summary>What a vehicle can be for. Traffic uses car, van, lorry, bus and bicycle so far.</summary>
         public static readonly string[] VehicleRoles =
         {
@@ -437,6 +450,8 @@ namespace OpenSquare.Core.Assets
             if (Discontinued.HasValue) w.Set("discontinued", Discontinued.Value.ToString());
             if (Regions.Length > 0) w.Set("regions", new List<string>(Regions));
             if (Countries.Length > 0) w.Set("countries", new List<string>(Countries));
+            if (!string.IsNullOrEmpty(LookOf)) w.Set("look_of", LookOf);
+            if (Aliases.Count > 0) w.Set("aliases", Aliases);
 
             if (Type == BuildingType.Vehicle)
             {
@@ -634,6 +649,8 @@ namespace OpenSquare.Core.Assets
                 a.Countries = OpenSquare.Core.Regions.WorldRegions.ParseCountries(Strings(a.Id, t, "countries", distinct: false), out string bad)
                     ?? throw new ModException($"{a.Id}: countries: {bad}");
             }
+
+            ReadLookAndAliases(a, t);
 
             a.TrafficSide = Str(t, "traffic_side") ?? string.Empty;
             if (a.TrafficSide.Length > 0 && a.TrafficSide != "left" && a.TrafficSide != "right")
@@ -866,6 +883,38 @@ namespace OpenSquare.Core.Assets
 
             cache?.Save();
             return result.OrderBy(a => a.Id, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>The keys look_of, region (the short way to give a look its one region) and aliases (#962).</summary>
+        static void ReadLookAndAliases(AssetDefinition a, Dictionary<string, object> t)
+        {
+            a.LookOf = Str(t, "look_of") ?? string.Empty;
+            if (a.LookOf.Length > 0 && !IsValidId(a.LookOf) && !AssetChecks.IsFullId(a.LookOf))
+            {
+                throw new ModException($"{a.Id}: look_of '{a.LookOf}' must be an asset's id or its full id, such as \"core.city/bench\"");
+            }
+
+            if (t.ContainsKey("region"))
+            {
+                if (a.LookOf.Length == 0) throw new ModException($"{a.Id}: region goes with look_of; write regions = [...] for where an asset is offered");
+                if (t.ContainsKey("regions")) throw new ModException($"{a.Id}: write region or regions, not both");
+                a.Regions = OpenSquare.Core.Regions.WorldRegions.Parse(new[] { Str(t, "region") }, out string bad)
+                    ?? throw new ModException($"{a.Id}: region: {bad}");
+            }
+
+            if (a.LookOf.Length > 0 && a.Regions.Length == 0)
+            {
+                throw new ModException($"{a.Id}: look_of needs region, the world region the look is for");
+            }
+
+            a.Aliases = Strings(a.Id, t, "aliases");
+            foreach (string alias in a.Aliases)
+            {
+                if (!IsValidId(alias) && !AssetChecks.IsFullId(alias))
+                {
+                    throw new ModException($"{a.Id}: alias '{alias}' must be an asset's id or its full id, such as \"core.old/bench\"");
+                }
+            }
         }
 
         static bool IsNumber(object o) => o is long || o is double;
