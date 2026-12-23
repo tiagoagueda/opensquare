@@ -49,6 +49,9 @@ namespace OpenSquare.Scripting
 
         public ElectionRules Elections { get; private set; }
 
+        /// <summary>When the region's head is elected (<c>elections.region</c>, issue #1409), or null: no regional elections, a seat above the town lasts the game.</summary>
+        public Core.Politics.RegionElectionRules RegionElections { get; private set; }
+
         /// <summary>The government hierarchy: tiers, offices, who appoints whom, what each office may do (docs/GOVERNANCE.md).</summary>
         public Core.Politics.GovernanceDefinition Governance { get; private set; }
         public int ElectionTermYears => Elections.TermYears;
@@ -266,6 +269,7 @@ namespace OpenSquare.Scripting
                 }
                 r.Currency = ReadCurrency(reader);
                 r.Elections = ReadElections(reader);
+                r.RegionElections = ReadRegionElections(reader);
                 r.Governance = ReadGovernance(reader, packageId);
                 if (reader.Has("governance"))
                 {
@@ -355,6 +359,34 @@ namespace OpenSquare.Scripting
             }
 
             throw root.Error("'governance' must be the id of a hierarchy (\"core.rules/generic\") or a table");
+        }
+
+        /// <summary>
+        /// <c>elections.region = { term_years = 6, month = 3, day = 15, cycle_year = 2028, counted_by = "residents" | "towns" }</c>
+        /// (issue #1409, docs/RULESETS.md "Regional elections"): every key optional but the table itself.
+        /// </summary>
+        static Core.Politics.RegionElectionRules ReadRegionElections(LuaTableReader root)
+        {
+            LuaTableReader r = root.Table("elections")?.Table("region");
+            if (r == null)
+            {
+                return null;
+            }
+
+            string counted = r.String("counted_by", "residents");
+            if (counted != "residents" && counted != "towns")
+            {
+                throw r.Error("'counted_by' is \"residents\" or \"towns\"");
+            }
+
+            return new Core.Politics.RegionElectionRules
+            {
+                TermYears = (int)r.Integer("term_years", 5, 1, 20),
+                CycleYear = (int)r.Integer("cycle_year", 0, 0, 9999),
+                Month = (int)r.Integer("month", 3, 1, 12),
+                Day = (int)r.Integer("day", 1, 1, 28),
+                ByTowns = counted == "towns",
+            };
         }
 
         static ElectionRules ReadElections(LuaTableReader root)

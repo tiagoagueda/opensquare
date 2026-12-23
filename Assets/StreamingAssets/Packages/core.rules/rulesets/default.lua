@@ -26,6 +26,11 @@ return {
     window = { from = { month = 10, day = 1 }, to = { month = 10, day = 7 } },
     weekday = "sunday",
     mayor_from = "assembly",
+    -- The region's head (governance: regional_president) is elected by the
+    -- voters of every town of the game, by their residents (issue #1409,
+    -- docs/RULESETS.md "Regional elections"). Leave it out and a seat above
+    -- the town lasts the game.
+    region = { term_years = 5, month = 5, day = 1, counted_by = "residents" },
     bodies = {
       { id = "assembly", name = "Municipal assembly", method = "dhondt", tie_break = "lot",
         -- Seats grow with the town.
