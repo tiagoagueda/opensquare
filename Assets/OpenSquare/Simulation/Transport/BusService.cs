@@ -58,6 +58,9 @@ namespace OpenSquare.Simulation.Transport
         public Timetable Timetable = Timetable.UrbanDefault();
         public string VehicleType = "bus.city";
         public string Operator = TransitOperator.MunicipalId;
+
+        /// <summary>What a freight terminal's service carries (#1363); goods for every other freight service.</summary>
+        public Core.Freight.TerminalServiceKind Service;
         public (long key, float2 gate) Depot;
         public readonly List<(long key, float2 at)> Stops = new List<(long, float2)>();
 
@@ -292,6 +295,12 @@ namespace OpenSquare.Simulation.Transport
             /// going on (<see cref="Core.Transit.WagonLoads.AtCall"/>). Display only, not saved.
             /// </summary>
             public Core.Transit.FreightCall FreightCall;
+
+            /// <summary>Freight trains (#1363): what the train was made up for; none takes anything.</summary>
+            public Core.Freight.StockClass Stock;
+
+            /// <summary>Freight trains (#1363): movement-clock tick until which the train still holds the running line at a ground frame; 0 for none.</summary>
+            public ulong HeldUntil;
         }
 
         /// <summary>A train not held at a signal (<see cref="Run.WaitingSince"/>).</summary>
@@ -314,6 +323,9 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>A freight service's trains (#207, <see cref="RailFreight"/>): goods, no passengers, run by the freight operator.</summary>
             public bool Freight => Type != null && TransitSystems.Of(Type.Mode).Freight;
+
+            /// <summary>What a freight service carries (#1363): goods, or lorries on a rolling road.</summary>
+            public Core.Freight.TerminalServiceKind Service;
 
             /// <summary>How its vehicles move in traffic: on tram track or on roads.</summary>
             public TravelMode Travel;
@@ -1265,6 +1277,7 @@ namespace OpenSquare.Simulation.Transport
                 Termini = def.TerminusIndices(),
                 TopSpeedKmh = input.TopSpeedKmh,
                 HoldingOff = input.HoldingOff, // #718
+                Service = input.Service, // #1363
             };
             MakeProfiles(line);
             KeepOffTightCorners(line, input, locator.Network); // #1258
@@ -2899,6 +2912,9 @@ namespace OpenSquare.Simulation.Transport
             public readonly List<(string line, long cents)> Costs = new List<(string, long)>();
             public readonly List<SavedLine> Lines = new List<SavedLine>();
             public readonly List<(long block, int line, int run)> Blocks = new List<(long, int, int)>();
+
+            /// <summary>What the freight trains are made up of (#1363), by their line's and their own place.</summary>
+            public readonly Dictionary<(int line, int run), Core.Freight.FreightRunRecord> Trains = new Dictionary<(int, int), Core.Freight.FreightRunRecord>();
         }
 
         sealed class SavedLine
@@ -3105,7 +3121,8 @@ namespace OpenSquare.Simulation.Transport
                 b.Write(Stats.OutsideIn);
                 b.Write(Stats.OutsideOut);
                 b.Write(Stats.OutsideTurnedAway);
-                WriteStanding(b); // since version 6 (#1311, #1332), last: BusService.Tails.cs
+                WriteStanding(b); // since version 6 (#1311, #1332): BusService.Tails.cs
+                WriteTrains(b); // since version 8 (#1363), last: BusService.Freight.cs
             }
 
             byte[] bytes = block.ToArray();
@@ -3241,6 +3258,9 @@ namespace OpenSquare.Simulation.Transport
 
                 // Tails and rests (#1311, #1332); a save from before them has none.
                 ReadStanding(b, s, block.Position < block.Length);
+
+                // What the freight trains are made up of (#1363); a save from before it has their services' own trains.
+                foreach (Core.Freight.FreightRunRecord t in Core.Freight.FreightRunRecord.Read(b)) s.Trains[(t.Line, t.Run)] = t;
             }
 
             m_Saved = s;
@@ -3308,8 +3328,9 @@ namespace OpenSquare.Simulation.Transport
 
             var kept = new Dictionary<int, Line>();
             var moved = new Dictionary<int, int[]>();
-            foreach (SavedLine saved in s.Lines)
+            for (int l = 0; l < s.Lines.Count; l++)
             {
+                SavedLine saved = s.Lines[l];
                 Line line = LineByNumber(saved.Number);
                 bool sameType = line != null && line.Type != null && line.Type.Id == saved.Type;
                 bool same = sameType && line.Round.Count == saved.Round.Count;
@@ -3365,6 +3386,9 @@ namespace OpenSquare.Simulation.Transport
                         run.At = -1;
                     }
 
+                    // Before the vehicle's profile, which is its own type's.
+                    run.Type = line.Runs[i].Type;
+                    if (s.Trains.TryGetValue((l, i), out Core.Freight.FreightRunRecord train)) TakeTrain(line, run, train);
                     if (run.Agent >= 0)
                     {
                         if (run.Agent < m_Sim.Agents.Count && !m_Sim.Agents[run.Agent].Finished)
@@ -3372,7 +3396,7 @@ namespace OpenSquare.Simulation.Transport
                             // On its way: the traffic has the vehicle; it keeps to the line's lanes again.
                             m_ByAgent[run.Agent] = (line, run);
                             if (run.NextLane < 0) FindLegEnd(run, m_Sim.Agents[run.Agent]); // saved after an edit that had forgotten it (#1309)
-                            AgentProfile profile = offWire && line.OffWire != null ? line.OffWire : line.ProfileFor(line.Runs[i]);
+                            AgentProfile profile = offWire && line.OffWire != null ? line.OffWire : line.ProfileFor(run);
                             m_Sim.Agents[run.Agent].Profile = profile;
                         }
                         else
@@ -3389,7 +3413,6 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     run.VehicleId = line.Runs[i].VehicleId;
-                    run.Type = line.Runs[i].Type;
                     run.MovingBlock = line.Runs[i].MovingBlock;
                     run.TrainLength = line.ProfileFor(run)?.Length ?? 0f;
                     foreach (long held in line.Runs[i].Blocks) LetGo(held, line.Runs[i]);

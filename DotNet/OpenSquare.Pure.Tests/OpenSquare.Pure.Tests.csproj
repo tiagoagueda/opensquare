@@ -105,6 +105,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FreightRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLayoutsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStorageTests.cs" />

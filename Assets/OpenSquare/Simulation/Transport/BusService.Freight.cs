@@ -198,7 +198,7 @@ namespace OpenSquare.Simulation.Transport
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
                 long offKg = book.Unload(line.Number, train, key, unloaded);
                 // At its yard, emptied, the train is made up afresh for what waits (#939): stanchion wagons
-                // when most of it is timber, else the yard's own train. Not saved: a loaded game sends its own.
+                // when most of it is timber, else the yard's own train. Saved with the train (#1363, WriteTrains).
                 bool remade = false;
                 if (index == 0 && m_Yards.ContainsKey(key) && book.AboardKg(line.Number, train) == 0)
                 {
@@ -241,6 +241,39 @@ namespace OpenSquare.Simulation.Transport
             }
 
             FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)), FreightTrains.LoadsOnly(run.Type));
+        }
+
+        /// <summary>
+        /// Writes what every freight train is made up of (#1363, <see cref="Core.Freight.FreightRunRecord"/>), in the order of
+        /// the lines: its own train when that is not its service's, what it was made up for, and its hold at a ground frame.
+        /// </summary>
+        void WriteTrains(System.IO.BinaryWriter b)
+        {
+            var trains = new List<Core.Freight.FreightRunRecord>();
+            for (int l = 0; l < m_Lines.Count; l++)
+            {
+                Line line = m_Lines[l];
+                for (int i = 0; line.Freight && i < line.Runs.Count; i++)
+                {
+                    Run run = line.Runs[i];
+                    trains.Add(Core.Freight.FreightRunRecord.Of(l, i, line.Service, run.Type, run.Stock, run.HeldUntil));
+                }
+            }
+
+            Core.Freight.FreightRunRecord.Write(b, trains);
+        }
+
+        /// <summary>
+        /// A saved freight train is made up again as it was, so its length on the track and its room are the same. A train
+        /// whose stock is gone, or whose line now carries something else, becomes the line's own; its goods stay aboard.
+        /// </summary>
+        static void TakeTrain(Line line, Run run, in Core.Freight.FreightRunRecord saved)
+        {
+            if (!line.Freight || line.Service != saved.Service) return;
+            TransitVehicleType own = saved.OwnTrain(Core.Assets.AssetCatalog.Current);
+            run.Type = own == null || own.Id == line.Type.Id ? null : own;
+            run.HeldUntil = saved.HeldUntil;
+            if (own != null || saved.Wagons == 0) run.Stock = saved.Stock;
         }
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>

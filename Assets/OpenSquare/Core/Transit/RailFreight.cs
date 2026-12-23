@@ -814,7 +814,7 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public const byte BookLayout = 2;
 
-        const int GoodIdBytes = 256;
+        internal const int GoodIdBytes = 256;
 
         /// <summary>Writes the goods waiting, aboard, unloaded and on lorries to the yards, and the totals, in a fixed order, in layout 1. The services are not saved: they come from the lines.</summary>
         public void Write(BinaryWriter w) => Write(w, 1);

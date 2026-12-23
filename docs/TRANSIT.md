@@ -4335,7 +4335,9 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   service that goes (the railway cut, the station removed, a train fewer) are
   handed on at once, never lost.
 - **Saved** in `transport.runs` version 4 (the goods waiting, aboard each
-  train, unloaded and on lorries to a yard); the services are rebuilt.
+  train, unloaded and on lorries to a yard); the services are rebuilt. From
+  version 8 (#1363) each consignment's good and class, and what each train is
+  made up of, are saved too: a timber train is still one after a load.
 
 `transit freight` adds the freight trains' line: services, shipments by
 train, loadings, tonnes carried and waiting, splits and goods handed on. The
@@ -4781,7 +4783,7 @@ go by container ship, in the same shipment model as the freight trains
   at once, never lost.
 - **No service** (no port deep enough, no sea link with freight): the
   shipment arrives after the sea estimate, as before.
-- **Saved** in `freight.sea` (version 2, after `transport.runs`): the
+- **Saved** in `freight.sea` (version 3, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
   berth or place at anchor (#955), the totals, and the goods (waiting, aboard, unloaded, on lorries to a port). A save without it
   starts the ships from the next sea shipment.

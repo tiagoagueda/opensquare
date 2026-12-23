@@ -192,6 +192,9 @@ namespace OpenSquare.Simulation.Traffic
             public int LinkId;
             public MapPoint To;
 
+            /// <summary>The good's id (#1363); empty when it is not known.</summary>
+            public string Good = string.Empty;
+
             /// <summary>Where it loaded, and the ticks its loading ran from and to (#943); 0 for a vehicle of a loaded game (display only, not saved).</summary>
             public MapPoint Origin;
             public ulong LoadFrom, LoadTo;
@@ -231,7 +234,11 @@ namespace OpenSquare.Simulation.Traffic
         {
             m_Sim = sim;
             m_Tick = tick;
+            Rail.Goods = Sea.Book.Goods = GoodOf; // #1363: explosives keep their distance in a train
         }
+
+        /// <summary>A good by its id, or null when the economy has none of that name.</summary>
+        static GoodDef GoodOf(string id) => EconomySession.Current?.Catalog?.Good(id);
 
         /// <summary>Vans and lorries of shipments on the road (or loading to leave) right now.</summary>
         public int TrucksOnTheRoad => m_InTransit.Count;
@@ -762,12 +769,12 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Writes the freight trains' goods (TransitRunsSaveSection, after the lines in motion).</summary>
-        internal void WriteRail(System.IO.BinaryWriter w) => Rail.Write(w);
+        internal void WriteRail(System.IO.BinaryWriter w) => Rail.Write(w, RailFreightBook.BookLayout);
 
-        /// <summary>Reads what <see cref="WriteRail"/> wrote; lorries to a yard the traffic no longer has already delivered their goods.</summary>
-        internal void ReadRail(System.IO.BinaryReader r)
+        /// <summary>Reads what <see cref="WriteRail"/> wrote, in the save's layout; lorries to a yard the traffic no longer has already delivered their goods.</summary>
+        internal void ReadRail(System.IO.BinaryReader r, byte layout)
         {
-            Rail.Read(r);
+            Rail.Read(r, layout);
             Rail.KeepLorries(agent => m_InTransit.ContainsKey(agent));
         }
 
@@ -1235,15 +1242,11 @@ namespace OpenSquare.Simulation.Traffic
             foreach (int agent in agents)
             {
                 Vehicle v = m_InTransit[agent];
-                w.Write(agent);
-                w.Write(v.Shipment);
-                w.Write((int)v.Load.Vehicle);
-                w.Write(v.Load.MassKg);
-                w.Write((int)v.Cargo);
-                w.Write(v.ToFirm);
-                w.Write(v.LinkId);
-                w.Write(v.To.X);
-                w.Write(v.To.Z);
+                new Core.Freight.FreightLorryRecord
+                {
+                    Agent = agent, Shipment = v.Shipment, Vehicle = v.Load.Vehicle, MassKg = v.Load.MassKg, Cargo = v.Cargo,
+                    ToFirm = v.ToFirm, LinkId = v.LinkId, To = v.To, Good = v.Good, // the good since version 15 (#1363)
+                }.Write(w);
             }
 
             var shipments = new List<long>(m_Remaining.Keys);
@@ -1342,18 +1345,17 @@ namespace OpenSquare.Simulation.Traffic
             int vehicles = r.ReadInt32();
             for (int i = 0; i < vehicles; i++)
             {
-                int agent = r.ReadInt32();
-                var v = new Vehicle
+                Core.Freight.FreightLorryRecord v = Core.Freight.FreightLorryRecord.Read(r, version);
+                m_InTransit[v.Agent] = new Vehicle
                 {
-                    Shipment = r.ReadInt64(),
-                    Load = new DeliveryLoad { Vehicle = (DeliveryVehicle)r.ReadInt32(), MassKg = r.ReadInt64() },
-                    Cargo = (CargoClass)r.ReadInt32(),
-                    ToFirm = r.ReadInt32(),
-                    LinkId = r.ReadInt32(),
+                    Shipment = v.Shipment,
+                    Load = new DeliveryLoad { Vehicle = v.Vehicle, MassKg = v.MassKg },
+                    Cargo = v.Cargo,
+                    ToFirm = v.ToFirm,
+                    LinkId = v.LinkId,
+                    To = v.To,
+                    Good = v.Good,
                 };
-                int x = r.ReadInt32();
-                v.To = new MapPoint(x, r.ReadInt32());
-                m_InTransit[agent] = v;
             }
 
             int shipments = r.ReadInt32();
