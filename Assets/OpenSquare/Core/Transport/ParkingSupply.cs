@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Traffic;
 
 namespace OpenSquare.Core.Transport
 {
@@ -93,7 +94,85 @@ namespace OpenSquare.Core.Transport
         /// <summary>Cars on their way here that hold a bay.</summary>
         public int Reserved { get; internal set; }
 
-        public int Free => Closed ? 0 : Math.Max(0, Capacity - Parked - Reserved);
+        /// <summary>Bays free for a car: none held by one, by motorcycles, or set aside for them.</summary>
+        public int Free => Closed ? 0 : Math.Max(0, Capacity - Parked - Reserved - Math.Max(MotorcycleAside, MotorcycleBays));
+
+        // -------------------------------------------------------- motorcycles (issue #935)
+
+        /// <summary>Motorcycles parked here, and on their way with a place held. Several share a car's bay (<see cref="MotorcyclesPerBay"/>).</summary>
+        public int MotorcyclesParked { get; internal set; }
+        public int MotorcyclesReserved { get; internal set; }
+
+        /// <summary>Bays a public car park sets aside for motorcycles, by the share of drivers who ride: cars keep out of them.</summary>
+        public int MotorcycleAside { get; set; }
+
+        /// <summary>Where motorcycles may park in the place's district, the region's rule filled in (<see cref="ParkingSupply.ApplyZones"/>).</summary>
+        public MotorcycleParking MotorcycleRule { get; set; } = MotorcycleParking.CarBays;
+
+        /// <summary>Whether the district lets motorcycles park free.</summary>
+        public bool MotorcyclesFree { get; set; }
+
+        /// <summary>Room for motorcycles on a pavement: only where the rule is <see cref="MotorcycleParking.Pavements"/>, and free.</summary>
+        public bool Pavement { get; set; }
+
+        /// <summary>Motorcycles that share a bay here: one in a bay of their own, four in a car's bay along the kerb, three in any other.</summary>
+        public int MotorcyclesPerBay => Use == BayUse.Motorcycle ? 1 : Kind == ParkingPlaceKind.Kerb && BayAngle == 0f ? 4 : 3;
+
+        /// <summary>Bays taken by motorcycles, parked or on their way: whole bays, a part-filled one included.</summary>
+        public int MotorcycleBays => BaysOf(MotorcyclesParked + MotorcyclesReserved);
+
+        internal int BaysOf(int motorcycles) => (motorcycles + MotorcyclesPerBay - 1) / MotorcyclesPerBay;
+
+        /// <summary>Bays with a vehicle in them or held for one on its way.</summary>
+        public int Taken => Parked + Reserved + MotorcycleBays;
+
+        /// <summary>Whether a private vehicle may use the bays: cars the general ones, motorcycles also their own.</summary>
+        public bool Takes(bool motorcycle) => Use == BayUse.General || motorcycle && Use == BayUse.Motorcycle;
+
+        /// <summary>Places free for a car, or for a motorcycle under the district's rule.</summary>
+        public int FreeFor(bool motorcycle)
+        {
+            if (!motorcycle)
+            {
+                return Free;
+            }
+
+            if (Closed || !Takes(true) || Pavement && MotorcycleRule != MotorcycleParking.Pavements)
+            {
+                return 0;
+            }
+
+            int bays = Capacity - Parked - Reserved;
+            if (Use == BayUse.General && !Private && MotorcycleRule == MotorcycleParking.BaysOnly)
+            {
+                bays = Math.Min(bays, MotorcycleAside); // only the bays set aside for them: none on an ordinary kerb
+            }
+
+            return Math.Max(0, bays * MotorcyclesPerBay - MotorcyclesParked - MotorcyclesReserved);
+        }
+
+        /// <summary>
+        /// What a motorcycle's stay of <paramref name="hours"/> costs, whole cents rounded down: its share of a
+        /// car's charge (a quarter along the kerb, a third in other bays), nothing where the district lets
+        /// motorcycles park free, on a pavement or in a building's own bays.
+        /// </summary>
+        long MotorcycleCharge(bool resident, double hours)
+        {
+            if (hours <= 0 || double.IsNaN(hours) || MotorcyclesFree || Pavement || Private)
+            {
+                return 0;
+            }
+
+            int share = Use == BayUse.Motorcycle ? 4 : MotorcyclesPerBay;
+            long hourly = Use == BayUse.Motorcycle ? Math.Max(0L, MotorcycleBayFeeCents) : HourlyFee(resident);
+            return (long)Math.Floor(hourly * hours / share + 1e-9);
+        }
+
+        /// <summary>Kerb bays for motorcycles: the hourly charge of a car's bay in the district, which they pay a share of.</summary>
+        public long MotorcycleBayFeeCents { get; set; }
+
+        /// <summary>What a stay of <paramref name="hours"/> costs a car or a motorcycle here, whole cents rounded down.</summary>
+        public long ChargeFor(bool resident, double hours, bool motorcycle) => motorcycle ? MotorcycleCharge(resident, hours) : ChargeFor(resident, hours);
 
         /// <summary>
         /// Closed to parking (issue #572: an underground car park standing
@@ -285,12 +364,19 @@ namespace OpenSquare.Core.Transport
         /// <summary>General bays of a kind of place (reserved bays are counted by <see cref="BaysFor"/>).</summary>
         public int CapacityOf(ParkingPlaceKind kind) { int n = 0; foreach (ParkingPlace p in m_Places) if (p.Kind == kind && p.Use == BayUse.General) n += p.Capacity; return n; }
 
+        /// <summary>Motorcycles parked in the city.</summary>
+        public int MotorcyclesParked { get { int n = 0; foreach (ParkingPlace p in m_Places) n += p.MotorcyclesParked; return n; } }
+
         /// <summary>Bays reserved for (or open to) one use.</summary>
         public int BaysFor(BayUse use) { int n = 0; foreach (ParkingPlace p in m_Places) if (p.Use == use) n += p.Capacity; return n; }
         public int ParkedIn(ParkingPlaceKind kind) { int n = 0; foreach (ParkingPlace p in m_Places) if (p.Kind == kind) n += p.Parked; return n; }
 
         /// <summary>The nearest reachable public place with a free bay within <paramref name="maxMetres"/>, or null (buildings' private bays are not offered).</summary>
         public ParkingPlace NearestFree(double x, double z, double maxMetres) => Nearest(x, z, maxMetres, p => p.Reachable && p.Free > 0 && p.Use == BayUse.General && !p.Private);
+
+        /// <summary><see cref="NearestFree(double, double, double)"/> for a car or a motorcycle.</summary>
+        public ParkingPlace NearestFree(double x, double z, double maxMetres, bool motorcycle) =>
+            Nearest(x, z, maxMetres, p => p.Reachable && !p.Private && p.Takes(motorcycle) && p.FreeFor(motorcycle) > 0);
 
         /// <summary>The nearest reachable public place with a parked car within <paramref name="maxMetres"/>, or null: where someone's car waits.</summary>
         public ParkingPlace NearestParked(double x, double z, double maxMetres) => Nearest(x, z, maxMetres, p => p.Reachable && p.Parked > 0 && p.Use == BayUse.General && !p.Private);
@@ -351,10 +437,28 @@ namespace OpenSquare.Core.Transport
         {
             m_DistrictAt = districtAt;
             bool changed = false;
+            MotorcycleParking region = MotorcycleRules.Parking;
+            var known = new ParkingZoneRules?[256]; // each district's rules once: a policy lookup each
             foreach (ParkingPlace p in m_Places)
             {
                 byte district = districtAt?.Invoke(p.X, p.Z) ?? 0;
-                ParkingZoneRules rules = p.Zoned && district != 0 && rulesOf != null ? rulesOf(district) : ParkingZoneRules.Default;
+                ParkingZoneRules own = ParkingZoneRules.Default;
+                if (district != 0 && rulesOf != null)
+                {
+                    own = known[district] ??= rulesOf(district);
+                }
+
+                ParkingZoneRules rules = p.Zoned ? own : ParkingZoneRules.Default;
+                MotorcycleParking motorcycles = own.Motorcycles == MotorcycleParking.Region ? region : own.Motorcycles;
+                long motorcycleFee = own.HourlyFee(p.FeePerHourCents, resident: false);
+                if (motorcycles != p.MotorcycleRule || own.MotorcyclesFree != p.MotorcyclesFree || motorcycleFee != p.MotorcycleBayFeeCents)
+                {
+                    p.MotorcycleRule = motorcycles;
+                    p.MotorcyclesFree = own.MotorcyclesFree;
+                    p.MotorcycleBayFeeCents = motorcycleFee;
+                    changed = true;
+                }
+
                 if (district != p.District || !rules.Equals(p.Zone))
                 {
                     p.District = district;
@@ -462,21 +566,35 @@ namespace OpenSquare.Core.Transport
             return best;
         }
 
-        /// <summary>Holds a bay for a car on its way. False when none is free.</summary>
-        public bool Reserve(ParkingPlace place)
+        /// <summary>The bays a public car park sets aside for motorcycles when <paramref name="sharePermille"/> of drivers ride: enough for as large a share of those who fill it, three to a bay, rounded down.</summary>
+        public static int AsideFor(int capacity, int sharePermille)
         {
-            if (place == null || place.Free <= 0)
+            long share = Math.Clamp(sharePermille, 0, 1000);
+            return (int)(share * Math.Max(0, capacity) / (3000 - 2 * share));
+        }
+
+        /// <summary>Holds a bay for a car on its way, or a motorcycle's place. False when none is free.</summary>
+        public bool Reserve(ParkingPlace place, bool motorcycle = false)
+        {
+            if (place == null || place.FreeFor(motorcycle) <= 0)
             {
                 return false;
             }
 
-            place.Reserved++;
+            if (motorcycle) place.MotorcyclesReserved++;
+            else place.Reserved++;
             return true;
         }
 
         /// <summary>Gives a held bay back (the trip ended elsewhere).</summary>
-        public void Unreserve(ParkingPlace place)
+        public void Unreserve(ParkingPlace place, bool motorcycle = false)
         {
+            if (motorcycle)
+            {
+                if (place != null && place.MotorcyclesReserved > 0) place.MotorcyclesReserved--;
+                return;
+            }
+
             if (place != null && place.Reserved > 0)
             {
                 place.Reserved--;
@@ -484,7 +602,7 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>The car arrived: its held bay becomes a parked car. False if the place no longer had room (it shrank in a rebuild).</summary>
-        public bool Park(ParkingPlace place, bool reserved)
+        public bool Park(ParkingPlace place, bool reserved, bool motorcycle = false)
         {
             if (place == null)
             {
@@ -493,10 +611,21 @@ namespace OpenSquare.Core.Transport
 
             if (reserved)
             {
-                Unreserve(place);
+                Unreserve(place, motorcycle);
             }
 
-            if (place.Closed || place.Parked >= place.Capacity)
+            if (motorcycle)
+            {
+                if (place.Closed || !place.Takes(true) || place.Parked + place.BaysOf(place.MotorcyclesParked + 1) > place.Capacity)
+                {
+                    return false;
+                }
+
+                place.MotorcyclesParked++;
+                return true;
+            }
+
+            if (place.Closed || place.Parked + place.BaysOf(place.MotorcyclesParked) >= place.Capacity)
             {
                 return false;
             }
@@ -506,8 +635,15 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>A parked car leaves.</summary>
-        public bool Leave(ParkingPlace place)
+        public bool Leave(ParkingPlace place, bool motorcycle = false)
         {
+            if (motorcycle)
+            {
+                if (place == null || place.MotorcyclesParked <= 0) return false;
+                place.MotorcyclesParked--;
+                return true;
+            }
+
             if (place == null || place.Parked <= 0)
             {
                 return false;
@@ -535,23 +671,43 @@ namespace OpenSquare.Core.Transport
             foreach (ParkingPlace before in old.m_Places)
             {
                 ParkingPlace now = ByKey(before.Key);
-                int keep = now == null ? 0 : Math.Min(before.Parked, now.Capacity - now.Parked);
+                int keep = now == null ? 0 : Math.Max(0, Math.Min(before.Parked, now.Capacity - now.Parked - now.BaysOf(now.MotorcyclesParked)));
                 if (now != null)
                 {
                     now.Parked += keep;
                 }
 
                 lost += before.Parked - keep;
+                int riders = now == null || !now.Takes(true) ? 0
+                    : Math.Max(0, Math.Min(before.MotorcyclesParked, (now.Capacity - now.Parked) * now.MotorcyclesPerBay - now.MotorcyclesParked));
+                if (now != null)
+                {
+                    now.MotorcyclesParked += riders;
+                }
+
+                lost += before.MotorcyclesParked - riders;
             }
 
             return lost;
         }
 
         /// <summary>Takes a bay for a car already on its way here (after a rebuild). False when the place is gone or full.</summary>
-        public bool Rereserve(long key)
+        public bool Rereserve(long key, bool motorcycle = false)
         {
             ParkingPlace p = ByKey(key);
-            if (p == null || p.Closed || p.Parked + p.Reserved >= p.Capacity)
+            if (motorcycle)
+            {
+                if (p == null || p.Closed || !p.Takes(true) ||
+                    p.Parked + p.Reserved + p.BaysOf(p.MotorcyclesParked + p.MotorcyclesReserved + 1) > p.Capacity)
+                {
+                    return false;
+                }
+
+                p.MotorcyclesReserved++;
+                return true;
+            }
+
+            if (p == null || p.Closed || p.Parked + p.Reserved + p.MotorcycleBays >= p.Capacity)
             {
                 return false;
             }
