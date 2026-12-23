@@ -97,10 +97,19 @@ namespace OpenSquare.Commands
             }
 
             long month = GameCalendar.MonthNumber(nowMs);
-            Reply = book.Negotiate(Terms, partner, people, month);
+            bool regionPlayed = partner.IsRegion && RegionalOffice.Played(Permissions.RegionFunding);
+            Reply = book.Negotiate(Terms, partner, people, month, regionPlayed);
             string name = AgreementContext.Name(partner);
             switch (Reply.Outcome)
             {
+                case NegotiationOutcome.Asked:
+                    // Issue #1408: a player holds the region's office and answers it.
+                    Reason = Translations.Mark("The regional president will answer the request.");
+                    // TRANSLATORS: A notification title: the town asked the region (a player holds its office) for co-funding (issue #1408)
+                    AgreementContext.Post(nowMs, Importance.Info, Translations.T("Request sent to the region"),
+                        // TRANSLATORS: A notification: the town's request for regional co-funding waits for the regional president. {0} is the terms; {1} is the months
+                        Translations.T("The regional president answers within {1} months: {0}.", Agreements.Describe(Reply.Terms), AgreementBook.RegionAnswerMonths));
+                    return;
                 case NegotiationOutcome.Countered:
                     Reason = Translations.Mark("The partner made a counter-proposal.");
                     // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
@@ -129,7 +138,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Signed = book.Sign(Reply.Terms, partner, people, month, out string why);
+            Signed = book.Sign(Reply.Terms, partner, people, month, out string why, regionPlayed);
             Reason = why;
             if (Signed != null)
             {
@@ -162,7 +171,8 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Signed = book.Sign(Terms, partner, people, GameCalendar.MonthNumber(nowMs), out reason);
+            bool regionPlayed = partner.IsRegion && RegionalOffice.Played(Permissions.RegionFunding);
+            Signed = book.Sign(Terms, partner, people, GameCalendar.MonthNumber(nowMs), out reason, regionPlayed);
             Reason = reason;
             string name = AgreementContext.Name(partner);
             // TRANSLATORS: A text in the sign agreement command. {0} is a name

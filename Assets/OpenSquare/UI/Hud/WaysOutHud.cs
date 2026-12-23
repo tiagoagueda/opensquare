@@ -358,7 +358,7 @@ namespace OpenSquare.UI
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null) return false;
             ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents);
-            return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion;
+            return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion || rule.RegionOpinion;
         }
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
@@ -442,7 +442,7 @@ namespace OpenSquare.UI
                 chip.Add(new Icon(IconKind.Calendar));
                 // TRANSLATORS: A text in the ways out hud. {0} is the count
                 chip.Add(Ui.Raw(Translations.N(bid.TermYears, "{0} year", "{0} years")));
-                chip.tooltip = BidTooltip(bid, built);
+                chip.tooltip = BidTooltip(bid, built, UtilityCatalog.Facility(refused.type)?.Layer ?? default);
                 m_Root.Add(chip);
             }
 
@@ -450,12 +450,12 @@ namespace OpenSquare.UI
             Place();
         }
 
-        static string BidTooltip(in ConcessionBid bid, long built) =>
+        static string BidTooltip(in ConcessionBid bid, long built, UtilityLayer layer) =>
             // TRANSLATORS: A text in the ways out hud. {0} is the count; {1} is the t; {2} is an amount of money; {3} is an amount of money
             Translations.N(bid.TermYears,
                 "{1} builds and runs just this. The city pays it {2} a month for {0} year, {3} in all; then it is the city's. It can be bought back sooner.",
                 "{1} builds and runs just this. The city pays it {2} a month for {0} years, {3} in all; then it is the city's. It can be bought back sooner.",
-                Translations.T(ConcessionBids.BidderName(bid.Bidder)), Money(bid.FeeCents(built)), Money(bid.TotalCents(built)));
+                OpenSquare.UI.Economy.ConcessionsView.BidderShown(bid.Bidder, layer), Money(bid.FeeCents(built)), Money(bid.TotalCents(built)));
 
         static string Tooltip(WayOut way, in WayOutFacts f)
         {

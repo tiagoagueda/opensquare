@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["15kV 16.7Hz"]
 line_kind = "commuter"
 train_cars = 4
+coupler = "schwab-ch-double-deck-commuter"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

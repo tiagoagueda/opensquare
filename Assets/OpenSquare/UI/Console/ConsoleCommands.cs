@@ -309,15 +309,17 @@ namespace OpenSquare.UI
                 Run = args =>
                 {
                     List<TranslationSource> sources = UserSettings.LanguageSources;
-                    List<string> available = Translations.Available(sources, includePseudo: true);
+                    Dictionary<string, double> shares = Translations.Shares(sources);
+                    List<string> available = Translations.AvailableFrom(shares, includePseudo: true, chosen: Translations.Language);
                     if (args.Length == 0)
                     {
                         // TRANSLATORS: Console output in the console commands. {0} is the language; {1} is a list of names, joined with commas
                         return Translations.T("Language: {0}. Available: {1}", Translations.Language, string.Join(", ", available));
                     }
 
+                    // Any language with a file, even one the settings grey (#1509), so a translator can try theirs.
                     string code = UserSettings.NormaliseLanguage(args[0]);
-                    if (!available.Contains(code))
+                    if (!available.Contains(code) && !shares.ContainsKey(code))
                     {
                         // TRANSLATORS: Console output in the console commands. {0} is the code; {1} is a list of names, joined with commas
                         return Translations.T("There is no {0} translation. Available: {1}", code, string.Join(", ", available));

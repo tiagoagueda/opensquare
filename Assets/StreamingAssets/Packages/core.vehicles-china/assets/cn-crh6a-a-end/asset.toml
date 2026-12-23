@@ -33,13 +33,14 @@ door_width_mm = 1100
 door_height_mm = 1900
 boarding_aid = "none"
 loading_min = 0.0
-max_units = 1
+max_units = 2
 gauge_mm = 1435
 power_systems = ["25kV 50Hz"]
 line_kind = "high_speed"
 train_cars = 4
 middle_car = "cn-crh6a-a-car"
 formation = ["cn-crh6a-a-pan", "cn-crh6a-a-pan"]
+coupler = "scharfenberg-cn-crh6a-a"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5

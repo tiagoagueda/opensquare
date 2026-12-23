@@ -35,6 +35,7 @@ namespace OpenSquare.UI
             Policies,
             Agreements,
             Permits,
+            Companies,
         }
 
         const string PanelId = "politics.panel";
@@ -57,6 +58,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Agreements, Translations.Mark("Agreements")),
             (Tab.Permits, Translations.Mark("Permits and heritage")),
+            // TRANSLATORS: A name or label in the politics hud: companies' books (issue #1411). Short text: keep the translation short too
+            (Tab.Companies, Translations.Mark("Companies")),
         };
 
         PanelFrame m_Frame;
@@ -178,7 +181,8 @@ namespace OpenSquare.UI
         {
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);   // a neighbour's player: its own politics (issue #442)
             PoliticsWorld w = PoliticsSession.Current;
-            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w);
+            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w)
+                + (CompanyTerms.Current.Revision + OpenSquare.Simulation.Utilities.UtilityConcessionSystem.Revision) * 13L;   // the companies tab (issue #1412)
         }
 
         /// <summary>Sends a player action and shows its effect once applied (commands apply on the next tick).</summary>
@@ -217,6 +221,7 @@ namespace OpenSquare.UI
                 case Tab.Policies: PoliciesTab(page, w); break;
                 case Tab.Agreements: AgreementsTab(page, w); break;
                 case Tab.Permits: PermitsTab(page, w); break;
+                case Tab.Companies: CompaniesTab(page, w); break; // issue #1411: PoliticsHud.Companies.cs
                 default: Campaign(page, w); break;
             }
 
@@ -526,6 +531,11 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>A proposal's stage in words; its opinion stage names the region when it waits for the region's (issue #1408).</summary>
+        internal static string StageName(Proposal p) =>
+            // TRANSLATORS: A proposal's stage in the politics panel: the region's opinion is asked before the decision (issue #1408)
+            p.AwaitsRegion ? Translations.T("Waiting for the region's opinion") : StageName(p.Stage);
+
         internal static string StageName(ProposalStage s)
         {
             switch (s)
@@ -568,7 +578,7 @@ namespace OpenSquare.UI
         {
             var card = Ui.Box("os-politics-card", "os-col");
             var row = Ui.Box("os-row");
-            var stage = new Icon(StageIcon(p.Stage)) { tooltip = StageName(p.Stage) }.Classes("os-lead");
+            var stage = new Icon(StageIcon(p.Stage)) { tooltip = StageName(p) }.Classes("os-lead");
             stage.pickingMode = PickingMode.Position;
             row.Add(stage);
             Party sponsor = p.SponsorParty >= 0 && p.SponsorParty < w.Parties.Count ? w.Parties[p.SponsorParty] : w.MayorParty;
@@ -697,8 +707,8 @@ namespace OpenSquare.UI
             }
 
             // God mode: the state's say is the player's (state.oversight, issue #329).
-            bool asState = w.PlayerActsAsState && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateOversight);
-            if (asState && p.Stage == ProposalStage.StateOpinion)
+            bool asState = w.ActsAsState(Core.Politics.GovernanceSession.LocalPlayer) && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateOversight);
+            if (asState && p.Stage == ProposalStage.StateOpinion && !p.AwaitsRegion)
             {
                 actions.Add(Ui.IconButton(IconKind.ThumbsUp, "The state supports it", () => Act(new GiveStateOpinionCommand(id, true))));
                 actions.Add(Ui.IconButton(IconKind.ThumbsDown, "The state objects to it", () => Act(new GiveStateOpinionCommand(id, false))));
@@ -708,6 +718,24 @@ namespace OpenSquare.UI
             {
                 actions.Add(Ui.IconButton(IconKind.Check, "Approve as the state", () => Act(new DecideAsStateCommand(id, true))));
                 actions.Add(Ui.IconButton(IconKind.Close, "Reject as the state", () => Act(new DecideAsStateCommand(id, false))));
+            }
+
+            // The region's say is its president's (region.opinion, issue #1408).
+            bool asRegion = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.RegionOpinion) && Core.Politics.RegionalOffice.Played(Core.Politics.Permissions.RegionOpinion);
+            if (asRegion && p.AwaitsRegion)
+            {
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.ThumbsUp, "The region supports it", () => Act(new GiveRegionOpinionCommand(id, true))));
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.ThumbsDown, "The region objects to it", () => Act(new GiveRegionOpinionCommand(id, false))));
+            }
+
+            if (asRegion && p.Stage == ProposalStage.AwaitingDecision && p.Rule.By == Approver.Region)
+            {
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.Check, "Approve as the region", () => Act(new DecideAsRegionCommand(id, true))));
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.Close, "Reject as the region", () => Act(new DecideAsRegionCommand(id, false))));
             }
 
             if (p.SponsorParty == w.PlayerPartyId && p.Stage < ProposalStage.ChallengeWindow)

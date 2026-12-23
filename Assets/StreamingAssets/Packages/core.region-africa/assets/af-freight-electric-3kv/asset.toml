@@ -36,6 +36,7 @@ power_systems = ["3kV DC"]
 train_cars = 41
 end_cars = 1
 middle_car = "af-hopper-wagon"
+coupler = "aar-knuckle"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

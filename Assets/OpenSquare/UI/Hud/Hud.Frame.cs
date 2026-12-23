@@ -99,7 +99,9 @@ namespace OpenSquare.UI
                                              RulesStateAccess.IsUnlocked(world.EntityManager, feature);
 
             // Co-op roles: a tool outside the local player's offices stays visible, greyed.
-            bool Allowed(string toolId) => Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(toolId));
+            // The regional president (issue #1408) may pick up the transport and utility tools for the region's networks.
+            bool Allowed(string toolId) => Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(toolId)) ||
+                                           Core.Politics.RegionalOffice.LocalMayAsRegion(Core.Politics.ToolPermissions.For(toolId));
             string LockedTooltip(string name, string feature, string toolId) =>
                 !Unlocked(feature) ? LockedBecause(Translations.T(name), Scripting.GameAchievements.WhyLocked(world.EntityManager, feature))
                 : !Allowed(toolId) ? NotYoursTool(Translations.T(name), toolId)
@@ -216,7 +218,7 @@ namespace OpenSquare.UI
                 // An option whose LockedWhy answers null is not locked by an achievement now (a service type's, #828).
                 string lockedWhy = option.LockedWhy?.Invoke();
                 HudBlock block = HudAvailability.Of(lockedWhy != null, Unlocked(option.Feature), refusal,
-                    Core.Politics.GovernanceSession.LocalMay(needs), needs);
+                    Core.Politics.GovernanceSession.LocalMay(needs) || Core.Politics.RegionalOffice.LocalMayAsRegion(needs), needs);
                 // The tooltip is written again only when the reason changes; a new element has none written.
                 string reason = block == HudBlock.None ? string.Empty : block == HudBlock.Refused ? refusal : BlockKeys[(int)block];
                 if ((element.userData as string ?? string.Empty) != reason)
@@ -287,7 +289,8 @@ namespace OpenSquare.UI
             CheckScenarioEnd(world);
 
             GameSetup setup = GameSetup.Current;
-            Core.Economy.MunicipalBudget own = neighbour ? Core.Politics.GovernanceSession.BudgetOf(Core.Politics.LocalMunicipality.Number) : null;
+            // Seated above the town (issue #1409): the region's own budget once it has one.
+            Core.Economy.MunicipalBudget own = neighbour || Core.Politics.LocalMunicipality.IsAboveTown ? Core.Politics.GovernanceSession.BudgetOf(Core.Politics.LocalMunicipality.Number) : null;
             if (neighbour && own == null)
             {
                 if (ShowMoney(1, 0))
@@ -304,6 +307,16 @@ namespace OpenSquare.UI
                     m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
                     m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
                     m_MoneyTooltip.tooltip = Translations.T("Your municipality's balance: its residents' taxes and fees, less what you build and run.");
+                }
+            }
+            else if (own != null)
+            {
+                if (ShowMoney(6, own.BalanceCents))
+                {
+                    m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
+                    m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
+                    // TRANSLATORS: A tooltip on the top bar's money for the regional president (issue #1409)
+                    m_MoneyTooltip.tooltip = Translations.T("The region's balance: the state's transfer by the towns' residents, less its co-funding, grants and networks.");
                 }
             }
             else if (setup.Has(Cheats.UnlimitedMoney))

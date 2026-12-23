@@ -310,6 +310,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NorthAmericaZonesByUseAndWiresItsCorridorAt60Hz()
+        {
+            // Issue #965: Euclidean zoning (single-family to towers, a highway commercial strip),
+            // the north-east corridor's 25 kV and 12.5 kV 60 Hz under the us-bridge masts, dollars.
+            using Ruleset na = LoadShipped("core.rules-north-america");
+            Assert.That(na.FullId, Is.EqualTo("core.rules-north-america/north-america"));
+            Assert.That(na.Country, Is.EqualTo("US"));
+            Assert.That(na.Currency.Code, Is.EqualTo("USD"));
+
+            var ids = new List<string>();
+            foreach (LandUseClass c in na.LandUseClasses) ids.Add(c.Id);
+            foreach (string id in new[] { "na_single_family", "na_townhouse", "na_garden_apartments", "na_apartments", "residential_tower",
+                                          "na_main_street", "na_highway_commercial", "na_general_commercial", "business_district",
+                                          "na_light_industry", "na_heavy_industry", "agricultural", "natural", "protected" })
+                Assert.That(ids, Has.Member(id));
+
+            LandUseClass house = na.LandUse("na_single_family"), strip = na.LandUse("na_highway_commercial");
+            Assert.That(house.MaxHeightCm, Is.EqualTo(1100));
+            Assert.That(house.MaxFloorAreaRatioMilli, Is.EqualTo(500));
+            Assert.That(house.FrontSetbackCm, Is.EqualTo(600));
+            Assert.That(strip.Group, Is.EqualTo(LandUseGroup.Commercial));
+            Assert.That(strip.FrontSetbackCm, Is.EqualTo(1200), "a car park in front of the shops");
+            Assert.That(na.LandUse("residential_tower").MaxHeightCm, Is.EqualTo(20000));
+            Assert.That(na.LandUse("business_district").MaxHeightCm, Is.EqualTo(35000));
+
+            Core.Rail.RailRules rail = Rules.RailRulesOf(na);
+            foreach (Core.Rail.RailKind kind in new[] { Core.Rail.RailKind.Commuter, Core.Rail.RailKind.Heavy, Core.Rail.RailKind.HighSpeed })
+            {
+                Assert.That(rail.Kind(kind).GaugeMm, Is.EqualTo(1435), kind.ToString());
+                Assert.That(rail.Kind(kind).OverheadSystems, Has.Member(new Core.Rail.PowerSystem(25_000, 6000)), kind.ToString());
+                Assert.That(rail.Kind(kind).OverheadSystems, Has.Member(new Core.Rail.PowerSystem(12_500, 6000)), kind.ToString());
+                Assert.That(rail.Kind(kind).Catenary, Is.EqualTo(Core.Rail.CatenaryFamily.UsBridge), kind.ToString());
+            }
+        }
+
+        [Test]
         public void RulesetsSetChargingTariffsAndElectricCarShares()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
@@ -367,6 +403,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheShippedRulesetsElectTheRegionsHead()
+        {
+            // Issue #1409: elections.region.
+            using Ruleset generic = LoadShipped("core.rules");
+            Assert.That(generic.RegionElections, Is.Not.Null);
+            Assert.That((generic.RegionElections.TermYears, generic.RegionElections.ByTowns), Is.EqualTo((5, false)));
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            Assert.That((pt.RegionElections.TermYears, pt.RegionElections.ByTowns), Is.EqualTo((4, true)), "a college of the towns' officials");
+            using Ruleset fr = LoadShipped("core.rules-france");
+            Assert.That((fr.RegionElections.TermYears, fr.RegionElections.CycleYear, fr.RegionElections.Month), Is.EqualTo((6, 2028, 3)));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(pt.Governance).Id, Is.EqualTo("presidente_ccdr"));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(fr.Governance).Id, Is.EqualTo("president_region"));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(generic.Governance).Id, Is.EqualTo("regional_president"));
+        }
+
+        [Test]
         public void PortugalSaysWhatNeedsAVote()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
@@ -378,6 +430,7 @@ namespace OpenSquare.Tests
             ApprovalTier plan = pt.ApprovalFor(PoliticalActions.LandUsePlanChange);
             Assert.That(plan.ConsultationDays, Is.EqualTo(30));
             Assert.That(plan.StateOpinion, Is.True);
+            Assert.That(plan.RegionOpinion, Is.True, "the CCDR's opinion on a PDM (issue #1408)");
             Assert.That(pt.ApprovalFor(PoliticalActions.ContestedProject).ReferendumAllowed, Is.True);
             Assert.That(pt.ApprovalFor(PoliticalActions.Merger).By, Is.EqualTo(ApproverKind.State));
             Assert.That(pt.ApprovalFor(PoliticalActions.SellLand, 50_000_000).BodyId, Is.EqualTo("camara"));

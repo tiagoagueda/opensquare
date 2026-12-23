@@ -1464,6 +1464,19 @@ is no player and holds no municipality or role.
   free place, and a territorial one names its district. People may be
   seated in a neighbour the lobby lists: it gets a government of its own
   when the game starts ("Neighbours governed by players" below, issue #442).
+- **Above the town** (issue #1408). The roles list ends the main
+  municipality's roles with the heads of the levels above it that the
+  hierarchy marks playable (the regional president: `LobbyRoles.AboveTown`,
+  labelled "Above the town: …"). Above the town only a level's head is
+  seated, and only in the main municipality: one region over it, none for
+  the neighbours (`SeatProblem`; at the start `LobbyStart` skips such a seat
+  elsewhere). Nobody seated there: the game runs the region. What the seat
+  gives: "Above the town" in [GOVERNANCE.md](GOVERNANCE.md#above-the-town).
+  Since issue #1409 the seat is in the region's own government, over the
+  main municipality and every neighbour governed by players: the player
+  belongs to no town (`GovernanceSession.AboveTown`), acts in every member
+  town with the region's powers only, and the players panel lists them
+  with the region's office ([GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns)).
 
 **Changes are broadcast, not private.** Every peer keeps a copy of the
 lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,
@@ -1606,6 +1619,17 @@ there (`LobbyStart.ApplyToGovernance`). The office's free places count per
 district, as in the game. Neighbours list no territorial offices: their
 districts are not known to the lobby.
 
+**Company roles** (#1410). The hierarchy's organisations (the town's
+transport company, a transit concessionaire, a utility concessionaire: [GOVERNANCE.md](GOVERNANCE.md#organisations))
+list their playable offices in a section of their own, after the town's
+offices and districts and the roles above the town, before the neighbours, named with the company: "Chief executive, Transit
+concessionaire" (`LobbyRoles.Companies`). Seated, the player runs what
+the company owns (its lines, its fleet, the networks it holds) and nothing
+else; the town's offices no longer act on it meanwhile. A company nobody
+takes is run by the town as before. The town's own company's head is
+appointed by the mayor, so in the game the mayor may also appoint or
+dismiss them from the team panel.
+
 **Starting the game** (decision: starting a game is joining from a
 snapshot):
 
@@ -1703,7 +1727,21 @@ election, which would differ per machine. With a lobby plan it uses the
 lobby's head instead (`LobbySession.ElectionPlayer`, the same on every
 machine); with an AI head elections move no person. The god-mode state
 office goes to the head if a person, else the coordinator
-(`LobbySession.GodModePlayer`). `GovernanceSystem.Begin` also restores the
+(`LobbySession.GodModePlayer`), set as the government starts
+(`GovernanceSession.NextGodMode`) so the lobby's other seats survive its
+election. In a god-mode game the lobby also offers the state's sector
+ministers (transport, telecoms, energy; issue #1413) as roles of the
+governed municipality: `LobbyRoles.List(..., godMode)`, `SeatProblem` and
+`StartProblems` take the lobby screen's guess (the running game's god
+mode, else the god-mode cheat of the coordinator's last new game), and the
+game start seats a minister only if the game really is in god mode
+(otherwise that player watches, reported as skipped). Each player acts as
+the state through their own office ([GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)),
+and the town's requests to the state wait for the minister of their sector
+(else the head of government) to answer them with `AnswerLobbyCommand`, a
+command like any other, so every machine grants or refuses alike; who
+answers a waiting request is in the politics save.
+`GovernanceSystem.Begin` also restores the
 plan's local player, since tearing down a world on the way
 (`GovernanceSession.EndGame`) resets it. Single player is unchanged: with no
 plan, both are the local player as before.

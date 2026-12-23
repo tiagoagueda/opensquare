@@ -1104,19 +1104,20 @@ said; a file of a newer format, or one that is not a blueprint, is refused
 with the reason. Zoned land, the buildings that grew on it, real
 landmarks and transit lines are not in blueprints.
 
-**Station presets: blueprint format 2** (issue #1381). A blueprint may
+**Station presets: blueprint format 3** (issues #1381, #1590). A blueprint may
 also hold a station: its transport facilities, platforms, stations and
 station parts, pre-modelled units among them. Such a file is written as
-`"format": 2`; one without them is still written as format 1, and format 1
-files load as before (any station keys in them are ignored). The props
+`"format": 3`; one without them, and without a landmark block, is still written
+as format 1. Format 1 files load as before (any station keys in them are
+ignored), and so do files of format 2, which no release wrote. The props
 menu's blueprints row shows them beside the others; one held is put down
 on a railway, its platforms snapping to the track under the cursor.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "name": "Ordinary station",
-  "preset": {"tracks": "fit", "landmark": false, "replaces": ["rail.station"]},
+  "preset": {"tracks": "fit", "replaces": ["rail.station"]},
   "stations": [{"name": ""}],
   "platforms": [{"a": [-80, 0], "b": [80, 0], "side": 1, "width": 0, "end_width": 0,
                  "height_mm": 0, "station": 0}],
@@ -1133,10 +1134,7 @@ on a railway, its platforms snapping to the track under the cursor.
   a platform's `a` to `b` runs along the track, `side` +1 on the right of
   that direction, −1 on the left; turned more than a quarter it runs the
   other way, mirrored it swaps sides) or `own` (the file's `roads` bring
-  the track; not yet used by a shipped preset). `landmark` marks a real
-  landmark kept as built, the only presets whose platforms are exempt
-  from the platform rules (X1), and only from a package, never from the
-  player's own `blueprints/`. `replaces` names the old station facility
+  the track; not yet used by a shipped preset). `replaces` names the old station facility
   types it stands for, so "convert to preset" finds it.
 - `transport`: transport facilities put down with it (`type`, `x`, `y`,
   `z`, `yaw`, and `levels` for a car park), as the transport tool would.
@@ -1151,15 +1149,49 @@ on a railway, its platforms snapping to the track under the cursor.
   `on_track` (over or under the track at `along`), or by `x`, `y`, `z`;
   `level` is −1 below, 0 on and 1 above the platform, `rise` the height a
   stair, escalator, lift or ramp climbs. `links` join it to other
-  platforms or parts by index.
+  platforms or parts.
+- A platform or part may have an `id` no other piece of the file has:
+  letters, digits, `-` and `_`, at most 60 characters. A part's `platform` and its `links` name a piece by its index (a
+  number, from 0) or by its `id`. The game writes indices.
 - No turnout, crossover or signal is ever in a preset (X4): the throat is
   drawn and paid for separately, and a file with one is refused.
+
+**Landmark block and required features** (format 3, issue #1590). Any
+blueprint may say which real thing it is:
+
+```json
+"requires": ["landmark"],
+"landmark": {"real_name": "Estação do Rossio", "unique": true, "exempt": ["platforms"],
+             "location": {"latitude": 38.7143, "longitude": -9.1409, "elevation_m": 20, "osm": "way/1"},
+             "stands_in_for": [], "hold_from_release": "",
+             "since": 1890, "until": 2100, "attraction": {"kind": "landmark"}},
+"former_ids": []
+```
+
+- `exempt` lists the sets of limits it is free of. The game knows
+  `platforms`, the platform rules (X1), and keeps other names; `true` is
+  read as `["platforms"]`. It counts only
+  for a blueprint a package ships, never for one in the player's own
+  `blueprints/`. It is the only key the game acts on so far; the others are
+  read and written back unchanged.
+- The keys mean what they mean in an asset's `[landmark]` and `[location]`;
+  `since` and `until` are the first and last year it stands. `attraction` is the visitor data of the
+  whole, an object of at most 16 KB.
+- `"preset": {"landmark": true}` of format 2 is read as `{"exempt": ["platforms"]}`.
+- `former_ids`, beside the block, lists the ids the blueprint was shipped
+  under before. It is read and written back too.
+- `requires` names the features the file cannot do without. This game knows
+  `landmark`; a file that names any other is refused, with the names.
 
 At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
 preset put down costs the sum of its parts (platforms, structure, parts
 and facilities at the ruleset's prices) and is undone in one step. The
 shipped presets are in `core.stations`: the ordinary, main, high-speed,
 underground and vacuum-tube stations rebuilt from platforms and parts.
+
+The rest of format 3 (landmarks of several models, ground, water, layouts
+from parameters) is specified in
+[design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
@@ -1435,8 +1467,9 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships one starter kit outside Europe,
-`core.kit-us` (the United States), and the culture names in `core.names`.
+only: no country is named in the code. The game ships two kits outside Europe,
+`core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
+culture names in `core.names`.
 
 ```toml
 id = "us"                        # lower case letters, digits and '-'
@@ -1483,6 +1516,15 @@ stop = "core.kit-us/stop-sign"
 # give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
 # distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
 ```
+
+The Canada kit, `core.region-north-america/regions/ca.toml`, sits beside the US kit. Both build
+North American buildings and play by `core.rules-north-america/north-america` (see "The North
+American ruleset" in [RULESETS.md](RULESETS.md)). Canada differs where the country does: it reads
+km/h (`units = "metric"`), its speed signs are the white MUTCD Canada Rb-1 plates in km/h
+(`core.region-north-america/na-ca-speed-limit-<n>`), it shows Canadian dollars, and it names people,
+firms and districts in English and French (the culture `canada`, in
+`core.region-north-america/names/canada.toml`). One kit covers the whole country; Quebec's ARRÊT
+stop signs are not drawn yet. Its road markings are the US kit's: yellow centre lines.
 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
   control character or a bad id leaves the kit out, and the reason is logged with the file and key.

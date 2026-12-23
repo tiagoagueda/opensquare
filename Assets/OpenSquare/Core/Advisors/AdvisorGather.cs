@@ -245,6 +245,67 @@ namespace OpenSquare.Core.Advisors
             }
         }
 
+        /// <summary>
+        /// The town's requests waiting for the regional president (issue #1408): none while nobody
+        /// plays the region (<paramref name="regionPlayed"/>), as the game answers them then.
+        /// </summary>
+        public static void Region(AdvisorReadings r, AgreementBook book, long month, bool regionPlayed)
+        {
+            r.RegionAsksWaiting = 0;
+            r.RegionAskMonthsLeft = 0;
+            if (book == null || !regionPlayed) return;
+            long nearest = long.MaxValue;
+            foreach (RegionAsk a in book.RegionAsks)
+            {
+                r.RegionAsksWaiting++;
+                nearest = Math.Min(nearest, Math.Max(0, a.Month + AgreementBook.RegionAnswerMonths - month));
+            }
+
+            r.RegionAskMonthsLeft = r.RegionAsksWaiting > 0 ? nearest : 0;
+        }
+
+        /// <summary>
+        /// The company <paramref name="local"/> plays (issue #1411): the first organisation they hold
+        /// or run an office of, and its books: cash, the last settled month's result, how long it has
+        /// been overdrawn, punctuality and share. Empty when they play none.
+        /// </summary>
+        public static void Company(AdvisorReadings r, CompanyAccounts accounts, GovernanceState state, int local)
+        {
+            r.CompanyName = null;
+            r.CompanyTownCovers = r.CompanyHasMonth = false;
+            r.CompanyCashCents = r.CompanyLastMonthCents = r.CompanyDebtLimitCents = 0;
+            r.CompanyOverdrawnMonths = r.CompanyMonthsToInsolvency = 0;
+            r.CompanyPunctualityBp = r.CompanyShareBp = r.CompanyShareBeforeBp = -1;
+            OrganisationDefinition org = null;
+            if (state != null)
+            {
+                foreach (OrganisationDefinition o in state.OrganisationsOf(local))
+                {
+                    org = o;
+                    break;
+                }
+            }
+
+            CompanyBook book = org == null ? null : accounts?.Of(org.Id);
+            if (book == null) return;
+            r.CompanyName = org.Name;
+            r.CompanyTownCovers = org.Kind == OrganisationKind.PublicCompany;
+            r.CompanyCashCents = book.CashCents;
+            r.CompanyOverdrawnMonths = book.OverdrawnMonths;
+            r.CompanyMonthsToInsolvency = book.MonthsToInsolvency;
+            r.CompanyDebtLimitCents = org.DebtLimitCents;
+            // A month with nothing booked (a company with no lines yet) is an empty one, once any month it kept books for is settled.
+            bool settled = false;
+            foreach (CompanyMonth m in book.Months) settled |= m.Month <= book.SettledMonth;
+            r.CompanyHasMonth = settled;
+            if (!settled) return;
+            CompanyMonth last = book.Of(book.SettledMonth) ?? new CompanyMonth { Month = book.SettledMonth }, before = book.Of(book.SettledMonth - 1);
+            r.CompanyLastMonthCents = last.OperatingCents;
+            r.CompanyPunctualityBp = last.PunctualityBp;
+            r.CompanyShareBp = last.ShareBp;
+            r.CompanyShareBeforeBp = before?.ShareBp ?? -1;
+        }
+
         /// <summary>Approval, the topic electors mind most, decisions waiting for the player as mayor and the player's promises falling due.</summary>
         public static void Politics(AdvisorReadings r, PoliticsWorld world)
         {

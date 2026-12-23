@@ -13,8 +13,8 @@
 -- Mapping to the game: the player governs the município as Presidente da
 -- Câmara. Vereadores are elected on the câmara lists; the presidente hands
 -- areas (pelouros) to some of them, which is how co-op roles work here. The
--- intermunicipal, regional and national tiers are run by the game (the
--- national one is playable in god mode). Districts (distritos) are left out:
+-- intermunicipal and national tiers are run by the game (the national one is
+-- playable in god mode); the CCDR's presidente may be a player's. Districts (distritos) are left out:
 -- since 2011 they have no government of their own.
 --
 -- Format: docs/GOVERNANCE.md. Icons are Lucide names. Office names are
@@ -60,11 +60,26 @@ return {
     { id = "primeiro_ministro", name = "Primeiro-Ministro", icon = "landmark", level = "estado",
       filled_by = "election", elected_by = "assembleia_republica", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*", "team.*" } },
+    -- Ministros (issue #1413), played only in god mode: in god-mode co-op
+    -- each player can take a ministry. The primeiro-ministro keeps every
+    -- state.* power and runs a ministry nobody holds.
+    { id = "ministro_infraestruturas", name = "Ministro das Infraestruturas", icon = "train-front", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "secretario_comunicacoes", name = "Secretário de Estado das Comunicações", icon = "radio-tower", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "ministro_energia", name = "Ministro do Ambiente e Energia", icon = "zap", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.grid" } },
 
     -- Região: the CCDR plans regional funds and gives opinions on plans.
+    -- Playable from the lobby (docs/GOVERNANCE.md, "Above the town"); it
+    -- also runs what the rules give the intermunicipal level, as the CIM
+    -- is not played.
     { id = "presidente_ccdr", name = "Presidente da CCDR", icon = "map", level = "regiao",
-      filled_by = "election", elected_by = "conselho_ccdr", head = true, playable = false,
-      permissions = { "state.oversight" } },
+      filled_by = "election", elected_by = "conselho_ccdr", head = true, playable = true,
+      permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },
 
     -- CIM or área metropolitana: the presidentes of its câmaras meet in the
     -- conselho; one of them presides. Transport authority in the AML/AMP.
@@ -123,4 +138,47 @@ return {
   },
 
   opposition_office = "vereador",
+
+  -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
+  -- "Organisations"): the operator a câmara concedes bus lines to, and the
+  -- concessionária of a water or power network. Their offices act only on
+  -- what the company owns; while nobody plays one, the câmara runs it as before.
+  organisations = {
+    -- The câmara's empresa municipal de transportes: its board is appointed
+    -- by the presidente da câmara. While nobody plays it the câmara runs it.
+    { id = "empresa_municipal_transportes", name = "Empresa Municipal de Transportes", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "presidente_conselho_administracao", name = "Presidente do Conselho de Administração", icon = "briefcase",
+          appointed_by = "presidente_camara", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "diretor_operacoes_municipal", name = "Diretor de operações", icon = "route", appointed_by = "presidente_conselho_administracao", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "operador_concessionado", name = "Operador de transportes concessionado", kind = "company", icon = "bus",
+      owns = { "transit_operator:concession" },
+      offices = {
+        { id = "ceo_transportes", name = "Presidente executivo", icon = "briefcase", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "diretor_operacoes", name = "Diretor de operações", icon = "route", appointed_by = "ceo_transportes", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "concessionaria_servicos", name = "Concessionária de serviços", kind = "company", icon = "zap",
+      owns = { "utility_concession:*" },
+      offices = {
+        { id = "ceo_concessionaria", name = "Presidente executivo da concessionária", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+    -- A private telecom operator: it owns the masts and fibre cables it
+    -- builds with its own money, and sets its prices. The backbone is not
+    -- its own. Networks cost more than buses to start, so more capital.
+    { id = "operadora_telecomunicacoes", name = "Operadora de telecomunicações", kind = "company", icon = "radio-tower", capital = 5000000,
+      owns = { "telecom_operator:private" },
+      offices = {
+        { id = "ceo_telecomunicacoes", name = "Presidente executivo da operadora", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove", "utilities.operator", "team.appoint", "team.dismiss" } },
+        { id = "diretor_rede", name = "Diretor de rede", icon = "radio-tower", appointed_by = "ceo_telecomunicacoes", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+  },
 }

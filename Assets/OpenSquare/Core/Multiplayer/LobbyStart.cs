@@ -150,22 +150,40 @@ namespace OpenSquare.Core.Multiplayer
                 state.SetElected(d.HeadOffice, plan.Head);
             }
 
-            SeatRoles(state, plan.Roles, skipped);
+            SeatRoles(state, plan.Roles, skipped, true);
             return skipped;
         }
 
         // Each co-op role by player; the seats the hierarchy does not allow go to `skipped` as "player:office".
-        static void SeatRoles(GovernanceState state, IEnumerable<LobbySeat> roles, List<string> skipped)
+        // Above the town (issue #1408) only a level's head, and only in the main municipality (`aboveTown`).
+        static void SeatRoles(GovernanceState state, IEnumerable<LobbySeat> roles, List<string> skipped, bool aboveTown)
         {
             GovernanceDefinition d = state.Definition;
             foreach (LobbySeat s in roles)
             {
                 OfficeDefinition o = d.Office(s.Office);
                 bool full = o != null && state.HoldersIn(o.Id, o.Territorial ? s.Territory : (byte)0).Count >= o.MaxHolders;
-                if (o == null || o.Id == d.HeadOffice || o.Filling == OfficeFilling.ExOfficio || o.Playable != Playability.Yes ||
-                    (o.Territorial && s.Territory == 0) || full)
+                OfficeLevelPlace place = LobbyRoles.PlaceOf(d, o);
+                // A god-mode office (a minister, issue #1413) only in a god-mode game (IsPlayableBy), and above the town like a level's head.
+                bool minister = o != null && o.Playable == Playability.GodMode;
+                bool level = place == OfficeLevelPlace.Elsewhere || (place == OfficeLevelPlace.AboveTown && (!aboveTown || (!o.Head && !minister)));
+                // The state's head office goes with the head.
+                if (o == null || o.Id == d.HeadOffice || o.Id == d.StateOffice || o.Filling == OfficeFilling.ExOfficio || !state.IsPlayableBy(o.Id, s.Player) ||
+                    (o.Territorial && s.Territory == 0) || full || level)
                 {
                     skipped.Add(s.Player + ":" + s.Office);
+                    continue;
+                }
+
+                // The region has a government of its own over every town of the game (issue #1409): its head sits there, above the town.
+                RegionGovernment region = GovernanceSession.Region;
+                if (place == OfficeLevelPlace.AboveTown && region != null && ReferenceEquals(state, GovernanceSession.Current) && region.IsRegionOffice(o.Id))
+                {
+                    if (!GovernanceSession.TakeRegionOffice(s.Player, o.Id))
+                    {
+                        skipped.Add(s.Player + ":" + s.Office);
+                    }
+
                     continue;
                 }
 
@@ -212,7 +230,7 @@ namespace OpenSquare.Core.Multiplayer
                 }
 
                 GovernanceSession.SetElectionPlayer(n, head);   // its own elections are about its head
-                SeatRoles(state, roles, skipped);
+                SeatRoles(state, roles, skipped, false);
                 foreach (LobbySeat s in seats.OrderBy(x => x.Player))
                 {
                     GovernanceSession.SeatIn(s.Player, n);

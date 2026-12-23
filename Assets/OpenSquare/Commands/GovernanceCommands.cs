@@ -281,6 +281,18 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager em, ulong tick)
         {
+            // An office of the region (issue #1409): taken in the region's own government, above the town.
+            if (GovernanceSession.Region != null && GovernanceSession.Region.IsRegionOffice(Office))
+            {
+                GovernanceSession.TakeRegionOffice(Player, Office);
+                return;
+            }
+
+            if (GovernanceSession.IsAboveTown(Player))
+            {
+                GovernanceSession.SeatIn(Player, GovernanceSession.HomeMunicipality);   // back down to the main municipality, out of the region's offices
+            }
+
             GovernanceState state = GovernanceSession.GovernmentOf(Player);   // the player's municipality's (issue #442)
             OfficeDefinition o = state?.Definition.Office(Office);
             if (o == null || o.Filling == OfficeFilling.ExOfficio)

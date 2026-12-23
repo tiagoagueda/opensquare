@@ -135,17 +135,38 @@ namespace OpenSquare.Presentation.Utilities
         /// </summary>
         static bool AsState => Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
 
+        /// <summary>
+        /// As <see cref="AsState"/> for a facility: an exchange or headend of
+        /// the state's telecom backbone is asked of the state by whoever holds
+        /// <c>state.telecom</c> (the telecoms minister, issue #1413).
+        /// </summary>
+        static bool AsStateFor(FacilityType type) =>
+            type != null && type.Layer == UtilityLayer.TelecomBackbone
+                ? Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateTelecom)
+                : AsState;
+
+        // ------------------------------------------------------------------ a private telecom company's own network (issue #1412)
+
+        /// <summary>The telecom operator the local player's company builds masts and fibre for, or null: then the town (or the state) builds them.</summary>
+        static string TelecomOperator => TelecomCompanies.OperatorPlayedBy(Core.Politics.GovernanceSession.LocalPlayer, Core.Politics.Permissions.UtilitiesBuild);
+
+        /// <summary>The operator a line in hand is laid for, or null.</summary>
+        public static string CompanyFor(LineType type) => TelecomCompanies.Builds(type) ? TelecomOperator : null;
+
+        /// <inheritdoc cref="CompanyFor(LineType)"/>
+        public static string CompanyFor(FacilityType type) => TelecomCompanies.Builds(type) ? TelecomOperator : null;
+
         // ------------------------------------------------------------------ asking the state (issue #608)
 
         /// <summary>
         /// Whether a type in hand is asked of the state rather than built: a line of the grid the ruleset gives the
         /// state, which the player's office may not build but whose office lobbies the state.
         /// </summary>
-        public static bool Asks(LineType type) => !AsState && StateAsks.MayAsk && Transmission.StateBuilds(UtilityRules.Current, type);
+        public static bool Asks(LineType type) => !AsState && StateAsks.MayAsk && Transmission.StateBuilds(UtilityRules.Current, type) && CompanyFor(type) == null;
 
         /// <inheritdoc cref="Asks(LineType)"/>
         public static bool Asks(FacilityType type) =>
-            type != null && !type.SolarSite && !AsState && StateAsks.MayAsk && Transmission.StateBuilds(UtilityRules.Current, type);
+            type != null && !type.SolarSite && !AsState && StateAsks.MayAsk && Transmission.StateBuilds(UtilityRules.Current, type) && CompanyFor(type) == null;
 
         void OfferLine(string id, float3 from, float3 to) =>
             StateAsks.Offer(this, Core.Politics.LobbyKind.Grid, id, (from.xz + to.xz) * 0.5f,
@@ -447,8 +468,9 @@ namespace OpenSquare.Presentation.Utilities
 
                     m_EndJoins = UtilityEditor.LineEndJoins(em, type, m_Hover, out m_EndOnStreet);
                     bool asks = Asks(type);
+                    string company = CompanyFor(type);
                     // Asked of the state, it is checked as the state will build it (issue #608).
-                    m_Reason = m_HasStart ? UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks) : null;
+                    m_Reason = !m_HasStart ? null : company != null ? TelecomCompanies.CheckLine(em, type, m_Start, m_Hover) : UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks);
                     m_Valid = m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame)
                     {
@@ -461,7 +483,8 @@ namespace OpenSquare.Presentation.Utilities
                         }
                         else if (m_Valid)
                         {
-                            if (asks) OfferLine(TypeId, m_Start, m_Hover);
+                            if (company != null) Send(new BuildTelecomLineCommand(company, TypeId, m_Start, m_Hover));
+                            else if (asks) OfferLine(TypeId, m_Start, m_Hover);
                             else Send(new BuildUtilityLineCommand(TypeId, m_Start, m_Hover) { AsState = AsState });
                             ChainFrom(m_Hover);
                             m_Start = m_Hover;   // keep drawing from here
@@ -476,12 +499,14 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     FacilityType type = UtilityCatalog.Facility(TypeId);
                     bool asks = Asks(type);
-                    m_Reason = UtilityEditor.PreviewFacility(em, type, ground, editor, AsState || asks);
+                    string company = CompanyFor(type);
+                    m_Reason = company != null ? TelecomCompanies.CheckFacility(em, type, ground) : UtilityEditor.PreviewFacility(em, type, ground, editor, AsStateFor(type) || asks);
                     m_Valid = m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
-                        if (asks) OfferFacility(TypeId, ground, m_Yaw);
-                        else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsState });
+                        if (company != null) Send(new PlaceTelecomFacilityCommand(company, TypeId, ground, m_Yaw));
+                        else if (asks) OfferFacility(TypeId, ground, m_Yaw);
+                        else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsStateFor(type) });
                     }
 
                     break;
@@ -652,7 +677,7 @@ namespace OpenSquare.Presentation.Utilities
                 if (CurrentMode != Mode.RoadModule) quote.Refusal = Translations.T(m_Reason);
             }
             else if (CurrentMode == Mode.Line && m_HasStart && UtilityCatalog.Line(TypeId) is LineType line &&
-                     !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, line) && !Asks(line))
+                     (CompanyFor(line) != null || !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, line)) && !Asks(line))
             {
                 long cents = UtilityEditor.LineCostCents(line, m_Start, m_Hover);
                 // Laid in a utility gallery along its route: no trench of its own, so cheaper (as the build charges it).
@@ -664,7 +689,7 @@ namespace OpenSquare.Presentation.Utilities
                 quote.CostCents = m_GalleryCost;
             }
             else if (CurrentMode == Mode.Facility && UtilityCatalog.Facility(TypeId) is FacilityType facility &&
-                     !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, facility) && !Asks(facility))
+                     (CompanyFor(facility) != null || !Transmission.IsStateWork(UtilityRules.Current, AsStateFor(facility), editor, facility)) && !Asks(facility))
             {
                 quote.CostCents = facility.CostCents;
                 quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;
@@ -764,6 +789,14 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 case PlaceUtilityFacilityCommand place when place.Placed != Entity.Null || place.Reason != null:
                     LastMessage = (place.Reason != null ? Translations.T(place.Reason) : null) ?? (place.CostCents > 0 ? DisplayUnits.Money(place.CostCents / 100.0) : null);
+                    m_Pending = null;
+                    break;
+                case BuildTelecomLineCommand cable when cable.Built != Entity.Null || cable.Reason != null:
+                    LastMessage = cable.Reason != null ? Translations.T(cable.Reason) : DisplayUnits.Money(cable.CostCents / 100.0);
+                    m_Pending = null;
+                    break;
+                case PlaceTelecomFacilityCommand mast when mast.Placed != Entity.Null || mast.Reason != null:
+                    LastMessage = mast.Reason != null ? Translations.T(mast.Reason) : DisplayUnits.Money(mast.CostCents / 100.0);
                     m_Pending = null;
                     break;
                 case FillAreaMainsCommand fill when fill.Laid > 0 || fill.Reason != null:

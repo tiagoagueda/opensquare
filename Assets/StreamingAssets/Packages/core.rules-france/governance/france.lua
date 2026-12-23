@@ -15,8 +15,9 @@
 -- Mapping to the game: the player governs the commune as maire. Adjoints and
 -- conseillers délégués are the co-op roles: the maire picks them, the council
 -- confirms adjoints, and what each may do is what the maire delegates.
--- Département, région and the EPCI are run by the game; the État is playable
--- in god mode, and its préfet oversees the commune.
+-- Département and the EPCI are run by the game; the région's président may
+-- be a player's; the État is playable in god mode, and its préfet oversees
+-- the commune.
 --
 -- Format: docs/GOVERNANCE.md. Icons are Lucide names. Office names are
 -- French proper names and are not translated.
@@ -59,16 +60,30 @@ return {
     { id = "premier_ministre", name = "Premier ministre", icon = "landmark", level = "etat",
       filled_by = "election", elected_by = "parlement", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*", "team.*" } },
+    -- Ministres (issue #1413), played only in god mode: in god-mode co-op
+    -- each player can take a ministry. The premier ministre keeps every
+    -- state.* power and runs a ministry nobody holds.
+    { id = "ministre_transports", name = "Ministre des Transports", icon = "train-front", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "ministre_numerique", name = "Ministre délégué chargé du Numérique", icon = "radio-tower", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "ministre_energie", name = "Ministre de l'Énergie", icon = "zap", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.grid" } },
     -- The préfet represents the État in the département: appointed by the
     -- government, oversees the legality of the commune's decisions.
     { id = "prefet", name = "Préfet", icon = "shield", level = "departement",
       appointed_by = "premier_ministre", playable = "god_mode",
       permissions = { "state.oversight" } },
 
-    -- Région, département, EPCI: run by the game.
+    -- Région: co-funds, runs the regional transport (TER, interurban
+    -- coaches) and gives opinions; playable from the lobby (docs/GOVERNANCE.md,
+    -- "Above the town"). Département and EPCI: run by the game.
     { id = "president_region", name = "Président du conseil régional", icon = "map", level = "region",
-      filled_by = "election", elected_by = "conseil_regional", head = true, playable = false,
-      permissions = {} },
+      filled_by = "election", elected_by = "conseil_regional", head = true, playable = true,
+      permissions = { "region.funding", "region.networks", "region.opinion" } },
     { id = "president_departement", name = "Président du conseil départemental", icon = "map-pin", level = "departement",
       filled_by = "election", elected_by = "conseil_departemental", head = true, playable = false,
       permissions = {} },
@@ -119,4 +134,47 @@ return {
   },
 
   opposition_office = "conseiller_municipal",
+
+  -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
+  -- "Organisations"): the délégataire a commune hands its bus lines to
+  -- (délégation de service public), and the délégataire of a water or power
+  -- network. Their offices act only on what the company owns; while nobody
+  -- plays one, the commune runs it as before.
+  organisations = {
+    -- The commune's régie des transports (or its SPL): its director is
+    -- appointed by the maire. While nobody plays it the commune runs it.
+    { id = "regie_transports", name = "Régie des transports", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "directeur_regie", name = "Directeur de la régie", icon = "briefcase", appointed_by = "maire", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "responsable_exploitation_regie", name = "Responsable d'exploitation", icon = "route", appointed_by = "directeur_regie", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "delegataire_transport", name = "Délégataire de transport", kind = "company", icon = "bus",
+      owns = { "transit_operator:concession" },
+      offices = {
+        { id = "directeur_general_transport", name = "Directeur général", icon = "briefcase", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "directeur_exploitation", name = "Directeur d'exploitation", icon = "route", appointed_by = "directeur_general_transport", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "delegataire_reseaux", name = "Délégataire des réseaux", kind = "company", icon = "zap",
+      owns = { "utility_concession:*" },
+      offices = {
+        { id = "directeur_general_reseaux", name = "Directeur général des réseaux", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+    -- A private telecom operator: it owns the masts and fibre cables it
+    -- builds with its own money, and sets its prices. The backbone is not
+    -- its own. Networks cost more than buses to start, so more capital.
+    { id = "operateur_telecoms", name = "Opérateur de télécommunications", kind = "company", icon = "radio-tower", capital = 5000000,
+      owns = { "telecom_operator:private" },
+      offices = {
+        { id = "directeur_general_telecoms", name = "Directeur général de l'opérateur", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove", "utilities.operator", "team.appoint", "team.dismiss" } },
+        { id = "directeur_reseau", name = "Directeur du réseau", icon = "radio-tower", appointed_by = "directeur_general_telecoms", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+  },
 }

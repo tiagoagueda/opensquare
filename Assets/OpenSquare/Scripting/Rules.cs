@@ -82,6 +82,7 @@ namespace OpenSquare.Scripting
             ImposedByScenario = imposedByScenario;
             Core.Utilities.UtilityRules.Current = ruleset == null ? null : UtilityRulesOf(ruleset);
             Core.Utilities.TelecomEras.Current = ruleset?.Telecom?.Clone();
+            Core.Utilities.TelecomOperatorRules.Current = ruleset?.TelecomOperator?.Clone();
             Core.Utilities.RooftopSolarRules.Current = ruleset?.RooftopSolar?.Clone();
             // Invented maps build in the style of the ruleset's country (real maps in their place's).
             Core.Zoning.BuildingStyles.RulesetCountry = ruleset?.Country ?? string.Empty;
@@ -413,6 +414,7 @@ namespace OpenSquare.Scripting
             GodMode = false;
             Core.Utilities.UtilityRules.Current = null;
             Core.Utilities.TelecomEras.Current = null;
+            Core.Utilities.TelecomOperatorRules.Current = null;
             Core.Utilities.RooftopSolarRules.Current = null;
             Core.Setup.Currency.Current = Core.Setup.Currency.None;
             Core.Naming.CityNameCatalog.RulesetCountry = string.Empty;

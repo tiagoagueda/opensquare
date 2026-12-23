@@ -1218,6 +1218,102 @@ months once `RecoveryMonths` reach `RecoveryMonthsNeeded` = 12 (balance
 positive and debt within the limit). Saved by `economy.bankruptcy`
 ([SAVES.md](SAVES.md)).
 
+## Company accounts
+
+Companies keep books of their own beside the municipal budget (issue #1411;
+`Core/Politics/CompanyAccounts.cs`, `CompanyRoutes.cs`). A company is an
+organisation of the governance file ([GOVERNANCE.md](GOVERNANCE.md#organisations)):
+the town's own transport company, a transit concessionaire, a utility
+concessionaire, a private telecom operator. Each has a cash balance, opened with its `capital` (whole
+money units in the governance file, 2 000 000 when it names none) the first
+time it earns or spends, and books by calendar month (the last 36 kept).
+The town's budget is paid as before, but for the track access its own
+company's trains now pay (below); the books show the company's side of the
+same money.
+
+| In | Out |
+| --- | --- |
+| Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service |
+| Contract: the town's price per vehicle-km, a project concession's fee, what the town pays to end a concession early | Energy: energy and wear per vehicle-km |
+| Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
+| Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
+| Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); its surplus handed to the town (the town's own company) |
+
+Money is booked as it happens (`TransportSystem.Companies.cs` for the
+lines and the fleet, `UtilityConcessionSystem` for bills and rent,
+`PlaceUtilityFacilityCommand.Charge` for works; through
+`Simulation/Economy/CompanyBooks.cs`), and the cash moves with it. The
+books also count each company's riders, the seconds they waited and the
+seconds the headway then promised (half of it each), and every rider in
+town: punctuality is the promised wait over the wait riders had, and its
+share is its riders over the town's.
+
+**Monthly settlement.** On the first day of a month each company's last
+month is settled (`CompanyAccounts.Settle`), after its fleet's month and
+its conceded layers' running costs (`UtilityCostSystem.LastConceded`) are
+booked, and a telecom operator's subscriptions and costs
+(`TelecomCompanies.BookMonth`). Who covers it (`CompanyRoutes.CoverOf`):
+
+- **The town**, for a `public_company`: it pays the month's loss
+  (Compensation) or takes the surplus, so the cash stays where it was. The
+  town's own company never goes bust; the town's budget does
+  ([Insolvency and bankruptcy](#insolvency-and-bankruptcy)).
+- **Nobody**, for every private company (`company`, `cooperative`), whether
+  a person plays it or not: its owners no longer cover an overdraft. It buys
+  vehicles and builds only out of its cash ("The company cannot afford
+  it."; a line it cannot stock runs short). Overdrawn at a month's end it is
+  told so, with the months left and its debt limit. It is **insolvent** at
+  whichever comes first:
+  - still overdrawn at the end of a fourth month in a row (`GraceMonths` = 3
+    months overdrawn are allowed);
+  - overdrawn by more than its `debt_limit` at a month's end (an
+    organisation key in whole money units, its `capital` when unnamed), at
+    once, grace or not.
+
+**A project concession's facility** (issue #1412) costs its company its
+upkeep and staff each month (`UtilityCosts.ProjectMonthCents`), booked with
+the fee, whether anyone plays the company or not; its energy and fuel stay
+the town's. The building price is booked only for a facility the company won
+with its player's own bid. While the company is played, a project another
+bidder wins is that firm's (`ConcessionContract.Outside`) and nothing of it
+is on the company's books.
+
+**After insolvency** (`TransportSystem.WindUp`): the town takes over what
+it ran. Its lines go to the town's own company with their vehicles, its
+conceded utility layers back to the town (the contract ends, as at the end
+of a term) and its project concessions' facilities become the town's. A
+telecom operator's masts and cables go to whoever the ruleset gives their
+layer, and its prices back to the customary ones
+([NETWORKS.md](design/NETWORKS.md), "A private telecom operator"). Its
+debts are written off and its owners start it again with its capital
+(`Insolvencies` counts it); its offices keep their holders, and the town may
+hand it lines again by tender. A notice tells each step (finance area).
+
+**Advisors** (`Core/Advisors/CompanyChecks.cs`; [ADVISORS.md](ADVISORS.md)):
+`finance.company_profit` (a loss last month; overdrawn, with the months left
+and the debt limit, more urgent in the last month before insolvency or once
+it owes three quarters of its limit, even before the month's end), `transport.company_punctuality` (headways kept
+below 80 %) and `transport.company_share` (its share of the town's riders
+down five points in a month). They read the local player's own company
+(`AdvisorGather.Company`) and are heard only by whoever plays a company
+(`CoopRoles.IsCompanyCheck`).
+
+**Panel.** The politics panel's Companies tab: each company, the player's
+own first, with its cash and standing, this month's money by kind (a
+picture each, the kind on mouse-over), last month's and this year's
+result, punctuality and share, its fleet by type and its lines with
+yesterday's riders and cost recovery; a telecom operator's subscribers,
+masts, month and prices, which its offices change there. The company's
+decisions are taken with the lines and fleet tools, as its offices allow; a
+utility company's in rows under its own card (issue #1412;
+[UI.md](UI.md#concessions)).
+
+**Saves and multiplayer.** In a section of its own, `politics.company-accounts`
+([SAVES.md](SAVES.md)), not with politics. Integer cents, books in id
+order and settlement in the simulation step: every machine books the
+same, and the section is in the multiplayer hash.
+
 ## Seams to the other systems
 
 `Core/Economy/Seams.cs` holds the interfaces; `Stubs.cs` the stand-ins the

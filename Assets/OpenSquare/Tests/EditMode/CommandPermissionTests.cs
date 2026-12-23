@@ -49,6 +49,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRegionsSayAndCoFundingNeedTheRegionsPermissions()
+        {
+            // Issue #1408.
+            Assert.That(CommandPermissions.For(new DecideAsRegionCommand(1, true)), Is.EqualTo(Permissions.RegionOpinion));
+            Assert.That(CommandPermissions.For(new GiveRegionOpinionCommand(1, false)), Is.EqualTo(Permissions.RegionOpinion));
+            Assert.That(CommandPermissions.For(new AnswerRegionalFundingCommand(1, true)), Is.EqualTo(Permissions.RegionFunding));
+            Assert.That(CommandPermissions.For(new OfferRegionalFundingCommand(default)), Is.EqualTo(Permissions.RegionFunding));
+            // Issue #1409: the region's grant to a town, and its say in a neighbour's proposals.
+            Assert.That(CommandPermissions.For(new SetRegionGrantCommand(2, 100_000, 12)), Is.EqualTo(Permissions.RegionFunding));
+            Assert.That(CommandPermissions.For(new GiveRegionOpinionCommand(1, true, 2)), Is.EqualTo(Permissions.RegionOpinion));
+            Assert.That(new SetRegionGrantCommand(2, -1, 12).Validate(), Is.Not.Null);
+            Assert.That(new SetRegionGrantCommand(2, 100_000, RegionGovernment.MaxGrantMonths + 1).Validate(), Is.Not.Null);
+            Assert.That(new SetRegionGrantCommand(0, 0, 0).Validate(), Is.Null, "ending a grant");
+            Assert.That(RegionalNetworks.Route(Permissions.TransportLines, () => true), Is.EqualTo(Permissions.TransportLines), "nobody plays the region: the town's");
+            Assert.That(RegionalNetworks.Route(Permissions.FinanceTaxes, () => true), Is.EqualTo(Permissions.FinanceTaxes));
+        }
+
+        [Test]
         public void TheStatesSayAndTaxesNeedTheStatesPermissions()
         {
             // Issue #329: state.oversight decides for the state; state.taxes sets the state's taxes.

@@ -18,7 +18,7 @@ namespace OpenSquare.Commands
     /// parts. Refused, with <see cref="Reason"/>, where the city cannot afford it or the checks
     /// refuse it (the water too shallow, a waterlane over a shipping channel, ...).
     /// </summary>
-    public sealed class PlaceSeaplaneBaseCommand : ISimCommand, IGovernedCommand
+    public sealed class PlaceSeaplaneBaseCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly string Preset;
         public readonly float2 Centre;
@@ -48,6 +48,8 @@ namespace OpenSquare.Commands
             Side = side < 0 ? -1 : 1;
             Editor = editor;
         }
+
+        public string Validate() => AirCommandLimits.Placed(Preset, Centre, HeadingDeg, LengthM, Side);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

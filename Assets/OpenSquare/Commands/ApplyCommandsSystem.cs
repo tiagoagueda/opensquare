@@ -85,9 +85,12 @@ namespace OpenSquare.Commands
                 string permission = null;
                 string refusal = null;
                 System.Collections.Generic.IReadOnlyList<int> places = null;
-                if (GovernanceSession.HasNeighbourGovernments && issuer != GovernanceActors.Rules)
+                // What a company owns is its offices' to run (issue #1410): the owners of what the command touches.
+                System.Collections.Generic.IReadOnlyList<string> owners = null;
+                if (GovernanceSession.ChecksPerMunicipality && issuer != GovernanceActors.Rules)
                 {
-                    // Neighbours with governments of their own (issue #442): checked against the government of the municipality acted on;
+                    // Neighbours with governments of their own (issue #442), or players seated above the town in the region's (issue #1409):
+                    // checked against the government of the municipality acted on;
                     // a command done for a neighbour (the game's, never a player's) is checked as the command it carries, there.
                     var wrapped = command as InMunicipalityCommand;
                     if (wrapped != null && GovernanceActors.IsHuman(issuer))
@@ -98,13 +101,14 @@ namespace OpenSquare.Commands
 
                     ISimCommand inner = wrapped?.Inner ?? command;
                     var needs = new System.Collections.Generic.List<string>(CommandPermissions.AllFor(inner, EntityManager));
+                    OrganisationDefinition theirs = null;
                     MunicipalRefusal why = needs.Count == 0
                         ? MunicipalRefusal.None
-                        : MunicipalChecks.Check(issuer, needs, CommandPermissions.MunicipalPlacesOf(inner, EntityManager), out permission,
-                            wrapped != null ? wrapped.Municipality : (byte)0, NeighbourCommands.WorksInNeighbour(inner));
+                        : MunicipalChecks.Check(issuer, needs, CommandPermissions.MunicipalPlacesOf(inner, EntityManager), CommandPermissions.OwnersOf(inner, EntityManager),
+                            out permission, out theirs, wrapped != null ? wrapped.Municipality : (byte)0, NeighbourCommands.WorksInNeighbour(inner));
                     if (why != MunicipalRefusal.None)
                     {
-                        refusal = MunicipalChecks.Explain(why, permission);
+                        refusal = MunicipalChecks.Explain(why, permission, theirs);
                     }
                 }
                 else
@@ -122,11 +126,13 @@ namespace OpenSquare.Commands
                     places ??= GovernanceSession.Current == null || issuer == GovernanceActors.Rules
                         ? new[] { GovernedPlace.CityWide }
                         : CommandPermissions.PlacesOf(command, EntityManager);
+                    owners ??= issuer == GovernanceActors.Rules ? System.Array.Empty<string>() : CommandPermissions.OwnersOf(command, EntityManager) ?? System.Array.Empty<string>();
                     foreach (int place in places)
                     {
-                        if (!GovernanceSession.AllowsAt(issuer, needed, place))
+                        if (!GovernanceSession.AllowsOn(issuer, needed, place, owners, out OrganisationDefinition theirs))
                         {
                             permission = needed;
+                            if (theirs != null) refusal = GovernanceText.OwnedBy(theirs, needed);
                             break;
                         }
                     }
@@ -142,7 +148,10 @@ namespace OpenSquare.Commands
                     if (issuer == GovernanceSession.LocalPlayer)
                     {
                         // Allowed somewhere, not here: a territorial office acting outside its district.
-                        string why = refusal ?? (GovernanceSession.Allows(issuer, permission)
+                        string why = refusal ?? (GovernanceSession.GovernmentOf(issuer)?.HasThroughOrganisation(issuer, permission) == true
+                            && !GovernanceSession.AllowsAt(issuer, permission, GovernedPlace.CityWide)
+                            ? GovernanceText.OutsideOrganisation(permission)   // a company's office, off what the company owns (#1410)
+                            : GovernanceSession.Allows(issuer, permission)
                             ? GovernanceText.OutsideTerritory(permission)
                             : GovernanceText.Missing(permission));
                         NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info,

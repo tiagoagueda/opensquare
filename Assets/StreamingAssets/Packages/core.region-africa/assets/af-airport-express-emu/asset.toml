@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["25kV 50Hz"]
 line_kind = "intercity"
 train_cars = 4
+coupler = "scharfenberg-af-airport-express-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

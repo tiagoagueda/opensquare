@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace OpenSquare.Core.Politics
@@ -24,6 +25,16 @@ namespace OpenSquare.Core.Politics
         /// (co-op; the lobby sets it).
         /// </summary>
         public static VacancyPolicy NextVacancies { get; set; } = VacancyPolicy.AppointerActs;
+
+        /// <summary>
+        /// God mode for the next new government (issue #1413): null outside
+        /// god mode, else the person who takes the state's head office (or
+        /// <see cref="GovernanceActors.Ai"/>). Applied by <see cref="Start"/>
+        /// before <see cref="Started"/>, so the lobby can seat people in the
+        /// god-mode offices (the ministers) and the head of government's
+        /// election does not end their terms. A loaded government keeps its own.
+        /// </summary>
+        public static int? NextGodMode { get; set; }
 
         /// <summary>Saved state waiting for the game's first tick, or null.</summary>
         public static byte[] PendingLoad { get; set; }
@@ -54,8 +65,8 @@ namespace OpenSquare.Core.Politics
             }
         }
 
-        /// <summary>Starts the government (a saved one when <see cref="PendingLoad"/> holds one).</summary>
-        public static GovernanceState Start(GovernanceDefinition definition, VacancyPolicy vacancies)
+        /// <summary>Starts the government (a saved one when <see cref="PendingLoad"/> holds one); a new one's clock starts at <paramref name="nowMs"/>.</summary>
+        public static GovernanceState Start(GovernanceDefinition definition, VacancyPolicy vacancies, long nowMs = 0)
         {
             ClearNeighbours();
             if (PendingLoad != null)
@@ -65,14 +76,24 @@ namespace OpenSquare.Core.Politics
                     Current = GovernanceState.Read(reader, definition);
                     // Layout 5 (issue #442): the neighbours' own governments follow the governed municipality's.
                     ReadMunicipalities(reader, definition);
+                    // Layout 7 (issue #1409): the region's own government, after the neighbours'.
+                    ReadRegion(reader, definition);
                 }
 
                 PendingLoad = null;
             }
             else
             {
-                Current = new GovernanceState(definition, vacancies);
+                Current = new GovernanceState(definition, vacancies) { NowMs = nowMs };
+                if (NextGodMode is int god)
+                {
+                    Current.SetGodMode(god);
+                }
+
+                StartRegion(definition);   // one region over the game's towns (issue #1409), before the lobby seats anyone in it
             }
+
+            NextGodMode = null;
 
             Started?.Invoke(Current);
             return Current;
@@ -81,6 +102,11 @@ namespace OpenSquare.Core.Politics
         /// <summary>True when <paramref name="actor"/> may act on <paramref name="permission"/> in their own municipality's government (<see cref="GovernmentOf"/>; always, with no government running).</summary>
         public static bool Allows(int actor, string permission)
         {
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);   // a player seated above the town: the region's own permissions (issue #1409)
+            }
+
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.Allows(actor, permission);
         }
@@ -88,8 +114,30 @@ namespace OpenSquare.Core.Politics
         /// <summary>True when <paramref name="actor"/> may act on <paramref name="permission"/> at <paramref name="place"/>: a district's number or a <see cref="GovernedPlace"/> value, in their own municipality's government (always, with no government running).</summary>
         public static bool AllowsAt(int actor, string permission, int place)
         {
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);
+            }
+
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.AllowsAt(actor, permission, place);
+        }
+
+        /// <summary>
+        /// As <see cref="AllowsAt"/>, on things of <paramref name="owners"/> (owner keys, issue #1410,
+        /// <see cref="GovernanceState.AllowsOn(int, string, int, IReadOnlyList{string}, out OrganisationDefinition)"/>):
+        /// a company's offices act on what it owns, and while a person plays them nobody else does.
+        /// </summary>
+        public static bool AllowsOn(int actor, string permission, int place, IReadOnlyList<string> owners, out OrganisationDefinition theirs)
+        {
+            theirs = null;
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);
+            }
+
+            GovernanceState g = GovernmentOf(actor);
+            return g == null || g.AllowsOn(actor, permission, place, owners, out theirs);
         }
 
         /// <summary>True when the local player may act on <paramref name="permission"/> somewhere (a territorial office: in its territory).</summary>
@@ -100,6 +148,7 @@ namespace OpenSquare.Core.Politics
             ClearNeighbours();
             Current = null;
             PendingLoad = null;
+            NextGodMode = null;
             LocalPlayer = GovernanceActors.LocalPlayer;
         }
     }

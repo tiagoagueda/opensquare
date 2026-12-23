@@ -240,7 +240,8 @@ namespace OpenSquare.Tests
         public void OnlyALandmarkAPackageShipsIsExempt()
         {
             Blueprint landmark = Shipped("ordinary");
-            landmark.Preset.Landmark = true;
+            landmark.Landmark = new LandmarkInfo();
+            landmark.Landmark.Exempt.Add(LandmarkInfo.PlatformLimits);
             var catalog = new BlueprintCatalog();
             catalog.Put(BlueprintCatalog.Entry("core.landmarks-portugal", "presets/rossio.json", landmark, null));
             catalog.Put(BlueprintCatalog.Entry(Core.Modding.PlayerContent.IdFor("Ana"), "blueprints/rossio.json", landmark, null));

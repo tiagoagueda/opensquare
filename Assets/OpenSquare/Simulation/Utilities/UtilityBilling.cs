@@ -40,6 +40,7 @@ namespace OpenSquare.Simulation.Utilities
         UtilityBill m_Home;
         bool m_HasHomes;
         uint m_Revision = uint.MaxValue;
+        int m_PriceRevision = -1;
         int m_Order = -1;
 
         public UtilityBilling(EntityManager entityManager) => m_EntityManager = entityManager;
@@ -90,7 +91,8 @@ namespace OpenSquare.Simulation.Utilities
         {
             using EntityQuery query = m_EntityManager.CreateEntityQuery(ComponentType.ReadOnly<UtilityConsumer>(), ComponentType.ReadOnly<UtilityService>());
             int order = query.GetCombinedComponentOrderVersion(false);
-            if (m_Revision == UtilityStatus.Revision && m_Order == order) return;
+            if (m_Revision == UtilityStatus.Revision && m_Order == order && m_PriceRevision == TelecomOperators.Revision) return;
+            m_PriceRevision = TelecomOperators.Revision;
             m_Revision = UtilityStatus.Revision;
             m_Order = order;
             m_BySite.Clear();
@@ -106,6 +108,12 @@ namespace OpenSquare.Simulation.Utilities
 
             UtilityOperator OperatorOf(UtilityLayer layer) => networks.Operator(layer, rules);
 
+            // Private telecom operators' subscribers (issue #1412) pay them with their other bills.
+            long Telecom(Entity building) => UtilityStatus.TelecomCustomers.TryGetValue(building, out TelecomCustomer customer)
+                ? TelecomSubscribers.BillCents(customer, TelecomOperators.Current, TelecomOperatorRules.Current)
+                : 0;
+
+            long homesTelecom = 0;
             var homes = new List<(UtilityMeter, int)>();
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<UtilityConsumer> consumers = query.ToComponentDataArray<UtilityConsumer>(Allocator.Temp);
@@ -116,18 +124,25 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     homes.Add((services[i].Meter, consumers[i].Units));
                     UtilityMeter each = UtilityTariffs.TypicalHome(new[] { (services[i].Meter, consumers[i].Units) }, out _);
-                    m_ByBuilding[entities[i]] = UtilityTariffs.Bill(each, tariffs, rules, OperatorOf);
+                    UtilityBill bill = UtilityTariffs.Bill(each, tariffs, rules, OperatorOf);
+                    long telecom = Telecom(entities[i]);
+                    homesTelecom += telecom;
+                    bill.TelecomCents = telecom / System.Math.Max(1, consumers[i].Units);
+                    m_ByBuilding[entities[i]] = bill;
                 }
                 else if (m_EntityManager.HasComponent<FirmSiteSlot>(entities[i]))
                 {
                     int site = m_EntityManager.GetComponentData<FirmSiteSlot>(entities[i]).Id;
-                    m_BySite[site] = UtilityTariffs.Bill(services[i].Meter, tariffs, rules, OperatorOf);
+                    UtilityBill bill = UtilityTariffs.Bill(services[i].Meter, tariffs, rules, OperatorOf);
+                    bill.TelecomCents = Telecom(entities[i]);
+                    m_BySite[site] = bill;
                 }
             }
 
             UtilityMeter home = UtilityTariffs.TypicalHome(homes, out long count);
             m_HasHomes = count > 0;
             m_Home = m_HasHomes ? UtilityTariffs.Bill(home, tariffs, rules, OperatorOf) : default;
+            if (m_HasHomes) m_Home.TelecomCents = homesTelecom / count;
         }
     }
 

@@ -1668,7 +1668,14 @@ last month or what a project costs the city a month, and the months below the se
 dates and sums are on mouse-over. Two buttons: **renew** (a network only: on, the contract is renewed at
 the end for another term; off, it lapses and the city takes the service back; greyed with the reason when
 the rules or a default forbid it) and **buy back** now, its price on the tooltip, greyed with the reason
-when the city cannot pay. Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
+when the city cannot pay. A picture before them says that the company's player asks for another term or will
+not take one (issue #1412; the latter greys **renew**). Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
+
+The company's side is in the politics panel's Companies tab, under the player's own utility company
+(`UI/Politics/PoliticsHud.Utilities.cs`, issue #1412): a row for each network it runs (years left, customers
+served, condition, three upkeep buttons, ask for another term, decline one), one for each project (the
+town's fee against its upkeep and staff), and one for each network it may bid for (a gavel to bid or stop, then
+its term and margin with minus and plus).
 
 ### Pausing
 
@@ -2554,7 +2561,7 @@ A new tab is a value of `SettingsPage.Tab`, a line in `SettingsPage.Tabs` and
 a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
 same.
 
-- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), multiplayer (save the city when it goes out of sync, [MULTIPLAYER.md](MULTIPLAYER.md#desync-detection)), map data servers.
+- **General**: language (a dropdown: English and every installed translation at least half translated, see [TRANSLATING.md](TRANSLATING.md); one less translated is listed greyed with its share on hover, unless it is in use (#1509), and widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), multiplayer (save the city when it goes out of sync, [MULTIPLAYER.md](MULTIPLAYER.md#desync-detection)), map data servers.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.

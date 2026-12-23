@@ -22,8 +22,11 @@ namespace OpenSquare.Commands
     /// copy applies once enacted. The scenario editor and approved copies
     /// apply at once. See docs/TRANSIT.md.
     /// </summary>
-    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IIssuedCommand
+    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
     {
+        /// <summary>The fares of buses the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.BusesAreRegional;
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 

@@ -59,10 +59,16 @@ namespace OpenSquare.Simulation.Economy
                 }
             }
 
+            MunicipalBudget regionBudget = GovernanceSession.Region?.Budget;
             foreach (AgreementPayment p in book.Settle(month, closed.Expenses, partner => ServedPermille(map, partner)))
             {
                 if (p.Cents > 0) budget.Receive(p.Line, p.Cents);
                 else budget.Pay(p.Line, -p.Cents);
+                // The region's co-funding comes out of its own budget (issue #1409): no money is made.
+                if (regionBudget != null && p.Line == Agreements.Line(AgreementKind.RegionalFunding) && p.Cents > 0)
+                {
+                    regionBudget.Pay("cofunding:town_" + GovernanceSession.HomeMunicipality, p.Cents);
+                }
             }
 
             TakePartnersWaste(book.WasteTonnes(AgreementSide.CityProvides, month));
@@ -77,6 +83,28 @@ namespace OpenSquare.Simulation.Economy
                     Translations.T("Agreement with {0} has run its term", PartnerName(neighbours, a.Terms.Partner)),
                     // TRANSLATORS: A text in the agreement system. {0} is the describe
                     Translations.T("It ended as agreed: {0}. Relations with the partner are better for it.", Agreements.Describe(a.Terms)), null, "agreements");
+            }
+
+            // The region's president (issue #1408): what they did not answer in time, or everything while
+            // nobody holds the office, the game answers for the region; its offers past their month lapse.
+            Agreements.Partner(neighbours, AgreementBook.Region, people, out AgreementPartner region);
+            bool regionPlayed = RegionalOffice.Played(Permissions.RegionFunding);
+            foreach ((RegionAsk ask, RegionOffer offer) in book.AnswerForRegion(month + 1, regionPlayed, region, people))
+            {
+                // Its president let the request wait (issue #1409): the town's voters hold it against them.
+                if (regionPlayed) GovernanceSession.Region?.Note(GovernanceSession.HomeMunicipality, RegionDeed.LeftToFormula);
+
+                NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Notable,
+                    offer != null
+                        // TRANSLATORS: A notification title: the game answered the town's request for regional co-funding for the region (issue #1408)
+                        ? Translations.T("The region answers: an offer")
+                        // TRANSLATORS: A notification title: the game refused the town's request for regional co-funding for the region (issue #1408)
+                        : Translations.T("The region answers: no"),
+                    offer != null
+                        // TRANSLATORS: A notification: the region's answer to the town's request. {0} is the terms; {1} is the months the offer stands
+                        ? Translations.T("It offers {0}. Propose the same terms within {1} months to sign them; see 'agreements'.", Agreements.Describe(offer.Terms), AgreementBook.RegionOfferMonths)
+                        // TRANSLATORS: A notification: the region has nothing to offer for the town's request. {0} is the terms asked
+                        : Translations.T("It has nothing left to give for {0}.", Agreements.Describe(ask.Terms)), null, "agreements");
             }
 
             List<AgreementTerms> approaches = book.Approach(month + 1, Agreements.Neighbours(neighbours), people);

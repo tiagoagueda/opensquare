@@ -85,6 +85,12 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>The loading places, stores and gates of freight terminals an area bulldoze took.</summary>
         AreaClearFreight = 36,
+
+        /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
+        TelecomMast = 45,
+
+        /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
+        TelecomCable = 46,
     }
 
     /// <summary>
@@ -269,6 +275,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TerminalPreset: return Translations.N(count, "the freight terminal ({0} piece)", "the freight terminal ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo puts back, parts of freight terminals the area bulldozer took: loading places, stores, lorry gates (#1363). {0} is the count
                 case UndoKind.AreaClearFreight: return Translations.N(count, "{0} cleared part of a freight terminal", "{0} cleared parts of freight terminals");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+                case UndoKind.TelecomMast: return Translations.T("the phone mast");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+                case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -304,6 +314,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TerminalPart: return "door-open";
                 case UndoKind.TerminalPreset: return "warehouse";
                 case UndoKind.AreaClearFreight: return "warehouse";
+                case UndoKind.TelecomMast: return "radio-tower";
+                case UndoKind.TelecomCable: return "cable";
                 default: return "undo-2";
             }
         }

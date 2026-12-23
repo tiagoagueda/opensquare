@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["3kV DC"]
 line_kind = "commuter"
 train_cars = 5
+coupler = "scharfenberg-it-double-deck-regional"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

@@ -126,6 +126,12 @@ namespace OpenSquare.Commands
             // The concessionaire pays to build it: nothing for the city, nothing to refund if it comes down.
             BuiltCents = cost;
             GameSession.ConcessionSpent += cost / 100.0;
+            // The utility company's own bid is built out of its own cash (issue #1412).
+            if (Bidder == ConcessionBids.CompanyBidder)
+            {
+                Simulation.Economy.CompanyBooks.Book(Simulation.Economy.CompanyBooks.OfLayer(type.Layer), Simulation.Economy.CompanyBooks.Month(entityManager), CompanyMoney.Works, cost);
+            }
+
             NetworkBuilt.Stamp(entityManager, Placed, 0);
             long now = ConcessionContracts.Now(entityManager) ?? 0;
             ConcessionContracts.SignProject(entityManager, type.Layer, PersistentIds.Assign(entityManager, Placed), cost, Bid, now);
@@ -201,6 +207,7 @@ namespace OpenSquare.Commands
             if (due > 0)
             {
                 budget.Pay(UtilityConcessionSystem.CompensationLine, due);
+                ConcessionContracts.PayCompany(entityManager, c, due);
                 PaidCents = due;
             }
         }
@@ -239,6 +246,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = editor ? null : EconomySession.Current?.Budget;
             if (price <= 0 || budget == null) return 0;
             budget.Pay(UtilityConcessionSystem.CompensationLine, price);
+            ConcessionContracts.PayCompany(em, c, price);
             return price;
         }
     }
@@ -274,6 +282,12 @@ namespace OpenSquare.Commands
                 Reason = c.InDefault
                     ? Translations.Mark("The concessionaire is in default: its contract cannot be renewed.")
                     : Translations.Mark("The rules do not let this contract be renewed.");
+                return;
+            }
+
+            if (Renew && c.Stance == ConcessionStance.Declines)
+            {
+                Reason = Translations.Mark("The company does not want another term.");
                 return;
             }
 

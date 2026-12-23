@@ -118,7 +118,8 @@ namespace OpenSquare.Scripting
             // A loaded game rebuilds its saved politics; a new one starts fresh.
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);
             m_World.PlayerKeepsOffice = GameSetup.Current.Has(Cheats.TakeMunicipalityWithoutElection);
-            m_World.PlayerActsAsState = Rules.GodMode;
+            // Who acts as the state follows the state's offices, person by person (issue #1413).
+            m_World.StateRoles = new SessionStateRoles(GovernanceSession.HomeMunicipality, Rules.GodMode);
             m_World.RuleByDecree = GameSetup.Current.Has(Cheats.RuleByDecree);
             m_World.StateGrantsRequests = GameSetup.Current.Has(Cheats.StateGrantsRequests);
             m_World.AlwaysPopular = GameSetup.Current.Has(Cheats.AlwaysPopular);

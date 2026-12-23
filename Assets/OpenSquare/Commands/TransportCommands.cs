@@ -23,8 +23,11 @@ namespace OpenSquare.Commands
     /// dry below the water table, the player's choice (issue #572), with its
     /// premium on the price.
     /// </summary>
-    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand
+    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A facility type the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(TransportCatalog.Type(Type));
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Range("Levels", Levels, 0, TransportCatalog.MaxUndergroundLevels),
             Core.Underground.GroundMitigations.IsKnown(Mitigation) ? null : "Mitigation is not one the game knows");
@@ -107,8 +110,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Removes the car park, depot or stop at a point, with the lines that can no longer run. Addressed by position so replays do not depend on entity ids.</summary>
-    public sealed class RemoveTransportFacilityCommand : ISimCommand
+    public sealed class RemoveTransportFacilityCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A facility of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Point, Radius);
+
         public readonly float3 Point;
         public readonly float Radius;
 
@@ -149,8 +155,11 @@ namespace OpenSquare.Commands
     /// copy opens the line once enacted. The scenario editor and approved
     /// copies open it at once.
     /// </summary>
-    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand
+    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line from a depot of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Depot, Radius, t => t.IsDepot);
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -268,8 +277,14 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Sets how many buses a line runs.</summary>
-    public sealed class SetBusLineBusesCommand : ISimCommand
+    public sealed class SetBusLineBusesCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410): a company's offices run their own lines.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Line(em, Number);
+
         public readonly int Number;
         public readonly int Buses;
 
@@ -282,7 +297,8 @@ namespace OpenSquare.Commands
         }
 
         public void Apply(EntityManager entityManager, ulong tick) =>
-            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineBuses(entityManager, Number, Buses); // #893: the state's lines are asked of it
+            Reason = TransportEditor.StateLineReason(entityManager, Number)   // #893: the state's lines are asked of it
+                     ?? LineContracts.Change(entityManager, Number, null, Buses, () => TransportEditor.SetLineBuses(entityManager, Number, Buses)); // #1412: a played concessionaire keeps to its contract
     }
 
     /// <summary>
@@ -291,8 +307,22 @@ namespace OpenSquare.Commands
     /// off-peak; both 0 for the standard one) and its colour on the map
     /// (0xRRGGBB; 0 for its number's). Null leaves a setting alone.
     /// </summary>
-    public sealed class SetBusLineServiceCommand : ISimCommand
+    public sealed class SetBusLineServiceCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>
+        /// The line's operator (issue #1410). Handing the line to another operator is the town's choice (its
+        /// tender), not the operator's: a change of operator names no owner, so only the town's offices make it. So is a
+        /// concession's shape, part of the route it was contracted to run (<see cref="CommandOwners.Route"/>, issue #1412).
+        /// </summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em)
+        {
+            IReadOnlyList<string> line = Shape.HasValue ? CommandOwners.Route(em, Number) : CommandOwners.Line(em, Number);
+            return Operator == null || (line.Count == 1 && line[0] == Core.Politics.Owners.TransitOperator(Operator)) ? line : System.Array.Empty<string>();
+        }
+
         public readonly int Number;
         public readonly LineShape? Shape;
         public readonly string VehicleType;
@@ -318,7 +348,24 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick) =>
             Reason = TransportEditor.OperatorReason(Operator)   // #893: the state's lines are asked of it; their colour stays the town's to choose
                      ?? (Shape.HasValue || VehicleType != null || Operator != null || PeakMinutes.HasValue || OffPeakMinutes.HasValue ? TransportEditor.StateLineReason(entityManager, Number) : null)
-                     ?? TransportEditor.SetLineService(entityManager, Number, Shape, VehicleType, Operator, PeakMinutes, OffPeakMinutes, Colour);
+                     ?? ((PeakMinutes.HasValue || OffPeakMinutes.HasValue) && !ChangesHands(entityManager)
+                         ? LineContracts.Change(entityManager, Number, line => LineContracts.With(line, PeakMinutes, OffPeakMinutes), null, () => Set(entityManager))
+                         : Set(entityManager));
+
+        string Set(EntityManager em)
+        {
+            bool handed = ChangesHands(em);
+            string reason = TransportEditor.SetLineService(em, Number, Shape, VehicleType, Operator, PeakMinutes, OffPeakMinutes, Colour);
+            // The town's tender: what an earlier operator agreed is over, and the line as it runs now is the new contract (issue #1412).
+            if (reason == null && handed) Core.Politics.CompanyTerms.Current.ForgetLine(Number);
+            return reason;
+        }
+
+        bool ChangesHands(EntityManager em)
+        {
+            Entity line = Operator == null ? Entity.Null : TransportEditor.FindLine(em, Number);
+            return line != Entity.Null && em.GetComponentData<BusLine>(line).OperatorId != Operator;
+        }
     }
 
     /// <summary>
@@ -327,8 +374,14 @@ namespace OpenSquare.Commands
     /// held a little at stops to spread out; off, each runs on its own. On for
     /// new lines and those of older saves. A line the state runs is the state's.
     /// </summary>
-    public sealed class SetLineHeadwayHoldingCommand : ISimCommand
+    public sealed class SetLineHeadwayHoldingCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410): a company's offices run their own lines.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Line(em, Number);
+
         public readonly int Number;
         public readonly bool On;
 
@@ -388,8 +441,14 @@ namespace OpenSquare.Commands
     /// keeps its own copy, so later edits to the caller's timetable do not
     /// change what it does.
     /// </summary>
-    public sealed class SetBusLineTimetableCommand : ISimCommand
+    public sealed class SetBusLineTimetableCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410): a company's offices run their own lines.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Line(em, Number);
+
         public readonly int Number;
         public readonly Timetable Timetable;
 
@@ -402,7 +461,10 @@ namespace OpenSquare.Commands
         }
 
         public void Apply(EntityManager entityManager, ulong tick) =>
-            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineTimetable(entityManager, Number, Timetable); // #893
+            Reason = TransportEditor.StateLineReason(entityManager, Number) // #893
+                     ?? TransportEditor.TimetableProblem(Timetable)
+                     ?? LineContracts.Change(entityManager, Number, line => Timetable ?? LineContracts.With(line, 0, 0), null,
+                         () => TransportEditor.SetLineTimetable(entityManager, Number, Timetable)); // #1412
     }
 
     /// <summary>
@@ -410,8 +472,14 @@ namespace OpenSquare.Commands
     /// these types and how many of each (empty: all of its own). Its own type
     /// runs the rest of its vehicles. See <see cref="TransportEditor.SetLineMix"/>.
     /// </summary>
-    public sealed class SetBusLineMixCommand : ISimCommand
+    public sealed class SetBusLineMixCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410): a company's offices run their own lines.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Line(em, Number);
+
         public readonly int Number;
         public readonly (string type, int count)[] Mix;
 
@@ -428,8 +496,14 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Gives a line a new list of stops, in order, by position: to add, drop or reorder stops.</summary>
-    public sealed class SetBusLineStopsCommand : ISimCommand
+    public sealed class SetBusLineStopsCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410), but a concession's route is the town's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Route(em, Number);
+
         public readonly int Number;
         public readonly float3[] Stops;
         public readonly float Radius;
@@ -452,8 +526,14 @@ namespace OpenSquare.Commands
     /// nearest <see cref="At"/>, to a town <see cref="DistanceKm"/> beyond (0:
     /// the line's, or the default); null <see cref="At"/> keeps it in town (#185).
     /// </summary>
-    public sealed class SetBusLineOutsideCommand : ISimCommand
+    public sealed class SetBusLineOutsideCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410), but a concession's route is the town's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Route(em, Number);
+
         public readonly int Number;
         public readonly float3? At;
         public readonly int DistanceKm;
@@ -472,8 +552,14 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>
-    public sealed class RemoveBusLineCommand : ISimCommand
+    public sealed class RemoveBusLineCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410), but a concession's route is the town's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Route(em, Number);
+
         public readonly int Number;
 
         public bool Removed { get; private set; }
@@ -483,8 +569,11 @@ namespace OpenSquare.Commands
             Number = number;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) =>
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
             Removed = TransportEditor.StateLineReason(entityManager, Number) == null && TransportEditor.RemoveLine(entityManager, Number); // #893: the state closes its own
+            if (Removed) Core.Politics.CompanyTerms.Current.ForgetLine(Number); // #1412
+        }
     }
 
     /// <summary>
@@ -494,8 +583,11 @@ namespace OpenSquare.Commands
     /// for stocking up. Refused, with <see cref="Reason"/>, when the vehicle is
     /// not on sale or the city cannot afford it.
     /// </summary>
-    public sealed class BuyTransitVehiclesCommand : ISimCommand
+    public sealed class BuyTransitVehiclesCommand : ISimCommand, IOwnedCommand
     {
+        /// <summary>The operator whose fleet it stocks (issue #1410).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Operator(Operator);
+
         public readonly string VehicleType;
         public readonly string Operator;
         public readonly int Count;
@@ -521,8 +613,11 @@ namespace OpenSquare.Commands
     /// its own are worth. A line that loses one buys a new one in its place, so
     /// selling an old vehicle in service replaces it.
     /// </summary>
-    public sealed class SellTransitVehiclesCommand : ISimCommand
+    public sealed class SellTransitVehiclesCommand : ISimCommand, IOwnedCommand
     {
+        /// <summary>The operators of the vehicles sold (issue #1410).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Vehicles(em, Vehicles);
+
         public readonly int[] Vehicles;
 
         public int Sold { get; private set; }
@@ -546,36 +641,45 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
-    /// Auto-replace (issue #719): from the next day on, the city's worn
-    /// vehicles of <see cref="From"/> are sold and <see cref="To"/> (the same
+    /// Auto-replace (issue #719): from the next day on, the worn vehicles of
+    /// <see cref="From"/> of <see cref="Operator"/>'s fleet (the city's own
+    /// company's when null; a concessionaire's since issue #1412) are sold and <see cref="To"/> (the same
     /// type, or another that fits its lines) bought in their place; a null or
     /// empty <see cref="To"/> keeps them. Refused, with <see cref="Reason"/>,
     /// when the model does not fit or is not on sale.
     /// </summary>
-    public sealed class SetFleetRenewalCommand : ISimCommand, IValidatedCommand
+    public sealed class SetFleetRenewalCommand : ISimCommand, IValidatedCommand, IOwnedCommand
     {
+        /// <summary>The operator whose fleet it renews (issue #1410).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Operator(Operator);
+
         /// <summary>The longest vehicle type id a command may carry.</summary>
         public const int MaxIdChars = 128;
 
         public readonly string From;
         public readonly string To;
 
+        /// <summary>The operator whose worn vehicles they are; null for the municipal company.</summary>
+        public readonly string Operator;
+
         public string Reason { get; private set; }
 
-        public SetFleetRenewalCommand(string from, string to)
+        public SetFleetRenewalCommand(string from, string to, string operatorId = null)
         {
             From = from;
             To = to;
+            Operator = operatorId;
         }
 
         public string Validate() => CommandLimits.First(
             From != null && From.Length <= MaxIdChars ? null : "From is missing or too long",
-            To == null || To.Length <= MaxIdChars ? null : "To is too long");
+            To == null || To.Length <= MaxIdChars ? null : "To is too long",
+            Operator == null || Operator.Length <= MaxIdChars ? null : "Operator is too long");
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             TransportSystem transport = TransportSystem.Of(entityManager.World);
-            Reason = transport == null ? Translations.Mark("There is no transport here.") : transport.SetRenewal(From, To);
+            Reason = transport == null ? Translations.Mark("There is no transport here.") : transport.SetRenewal(From, To, Operator);
         }
     }
 

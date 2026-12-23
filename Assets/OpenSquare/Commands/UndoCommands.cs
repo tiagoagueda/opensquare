@@ -45,7 +45,7 @@ namespace OpenSquare.Commands
     /// for them back; a service building and zoning, which carry no stamp, by
     /// the proof noted as their sender built them (<see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         /// <summary>The most road points, zone cells and ids one undo carries.</summary>
         public const int MaxPoints = 1 << 16, MaxCells = 1 << 20, MaxIds = PlaceAssetsCommand.MaxCopies;
@@ -186,6 +186,10 @@ namespace OpenSquare.Commands
                     break;
             }
         }
+
+        /// <summary>The company whose build it takes back, for the kinds that can be a company's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) =>
+            UndoKinds.Of(Kind) is IOwnedUndoKind owned ? owned.OwnersIn(this, em) : System.Array.Empty<string>();
 
         /// <summary>Where it acts: a territorial office undoes only inside its district (issue #327).</summary>
         public IEnumerable<float2> PlacesIn(EntityManager em)

@@ -125,6 +125,12 @@ namespace OpenSquare.UI
                 governments.Add((n.Key, n.Value));
             }
 
+            // The region's own government (issue #1409): its president's row says so.
+            if (GovernanceSession.Region != null)
+            {
+                governments.Add((GovernanceSession.AboveTown, GovernanceSession.Region.State));
+            }
+
             return PlayersRoster.Build(s.Players, s.WaitingFor, s.LocalPlayer, s.Coordinator, governments, MultiplayerRuntime.Lobby);
         }
 
@@ -219,7 +225,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the multiplayer players hud. {0} is the text; {1} is the district name
                 if (o.Territory != 0) text = Translations.T("{0}, {1}", text, DistrictName(o.Territory));
                 // TRANSLATORS: A text in the multiplayer players hud. {0} is the text; {1} is the municipality name
-                if (o.Municipality != LobbyState.GovernedMunicipality) text = Translations.T("{0}, {1}", text, MunicipalityName(o.Municipality));
+                if (o.Municipality != LobbyState.GovernedMunicipality && o.Municipality != GovernanceSession.AboveTown) text = Translations.T("{0}, {1}", text, MunicipalityName(o.Municipality));
                 // TRANSLATORS: A text in the multiplayer players hud. {0} is the text
                 if (o.Acting) text = Translations.T("acting {0}", text);
                 parts.Add(text);

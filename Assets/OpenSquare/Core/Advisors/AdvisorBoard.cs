@@ -146,6 +146,34 @@ namespace OpenSquare.Core.Advisors
         public int PromisesDueSoon;
         public string NearestPromise;
         public long NearestPromiseDays;
+
+        // ---- The region (issue #1408, AdvisorGather.Region) ----
+        /// <summary>The town's requests for co-funding waiting for the regional president (0 while nobody plays the region), and months to the nearest deadline.</summary>
+        public int RegionAsksWaiting;
+        public long RegionAskMonthsLeft;
+
+        // ---- The company the local player plays (issue #1411, AdvisorGather.Company) ----
+        /// <summary>Its name; null when the local player plays no company (then nothing below is read).</summary>
+        public string CompanyName;
+
+        /// <summary>Whether the town covers its losses (the town's own company).</summary>
+        public bool CompanyTownCovers;
+
+        /// <summary>Cash in hand now, cents; whether a month has been settled, and the last one's result before anyone covered it.</summary>
+        public long CompanyCashCents;
+        public bool CompanyHasMonth;
+        public long CompanyLastMonthCents;
+
+        /// <summary>Months in a row it ended overdrawn, and months left before it is insolvent after this one.</summary>
+        public int CompanyOverdrawnMonths;
+        public int CompanyMonthsToInsolvency;
+
+        /// <summary>How deep its overdraft may go before it is insolvent at once, cents.</summary>
+        public long CompanyDebtLimitCents;
+
+        /// <summary>The last settled month's punctuality and share of the town's riders, and the month before's share, basis points; -1 when not known.</summary>
+        public int CompanyPunctualityBp = -1;
+        public int CompanyShareBp = -1, CompanyShareBeforeBp = -1;
     }
 
     /// <summary>One budget department's last month, for the advisors.</summary>
@@ -369,6 +397,10 @@ namespace OpenSquare.Core.Advisors
             yield return new ApprovalCheck();
             yield return new DecisionsCheck();
             yield return new PromisesCheck();
+            yield return new RegionFundingCheck(); // issue #1408: RegionChecks.cs
+            yield return new CompanyProfitCheck(); // issue #1411: CompanyChecks.cs
+            yield return new CompanyPunctualityCheck();
+            yield return new CompanyShareCheck();
         }
 
         /// <summary>The notification source of an area's advisor, "advisor.finance".</summary>

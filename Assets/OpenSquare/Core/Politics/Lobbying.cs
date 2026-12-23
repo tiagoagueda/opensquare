@@ -167,6 +167,14 @@ namespace OpenSquare.Core.Politics
 
         public bool IsWaiting => Stage == LobbyStage.Waiting;
 
+        /// <summary>
+        /// The person who answers it for the state (issue #1413: the minister
+        /// of its sector, else the head of government), or
+        /// <see cref="GovernanceActors.Ai"/> when the state's review decides it
+        /// as always. Saved while it waits.
+        /// </summary>
+        public int AnsweredBy { get; internal set; } = GovernanceActors.Ai;
+
         /// <summary>A project of the state's own initiative, not the city's request (issue #579).</summary>
         public bool FromState { get; internal set; }
 
@@ -394,8 +402,10 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// The mayor asks the state for something. Returns the request, or null
         /// with <paramref name="refusal"/> in English. Out of office the player
-        /// cannot lobby (the mayor's office does). In god mode the player
-        /// decides for the state, and the request is granted at once.
+        /// cannot lobby (the mayor's office does). In god mode the request goes
+        /// to the person answering for its sector (<see cref="AnswererOf"/>:
+        /// the minister, else the head of government); with none but the
+        /// town's own head, it is granted at once.
         /// </summary>
         public LobbyRequest RequestFromState(LobbySpec spec, out string refusal) => RequestFromState(spec, false, out refusal);
 
@@ -419,7 +429,7 @@ namespace OpenSquare.Core.Politics
                 return null;
             }
 
-            if (!aiMayor && !PlayerIsMayor && !PlayerActsAsState)
+            if (!aiMayor && !PlayerIsMayor && !AnyoneActsAsState)
             {
                 refusal = Translations.Mark("Only the mayor's office lobbies the state.");
                 return null;
@@ -469,12 +479,17 @@ namespace OpenSquare.Core.Politics
                 Payload = spec.Payload,
             };
             m_Lobbies.Add(r);
-            if (PlayerActsAsState || StateGrantsRequests)
+            int answerer = AnyoneActsAsState ? StateRoles.AnswererFor(StatePermissionOf(r.Kind, r.Target)) : GovernanceActors.Ai;
+            if (StateGrantsRequests || (AnyoneActsAsState && answerer == GovernanceActors.Ai))
             {
-                // God mode (the player is the state too) or the state's favour: granted at once, outside the normal process (and its budget's limit).
-                Grant(r);
+                // The state's favour, or god mode with nobody but the town's own head to answer (issue #1413):
+                // granted at once, outside the normal process (and its budget's limit).
+                Grant(r, quiet: AnyoneActsAsState);
                 return r;
             }
+
+            // God mode: the minister of the sector (else the head of government) answers it (issue #1413).
+            r.AnsweredBy = answerer;
 
             // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.National, "The mayor asks the state for {0}", MayorPartyId, 300, 1, location: r.HasLocation ? r.Location : (MapPoint?)null,
@@ -534,6 +549,127 @@ namespace OpenSquare.Core.Politics
             r.Stage = LobbyStage.Withdrawn;
             r.DecidedDay = Day;
             r.Payload = null;
+            r.AnsweredBy = GovernanceActors.Ai;
+            return true;
+        }
+
+        // ---------- the state's people answer (issue #1413) ----------
+
+        /// <summary>
+        /// The state's permission for the sector a request is in, which says
+        /// which minister answers it: the railways and big transport are
+        /// <c>state.rail</c>, other works <c>state.roads</c>, the state's
+        /// telecom lines and stations <c>state.telecom</c>, the rest of its
+        /// grid <c>state.grid</c>; services and co-funding are the head of
+        /// government's (<c>state.services</c>, <c>state.taxes</c>).
+        /// </summary>
+        public static string StatePermissionOf(LobbyKind kind, string target)
+        {
+            switch (kind)
+            {
+                case LobbyKind.Works:
+                    return PaidByProgramme(kind, target) ? Permissions.StateRail : Permissions.StateRoads;
+                case LobbyKind.Transport:
+                case LobbyKind.Line:
+                    return Permissions.StateRail;
+                case LobbyKind.Grid:
+                    return IsTelecom(target) ? Permissions.StateTelecom : Permissions.StateGrid;
+                case LobbyKind.Service:
+                    return Permissions.StateServices;
+                default:
+                    return Permissions.StateTaxes;
+            }
+        }
+
+        /// <summary>A line or station of the state's that is telecoms (its backbone, access or radio layer in the catalogue), not the power grid.</summary>
+        static bool IsTelecom(string target)
+        {
+            if (string.IsNullOrEmpty(target))
+            {
+                return false;
+            }
+
+            Utilities.UtilityLayer? layer = Utilities.UtilityCatalog.Facility(target)?.Layer ?? Utilities.UtilityCatalog.Line(target)?.Layer;
+            return layer == Utilities.UtilityLayer.TelecomBackbone || layer == Utilities.UtilityLayer.TelecomAccess || layer == Utilities.UtilityLayer.TelecomRadio;
+        }
+
+        /// <summary>
+        /// Who answers a waiting request for the state (issue #1413): the
+        /// person it went to while they still act as the state, else whoever
+        /// answers for its sector now; <see cref="GovernanceActors.Ai"/> when
+        /// the state's review decides it (no person, or a project of the
+        /// state's own).
+        /// </summary>
+        public int AnswererOf(LobbyRequest r)
+        {
+            if (r == null || !r.IsWaiting || r.FromState || !GovernanceActors.IsHuman(r.AnsweredBy))
+            {
+                return GovernanceActors.Ai;
+            }
+
+            if (ActsAsState(r.AnsweredBy))
+            {
+                return r.AnsweredBy;
+            }
+
+            return StateRoles?.AnswererFor(StatePermissionOf(r.Kind, r.Target)) ?? GovernanceActors.Ai;
+        }
+
+        /// <summary>
+        /// Who a waiting request waits for, in English with the person's name
+        /// (translate with <see cref="Translations.T(string, object[])"/>
+        /// and <see cref="LobbyWaitArgs"/>): the person answering for the state
+        /// (issue #1413), else the state's quarterly review.
+        /// </summary>
+        public string LobbyWaitsFor(LobbyRequest r) =>
+            GovernanceActors.IsHuman(AnswererOf(r))
+                // TRANSLATORS: A text in the politics world. {0} is the player who answers the request for the state (a minister or the head of government)
+                ? Translations.Mark("Asked: waiting for {0} to answer for the state.")
+                : LobbyStatus(r);
+
+        /// <summary>The arguments of <see cref="LobbyWaitsFor"/>: the answering person's name, or none.</summary>
+        public object[] LobbyWaitArgs(LobbyRequest r)
+        {
+            int answerer = AnswererOf(r);
+            return GovernanceActors.IsHuman(answerer) ? new object[] { PlayerNames.Of(answerer) } : System.Array.Empty<object>();
+        }
+
+        /// <summary>The waiting requests <paramref name="player"/> answers for the state, oldest first.</summary>
+        public IEnumerable<LobbyRequest> RequestsFor(int player) => m_Lobbies.Where(r => GovernanceActors.IsHuman(player) && AnswererOf(r) == player);
+
+        /// <summary>
+        /// The person answering a request for the state grants it (the state
+        /// pays its share, as its review would) or turns it down (issue
+        /// #1413). Only the one it is for (<see cref="AnswererOf"/>), or the
+        /// rules; the town hears the answer as from the state's review.
+        /// </summary>
+        public bool AnswerLobby(int id, bool grant, int player, out string refusal)
+        {
+            refusal = null;
+            LobbyRequest r = Lobby(id);
+            if (r == null || !r.IsWaiting)
+            {
+                refusal = Translations.Mark("The state has already answered.");
+                return false;
+            }
+
+            int answerer = AnswererOf(r);
+            if (player != GovernanceActors.Rules && (answerer == GovernanceActors.Ai || answerer != player))
+            {
+                refusal = Translations.Mark("Another minister answers this request.");
+                return false;
+            }
+
+            if (grant)
+            {
+                Grant(r);
+            }
+            else
+            {
+                // TRANSLATORS: A text in the politics world. {0} is a value
+                TurnDown(r, "The state turns down {0}");
+            }
+
             return true;
         }
 
@@ -706,7 +842,11 @@ namespace OpenSquare.Core.Politics
         {
             switch (Progress(r))
             {
-                case LobbyProgress.Asked: return Translations.Mark("Asked: the state decides at a quarterly review.");
+                case LobbyProgress.Asked:
+                    return GovernanceActors.IsHuman(r.AnsweredBy)
+                        // TRANSLATORS: A text in the politics world: a request waits for a player who answers for the state (god mode). Short text: keep the translation short too
+                        ? Translations.Mark("Asked: a minister answers for the state.")
+                        : Translations.Mark("Asked: the state decides at a quarterly review.");
                 case LobbyProgress.Accepted: return Translations.Mark("Accepted: the state starts the works (the timeline says if it could not).");
                 case LobbyProgress.Building: return Translations.Mark("Building: the state's works are under way.");
                 case LobbyProgress.Built:
@@ -895,7 +1035,16 @@ namespace OpenSquare.Core.Politics
             long cityMoney = m_Services.City?.MoneyCents ?? 0;
             foreach (LobbyRequest r in due.OrderByDescending(r => r.LastScore).ThenBy(r => r.Id))
             {
-                if (r.LastScore < -25)
+                if (AnswererOf(r) != GovernanceActors.Ai)
+                {
+                    // A person answers it (issue #1413): the review only shelves what they leave too long.
+                    if (Day - r.SubmittedDay >= LobbyShelfDays)
+                    {
+                        // TRANSLATORS: A text in the politics world. {0} is a value
+                        TurnDown(r, "The state shelves {0}: no money for it");
+                    }
+                }
+                else if (r.LastScore < -25)
                 {
                     // TRANSLATORS: A text in the politics world. {0} is a value
                     TurnDown(r, "The state turns down {0}");
@@ -913,12 +1062,14 @@ namespace OpenSquare.Core.Politics
             }
         }
 
-        void Grant(LobbyRequest r)
+        /// <summary>Grants a request; <paramref name="quiet"/> when the town's own head granted it as the state, which brings the mayor no credit.</summary>
+        void Grant(LobbyRequest r, bool quiet = false)
         {
             r.Stage = LobbyStage.Granted;
             r.DecidedDay = Day;
+            r.AnsweredBy = GovernanceActors.Ai;
             Charge(r, r.StateShareCents);
-            if (!PlayerActsAsState && !r.FromState)
+            if (!quiet && !r.FromState)
             {
                 // Bringing the state's money home is the mayor's success.
                 Party mayor = MayorParty;
@@ -937,6 +1088,7 @@ namespace OpenSquare.Core.Politics
             r.Stage = LobbyStage.Refused;
             r.DecidedDay = Day;
             r.Payload = null;
+            r.AnsweredBy = GovernanceActors.Ai;
             Publish(NewsKind.National, headline, MayorPartyId, -500, 1, args: r.Title);
         }
 
@@ -1019,6 +1171,42 @@ namespace OpenSquare.Core.Politics
                 }
 
                 m_Lobbies.Add(r);
+            }
+        }
+
+        // ---------- saving (politics version 15) ----------
+
+        /// <summary>The waiting requests a person answers for the state (issue #1413): each one's id and who.</summary>
+        void WriteLobbyAnswerers(BinaryWriter o)
+        {
+            List<LobbyRequest> asked = m_Lobbies.Where(r => r.IsWaiting && GovernanceActors.IsHuman(r.AnsweredBy)).ToList();
+            o.Write(asked.Count);
+            foreach (LobbyRequest r in asked)
+            {
+                o.Write(r.Id);
+                o.Write(r.AnsweredBy);
+            }
+        }
+
+        void ReadLobbyAnswerers(BinaryReader i)
+        {
+            int count = i.ReadInt32();
+            if (count < 0 || count > m_Lobbies.Count)
+            {
+                throw new InvalidDataException($"politics save has people answering {count} of {m_Lobbies.Count} lobbying requests");
+            }
+
+            for (int k = 0; k < count; k++)
+            {
+                int id = i.ReadInt32();
+                int player = i.ReadInt32();
+                LobbyRequest r = Lobby(id);
+                if (r == null || !GovernanceActors.IsHuman(player))
+                {
+                    throw new InvalidDataException($"politics save has player {player} answering request {id}, which it does not have");
+                }
+
+                r.AnsweredBy = player;
             }
         }
     }
