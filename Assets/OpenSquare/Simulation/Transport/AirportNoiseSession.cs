@@ -93,6 +93,7 @@ namespace OpenSquare.Simulation.Transport
                 sources.Add(new AirportNoiseSource { Field = f, Types = types, MovementsPerHour = AirportNoise.HourlyMovements(f, s_Curfew) });
             }
 
+            SeaplaneSystem.AddNoiseSources(World.DefaultGameObjectInjectionWorld, sources); // the seaplane bases' movements (#1438)
             AirportNoise.Build(sources, layer, AerodromeRules.NoiseNow);
         }
 

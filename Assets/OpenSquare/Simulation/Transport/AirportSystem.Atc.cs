@@ -149,6 +149,7 @@ namespace OpenSquare.Simulation.Transport
         {
             var sites = new List<AtcAirspace.Site>();
             foreach (Airport a in Book.All) sites.Add(new AtcAirspace.Site(a.Number, a.Runway));
+            SeaplaneSystem.AddAirspaceSites(World, sites); // water aerodromes (#1438)
             return sites;
         }
 
@@ -181,6 +182,8 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (a != self) others.Add(new AtcAirspace.Site(a.Number, a.Runway));
             }
+
+            SeaplaneSystem.AddAirspaceSites(em.World, others, self); // water aerodromes (#1438)
 
             AtcAirspace.Check(new AtcAirspace.Site(self?.Number ?? 0, layout.Runway), others, system.Restricted, found);
             return found;
