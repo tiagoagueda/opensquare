@@ -441,6 +441,8 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCosts.cs" />
     <Compile Include="$(OsDir)Core\Traffic\GridNetwork.cs" />
+    <!-- The surface layer: paint, plazas, stamps, and the markings to come (#701, #702). -->
+    <Compile Include="$(OsDir)Core\Surfaces\**\*.cs" />
   </ItemGroup>
 
 </Project>

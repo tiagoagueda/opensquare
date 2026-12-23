@@ -845,6 +845,8 @@
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->
     <Compile Include="HeightFixtures\*.cs" />
     <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The surface layer, plazas, stairs and free paths (#701, #702). -->
+    <Compile Include="$(OsDir)Tests\EditMode\SurfaceLayerTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
