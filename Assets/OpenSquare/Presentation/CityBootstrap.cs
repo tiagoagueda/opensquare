@@ -59,6 +59,8 @@ namespace OpenSquare.Presentation
             AddIfMissing<Disasters.TornadoPresenter>(city);   // tornadoes' funnels (#349)
             AddIfMissing<Disasters.DisasterMarksPresenter>(city);   // molten lava, wildfire flames, trees across blocked roads (#580)
             AddIfMissing<TrafficFlowView>(city);
+            AddIfMissing<LorryMapView>(city);     // lorry routes and bans (#736)
+            AddIfMissing<LowTrafficView>(city);   // low-traffic neighbourhoods (#735)
             AddIfMissing<ExternalLinkMarkers>(city);
             AddIfMissing<RailSignalPresenter>(city);
             AddIfMissing<RoadTool>(city);

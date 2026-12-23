@@ -94,6 +94,9 @@ namespace OpenSquare.Commands
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
             { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
+            { typeof(SetLorryRoutesCommand), Permissions.RoadsTraffic }, // issue #736
+            { typeof(PlaceLowTrafficSchemeCommand), Permissions.RoadsTraffic }, // issue #735
+            { typeof(RemoveLowTrafficSchemeCommand), Permissions.RoadsTraffic },
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136

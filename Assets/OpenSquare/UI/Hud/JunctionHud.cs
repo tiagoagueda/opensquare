@@ -907,8 +907,8 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
-        /// A road's own heavy-traffic ban: clicked in turn, no through lorries, no lorries at all,
-        /// none again. A district's ban is a policy; the button shows it when it is stricter.
+        /// A road's own lorry order: clicked in turn, no through lorries, no lorries at all, a lorry
+        /// route (issue #736), none again. A district's ban is a policy; the button shows it when it is stricter.
         /// </summary>
         VisualElement LorryBanButton(EntityManager em, Entity segment)
         {
@@ -920,24 +920,31 @@ namespace OpenSquare.UI
             {
                 Core.Traffic.LorryBan.None => Core.Traffic.LorryBan.ExceptAccess,
                 Core.Traffic.LorryBan.ExceptAccess => Core.Traffic.LorryBan.All,
+                Core.Traffic.LorryBan.All => Core.Traffic.LorryBan.Route, // #736
                 _ => Core.Traffic.LorryBan.None,
             };
             string name = own switch
             {
                 Core.Traffic.LorryBan.ExceptAccess => Translations.Mark("No through lorries on this road: only to load and unload here. Click to ban lorries altogether."),
-                Core.Traffic.LorryBan.All => Translations.Mark("No lorries on this road: vans serve it. Click to lift the ban."),
+                Core.Traffic.LorryBan.All => Translations.Mark("No lorries on this road: vans serve it. Click to make it a lorry route."),
+                Core.Traffic.LorryBan.Route => Translations.Mark("A lorry route: other streets and collectors take lorries for access only. Click to take it away."),
+                _ when effective == Core.Traffic.LorryBan.ExceptAccess && RoutesOnly(em, segment) => Translations.Mark("Access only for lorries, as the town has lorry routes and this is not one. Click to close it to through lorries for good."),
                 _ when effective != Core.Traffic.LorryBan.None => Translations.Mark("The district's heavy-traffic policy keeps lorries off this road. Click to ban through lorries on it too."),
                 _ => Translations.Mark("Lorries may drive here. Click to ban through lorries (access only)."),
             };
 
             float3 middle = em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f);
-            return ControlButton("truck", name, effective != Core.Traffic.LorryBan.None, true, () =>
+            return ControlButton(own == Core.Traffic.LorryBan.Route ? "route" : "truck", name, effective != Core.Traffic.LorryBan.None, true, () =>
             {
                 m_PendingLorryBan = new SetRoadLorryBanCommand(middle, next);
                 m_LorryBanRefusal = null;
                 SentCommands.Send(m_PendingLorryBan);
             });
         }
+
+        /// <summary>Whether a road without an order of its own is access only because the town has lorry routes, not by its district's policy (issue #736).</summary>
+        static bool RoutesOnly(EntityManager em, Entity segment) =>
+            LaneNetworkSystem.AnyLorryRoute(em) && LaneNetworkSystem.LorryBanOf(em, segment, null, false) == Core.Traffic.LorryBan.None;
 
         // ---------------------------------------------------------------- turn bans (issue #161)
 

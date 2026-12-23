@@ -48,6 +48,8 @@ namespace OpenSquare.UI
             ["river-flow"] = Translations.Mark("To improve: dams can hold floods back and release water in dry spells; keep buildings off the flood plain."),
             ["services"] = Translations.Mark("To improve: place service buildings near the homes left out, on roads that reach them, and keep them funded."),
             ["soil"] = Translations.Mark("To improve: rest worn fields or rotate their crops, and keep contamination away from farmland."),
+            ["lorries"] = Translations.Mark("To use: mark the main roads as lorry routes; other streets then take lorries for access only. Pick a row to paint it."),
+            ["low-traffic"] = Translations.Mark("To use: draw round the streets drivers cut through. Filters stop them, and every home is still reached by car."),
             ["traffic"] = Translations.Mark("To improve: give slow places another route or more room, adjust their junctions, and move trips to public transport, walking and cycling."),
             ["trees"] = Translations.Mark("To improve: plant trees along streets and add parks where there is little green."),
             ["walkability"] = Translations.Mark("To improve: put shops, jobs, schools, healthcare and leisure within a 15-minute walk of homes, with direct footpaths."),

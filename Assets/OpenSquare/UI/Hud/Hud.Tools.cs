@@ -56,6 +56,8 @@ namespace OpenSquare.UI
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
+                "lorries" => mode == RoadTool.Mode.LorryRoutes,
+                "low-traffic" => mode == RoadTool.Mode.LowTraffic,
                 "underground" or "street" or "lamps" or "speed" or "parking" or "chargers" or "tram-gauge" or "tram-surface" => section,
                 _ => true,
             };
@@ -126,6 +128,8 @@ namespace OpenSquare.UI
 
                 StarterStreetsHud.Register(); // the switch for bare streets (#638)
                 SpeedZoneHud.Register(road); // painting a speed limit over an area (#734)
+                LorryRoutesHud.Register(road); // lorry routes and bans, and their map (#736)
+                LowTrafficHud.Register(road); // low-traffic neighbourhoods, and their map (#735)
 
                 RegisterTracks(road);
                 TrackRestrictionHud.Register(road); // the speed restriction brush on track (#1002)

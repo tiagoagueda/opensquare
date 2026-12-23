@@ -226,6 +226,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Heavy-traffic bans on roads and districts (issue #167), saved in their own section; a new map has none.</summary>
         public OpenSquare.Core.Traffic.LorryBans LorryBans { get; } = new OpenSquare.Core.Traffic.LorryBans();
 
+        /// <summary>The low-traffic neighbourhoods drawn on the map (issue #735), saved in their own section; a new map has none.</summary>
+        public OpenSquare.Core.Traffic.LowTrafficSchemes LowTrafficSchemes { get; } = new OpenSquare.Core.Traffic.LowTrafficSchemes();
+
         /// <summary>
         /// Geology units under the map (see <see cref="GeologyLayer"/>). Every
         /// map has it: imported from real data, or generated from the seed and terrain.

@@ -211,6 +211,7 @@
     <Compile Include="$(OsDir)Core\Traffic\MotorcycleRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\IdmMath.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryBans.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\LowTrafficSchemes.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LaneCongestion.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TrafficByHour.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RoadCapacity.cs" />

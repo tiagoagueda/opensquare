@@ -1454,10 +1454,12 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// As <see cref="SetCrossSection(EntityManager, Entity, CrossSection, TerraformContext, out TerraformResult)"/>;
-        /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>.
+        /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>. The works
+        /// keep half the road open at a time, or with <paramref name="closeRoad"/> close it all and
+        /// are done sooner (issue #730).
         /// </summary>
         public static bool SetCrossSection(EntityManager em, Entity segment, CrossSection section, TerraformContext context,
-            out TerraformResult grading, out RoadGrading.StructureResult structures)
+            out TerraformResult grading, out RoadGrading.StructureResult structures, bool closeRoad = false)
         {
             grading = default;
             structures = default;
@@ -1480,11 +1482,11 @@ namespace OpenSquare.Simulation.Roads
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
-            // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open.
+            // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open unless it is closed.
             float reworked = RoadWorksSystem.ReworkedWidth(old, section);
             if (reworked > 0f && context == TerraformContext.Game)
             {
-                bool phased = section.Lanes.Count >= 2;
+                bool phased = !closeRoad && section.Lanes.Count >= 2;
                 int days = RoadWorksRules.Current.RebuildDays(section.Class, data.Length, reworked, phased);
                 RoadWorksSystem.Start(em, segment, RoadWorksKind.Rebuild, days, phased, context);
             }
@@ -2234,6 +2236,7 @@ namespace OpenSquare.Simulation.Roads
             bool filtered = em.HasComponent<RoadModalFilter>(segment);
             RoadModalFilter filter = filtered ? em.GetComponentData<RoadModalFilter>(segment) : default;
             List<LaneControlEntry> controls = LaneControlEditor.Get(em, segment); // #926: both pieces keep its reversible lanes or turns
+            Core.Traffic.LorryBan lorries = MapSession.HasMap ? MapSession.Current.LorryBans.OfRoad(LaneNetworkSystem.SegmentKey(em, segment)) : Core.Traffic.LorryBan.None; // #736
             string name = StreetNameEditor.Get(em, segment); // #566: both pieces keep the street's name
             uint street = StreetEditor.StreetOf(em, segment); // #627: and stay on its street
             bool landmark = em.HasComponent<LandmarkDeck>(segment);   // #591: both pieces stay the landmark's deck
@@ -2276,6 +2279,7 @@ namespace OpenSquare.Simulation.Roads
                 else if (em.HasComponent<RoadBuilt>(piece)) em.RemoveComponent<RoadBuilt>(piece);
                 if (underWorks) em.AddComponentData(piece, works);
                 if (landmark) em.AddComponentData(piece, owner);
+                if (lorries != Core.Traffic.LorryBan.None) MapSession.Current.LorryBans.SetRoad(LaneNetworkSystem.SegmentKey(em, piece), lorries); // #736: a lorry route or ban runs on past a new junction
             }
             touched.Add(node);
             touched.Add(data.Start);

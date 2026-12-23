@@ -56,6 +56,8 @@ namespace OpenSquare.UI
             ["displacement"] = ("land", new uint[] { 0xFFF0C8, 0xF2A65A, 0xB5301F }),
             ["harvest"] = ("land", new uint[] { 0xE8C547, 0x4E9A5A, 0x2E8B7A }),
 
+            ["lorries"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }), // #736
+            ["low-traffic"] = ("transport", new uint[] { 0x2E9E4F, 0x3B82E2, 0x8E5BB5 }), // #735
             ["traffic"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }),
             ["accidents"] = ("transport", new uint[] { 0xFFE9B0, 0xF08A3C, 0xB5201F }),
             ["parking"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),

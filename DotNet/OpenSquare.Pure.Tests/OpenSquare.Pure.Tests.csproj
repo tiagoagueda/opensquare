@@ -634,6 +634,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LorryRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryBansTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LowTrafficTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneCongestionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteOverlayTests.cs" />

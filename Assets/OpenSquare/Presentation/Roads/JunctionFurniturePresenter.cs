@@ -26,6 +26,7 @@ namespace OpenSquare.Presentation.Roads
     /// gate (its sign each side, the carriageway open between), or a closure
     /// (bollards closer together, the road-closed sign).</item>
     /// <item>speed limit signs where a limit changes (issue #734).</item>
+    /// <item>lorry signs where a lorry route or a road closed to lorries starts (issue #736).</item>
     /// </list>
     /// Models from core.europe-signs and core.europe-starter; nothing drawn
     /// without them. Placed again when the road network changes. Reads the
@@ -40,6 +41,10 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Speed limit signs, followed by the limit in km/h (the first style of <see cref="SpeedSignStyles"/>).</summary>
         public const string SpeedLimitModel = "core.europe-signs/speed-limit-";
 
+        /// <summary>Lorry signs (issue #736): a route, access only, no lorries; each mirrored where traffic keeps left.</summary>
+        public const string LorryRouteModel = "core.europe-signs/lorry-route", NoThroughLorriesModel = "core.europe-signs/no-through-lorries", NoLorriesModel = "core.europe-signs/no-lorries";
+        public const string LorryRouteLeftModel = "core.europe-signs/lorry-route-lh", NoThroughLorriesLeftModel = "core.europe-signs/no-through-lorries-lh", NoLorriesLeftModel = "core.europe-signs/no-lorries-lh";
+
         /// <summary>How far back from the junction's mouth signs and filters stand, metres, and how far outside the carriageway a sign's post is.</summary>
         const float SignBack = 3f, FilterBack = 2f, SignAside = 0.5f;
 
@@ -49,6 +54,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
         int m_BuiltCatalog = -1;
+        ulong m_BuiltLorries;
         readonly GroundWatch m_Ground = new();
         World m_World;
         EntityQuery m_Network;
@@ -74,11 +80,12 @@ namespace OpenSquare.Presentation.Roads
             // only when it moved where they read it (issue #1028).
             TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || LaneNetworkSystem.LorryBanStamp() != m_BuiltLorries || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
                 && (m_BuiltVersion == uint.MaxValue || !OpenSquare.Simulation.Roads.RoadImport.Holding(em)))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
+                m_BuiltLorries = LaneNetworkSystem.LorryBanStamp(); // orders change without the roads' version
                 using (m_Ground.Watching(map)) Build(em);
             }
 
@@ -151,6 +158,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             PlaceSpeedSigns(em, leftHand);
+            PlaceLorrySigns(em, leftHand); // #736
             PlaceTrackRestrictionBoards(em); // a board at each end of a speed restriction on railway track (#1002)
         }
 
@@ -200,6 +208,55 @@ namespace OpenSquare.Presentation.Roads
                     // Traffic turning in heads away from the junction on its right (left, where it keeps left): the sign stands there, facing it.
                     float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
                     AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away, ap.Lift);
+                }
+            }
+        }
+
+        /// <summary>How far behind a speed limit sign a lorry sign stands, metres.</summary>
+        const float LorrySignStep = 2f;
+
+        /// <summary>
+        /// Lorry signs (issue #736): at a junction, a road that closes to lorries, or to through ones,
+        /// some lorries there could drive into, and a lorry route where it starts or leaves other
+        /// roads, for the traffic turning in (<see cref="LorryBans.NeedsSign"/>).
+        /// </summary>
+        void PlaceLorrySigns(EntityManager em, bool leftHand)
+        {
+            uint route = Key(Core.Regions.RegionKitCatalog.Model("lorry_route", leftHand ? LorryRouteLeftModel : LorryRouteModel));
+            uint access = Key(Core.Regions.RegionKitCatalog.Model("no_through_lorries", leftHand ? NoThroughLorriesLeftModel : NoThroughLorriesModel));
+            uint none = Key(Core.Regions.RegionKitCatalog.Model("no_lorries", leftHand ? NoLorriesLeftModel : NoLorriesModel));
+            bool routes = LaneNetworkSystem.AnyLorryRoute(em);
+            var arms = new List<(Entity segment, CrossSection section, LorryBan ban)>();
+            var others = new List<LorryBan>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<NodeSegment>());
+            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity node in nodes)
+            {
+                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+                if (buffer.Length < 2) continue;
+                arms.Clear();
+                for (int i = 0; i < buffer.Length; i++)
+                {
+                    Entity segment = buffer[i].Segment;
+                    if (!em.Exists(segment)) continue;
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    if (section == null || section.Network != TrackNetwork.Road || section.Class == RoadClass.Footway) continue;
+                    arms.Add((segment, section, LaneNetworkSystem.LorryBanOf(em, segment, section, routes)));
+                }
+
+                for (int i = 0; i < arms.Count; i++)
+                {
+                    others.Clear();
+                    for (int j = 0; j < arms.Count; j++)
+                    {
+                        if (j != i) others.Add(arms[j].ban);
+                    }
+
+                    if (!LorryBans.NeedsSign(arms[i].ban, others)) continue;
+                    uint key = arms[i].ban switch { LorryBan.Route => route, LorryBan.ExceptAccess => access, _ => none };
+                    if (key == 0 || !Mouth(em, node, arms[i].segment, out Approach ap) || !MayEnter(em, node, arms[i].segment, arms[i].section)) continue;
+                    float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
+                    AddSign(key, ap.End + ap.Away * (SignBack + LorrySignStep) + ap.Right * offset, -ap.Away, ap.Lift);
                 }
             }
         }

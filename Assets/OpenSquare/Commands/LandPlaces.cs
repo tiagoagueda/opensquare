@@ -44,6 +44,10 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(speedZone.Centre, speedZone.Radius);
                 case SetTrackRestrictionCommand restriction:
                     return restriction.Radius > 0f ? CommandPermissions.Circle(restriction.Point.xz, restriction.Radius) : new[] { restriction.Point.xz }; // #1002
+                case SetLorryRoutesCommand lorries:
+                    return CommandPermissions.Circle(lorries.Centre, lorries.Radius); // #736
+                case PlaceLowTrafficSchemeCommand scheme:
+                    return scheme.Points; // #735
                 case PlaceBuildingCommand building:
                     return new[] { building.Point };
                 case DemolishBuildingCommand demolish:

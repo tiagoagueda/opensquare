@@ -49,6 +49,17 @@ namespace OpenSquare.Core.Politics.Policies
 
             /// <summary>Whether it can take a filter (two-way: <c>ModalFilters.CanFilter</c>).</summary>
             public bool Filterable;
+
+            /// <summary>
+            /// Whether a filter that stops cars stands on it already (issue #735): nobody drives
+            /// through it, so it joins no two junctions and needs no other. Another at its far end
+            /// would shut it off altogether.
+            /// </summary>
+            public bool Filtered;
+
+            /// <summary>Its length, metres, and which way its traffic goes: 0 both ways, 1 from start to end, -1 back. Only <see cref="LowTrafficEffect"/> reads them.</summary>
+            public float Length;
+            public sbyte OneWay;
         }
 
         /// <summary>The filters to place, in street key order.</summary>
@@ -96,6 +107,7 @@ namespace OpenSquare.Core.Politics.Policies
                 foreach (int i in inner[node])
                 {
                     Street s = sorted[i];
+                    if (s.Filtered) continue;
                     int next = s.Start == node ? s.End : s.Start;
                     if (cell.ContainsKey(next)) continue;
                     cell[next] = cell[node];
@@ -107,7 +119,7 @@ namespace OpenSquare.Core.Politics.Policies
             var filters = new List<PolicyFilter>();
             foreach (Street s in sorted)
             {
-                if (!s.Inner || !s.Filterable || s.Start == s.End) continue;
+                if (!s.Inner || !s.Filterable || s.Filtered || s.Start == s.End) continue;
                 if (!cell.TryGetValue(s.Start, out int a) || !cell.TryGetValue(s.End, out int b) || a == b) continue;
 
                 // The street stays with the nearer junction's entry; the filter stands at the farther end.
