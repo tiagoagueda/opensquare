@@ -210,6 +210,7 @@ namespace OpenSquare.Commands
             { typeof(SetConcessionUpkeepCommand), Permissions.UtilitiesBuild },
             { typeof(SetConcessionStanceCommand), Permissions.UtilitiesBuild },
             { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
+            { typeof(SetLineContractCommand), Permissions.TransportLines }, // issue #1412: what the town contracts a concessionaire for
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },
