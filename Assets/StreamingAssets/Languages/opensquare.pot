@@ -21736,6 +21736,11 @@ msgstr ""
 msgid "{0} min"
 msgstr ""
 
+#. why the fares of a rail line were not set: it is no car shuttle (its trains carry no road vehicles).
+#: Assets/OpenSquare/Simulation/Transport/CarShuttleSystem.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "That line is no car shuttle."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
 msgid "A building is in the way of a pier."
 msgstr ""
@@ -27584,7 +27589,7 @@ msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passenger
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
-msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried."
+msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares."
 msgstr ""
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
@@ -27613,10 +27618,32 @@ msgstr ""
 msgid " (to beyond the map)"
 msgstr ""
 
+#. under a line of the shuttle console command, its fares a vehicle, all amounts of money: {0} a car, {1} a coach, {2} a lorry on ordinary days; {3}, {4} and {5} the same in the peak season. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Fares: car {0}, coach {1}, lorry {2}; in the peak season {3}, {4}, {5}"
+msgstr ""
+
 #. last line of the shuttle console command: journeys with car shuttles under way, {0} people's car trips, {1} lorries, {2} coaches (driving to a terminal, queueing, aboard or driving on).
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 #, csharp-format
 msgid "Under way: {0} car trips, {1} lorries, {2} coaches"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Use: shuttle fare <line> <car|coach|lorry> <fare> [<peak fare>], or shuttle fare <line> default."
+msgstr ""
+
+#. Console output of the shuttle command. {0} is a rail line's number.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} goes back to the rules' fares."
+msgstr ""
+
+#. Console output of the shuttle command. {0} is a rail line's number, {1} and {2} amounts of money: a vehicle's fare on ordinary days and in the peak season.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Line {0}: {1} a vehicle, {2} in the peak season."
 msgstr ""
 
 #. Console output in the sky console commands. {0} is the day; {1} is a time; {2} is a number; {3} is the rise text; {4} is the set text; {5} is a number; {6} is the waxing; {7} is the season name
@@ -35579,12 +35606,12 @@ msgid "Back to the ruleset's prices (the zones stay)"
 msgstr ""
 
 #. A button label in the lines panel, beside the minus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 msgid "Cheaper"
 msgstr ""
 
 #. A button label in the lines panel, beside the plus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 msgid "Dearer"
 msgstr ""
 
@@ -45966,6 +45993,20 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 #, csharp-format
 msgid "Driven on {0}, driven off {1}, left behind {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Back to the rules' fares"
+msgstr ""
+
+#. mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays on days when many people travel.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Fare a vehicle in the peak season: summer holidays, festivals"
+msgstr ""
+
+#. mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays outside the peak season.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Fare a vehicle on ordinary days, its people included"
 msgstr ""
 
 #. A heading in the solar plant inspector, beside the sun icon. {0} is a number; {1} is an area
