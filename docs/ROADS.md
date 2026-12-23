@@ -2519,7 +2519,11 @@ even grade between them. Where the ground between lies a little lower it was
 not deep enough for a tunnel, and that part was built as an open cutting with a
 portal each side, once in the middle of a roundabout. Its ends are now sunk up to
 3 m deeper so that all of it is in the tunnel (`ImportSinks`, #1205); under a deeper dip
-it still comes out. Where a street on the ground does pass over an open
+it still comes out, unless a street passes over the tunnel there (#1238): under a
+street, within its half width and 4 m, the ground's dip is no opening, and the
+ends are sunk up to 6 m deeper for it (`ImportSinks.MostDeeperUnderAStreet`). A
+tunnel under a square in a hollow came out in a cutting 31 m long under the
+square's streets. Where a street on the ground does pass over an open
 cutting, a deck carries it from bank to bank at its own height
 (`StreetImportCommands.Cuts.cs`), and neither its bed nor its ends' mounds fill
 the cutting. Two streets on two levels with too little room between them are

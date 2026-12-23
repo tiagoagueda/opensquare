@@ -180,6 +180,76 @@ namespace OpenSquare.Tests
             Assert.That(ImportPasses.Dug(along, ground, new[] { new ImportPasses.Deck(50f, 10f, 6f) }, 0.05f), Is.Null, "room enough");
         }
 
+        // ---------------------------------------------------------------- a tunnel under a street in a hollow (#1238)
+
+        /// <summary>A tunnel 100 m north from the origin, a level under the ground at both ends, with the streets it passes under.</summary>
+        static OsmStreetPiece Tube(params OsmStreetPass[] passes) => new OsmStreetPiece
+        {
+            WayId = 1,
+            Edge = 0,
+            Profile = Street("highway", "trunk", "tunnel", "yes", "layer", "-1"),
+            Tunnel = true,
+            A = Vector2.Zero,
+            D = new Vector2(0, 100),
+            Points = new[] { Vector2.Zero, new Vector2(0, 100) },
+            EdgeStart = Vector2.Zero,
+            EdgeEnd = new Vector2(0, 100),
+            EdgeStartLevel = -1,
+            EdgeEndLevel = -1,
+            EdgeLength = 100f,
+            StartAlong = 0f,
+            EndAlong = 100f,
+            Passes = passes.Length == 0 ? null : passes,
+        };
+
+        /// <summary>Ground at 50 m with a hollow <paramref name="dip"/> deep from 40 to 60 m along the tunnel, its sides 10 m long.</summary>
+        static System.Func<double, double, double> Hollow(double dip) =>
+            (x, z) => 50 - dip * System.Math.Min(1, System.Math.Max(0, System.Math.Min(z - 30, 70 - z) / 10));
+
+        static OsmStreetPass StreetOver(float z) => new OsmStreetPass { At = new Vector2(0, z), Along = Vector2.UnitY, Other = Vector2.UnitX, Over = false, OtherHalfWidth = 5f };
+
+        [Test]
+        public void ATunnelsEndsAreSunkForAStreetOverItInAHollow()
+        {
+            // A level is 8 m, a tunnel needs 7.5 m and 0.25 m to spare: under a hollow 4.85 m deep it lacks 4.6 m.
+            const double depth = 8, least = 7.5;
+
+            // A shallow hollow is covered whatever is over it, as before.
+            OsmStreetPiece tube = Tube();
+            ImportSinks.Set(new[] { tube }, Hollow(2), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.EqualTo(1.75f).Within(0.01f));
+            Assert.That(tube.SinkEnd, Is.EqualTo(1.75f).Within(0.01f));
+
+            // A deeper one with nothing over the tunnel is a real dip: the tunnel comes out in it (its sides alone are covered).
+            tube = Tube();
+            ImportSinks.Set(new[] { tube }, Hollow(4.85), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.EqualTo(2.66f).Within(0.01f));
+            Assert.That(tube.SinkStart, Is.LessThanOrEqualTo((float)ImportSinks.MostDeeper));
+
+            // With a street over the tunnel there the hollow is no opening: sunk until all of it is in the tunnel.
+            tube = Tube(StreetOver(50));
+            ImportSinks.Set(new[] { tube }, Hollow(4.85), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.EqualTo(4.6f).Within(0.01f));
+            Assert.That(tube.SinkEnd, Is.EqualTo(4.6f).Within(0.01f));
+
+            // Only under the street: one 30 m on is over no part of the hollow's floor.
+            tube = Tube(StreetOver(85));
+            ImportSinks.Set(new[] { tube }, Hollow(4.85), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.EqualTo(2.66f).Within(0.01f));
+
+            // A street the piece passes over is no roof.
+            OsmStreetPass under = StreetOver(50);
+            under.Over = true;
+            tube = Tube(under);
+            ImportSinks.Set(new[] { tube }, Hollow(4.85), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.EqualTo(2.66f).Within(0.01f));
+
+            // And a hollow deeper than a street's ground can lie under it is left open even so.
+            tube = Tube(StreetOver(50));
+            ImportSinks.Set(new[] { tube }, Hollow(8), _ => depth, _ => least);
+            Assert.That(tube.SinkStart, Is.LessThanOrEqualTo((float)ImportSinks.MostDeeper));
+        }
+
         // ---------------------------------------------------------------- over an open cutting (#1205)
 
         static OsmStreetPass Over(float sunk) => new OsmStreetPass { Along = Vector2.UnitX, Other = Vector2.UnitY, Over = true, OtherSunk = sunk, OtherHalfWidth = 5f };
