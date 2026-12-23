@@ -53,17 +53,22 @@ namespace OpenSquare.Commands
         public static IReadOnlyList<string> UtilityLayer(EntityManager em, Core.Utilities.UtilityLayer layer) =>
             UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession ? new[] { Owners.UtilityConcession(LayerKey(layer)) } : s_None;
 
-        /// <summary>The concessionaire of what a removal at <paramref name="point"/> takes (the facility there, else the line nearest), while one runs its layer.</summary>
+        /// <summary>Private telecom operator <paramref name="operatorId"/> (issue #1412).</summary>
+        public static IReadOnlyList<string> TelecomOperator(string operatorId) => new[] { Owners.TelecomOperator(operatorId) };
+
+        /// <summary>The telecom operator that owns, or else the concessionaire of what a removal at <paramref name="point"/> takes (the facility there, else the line nearest), while one runs its layer.</summary>
         public static IReadOnlyList<string> UtilityAt(EntityManager em, Unity.Mathematics.float3 point, float radius)
         {
             Entity facility = UtilityEditor.FindFacility(em, point, radius);
             if (facility != Entity.Null)
             {
+                if (TelecomCompanies.OwnerOf(em, facility) is string mast) return TelecomOperator(mast);
                 FacilityType type = UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(facility).Type.ToString());
                 return type == null ? s_None : UtilityLayer(em, type.Layer);
             }
 
             Entity line = UtilityEditor.FindLine(em, point, radius);
+            if (TelecomCompanies.OwnerOf(em, line) is string cable) return TelecomOperator(cable);
             LineType lineType = line == Entity.Null ? null : UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
             return lineType == null ? s_None : UtilityLayer(em, lineType.Layer);
         }

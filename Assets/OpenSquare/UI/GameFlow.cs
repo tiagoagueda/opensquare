@@ -1012,6 +1012,8 @@ namespace OpenSquare.UI
             OpenSquare.Core.Politics.NationalAssets.Reset();
             // No company has books yet (issue #1411; a save reads its own).
             OpenSquare.Core.Politics.CompanyAccounts.Reset();
+            // Nor has a private telecom operator set its prices (issue #1412).
+            OpenSquare.Core.Utilities.TelecomOperators.Reset();
             // No utility solve yet (#445): the last one was another world's, by its entities, and billing,
             // costs, firms and growth read it until the new world's first solve.
             OpenSquare.Simulation.Utilities.UtilityStatus.Clear();

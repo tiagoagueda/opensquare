@@ -128,6 +128,8 @@ namespace OpenSquare.Simulation.Transport
                 if (b != null && b.SettledMonth < ended) CompanyBooks.Book(org, ended, CompanyMoney.Upkeep, layer.Value);
             }
 
+            TelecomCompanies.BookMonth(EntityManager, d, ended); // subscribers, and what the masts and cables cost to run (#1412)
+
             GovernanceState state = GovernanceSession.Current;
             foreach (CompanySettlement s in accounts.Settle(ended, id => CompanyRoutes.CoverOf(state, d.Organisation(id)),
                          id => d.Organisation(id)?.DebtLimitCents ?? long.MaxValue))
@@ -170,6 +172,8 @@ namespace OpenSquare.Simulation.Transport
                 ConcessionContracts.End(em, c.Layer, c.Facility);
                 if (!c.IsProject) UtilityEditor.SetOperator(em, c.Layer, UtilityOperator.Direct);
             }
+
+            TelecomCompanies.WindUp(em, org); // its masts and cables to whoever the rules give their layer (#1412)
 
             m_FleetDirty = true;
             m_Upkeep = -1;
