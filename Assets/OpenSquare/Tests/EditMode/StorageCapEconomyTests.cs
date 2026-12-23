@@ -172,6 +172,62 @@ namespace OpenSquare.Tests
             Assert.That(s.RoomKg(t, StockClass.Box, "grain"), Is.Zero);
         }
 
+        // Books as the economy does, in thousandths of a unit, until there is no room; the kilograms by terminal and class.
+        static Dictionary<(long, StockClass), long> BookAll(BookCarrier carrier, GoodDef good, long unitsMu)
+        {
+            var booked = new Dictionary<(long, StockClass), long>();
+            carrier.Rooms.Refresh(0);
+            for (int i = 0; i < 1_000; i++)
+            {
+                long roomKg = carrier.Rooms.RoomKg(1, good, default, 0, FreightDirection.Export, long.MaxValue);
+                if (roomKg == 0) return booked;
+                long mu = System.Math.Min(unitsMu, EconomyMath.MulDiv(roomKg, EconomyMath.MilliPerUnit, good.MassKgPerUnit));
+                Assert.That(mu, Is.GreaterThan(0), "room that nothing fits in would close the link");
+                long kg = EconomyMath.MulDiv(mu, good.MassKgPerUnit, EconomyMath.MilliPerUnit);
+                Assert.That(kg, Is.GreaterThan(900), "no lorry for the last kilograms");
+                var bookings = new List<TerminalBooking>();
+                carrier.Rooms.Book(1, good, default, 0, FreightDirection.Export, kg, bookings);
+                (long, StockClass) at = (bookings.Single().Terminal, bookings.Single().Stock);
+                booked[at] = (booked.TryGetValue(at, out long had) ? had : 0) + kg;
+            }
+
+            Assert.Fail("never full");
+            return booked;
+        }
+
+        [Test]
+        public void ATerminalWithAKilogramOfRoomPassesHeavyGoodsToTheNext()
+        {
+            GoodDef cars = Good("vehicles");
+            Assert.That(cars.MassKgPerUnit, Is.EqualTo(1_400));
+            TerminalModel near = Terminal(11, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.VehicleRamp)), far = Terminal(12, new MapPoint(900, 0), 410f, Place(LoadingPlaceKind.VehicleRamp));
+            near.Stores.Add(Store(FreightStorageKind.CarPark, 180));
+            far.Stores.Add(Store(FreightStorageKind.CarPark, 180));
+            var carrier = new BookCarrier(new[] { Rail(1, NearEnd) });
+            carrier.Book.SetRoutes(new[] { Route(1, NearEnd, near), Route(2, NearEnd, far) });
+            Dictionary<(long, StockClass), long> booked = BookAll(carrier, cars, 171_428);
+            Assert.That(booked[(11, StockClass.Vehicles)], Is.InRange(478_000, 480_000), "twice its 240 t");
+            Assert.That(booked[(12, StockClass.Vehicles)], Is.InRange(478_000, 480_000));
+
+            // A good of two thousand tonnes apiece: a thousandth of it is two tonnes, and room for less is none.
+            GoodDef giant = Made("giant", CargoClass.Vehicles);
+            giant.MassKgPerUnit = 2_000_000;
+            near.Stores[0] = Store(FreightStorageKind.CarPark, 181);
+            Assert.That(BookAll(carrier, giant, 1).Keys.Select(k => k.Item1), Is.EquivalentTo(new[] { 11L, 12L }));
+        }
+
+        [Test]
+        public void GoodsGoInTrailersOnceTheBoxesHaveAKilogramOfRoom()
+        {
+            GoodDef good = Good("textiles");
+            var carrier = new BookCarrier(new[] { Rail(1, NearEnd) });
+            FreightRoute r = Route(1, NearEnd, Terminal(11, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.TrailerTransfer)));
+            carrier.Book.SetRoutes(new[] { r });
+            long cap = r.Work.CapKg(StockClass.Box, null);
+            carrier.Book.Consign(new Consignment { Line = 1, BoardKey = 11, AlightKey = r.EdgeKey, Stock = StockClass.Box, Good = good.Id, MassKg = cap - 1, ToFirm = -1 });
+            Assert.That(BookAll(carrier, good, 10_000).Keys, Is.EquivalentTo(new[] { (11L, StockClass.Trailer) }));
+        }
+
         [Test]
         public void TheCardCountsWhatLiesThereAndWhatComes()
         {

@@ -23,6 +23,9 @@ namespace OpenSquare.Core.Freight
     /// </summary>
     public class TerminalRooms : IFreightTerminals
     {
+        /// <summary>Room for less than this counts as none: no lorry is sent for the last kilograms, and the next terminal gets the goods.</summary>
+        public const long LeastRoomKg = 1_000;
+
         /// <summary>Where a rail link is; false for one that is not by rail.</summary>
         public delegate bool LinkAt(int linkId, out MapPoint at);
 
@@ -46,8 +49,16 @@ namespace OpenSquare.Core.Freight
             m_Book = book ?? throw new ArgumentNullException(nameof(book));
             m_LinkAt = linkAt ?? throw new ArgumentNullException(nameof(linkAt));
             m_HandlingCents = handlingCents ?? throw new ArgumentNullException(nameof(handlingCents));
-            m_RoomAt = (key, good) => m_Works.TryGetValue(key, out TerminalModel work) ? m_Stock.RoomKg(work, ClassWithRoom(work), good.Id) : 0;
-            m_RoomFor = stock => m_Stock.RoomKg(m_Asked, stock, m_Good.Id);
+            m_RoomAt = (key, good) => m_Works.TryGetValue(key, out TerminalModel work) ? Room(work, ClassWithRoom(work), good) : 0;
+            m_RoomFor = stock => Room(m_Asked, stock, m_Good);
+        }
+
+        // The one place that says what room is. The economy counts in thousandths of a unit, so room for less than one of a
+        // very heavy good is none either.
+        long Room(TerminalModel work, StockClass stock, GoodDef good)
+        {
+            long kg = m_Stock.RoomKg(work, stock, good.Id);
+            return kg < Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit) ? 0 : kg;
         }
 
         /// <summary>Counts what lies at the terminals and is on its way, from the book and the lorries, and takes over the services as they are now.</summary>
@@ -118,7 +129,7 @@ namespace OpenSquare.Core.Freight
         {
             if (!Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken)) return long.MaxValue;
             if (!taken) return 0;
-            return c.Work == null ? long.MaxValue : m_Stock.RoomKg(c.Work, ClassWithRoom(c.Work), good.Id);
+            return c.Work == null ? long.MaxValue : Room(c.Work, ClassWithRoom(c.Work), good);
         }
 
         public void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into)
