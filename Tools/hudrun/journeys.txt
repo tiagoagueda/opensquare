@@ -43,13 +43,13 @@ key Escape
 note The planner: every way with its time, cost and share in the report; then without a car
 journey 350 850 950 850 Walk
 expect-shown journey.row.walk
-shot journey-walk
+shot journey-walk.png
 journey 350 850 950 850 Car
-shot journey-car
+shot journey-car.png
 journey 350 850 950 850
 press journey.car
 wait 1
-shot journey-no-car
+shot journey-no-car.png
 press journey.car
 key Escape
 key Escape
@@ -57,8 +57,8 @@ key Escape
 note The diagram: two stations, then their names
 expect-diagram 2 30
 wait 1
-shot diagram
+shot diagram.png
 press transit.diagram.names
 wait 1
-shot diagram-names
+shot diagram-names.png
 quit
