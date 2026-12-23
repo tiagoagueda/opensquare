@@ -108,6 +108,79 @@ namespace OpenSquare.Tests
             Assert.That(parking.Stats.FeesCents, Is.EqualTo(0), "kerbs are free by default");
         }
 
+        [TearDown]
+        public void NoRiders() => MotorcycleRules.Clear();
+
+        [Test]
+        public void RidersShareBaysAndGoOnParkedInASavedGame()
+        {
+            MotorcycleRules.Set(1000, null, null); // everyone rides (issue #935)
+            var sim = new TrafficSim(Street());
+            var parking = new ParkingTraffic();
+            parking.Rebuild(sim, NoCarParks, TransportRules.Default());
+            for (int i = 0; i < 12; i++)
+            {
+                int agent = parking.AddCarTrip(new float2(-180, 0), new float2(100, 15), (ulong)i * 30, Minutes(30));
+                Assert.That(agent, Is.GreaterThanOrEqualTo(0));
+                Assert.That(sim.Agents[agent].Profile.Class, Is.EqualTo(VehicleClasses.Motorcycle));
+                Assert.That(parking.IsMotorcycle(agent), Is.True);
+            }
+
+            Run(sim, parking, 0, (int)Minutes(5));
+            Assert.That(parking.Supply.Parked, Is.EqualTo(0), "no cars");
+            Assert.That(parking.Supply.MotorcyclesParked, Is.EqualTo(12));
+            int bays = 0;
+            foreach (ParkingPlace p in parking.Supply.Places) bays += p.MotorcycleBays;
+            Assert.That(bays, Is.LessThanOrEqualTo(4), "several to a bay");
+
+            byte[] bytes;
+            using (var ms = new System.IO.MemoryStream())
+            {
+                using (var w = new System.IO.BinaryWriter(ms)) parking.WriteState(w);
+                bytes = ms.ToArray();
+            }
+
+            var loaded = new ParkingTraffic();
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(bytes))) loaded.ReadState(r);
+            loaded.Rebuild(sim, NoCarParks, TransportRules.Default());
+            Assert.That(loaded.Supply.MotorcyclesParked, Is.EqualTo(12));
+            ulong tick = sim.Tick;
+            for (int i = 0; i < (int)Minutes(31); i++) loaded.Update(++tick);
+            Assert.That(loaded.Supply.MotorcyclesParked, Is.EqualTo(0), "they leave after their stay");
+            Assert.That(loaded.Stats.Left, Is.EqualTo(12));
+        }
+
+        [Test]
+        public void WidePavementsTakeMotorcyclesWhereADistrictLetsThem()
+        {
+            MotorcycleRules.Set(1000, null, null);
+            var sim = new TrafficSim(Street());
+            var parking = new ParkingTraffic { DistrictAt = (x, z) => 1 };
+            foreach (Lane lane in sim.Network.Lanes) if (lane.Kind == LaneKind.Sidewalk) lane.PavementMetres = 4f;
+            parking.Rebuild(sim, NoCarParks, TransportRules.Default());
+            Assert.That(parking.Supply.HasPavements, Is.False, "no rule asks for them");
+            int places = parking.Supply.Places.Count, capacity = parking.Supply.Capacity;
+
+            parking.Zones.Set(1, ParkingZoneRules.Default.WithMotorcycles(MotorcycleParking.Pavements, false));
+            parking.RefreshZones();
+            Assert.That(parking.Supply.HasPavements, Is.True);
+            Assert.That(parking.Supply.Places.Count, Is.GreaterThan(places));
+            Assert.That(parking.Supply.Capacity, Is.EqualTo(capacity), "pavements are not counted as bays");
+            ParkingPlace pavement = null;
+            foreach (ParkingPlace p in parking.Supply.Places) if (p.Pavement) { pavement = p; break; }
+            Assert.That(pavement.FreeFor(true), Is.EqualTo(pavement.Capacity));
+            Assert.That(pavement.Takes(false), Is.False);
+
+            // The rule goes, one still stands there: it stays through a rebuild, nobody new comes.
+            Assert.That(parking.Supply.Park(pavement, reserved: false, motorcycle: true), Is.True);
+            parking.Zones.Set(1, ParkingZoneRules.Default);
+            parking.Rebuild(sim, NoCarParks, TransportRules.Default());
+            ParkingPlace again = parking.Supply.ByKey(pavement.Key);
+            Assert.That(again, Is.Not.Null);
+            Assert.That(again.MotorcyclesParked, Is.EqualTo(1));
+            Assert.That(again.FreeFor(true), Is.EqualTo(0));
+        }
+
         [Test]
         public void CarsUseTheCarParkAtTheirDoorAndPayItsCharge()
         {

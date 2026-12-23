@@ -25,7 +25,7 @@ namespace OpenSquare.UI
             {
                 Name = "parking",
                 Usage = "[stats] | ev | list | place surface|garage|underground [levels] | remove | zones | zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] | zone <district #> off",
-                Help = "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit and residents' permits (the district panel does the same).",
+                Help = "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit, residents' permits and where motorcycles park (the district panel does the same).",
                 Run = Parking,
             });
 
@@ -74,7 +74,7 @@ namespace OpenSquare.UI
                 case "zone":
                     return ParkingZone(args);
                 default:
-                    return Translations.T("Use: parking stats, parking ev, parking list, parking place surface|garage|underground [levels], parking remove, parking zones or parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] | off.");
+                    return Translations.T("Use: parking stats, parking ev, parking list, parking place surface|garage|underground [levels], parking remove, parking zones or parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free] | off.");
             }
         }
 
@@ -1033,13 +1033,15 @@ namespace OpenSquare.UI
 
             if (args.Length < 2 || !byte.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte district))
             {
-                return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>], or parking zone <district #> off.");
+                return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free], or parking zone <district #> off.");
             }
 
             ParkingZoneRules now = parking.Zones.Of(district);
             long fee = now.FeePerHourCents, permit = now.PermitCentsPerYear;
             int limit = now.MaxStayMinutes;
             ParkingPermits permits = now.Permits;
+            Core.Traffic.MotorcycleParking motorcycles = now.Motorcycles; // issue #935
+            bool motorcyclesFree = now.MotorcyclesFree;
             for (int i = 2; i < args.Length; i++)
             {
                 string key = args[i].ToLowerInvariant();
@@ -1051,6 +1053,8 @@ namespace OpenSquare.UI
                         limit = 0;
                         permits = ParkingPermits.None;
                         permit = 0;
+                        motorcycles = Core.Traffic.MotorcycleParking.Region;
+                        motorcyclesFree = false;
                         continue;
                     case "fee" when value == "city":
                         fee = ParkingZoneRules.CityFee;
@@ -1067,14 +1071,21 @@ namespace OpenSquare.UI
                     case "permit" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long yearly):
                         permit = yearly;
                         break;
+                    case "motorcycles" when value == "region" || value == "bays" || value == "car-bays" || value == "pavements":
+                        motorcycles = value == "region" ? Core.Traffic.MotorcycleParking.Region : value == "bays" ? Core.Traffic.MotorcycleParking.BaysOnly
+                            : value == "car-bays" ? Core.Traffic.MotorcycleParking.CarBays : Core.Traffic.MotorcycleParking.Pavements;
+                        break;
+                    case "motorcycle-fee" when value == "share" || value == "free":
+                        motorcyclesFree = value == "free";
+                        break;
                     default:
-                        return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>], or parking zone <district #> off.");
+                        return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free], or parking zone <district #> off.");
                 }
 
                 i++;
             }
 
-            var rules = new ParkingZoneRules(fee, limit, permits, permit);
+            var rules = new ParkingZoneRules(fee, limit, permits, permit, motorcycles, motorcyclesFree);
             string check = rules.Check();
             if (check != null)
             {
