@@ -71,8 +71,8 @@ namespace OpenSquare.Core.Assets
         /// <summary>The lowest passenger door, mm: EU 2001/85/EC's Class II and III coaches (1,800 for city buses).</summary>
         public const int MinDoorHeightMm = 1650;
         /// <summary>The lowest door of a minibus or van on the road, mm (#1548): the vans that run shared routes (a HiAce,
-        /// an Urvan) open 1,300 to 1,580; UN R107's Class A and B buses carry at most 22 passengers.</summary>
-        public const int MinVanDoorHeightMm = 1250, MaxVanPassengers = 22;
+        /// an Urvan) open 1,300 to 1,580, the smallest (an angkot) about 1,150; UN R107's Class A and B buses carry at most 22 passengers.</summary>
+        public const int MinVanDoorHeightMm = 1100, MaxVanPassengers = 22;
 
         /// <summary>The lowest door a vehicle may have, mm: <see cref="MinVanDoorHeightMm"/> for a road vehicle of at most
         /// <see cref="MaxVanPassengers"/> passengers, else <see cref="MinDoorHeightMm"/> (#1548).</summary>
@@ -81,9 +81,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>A low-floor bus's floor at most, mm, and a high-floor one's (BRT, coaches) at least: nothing is built between.</summary>
         public const int MaxLowFloorBusMm = 450, MinHighFloorBusMm = 850;
 
-        /// <summary>The door floors vehicles of its kind have, mm: road 200 to 1,400, tram 200 to 1,000, other rail 200 to 1,800 (maglevs over their guideway).</summary>
+        /// <summary>The door floors vehicles of its kind have, mm: road 200 to 1,400, tram 200 to 1,300 (interurbans, #1548), other rail 200 to 1,800 (maglevs over their guideway).</summary>
         public static (int low, int high) FloorRangeMm(AssetDefinition asset) =>
-            asset.Mode == VehicleMode.Road ? (200, 1400) : asset.Role == "tram" ? (200, 1000) : (200, 1800);
+            asset.Mode == VehicleMode.Road ? (200, 1400) : asset.Role == "tram" ? (200, 1300) : (200, 1800);
 
         /// <summary>
         /// Whether a vehicle that says step_free can be, by its floor (#1382): at a kerb or a tram stop (road vehicles

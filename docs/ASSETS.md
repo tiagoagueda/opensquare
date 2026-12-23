@@ -373,8 +373,8 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   most 380 mm (a road vehicle also needs a ramp, or a lift).
 
 The asset checks (`vehicle-boarding`) warn about a floor outside its kind's
-range (road 200–450 or 850–1,400, tram 200–1,000, other rail 200–1,800),
-doors under 650 × 1,650 mm (650 × 1,250 for a road vehicle of at most 22
+range (road 200–450 or 850–1,400, tram 200–1,300, other rail 200–1,800),
+doors under 650 × 1,650 mm (650 × 1,100 for a road vehicle of at most 22
 passengers, a minibus or van, #1548), door groups that do not add up to `doors`, and
 `step_free` on a high-floor tram or bus without a ramp or lift. The shipped
 vehicles' figures, with their sources, are in

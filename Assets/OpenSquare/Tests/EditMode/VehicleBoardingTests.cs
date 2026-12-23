@@ -127,7 +127,7 @@ namespace OpenSquare.Tests
         [Test]
         public void AMinibusOrVanMayHaveALowerDoorThanABus()
         {
-            // #1548: shared-route vans open 1,300 to 1,580 (an Urvan 1,580); buses and every rail vehicle keep 1,650.
+            // #1548: shared-route vans open about 1,150 (an angkot) to 1,580 (an Urvan); buses and every rail vehicle keep 1,650.
             AssetDefinition Road(int passengers, int doorHeight) => AssetDefinition.Parse(
                 "id = \"v\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 2.0\ndepth_m = 5.5\nheight_m = 2.4\n" +
                 $"[vehicle]\nmode = \"road\"\nmax_speed_kmh = 100\npassengers = {passengers}\nrole = \"bus\"\n" +
@@ -136,9 +136,22 @@ namespace OpenSquare.Tests
             Assert.That(AssetChecks.MinDoorHeightMmFor(Road(15, 1580)), Is.EqualTo(AssetChecks.MinVanDoorHeightMm));
             Assert.That(Warnings(Road(15, 1580)), Is.Empty, "a 15-seat van's 1,580 door");
             Assert.That(Warnings(Road(22, 1300)), Is.Empty, "a 22-place minibus's 1,300 door");
-            Assert.That(Warnings(Road(15, 1100)), Is.Not.Empty, "lower than any van");
+            Assert.That(Warnings(Road(14, 1150)), Is.Empty, "an angkot's 1,150 door");
+            Assert.That(Warnings(Road(15, 1100)), Is.Empty, "the lowest allowed");
+            Assert.That(Warnings(Road(15, 1090)), Is.Not.Empty, "lower than any van");
             Assert.That(Warnings(Road(23, 1580)), Is.Not.Empty, "a bus keeps 1,650");
             Assert.That(AssetChecks.MinDoorHeightMmFor(Parse("tram", "rail", string.Empty)), Is.EqualTo(AssetChecks.MinDoorHeightMm));
+        }
+
+        [Test]
+        public void ATramsFloorMayBeAsHighAsAnInterurbans()
+        {
+            // #1548: heavy interurbans have floors of about 1,200 mm over their steps; 1,300 is the most.
+            IEnumerable<string> Warnings(int floor) => AssetChecks.Run(Parse("tram", "rail", $"doors = 2\nboarding_s = 2.0\nstep_free = false\nfloor_mm = {floor}\n"), null)
+                .Where(c => c.Code == "vehicle-boarding").Select(c => c.Message);
+            Assert.That(Warnings(1200), Is.Empty, "an interurban");
+            Assert.That(Warnings(1300), Is.Empty, "the highest allowed");
+            Assert.That(Warnings(1310), Is.Not.Empty, "higher than any tram");
         }
 
         // ---- The shipped vehicles ----
@@ -239,12 +252,9 @@ namespace OpenSquare.Tests
                 .Where(a => a.Passengers > 0 && PlatformRoles.Contains(a.Role) && a.Spec.CarriesVehicles.Length == 0).ToList();
             Assert.That(boarding.Select(a => a.Id), Has.Member("na-transit-bus"));
             Assert.That(boarding.Where(a => !a.Spec.FloorGiven).Select(a => a.Id), Is.Empty, "floor_mm in their files (#1382)");
-            // Real figures outside the checks' limits, awaiting a decision on the limits (#1548): a heavy interurban's
-            // floor (1,200; trams end at 1,000) and a small van's sliding door (1,150 high; vans start at 1,250).
-            var outside = new[] { "na-interurban-car", "sea-angkot" };
-            List<(string id, string message)> warnings = boarding
-                .SelectMany(a => AssetChecks.Run(a, null).Where(c => c.Code == "vehicle-boarding").Select(c => (a.Id, c.Message))).ToList();
-            Assert.That(warnings.Select(w => w.id).Distinct(), Is.EquivalentTo(outside), string.Join("\n", warnings.Select(w => $"{w.id}: {w.message}")));
+            List<string> warnings = boarding
+                .SelectMany(a => AssetChecks.Run(a, null).Where(c => c.Code == "vehicle-boarding").Select(c => $"{a.Id}: {c.Message}")).ToList();
+            Assert.That(warnings, Is.Empty, string.Join("\n", warnings));
         }
 
         [Test]
