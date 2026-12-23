@@ -72,6 +72,77 @@ namespace OpenSquare.Tests
             Assert.That(raw, Is.EqualTo(Hills(128, 128, 7)), "the heights given are not changed");
         }
 
+        sealed class NoShapes : DrainageShaper
+        {
+        }
+
+        sealed class AllSinks : DrainageShaper
+        {
+            public bool Under;
+
+            public override bool Sinks(int cell, bool fed) => !fed;
+
+            public override bool GoesUnder(int cell) => Under;
+        }
+
+        [Test]
+        public void AShaperThatChangesNothingChangesNoByte()
+        {
+            // Issue #961: the hook for landforms leaves the drainage of every map without them as it was.
+            float[] raw = Hills(128, 128, 7);
+            TerrainDrainage a = TerrainDrainage.Build(128, 128, Cell, 0f, raw, Options());
+            TerrainDrainage b = TerrainDrainage.Build(128, 128, Cell, 0f, raw, Options(), new DrainageInputs { Shaper = new NoShapes() });
+            Assert.That(b.Ground, Is.EqualTo(a.Ground));
+            Assert.That(b.Accumulation, Is.EqualTo(a.Accumulation));
+            Assert.That(b.LakeOf, Is.EqualTo(a.LakeOf));
+            Assert.That(b.Rivers.Count, Is.EqualTo(a.Rivers.Count));
+            for (int r = 0; r < a.Rivers.Count; r++) Assert.That(b.Rivers[r].Cells, Is.EqualTo(a.Rivers[r].Cells));
+            Assert.That(a.SinkOf, Is.Null);
+            Assert.That(b.SinkFloors, Is.Empty);
+        }
+
+        [Test]
+        public void AHollowThatSinksHoldsNoLakeAndLetsNoWaterOn()
+        {
+            // A bowl 12 m deep in a slope.
+            var raw = new float[128 * 128];
+            for (int j = 0; j < 128; j++)
+            for (int i = 0; i < 128; i++)
+            {
+                float r = (float)Math.Sqrt((i - 60) * (i - 60) + (j - 64) * (j - 64)) / 16f;
+                raw[j * 128 + i] = 40f + i * 0.3f - (r < 1f ? 22f * (1f - r * r) : 0f);
+            }
+
+            DrainageOptions o = Options();
+            o.ErosionSteps = 0;
+            TerrainDrainage lake = TerrainDrainage.Build(128, 128, Cell, 0f, raw, o);
+            Assert.That(lake.LakeLevels.Count, Is.EqualTo(1));
+            TerrainDrainage dry = TerrainDrainage.Build(128, 128, Cell, 0f, raw, o, new DrainageInputs { Shaper = new AllSinks() });
+            Assert.That(dry.LakeLevels, Is.Empty);
+            Assert.That(dry.SinkFloors.Count, Is.EqualTo(1));
+            Assert.That(dry.SinkLevels[0], Is.EqualTo(lake.LakeLevels[0]).Within(1e-3f), "it would spill where the lake does");
+            Assert.That(dry.SinkOf[64 * 128 + 60], Is.EqualTo(0));
+
+            // What leaves the map is less by what the hollow keeps; underground, all of it comes out again.
+            static float Leaves(TerrainDrainage d)
+            {
+                double sum = 0;
+                for (int c = 0; c < d.Receiver.Length; c++)
+                {
+                    if (d.Receiver[c] < 0) sum += d.Accumulation[c];
+                }
+
+                return (float)sum;
+            }
+
+            float all = 128 * 128 * Cell * Cell;
+            Assert.That(Leaves(lake), Is.EqualTo(all).Within(0.1f).Percent);
+            Assert.That(Leaves(dry), Is.LessThan(0.98f * all));
+            TerrainDrainage under = TerrainDrainage.Build(128, 128, Cell, 0f, raw, o, new DrainageInputs { Shaper = new AllSinks { Under = true } });
+            Assert.That(under.LakeLevels, Is.Empty);
+            Assert.That(Leaves(under), Is.EqualTo(all).Within(0.1f).Percent, "what sinks rises again");
+        }
+
         [Test]
         public void WaterWearsValleysButNeverTurnsLandIntoSea()
         {

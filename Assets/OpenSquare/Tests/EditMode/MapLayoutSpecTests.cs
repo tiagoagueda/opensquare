@@ -142,6 +142,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LandformsAndTheClimateComeLast()
+        {
+            // Issue #961: after the woods and the reserves.
+            string[] Parts(string landforms, string climate) => new[] { "8000", "8000", "7", "any", "", "", "", "", "", "", "", "", "", "", landforms, climate };
+            ProceduralSettings s = ProceduralSettings.Default(1);
+            Assert.That(MapLayoutSpec.TryParse(Parts("on", "desert"), 3, ref s, out string error), Is.True, error);
+            Assert.That(s.Landforms, Is.EqualTo(LandformsChoice.On));
+            Assert.That(MapLayoutSpec.TryParseClimate(Parts("on", "desert"), 3, out string climate, out error), Is.True, error);
+            Assert.That(climate, Is.EqualTo("desert"));
+            Assert.That(MapLayoutSpec.TryParse(Parts("off", ""), 3, ref s, out error), Is.True, error);
+            Assert.That(s.Landforms, Is.EqualTo(LandformsChoice.Off));
+            Assert.That(MapLayoutSpec.TryParseClimate(new[] { "8000", "8000", "7", "any" }, 3, out climate, out _), Is.True);
+            Assert.That(climate, Is.Null, "left out: the map's default");
+            Assert.That(MapLayoutSpec.TryParse(Parts("some", ""), 3, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("landforms"));
+            Assert.That(MapLayoutSpec.TryParse(Parts("on", "lunar"), 3, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("climate").And.Contain("desert"));
+            Assert.That(s.Landforms, Is.EqualTo(LandformsChoice.Off), "a refused layout changes nothing");
+        }
+
+        [Test]
         public void OldSettingsKeepTheOldGeneratorAndNewOnesTheCurrent()
         {
             Assert.That(ProceduralSettings.Default(4).Shape, Is.EqualTo(0), "maps made before keep their ground");

@@ -271,7 +271,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         // A volcano's height over the land: steeper towards the top, a bowl in it, and a rim broken on one side, where a lake in it spills.
-        float ConeAt(in LandformCone cone, float x, float z, float d)
+        float ConeAt(LandformCone cone, float x, float z, float d)
         {
             float Flank(float r)
             {
@@ -416,6 +416,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             Array.Copy(cut, ground, n);
+            var moraine = new float[n]; // the highest of those that meet, not their sum
             for (int k = 0; k < order.Length; k++)
             {
                 // The snouts: the first cell with no ice below a glacier.
@@ -432,12 +433,13 @@ namespace OpenSquare.Core.Terrain
                 {
                     float facing = ((XOf(p) - ox) * -dx + (ZOf(p) - oz) * -dz) / (length * Math.Max(r, 1f));
                     float ridge = Saturate(1f - Math.Abs(r - half) / Math.Max(0.25f * half, Cell)) * Smooth(0.2f, 0.7f, facing);
-                    if (ground[p] > Sea + 2f) ground[p] += high * ridge;
+                    moraine[p] = Math.Max(moraine[p], high * ridge);
                 });
             }
 
             for (int c = 0; c < n; c++)
             {
+                if (ground[c] > Sea + 2f) ground[c] += moraine[c];
                 if (marks[c]) m_Hollow[c] = true;
             }
         }
@@ -645,6 +647,27 @@ namespace OpenSquare.Core.Terrain
             }
 
             return level;
+        }
+
+        /// <summary>Where the pans of salt lie: a point in the deepest part of each dry hollow.</summary>
+        public List<(float x, float z)> Pans()
+        {
+            var pans = new List<(float x, float z)>();
+            if (m_Salt == null || m_Drainage?.SinkOf == null) return pans;
+            var deepest = new int[m_Drainage.SinkFloors.Count];
+            for (int k = 0; k < deepest.Length; k++) deepest[k] = -1;
+            for (int c = 0; c < m_Drainage.SinkOf.Length; c++)
+            {
+                int sink = m_Drainage.SinkOf[c];
+                if (sink >= 0 && (deepest[sink] < 0 || m_Drainage.Ground[c] < m_Drainage.Ground[deepest[sink]])) deepest[sink] = c;
+            }
+
+            foreach (int c in deepest)
+            {
+                if (c >= 0) pans.Add((XOf(c), ZOf(c)));
+            }
+
+            return pans;
         }
 
         /// <summary>Whether a point lies on a pan of salt: in a dry hollow, at its level.</summary>
