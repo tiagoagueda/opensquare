@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Assets;
 using UnityEngine;
 
 namespace OpenSquare.Presentation.Assets
