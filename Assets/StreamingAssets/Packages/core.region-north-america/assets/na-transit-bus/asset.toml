@@ -28,6 +28,11 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 2.0
 step_free = true
+floor_mm = 356
+door_width_mm = 860
+door_height_mm = 1950
+boarding_aid = "powered_ramp"
+kneel_mm = 102
 loading_min = 0.0
 max_units = 1
 

@@ -29,6 +29,10 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 1.5
 step_free = true
+floor_mm = 760
+door_width_mm = 1300
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 6
 gauge_mm = 1435
@@ -71,6 +75,19 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 60000.0
 wear_pct_per_year = 1.286
 wear_pct_per_100k_km = 0.75
+
+[[vehicle_doors]]
+count = 1
+floor_mm = 760
+width_mm = 1300
+height_mm = 1900
+accessible = true
+
+[[vehicle_doors]]
+count = 1
+floor_mm = 1150
+width_mm = 1300
+height_mm = 1900
 
 [animation]
 parts = ["pantograph:wire"]
