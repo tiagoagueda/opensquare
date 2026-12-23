@@ -75,7 +75,7 @@ namespace OpenSquare.Core.Saving
             ActiveRegions.Set(setup.Regions, setup.AllRegions, setup.MapCountry);
             string[] home = Home(setup, map ?? MapSession.Current);
             RegionKitCatalog.Choose(KitCountry(setup), home.Length < WorldRegions.Count ? home : Array.Empty<string>());
-            Assets.RegionLooks.Set(home, RegionKitCatalog.RegionOf(RegionKitCatalog.InForce), setup.MapCountry);
+            Assets.RegionLooks.Set(home, RegionKitCatalog.RegionOf(RegionKitCatalog.InForce), KitCountry(setup));
         }
     }
 

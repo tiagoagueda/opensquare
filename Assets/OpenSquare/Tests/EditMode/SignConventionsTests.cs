@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Regions;
 using OpenSquare.Core.Roads;
@@ -154,6 +155,25 @@ namespace OpenSquare.Tests
             var errors = new List<string>();
             Assert.That(SignConvention.Parse("t", text, errors), Is.Null);
             Assert.That(errors.Single(), Does.Contain(why));
+        }
+
+        [Test]
+        public void PackagesAddConventionsAndALaterOneOfTheSameIdWins()
+        {
+            string Toml(string id, string prefix) => $"id = \"{id}\"\nname = \"{id}\"\n[metric]\nmodel_prefix = \"{prefix}\"\nlimits = [30]\n";
+            ModPackage Package(string id, params (string path, string text)[] files) =>
+                ModPackage.FromMemory($"id = \"{id}\"\nname = \"t\"\nversion = \"1.0.0\"\n", files.ToDictionary(f => f.path, f => f.text));
+            using ModPackage first = Package("test.first", ("signs/vienna.toml", Toml("vienna", "a/")), ("signs/other.toml", Toml("other", "b/")));
+            using ModPackage second = Package("test.second", ("signs/vienna.toml", Toml("vienna", "c/")), ("signs/broken.toml", "id = 3\n"), ("signs/readme.md", "not a convention"));
+            var errors = new List<string>();
+            SignConventions loaded = SignConventions.Load(new[] { first, second }, errors);
+            Assert.That(loaded.All.Select(c => c.Id), Is.EqualTo(new[] { "vienna", "other" }).Or.EqualTo(new[] { "other", "vienna" }));
+            Assert.That(loaded.Get("vienna").Metric.ModelPrefix, Is.EqualTo("c/"));
+            Assert.That(errors.Single(), Does.Contain("broken"));
+
+            RegionKitCatalog kits = RegionKitCatalog.Load(new[] { Package("test.kits", ("regions/k.toml", "id = \"k\"\nname = \"K\"\nsigns = \"nowhere\"\n")) }, errors, loaded);
+            Assert.That(kits.Get("k"), Is.Not.Null, "the kit is kept");
+            Assert.That(errors.Last(), Does.Contain("nowhere"));
         }
 
         [Test]

@@ -4454,7 +4454,7 @@ An asset can be drawn differently where its region is home (#962), without being
 id = "lamp-japan"
 look_of = "core.europe-starter/street-lamp-column"   # or an id in this package
 region = "east-asia"       # or regions = ["east-asia", "south-east-asia"]
-countries = ["JP"]         # optional: only on real maps of these countries
+countries = ["JP"]         # optional: only in these countries (the map's, else the ruleset's)
 ```
 
 Where the region is home, everything that draws the base asset draws the look's model, and the
@@ -4464,7 +4464,7 @@ the same origin, facing and footprint, and close to its height. Lamps and animat
 
 - **Home regions** are the map's place, else the ruleset's. Regions a sandbox player adds change no
   look, and on an invented map where every region is home the base is drawn.
-- **Which look.** One that names the map's country, else one for the whole region; the first in load order
+- **Which look.** One that names the game's country, else one for the whole region; the first in load order
   of several. With two home regions (Turkey, Cyprus) the region of
   the kit in force goes first, then the order of the world regions.
 - A look is never offered in the menus, grown, bought or placed by itself.

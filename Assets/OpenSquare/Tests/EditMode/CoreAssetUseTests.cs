@@ -88,7 +88,7 @@ namespace OpenSquare.Tests
                 "na-sign-slippery-road", "na-sign-stop-ahead", "na-sign-street-name", "na-sign-t-junction", "na-sign-turn-right",
                 "na-sign-winding-road", "na-sign-wrong-way", "na-sign-yield-ahead",
             }
-            // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
+            // Canada's km/h plates (#965): the Canada kit's [signs] finds them by their prefix (#962).
             .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
             // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
             ["core.region-south-east-asia"] = new[]
@@ -200,6 +200,8 @@ namespace OpenSquare.Tests
         static bool ChosenByData(Shipped a) =>
             Grows(a)
             || Regex.IsMatch(a.Toml, "^variant_of\\s*=", RegexOptions.Multiline)
+            // A region look is drawn in place of the asset it names (#962).
+            || Regex.IsMatch(a.Toml, "^look_of\\s*=", RegexOptions.Multiline)
             || Regex.IsMatch(a.Toml, "^\\[vehicle\\]", RegexOptions.Multiline)
             || a.Type == "landmark"
             // Port facilities are placed from the props menu, whatever their type (AssetCatalog.Props).

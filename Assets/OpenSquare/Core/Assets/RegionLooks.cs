@@ -56,9 +56,9 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>
         /// The look to draw for each asset that has one in these home regions, the most important
-        /// first: of the first region that has a look, one that names the map's country
-        /// (<paramref name="country"/>, empty when not known), else one its <c>countries</c> allow
-        /// there; the first in load order of several.
+        /// first: of the first region that has a look, one that names the game's country
+        /// (<paramref name="country"/>, empty when not known), else one for the whole region; the
+        /// first in load order of several. Another country's look is never taken.
         /// </summary>
         public Dictionary<uint, CatalogAsset> Choose(IReadOnlyList<string> regions, string country)
         {
@@ -73,14 +73,13 @@ namespace OpenSquare.Core.Assets
                     {
                         if (Array.IndexOf(a.Definition.Regions, region) < 0) continue;
                         string[] countries = a.Definition.Countries;
-                        bool named = !string.IsNullOrEmpty(country) && Array.IndexOf(countries, country) >= 0;
-                        if (named)
+                        if (!string.IsNullOrEmpty(country) && Array.IndexOf(countries, country) >= 0)
                         {
                             chosen = a;
                             break;
                         }
 
-                        if (chosen == null && (countries.Length == 0 || string.IsNullOrEmpty(country))) chosen = a;
+                        if (chosen == null && countries.Length == 0) chosen = a;
                     }
                 }
 
@@ -113,7 +112,7 @@ namespace OpenSquare.Core.Assets
         public static int Version { get; private set; }
 
         /// <summary>
-        /// Sets the home regions of the running game and its map's country. <paramref name="first"/>
+        /// Sets the home regions of the running game and its country (its map's, else its ruleset's). <paramref name="first"/>
         /// (the region of the kit in force) goes before the others, which keep their order. None, or
         /// every region: no looks.
         /// </summary>

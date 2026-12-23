@@ -8,7 +8,7 @@ namespace OpenSquare.Tests
     public class SpeedSignStylesTests
     {
         /// <summary>The United States' signs, as the game ships them (core.europe-signs/signs/us.toml, #962).</summary>
-        static readonly SpeedSignStyle UnitedStates = SignConventionsTests.Shipped().Get("us").Imperial;
+        static SpeedSignStyle UnitedStates => SignConventionsTests.Shipped().Get("us").Imperial;
 
         static float Kmh(double kmh) => RoadSpeedSteps.FromDisplay(kmh, UnitSystem.Metric);
 

@@ -162,6 +162,8 @@ namespace OpenSquare.Tests
             Assert.That(RegionLooks.Of(Key("test.regions/lamp-asia")), Is.EqualTo(Key("test.regions/lamp-asia")));
             RegionLooks.Set(new[] { "east-asia" }, "", "KR");
             Assert.That(RegionLooks.Of(lamp), Is.EqualTo(Key("test.regions/lamp-kr")));
+            RegionLooks.Set(new[] { "east-asia" }, "", "");
+            Assert.That(RegionLooks.Of(lamp), Is.EqualTo(Key("test.regions/lamp-asia")), "no country known: the region's, not Korea's");
             RegionLooks.Set(new[] { "africa" }, "", "");
             Assert.That(RegionLooks.Of(lamp), Is.EqualTo(Key("test.regions/lamp-gulf")), "a look for two regions");
             RegionLooks.Set(new[] { "oceania" }, "", "AU");
