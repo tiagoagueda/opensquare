@@ -1,0 +1,267 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Traffic
+{
+    /// <summary>
+    /// Queues over junctions, and the paint that stops them (issue #1406, docs/ROADS.md "Road markings").
+    /// <para>Where the way out of a junction is full, a road vehicle drives into the junction all the same and stands
+    /// there until there is room, in the way of whoever crosses: as drivers do. Over a junction with a painted box it
+    /// waits before the junction instead, as it does at roundabouts, over tracks, and for a turn nothing else crosses.
+    /// One vehicle at a time stands on a turn.</para>
+    /// <para>A stretch of lane kept clear holds nobody: a vehicle that would come to stand on it waits before it, and
+    /// the lane takes that much less.</para>
+    /// <para>The boxes and stretches come from the painted roads (<c>TrafficSystem.Paint.cs</c>) after each change and
+    /// are not saved with the traffic. Who stands on a turn follows from the vehicles as saved.</para>
+    /// </summary>
+    public sealed partial class TrafficSim
+    {
+        /// <summary>Whether queues may block junctions without a box. False: every junction is kept clear, as if each had one.</summary>
+        public bool QueuesBlockJunctions { get; set; } = true;
+
+        /// <summary>By intersection, whether a box is painted over it; null for none anywhere.</summary>
+        bool[] m_Boxes;
+
+        /// <summary>The stretches kept clear on each lane, metres along it, in order; null for none anywhere.</summary>
+        Dictionary<int, List<float2>> m_ClearStretches;
+
+        /// <summary>Vehicles moved by events that stand on a turn until the lane after it has room, by id. Worked out from the agents after a load or a road edit.</summary>
+        SortedSet<int> m_OnTurns;
+
+        readonly List<int> m_OnTurnsScratch = new();
+
+        /// <summary>Which junctions have a painted box.</summary>
+        public void SetBoxes(IEnumerable<int> intersections)
+        {
+            m_Boxes = null;
+            foreach (int i in intersections)
+            {
+                if (i < 0 || i >= m_Network.Intersections.Count) continue;
+                m_Boxes ??= new bool[m_Network.Intersections.Count];
+                m_Boxes[i] = true;
+            }
+        }
+
+        public bool HasBox(int intersection) => m_Boxes != null && intersection >= 0 && intersection < m_Boxes.Length && m_Boxes[intersection];
+
+        /// <summary>The stretches kept clear, metres along each lane.</summary>
+        public void SetClearStretches(IEnumerable<(int lane, float from, float to)> stretches)
+        {
+            m_ClearStretches = null;
+            foreach ((int lane, float from, float to) in stretches)
+            {
+                if (lane < 0 || lane >= m_LaneCount) continue;
+                float a = math.clamp(from, 0f, LengthOf(lane)), b = math.clamp(to, 0f, LengthOf(lane));
+                if (b - a < 0.5f) continue;
+                m_ClearStretches ??= new Dictionary<int, List<float2>>();
+                if (!m_ClearStretches.TryGetValue(lane, out List<float2> there)) m_ClearStretches[lane] = there = new List<float2>();
+                there.Add(new float2(a, b));
+            }
+
+            if (m_ClearStretches == null) return;
+            foreach (List<float2> there in m_ClearStretches.Values)
+            {
+                there.Sort((x, y) => x.x != y.x ? x.x.CompareTo(y.x) : x.y.CompareTo(y.y));
+                for (int i = there.Count - 1; i > 0; i--)
+                {
+                    if (there[i].x > there[i - 1].y) continue;
+                    there[i - 1] = new float2(there[i - 1].x, math.max(there[i - 1].y, there[i].y)); // painted twice over
+                    there.RemoveAt(i);
+                }
+            }
+        }
+
+        /// <summary>Whether a traversable is a lane with a stretch kept clear (-1 is none).</summary>
+        bool HasClearStretch(int traversable) => m_ClearStretches != null && traversable >= 0 && m_ClearStretches.ContainsKey(traversable);
+
+        /// <summary>The metres of a lane vehicles may stand on.</summary>
+        float RoomOf(int lane)
+        {
+            float room = LengthOf(lane);
+            if (m_ClearStretches == null || !m_ClearStretches.TryGetValue(lane, out List<float2> clear)) return room;
+            foreach (float2 s in clear) room -= s.y - s.x;
+            return math.max(0f, room);
+        }
+
+        static bool IsRoadVehicle(TravelMode mode) => mode == TravelMode.Car || mode == TravelMode.Bus || mode == TravelMode.Bike;
+
+        /// <summary>Whether a vehicle may go into the junction although the lane after its turn is full, and stand on the turn.</summary>
+        bool MayStandOnTurn(TrafficAgent agent, Intersection node, Turn turn)
+        {
+            if (!QueuesBlockJunctions || !IsRoadVehicle(agent.Mode) || HasBox(node.Id) || node.Control == IntersectionControl.Roundabout || node.RingGivesWay ||
+                node.TollCents > 0 || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
+            {
+                return false;
+            }
+
+            // Only where it is in somebody's way: elsewhere waiting before the turn or on it is the same. Never on tracks.
+            bool crossed = false;
+            foreach (int other in turn.Conflicts)
+            {
+                Turn t = m_Network.Turns[other];
+                if (t.IsWalking) continue;
+                if (IsTrackLane(t.FromLane)) return false;
+                crossed = true;
+            }
+
+            return crossed;
+        }
+
+        bool IsTrackLane(int lane)
+        {
+            LaneKind kind = m_Network.Lanes[lane].Kind;
+            return kind == LaneKind.Tram || kind == LaneKind.Rail;
+        }
+
+        /// <summary>
+        /// Whether a vehicle standing on another turn from the same lane is still in the way at its start: turns from one
+        /// lane do not count as crossing, as nobody stood on them before.
+        /// </summary>
+        bool StartOfTurnTaken(Turn turn)
+        {
+            if (!QueuesBlockJunctions) return false;
+            foreach (int id in m_Network.Intersections[turn.Intersection].Turns)
+            {
+                if (id == turn.Id) continue;
+                Turn other = m_Network.Turns[id];
+                if (other.FromLane != turn.FromLane || other.IsWalking || m_TurnUsers[id] == 0) continue;
+                List<int> queue = m_Queues[m_Network.TurnTraversable(id)];
+                if (queue.Count == 0) continue;
+                TrafficAgent last = m_Agents[queue[queue.Count - 1]];
+                if (LeaderSpeed(last) < 0.1f && CurrentDistance(last) - last.Profile.Length < 1f) return true;
+            }
+
+            return false;
+        }
+
+        // ------------------------------------------------------------------ vehicles moved by events
+
+        /// <summary>Whether a vehicle moved by events, at the end of its turn, must stand there: the lane after it is full without it.</summary>
+        bool StandsOnTurn(TrafficAgent agent)
+        {
+            if (!agent.IsVehicle || !IsRoadVehicle(agent.Mode)) return false;
+            int lane = m_Network.Turns[m_Network.TurnOf(agent.CurrentStep.Traversable)].ToLane;
+            float footprint = agent.Profile.Footprint, others = m_Reserved[lane] - footprint;
+            return others > 0.01f && RoomOf(lane) - others < footprint - 0.01f;
+        }
+
+        void StandOnTurn(TrafficAgent agent)
+        {
+            FindOnTurns();
+            m_OnTurns.Add(agent.Id);
+            agent.LastProgressTick = Tick;
+        }
+
+        /// <summary>The vehicles moved by events that stand on a turn: only those are queued on one.</summary>
+        void FindOnTurns()
+        {
+            if (m_OnTurns != null) return;
+            m_OnTurns = new SortedSet<int>();
+            foreach (int id in m_Active)
+            {
+                if (IsOnTurn(m_Agents[id])) m_OnTurns.Add(id);
+            }
+        }
+
+        bool IsOnTurn(TrafficAgent agent) =>
+            agent.Spawned && !agent.Finished && !agent.Ticked && agent.Queued && agent.IsVehicle && IsTurn(agent.CurrentStep.Traversable) &&
+            m_Queues[agent.CurrentStep.Traversable][0] == agent.Id;
+
+        /// <summary>Lets those standing on a turn go on once the lane after it has room, in the order of their numbers.</summary>
+        void ClearTurns()
+        {
+            FindOnTurns();
+            if (m_OnTurns.Count == 0) return;
+            m_OnTurnsScratch.Clear();
+            m_OnTurnsScratch.AddRange(m_OnTurns);
+            foreach (int id in m_OnTurnsScratch)
+            {
+                TrafficAgent agent = m_Agents[id];
+                if (IsOnTurn(agent))
+                {
+                    if (StandsOnTurn(agent)) continue;
+                    m_OnTurns.Remove(id);
+                    Advance(agent, 0f);
+                }
+                else
+                {
+                    m_OnTurns.Remove(id); // into a player's view, or taken off
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ gridlock
+
+        /// <summary>
+        /// The full lane a vehicle at the end of its lane waits for: that of its own turn, or, kept waiting by one
+        /// standing in the junction, the lane that one cannot get into. -1 for neither.
+        /// </summary>
+        int FullLaneBefore(TrafficAgent agent)
+        {
+            if (agent.Waiting == WaitReason.NoRoom) return agent.BlockedLane;
+            if (agent.Waiting != WaitReason.Conflict || agent.RequestedTurn < 0) return -1;
+            int found = -1, by = int.MaxValue;
+            Turn turn = m_Network.Turns[agent.RequestedTurn];
+            foreach (int id in turn.Conflicts) See(id);
+            foreach (int id in m_Network.Intersections[turn.Intersection].Turns)
+            {
+                if (id != turn.Id && m_Network.Turns[id].FromLane == turn.FromLane) See(id);
+            }
+
+            return found;
+
+            void See(int id)
+            {
+                Turn other = m_Network.Turns[id];
+                if (other.IsWalking || id >= by) return; // the lowest number, whatever order a set gives them in
+                List<int> queue = m_Queues[m_Network.TurnTraversable(id)];
+                if (queue.Count == 0 || LeaderSpeed(m_Agents[queue[0]]) > 0.1f) return;
+                by = id;
+                found = other.ToLane;
+            }
+        }
+
+        // ------------------------------------------------------------------ stretches kept clear
+
+        /// <summary>Below this a vehicle ahead counts as standing or about to, m/s.</summary>
+        const float QueueSpeed = 3f;
+
+        /// <summary>
+        /// Bumper gap to the start of a stretch kept clear the agent would come to stand on, as a stop line counts;
+        /// infinity when there is none, or room beyond it.
+        /// </summary>
+        float ClearStretchGap(TrafficAgent agent, int trav)
+        {
+            if (!IsRoadVehicle(agent.Mode)) return float.PositiveInfinity;
+            float ahead = -agent.Distance;
+            for (int step = agent.Step; step < agent.Route.Steps.Count && step <= agent.Step + 2; step++)
+            {
+                int at = step == agent.Step ? trav : agent.Route.Steps[step].Traversable;
+                if (!IsTurn(at) && m_ClearStretches.TryGetValue(at, out List<float2> clear))
+                {
+                    // The vehicle it would stand behind there: the one ahead of it, or the last of a lane it is coming to.
+                    List<int> queue = m_Queues[at];
+                    int index = step == agent.Step ? QueueIndexOf(agent, at) - 1 : queue.Count - 1;
+                    if (index < 0 || index >= queue.Count) return float.PositiveInfinity;
+                    TrafficAgent leader = m_Agents[queue[index]];
+                    if (LeaderSpeed(leader) > QueueSpeed) return float.PositiveInfinity;
+                    float back = CurrentDistance(leader) - leader.Profile.Length - agent.Profile.MinGap; // where its front would stand
+                    foreach (float2 s in clear)
+                    {
+                        if (step == agent.Step && agent.Distance > s.x + 0.5f) continue; // on it, or past it
+                        if (back <= s.x || back - agent.Profile.Length >= s.y) continue; // stands short of it, or clear beyond it
+                        return IdmMath.Plus(ahead + s.x, agent.Profile.MinGap);
+                    }
+
+                    return float.PositiveInfinity;
+                }
+
+                if (step > agent.Step && m_Queues[at].Count > 0) return float.PositiveInfinity; // stops behind that one first
+                ahead += LengthOf(at);
+            }
+
+            return float.PositiveInfinity;
+        }
+    }
+}

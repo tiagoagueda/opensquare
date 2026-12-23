@@ -214,6 +214,7 @@ namespace OpenSquare.Simulation.Traffic
             ApplyStreetWater();
             ApplyRoadSnow();
             ApplyRoadWear();
+            ApplyRoadPaint(); // boxes and stretches kept clear: TrafficSystem.Paint.cs (#1406)
             ApplyTerritory(); // TrafficSystem.Territory.cs
             ApplyWeather();
             if (Sim != null)
@@ -558,6 +559,7 @@ namespace OpenSquare.Simulation.Traffic
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
+            m_TrafficLane = built.TrafficLane; // #1406
             LaneControlSystem.ApplyWaits(EntityManager, singleton, built); // issue #926: the expected wait at roads taken in turns
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;

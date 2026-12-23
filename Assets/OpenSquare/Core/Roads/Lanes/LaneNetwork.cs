@@ -76,6 +76,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>What the player set at this junction; null for the game's own choices.</summary>
             public JunctionInput Junction;
+
+            /// <summary>Hatched islands painted over the junction (#1406), as outlines on the map; null for none. Turns that cross one are closed.</summary>
+            public List<float2[]> Hatched;
         }
 
         public readonly List<Segment> Segments = new List<Segment>();

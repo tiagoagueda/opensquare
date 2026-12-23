@@ -41,6 +41,10 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The version of stops and lines <see cref="StreetStopStamp"/> was last worked out at: only saves working it out again.</summary>
         public uint StopVersion;
 
+        /// <summary>The hatched islands over junctions the turns were made round (#1406), and the surface layer's version when last compared.</summary>
+        public ulong HatchStamp;
+        public uint HatchVersion;
+
         /// <summary>
         /// The junctions as built, for the next build to reuse those a road edit did not touch
         /// (issue #1081). Only saves time: a build with it gives the same lanes as one without, so a
@@ -82,7 +86,7 @@ namespace OpenSquare.Simulation.Roads
 
             if (current != null && current.Network.RoadVersion == network.Version && current.LorryBanStamp == LorryBanStamp()
                 && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager)
-                && SameStops(current))
+                && SameStops(current) && RoadPaintRules.SameHatching(EntityManager, current))
             {
                 return;
             }
@@ -123,6 +127,8 @@ namespace OpenSquare.Simulation.Roads
                 LaneControlStamp = LaneControlEditor.Stamp(em), // issue #926
                 StreetStopStamp = stops, // issue #1286
                 StopVersion = Transport.TransportEditor.Version(em),
+                HatchStamp = RoadPaintRules.HatchStamp(em), // issue #1406
+                HatchVersion = RoadPaintRules.Version(em),
             };
 
             using EntityQuery query = em.CreateEntityQuery(typeof(LaneNetworkSingleton));
@@ -388,8 +394,10 @@ namespace OpenSquare.Simulation.Roads
                 segmentIndex[segmentEntities[i]] = i;
             }
 
+            Dictionary<Entity, List<float2[]>> hatched = RoadPaintRules.Hatched(em); // issue #1406
             for (int i = 0; i < nodeEntities.Length; i++)
             {
+                if (hatched != null && hatched.TryGetValue(nodeEntities[i], out List<float2[]> islands)) input.Nodes[i].Hatched = islands;
                 input.Nodes[i].Junction = JunctionEditor.ReadInput(em, nodeEntities[i], segmentIndex);
             }
 

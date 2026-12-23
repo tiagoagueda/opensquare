@@ -529,6 +529,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_ClearStretches != null && (HasClearStretch(trav) || HasClearStretch(c.Next1) || HasClearStretch(c.Next2)))
+                {
+                    c.Flags = flags; // on a lane with a stretch kept clear, or coming up to one (#1406): the managed step
+                    continue;
+                }
+
                 if (m_IsShared != null && (IsShared(trav) || IsShared(c.Next1) || IsShared(c.Next2)))
                 {
                     c.Flags = flags; // on lanes that share the road past a tram stop, or coming up to them (#1286): the managed step
