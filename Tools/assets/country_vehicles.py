@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
+import vehicle_couplers  # noqa: E402  (coupler names: #1571)
 from europe_vehicles import (  # noqa: E402
     bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
 from china_high_speed import register as register_china_high_speed  # noqa: E402
@@ -4438,7 +4439,7 @@ def ct_wagon_fig(seats, empty, gross, price, available, discontinued=None, doors
 def ct_shuttle(vid, name, description, formation, *, available, discontinued=None, kw, acc, per_km, price, units=None):
     add(CT, vid, name, description, "train", 140, ct_class9,
         **dict(SHUTTLE, seats=0, standing=0, crew=1, doors=0, cars=len(formation) + 2, end_cars=2, formation=tuple(formation),
-               coupler="uic-high", acc=acc, power_kw=kw, empty=132.0, gross=132.0, axles=6, primary="overhead_wire", per_km=per_km,
+               acc=acc, power_kw=kw, empty=132.0, gross=132.0, axles=6, primary="overhead_wire", per_km=per_km,
                price=price, maint_km=2.0, maint_y=80_000, noise=90, available=available, discontinued=discontinued))
 
 
@@ -4751,8 +4752,9 @@ def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None)
             lines.append(f"middle_car = {quote(f['middle'])}")
         if f["formation"]:
             lines.append("formation = [" + ", ".join(quote(c) for c in f["formation"]) + "]")
-        if f["coupler"]:
-            lines.append(f"coupler = {quote(f['coupler'])}")
+        coupler = vehicle_couplers.resolve(v["id"], v["role"], f["cars"], f["coupler"])  # #1571
+        if coupler:
+            lines.append(f"coupler = {quote(coupler)}")
         if f["tilt"]:
             lines.append(f"tilt_max_deg = {fnum(f['tilt'])}")
         if f["articulated"]:
