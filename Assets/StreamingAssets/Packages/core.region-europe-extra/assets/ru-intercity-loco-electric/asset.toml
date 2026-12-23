@@ -37,6 +37,7 @@ line_kind = "intercity"
 train_cars = 14
 end_cars = 1
 middle_car = "ru-intercity-coach"
+coupler = "sa-3-ru-intercity-loco-electric"
 
 [vehicle_performance]
 acceleration_ms2 = 0.4

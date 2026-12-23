@@ -36,6 +36,7 @@ power_systems = ["3kV DC"]
 train_cars = 23
 end_cars = 1
 middle_car = "it-container-flat"
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

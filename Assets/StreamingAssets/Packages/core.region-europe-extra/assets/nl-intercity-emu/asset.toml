@@ -39,6 +39,7 @@ gauge_mm = 1435
 power_systems = ["1.5kV DC"]
 line_kind = "commuter"
 train_cars = 4
+coupler = "scharfenberg-nl-intercity-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

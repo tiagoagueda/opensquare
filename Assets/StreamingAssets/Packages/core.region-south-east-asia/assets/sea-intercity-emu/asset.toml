@@ -38,6 +38,7 @@ gauge_mm = 1000
 power_systems = ["25kV 50Hz"]
 line_kind = "intercity"
 train_cars = 6
+coupler = "aar-tightlock-sea-intercity-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

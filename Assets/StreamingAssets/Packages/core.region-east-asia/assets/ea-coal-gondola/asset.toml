@@ -34,6 +34,7 @@ loading_min = 12.0
 max_units = 120
 system = "freight"
 gauge_mm = 1435
+coupler = "aar-knuckle"
 
 [vehicle_performance]
 acceleration_ms2 = 0.0

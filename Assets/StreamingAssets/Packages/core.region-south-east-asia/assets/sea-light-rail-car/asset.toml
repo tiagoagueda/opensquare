@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["750V DC"]
 line_kind = "light_rail"
 train_cars = 3
+coupler = "scharfenberg-330-sea-light-rail-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.2

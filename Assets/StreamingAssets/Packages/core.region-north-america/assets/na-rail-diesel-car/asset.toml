@@ -38,6 +38,7 @@ max_units = 4
 gauge_mm = 1435
 line_kind = "commuter"
 train_cars = 2
+coupler = "aar-knuckle-na-rail-diesel-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

@@ -33,6 +33,7 @@ max_units = 3
 system = "freight"
 gauge_mm = 1435
 power_systems = ["25kV 50Hz"]
+coupler = "aar-knuckle"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

@@ -38,6 +38,7 @@ gauge_mm = 1067
 power_systems = ["1.5kV DC", "20kV 50Hz"]
 line_kind = "intercity"
 train_cars = 9
+coupler = "shibata-jp-limited-express"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

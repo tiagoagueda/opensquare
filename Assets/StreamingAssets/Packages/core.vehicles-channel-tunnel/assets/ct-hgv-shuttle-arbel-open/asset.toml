@@ -36,7 +36,7 @@ line_kind = "intercity"
 train_cars = 36
 end_cars = 2
 formation = ["ct-hgv-club-car", "ct-hgv-loader", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-carrier-arbel-open", "ct-hgv-loader", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-carrier-arbel-open-b", "ct-hgv-loader"]
-coupler = "uic-high"
+coupler = "scharfenberg-eurotunnel"
 
 [vehicle_performance]
 acceleration_ms2 = 0.25

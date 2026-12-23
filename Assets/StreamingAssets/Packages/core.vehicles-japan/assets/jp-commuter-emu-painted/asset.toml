@@ -39,6 +39,7 @@ gauge_mm = 1067
 power_systems = ["1.5kV DC"]
 line_kind = "commuter"
 train_cars = 10
+coupler = "shibata-jp-commuter-emu-painted"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

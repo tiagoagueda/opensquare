@@ -37,6 +37,7 @@ train_cars = 8
 end_cars = 1
 middle_car = "na-streamliner-coach"
 formation = ["na-streamliner-coach", "na-streamliner-coach", "na-dome-car", "na-streamliner-coach", "na-streamliner-coach", "na-dome-car", "na-streamliner-coach"]
+coupler = "aar-knuckle-na-streamliner-diesel"
 
 [vehicle_performance]
 acceleration_ms2 = 0.4

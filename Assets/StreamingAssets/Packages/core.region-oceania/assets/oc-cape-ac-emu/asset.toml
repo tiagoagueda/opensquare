@@ -38,6 +38,7 @@ gauge_mm = 1067
 power_systems = ["25kV 50Hz"]
 line_kind = "commuter"
 train_cars = 3
+coupler = "scharfenberg-oc-cape-ac-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

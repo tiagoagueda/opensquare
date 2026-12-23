@@ -36,6 +36,7 @@ gauge_mm = 1520
 train_cars = 56
 end_cars = 1
 middle_car = "ru-tank-wagon"
+coupler = "sa-3"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

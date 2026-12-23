@@ -39,6 +39,7 @@ gauge_mm = 1520
 power_systems = ["3kV DC", "25kV 50Hz"]
 line_kind = "commuter"
 train_cars = 5
+coupler = "sa-3-ru-suburban-emu-dual"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

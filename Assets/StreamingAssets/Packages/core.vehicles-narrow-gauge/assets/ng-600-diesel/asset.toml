@@ -34,6 +34,7 @@ gauge_mm = 600
 train_cars = 7
 end_cars = 1
 middle_car = "ng-600-open-wagon"
+coupler = "centre-buffer"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

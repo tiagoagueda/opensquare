@@ -37,7 +37,7 @@ line_kind = "intercity"
 train_cars = 34
 end_cars = 2
 formation = ["ct-hgv-club-car", "ct-hgv-loader", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-carrier-breda", "ct-hgv-loader", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-carrier-breda-b", "ct-hgv-loader"]
-coupler = "uic-high"
+coupler = "scharfenberg-eurotunnel"
 
 [vehicle_performance]
 acceleration_ms2 = 0.25

@@ -38,6 +38,7 @@ max_units = 4
 gauge_mm = 1520
 line_kind = "commuter"
 train_cars = 2
+coupler = "sa-3-ru-regional-dmu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0
