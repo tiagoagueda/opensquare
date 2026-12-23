@@ -48,6 +48,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Whether new kerbside stops and capes get step-free boarding: a raised kerb with its ramps, the road raised at a kerbside tram stop (#1403, C1, C9); else a plain kerb.</summary>
         public bool StepFree { get; private set; } = true;
 
+        /// <summary>Whether buses call at new tram islands and capes too, stopping in the track lane (#1558, C2); off: trams only.</summary>
+        public bool BusesToo { get; private set; }
+
         /// <summary>The plan under the pointer or being drawn, or null.</summary>
         public StreetStopPlan Plan => m_Plan;
 
@@ -65,7 +68,7 @@ namespace OpenSquare.Presentation.Transport
         readonly List<Vector3> m_Vertices = new(), m_Normals = new();
         readonly List<float3> m_Edge = new(), m_Back = new();
 
-        StreetStopServes Serves => Is(Mode.Tram) ? StreetStopServes.Trams : StreetStopServes.Buses;
+        StreetStopServes Serves => Is(Mode.Tram) ? (BusesToo ? StreetStopServes.Trams | StreetStopServes.Buses : StreetStopServes.Trams) : StreetStopServes.Buses;
 
         float DefaultLength => Is(Mode.Tram) ? StreetStopPlan.DefaultTramMetres : StreetStopPlan.DefaultBusMetres;
 
@@ -117,6 +120,8 @@ namespace OpenSquare.Presentation.Transport
         public void ToggleShelter() => Shelter = !Shelter;
 
         public void ToggleStepFree() => StepFree = !StepFree;
+
+        public void ToggleBusesToo() => BusesToo = !BusesToo;
 
         bool StepBack()
         {
@@ -268,6 +273,8 @@ namespace OpenSquare.Presentation.Transport
                 // TRANSLATORS: By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
                 if (m_Plan.HoldSignal) note += "\n" + Translations.T("A signal holds the traffic while doors are open.");
                 if (IslandNote(m_Plan.Island) is string island) note += "\n" + island; // #1402
+                // TRANSLATORS: By the cursor while drawing a tram island or cape (#1558): buses call there too, stopping in the tram track lane at its edge.
+                if (m_Plan.BusesCall) note += "\n" + Translations.T("Buses call too, in the track lane");
                 string warning = m_Plan.Worst.Reason;
                 quote.Note = string.IsNullOrEmpty(warning) || m_Plan.Worst.IsOk ? note : note + "\n" + Translations.T(warning);
             }
