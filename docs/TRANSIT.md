@@ -2563,7 +2563,8 @@ splits it (below).
   reaching one reaches the other (`StationWalks`). A part on an island may
   stand across both faces and keeps the clear width from both edges
   (`PartPlatform.Island`); parts and canopy columns go down the middle unless
-  placed elsewhere.
+  placed elsewhere. A part is checked against those on the other face too
+  (#1546, `StationPartChecks.FromOtherFace`), so two never stand on each other.
 - **Removing and undo.** Removing either face removes the island (refused
   while lines call at either face). Each drag is one undo as a platform
   (`UndoKind.Platform`): the island goes with its faces' price back; the

@@ -144,6 +144,13 @@ namespace OpenSquare.Simulation.Stations
             {
                 if (!StationPartKinds.IsEnvelope(m_Em.GetComponentData<StationPart>(part).Kind)) others.Add(StationPartPlacer.SpotOf(m_Em, part));
             }
+
+            // #1546: an island's two faces share its floor, so the parts on the other face stand in the way too.
+            foreach (Entity part in StationPartPlacer.PartsOn(m_Em, IslandFaces.Other(m_Em, platform)))
+            {
+                if (!StationPartKinds.IsEnvelope(m_Em.GetComponentData<StationPart>(part).Kind)) others.Add(AcrossTheIsland(platform, curve, arc, part));
+            }
+
             var spot = new PartSpot { Kind = kind, From = from, To = to, FromEdge = fromEdge, Width = kind == StationPartKind.Canopy ? 0.3f : width, Rise = rise };
             PartPlan checks = StationPartChecks.CheckOnPlatform(pp, spot, others, TrackLevelAccess(platform, level), m_Rules, m_Costs);
             m_Plan.Checks = checks;
@@ -199,6 +206,19 @@ namespace OpenSquare.Simulation.Stations
                 default:
                     return PartMeasure.One;
             }
+        }
+
+        /// <summary>A part on the other face of the island <paramref name="platform"/> is a face of, seen from this face: <paramref name="curve"/> is this face's track (#1546).</summary>
+        PartSpot AcrossTheIsland(Entity platform, in Bezier3 curve, ArcLength arc, Entity part)
+        {
+            PartSpot spot = StationPartPlacer.SpotOf(m_Em, part);
+            Platform q = m_Em.GetComponentData<Platform>(m_Em.GetComponentData<StationPart>(part).Platform);
+            StationQueries.CurveOf(m_Em, q.Segment, q.Side, out Bezier3 theirs, out _);
+            var theirArc = new ArcLength(theirs);
+            float a = arc.DistanceAt(curve.ClosestT(theirs.Position(theirArc.TAt(spot.From)), 64));
+            float b = arc.DistanceAt(curve.ClosestT(theirs.Position(theirArc.TAt(spot.To)), 64));
+            float width = StationPartPlacer.PartPlatformOf(m_Em, platform, math.min(a, b), math.max(a, b)).Width;
+            return StationPartChecks.FromOtherFace(spot, a, b, width);
         }
 
         /// <summary>

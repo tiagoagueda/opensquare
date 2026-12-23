@@ -121,6 +121,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void PartsOnTheTwoFacesDoNotStandOnEachOther()
+        {
+            Track(0f);
+            Track(-14f);
+            DrawIslandCommand draw = Draw(-14f, 6f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Entity far = IslandFaces.Other(Em, draw.Platform);
+
+            PlacePartCommand Lift(Entity face, float x)
+            {
+                float3 at = StationPartPlacer.PointOn(Em, face);
+                at.x = x;
+                var request = PartRequest.At(StationPartKind.Lift, at);
+                var command = new PlacePartCommand(request.Kind, request.Point, 0f, request.Along, 0f, 0f, request.FromEdge, request.Links, editor: true);
+                command.Apply(Em, 1);
+                return command;
+            }
+
+            PlacePartCommand first = Lift(draw.Platform, 340f);
+            Assert.That(first.Placed, Is.Not.EqualTo(Entity.Null), first.Reason);
+            Assert.That(Em.GetComponentData<StationPart>(first.Placed).Platform, Is.EqualTo(draw.Platform));
+            PlacePartCommand onIt = Lift(far, 341f);
+            Assert.That(onIt.Placed, Is.EqualTo(Entity.Null), "a lift stands there, on the other face");
+            Assert.That(onIt.Reason, Is.EqualTo(StationPartChecks.SomethingThere));
+            PlacePartCommand beyond = Lift(far, 370f);
+            Assert.That(beyond.Placed, Is.Not.EqualTo(Entity.Null), beyond.Reason);
+            Assert.That(Em.GetComponentData<StationPart>(beyond.Placed).Platform, Is.EqualTo(far));
+        }
+
+        [Test]
         public void AnIslandOnADoubleTrackSplitsItIntoTwoSingleTracks()
         {
             DoubleTrack();

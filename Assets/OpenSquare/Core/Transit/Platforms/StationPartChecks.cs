@@ -401,6 +401,20 @@ namespace OpenSquare.Core.Transit
             return along && across;
         }
 
+        /// <summary>
+        /// A part standing on one face of an island as the other face sees it (#1546), so the parts of both faces are
+        /// checked against each other: <paramref name="from"/> and <paramref name="to"/> are its ends along the other
+        /// face's track (in either order: the two tracks may run opposite ways), and its distance from the edge is measured
+        /// across the whole island, <paramref name="islandWidth"/> from edge to edge.
+        /// </summary>
+        public static PartSpot FromOtherFace(PartSpot spot, float from, float to, float islandWidth)
+        {
+            spot.From = Math.Min(from, to);
+            spot.To = Math.Max(from, to);
+            spot.FromEdge = islandWidth - spot.FromEdge - spot.Width;
+            return spot;
+        }
+
         /// <summary>The part a platform's end gets: a ramp where it is reached at track level on the ground, else a barrier (#1362, decided).</summary>
         public static StationPartKind EndKind(StationLevel level, bool trackLevelAccess) =>
             level == StationLevel.Surface && trackLevelAccess ? StationPartKind.EndRamp : StationPartKind.EndBarrier;
