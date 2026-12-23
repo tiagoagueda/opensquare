@@ -154,10 +154,11 @@ namespace OpenSquare.Simulation.Transport
             if (!plan.Allowed) return plan;
             StreetStopPose(em, segment, plan, out float3 _, out float _, out float poleAcross);
             redraws = OldStopIn(em, segment, plan.From, plan.To, poleAcross);
-            if (redraws != Entity.Null && request.LongestVehicle <= 0f && LongestVehicleAt(em, redraws) is float longest && longest > 0f)
+            List<(Entity entity, BusLine line)> calling = LinesCallingAt(em, redraws); // none for a new stop
+            if (calling.Count > 0 && request.LongestVehicle <= 0f && LongestVehicleAt(em, calling) is float longest && longest > 0f)
             {
                 request.LongestVehicle = longest;
-                request.VehicleFloorsMm ??= VehicleFloorsAt(em, redraws); // its raised kerb nearest their floors (#1403)
+                request.VehicleFloorsMm ??= VehicleFloorsAt(em, calling); // its raised kerb nearest their floors (#1403)
                 plan = PlanWithIsland(em, segment, request);
                 if (!plan.Allowed) return plan;
             }
@@ -170,14 +171,14 @@ namespace OpenSquare.Simulation.Transport
                 if (!plan.Allowed) return plan;
             }
 
-            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Trams) == 0 && LinesCallAt(em, redraws, trams: true)) plan.Refuse(TramsCallHere);
-            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Buses) == 0 && LinesCallAt(em, redraws, trams: false))
+            if ((plan.Serves & StreetStopServes.Trams) == 0 && LinesCallAt(calling, trams: true)) plan.Refuse(TramsCallHere);
+            if ((plan.Serves & StreetStopServes.Buses) == 0 && LinesCallAt(calling, trams: false))
             {
                 plan.Judgements.Add(new Judgement(LimitVerdict.Warn, BusesCallHereToo, 0f, 0f));
             }
 
             if (meeting == StreetStopMeeting.Clash) plan.Refuse(StreetStopPlan.Overlaps);
-            JudgeCallers(em, redraws, plan); // whether the lines it keeps board there step-free, for the card
+            JudgeCallers(em, calling, plan); // whether the lines it keeps board there step-free, for the card
             return plan;
         }
 
@@ -338,20 +339,12 @@ namespace OpenSquare.Simulation.Transport
             return Entity.Null;
         }
 
-        /// <summary>The longest vehicle of the lines calling at <paramref name="stop"/> (their own type and the others they run), m; 0 for none.</summary>
-        public static float LongestVehicleAt(EntityManager em, Entity stop)
+        /// <summary>The longest vehicle of the lines <paramref name="calling"/> at a stop (<see cref="LinesCallingAt"/>; their own type and the others they run), m; 0 for none.</summary>
+        static float LongestVehicleAt(EntityManager em, List<(Entity entity, BusLine line)> calling)
         {
             float longest = 0f;
-            foreach ((Entity e, BusLine line) in Lines(em))
+            foreach ((Entity e, BusLine line) in calling)
             {
-                bool calls = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calls |= s.Stop == stop;
-                if (!calls && em.HasBuffer<BusLineReturnStop>(e))
-                {
-                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) calls |= s.Stop == stop;
-                }
-
-                if (!calls) continue;
                 longest = math.max(longest, TransitVehicleCatalog.Type(line.VehicleTypeId)?.LengthMetres ?? 0f);
                 if (!em.HasBuffer<BusLineVehicleMix>(e)) continue;
                 foreach (BusLineVehicleMix other in em.GetBuffer<BusLineVehicleMix>(e, true))

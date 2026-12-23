@@ -218,6 +218,52 @@ namespace OpenSquare.Tests
             Assert.That(TransportEditor.TramsMayCall(Em, buses.Stop), Is.False, "no tram line is given it");
         }
 
+        void Shape(Entity line, LineShape shape)
+        {
+            BusLine data = Em.GetComponentData<BusLine>(line);
+            data.Shape = (byte)shape;
+            Em.SetComponentData(line, data);
+        }
+
+        [Test]
+        public void AStopTramsFindOnTheirWayBackIsNotDrawnAgainForBusesAlone()
+        {
+            Street(Lanes.RoadPresets.TramAvenue, 1000f);
+            Entity right = OldStop("bus.stop", new float3(500f, 0f, -14.5f)), left = OldStop("bus.stop", new float3(500f, 0f, 14.5f));
+            Entity line = Line("tram.lowfloor", right);
+            Shape(line, LineShape.TwoWay);
+            Assert.That(TransportEditor.LinesCallingAt(Em, left).Count, Is.EqualTo(1), "found across the street");
+            Assert.That(Draw(480f, 510f, -11.8f, StreetStopServes.Buses).Reason, Is.EqualTo(TransportEditor.TramsCallHere));
+            Assert.That(Em.HasComponent<StreetStop>(left), Is.False);
+
+            // Its own stops for the way back come before those found.
+            Em.AddBuffer<BusLineReturnStop>(line).Add(new BusLineReturnStop { Stop = right });
+            Assert.That(TransportEditor.LinesCallingAt(Em, left), Is.Empty);
+            Em.RemoveComponent<BusLineReturnStop>(line);
+
+            // Round and round, it calls at the stop it lists alone.
+            Shape(line, LineShape.Loop);
+            Assert.That(TransportEditor.LinesCallingAt(Em, left), Is.Empty);
+            DrawStreetStopCommand buses = Draw(480f, 510f, -11.8f, StreetStopServes.Buses);
+            Assert.That(buses.Reason, Is.Null);
+            Assert.That(buses.Stop, Is.EqualTo(left));
+        }
+
+        [Test]
+        public void TheBusesOfAWayBackCountForAStopDrawnAgainForTrams()
+        {
+            Street(Lanes.RoadPresets.TramAvenue, 1000f);
+            Entity right = OldStop("bus.stop", new float3(500f, 0f, -14.5f)), left = OldStop("bus.stop", new float3(500f, 0f, 14.5f));
+            Shape(Line("bus.city", right), LineShape.TwoWay);
+            Entity segment = TransportEditor.StreetStopRoadAt(Em, new float3(500f, 0f, 11.8f), true, out float _, out float _);
+            var request = new StreetStopRequest { Serves = StreetStopServes.Trams, From = 480f, To = 520f, Across = -11.8f, Shelter = true };
+            StreetStopPlan plan = TransportEditor.PlanStreetStop(Em, segment, request, out Entity redraws);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(redraws, Is.EqualTo(left));
+            Assert.That(plan.Judgements.Exists(j => j.Reason == TransportEditor.BusesCallHereToo), Is.True);
+            Assert.That(plan.VehicleMetres, Is.EqualTo(TransitVehicleCatalog.Type("bus.city").LengthMetres), "the longest that calls");
+        }
+
         [Test]
         public void ALaneTwoStopsWouldThenShareIsNotRemoved()
         {

@@ -33,20 +33,12 @@ namespace OpenSquare.Simulation.Transport
                 : StreetStopOverlaps.Worst(SegmentCrossSection.Read(em, segment), StreetStopPlace.Of(plan), places);
         }
 
-        /// <summary>Judges the vehicles of the lines calling at <paramref name="stop"/> (their own type and the others they run) at the platform <paramref name="plan"/> builds (<see cref="StreetStopPlan.JudgeCaller"/>).</summary>
-        static void JudgeCallers(EntityManager em, Entity stop, StreetStopPlan plan)
+        /// <summary>Judges the vehicles of the lines <paramref name="calling"/> at an old stop drawn again (<see cref="LinesCallingAt"/>; their own type and the others they run) at the platform <paramref name="plan"/> builds (<see cref="StreetStopPlan.JudgeCaller"/>).</summary>
+        static void JudgeCallers(EntityManager em, List<(Entity entity, BusLine line)> calling, StreetStopPlan plan)
         {
-            if (stop == Entity.Null || !plan.HasStepFreeBoarding) return;
-            foreach ((Entity e, BusLine line) in Lines(em))
+            if (!plan.HasStepFreeBoarding) return;
+            foreach ((Entity e, BusLine line) in calling)
             {
-                bool calls = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calls |= s.Stop == stop;
-                if (!calls && em.HasBuffer<BusLineReturnStop>(e))
-                {
-                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) calls |= s.Stop == stop;
-                }
-
-                if (!calls) continue;
                 bool bus = StreetStopAccess.IsBus(line.Mode);
                 TransitVehicleType own = TransitVehicleCatalog.Type(line.VehicleTypeId);
                 if (own != null) plan.JudgeCaller(BoardingVehicle.Of(own), bus);

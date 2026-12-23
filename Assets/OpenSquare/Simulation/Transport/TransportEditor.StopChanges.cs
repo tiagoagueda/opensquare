@@ -33,25 +33,68 @@ namespace OpenSquare.Simulation.Transport
         public static bool TramsMayCall(EntityManager em, Entity stop) =>
             !IsDrawnStreetStop(em, stop) || (em.GetComponentData<StreetStop>(stop).Serves & StreetStopServes.Trams) != 0;
 
-        /// <summary>Whether a line calls at <paramref name="stop"/>, out or by its own way back: a tram line (<paramref name="trams"/>), or any other.</summary>
-        public static bool LinesCallAt(EntityManager em, Entity stop, bool trams)
+        /// <summary>
+        /// The lines that call at <paramref name="stop"/>, by number: those it is a stop of, out or by their own way back,
+        /// and those there and back that find it across the street from one of theirs (#1321, as <see cref="AddWayBack"/>
+        /// does when the lines are built). Worked out from the stops and streets alone, never from the running service, so a
+        /// command gets the same answer on every machine. None for Null.
+        /// </summary>
+        public static List<(Entity entity, BusLine line)> LinesCallingAt(EntityManager em, Entity stop)
         {
+            var calling = new List<(Entity, BusLine)>();
+            if (stop == Entity.Null) return calling;
+            StreetStops street = null; // asks every stop and road: only for a line with a stop that may face this one
             foreach ((Entity e, BusLine line) in Lines(em))
             {
-                if (TransitSystems.Of(line.Mode).StreetTrack != trams) continue;
-                if (em.HasBuffer<BusLineStop>(e))
-                {
-                    foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) if (s.Stop == stop) return true;
-                }
+                if (IsStopOf(em, e, stop) || FindsAcross(em, e, line, stop, ref street)) calling.Add((e, line));
+            }
 
-                if (em.HasBuffer<BusLineReturnStop>(e))
-                {
-                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) if (s.Stop == stop) return true;
-                }
+            return calling;
+        }
+
+        /// <summary>Whether a line was given <paramref name="stop"/>, out or for its own way back.</summary>
+        static bool IsStopOf(EntityManager em, Entity line, Entity stop)
+        {
+            if (em.HasBuffer<BusLineStop>(line))
+            {
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) if (s.Stop == stop) return true;
+            }
+
+            if (em.HasBuffer<BusLineReturnStop>(line))
+            {
+                foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(line, true)) if (s.Stop == stop) return true;
             }
 
             return false;
         }
+
+        /// <summary>Whether a line there and back, without its own stops for the way back, finds <paramref name="stop"/> across the street from one of its stops.</summary>
+        static bool FindsAcross(EntityManager em, Entity lineEntity, in BusLine line, Entity stop, ref StreetStops street)
+        {
+            if ((LineShape)line.Shape != LineShape.TwoWay || !ChoosesSides(line) || em.HasBuffer<BusLineReturnStop>(lineEntity) || !em.HasBuffer<BusLineStop>(lineEntity)) return false;
+            var stops = new List<Entity>();
+            bool near = false;
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(lineEntity, true))
+            {
+                if (!em.Exists(s.Stop)) continue;
+                if (!em.HasComponent<TransportFacility>(s.Stop))
+                {
+                    if (em.HasComponent<Stations.Station>(s.Stop)) return false; // a line calling at a drawn station keeps to its platforms
+                    continue;
+                }
+
+                stops.Add(s.Stop);
+                near = near || StreetStops.MayFace(em, s.Stop, stop);
+            }
+
+            if (!near) return false;
+            street ??= new StreetStops(em, StopKeys(em));
+            return System.Array.IndexOf(street.Across(stops, TransitSystems.Of(line.Mode).StreetTrack), stop) >= 0;
+        }
+
+        /// <summary>Whether tram lines (<paramref name="trams"/>), or any others, are among the lines calling at a stop (<see cref="LinesCallingAt"/>).</summary>
+        static bool LinesCallAt(List<(Entity entity, BusLine line)> calling, bool trams) =>
+            calling.Exists(c => TransitSystems.Of(c.line.Mode).StreetTrack == trams);
 
         // ---- the street's cross-section ------------------------------------------------------------------------
 

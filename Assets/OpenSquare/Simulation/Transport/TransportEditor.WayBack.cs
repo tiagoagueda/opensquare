@@ -97,7 +97,7 @@ namespace OpenSquare.Simulation.Transport
                     standing: new StandingStop { Position = f.Position, Forward = forward, Reach = StopSetback });
             }
 
-            FacingStop Facing(long key, TransportFacility f, float halfWidth) => new FacingStop
+            static FacingStop Facing(long key, TransportFacility f, float halfWidth) => new FacingStop
             {
                 Key = key, X = f.Position.x, Y = f.Position.y, Z = f.Position.z,
                 FacingX = math.sin(f.Yaw), FacingZ = math.cos(f.Yaw), StreetHalfWidth = halfWidth,
@@ -147,6 +147,14 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 return found;
+            }
+
+            /// <summary>Whether <paramref name="other"/> stands so that <see cref="Across"/> could find it for <paramref name="stop"/>, by the two stops alone: false rules it out without asking any street.</summary>
+            public static bool MayFace(EntityManager em, Entity stop, Entity other)
+            {
+                float reach = TransitRules.Current.WayBackStopMetres;
+                return reach > 0f && stop != other && OppositeStops.AreOpposite(Facing(0, em.GetComponentData<TransportFacility>(stop), MaxHalfWidth),
+                    Facing(1, em.GetComponentData<TransportFacility>(other), MaxHalfWidth), reach, out _);
             }
 
             /// <summary>Wider than half any street, for the first look at which stops are near.</summary>
@@ -236,11 +244,15 @@ namespace OpenSquare.Simulation.Transport
             return running != null && running.CallsAt((long)PersistentIds.Of(em, stop));
         }
 
+        /// <summary>Whether a line's vehicles call at the stop on their own side of the street (#1321): bus and tram lines in town.</summary>
+        static bool ChoosesSides(in BusLine line) =>
+            TrainRoutes.KindOf(line.Mode) == null && !TransitSystems.Of(line.Mode).CoachStops && !line.LeavesMap;
+
         /// <summary>Gives a line's input the stops each way (#1321): those across the street, or its own way back.</summary>
         internal static void AddWayBack(EntityManager em, Entity lineEntity, in BusLine line, BusLineInput input, IReadOnlyList<Entity> stops, Dictionary<Entity, long> keys, StreetStops street, ICollection<Entity> used)
         {
             TransitSystem system = TransitSystems.Of(line.Mode);
-            input.ChoosesSides = TrainRoutes.KindOf(line.Mode) == null && !system.CoachStops && !line.LeavesMap;
+            input.ChoosesSides = ChoosesSides(line);
             if (!input.ChoosesSides) return;
             foreach (Entity stop in stops)
             {

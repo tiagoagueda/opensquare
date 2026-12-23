@@ -76,21 +76,12 @@ namespace OpenSquare.Simulation.Transport
         public static bool IsJunctionNode(EntityManager em, Entity node) =>
             node != Entity.Null && em.Exists(node) && em.HasBuffer<NodeSegment>(node) && em.GetBuffer<NodeSegment>(node, isReadOnly: true).Length >= 3;
 
-        /// <summary>The floors of the vehicles of the lines calling at <paramref name="stop"/> (their own type and the others they run), mm; empty for none.</summary>
-        public static List<int> VehicleFloorsAt(EntityManager em, Entity stop)
+        /// <summary>The floors of the vehicles of the lines <paramref name="calling"/> at a stop (<see cref="LinesCallingAt"/>; their own type and the others they run), mm; empty for none.</summary>
+        static List<int> VehicleFloorsAt(EntityManager em, List<(Entity entity, BusLine line)> calling)
         {
             var floors = new List<int>();
-            if (stop == Entity.Null) return floors;
-            foreach ((Entity e, BusLine line) in Lines(em))
+            foreach ((Entity e, BusLine line) in calling)
             {
-                bool calls = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calls |= s.Stop == stop;
-                if (!calls && em.HasBuffer<BusLineReturnStop>(e))
-                {
-                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) calls |= s.Stop == stop;
-                }
-
-                if (!calls) continue;
                 int own = TransitVehicleCatalog.Type(line.VehicleTypeId)?.FloorMm ?? 0;
                 if (own > 0) floors.Add(own);
                 if (!em.HasBuffer<BusLineVehicleMix>(e)) continue;
