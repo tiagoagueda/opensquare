@@ -56,6 +56,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>The centre line the player chose (issue #1139); Auto, the default, follows the region's rules (saved by the core.junctions section, version 11).</summary>
         public OpenSquare.Core.Roads.Markings.CentreLineChoice CentreLine;
 
+        /// <summary>The edge lines the player chose (issue #1406); Auto, the default, follows the region's rules (saved by the core.road-paint section).</summary>
+        public OpenSquare.Core.Roads.Markings.EdgeLineChoice EdgeLine;
+
         /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
         public bool ReturnRail;
 
@@ -109,6 +112,7 @@ namespace OpenSquare.Core.Roads
                 NoiseWallHeight = info.NoiseWallHeight,
                 Lamps = info.Lamps,
                 CentreLine = info.CentreLine,
+                EdgeLine = info.EdgeLine, // #1406
                 ReturnRail = info.ReturnRail,
                 ThirdRailSideChoice = info.ThirdRailSide, // #1177
                 ThirdRailContactChoice = info.ThirdRailContact,
@@ -186,6 +190,7 @@ namespace OpenSquare.Core.Roads
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
                 Lamps = section.Lamps,
                 CentreLine = section.CentreLine,
+                EdgeLine = section.EdgeLine, // #1406
                 ReturnRail = section.HasReturnRail,
                 ThirdRailSide = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailSideChoice : (byte)0, // #1177
                 ThirdRailContact = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailContactChoice : (byte)0,

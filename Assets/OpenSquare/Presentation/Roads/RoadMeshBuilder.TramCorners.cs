@@ -103,29 +103,39 @@ namespace OpenSquare.Presentation.Roads
 
             for (int k = 1; k < n; k++)
             {
-                if (DashedBetween(m_Carried[k - 1].In, m_Carried[k].In)) AddDashedAlong(m_BendLines[k], pIn.y, pOut.y);
+                if (!DashedBetween(m_Carried[k - 1].In, m_Carried[k].In)) continue;
+                CarriedStrokes(k, outArm.Section); // in the region's style (#1406)
+                foreach (MarkingStroke stroke in m_Strokes) AddStrokeAlong(m_BendLines[k], pIn.y, pOut.y, stroke);
             }
 
             return true;
         }
 
-        /// <summary>Whether a dashed line runs between two strips: lanes going the same way.</summary>
+        /// <summary>Whether a lane line runs between two strips: lanes going the same way.</summary>
         static bool DashedBetween(in LaneSpec left, in LaneSpec right) =>
             left.Type.IsForMovingVehicles() && right.Type.IsForMovingVehicles() && !left.Type.IsTrack() && !right.Type.IsTrack() &&
             left.Direction == right.Direction && left.Direction != LaneDirection.Both;
 
-        /// <summary>A dashed lane line along points, fitted as a segment's are (<see cref="StripJoints.Dashes"/>).</summary>
-        void AddDashedAlong(List<V2> points, float y0, float y1)
+        /// <summary>A lane line along points, its stroke's offset to their right: continuous, or in dashes fitted as a segment's are (<see cref="StripJoints.Dashes"/>).</summary>
+        void AddStrokeAlong(List<V2> points, float y0, float y1, in MarkingStroke stroke)
         {
-            float length = JunctionPlate.Length(points);
-            foreach ((float from, float to) in StripJoints.Dashes(length, DashLength, DashGap))
+            float length = JunctionPlate.Length(points), offset = stroke.Offset;
+            int subMesh = PaintSubMesh(stroke.Colour);
+            float3 On(float share)
+            {
+                V2 p = JunctionPlate.At(points, share * length, out V2 along);
+                V2 right = V2.Dot(along, along) > 1e-6f ? StripJoints.RightOf(V2.Normalize(along)) : default;
+                return At(p + right * offset, math.lerp(y0, y1, share));
+            }
+
+            foreach ((float from, float to) in stroke.Dashed ? StripJoints.Dashes(length, stroke.Dash, stroke.Gap) : new List<(float From, float To)> { (0f, 1f) })
             {
                 // Short pieces, so a dash bends with its line.
                 int pieces = math.max(1, (int)math.ceil((to - from) * length));
                 for (int j = 0; j < pieces; j++)
                 {
                     float f0 = math.lerp(from, to, j / (float)pieces), f1 = math.lerp(from, to, (j + 1) / (float)pieces);
-                    AddMarkingLine(At(JunctionPlate.At(points, f0 * length, out _), math.lerp(y0, y1, f0)), At(JunctionPlate.At(points, f1 * length, out _), math.lerp(y0, y1, f1)));
+                    AddMarkingLine(On(f0), On(f1), MarkingHalfWidth, subMesh);
                 }
             }
         }

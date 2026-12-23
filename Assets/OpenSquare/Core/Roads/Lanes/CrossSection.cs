@@ -279,6 +279,12 @@ namespace OpenSquare.Core.Roads.Lanes
         public CentreLineChoice CentreLine;
 
         /// <summary>
+        /// Its edge lines, as the player chose them in the lane editor (issue #1406); <see cref="EdgeLineChoice.Auto"/>,
+        /// the default and every road of an older save, follows the region's rules.
+        /// </summary>
+        public EdgeLineChoice EdgeLine;
+
+        /// <summary>
         /// Third-rail track only (issue #1150): a fourth rail, the return rail, lies between the running
         /// rails of each track, as on the London Underground. Off by default; a railway kind's rules
         /// (<see cref="Rail.RailKindRules.ReturnRail"/>) or the player in the lane editor turn it on.
@@ -346,7 +352,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Steps = Steps, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
+                BusStops = BusStops, Steps = Steps, Lamps = Lamps, CentreLine = CentreLine, EdgeLine = EdgeLine, ReturnRail = ReturnRail, Link = Link,
                 ThirdRailSideChoice = ThirdRailSideChoice, ThirdRailContactChoice = ThirdRailContactChoice, // #1177
             };
             copy.Modules.AddRange(Modules);
@@ -789,6 +795,11 @@ namespace OpenSquare.Core.Roads.Lanes
             if (CentreLine != CentreLineChoice.Auto)
             {
                 text.Append(" centre ").Append(CentreLine);
+            }
+
+            if (EdgeLine != EdgeLineChoice.Auto)
+            {
+                text.Append(" edge ").Append(EdgeLine); // #1406
             }
 
             if (HasReturnRail)

@@ -97,6 +97,34 @@ namespace OpenSquare.Core.Roads.Markings
         /// <summary>Whether the lane arrows are drawn.</summary>
         public bool LaneArrows = true;
 
+        // ------------------------------------------------ coloured lanes, bays and words (#1406)
+
+        /// <summary>The colour bus lanes, tram lanes in the street and cycle lanes are laid in.</summary>
+        public LaneTint BusLaneColour = LaneTint.Red, TramLaneColour = LaneTint.None, BikeLaneColour = LaneTint.Red;
+
+        /// <summary>Whether bus and cycle lanes have their word or picture painted on them, and the word of a bus lane.</summary>
+        public bool LaneSymbols = true;
+        public string BusLaneText = "BUS";
+
+        /// <summary>Whether the lines between parking bays are drawn, and the words in the bays kept for some.</summary>
+        public bool BayLines = true;
+        public string TaxiText = "TAXI", PoliceText = "POLICE", LoadingText = "LOADING";
+
+        /// <summary>The paint of box junctions, stretches kept clear and hatched islands.</summary>
+        public MarkingColour BoxColour = MarkingColour.Yellow, HatchColour = MarkingColour.White;
+
+        /// <summary>The words the text tool offers here.</summary>
+        public string[] Words = { "STOP", "BUS", "SLOW", "TAXI" };
+
+        /// <summary>The colour a kind of lane is laid in.</summary>
+        public LaneTint TintOf(Lanes.LaneType type) => type switch
+        {
+            Lanes.LaneType.Bus => BusLaneColour,
+            Lanes.LaneType.LightRail => TramLaneColour,
+            Lanes.LaneType.Biking => BikeLaneColour,
+            _ => LaneTint.None,
+        };
+
         /// <summary>The dash and gap lane lines have on a road with this speed limit, m/s.</summary>
         public void Dash(float speedLimit, out float dash, out float gap)
         {
@@ -126,6 +154,10 @@ namespace OpenSquare.Core.Roads.Markings
             BufferEdge = EdgeLineKind.Solid,
             GiveWayTeeth = true,
             MouthEdge = EdgeLineKind.None,
+            BikeLaneColour = LaneTint.Green,
+            TramLaneColour = LaneTint.Red,
+            BoxColour = MarkingColour.White,
+            Words = new[] { "STOP", "ONLY", "BUS", "SCHOOL" },
         };
 
         static readonly List<RoadMarkingStyle> s_Styles = new List<RoadMarkingStyle> { Vienna, UnitedStates };
@@ -138,6 +170,13 @@ namespace OpenSquare.Core.Roads.Markings
         }
 
         public static void Unregister(RoadMarkingStyle style) => s_Styles.Remove(style);
+
+        /// <summary>
+        /// The style of the city being played (#1406): its region kit's, else the one named after the signs in force.
+        /// The map's region decides, not the units the player reads distances in.
+        /// </summary>
+        public static RoadMarkingStyle Active =>
+            Regions.RegionKitCatalog.InForce?.Markings ?? For((Regions.RegionKitCatalog.InForce?.Signs ?? SpeedSignStyles.For(Setup.DisplayUnits.System)).Id);
 
         /// <summary>The style with this id (the speed sign style's id of the region), the Vienna one when none has.</summary>
         public static RoadMarkingStyle For(string id)

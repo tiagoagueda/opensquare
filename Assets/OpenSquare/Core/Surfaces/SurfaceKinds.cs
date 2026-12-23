@@ -88,6 +88,9 @@ namespace OpenSquare.Core.Surfaces
         /// <summary>Whether it is under a place on the map, give or take a slack in metres.</summary>
         public Func<SurfaceItem, float2, float, bool> Hit;
 
+        /// <summary>It lies along a line, cut where the line leaves one road for the next, as a strip is.</summary>
+        public bool Line;
+
         /// <summary>The fewest and the most points an item has.</summary>
         public int MinPoints = 1, MaxPoints = SurfaceRules.MaxPoints;
     }
@@ -109,7 +112,7 @@ namespace OpenSquare.Core.Surfaces
             });
             Register(new SurfaceKindDef
             {
-                Kind = SurfaceKind.Strip, MinPoints = 2, Build = BuildStrip, Reach = item => item.Width,
+                Kind = SurfaceKind.Strip, MinPoints = 2, Line = true, Build = BuildStrip, Reach = item => item.Width,
                 Hit = (item, at, slack) =>
                 {
                     SurfaceGeometry.NearestOn(item.World, false, at, out float off);
@@ -121,6 +124,7 @@ namespace OpenSquare.Core.Surfaces
                 Kind = SurfaceKind.Stamp, MinPoints = 1, MaxPoints = 1, Build = BuildStamp, Reach = item => math.length(StampSize(item)) * 0.5f,
                 Hit = (item, at, slack) => math.distance(item.World[0], at) <= math.cmin(StampSize(item)) * 0.5f + slack,
             });
+            Roads.Paint.RoadPaint.Register(); // road markings (#1406)
         }
 
         public static void Register(SurfaceKindDef def)

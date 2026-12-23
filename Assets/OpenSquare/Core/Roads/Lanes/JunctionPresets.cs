@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// classes), and the turn-on-red sign kept from <paramref name="now"/>.
         /// </summary>
         public static ArmSettings Arm(JunctionPreset preset, ArmSettings now) =>
-            new ArmSettings { OverrideRule = false, Crossing = preset.Crossing, TurnOnRed = now.TurnOnRed };
+            new ArmSettings { OverrideRule = false, Crossing = preset.Crossing, TurnOnRed = now.TurnOnRed, StopBack = now.StopBack };
 
         /// <summary>
         /// The preset the junction is set as now, or null: the player's control

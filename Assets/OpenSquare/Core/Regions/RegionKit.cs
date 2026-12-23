@@ -532,6 +532,60 @@ namespace OpenSquare.Core.Regions
             return true;
         }
 
+        /// <summary>The colour of a kind of lane (#1406).</summary>
+        static bool Tint(Dictionary<string, object> table, string key, ref LaneTint field, out string bad)
+        {
+            bad = null;
+            if (!table.TryGetValue(key, out object raw)) return true;
+            switch (raw as string)
+            {
+                case "none": field = LaneTint.None; return true;
+                case "red": field = LaneTint.Red; return true;
+                case "green": field = LaneTint.Green; return true;
+                case "blue": field = LaneTint.Blue; return true;
+                case "yellow": field = LaneTint.Yellow; return true;
+            }
+
+            bad = $"[markings] '{key}' must be \"none\", \"red\", \"green\", \"blue\" or \"yellow\"";
+            return false;
+        }
+
+        /// <summary>A word painted on the road (#1406), in letters the game can paint; empty for none.</summary>
+        static bool Word(Dictionary<string, object> table, string key, ref string field, out string bad)
+        {
+            bad = null;
+            if (!table.TryGetValue(key, out object raw)) return true;
+            if (raw is string text && (text.Length == 0 || Roads.Paint.RoadLettering.CanPaint(text)))
+            {
+                field = Roads.Paint.RoadLettering.Clean(text);
+                return true;
+            }
+
+            bad = $"[markings] '{key}' must be at most {Roads.Paint.RoadLettering.MaxLength} Latin capitals, digits and spaces";
+            return false;
+        }
+
+        /// <summary>The words the text tool offers (#1406), with commas between them.</summary>
+        static bool Words(Dictionary<string, object> table, string key, ref string[] field, out string bad)
+        {
+            bad = null;
+            if (!table.TryGetValue(key, out object raw)) return true;
+            var words = new List<string>();
+            foreach (string word in (raw as string ?? "?").Split(','))
+            {
+                if (!Roads.Paint.RoadLettering.CanPaint(word))
+                {
+                    bad = $"[markings] '{key}' must be words with commas between them, each at most {Roads.Paint.RoadLettering.MaxLength} Latin capitals, digits and spaces";
+                    return false;
+                }
+
+                words.Add(Roads.Paint.RoadLettering.Clean(word));
+            }
+
+            field = words.ToArray();
+            return true;
+        }
+
         static RoadMarkingStyle ParseMarkings(object table, string id, out string bad)
         {
             bad = null;
@@ -548,6 +602,9 @@ namespace OpenSquare.Core.Regions
                 "mouth_edge", "outer_edge_lines", "compound_turn_lane_lines", "solid_where_change_banned", "give_way_teeth",
                 "unmarked_crossing_edges", "zebra_bar", "zebra_gap", "zebra_length", "stop_line_width", "give_way_dash",
                 "give_way_gap", "lane_arrows",
+                // #1406: level crossings, coloured lanes, bays, boxes and words.
+                "level_crossing_stop_line", "bus_lane_colour", "tram_lane_colour", "bike_lane_colour", "lane_symbols", "bus_lane_text",
+                "bay_lines", "taxi_text", "police_text", "loading_text", "box_colour", "hatch_colour", "words",
             };
             foreach (string key in m.Keys)
             {
@@ -585,7 +642,20 @@ namespace OpenSquare.Core.Regions
                 && Float(m, "stop_line_width", ref s.StopLineWidth, 0.05f, 2f, out bad)
                 && Float(m, "give_way_dash", ref s.GiveWayDash, 0.05f, 5f, out bad)
                 && Float(m, "give_way_gap", ref s.GiveWayGap, 0.05f, 5f, out bad)
-                && Bool(m, "lane_arrows", ref s.LaneArrows, out bad);
+                && Bool(m, "lane_arrows", ref s.LaneArrows, out bad)
+                && Bool(m, "level_crossing_stop_line", ref s.LevelCrossingStopLine, out bad)
+                && Tint(m, "bus_lane_colour", ref s.BusLaneColour, out bad)
+                && Tint(m, "tram_lane_colour", ref s.TramLaneColour, out bad)
+                && Tint(m, "bike_lane_colour", ref s.BikeLaneColour, out bad)
+                && Bool(m, "lane_symbols", ref s.LaneSymbols, out bad)
+                && Word(m, "bus_lane_text", ref s.BusLaneText, out bad)
+                && Bool(m, "bay_lines", ref s.BayLines, out bad)
+                && Word(m, "taxi_text", ref s.TaxiText, out bad)
+                && Word(m, "police_text", ref s.PoliceText, out bad)
+                && Word(m, "loading_text", ref s.LoadingText, out bad)
+                && Colour(m, "box_colour", ref s.BoxColour, out bad)
+                && Colour(m, "hatch_colour", ref s.HatchColour, out bad)
+                && Words(m, "words", ref s.Words, out bad);
             return ok ? s : null;
         }
 

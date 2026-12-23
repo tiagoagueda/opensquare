@@ -1477,6 +1477,12 @@ namespace OpenSquare.Simulation.Roads
             }
 
             SegmentCrossSection.Write(em, segment, section);
+            if (RoadPaintEdits.OnlyPaintDiffers(old, section))
+            {
+                Repaint(em, segment); // #1406: no ground to move, nothing to dig up, no lanes to make again
+                return true;
+            }
+
             Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);

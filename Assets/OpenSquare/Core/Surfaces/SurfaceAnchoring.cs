@@ -305,7 +305,7 @@ namespace OpenSquare.Core.Surfaces
         public static List<SurfaceItem> Laid(ISurfaceFrame frame, SurfaceItem drawn)
         {
             var laid = new List<SurfaceItem>();
-            if (drawn.Kind == SurfaceKind.Strip)
+            if (SurfaceKinds.Of(drawn.Kind)?.Line ?? false)
             {
                 List<(SurfaceAnchor anchor, List<float2> line)> runs = Runs(frame, drawn.Points);
                 if (runs.Count > MaxStretches) return null;

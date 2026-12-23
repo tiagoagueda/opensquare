@@ -32,6 +32,10 @@ namespace OpenSquare.Core.Roads.Markings
         public RoadClass Class;
         public float SpeedLimit;
 
+        /// <summary>The centre and edge lines the player chose for the road (#1139, #1406), in its own frame, Start to End.</summary>
+        public CentreLineChoice Centre;
+        public EdgeLineChoice EdgeLine;
+
         /// <summary>Strips by cross-section index, as lanes go.</summary>
         public readonly List<ArmStrip> Strips = new List<ArmStrip>();
     }
@@ -181,7 +185,7 @@ namespace OpenSquare.Core.Roads.Markings
                 // Only the lines between traffic lanes run through; kerbside strips end at the junction.
                 if (!lo.Facts.IsRoadLane || !hi.Facts.IsRoadLane) continue;
                 strokes.Clear();
-                RoadLineRules.Between(style, arm.Class, arm.SpeedLimit, carriageway, facts, k, strokes);
+                RoadLineRules.Between(style, arm.Class, arm.SpeedLimit, carriageway, facts, k, strokes, arm.Centre, arm.EdgeLine);
                 float mx = (lo.X + hi.X) * 0.5f, my = (lo.Y + hi.Y) * 0.5f, mz = (lo.Z + hi.Z) * 0.5f;
                 foreach (MarkingStroke stroke in strokes)
                 {
@@ -201,7 +205,7 @@ namespace OpenSquare.Core.Roads.Markings
         static void AddEdge(RoadMarkingStyle style, ThroughArm arm, LaneFacts facts, ArmStrip strip, int frameSide, float rx, float rz, int rightIs, List<Placed> placed)
         {
             var strokes = new List<MarkingStroke>();
-            RoadLineRules.OuterEdge(style, arm.Class, arm.SpeedLimit, facts, frameSide > 0, strokes);
+            RoadLineRules.OuterEdge(style, arm.Class, arm.SpeedLimit, facts, frameSide > 0, strokes, arm.EdgeLine);
             foreach (MarkingStroke stroke in strokes)
             {
                 float along = frameSide * strip.Width * 0.5f + stroke.Offset;
