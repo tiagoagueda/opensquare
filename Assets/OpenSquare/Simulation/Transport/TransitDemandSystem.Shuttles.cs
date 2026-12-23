@@ -20,7 +20,7 @@ namespace OpenSquare.Simulation.Transport
                 return default;
             }
 
-            ShuttleQuote q = shuttles.QuoteCar(from, to, math.max(1, (int)t.Weight), driving, valueOfTimeCentsPerHour, nowTick);
+            ShuttleQuote q = shuttles.QuoteCar(from, to, CarriedVehicles.PlacesAtMost(t.Weight, shuttles.TimeScale), driving, valueOfTimeCentsPerHour, nowTick);
             if (!CarShuttles.BeatsRoad(q, carSeconds, 0, valueOfTimeCentsPerHour) || (ferry.Ok && ferry.GeneralisedSeconds <= q.GeneralisedSeconds))
             {
                 return default;
@@ -31,7 +31,8 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Sends a car trip by its shuttle (#1197): it drives to the terminal through traffic, is booked
-        /// there, rides and drives on; the fares of its cars go to the line. False when the shuttle is gone.
+        /// there, rides and drives on; every car it stands for pays its fare to the line, though only one
+        /// in <see cref="CarShuttleSystem.TimeScale"/> takes a place on a train (#1581). False when the shuttle is gone.
         /// </summary>
         bool TakeShuttle(in ShuttleQuote q, in TripRequest trip, int weight, ulong nowTick, BusService buses)
         {

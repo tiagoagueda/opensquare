@@ -39,7 +39,16 @@ namespace OpenSquare.Simulation.Transport
         public int Line;
         public byte From;
         public ShuttleVehicle Kind;
+
+        /// <summary>
+        /// The places it takes on a train. 0 (#1581): its vehicles are among the many real ones that a place stands for
+        /// (<see cref="CarriedVehicles.Places"/>). It drives to the terminal and on like the others, and in between takes the
+        /// time quoted there, without a booking.
+        /// </summary>
         public int Count = 1;
+
+        /// <summary>Movement-clock tick a journey without a place is across (<see cref="Count"/> 0, booked); 0 before.</summary>
+        public ulong AcrossTick;
 
         /// <summary>The traffic agent driving its leg now, or -1.</summary>
         public int Agent = -1;
@@ -88,6 +97,7 @@ namespace OpenSquare.Simulation.Transport
         readonly Dictionary<int, long> m_ByAgent = new Dictionary<int, long>();
         readonly List<(int agent, bool arrived)> m_Ended = new List<(int, bool)>();
         readonly List<ShuttleRelease> m_Released = new List<ShuttleRelease>();
+        readonly List<ShuttleJourney> m_Across = new List<ShuttleJourney>();
         readonly List<TripOutcome> m_Outcomes = new List<TripOutcome>();
         readonly List<ShuttleFreightArrival> m_Freight = new List<ShuttleFreightArrival>();
         readonly List<(int line, int run, int end, bool lost)> m_Coaches = new List<(int, int, int, bool)>();
@@ -198,7 +208,7 @@ namespace OpenSquare.Simulation.Transport
 
             ulong arrives = tick + (ulong)math.max(0L, (long)math.round((fromBeyond ? 0f : driveSeconds) * SimConstants.TicksPerSecond));
             j.Leg = ShuttleLeg.Booked;
-            if (!shuttles.Book(j.Line, j.From, j.Kind, j.Count, arrives, SimConstants.TicksPerSecond, j.Ticket))
+            if (!Board(j, shuttles, arrives))
             {
                 // No room after all: the queue filled since the quote.
                 Finish(j, tick, arrived: false);
@@ -207,24 +217,38 @@ namespace OpenSquare.Simulation.Transport
             return j;
         }
 
-        /// <summary>A car trip by shuttle (on the map at both ends, or into or out of the map at an end beyond it).</summary>
+        // Books it at its terminal; one without a place (#1581) takes the time quoted there instead. False: no room, or the shuttle does not run.
+        static bool Board(ShuttleJourney j, CarShuttles shuttles, ulong arrives)
+        {
+            if (j.Count > 0) return shuttles.Book(j.Line, j.From, j.Kind, j.Count, arrives, SimConstants.TicksPerSecond, j.Ticket);
+            ShuttleQuote q = shuttles.Quote(shuttles.Find(j.Line), j.From, j.Kind, 1, arrives, SimConstants.TicksPerSecond);
+            if (!q.Ok) return false;
+            j.AcrossTick = arrives + (ulong)math.max(1L, (long)math.round((double)q.Seconds * SimConstants.TicksPerSecond));
+            return true;
+        }
+
+        /// <summary>
+        /// A car trip by shuttle (on the map at both ends, or into or out of the map at an end beyond it).
+        /// <paramref name="places"/>: the places it takes (<see cref="CarriedVehicles.Places"/>, #1581); -1 for one a car.
+        /// </summary>
         public void StartTrip(CarShuttles shuttles, in TripRequest trip, int line, int fromEnd, float2 from, float2 gate, float2 to, bool fromBeyond, bool toBeyond,
-            float driveSeconds, ulong tick)
+            float driveSeconds, ulong tick, int places = -1)
         {
             Start(new ShuttleJourney
             {
-                Rider = ShuttleRider.Trip, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Car, Count = math.max(1, (int)trip.Weight),
+                Rider = ShuttleRider.Trip, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Car,
+                Count = places >= 0 ? places : math.max(1, (int)trip.Weight),
                 To = to, ToBeyond = toBeyond, Trip = trip,
             }, shuttles, from, gate, driveSeconds, fromBeyond, tick);
         }
 
-        /// <summary>A lorry's load by shuttle: from its loading place to the terminal, then on to where it is unloaded.</summary>
+        /// <summary>A lorry's load by shuttle: from its loading place to the terminal, then on to where it is unloaded. <paramref name="places"/>: 0 when it takes no place of its own (#1581).</summary>
         public void StartLorry(CarShuttles shuttles, long shipment, DeliveryVehicle vehicle, float handlingSeconds, int line, int fromEnd, float2 from, float2 gate, float2 to,
-            float driveSeconds, ulong tick)
+            float driveSeconds, ulong tick, int places = 1)
         {
             Start(new ShuttleJourney
             {
-                Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = 1,
+                Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = math.max(0, places),
                 To = to, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
             }, shuttles, from, gate, driveSeconds, false, tick);
         }
@@ -284,7 +308,7 @@ namespace OpenSquare.Simulation.Transport
                 if (j.Leg == ShuttleLeg.ToTerminal)
                 {
                     j.Leg = ShuttleLeg.Booked;
-                    if (!arrived || !shuttles.Book(j.Line, j.From, j.Kind, j.Count, tick, SimConstants.TicksPerSecond, j.Ticket))
+                    if (!arrived || !Board(j, shuttles, tick))
                     {
                         Finish(j, tick, arrived: false);
                     }
@@ -314,25 +338,46 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                if (off.Beyond || j.ToBeyond)
-                {
-                    Finish(j, off.Tick, arrived: true);
-                    continue;
-                }
-
-                j.Leg = ShuttleLeg.Onward;
-                float2? gate = gateOf?.Invoke(j.Line, off.End);
-                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, ProfileOf(j)) : -1;
-                if (agent < 0)
-                {
-                    // No road on from the terminal: it gets there by estimate (#1197 reports the time so far).
-                    Finish(j, tick, arrived: true);
-                    continue;
-                }
-
-                j.Agent = agent;
-                m_ByAgent[agent] = j.Ticket;
+                DriveOn(j, off.End, off.Beyond, off.Tick, tick, gateOf);
             }
+
+            // Those without a place of their own (#1581), across once the time quoted at the terminal is over.
+            m_Across.Clear();
+            foreach (ShuttleJourney j in m_Journeys.Values)
+            {
+                if (j.Count == 0 && j.Leg == ShuttleLeg.Booked && tick >= j.AcrossTick) m_Across.Add(j);
+            }
+
+            foreach (ShuttleJourney j in m_Across)
+            {
+                ShuttleLine line = shuttles.Find(j.Line);
+                int end = 1 - j.From;
+                if (line == null) Finish(j, tick, arrived: false); // the shuttle closed: left behind, as those with a place are
+                else DriveOn(j, end, end == line.Beyond, tick, tick, gateOf);
+            }
+        }
+
+        // Off the train at an end of the line at `off`: done when that is beyond the map, else a drive on from the terminal's gate.
+        void DriveOn(ShuttleJourney j, int end, bool beyond, ulong off, ulong tick, System.Func<int, int, float2?> gateOf)
+        {
+            if (beyond || j.ToBeyond)
+            {
+                Finish(j, off, arrived: true);
+                return;
+            }
+
+            j.Leg = ShuttleLeg.Onward;
+            float2? gate = gateOf?.Invoke(j.Line, end);
+            int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, ProfileOf(j)) : -1;
+            if (agent < 0)
+            {
+                // No road on from the terminal: it gets there by estimate (#1197 reports the time so far).
+                Finish(j, tick, arrived: true);
+                return;
+            }
+
+            j.Agent = agent;
+            m_ByAgent[agent] = j.Ticket;
         }
 
         void Finish(ShuttleJourney j, ulong tick, bool arrived)
@@ -391,6 +436,7 @@ namespace OpenSquare.Simulation.Transport
             m_ByAgent.Clear();
             m_Ended.Clear();
             m_Released.Clear();
+            m_Across.Clear();
             m_Outcomes.Clear();
             m_Freight.Clear();
             m_Coaches.Clear();
@@ -401,7 +447,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// The journeys: the next ticket, then each by ticket: rider, leg, line, end, kind, count, agent,
-        /// start tick, destination, beyond, then the rider's own (a trip as the taxis' section writes it;
+        /// start tick, destination, beyond, since version 3 of the section the tick one without a place is across (#1581), then the rider's own (a trip as the taxis' section writes it;
         /// a lorry's shipment, vehicle and handling seconds; a coach's line and run).
         /// </summary>
         public void Write(SaveWriter w)
@@ -423,6 +469,7 @@ namespace OpenSquare.Simulation.Transport
                 o.Write(j.To.x);
                 o.Write(j.To.y);
                 o.Write(j.ToBeyond);
+                o.Write(j.AcrossTick);
                 switch (j.Rider)
                 {
                     case ShuttleRider.Trip:
@@ -475,8 +522,10 @@ namespace OpenSquare.Simulation.Transport
                 };
                 j.To = new float2(i.ReadSingle(), i.ReadSingle());
                 j.ToBeyond = i.ReadBoolean();
+                bool placeless = r.Version >= 3 && j.Count == 0 && j.Rider != ShuttleRider.Coach; // #1581
+                if (r.Version >= 3) j.AcrossTick = i.ReadUInt64();
                 if (j.Ticket <= 0 || j.Ticket >= next || j.Rider < ShuttleRider.Trip || j.Rider > ShuttleRider.Coach || j.Leg < ShuttleLeg.ToTerminal || j.Leg > ShuttleLeg.Onward
-                    || j.From > 1 || j.Kind < ShuttleVehicle.Car || j.Kind > ShuttleVehicle.Lorry || j.Count < 1 || m_Journeys.ContainsKey(j.Ticket))
+                    || j.From > 1 || j.Kind < ShuttleVehicle.Car || j.Kind > ShuttleVehicle.Lorry || (j.Count < 1 && !placeless) || m_Journeys.ContainsKey(j.Ticket))
                 {
                     throw new InvalidDataException("The save is damaged (a car shuttle journey).");
                 }

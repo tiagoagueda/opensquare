@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.People;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Transport;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The journeys with a car shuttle that take no place of their own (#1581): they are among the many real vehicles a
+    /// place aboard stands for, so they cross in the time quoted without a booking. Without traffic, so every drive is an estimate.
+    /// </summary>
+    public class CarShuttleJourneyTests
+    {
+        const int Tps = SimConstants.TicksPerSecond;
+
+        static (CarShuttles shuttles, ShuttleLine line) Line()
+        {
+            var s = new CarShuttles();
+            var car = ShuttleVehicle.Car;
+            var lorry = ShuttleVehicle.Lorry;
+            ShuttleLine line = s.Keep(7, new ShuttleTrain(new[] { new[] { car, car, car }, new[] { lorry } }), 0f, 0f, 2000f, 0f, 120f, 120f, 600, 0);
+            return (s, line);
+        }
+
+        [Test]
+        public void ATripWithoutAPlaceCrossesInTheTimeQuotedWithoutABooking()
+        {
+            (CarShuttles s, ShuttleLine line) = Line();
+            var journeys = new CarShuttleJourneys();
+            var trip = new TripRequest { TripId = 11, PersonId = 5, Weight = 30 };
+            float crossing = s.Quote(line, 0, ShuttleVehicle.Car, 1, 10 * Tps, Tps).Seconds;
+            journeys.StartTrip(s, trip, 7, 0, new float2(-100f, 0f), float2.zero, new float2(2100f, 0f), false, false, 10f, 0, places: 0);
+            Assert.That(line.Ends[0].Waiting, Is.Empty, "nothing queues for it");
+            Assert.That(journeys.Journeys.Count, Is.EqualTo(1));
+
+            var done = new List<TripOutcome>();
+            ulong across = 10 * Tps + (ulong)math.round((double)crossing * Tps);
+            journeys.Step(s, across - 1, (l, e) => null);
+            journeys.TakeOutcomes(done);
+            Assert.That(done, Is.Empty, "still on its way");
+            journeys.Step(s, across, (l, e) => null);
+            journeys.TakeOutcomes(done);
+            Assert.That(done.Count, Is.EqualTo(1));
+            Assert.That(done[0].Arrived, Is.EqualTo(1));
+            Assert.That(done[0].Weight, Is.EqualTo(30), "it still stands for its trips");
+            Assert.That(done[0].TravelSeconds, Is.EqualTo((int)(across / Tps)));
+            Assert.That(journeys.Journeys, Is.Empty);
+        }
+
+        [Test]
+        public void OneWithPlacesIsBookedAndLeftAloneUntilItsTrainArrives()
+        {
+            (CarShuttles s, ShuttleLine line) = Line();
+            var journeys = new CarShuttleJourneys();
+            journeys.StartTrip(s, new TripRequest { TripId = 1, Weight = 30 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0, places: 2);
+            Assert.That(line.Ends[0].Vehicles, Is.EqualTo(2), "its places, not its weight");
+            journeys.StartTrip(s, new TripRequest { TripId = 2, Weight = 3 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0);
+            Assert.That(line.Ends[0].Vehicles, Is.EqualTo(5), "without a word on places, one a car");
+            journeys.Step(s, 1_000_000, (l, e) => null);
+            Assert.That(journeys.Journeys.Count, Is.EqualTo(2), "no train came");
+        }
+
+        [Test]
+        public void ALorryWithoutAPlaceDeliversAndAClosedShuttleLeavesATripBehind()
+        {
+            (CarShuttles s, ShuttleLine _) = Line();
+            var journeys = new CarShuttleJourneys();
+            journeys.StartLorry(s, 99, DeliveryVehicle.ArticulatedLorry, 0f, 7, 0, float2.zero, float2.zero, float2.zero, 0f, 0, places: 0);
+            journeys.Step(s, 1_000_000, (l, e) => null);
+            var freight = new List<ShuttleFreightArrival>();
+            journeys.TakeFreight(freight);
+            Assert.That(freight.Count, Is.EqualTo(1));
+            Assert.That(freight[0].Shipment, Is.EqualTo(99));
+
+            journeys.StartTrip(s, new TripRequest { TripId = 3, Weight = 1 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0, places: 0);
+            s.Close(7);
+            journeys.Step(s, 1_000_000, (l, e) => null);
+            var done = new List<TripOutcome>();
+            journeys.TakeOutcomes(done);
+            Assert.That(done.Count, Is.EqualTo(1));
+            Assert.That(done[0].Arrived, Is.Zero);
+        }
+    }
+}

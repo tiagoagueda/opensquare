@@ -212,7 +212,7 @@ namespace OpenSquare.Core.Transit
     {
         public ShuttleVehicle Kind;
 
-        /// <summary>How many vehicles (a sampled trip's weight); boarding takes them one by one.</summary>
+        /// <summary>How many places they take (<see cref="CarriedVehicles.Places"/>); boarding takes them one by one.</summary>
         public int Count;
 
         /// <summary>Movement-clock tick they reach the check-in, and the tick they are through it, in the queueing lanes.</summary>
@@ -445,6 +445,16 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public int Beyond = -1;
 
+        // Real vehicles that came to an end but do not make up a place yet, by end and kind (#1581, saved).
+        internal readonly long[] Parts = new long[2 * PartKinds];
+        internal const int PartKinds = 3;
+
+        /// <summary>
+        /// The real vehicles of a kind that came to end <paramref name="end"/> (0 or 1) and do not make up a place
+        /// on a train yet: what <see cref="CarriedVehicles.Places"/> keeps between calls (#1581).
+        /// </summary>
+        public ref long PartOf(int end, ShuttleVehicle kind) => ref Parts[end * PartKinds + (int)kind - (int)ShuttleVehicle.Car];
+
         // As the line runs now (not saved).
         public ShuttleTrain Train;
         public float X0, Z0, X1, Z1;
@@ -553,8 +563,11 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public sealed class CarShuttles
     {
-        /// <summary>Layout of <see cref="Write"/>: 2 adds each booking's ticket and the tickets aboard each train (#1197).</summary>
-        public const byte SaveVersion = 2;
+        /// <summary>
+        /// Layout of <see cref="Write"/>: 2 adds each booking's ticket and the tickets aboard each train (#1197),
+        /// 3 the vehicles that do not make up a place yet (#1581).
+        /// </summary>
+        public const byte SaveVersion = 3;
 
         /// <summary>A line not found among the running lines for this long is closed and its vehicles left behind (lines are rebuilt now and then).</summary>
         public const int GoneSeconds = 30;
@@ -1079,7 +1092,8 @@ namespace OpenSquare.Core.Transit
         /// order: number, boarded, driven off, left behind; each end (check-in free tick, then each
         /// booking: kind, count, arrival and ready ticks, and since layout 2 its ticket); each train by
         /// run (run, bound for, next move tick, carriers, then each carrier's cars, coaches and lorries,
-        /// and since layout 2 the bookings aboard: ticket, kind, carrier, count).
+        /// and since layout 2 the bookings aboard: ticket, kind, carrier, count); and since layout 3 the
+        /// vehicles that do not make up a place yet, for each end cars, coaches and lorries.
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -1129,6 +1143,8 @@ namespace OpenSquare.Core.Transit
                         w.Write(t.Count);
                     }
                 }
+
+                foreach (long part in l.Parts) w.Write(part);
             }
         }
 
@@ -1193,6 +1209,15 @@ namespace OpenSquare.Core.Transit
                     }
 
                     l.Runs.Add(run);
+                }
+
+                if (layout >= 3)
+                {
+                    for (int p = 0; p < l.Parts.Length; p++)
+                    {
+                        l.Parts[p] = r.ReadInt64();
+                        if (l.Parts[p] < 0) throw new InvalidDataException("The save is damaged (a car shuttle's vehicles short of a place).");
+                    }
                 }
 
                 lines.Add(l);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Transit;
 
@@ -525,6 +526,85 @@ namespace OpenSquare.Tests
 
             bad.Position = 0;
             using (var r = new BinaryReader(bad)) Assert.Throws<InvalidDataException>(() => new CarShuttles().Read(r, 0));
+        }
+
+        // ---------------------------------------------------------------- fares in step with the trains' costs (#1581)
+
+        [Test]
+        public void APlaceStandsForAsManyVehiclesAsTheTrainStandsForTrains()
+        {
+            long part = 0;
+            int places = 0;
+            for (int i = 0; i < 100; i++) places += CarriedVehicles.Places(ref part, 7, 168);
+            Assert.That(places, Is.EqualTo(700 / 168));
+            Assert.That(part, Is.EqualTo(700 % 168), "the rest wait for more to come");
+
+            part = 0;
+            Assert.That(CarriedVehicles.Places(ref part, 3, 1), Is.EqualTo(3), "a calendar as fast as the trains: a place each");
+            Assert.That(part, Is.Zero);
+            Assert.That(CarriedVehicles.Places(ref part, 50, 24), Is.EqualTo(2));
+            Assert.That(part, Is.EqualTo(2));
+
+            part = 700;
+            Assert.That(CarriedVehicles.Places(ref part, 1, 24), Is.EqualTo(1), "a slower pace does not turn what was left into a queue");
+            Assert.That(CarriedVehicles.Places(ref part, 0, 24), Is.Zero);
+
+            Assert.That(CarriedVehicles.PlacesAtMost(1, 24), Is.EqualTo(1));
+            Assert.That(CarriedVehicles.PlacesAtMost(25, 24), Is.EqualTo(2));
+            Assert.That(CarriedVehicles.PlacesAtMost(0, 0), Is.EqualTo(1));
+
+            Assert.That(CarriedVehicles.FareCents(15_000, 1, 720), Is.EqualTo(15_000L * 720));
+            Assert.That(CarriedVehicles.FareCents(3_000, 132, 24), Is.EqualTo(3_000L * 132 * 24));
+            Assert.That(CarriedVehicles.FareCents(3_000, 2, 0), Is.EqualTo(6_000), "never less than one each");
+        }
+
+        [Test]
+        public void AWellFilledShuttleCoversItsCostsAtEveryPace()
+        {
+            // The passenger shuttle of core.vehicles-channel-tunnel over 55 km in 35 minutes: EUR 20 a km, one crew.
+            const double km = 55.0, hours = 35.0 / 60.0;
+            const int places = 132;
+            var type = new TransitVehicleType { Id = "shuttle", Mode = TransitMode.HeavyRail, CostPerKmCents = 2_000, CostPerHourCents = 2_800 };
+            var company = new TransitOperator { Id = "shuttle", Kind = OperatorKind.Concession, Contract = ConcessionContract.NetCost };
+            long fare = ShuttleRules.Default.CarFareCents;
+
+            foreach (CalendarPace pace in new[] { CalendarPace.DayPerHour, CalendarPace.WeekPerHour, CalendarPace.MonthPerHour, CalendarPace.QuarterPerHour })
+            {
+                int scale = TransitSampling.Factor(GameCalendar.MsPerTick(pace), 1), weight = TripSampling.SampleEvery(pace);
+
+                // Trips come, each paying for the cars it stands for, until half a train is full.
+                long part = 0, fares = 0;
+                int aboard = 0;
+                while (aboard < places / 2)
+                {
+                    aboard += CarriedVehicles.Places(ref part, weight, scale);
+                    fares += fare * weight;
+                }
+
+                // The leg's costs as BusService books them, track access included.
+                long costs = TransitAccounting.Settle(company, type, new LineMonth { VehicleKm = km * scale, VehicleHours = hours * scale }).OperatorCostCents
+                    + (long)(new TransitRules().TrackAccessPerKmCents * km * scale);
+                Assert.That(fares, Is.GreaterThan(costs), $"{pace}: half full, it covers its leg");
+                Assert.That(fares / (double)CarriedVehicles.FareCents(fare, aboard, scale), Is.EqualTo(1.0).Within(0.01), $"{pace}: the two ways to charge agree");
+                Assert.That(fare * places / 6, Is.LessThan(costs / scale), $"{pace}: a sixth full, it does not");
+            }
+        }
+
+        [Test]
+        public void VehiclesShortOfAPlaceAreSaved()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            line.PartOf(0, C) = 23;
+            line.PartOf(1, L) = 5;
+            var bytes = new MemoryStream();
+            using (var w = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) s.Write(w);
+            var read = new CarShuttles();
+            bytes.Position = 0;
+            using (var r = new BinaryReader(bytes, System.Text.Encoding.UTF8, true)) read.Read(r, 0);
+            Assert.That(read.Find(7).PartOf(0, C), Is.EqualTo(23));
+            Assert.That(read.Find(7).PartOf(0, K), Is.Zero);
+            Assert.That(read.Find(7).PartOf(1, L), Is.EqualTo(5));
+            Assert.That(bytes.Position, Is.EqualTo(bytes.Length), "all of it read");
         }
     }
 }

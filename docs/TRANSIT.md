@@ -5290,14 +5290,34 @@ driving off ahead, and the drive on, with the fare at the value of time. It
 is the trip's car time and charge when it beats the road (or there is no
 road) and beats the car ferry the trip could take. A full queue, a line not
 running or a train that does not take cars gives no quote, with its reason.
-A trip that takes the shuttle books its cars (the sampled trip's weight) at
-the terminal, arriving after the drive there, and pays the fare (EUR 30 a
-car, 150 a coach, 120 a lorry, people included) to the line
+A trip that takes the shuttle drives to the terminal and is booked there,
+and every car it stands for (the sampled trip's weight) pays the fare (EUR 30
+a car, 150 a coach, 120 a lorry, people included) to the line
 (`BusService.ChargeFare`, the line's operator's terms). Since #1197's
 terminals its trip reports back when it arrives (below), not at once.
 
-**Saves and multiplayer.** The queues, the vehicles on each train's carriers
-and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
+**A place stands for many vehicles (#1581).** Trains run on the movement
+clock and the calendar runs faster, so each train stands for many real ones:
+24 at a day an hour, 168 at a week, 720 at a month, 2 160 at a quarter
+(`BusService.TimeScale`), and its costs are booked that many times. A place
+aboard stands for as many vehicles (`Core/Transit/CarriedVehicles.cs`):
+
+- Cars and lorries come from trips and shipments, which are counted on the
+  calendar. Each pays one fare, and one in 24 (168, 720, 2 160) takes a place
+  (`CarriedVehicles.Places`; those that do not make up a place yet are kept
+  for each end and kind of vehicle). The others drive to the terminal and on
+  like it, and in between take the time quoted there: the check-in, the
+  queue, the run and driving off (`ShuttleJourney.Count` 0).
+- A coach of a line runs on the movement clock itself, so each takes a place
+  and pays as many fares as it stands for (`CarriedVehicles.FareCents`).
+
+So a train's fares and its costs stand for the same number of trains at every
+pace. The queues, the loads aboard and the totals driven on and off count
+places. Trips to and from beyond the map (`TakeBeyond`) still take a place
+for every car and pay one fare each.
+
+**Saves and multiplayer.** The queues, the vehicles on each train's carriers,
+those that do not make up a place yet and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
 everything follows the lines, the clock and the trips in a fixed order, so
 every machine of a multiplayer game does the same. A line no longer running
 shuttle trains (removed, given other trains) is closed after 30 seconds and

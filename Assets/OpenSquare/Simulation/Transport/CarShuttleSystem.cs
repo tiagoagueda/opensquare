@@ -309,8 +309,19 @@ namespace OpenSquare.Simulation.Transport
         {
             if (!quote.Ok || !(GateOf(quote.Line, quote.From) is float2 gate)) return false;
             float3 from = trip.From.Position, to = trip.To.Position;
-            Journeys.StartTrip(Shuttles, trip, quote.Line, quote.From, from.xz, gate, to.xz, false, false, quote.DriveThereSeconds, nowTick);
+            Journeys.StartTrip(Shuttles, trip, quote.Line, quote.From, from.xz, gate, to.xz, false, false, quote.DriveThereSeconds, nowTick,
+                PlacesFor(quote.Line, quote.From, ShuttleVehicle.Car, math.max(1, (int)trip.Weight)));
             return true;
+        }
+
+        /// <summary>How many real vehicles a place on a train stands for now (#1581): as many as the train itself does in the line's costs (<see cref="BusService.TimeScale"/>).</summary>
+        public int TimeScale => math.max(1, TransportSystem.Of(World)?.Buses?.TimeScale ?? 1);
+
+        // The places that real vehicles coming to an end of a line take (#1581); 0 while they do not make one up.
+        int PlacesFor(int number, int end, ShuttleVehicle kind, int vehicles)
+        {
+            ShuttleLine line = Shuttles.Find(number);
+            return line == null ? 0 : CarriedVehicles.Places(ref line.PartOf(end, kind), vehicles, TimeScale);
         }
 
         /// <summary>
@@ -370,7 +381,7 @@ namespace OpenSquare.Simulation.Transport
         /// A lorry's load (#1197): when a shuttle that takes lorries beats the road for it (or there is
         /// no road), it drives to the terminal, rides and drives on to where it is unloaded, and its
         /// part of the shipment is delivered then (<see cref="TrafficFreightCarrier.ShuttleArrivals"/>),
-        /// its fare paid to the line. False: it goes by road as before. Vans never do.
+        /// its fare paid to the line. One lorry in <see cref="TimeScale"/> takes a place on a train (#1581). False: it goes by road as before. Vans never do.
         /// </summary>
         public bool TakeLorry(long shipment, DeliveryVehicle vehicle, float handlingSeconds, MapPoint from, MapPoint to, TrafficTravelTimes driving, ulong nowTick)
         {
@@ -382,7 +393,8 @@ namespace OpenSquare.Simulation.Transport
             if (!q.Ok) return false;
             int road = driving.DriveSeconds(from, to);
             if (!CarShuttles.BeatsRoad(q, road > 0 ? road : 0f, 0, vot) || !(GateOf(q.Line, q.From) is float2 gate)) return false;
-            Journeys.StartLorry(Shuttles, shipment, vehicle, handlingSeconds, q.Line, q.From, a.xz, gate, b.xz, q.DriveThereSeconds, nowTick);
+            Journeys.StartLorry(Shuttles, shipment, vehicle, handlingSeconds, q.Line, q.From, a.xz, gate, b.xz, q.DriveThereSeconds, nowTick,
+                PlacesFor(q.Line, q.From, ShuttleVehicle.Lorry, 1));
             TransportSystem.Of(World)?.Buses?.ChargeFare(q.Line, q.FareCents);
             return true;
         }
@@ -434,7 +446,8 @@ namespace OpenSquare.Simulation.Transport
             long ticket = Journeys.BookCoach(Shuttles, shuttle, end, coachLine, coachRun, nowTick);
             if (ticket == 0) return false;
             m_CoachOn[(coachLine, coachRun)] = shuttle;
-            TransportSystem.Of(World)?.Buses?.ChargeFare(shuttle, Shuttles.Rules.CoachFareCents);
+            // A coach's run stands for as many as the train's does (#1581).
+            TransportSystem.Of(World)?.Buses?.ChargeFare(shuttle, CarriedVehicles.FareCents(Shuttles.Rules.CoachFareCents, 1, TimeScale));
             return true;
         }
 

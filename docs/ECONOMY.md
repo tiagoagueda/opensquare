@@ -1226,6 +1226,10 @@ same money.
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
 | Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; its surplus handed to the town (the town's own company) |
 
+A car shuttle's fares keep step with its costs at every pace: a place on a
+train stands for as many vehicles as the train stands for trains (issue
+#1581; "Car shuttles" in [TRANSIT.md](TRANSIT.md)).
+
 Money is booked as it happens (`TransportSystem.Companies.cs` for the
 lines and the fleet, `UtilityConcessionSystem` for bills and rent,
 `PlaceUtilityFacilityCommand.Charge` for works; through
