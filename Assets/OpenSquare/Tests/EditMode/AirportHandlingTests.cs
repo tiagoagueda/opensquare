@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Air;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
 
 namespace OpenSquare.Tests
 {
@@ -398,6 +400,42 @@ namespace OpenSquare.Tests
         {
             AircraftDesign d = AircraftDesign.Derive(span, length, seats, cargo, 138, 2_100, 0, null);
             d.Freighter = seats == 0;
+            AssertClear(what, d, kind);
+        }
+
+        /// <summary>The planes the game ships, with the doors, holds and width their package gives (a turboprop of two doors has two stairs).</summary>
+        [Test]
+        public void TheVehiclesStandClearAtTheShippedPlanes(
+            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter")] string id,
+            [Values(StandKind.WalkOut, StandKind.Remote, StandKind.Contact, StandKind.Mars)] StandKind kind)
+        {
+            string file = Path.Combine(PackageFolder("core.europe-vehicles"), "assets", id, "asset.toml");
+            Dictionary<string, object> asset = TomlLite.Parse(File.ReadAllText(file));
+            var vehicle = (Dictionary<string, object>)asset["vehicle"];
+            double Of(Dictionary<string, object> t, string key) => t.TryGetValue(key, out object v) ? Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            AircraftSpec spec = AircraftSpec.Read(id, asset);
+            Assert.That(spec, Is.Not.Null);
+            AssertClear(id, AircraftDesign.Derive(Of(asset, "width_m"), Of(asset, "depth_m"), (int)Of(vehicle, "seats"), Of(vehicle, "cargo_t"), 0, 0, 0, spec), kind);
+        }
+
+        static string PackageFolder(string id)
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = start; d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages", id);
+                    if (Directory.Exists(candidate)) return candidate;
+                }
+            }
+
+            Assert.Fail(id + " not found");
+            return null;
+        }
+
+        static void AssertClear(string what, AircraftDesign d, StandKind kind)
+        {
+            double length = d.LengthM;
             var stand = new AirportPart { Id = 7, Kind = AirportPartKind.Stand, Stand = kind, Bridges = 1, Letter = d.Letter, HeadingDeg = 30f };
             stand.Points.Add((250f, -400f));
             foreach (FuelSupply supply in new[] { FuelSupply.Bowser, FuelSupply.Hydrant })

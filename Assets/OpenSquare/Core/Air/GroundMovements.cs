@@ -229,10 +229,12 @@ namespace OpenSquare.Core.Air
                 Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : 0.475f), 0f);
             }
 
-            // Cabin service, drawn only (left side, clear of the stairs): the trucks backed up to the plane.
-            Add(GroundVehicles.CleaningVan, TurnTask.Clean, clean.Start, clean.End, -(skin + 6f), length * 0.6f, 0f);
-            Add(GroundVehicles.LavTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.LavTruck), length * (wide ? 0.88f : 0.94f), -90f);
-            Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.WaterTruck), length * (wide ? 0.73f : 0.77f), -90f);
+            // Cabin service, drawn only (left side, clear of the stairs): the trucks backed up to the plane. A small plane
+            // has no room behind its rear stairs: the toilet truck stands before them, the water truck behind the front ones.
+            float van = containers ? 0.6f : 0.56f, lav = wide ? 0.88f : containers ? 0.94f : 0.755f, water = wide ? 0.73f : containers ? 0.77f : 0.3f;
+            Add(GroundVehicles.CleaningVan, TurnTask.Clean, clean.Start, clean.End, -(skin + 6f), length * van, 0f);
+            Add(GroundVehicles.LavTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.LavTruck), length * lav, -90f);
+            Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.WaterTruck), length * water, -90f);
 
             // Power and air for the whole turn: a fixed unit under a bridge, a mobile one elsewhere (not for a turboprop on its hotel mode).
             if (bridged) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -(skin + 1.5f), length * 0.18f, 0f);
