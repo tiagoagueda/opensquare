@@ -6,7 +6,8 @@ country_vehicles.vehicle_toml, world_trams.py and guided_trams.py); it writes no
 those of docs/ASSETS.md, "[vehicle] boarding" (#1382): integer millimetres; heights above the top of rail for
 rail vehicles and above the road for road vehicles, empty vehicle, at the doors.
 
-Sources: the vehicle research on #1346 (comment 36433), which gives every figure below with its source.
+Sources: the vehicle research on #1346 (comment 36433), which gives every figure below with its source; the
+region packs and the Chinese high-speed stock (merge of main, wave 15) were researched for that merge, sources in the comments.
 [P] primary (maker or operator data), [S] secondary, [E] estimate. Every passenger vehicle that boards at a
 platform or kerb (roles bus, trolleybus, coach, tram, metro, train) must have an entry, or come from a family
 whose builder passes its own model figures (the Paris metro types, `board=`): `lines()` stops the generator
@@ -163,6 +164,31 @@ BOARDING = {
     "pt-tilting-emu*": b(1040, 800, 1900),              # Alfa Pendular interior 843 / 1,044 [S, unclear], 800 doors [S]
     "ct-class373-*": b(1200, 800, 1900),                # ~1,200 [E], >= 800 [P]
     "ct-class374*": b(1250, 900, 1900),                 # Velaro ~1,250 [E]
+    # --- Chinese production high speed and maglevs (china_high_speed.py) ---
+    # China's high-speed platforms are 1,250 [P]. The sets' doors are plug doors; no height found, 1,900 [E] (generic
+    # coach plug doors 1,900, EN 14752 >= 1,850 [S]).
+    "cn-cr400af*": b(1250, 900, 1900),                  # CR400AF 1,250 [S]; doors 800 and 900 clear [S, door paper]
+    "cn-cr400bf*": b(1250, 900, 1900),                  # the standard EMU's floor and doors [E]
+    "cn-cr300af*": b(1250, 900, 1900),                  # derived from CR400AF [E]
+    "cn-cr300bf*": b(1250, 900, 1900),
+    "cn-crh380b*": b(1260, 900, 1900),                  # CRH380B/BG/BL 1,260 [S]; Velaro doors ~900 [E]
+    "cn-crh380cl*": b(1260, 900, 1900),                 # the CRH380B body [E]
+    "cn-crh3*": b(1260, 900, 1900),                     # CRH3C/3A, Velaro CN body as CRH380B [E]
+    "cn-crh380d*": b(1260, 900, 1900),                  # Zefiro 380 not found [E]
+    "cn-crh380a*": b(1300, 900, 1900),                  # CRH2-derived; CRH2's 1,300 [E], ~800-1,000 doors [E]
+    "cn-crh2*": b(1300, 900, 1900),                     # CRH2 1,300 at the doors [S, forum]; E2-type doors [E]
+    "cn-crh1*": b(1200, 1000, 1900, "sliding_step"),    # Regina-derived, 500-1,200 platforms, footboard [S]; ~1,200 [E]
+    "cn-crh1a-a*": b(1250, 900, 1900),                  # new-generation CRH1: 2 doors a side, 1,250 platforms [S/E]
+    "cn-crh1e-ng*": b(1250, 900, 1900),
+    "cn-crh5*": b(1270, 800, 1900, "sliding_step"),     # Pendolino-derived, 500-1,200 platforms [S]; floor, step [E]
+    "cn-crh6*": b(1260, 1100, 1900),                    # CRH6A doors 1,100 [P]; CRH6F-A floor 1,260 [P]
+    # Maglevs: floors over the guideway datum, level with their own platforms. Medium-low-speed lines follow CJ/T 375
+    # (floor <= 950, doors >= 1,300 x 1,800 [P]); CRRC Zhuzhou's car 880 [S].
+    "cn-maglev-changsha*": b(880, 1300, 1800),          # Changsha express and 2.0: the Zhuzhou car [S], doors [P min]
+    "cn-maglev-fenghuang*": b(880, 1300, 1800),         # Zhuzhou car [E]
+    "cn-maglev-qingyuan*": b(880, 1300, 1800),          # Zhuzhou car [E]
+    "cn-maglev-beijing-s1*": b(950, 1300, 1800),        # Tangshan car not found; the standard's 950 [E]
+    "cn-maglev-shanghai*": b(1200, 1100, 1900),         # TR08 not found; as cn-maglev, the model floor [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
@@ -189,6 +215,15 @@ DOORS_WITH_1368 = {
     "uk-tram": (5, 4),
     "coach": (1, 2),
     "fr-articulated-bus": (3, 4),
+    "cn-crh1a-car": (2, 1),             # CRH1A/1B/1E: one door a side a car [S]
+    "cn-crh1a-end": (2, 1),
+    "cn-crh1a-pan": (2, 1),
+    "cn-crh1b-car": (2, 1),
+    "cn-crh1b-end": (2, 1),
+    "cn-crh1b-pan": (2, 1),
+    "cn-crh1e-car": (2, 1),
+    "cn-crh1e-end": (2, 1),
+    "cn-crh1e-pan": (2, 1),
     # uk-tube-car: 2 double doors and 1-2 single-leaf doors a side; the Translohr files count both sides (2 x modules).
 }
 
