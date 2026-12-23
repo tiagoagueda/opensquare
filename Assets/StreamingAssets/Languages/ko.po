@@ -669,8 +669,8 @@ msgid "Crew on board in service: drivers and staff (jobs for an operator)"
 msgstr "운행 중 탑승 승무원: 운전사와 직원(운영사 일자리)"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "Passenger doors on the platform or kerb side; a wide double door counts as two"
-msgstr "승강장 또는 연석 쪽 승객 출입문. 넓은 양개문은 두 개로 셈"
+msgid "Passenger doorways on the platform or kerb side, whatever their leaves"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Seconds for one passenger to board or alight through one door"
@@ -679,6 +679,26 @@ msgstr "승객 한 명이 출입문 하나로 타거나 내리는 데 걸리는 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Step-free boarding from a kerb or platform (low floor, level boarding)"
 msgstr "연석이나 승강장에서 단차 없이 승차(저상, 수평 승차)"
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Floor at the doors above the rail or road, mm: about 330 a low-floor bus, 350 a tram, 1100 a metro, 1150 a train"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Clear width of a doorway, mm: one person passes for each 650 mm"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Clear height of a doorway, mm"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "What it carries to bridge a step or a gap at its doors: a ramp, a lift, a sliding step or a gap filler"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "How far a bus lowers at a stop, mm; 0 if it does not kneel"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Payload in tonnes"
@@ -885,8 +905,8 @@ msgid "Costs"
 msgstr "비용"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "Price new, euros at 2025 prices"
-msgstr "신차 가격(유로, 2025년 가격 기준)"
+msgid "Price new, euros at 2024 prices"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Service life in years (whichever of years and km comes first)"
@@ -4914,6 +4934,30 @@ msgstr "좌석({0})과 입석({1})의 합이 승객 수({2})와 같아야 합니
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A vehicle with passengers needs doors and a boarding time per passenger."
 msgstr "승객을 태우는 차량에는 문과 승객당 승차 시간이 필요합니다."
+
+#. An asset check. floor_mm is a file key: keep it as it is. {0} is the floor in mm; {1} and {2} are the range.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A floor of {0} mm (floor_mm) is outside what vehicles of its kind have, {1} to {2} mm at the doors."
+msgstr ""
+
+#. An asset check. {0} and {1} are the narrowest door width and lowest door height in mm.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A passenger door should be at least {0} mm wide and {1} mm high."
+msgstr ""
+
+#. An asset check. [[vehicle_doors]] and doors are file keys: keep them as they are. {0} and {1} are counts.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "The [[vehicle_doors]] groups have {0} doors a side, but doors says {1}."
+msgstr ""
+
+#. An asset check. step_free and floor_mm are file keys: keep them as they are. {0} is the floor in mm.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "It says step_free, but a floor of {0} mm at a kerb or tram stop needs steps, and it has no ramp or lift."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A vehicle with cargo needs a cargo kind, such as \"general\" or \"container\"."
@@ -16771,6 +16815,14 @@ msgstr "셔틀에는 헬리패드가 두 개 필요합니다."
 msgid "The pads are too close for a helicopter shuttle."
 msgstr "헬리패드가 너무 가까워 헬리콥터 셔틀을 운항할 수 없습니다."
 
+#: Assets/OpenSquare/Core/Transit/Limit.cs
+msgid "Past the preferred value"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Limit.cs
+msgid "Past the limit"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/LineKinds.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A coach terminal's lines run coaches."
@@ -16951,6 +17003,14 @@ msgstr "서비스 지역에는 꼭짓점이 최소 세 개 필요합니다."
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "The brush needs a point and a radius."
 msgstr "브러시에는 점과 반경이 필요합니다."
+
+#: Assets/OpenSquare/Core/Transit/PlatformRules.cs
+msgid "People may not cross this kind of track on the level"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/PlatformRules.cs
+msgid "Trains pass too fast for people to cross on the level"
+msgstr ""
 
 #. A text in the power stops. {0} is the vehicles; {1} is the to string
 #: Assets/OpenSquare/Core/Transit/PowerStops.cs
@@ -23196,6 +23256,20 @@ msgstr "{0} 노선 운행 중지"
 msgid "Line {0} is running again"
 msgstr "{0} 노선 운행 재개"
 
+#. A text in the transport system. {0} is the line
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "Line {0} has no power feed"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "There is no such operator."
 msgstr "그런 운영사가 없습니다."
@@ -23225,6 +23299,12 @@ msgstr "대중교통 차량: 정비 및 보험"
 #, csharp-format
 msgid "{0} {1} does not run: {2}"
 msgstr "{0} {1} 운행 안 함: {2}"
+
+#. A text in the transport system. {0} is a value; {1} is a value
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "{0} {1} has trains too long for its depot's bays; it keeps running, but no more trains can be added."
+msgstr ""
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -79304,6 +79384,12 @@ msgstr "2단 적재 웰 화차"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "컨테이너 2개를 위아래로 싣는 40피트 웰 화차로, 위 컨테이너는 최대 45피트까지 가능합니다. 북미의 큰 차량한계에서만 통과할 수 있습니다."
+
+#~ msgid "Passenger doors on the platform or kerb side; a wide double door counts as two"
+#~ msgstr "승강장 또는 연석 쪽 승객 출입문. 넓은 양개문은 두 개로 셈"
+
+#~ msgid "Price new, euros at 2025 prices"
+#~ msgstr "신차 가격(유로, 2025년 가격 기준)"
 
 #~ msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television."
 #~ msgstr "통신 전체를 표시합니다: 올해 사람들이 인터넷에 기대하는 수준, 기대에 못 미치는 곳, 광섬유·전화선·이동통신 셀 이용자, 전화국의 회선 쌍, 텔레비전."

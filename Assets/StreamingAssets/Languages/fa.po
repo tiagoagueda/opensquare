@@ -669,8 +669,8 @@ msgid "Crew on board in service: drivers and staff (jobs for an operator)"
 msgstr "خدمه در حین خدمت: رانندگان و کارکنان (مشاغلی برای بهره‌بردار)"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "Passenger doors on the platform or kerb side; a wide double door counts as two"
-msgstr "درهای مسافر در سمت سکو یا جدول خیابان؛ یک در دولنگه عریض دو در حساب می‌شود"
+msgid "Passenger doorways on the platform or kerb side, whatever their leaves"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Seconds for one passenger to board or alight through one door"
@@ -679,6 +679,26 @@ msgstr "ثانیه‌های لازم برای سوار یا پیاده شدن ی
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Step-free boarding from a kerb or platform (low floor, level boarding)"
 msgstr "سوار شدن بدون پله از جدول خیابان یا سکو (کف‌کوتاه، سوار شدن هم‌سطح)"
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Floor at the doors above the rail or road, mm: about 330 a low-floor bus, 350 a tram, 1100 a metro, 1150 a train"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Clear width of a doorway, mm: one person passes for each 650 mm"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Clear height of a doorway, mm"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "What it carries to bridge a step or a gap at its doors: a ramp, a lift, a sliding step or a gap filler"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "How far a bus lowers at a stop, mm; 0 if it does not kneel"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Payload in tonnes"
@@ -885,8 +905,8 @@ msgid "Costs"
 msgstr "هزینه‌ها"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "Price new, euros at 2025 prices"
-msgstr "قیمت نو، یورو به قیمت‌های ۲۰۲۵"
+msgid "Price new, euros at 2024 prices"
+msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Service life in years (whichever of years and km comes first)"
@@ -4970,6 +4990,30 @@ msgstr "صندلی‌ها ({0}) و جاهای ایستاده ({1}) باید رو
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A vehicle with passengers needs doors and a boarding time per passenger."
 msgstr "وسیله نقلیه مسافری به در و زمان سوار شدن برای هر مسافر نیاز دارد."
+
+#. An asset check. floor_mm is a file key: keep it as it is. {0} is the floor in mm; {1} and {2} are the range.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A floor of {0} mm (floor_mm) is outside what vehicles of its kind have, {1} to {2} mm at the doors."
+msgstr ""
+
+#. An asset check. {0} and {1} are the narrowest door width and lowest door height in mm.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A passenger door should be at least {0} mm wide and {1} mm high."
+msgstr ""
+
+#. An asset check. [[vehicle_doors]] and doors are file keys: keep them as they are. {0} and {1} are counts.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "The [[vehicle_doors]] groups have {0} doors a side, but doors says {1}."
+msgstr ""
+
+#. An asset check. step_free and floor_mm are file keys: keep them as they are. {0} is the floor in mm.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "It says step_free, but a floor of {0} mm at a kerb or tram stop needs steps, and it has no ramp or lift."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A vehicle with cargo needs a cargo kind, such as \"general\" or \"container\"."
@@ -16864,6 +16908,14 @@ msgstr "شاتل به دو سکو نیاز دارد."
 msgid "The pads are too close for a helicopter shuttle."
 msgstr "سکوها برای شاتل بالگرد بیش از حد نزدیک‌اند."
 
+#: Assets/OpenSquare/Core/Transit/Limit.cs
+msgid "Past the preferred value"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Limit.cs
+msgid "Past the limit"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/LineKinds.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A coach terminal's lines run coaches."
@@ -17044,6 +17096,14 @@ msgstr "محدوده خدمات دست‌کم سه گوشه لازم دارد."
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "The brush needs a point and a radius."
 msgstr "قلم‌مو یک نقطه و یک شعاع لازم دارد."
+
+#: Assets/OpenSquare/Core/Transit/PlatformRules.cs
+msgid "People may not cross this kind of track on the level"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/PlatformRules.cs
+msgid "Trains pass too fast for people to cross on the level"
+msgstr ""
 
 #. A text in the power stops. {0} is the vehicles; {1} is the to string
 #: Assets/OpenSquare/Core/Transit/PowerStops.cs
@@ -23322,6 +23382,20 @@ msgstr "خط {0} متوقف شد"
 msgid "Line {0} is running again"
 msgstr "خط {0} دوباره در حال کار است"
 
+#. A text in the transport system. {0} is the line
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "Line {0} has no power feed"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "There is no such operator."
 msgstr "چنین بهره‌برداری وجود ندارد."
@@ -23351,6 +23425,12 @@ msgstr "وسایل نقلیه حمل‌ونقل عمومی: نگهداری و ب
 #, csharp-format
 msgid "{0} {1} does not run: {2}"
 msgstr "{0} {1} حرکت نمی‌کند: {2}"
+
+#. A text in the transport system. {0} is a value; {1} is a value
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "{0} {1} has trains too long for its depot's bays; it keeps running, but no more trains can be added."
+msgstr ""
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -81412,6 +81492,12 @@ msgstr "واگن گودکف کانتینر دوطبقه"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "یک واگن گودکف ۴۰ فوتی که دو کانتینر را روی هم حمل می‌کند و کانتینر بالایی تا ۴۵ فوت است: فقط گاباری بارگیری بزرگ آمریکای شمالی جای آن را دارد."
+
+#~ msgid "Passenger doors on the platform or kerb side; a wide double door counts as two"
+#~ msgstr "درهای مسافر در سمت سکو یا جدول خیابان؛ یک در دولنگه عریض دو در حساب می‌شود"
+
+#~ msgid "Price new, euros at 2025 prices"
+#~ msgstr "قیمت نو، یورو به قیمت‌های ۲۰۲۵"
 
 #~ msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television."
 #~ msgstr "مخابرات را در کل نشان می‌دهد: انتظار مردم از اینترنتشان در این سال، چه کسانی عقب مانده‌اند، چه کسانی فیبر نوری، خط تلفن یا سلول تلفن همراه دارند، زوج‌سیم‌های مراکز تلفن، و تلویزیون."
