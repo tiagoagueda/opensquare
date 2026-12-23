@@ -83,6 +83,7 @@ DESIGN = {
     "stockpile": (10.0, 10.0, 3.5),
     "log-stack": (6.0, 3.0, 3.0),
     "steel-hall": (10.0, 33.4, 14.0),
+    "hall-crane": (4.8, 31.0, 4.65),
     "forklift": (1.2, 3.6, 2.2),
     "gate": (6.0, 11.0, 5.6),
     "floodlight": (1.0, 2.6, 25.0),
@@ -105,7 +106,7 @@ REACH = {"rmg-portal": 3.4, "bulk-loader": 3.4, "grab-crane": 3.4, "steel-hall":
 TRACK_TO_EDGE = 1.7                                # PlatformGeometry.TrackToEdge
 
 PROPS = {"rmg-runway", "reach-stacker", "container", "container-red", "container-green", "container-grey", "container-reefer", "open-dock",
-         "car-ramp", "conveyor", "stockpile", "log-stack", "forklift", "floodlight", "buffer-stop", "trailer-module", "trailer", "rolling-ramp",
+         "car-ramp", "conveyor", "stockpile", "log-stack", "hall-crane", "forklift", "floodlight", "buffer-stop", "trailer-module", "trailer", "rolling-ramp",
          "roll-cage", "parcel-belt", "car", "car-blue", "car-grey", "lorry-bay"}
 PROP_FOOTING = 0.6
 
@@ -190,19 +191,23 @@ def register_parts(asset, materials):
     def box_body(m, mat, x, y, z, L=12.19, W=2.44, H=2.59):
         """A container at its middle (x, z), its floor at y: corrugated sides, corner posts, doors at -Z."""
         x0, x1, z0, z1 = x - W / 2, x + W / 2, z - L / 2, z + L / 2
+        centre = (x, y + H / 2, z)
         m.box(mat, x0 + 0.04, x1 - 0.04, y + 0.12, y + H - 0.03, z0 + 0.05, z1 - 0.04)
         for sx in (x0, x1 - 0.12):
             for sz in (z0, z1 - 0.12):
                 m.box(mat, sx, sx + 0.12, y, y + H, sz, sz + 0.12)
-            m.box(mat, sx, sx + 0.12, y, y + 0.16, z0, z1)
-            m.box(mat, sx, sx + 0.12, y + H - 0.12, y + H, z0, z1)
+            m.box(mat, sx, sx + 0.12, y, y + 0.16, z0 + 0.12, z1 - 0.12)
+            m.box(mat, sx, sx + 0.12, y + H - 0.12, y + H, z0 + 0.12, z1 - 0.12)
         n = int(L / 1.2)
-        for i in range(n):                                                          # the corrugation, as shallow ribs
+        # The corrugation: only the raised faces and their edges, for a yard draws hundreds of containers.
+        for i in range(n):
             zz = z0 + 0.3 + (z1 - z0 - 0.6) * (i + 0.5) / n
-            for a, b in ((x0 + 0.015, x0 + 0.045), (x1 - 0.045, x1 - 0.015)):
-                m.box(mat, a, b, y + 0.16, y + H - 0.12, zz - 0.28, zz + 0.28)
+            for wall, rib in ((x0 + 0.04, x0 + 0.015), (x1 - 0.04, x1 - 0.015)):
+                a, b, c, d = zz - 0.28, zz - 0.2, zz + 0.2, zz + 0.28
+                for (xa, za), (xb, zb) in (((wall, a), (rib, b)), ((rib, b), (rib, c)), ((rib, c), (wall, d))):
+                    m.face(mat, [(xa, y + 0.16, za), (xb, y + 0.16, zb), (xb, y + H - 0.12, zb), (xa, y + H - 0.12, za)], centre=(x, y + H / 2, zz))
         for dx in (-0.75, -0.3, 0.3, 0.75):                                         # the doors' lock rods
-            m.box("steel", x + dx - 0.02, x + dx + 0.02, y + 0.15, y + H - 0.12, z0 + 0.01, z0 + 0.05)
+            m.face("steel", [(x + dx + a, b, z0 + 0.01) for a, b in ((-0.02, y + 0.15), (0.02, y + 0.15), (0.02, y + H - 0.12), (-0.02, y + H - 0.12))], centre)
 
     # ---------------------------------------------------------------- containers
 
@@ -274,7 +279,7 @@ def register_parts(asset, materials):
                 m.box("paint_orange", x - 0.4, x + 0.4, 1.9, top, z - 0.45, z + 0.45)
             m.box("paint_orange", x - 0.5, x + 0.5, 1.6, 2.4, -4.5, 4.5)
             for z in (-3.9, -2.4, 2.4, 3.9):
-                m.wheel("tyre", x, 0.75, z, 0.6 if abs(z) > 3 else 0.75, 0.55, 12)
+                m.wheel("tyre", x, 0.7, z, 0.7, 0.55, 12)
                 m.box("paint_black", x - 0.6, x + 0.6, 0.7, 1.6, z - 0.12, z + 0.12)
             m.box("paint_orange", x - 0.35, x + 0.35, top - 0.9, top - 0.1, -3.2, 3.2)
             m.beam("paint_orange", (x, 2.4, -3.2), (x, 8.0, 3.2), 0.25)
@@ -432,7 +437,7 @@ def register_parts(asset, materials):
         spout = edge + TRACK_TO_EDGE
         m.beam("yellow_paint", (cx + 0.6, 6.6, 0.0), (spout, 6.0, 0.0), 0.9)        # the shuttle conveyor to the chute
         m.box("yellow_paint", spout - 1.7, spout + 1.7, 5.6, 6.7, -1.0, 1.0)
-        m.frustum("paint_black", spout, 0.0, 0.42, 0.6, 4.7, 5.6, seg=10)
+        m.frustum("paint_black", spout, 0.0, 0.42, 0.6, 5.15, 5.6, seg=10)          # drawn up, clear of the highest covered hopper
         railing(m, (cx + 2.7, 6.6, 0.9), (spout + 1.6, 6.7, 0.9), 1.0)
         m.box("paint_white", -edge, -edge + 2.6, 0.08, 2.7, -L / 2, -L / 2 + 3.4)    # the control cabin
         m.box("glass", -edge + 0.5, -edge + 2.65, 1.1, 2.1, -L / 2 + 0.4, -L / 2 + 3.0)
@@ -447,6 +452,8 @@ def register_parts(asset, materials):
         hz = L / 2
         ya, yb = 0.6, H - 2.0
         m.box("concrete", x0, x0 + 2.0, 0.0, 0.3, -hz, hz)
+        for s in (-1, 1):                                                           # its foot
+            m.box("paint_grey", x0 + 0.7, x0 + 0.9, 0.3, ya + 0.5, s * 0.6 - 0.06, s * 0.6 + 0.06)
         prism_z(m, "yellow_paint", [(x0 + 0.3, ya), (x1 - 1.0, yb), (x1 - 1.0, yb + 0.5), (x0 + 0.3, ya + 0.5)], -0.67, 0.67)
         prism_z(m, "zinc", [(x0 + 2.6, ya + 1.4), (x1 - 1.0, yb + 1.1), (x1 - 1.0, yb + 1.25), (x0 + 2.6, ya + 1.55)], -0.75, 0.75)
         prism_z(m, "rubber", [(x0 + 0.3, ya + 0.5), (x1 - 1.0, yb + 0.5), (x1 - 1.0, yb + 0.55), (x0 + 0.3, ya + 0.55)], -0.5, 0.5)
@@ -480,7 +487,9 @@ def register_parts(asset, materials):
             m.box("paint_grey", hx - 1.0, hx - 0.8, 0.12, 4.3, z - 0.1, z + 0.1)
         m.box("paint_grey", x - 1.8, x, 0.12, 3.4, -2.2, -0.2)                      # the fan and filter
         m.tube("steel", (x - 0.9, 3.4, -1.2), (x - 0.9, H, -1.2), 0.3, 0.3, seg=8)
-        m.beam("yellow_paint", (x - 0.8, 0.6, 1.2), (-hx + 0.62, 2.8, 5.2), 1.0)      # the belt away
+        m.beam("yellow_paint", (x - 0.8, 0.6, 1.2), (-hx + 0.62, 2.8, 5.2), 1.0)      # the belt away, on a trestle at its head
+        for zz in (4.6, 5.3):
+            m.box("paint_grey", -hx + 0.5, -hx + 0.66, 0.12, 2.6, zz - 0.08, zz + 0.08)
         m.box("paint_white", -hx, -hx + 2.4, 0.12, 2.7, -hz, -hz + 2.8)             # the cabin
         m.box("glass", -hx + 0.3, -hx + 2.45, 1.1, 2.1, -hz + 0.4, -hz + 2.4)
 
@@ -512,6 +521,8 @@ def register_parts(asset, materials):
                 p0 = (t + 1.95 * math.cos(a0), 2.9 + 2.55 * math.sin(a0), z)
                 p1 = (t + 1.95 * math.cos(a1), 2.9 + 2.55 * math.sin(a1), z)
                 m.beam("paint_orange", p0, p1, 0.32)
+            for s in (-1, 1):                                                       # the roller stands it turns in
+                m.box("paint_black", *sorted((t + s * 1.74, t + s * 2.15)), 0.0, 1.9, z - 0.35, z + 0.35)
         for a in (0.35, 1.2, 1.94, 2.79):
             x, y = t + 1.85 * math.cos(a), 2.9 + 2.45 * math.sin(a)
             m.beam("paint_orange", (x, y, -7.0), (x, y, 7.0), 0.22)
@@ -589,12 +600,11 @@ def register_parts(asset, materials):
             m.box("red_paint", -1.4, -1.0, floor + 0.6, floor + 0.75, z - 0.2, z + 0.2)
             m.tube(arm, (-1.2, 1.0, z), (-1.2, floor - 0.06, z), 0.1, 0.1, seg=8)
             m.tube(arm, (-2.75, 1.0, z), (-1.2, 1.0, z), 0.1, 0.1, seg=8)
-        n = 14                                                                      # the stair at the end
-        for k in range(n):
-            y = 0.1 + (floor - 0.1) * (k + 1) / n
-            z = hz - 0.2 - 0.27 * (n - k)
-            m.box("steel", -3.2, -2.3, y - 0.05, y, z, z + 0.27)
-        m.beam("yellow_paint", (-3.2, 1.1, hz - 4.0), (-3.2, floor + 1.05, hz - 0.2), 0.05)
+        x = -2.38                                                                   # the ladder up its back, between the walkway and the pipes
+        for z in (hz - 1.92, hz - 1.48):
+            m.box("yellow_paint", x - 0.03, x + 0.03, 0.1, floor + 1.1, z - 0.03, z + 0.03)
+        for k in range(1, 14):
+            m.box("yellow_paint", x - 0.015, x + 0.015, 0.1 + k * 0.3 - 0.015, 0.1 + k * 0.3 + 0.015, hz - 1.92, hz - 1.48)
 
     @part("tank-rack", "Tank wagon rack", "A loading rack for two tank wagons: a covered walkway level with their domes, two swinging arms, the pipes behind it and a kerb around it that keeps spills in.", "os-yard-pump", depth=2.0)
     def tank_rack(m):
@@ -724,12 +734,15 @@ def register_parts(asset, materials):
                 r = d / 2 * (0.86 + 0.045 * ((i * 3 + layer * 5) % 4))
                 dz = 0.08 * ((i * 5 + layer * 3) % 3) - 0.08
                 e = hz - 0.1
-                m.tube("bark", (x, y, -e + dz), (x, y, e + dz), r, r, seg=6)
-                m.tube("load_logs_end", (x, y, -e - 0.02 + dz), (x, y, e + 0.02 + dz), r * 0.9, r * 0.9, seg=6)   # the cut ends
-        for s in (-1, 1):                                                           # the bearers' ends, the stack's full length
-            m.box("timber_dark", -W / 2 + 0.2, W / 2 - 0.2, 0.0, 0.12, *sorted((s * hz, s * (hz - 0.15))))
+                # Only what shows: every log's ends, and the sides of those on the outside of the stack.
+                ring = [(x + r * math.cos(math.pi * k / 3), y + r * math.sin(math.pi * k / 3)) for k in range(6)]
+                for zz in (-e - 0.02 + dz, e + 0.02 + dz):
+                    m.face("load_logs_end", [(px, py, zz) for px, py in ring], (x, y, 0.0))
+                if layer in (0, 6) or i in (0, count - 1):
+                    for (xa, ya), (xb, yb) in zip(ring, ring[1:] + ring[:1]):
+                        m.face("bark", [(xa, ya, -e - 0.02 + dz), (xb, yb, -e - 0.02 + dz), (xb, yb, e + 0.02 + dz), (xa, ya, e + 0.02 + dz)], (x, y, 0.0))
 
-    @part("steel-hall", "Steel hall", "Ten metres of an open-sided hall with an overhead travelling crane that runs out over the train, for coils, plate and beams. The game repeats it along the train.", "factory", depth=2.5)
+    @part("steel-hall", "Steel hall", "Ten metres of an open-sided hall whose roof covers the train too, for coils, plate and beams, with the runways of an overhead crane. The game repeats it along the train.", "factory", depth=2.5)
     def steel_hall(m):
         L, W, H = DESIGN["steel-hall"]
         hz = L / 2
@@ -738,8 +751,8 @@ def register_parts(asset, materials):
         m.box("concrete", x0, 15.0, 0.0, 0.08, -hz, hz)
         for x in (-14.5, 14.4):
             m.box("paint_grey", x - 0.3, x + 0.3, 0.08, 11.6, -0.25, 0.25)
-            m.box("paint_grey", x - 0.32, x + 0.32, 8.4, 8.9, -hz, hz)              # the crane's runway
-            m.box("steel", x - 0.05, x + 0.05, 8.9, 9.0, -hz, hz)
+        for x in (-13.0, 13.6):                                                     # the crane's runways, hung under the roof's frames
+            m.box("yellow_paint", x - 0.2, x + 0.2, 10.85, 11.35, -hz, hz)
         m.box("aluminium", x0, x0 + 0.15, 3.0, 11.6, -hz, hz)                       # the back wall over a plinth
         m.box("concrete", x0, x0 + 0.25, 0.08, 3.0, -hz, hz)
         m.box("window", x0 + 0.02, x0 + 0.2, 7.0, 8.4, -hz + 0.5, hz - 0.5)
@@ -752,6 +765,23 @@ def register_parts(asset, materials):
         m.beam("paint_grey", (14.4, 9.6, 0.0), (17.6, 11.4, 0.0), 0.25)
         for x in (-8.0, 0.0, 8.0):
             m.beam("paint_grey", (x, 11.5, 0.0), (x + 4.0, 12.0 + 1.4 * (1 - abs(x + 4 - ridge) / 17), 0.0), 0.14)
+
+    @part("hall-crane", "Overhead hall crane", "The bridge of an overhead crane that hangs under a steel hall's roof and runs out over the train, its trolley with a magnet beam for plate and coils.", "os-yard-crane")
+    def hall_crane(m):
+        L, W, H = DESIGN["hall-crane"]                                              # 0 is the beam's underside; FreightPartModels hangs it 6.2 m up
+        for z in (-0.75, 0.75):
+            m.box("yellow_paint", -13.6, 17.4, 3.9, 4.5, z - 0.2, z + 0.2)
+        for x in (-13.6, 17.1):
+            m.box("yellow_paint", x, x + 0.3, 3.95, 4.45, -0.55, 0.55)
+        for x in (-13.0, 13.6):                                                     # the trucks on the runways
+            m.box("paint_black", x - 0.3, x + 0.3, 4.4, H, -1.2, 1.2)
+        hook = 15.0 + TRACK_TO_EDGE
+        m.box("paint_grey", hook - 0.65, hook + 0.65, 3.4, 3.9, -1.1, 1.1)          # the trolley, over the track
+        for z in (-0.9, 0.9):
+            m.beam("paint_black", (hook, 0.4, z), (hook, 3.4, z), 0.07)
+        m.box("yellow_paint", hook - 0.15, hook + 0.15, 0.3, 0.6, -L / 2, L / 2)
+        for z in (-1.8, 0.0, 1.8):
+            m.frustum("paint_black", hook, z, 0.35, 0.35, 0.0, 0.3, seg=10)
 
     @part("forklift", "Forklift", "A forklift truck for pallets, 2.5 tonnes, its forks towards the train.", "os-yard-forklift")
     def forklift(m):
@@ -867,15 +897,15 @@ def register_parts(asset, materials):
                     r = 6.6
                     m.beam("steel", (s * r * math.sin(a0), 0.05, sz * r * math.cos(a0)), (s * r * math.sin(a1), 0.05, sz * r * math.cos(a1)), 0.1)
         bed = m.child("gate-left", (0.0, 0.17, 0.0))
-        bed.box("paint_grey", -1.3, 1.3, 0.0, 0.05, -6.8, 6.8)
+        bed.box("paint_grey", -1.3, 1.3, 0.0, 0.02, -6.8, 6.8)                      # level with the rails, so trains stand over it
         for x in (-1.3, 1.18):
-            bed.box("yellow_paint", x, x + 0.12, 0.05, 0.12, -6.8, 6.8)
+            bed.box("yellow_paint", x, x + 0.12, 0.02, 0.12, -6.8, 6.8)
 
     @part("trailer", "Parked semi-trailer", "A curtain-sided semi-trailer, 13.7 m long and 4 m high, standing on its legs without a tractor. Its front is towards +Z.", "truck")
     def trailer(m):
         semi_trailer(m, "blue_paint", 0.0, 0.0)
 
-    @part("rolling-ramp", "Lorry ramp", "The ramp whole lorries drive onto a train of low wagons over, 30 m long, with kerbs, reflectors and a height gauge at its foot. It rises towards +Z.", "os-yard-ramp")
+    @part("rolling-ramp", "Lorry ramp", "The ramp whole lorries drive onto a train of low wagons over, 30 m long, with kerbs and marker posts, the tallest at its head. It rises towards +Z.", "os-yard-ramp")
     def rolling_ramp(m):
         L, W, H = DESIGN["rolling-ramp"]
         hx, hz = W / 2, L / 2
@@ -974,8 +1004,18 @@ def register_parts(asset, materials):
     return problems
 
 
-def semi_trailer(m, mat, y, z, W=2.55, L=13.7, H=4.0, legs=True):
-    """A curtain-sided semi-trailer, its middle at z and its wheels' feet at y, front towards +Z."""
+def semi_trailer(m, mat, y, z, W=2.55, L=13.7, H=4.0, legs=True, facing=1):
+    """A curtain-sided semi-trailer, its middle at z and its wheels' feet at y, front towards +Z (or -Z)."""
+    if facing < 0:                                                                  # turned half round
+        turned = type(m)()
+        semi_trailer(turned, mat, y, -z, W, L, H, legs)
+        for name, (pos, nor, idx) in turned.parts.items():
+            to_pos, to_nor, to_idx = m.parts.setdefault(name, ([], [], []))
+            base = len(to_pos)
+            to_pos.extend((round(-px, 4) + 0.0, py, round(-pz, 4) + 0.0) for px, py, pz in pos)
+            to_nor.extend((-nx + 0.0, ny, -nz + 0.0) for nx, ny, nz in nor)
+            to_idx.extend(base + i for i in idx)
+        return
     z0, z1 = z - L / 2, z + L / 2
     hx = W / 2
     m.box(mat, -hx + 0.02, hx - 0.02, y + 1.2, y + H - 0.1, z0 + 0.1, z1 - 0.1)
@@ -998,6 +1038,8 @@ def semi_trailer(m, mat, y, z, W=2.55, L=13.7, H=4.0, legs=True):
             m.wheel("steel", sx * (hx - 0.2), y + 0.5, zz, 0.27, 0.4, 8)
         m.box("sign_red", *sorted((sx * 1.15, sx * 0.85)), y + 0.95, y + 1.07, z0, z0 + 0.03)
     m.box("paint_black", -hx + 0.1, hx - 0.1, y + 0.5, y + 0.62, z0 + 0.05, z0 + 0.15)
+    for sx in (-1, 1):                                                              # the bar's brackets
+        m.box("paint_black", sx * 0.7 - 0.05, sx * 0.7 + 0.05, y + 0.62, y + 1.08, z0 + 0.05, z0 + 0.15)
 
 
 # ---------------------------------------------------------------- vehicles
@@ -1008,8 +1050,8 @@ NARROW_GAUGES = (("-1000", 1000, ", metre gauge"), ("-1067", 1067, ", Cape gauge
 
 
 def couplings(cv, gauge):
-    """Side buffers where Europe's stock runs, a centre coupler elsewhere (Russia's SA-3, India's and the Cape gauge's knuckle)."""
-    return cv.BUFFERS if gauge in (1435, 1668, 1000) else cv.COUPLER
+    """Side buffers on standard and Iberian gauge, a centre coupler elsewhere (Russia's SA-3, India's knuckle, the narrow gauges')."""
+    return cv.BUFFERS if gauge in (1435, 1668) else cv.COUPLER
 
 
 def register_vehicles(cv):
@@ -1057,7 +1099,7 @@ def register_vehicles(cv):
               tanker(gauge=gauge, body="livery_stainless", band="blue_paint", dome="paint_silver", **size),
               speed=90 if narrow else 120, gauge=gauge, tare=17.0 if narrow else 24.0, payload=41.0 if narrow else 65.0, kind="liquid",
               m3=40.0 if narrow else 63.5, loading=60, available="1975", price=160_000 if narrow else 190_000)
-        size = dict(L=15.4, W=2.6, deck=1.0, R=1.15) if narrow else dict(L=18.0, W=3.0, deck=0.98, R=1.5)
+        size = dict(L=15.4, W=2.6, deck=1.0, R=1.22) if narrow else dict(L=18.0, W=3.0, deck=0.98, R=1.5)
         wagon("gas-tank-wagon" + suffix, "Gas tank wagon" + named,
               "A four-axle pressure tank wagon for liquefied gas, " + ("62" if narrow else "111") + " m³, white with an orange band.",
               tanker(gauge=gauge, body="paint_white", band="livery_orange", dome="paint_grey", shade=True, **size),
@@ -1113,7 +1155,7 @@ def register_vehicles(cv):
             cv.ends_gear(m, L, couplings(cv, gauge))
             for share, s, mat in ((25, 1, "blue_paint"), (75, -1, "livery_green")):
                 node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
-                semi_trailer(node, mat, low + 0.005, s * 8.55, legs=False, W=2.5)
+                semi_trailer(node, mat, low + 0.005, s * 8.55, legs=False, W=2.5, facing=s)     # each front over its kingpin's stand
         return build
 
     # Lorries: a low-floor wagon on two four-axle bogies with 0.38 m wheels, its floor 0.45 m over the rail, 19 m, 17.5 t,
@@ -1137,6 +1179,8 @@ def register_vehicles(cv):
                 a, b = sorted((s * (hl - 0.62), s * (hl - 0.8)))
                 m.box("paint_black", -1.15, -0.6, floor, 1.25, a, b)
                 m.box("paint_black", 0.6, 1.15, floor, 1.25, a, b)
+                if couplings(cv, gauge) == cv.COUPLER:                              # the beam a centre coupler hangs on
+                    m.box("paint_black", -0.6, 0.6, 0.74, 1.02, a, b)
             cv.ct_lorry(m.child("load-50", (0.0, floor, 0.0)), "red_paint", "paint_white")
         return build
 

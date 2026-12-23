@@ -118,6 +118,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatAYardDrawsByTheHundredIsLight()
+        {
+            using ModPackage package = ModPackage.Open(Folder());
+            foreach ((PartModel m, int most) in new[]
+            {
+                (FreightPartModels.Container, 260), (FreightPartModels.ContainerReefer, 350), (FreightPartModels.Car, 300), (FreightPartModels.LorryBay, 60),
+                (FreightPartModels.LogStack, 800), (FreightPartModels.Trailer, 800), (FreightPartModels.RollCage, 450),
+            })
+            {
+                AssetDefinition a = Shipped().Single(x => AssetDefinition.FullId(PackageId, x.Id) == m.Id);
+                Assert.That(GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}")).Triangles, Is.LessThanOrEqualTo(most), m.Id);
+            }
+        }
+
+        [Test]
         public void EveryKindIsDrawnButTheLivestockOnesAndTheAirports()
         {
             foreach (LoadingPlaceKind kind in Places())
@@ -189,7 +204,7 @@ namespace OpenSquare.Tests
             {
                 (LoadingPlaceKind.ContainerGantry, FreightPartModels.Portal), (LoadingPlaceKind.BulkLoader, FreightPartModels.BulkLoader),
                 (LoadingPlaceKind.BulkGrab, FreightPartModels.GrabCrane), (LoadingPlaceKind.TankRack, FreightPartModels.TankRack),
-                (LoadingPlaceKind.GasRack, FreightPartModels.GasRack), (LoadingPlaceKind.RotaryDumper, FreightPartModels.RotaryDumper),
+                (LoadingPlaceKind.SteelHall, FreightPartModels.HallCrane), (LoadingPlaceKind.GasRack, FreightPartModels.GasRack), (LoadingPlaceKind.RotaryDumper, FreightPartModels.RotaryDumper),
             })
             {
                 PlaceRule rule = Rules.Of(kind);

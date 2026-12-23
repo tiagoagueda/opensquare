@@ -3142,7 +3142,7 @@ sizes, the `.osmod` reads back).
   the goods shed, open dock and lorry dock door, ramps for new cars and for
   whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
   grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
-  silo, a stockpile, a log stack, the steel hall, a forklift, the trailer
+  silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
   floodlight, the buffer stop and the hump's control tower. Machines and
@@ -3160,7 +3160,7 @@ sizes, the `.osmod` reads back).
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
   milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
-  1435, 1668 and 1000 mm, a centre coupler on the others. Lengths, masses and
+  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports

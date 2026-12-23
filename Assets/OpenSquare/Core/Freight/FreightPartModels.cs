@@ -44,6 +44,7 @@ namespace OpenSquare.Core.Freight
         public static readonly PartModel Stockpile = new PartModel("core.freight-parts/freight-stockpile", 10f, 10f, 3.5f, PartModelFit.Rise);
         public static readonly PartModel LogStack = new PartModel("core.freight-parts/freight-log-stack", 6f, 3f, 3f, PartModelFit.Footprint);
         public static readonly PartModel SteelHall = new PartModel("core.freight-parts/freight-steel-hall", 10f, 33.4f, 14f, PartModelFit.Sections);
+        public static readonly PartModel HallCrane = new PartModel("core.freight-parts/freight-hall-crane", 4.8f, 31f, 4.65f, PartModelFit.Footprint);
         public static readonly PartModel Forklift = new PartModel("core.freight-parts/freight-forklift", 1.2f, 3.6f, 2.2f, PartModelFit.Footprint);
         public static readonly PartModel TrailerModule = new PartModel("core.freight-parts/freight-trailer-module", 16.4f, 14f, 1.2f, PartModelFit.Footprint);
         public static readonly PartModel Trailer = new PartModel("core.freight-parts/freight-trailer", 13.7f, 2.55f, 4f, PartModelFit.Footprint);
@@ -70,7 +71,7 @@ namespace OpenSquare.Core.Freight
         {
             Runway, Portal, TyredPortal, ReachStacker, Container, ContainerRed, ContainerGreen, ContainerGrey, ContainerReefer, DockDoor, DockShed, OpenDock,
             CarRamp, BulkLoader, Conveyor, UnloadingPit, RotaryDumper, GrabCrane, TankRack, GasRack, Tank, TankFood, GasTank, Silo, Stockpile, LogStack,
-            SteelHall, Forklift, TrailerModule, Trailer, RollingRamp, RollCage, ParcelLift, ParcelBelt, Car, CarBlue, CarGrey, LorryBay,
+            SteelHall, HallCrane, Forklift, TrailerModule, Trailer, RollingRamp, RollCage, ParcelLift, ParcelBelt, Car, CarBlue, CarGrey, LorryBay,
             Gate, Floodlight, BufferStop, HumpTower,
         };
 
@@ -81,7 +82,10 @@ namespace OpenSquare.Core.Freight
         public const float DockHeight = 1.1f;
 
         // How far the models that work over the track reach past the edge as built (the generator's REACH).
-        const float CraneReach = 3.4f, DumperReach = 4.2f, RackReach = 1.7f;
+        const float CraneReach = 3.4f, DumperReach = 4.2f, RackReach = 1.7f, HallCraneReach = 2.4f;
+
+        // The underside of the hall crane's magnet beam, so that its trucks hang on the hall's runways.
+        const float HallCraneUp = 6.2f;
 
         // The gantry's and the steel hall's own footprint across, and the rails' distance in from its edges.
         const float SpanBuilt = 30f, RunwayInset = 0.5f;
@@ -393,6 +397,14 @@ namespace OpenSquare.Core.Freight
                 {
                     float s = width / SpanBuilt;
                     Sections(into, SteelHall, length, CraneReach * 0.5f * s, 0f, s);
+                    // A crane at each position, a quarter of the way along a section: clear of the columns in its middle.
+                    float each = length / StationPartModels.SectionCount(length, SteelHall.Length);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float at = ((int)((i + 0.5f) * pitch / each) + 0.25f) * each;
+                        Add(into, HallCrane, half + HallCraneReach * s - HallCrane.Width * s * 0.5f, HallCraneUp, at - length * 0.5f, s, 1f, Math.Min(1f, each / SteelHall.Length));
+                    }
+
                     break;
                 }
                 case LoadingPlaceKind.ParcelPlatform:
