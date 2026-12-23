@@ -3,9 +3,11 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Districts;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Tools;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -45,6 +47,8 @@ namespace OpenSquare.UI
         static byte s_BuiltSelected = byte.MaxValue;
         static bool s_BuiltMay;
         static uint s_BuiltParking = uint.MaxValue;
+        static uint s_BuiltFocus = uint.MaxValue;
+        static uint s_LabelsFocus = uint.MaxValue;
         static float s_StatsAt = float.MinValue;
         static CreateDistrictCommand s_PendingCreate;
 
@@ -171,14 +175,17 @@ namespace OpenSquare.UI
 
             bool may = May;
             uint parking = Zones?.Revision ?? 0;
-            if (s_BuiltFor != map || s_BuiltNames != districts.Revision || s_BuiltSelected != s_Tool.Selected || s_BuiltMay != may || s_BuiltParking != parking)
+            uint focus = DistrictFocusHud.Stamp; // what each specialises in, and the proposals for it (#751)
+            if (s_BuiltFor != map || s_BuiltNames != districts.Revision || s_BuiltSelected != s_Tool.Selected || s_BuiltMay != may || s_BuiltParking != parking
+                || s_BuiltFocus != focus)
             {
+                s_BuiltFocus = focus;
                 s_BuiltParking = parking;
                 s_BuiltFor = map;
                 s_BuiltNames = districts.Revision;
                 s_BuiltSelected = s_Tool.Selected;
                 s_BuiltMay = may;
-                Build(districts, may);
+                Build(map, districts, may);
                 s_BuiltCells = uint.MaxValue;
                 s_StatsAt = float.MinValue;
             }
@@ -188,7 +195,7 @@ namespace OpenSquare.UI
                 mode.SetSelected(mode.userData is DistrictTool.Mode m && s_Tool.CurrentMode == m);
             }
 
-            if (s_BuiltCells != map.DistrictCells.Revision)
+            if (s_BuiltCells != map.DistrictCells.Revision || s_LabelsFocus != PolicySession.Book.Revision)
             {
                 s_BuiltCells = map.DistrictCells.Revision;
                 BuildLabels(map);
@@ -205,7 +212,8 @@ namespace OpenSquare.UI
         static void RefreshNamesLayer()
         {
             TerrainMap map = MapSession.Current;
-            if (s_NamesFor == map && s_NamesRevision == map.Districts.Revision && s_NamesCells == map.DistrictCells.Revision) return;
+            if (s_NamesFor == map && s_NamesRevision == map.Districts.Revision && s_NamesCells == map.DistrictCells.Revision
+                && s_LabelsFocus == PolicySession.Book.Revision) return;
             s_NamesFor = map;
             s_NamesRevision = map.Districts.Revision;
             s_NamesCells = map.DistrictCells.Revision;
@@ -213,7 +221,7 @@ namespace OpenSquare.UI
             s_BuiltCells = uint.MaxValue; // the district map, when it comes up, makes them again
         }
 
-        static void Build(DistrictSet districts, bool may)
+        static void Build(TerrainMap map, DistrictSet districts, bool may)
         {
             s_Body.Clear();
 
@@ -290,6 +298,9 @@ namespace OpenSquare.UI
 
             colours.SetEnabled(may);
             s_Body.Add(colours);
+
+            // What it specialises in (issue #751).
+            DistrictFocusHud.Add(s_Body, picked, map);
 
             // Its delivery window (issue #182): lorries load and unload in it only at the ruleset's hours, or at any time.
             var window = Ui.Box("os-row", "os-district-row");
@@ -454,6 +465,11 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return;
 
             DistrictTally tally = DistrictLayer.Count(world.EntityManager, map);
+            foreach (HomeStandardSpot s in HomeStandardOverlay.Current(world.EntityManager).Spots)
+            {
+                tally.AddHomeStandard(DistrictLayer.At(map, new float2(s.X, s.Z)), s.Homes, (int)s.Level);
+            }
+
             float cellArea = map.DistrictCells.CellSize * map.DistrictCells.CellSize;
             District picked = map.Districts.Find(s_Tool.Selected);
             if (picked != null)
@@ -488,6 +504,8 @@ namespace OpenSquare.UI
             DistrictStatTile(row, IconKind.Home, DisplayUnits.Count(f.Households), "Households");
             // TRANSLATORS: A text in the districts hud, beside the flats icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Flats, DisplayUnits.Count(f.Homes), "Homes");
+            // TRANSLATORS: A text in the districts hud: how well homes are served, on average, out of 5. Short text: keep the translation short too
+            if (f.StandardHomes > 0) DistrictStatTile(row, IconKind.Trophy, HomeStandardOverlay.MeanText(f.HomeStandard), "Home standard");
             // TRANSLATORS: A text in the districts hud, beside the jobs icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Jobs, DisplayUnits.Count(f.Jobs), "Jobs");
             // TRANSLATORS: A text in the districts hud, beside the building icon. Short text: keep the translation short too
@@ -515,11 +533,16 @@ namespace OpenSquare.UI
             s_Labels.Clear();
             s_LabelElements.Clear();
             s_LabelAt.Clear();
+            s_LabelsFocus = PolicySession.Book.Revision;
             foreach (KeyValuePair<byte, DistrictLayer.Shape> e in DistrictLayer.Shapes(map.DistrictCells))
             {
                 District d = map.Districts.Find(e.Key);
                 if (d == null) continue;
-                var label = Ui.Raw(d.Name, "os-district-label");
+                // The name, after the picture of what the district specialises in (issue #751).
+                var label = Ui.Box("os-row", "os-district-label");
+                Icon focus = DistrictFocusHud.Picture(d.Id);
+                if (focus != null) label.Add(focus.Classes("os-lead"));
+                label.Add(Ui.Raw(d.Name));
                 label.pickingMode = PickingMode.Ignore;
                 label.style.position = Position.Absolute;
                 label.style.borderBottomColor = ToColor(d.Colour);
@@ -570,6 +593,8 @@ namespace OpenSquare.UI
             s_NamesFor = null;
             s_NamesRevision = uint.MaxValue;
             s_NamesCells = uint.MaxValue;
+            s_BuiltFocus = uint.MaxValue;
+            s_LabelsFocus = uint.MaxValue;
             s_BuiltNames = uint.MaxValue;
             s_BuiltCells = uint.MaxValue;
             s_BuiltSelected = byte.MaxValue;

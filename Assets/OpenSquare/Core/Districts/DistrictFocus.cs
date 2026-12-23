@@ -178,6 +178,19 @@ namespace OpenSquare.Core.Districts
             }
         }
 
+        /// <summary>The glyph a focus is shown with (core.pictures, <c>pictures/glyph</c>); null for none.</summary>
+        public static string GlyphOf(DistrictFocusKind focus)
+        {
+            switch (focus)
+            {
+                case DistrictFocusKind.Tourism: return "camera";
+                case DistrictFocusKind.Technology: return "cpu";
+                case DistrictFocusKind.Port: return "ship";
+                case DistrictFocusKind.Farming: return "tractor";
+                default: return null;
+            }
+        }
+
         /// <summary>What a focus does, good and bad, in English, for <see cref="Translations.T(string)"/>.</summary>
         public static string Describe(DistrictFocusKind focus)
         {

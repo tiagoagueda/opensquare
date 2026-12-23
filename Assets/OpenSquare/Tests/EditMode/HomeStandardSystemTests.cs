@@ -210,6 +210,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMapAveragesTheHomesRoundAPlace()
+        {
+            var map = new HomeStandardMap(new[]
+            {
+                new HomeStandardSpot(0f, 0f, 30, HomeLevel.Green), new HomeStandardSpot(20f, 0f, 10, HomeLevel.Bare), new HomeStandardSpot(900f, 0f, 40, HomeLevel.Basic),
+            });
+            Assert.That(map.City.Homes, Is.EqualTo(80));
+            Assert.That(map.City.Mean, Is.EqualTo(2.0).Within(1e-9));
+            Assert.That(map.At(10f, 0f).Mean, Is.EqualTo(3.0).Within(1e-9));
+            Assert.That(map.At(400f, 0f).Homes, Is.Zero);
+            var terrain = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(5f));
+            NumberLayer layer = terrain.NumberLayers.GetOrCreateMetres(HomeStandardMap.LayerName, NumberLayerKind.Derived, HomeStandardMap.CellMetres, 0f, 0f, 100f, 1e-3f);
+            Assert.That(map.Paint(layer), Is.GreaterThan(0));
+            Assert.That(layer.Sample(900f, 0f), Is.GreaterThan(0f), "somebody lives there");
+            Assert.That(layer.Sample(400f, 0f), Is.Zero);
+        }
+
+        [Test]
+        public void EveryFocusPictureShips()
+        {
+            foreach (DistrictFocusKind focus in DistrictFocus.All) Assert.That(CorePicturesTests.HasGlyph(DistrictFocus.GlyphOf(focus)), Is.True, focus.ToString());
+        }
+
+        [Test]
         public void ATechnologyDistrictsHomesLetForMore()
         {
             EntityManager em = NewWorld().EntityManager;

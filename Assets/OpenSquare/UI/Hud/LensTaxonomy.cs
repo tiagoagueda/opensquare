@@ -53,6 +53,7 @@ namespace OpenSquare.UI
             ["territory"] = ("land", new uint[] { 0x5B9BD5, 0xA5A5A5, 0xED7D31 }),
             ["protected"] = ("land", new uint[] { 0x9BC87A, 0x4E9A5A, 0xC9A66B }),
             ["rent"] = ("land", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
+            ["home-standard"] = ("land", new uint[] { 0xC94F4F, 0xE8D44D, 0x3E9E5A }),
             ["displacement"] = ("land", new uint[] { 0xFFF0C8, 0xF2A65A, 0xB5301F }),
             ["harvest"] = ("land", new uint[] { 0xE8C547, 0x4E9A5A, 0x2E8B7A }),
 
@@ -117,7 +118,7 @@ namespace OpenSquare.UI
             "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need",
         };
 
-        static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees" };
+        static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees", "home-standard" };
 
         /// <summary>
         /// The swatch the table gives a map mode, or <see cref="PlainSwatch"/>. Where the ramp means good and bad,

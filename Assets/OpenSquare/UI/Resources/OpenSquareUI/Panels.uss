@@ -843,7 +843,7 @@
 .os-debrief-row { align-items: flex-start; margin-top: 3px; }
 .os-debrief-now { padding: 8px; margin-top: 4px; background-color: var(--os-panel-3); border-radius: 6px; }
 /* Left of the district panel, which keeps the right edge. */
-.os-compare-frame.os-slot-manage { right: 360px; width: 620px; }
+.os-compare-frame.os-slot-manage { right: 360px; width: 700px; }
 .os-compare-row { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
 .os-compare-name { width: 150px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
 .os-compare-cell { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-right; font-size: 13px; }

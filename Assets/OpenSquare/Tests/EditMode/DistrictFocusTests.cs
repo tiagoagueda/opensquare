@@ -33,6 +33,8 @@ namespace OpenSquare.Tests
             Assert.That(d.Value.Min, Is.EqualTo((int)DistrictFocusKind.Tourism));
             Assert.That(d.Value.Max, Is.EqualTo((int)DistrictFocusKind.Farming));
             Assert.That(DistrictFocus.All.Select(DistrictFocus.Describe).All(t => t.Length > 0), Is.True);
+            Assert.That(DistrictFocus.All.Select(DistrictFocus.GlyphOf), Is.Unique);
+            Assert.That(DistrictFocus.GlyphOf(DistrictFocusKind.None), Is.Null);
         }
 
         [Test]

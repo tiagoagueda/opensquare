@@ -719,6 +719,7 @@ namespace OpenSquare.UI
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)
             ParkingOverlay.Register(); // parking taken, and the walk from car to door (#732)
             AffordabilityOverlay.Register(); // rents against incomes, and the households displaced (#754)
+            HomeStandardOverlay.Register(); // how well homes are served and looked after (#660)
             FlowLinesOverlay.Register(); // the goods map's flow lines (#723)
             EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
