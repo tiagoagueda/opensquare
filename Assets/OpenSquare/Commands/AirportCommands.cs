@@ -119,6 +119,9 @@ namespace OpenSquare.Commands
         public readonly int Side;
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>Whether ground too steep for it is levelled first, priced as earthworks (issue #1429).</summary>
+        public readonly bool Level;
+
         /// <summary>The airport's number once built, 0 otherwise.</summary>
         public int Placed { get; private set; }
         public string Reason { get; private set; }
@@ -131,8 +134,9 @@ namespace OpenSquare.Commands
         {
         }
 
-        public PlaceAirportPresetCommand(string preset, float2 centre, float headingDeg, float lengthM, int side, bool editor)
+        public PlaceAirportPresetCommand(string preset, float2 centre, float headingDeg, float lengthM, int side, bool editor, bool level = false)
         {
+            Level = level;
             Preset = preset;
             Centre = centre;
             HeadingDeg = headingDeg;
@@ -155,15 +159,15 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (!Editor && budget != null)
             {
-                long estimate = AirportEditor.PresetCostCents(entityManager, preset, Centre, HeadingDeg, LengthM, Side);
-                if (estimate > 0 && !budget.CanAfford(estimate))
+                long estimate = AirportEditor.PresetCostCents(entityManager, preset, Centre, HeadingDeg, LengthM, Side, Level);
+                if (estimate > 0 && !budget.CanAfford(estimate + (Level ? AirportEditor.UnchargedEarthworksCents(entityManager) : 0)))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
                 }
             }
 
-            Airport airport = AirportEditor.PlacePreset(entityManager, preset, Centre, HeadingDeg, LengthM, Side, tick, Editor, out string reason, out long cost);
+            Airport airport = AirportEditor.PlacePreset(entityManager, preset, Centre, HeadingDeg, LengthM, Side, tick, Editor, out string reason, out long cost, Level);
             Reason = reason;
             if (airport == null)
             {
@@ -239,6 +243,9 @@ namespace OpenSquare.Commands
         public readonly float SizeX, SizeZ, WidthM;
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>Whether ground too steep for it is levelled first, priced as earthworks (issue #1429).</summary>
+        public readonly bool Level;
+
         /// <summary>The new part's id, 0 when refused.</summary>
         public int Added { get; private set; }
         public string Reason { get; private set; }
@@ -251,8 +258,9 @@ namespace OpenSquare.Commands
         {
         }
 
-        public AddAirportPartCommand(int number, AirportPart part, bool editor)
+        public AddAirportPartCommand(int number, AirportPart part, bool editor, bool level = false)
         {
+            Level = level;
             Number = number;
             Kind = (int)part.Kind;
             Points = new float2[part.Points.Count];
@@ -331,7 +339,8 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Added = AirportEditor.AddPart(entityManager, Number, part, Editor, out string reason, out long cost);
+            Added = AirportEditor.AddPart(entityManager, Number, part, Editor, out string reason, out long cost, Level,
+                Editor || budget == null ? (System.Func<long, bool>)null : cents => budget.CanAfford(cents + AirportEditor.UnchargedEarthworksCents(entityManager)));
             Reason = reason;
             CostCents = cost;
             if (Added != 0 && cost > 0 && budget != null) budget.Pay("construction:transport", cost);

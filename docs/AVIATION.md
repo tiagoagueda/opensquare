@@ -105,10 +105,15 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `crosswind_long_kt`, `crosswind_mid_kt`, `crosswind_short_kt` | 20, 13, 10 | crosswind limits for field lengths of 1 500 m and up, 1 200 m and up, shorter |
 | `usability_preferred_pct` | 95 | the share of the time a runway should be usable in the local winds |
 | `visual_strip_code3_m`, `visual_code3_taxiway_extra_m` | 75, 20 | a visual code 3 runway's strip half width, and what EASA adds to its taxiway separation |
-| `max_gradient_pct`, `max_gradient_small_pct`, `max_grading_m` | 1, 2, 4 | runway gradients (read; the runway survey still uses the old fixed 1 % and 4 m) |
+| `max_gradient_pct`, `max_gradient_small_pct` | 1, 2 | a runway's climb end to end, code 3 and 4, and code 1 and 2 (Annex 14 §3.1.13): warn over |
+| `gradient_limit_pct`, `gradient_limit_small_pct` | 1.5, 3 | the same, refuse over [E: Annex 14 gives no harder value] |
+| `end_gradient_pct`, `end_gradient_limit_pct` | 0.8, 1.25 | a code 4 runway's end quarters (Annex 14 §3.1.14): warn, refuse over; a runway has one even grade, so they hold for all of it |
+| `max_grading_m` | 4 | how far the ground may stand off the runway's straight grade: refuse over |
+| `taxiway_gradient_pct`, `taxiway_gradient_small_pct` | 1.5, 3 | a taxiway's climb, letters C to F, and A and B (Annex 14 §3.9.8): warn over |
+| `taxiway_gradient_limit_pct`, `taxiway_gradient_limit_small_pct` | 3, 4.5 | the same, refuse over [E] |
 | `taxiway_separation_limit_share` | 0.8 | a taxiway closer to the runway than this share of Table 3-1 is refused; closer than all of it warns |
 | `staging_strip_m` | 7 | the strip at a stand's head for the ground vehicles |
-| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | stand slopes (read; not checked yet) |
+| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | a stand's slope (Annex 14 §3.13.6): refuse over, warn under |
 | `fire_preferred_s`, `fire_limit_s` | 120, 180 | the fire service's drive to the runway: warn over, and over the limit the category it may claim drops |
 | `fire_late_category` | 5 | the category a fire station claims past the limit |
 | `fire_to_midpoint` | false | time the drive to the runway's middle (the FAA's) instead of its far end (ICAO's) |
@@ -136,6 +141,7 @@ country, Canada among them, keeps ICAO's defaults. [E] marks an estimate.
 | | crosswind 16 kt on long runways | Table G-9, C/D-III (group VI: 20 kt) |
 | | taxiways refused under 0.7 of ICAO's separation | 400 ft for groups III to V; the share [E] |
 | | stands fall at least 0.5 % | 5.9.1 |
+| | runways climb at most 1.5 %, 0.8 % preferred on code 4; small taxiways 2 % preferred | 3.16.1, 4.14.1 |
 | | fire service within 180 s of the farthest runway's middle | 14 CFR 139.319(h) |
 | | fuel farm 30.5 m (100 ft) from the public | a state's fuel-storage rule |
 | | heliport class 1 warns | no performance classes in US rules |
@@ -427,6 +433,34 @@ Refusals stop a part (or a preset) being built; warnings are shown:
 The ground checks every airport takes (the map, water, protected land, what
 is built there, a road at the terminal's forecourt) come after, as before.
 
+### Gradients (issue #1429)
+
+`Core/Air/AirportGradients.cs` checks each part against the ground it lies on,
+with the keys above: over the preferred value warns, over the limit refuses
+(decision AC3).
+
+- **Runway**: its climb from end to end, by code number, and the ground's
+  distance from that straight grade (`max_grading_m`). It is built on the grade.
+- **Taxiway**: the steepest 60 m piece [E] of its centre line, by code letter.
+- **Stand**: the slope of the plane that fits the ground under it best.
+
+Aprons are not checked beyond their stands: Annex 14 gives a value for stands
+only. A part is checked when it is placed (a preset: all its parts);
+`airport check` in the console lists an airport's gradient findings. Old
+fixed-layout airports get the runway's check.
+
+**Levelling the ground.** Where the gradients refuse a part or a preset, the
+tools can level the ground first ("Level the ground where it is too steep" in
+the submenu, on at the start; `airport preset ... level` in the console; the
+commands' `Level` field). `AirportGrading` gives each part a bed within the
+preferred gradients: a runway's graded strip, a taxiway's and stand's width,
+and one common plane under a preset. Beside a bed the ground is cut or filled
+at 1 : 1.5, up to 45 m away, so at most 30 m deep; deeper is refused.
+`TerrainGrading` works the cubic metres and the price with the terraforming
+tool's rates (`Terraformer.Price`), shown before the click as part of the
+cost and paid with the airport. Where nothing is too steep nothing is
+levelled. Removing the airport leaves the ground as it is.
+
 ### Capacity (`AirportReview.Capacity`)
 
 The aircraft first: the largest planning class within the runway's and the
@@ -714,8 +748,8 @@ plus the airport's number; the others that plus 2^26.
 
 | Command | What | Permission |
 | --- | --- | --- |
-| `PlaceAirportPresetCommand(preset, centre, heading, length, side)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading) | `transport.facilities` |
-| `AddAirportPartCommand(number, part)` | a part on an airport of parts, refused by the checks above or the ground | `transport.facilities` |
+| `PlaceAirportPresetCommand(preset, centre, heading, length, side, level)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading), the ground levelled first where asked and needed | `transport.facilities` |
+| `AddAirportPartCommand(number, part, level)` | a part on an airport of parts, refused by the checks above or the ground, which is levelled first where asked and needed | `transport.facilities` |
 | `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway) | `transport.remove` |
 | `ConvertAirportCommand(number)` | an old airport to parts, free and at once | `transport.facilities` |
 | `SetAirportOwnershipCommand(number, ownership)` | the city or a concession | `transport.facilities` |
@@ -1266,8 +1300,6 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 - Heliport parts have no models yet (the view draws nothing for them), and the pads
   of heliports from parts have no tool in the HUD (the `heli place` command and
   `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
-- The gradient and stand-slope rules are read but the survey still uses the
-  old fixed values.
 - Air traffic control (issue #1418): the tools do not place navigation aids
   one by one (the presets and `atc kit` do, or `AddAirportPartCommand`);
   the airspace overlay is worked out but not drawn on the map yet; the
