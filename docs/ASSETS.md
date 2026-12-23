@@ -1409,7 +1409,9 @@ facilities and assets that say `props_menu = true`. The menu's move tool
 picks up any hand-placed asset (click it: of several under the pointer, the
 smallest footprint), keeps its heading (R and G work as in placing) and puts
 it down at the next click (`MovePlacedAssetCommand`; a structure's decks go
-with it, docs/ROADS.md); right-click or Escape lets go. A move off the map,
+with it, docs/ROADS.md, and a landmark's own exempt platforms on them with
+their stations, `LandmarkPlatforms`, #1524; a platform a player drew there
+refuses the move); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
 could not be placed, is refused and the tool says why. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
