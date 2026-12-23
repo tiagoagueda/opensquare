@@ -84,12 +84,23 @@ namespace OpenSquare.Simulation.Roads
             var solids = new List<Core.Assets.ClearanceSolid>();
             var pieces = new List<Core.Assets.ClearanceDeckPiece>();
             float worst = 0f;
+
+            // A road that starts or ends on a landmark's deck (a slip road off a bridge's side, #1238) is carried by it as far
+            // as it stays on it from there: it is not under the deck, nor in it (DeckCarries).
+            var decks = new List<Core.Assets.ClearanceDeckPiece>();
+            foreach ((Core.Assets.ClearanceSolid _, Core.Assets.ClearanceDeckPiece piece, bool isSolid) in OverheadStructures.LandmarkParts(em, box, solids, pieces))
+            {
+                if (!isSolid) decks.Add(piece);
+            }
+
+            bool[] carried = DeckCarries.Points(plan.Profile, decks, halfWidth, LandmarkDeckJoinHeight);
             foreach ((Core.Assets.ClearanceSolid solid, Core.Assets.ClearanceDeckPiece piece, bool isSolid) in OverheadStructures.LandmarkParts(em, box, solids, pieces))
             {
                 for (int k = 0; k < plan.Profile.Count; k++)
                 {
                     float3 q = plan.Profile[k];
                     if (k < plan.InTunnel.Count && plan.InTunnel[k]) continue; // a tunnel passes below everything
+                    if (!isSolid && carried != null && carried[k]) continue;
                     if (isSolid)
                     {
                         var f = new Core.Zoning.Rect2(new float2(solid.X, solid.Z), new float2(solid.AxisX, solid.AxisZ), new float2(solid.HalfAcross, solid.HalfAlong));

@@ -272,6 +272,7 @@ namespace OpenSquare.Simulation.Roads
             // one is clear of it, as of a building.
             var solids = new List<Core.Assets.ClearanceSolid>();
             var pieces = new List<Core.Assets.ClearanceDeckPiece>();
+            var decks = new List<Core.Assets.ClearanceDeckPiece>();
             float4 near = new float4(bounds.x - halfWidth, bounds.y - halfWidth, bounds.z + halfWidth, bounds.w + halfWidth);
             foreach ((Core.Assets.ClearanceSolid solid, Core.Assets.ClearanceDeckPiece piece, bool isSolid) in OverheadStructures.LandmarkParts(em, near, solids, pieces))
             {
@@ -284,12 +285,37 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
+                decks.Add(piece);
+            }
+
+            // A road that starts or ends on a landmark's deck (a slip road off a bridge's side, #1238) is carried by it as far
+            // as it stays on it from there: not over the deck, so it asks no clearance of the deck it stands on, and stands
+            // no pier of its own through it. Held to the deck's top and the building clearance over it, the slip road off the
+            // Vasco da Gama Bridge's north viaduct was refused, 17 m too low over a building.
+            bool[] carried = DeckCarries.Points(path.Points, decks, reach, LandmarkDeckJoinHeight);
+            bool[] skip = inTunnel;
+            if (carried != null)
+            {
+                skip = new bool[path.Points.Length];
+                for (int k = 0; k < skip.Length; k++) skip[k] = carried[k] || InTunnel(inTunnel, k);
+                for (int k = 0, first = -1; k <= carried.Length; k++)
+                {
+                    bool on = k < carried.Length && carried[k];
+                    if (on && first < 0) first = k;
+                    if (on || first < 0) continue;
+                    obstacles.Add(new BridgeObstacle(ObstacleKind.Structure, path.Along[first], path.Along[k - 1], float.MinValue, noPiers: true));
+                    first = -1;
+                }
+            }
+
+            foreach (Core.Assets.ClearanceDeckPiece piece in decks)
+            {
                 float2 a = new float2(piece.X0, piece.Z0), b = new float2(piece.X1, piece.Z1);
                 float2 axis = math.normalizesafe(b - a, new float2(0f, 1f));
                 var deck = new Rect2((a + b) * 0.5f, axis, new float2(piece.HalfWidth, math.distance(a, b) * 0.5f));
                 if (Above(path, deck, reach, piece.Underside))
                 {
-                    AddUnder(path, inTunnel, bounds, reach, deck, piece.Top, obstacles);
+                    AddUnder(path, skip, bounds, reach, deck, piece.Top, obstacles);
                 }
             }
 

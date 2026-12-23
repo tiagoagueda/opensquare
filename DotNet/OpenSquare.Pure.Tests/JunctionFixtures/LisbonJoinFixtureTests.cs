@@ -5,6 +5,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Audit;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Osm;
 
 namespace OpenSquare.Tests.JunctionFixtures
@@ -190,6 +191,77 @@ namespace OpenSquare.Tests.JunctionFixtures
                 Assert.That(OsmDeckJoins.Fit(piece, DeckNetwork.Road, decks, ends, (x, z) => 0).Changed, Is.False, "a later piece of way 22935178");
             }
         }
+
+        /// <summary>
+        /// The same slip road (way 22935178) once it is joined to the deck's side: it leaves the deck's line at 20 degrees and
+        /// runs more than 50 m over the deck's footprint, at the deck's own height, before it is past the deck's side. Held
+        /// there to the deck's top (which is what stands on the deck too, 12.8 m over its underside) and the building
+        /// clearance over that, it was refused as a bridge too low over a building, 17 m short (wave 18, Parque das Nacoes
+        /// box: import-refused-bridge, LowClearance over Building, and a dead end on the deck). The deck carries it as far
+        /// as it stays on it (<see cref="DeckCarries"/>): no point of it is left to be measured against the deck it stands on.
+        /// </summary>
+        [Test]
+        public void ASlipRoadJoinedToALandmarksDeckIsCarriedByItUntilItIsPastItsSide()
+        {
+            ImportedJunction j = ImportedJunction.Without("landmark-deck-side-exit-pvg-sacavem", 0);
+            Vector2 west = OsmStreetNetwork.Project(j.CentreLatitude, j.CentreLongitude, -9.1060865, 38.7859564);
+            Vector2 east = OsmStreetNetwork.Project(j.CentreLatitude, j.CentreLongitude, -9.1005583, 38.7864631);
+            Vector2 outward = Vector2.Normalize(west - east);
+            var deck = new DeckEnds.Line { Network = DeckNetwork.Road, Reach = 21 };
+            deck.Points.Add((west.X, 40, west.Y));
+            deck.Points.Add((east.X, 41, east.Y));
+            var decks = new[] { deck };
+            var ends = new List<DeckEnd> { new DeckEnd(0, true, DeckNetwork.Road, west.X, 40, west.Y, outward.X, outward.Y, 0) };
+            OsmDeckJoins.Mark(j.Streets.Pieces, decks, ends, _ => DeckNetwork.Road, (x, z) => 0);
+            Vector2 leaves = OsmStreetNetwork.Project(j.CentreLatitude, j.CentreLongitude, -9.1037596, 38.7863336);
+            OsmStreetPiece first = j.Streets.Pieces.Single(p => p.WayId == 22935178 && p.Profile != null && Vector2.Distance(p.A, leaves) < 3f);
+            DeckEnds.Fit fit = OsmDeckJoins.Fit(first, DeckNetwork.Road, decks, ends, (x, z) => 0);
+            Assert.That(fit.StartOn.HasValue, Is.True, "joined to the deck's side");
+
+            // As it is built: from the deck's height where it leaves the deck's line, falling 3 m to its far end, in points 2 m apart.
+            float deckY = (float)fit.StartOn.Value.Y;
+            var road = new List<Unity.Mathematics.float3>();
+            float length = 0f, along = 0f;
+            for (int i = 1; i < fit.Points.Count; i++) length += Step(fit, i).Length();
+            for (int i = 1; i < fit.Points.Count; i++)
+            {
+                Vector2 from = new Vector2((float)fit.Points[i - 1].X, (float)fit.Points[i - 1].Z), step = Step(fit, i);
+                int n = System.Math.Max(1, (int)System.Math.Ceiling(step.Length() / 2f));
+                for (int k = i == 1 ? 0 : 1; k <= n; k++)
+                {
+                    Vector2 at = from + step * (k / (float)n);
+                    road.Add(new Unity.Mathematics.float3(at.X, deckY - 3f * (along + step.Length() * k / n) / length, at.Y));
+                }
+
+                along += step.Length();
+            }
+
+            // The deck's [clearance] as the north viaduct's asset has it: 15 m to each side from 30 m inside its end, its
+            // underside 2.8 m under the road, its top 12.8 m over the underside.
+            Vector2 inside = west - outward * 30f;
+            var piece = new ClearanceDeckPiece(inside.X, inside.Y, east.X, east.Y, 15f, deckY - 2.8f, deckY + 10f);
+            float reach = System.Math.Max(1f, first.Profile.TotalWidth * 0.5f - 0.5f), join = 2f;
+
+            bool[] carried = DeckCarries.Points(road, new[] { piece }, reach, join);
+            Assert.That(carried, Is.Not.Null);
+            Assert.That(carried[0], Is.True, "where it leaves the deck's line");
+            Assert.That(carried[carried.Length - 1], Is.False, "its far end is off the deck");
+            int over = 0;
+            for (int k = 0; k < road.Count; k++)
+            {
+                bool on = DeckCarries.On(piece, road[k], reach, join);
+                if (on) over++;
+                Assert.That(carried[k], Is.EqualTo(on), $"point {k}: every point over the deck is carried, and none past its side");
+                // What it was refused for: over the footprint, under the deck's top and the building clearance over it.
+                if (on) Assert.That(road[k].y, Is.LessThan(piece.Top + new BridgeRules().BuildingClearance));
+            }
+
+            Assert.That(over * 2, Is.GreaterThan(40), "metres of it over the deck's footprint: what the clip holds");
+            Assert.That(over, Is.LessThan(road.Count - 10), "and 20 m and more of it past the deck's side");
+        }
+
+        static Vector2 Step(DeckEnds.Fit fit, int i) =>
+            new Vector2((float)(fit.Points[i].X - fit.Points[i - 1].X), (float)(fit.Points[i].Z - fit.Points[i - 1].Z));
 
         /// <summary>
         /// The Radial de Odivelas (A40) where it leaves the CRIL: three one-way roads run side by side for 140 m into one node

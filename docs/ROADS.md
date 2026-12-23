@@ -1141,6 +1141,17 @@ Core/Assets):
   deck's height, and the road editor joins it to the deck as it joins a road
   drawn to a deck's middle. Tied to the deck's end 120 m on, a slip road on
   the Vasco da Gama Bridge's north viaduct doubled back and was refused. A
+  road that starts or ends on a deck is carried by it as far as it stays on
+  it from that end (`DeckCarries`, #1238: within the deck's footprint, no more
+  than 2 m under its underside nor over its top): there it passes neither
+  over the deck nor under it, so the bridge it is built as asks no clearance
+  over the deck's top and stands no pier through it, and the check under
+  landmarks does not take it for a road with no room under the deck. This
+  holds for a player's road too. Measured against the deck it stood on,
+  that slip road was refused as a bridge 17 m too low over a building (the
+  deck's top is what stands on it too, and the building clearance comes over
+  that). A road that only crosses the footprint, joined to nothing there,
+  keeps every rule. A
   deck is one road where OSM has a motorway bridge's two carriageways apart, so
   the turn from one one-way road straight back into another is barred at its
   end. A street on the ground passing under a high deck
