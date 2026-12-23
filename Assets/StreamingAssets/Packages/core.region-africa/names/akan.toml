@@ -1,0 +1,35 @@
+# Akan names (Ghana), in Latin letters. Firms are a family or place name with a trade; districts are a place and a kind of area. Invented pairings of common names, no one in particular.
+culture = "ak"
+
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given_m} {family}", "{given_f} {family}"]
+firm = ["{family} {trade} Ltd", "{place} {trade} Enterprise", "{family} and Sons {trade}", "{place} {family} {trade}"]
+district = ["{place}", "{place} {area}", "New {place}", "{place} Estates", "{place} Market"]
+
+[parts]
+family = [
+  "Mensah", "Owusu", "Boateng", "Asante", "Appiah", "Osei", "Agyeman", "Darko",
+  "Ofori", "Quaye", "Amoah", "Nkrumah",
+]
+given_m = [
+  "Kofi", "Kwame", "Kwabena", "Yaw", "Kwaku", "Kojo", "Fiifi", "Nana",
+  "Kwesi", "Kobby", "Ebo", "Atta",
+]
+given_f = [
+  "Ama", "Akosua", "Abena", "Yaa", "Afia", "Adwoa", "Esi", "Efua",
+  "Akua", "Maame", "Araba", "Serwaa",
+]
+trade = [
+  "Enterprise", "Trading", "Foods", "Builders", "Printers", "Pharmacy", "Hardware", "Fabrics",
+  "Motors", "Cold Store",
+]
+place = [
+  "Osu", "Makola", "Adabraka", "Kumasi Road", "Tema", "Takoradi", "Nima", "Kaneshie",
+  "Madina", "Labone", "Cape Coast", "Tamale",
+]
+area = [
+  "Market", "Estates", "Junction", "Lorry Park", "Road",
+]
