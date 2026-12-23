@@ -317,8 +317,24 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 | `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 6 tankers, 4 refuellers | |
 | `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, pipeline, 4 tankers, hydrants, 3 refuellers | de-icing pad, hangar |
 | `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | de-icing pad, hangar |
+| `pier-airport` | international | 2 700–4 200 m (3 300) | E, precision, 2 rapid exits | 2 piers: 16 contact, 4 MARS; 4 remote | 3 500 | 60 m, 9 | 16 000 m³, pipeline, 6 tankers, hydrants, 3 refuellers | rail hub, de-icing pad, hangar |
+| `satellite-hub` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 2 satellites: 20 contact, 8 MARS; 4 remote E | 4 500 | 80 m, 10 | 30 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | underground people mover, rail hub, de-icing pad, hangar |
 
 "Shown as" is the old type it charges landing fees by and is listed with.
+
+**Piers and satellites** (issue #1450, `AirportPresets.Concourses.cs`) take the
+contact and MARS stands, shared out evenly along their sides, the MARS stands
+first. Piers reach from the hall towards the runway, a taxiway down each side
+from the parallel one, two piers sharing the one between them; remote stands
+stand either side of them. Satellites are rows parallel to the runway between it
+and the hall, a taxiway behind each joined to the parallel one at both ends,
+remote stands before the hall; a connector in a tunnel, a people mover or a
+walkway, runs from the hall to the nearest and on to the next. Every distance is
+the code tables' for the widest stand, the first building stands back under the
+transitional surface, each stand's lounge is at its head, and the apron roads
+follow the heads: one round each satellite with its own yards, one along the
+hall's face and up each side of every pier with the yards beyond the hall's ends.
+
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
 four seats), which do not fly yet.
 
@@ -346,6 +362,7 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `radar`, `afis` | a surveillance radar and ADS-B/MLAT; an AFIS unit where there is no tower (true or false) |
 | `international`, `rail_hub` | true or false: the hall takes international flights (passport control), and a rail hub is laid out under it (#1416) |
 | `car_park_spaces` | the car park's spaces; 0 or left out: sized for the busy hour |
+| `piers`, `satellites`, `people_mover` | how many piers (at most 8) or satellites (at most 6) the contact and MARS stands are at, not both (#1450); true: people movers to the satellites, else walkways |
 
 A preset is refused, and left out, when a key is not one of these (a part
 the format does not know) or it breaks the code's rules
@@ -354,6 +371,8 @@ letter the shortest runway's code number has no Table 3-1 separation for
 (letter E on a code 2 runway); stands of a bigger letter than the runway;
 MARS stands below letter E; rapid exits off a code 3 or 4 runway; a hydrant
 without a fuel farm or the stands it reaches; no stands or more than 200;
+piers and satellites at once, a side of one without a stand, walk-out stands
+beside piers, or more of them than fit along the shortest runway;
 a fire category past 10. A `type_id` no airports type has is reported when
 the game's types are put together. The price is still the sum of the parts
 a preset lays out, worked out where it is placed.
