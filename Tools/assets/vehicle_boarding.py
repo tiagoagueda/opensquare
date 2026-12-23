@@ -282,6 +282,25 @@ BOARDING = {
     "oc-school-bus": b(400, 700, 1800),                 # high-floor school bus [E]
     "oc-pmv-bus": b(500, 1000, 1700),                   # truck-bus step board ~500, deck ~1,100 [E]
     "oc-touring-coach": b(380, 750, 1850, "lift"),      # first step ~380 [E], side lift [E]
+    # --- East Asia (region_east_asia_vehicles.py) ---
+    "ea-hsr-*": b(1250, 900, 1900),                     # EMU-320 built for higher platforms [S] (KTX-II 1,125 [S]); [E]
+    "ea-intercity-emu": b(1250, 1000, 1900),            # KTX-Eum, the same platforms [S/E]; the model's 1.0 m door
+    "ea-commuter-cape-ac": b(1150, 1300, 1900),         # Taiwan EMU900 at 1,150 high platforms [E]
+    "ea-tilting-express": b(1150, 1000, 1900),          # Taroko / Puyuma at the same platforms [E]
+    "ea-commuter-dual": b(1135, 1300, 1850),            # Seoul Korail stock at 1,135 platforms [E], 1,300 doors [E]
+    "ea-private-commuter": b(1130, 1300, 1850),         # Japanese private railways, as jp-commuter-emu [S]
+    "ea-regional-dmu": b(1100, 1100, 1900),             # [E]; the model's 1.1 m door
+    "ea-metro-third-rail": b(1100, 1300, 1900),         # Taipei high-capacity cars [E]
+    "ea-light-metro": b(1000, 1300, 1900),              # 12.7 m light metro car (VAL 208-like) [E]
+    "ea-lrt-3": b(340, 1300, 2000),                     # Utsunomiya HU300, Niigata Transys low floor [E]
+    "ea-battery-tram": _TRAM,                           # Kaohsiung CAF Urbos with supercapacitors [P Urbos 350]
+    "ea-classic-tram": b(850, 800, 1850),               # Japanese post-war bogie tram with steps [E]
+    "ea-city-bus-ev": b(360, 1200, 1950, "ramp"),       # BYD K9 / Yutong E12 low entry [E]
+    "ea-non-step-bus": b(340, 1000, 1850, "ramp", 70),  # Japanese non-step bus, ramp at the middle door [E]
+    "ea-double-deck-bus": b(322, 1000, 2000, "ramp", 70),  # Hong Kong Enviro500, as oc-double-deck-bus [P]
+    "ea-minibus": b(400, 700, 1750),                    # Toyota Coaster light bus, first step ~400 [E]
+    "ea-kindergarten-bus": b(380, 700, 1750),           # Coaster / County, first step ~380 [E]
+    "ea-coach": b(400, 750, 1850),                      # high-deck coach, first step ~400, saloon ~1,400 [E]; no lift
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
