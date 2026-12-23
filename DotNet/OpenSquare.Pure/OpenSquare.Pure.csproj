@@ -107,6 +107,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneConnections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnBans.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\ModalFilters.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrackRestrictions.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetTags.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Rail.cs" />

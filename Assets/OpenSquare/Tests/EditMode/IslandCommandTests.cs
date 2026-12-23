@@ -220,6 +220,55 @@ namespace OpenSquare.Tests
             Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
         }
 
+        /// <summary>The speed restriction signed at x on the track nearest <paramref name="z"/>, km/h.</summary>
+        int RestrictedAt(float x, float z) =>
+            TrackRestrictions.Of(SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, z), RoadSpec.SnapRadius, out _)));
+
+        [Test]
+        public void ATracksSpeedRestrictionAndNameStayWhenItIsSplitOrMovedAndWhenTheIslandIsResized()
+        {
+            // #1545: on a double track split for the island.
+            DoubleTrack();
+            Entity whole = RoadNetworkEditor.FindSegment(Em, new float3(340f, 0f, 0f), RoadSpec.SnapRadius, out _);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (whole, 50f) });
+            StreetNameEditor.Set(Em, whole, "North line");
+            var draw = new DrawIslandCommand(new float3(340f, 0f, 0f), new float3(340f, 0f, 0f), From, To, Right, 8f, 0, TerraformContext.ScenarioEditor, editor: true);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            foreach (Entity face in new[] { draw.Platform, IslandFaces.Other(Em, draw.Platform) })
+            {
+                Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(face).Segment)), Is.EqualTo(50));
+                Assert.That(StreetNameEditor.Get(Em, P(face).Segment), Is.EqualTo("North line"));
+            }
+
+            // The stretch before the island restricted harder: each keeps its own when the tracks are laid again.
+            Entity before = RoadNetworkEditor.FindSegment(Em, new float3(40f, 0f, 0f), RoadSpec.SnapRadius, out _);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (before, 30f) });
+            IslandBase b = IslandBuilds.BaseOf(Em, draw.Platform);
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), b.From, b.To, 9f, TerraformContext.ScenarioEditor, editor: true);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Assert.That(RestrictedAt(40f, 0f), Is.EqualTo(30));
+            Assert.That(RestrictedAt(560f, 0f), Is.EqualTo(50));
+            foreach (Entity face in new[] { resize.Platform, IslandFaces.Other(Em, resize.Platform) })
+            {
+                Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(face).Segment)), Is.EqualTo(50));
+                Assert.That(StreetNameEditor.Get(Em, P(face).Segment), Is.EqualTo("North line"));
+            }
+        }
+
+        [Test]
+        public void ATrackMovedApartKeepsItsSpeedRestrictionAndTheOtherTrackHasNone()
+        {
+            Track(0f);
+            Track(-Close);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (RoadNetworkEditor.FindSegment(Em, new float3(340f, 0f, 0f), 1f, out _), 40f) });
+            DrawIslandCommand draw = Draw(-Close, 8f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(draw.Platform).Segment)), Is.EqualTo(40));
+            Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(IslandFaces.Other(Em, draw.Platform)).Segment)), Is.Zero);
+        }
+
         [Test]
         public void TracksTooCloseAreMovedApartForTheIsland()
         {

@@ -2266,8 +2266,16 @@ reshaping are priced and undone as the station tool's (below). Saved in
 
 Not yet: converting old stations,
 presets (the rest of #1346's
-phase 2); a platform along more than one segment; joining two segments into
-one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+phase 2); a platform along more than one segment.
+
+**Joins** (#1553). The game joins segments in one place: resizing an island
+lays the pieces of its earlier move back as one segment (`IslandBuilds.Restore`).
+Removing a road does not merge the node it leaves, and neither the import nor any
+tool joins two segments already built. The join keeps the other drawn platforms,
+the parts along them and the drawn street stops on the pieces where they stand
+(`TakenTrack`, `StationEditor.CarryOverTo`, `TransportEditor.CarryOverStreetStops`),
+their stretch and side seen from the new segment (`PlatformSpans.Onto`). An
+editor that joins segments one day calls the same. Tested by `TrackJoinTests`.
 
 ## Station staff (#1377, #1394)
 
@@ -2545,6 +2553,14 @@ splits it (below).
   (`TrackSplit.TrackDirections`): one way each as before, so running side and
   signalling stay as they were; a two-way double track's tracks stay two-way.
   Laying the double track again for a resize keeps them too.
+- **What the player set on the track stays (#1545, `TakenTrack`).** Track laid
+  again for an island, moved, split or put back for a resize, keeps its speed
+  restriction, its name, what is stopped at its ends, its conductor rail and what
+  was paid for it (for a refund). A split gives each track the noise wall on its
+  own side, and the pipes and cables under the double track to the right-hand
+  track (`TrackSplit.Half`, `TrackSplit.Twin`). Where stretches of different
+  restrictions are laid back as one segment, the lowest holds all along it
+  until the track is cut again, when each stretch gets its own back.
 - **Resizing (#1397).** In island mode the handles reshape an island, both
   faces together: an end drags the length along the track, the middle the
   width (`ResizeIslandCommand`), with the same live preview and price as

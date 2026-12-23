@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Transit;
 using Unity.Collections;
 using Unity.Entities;
@@ -9,7 +10,7 @@ namespace OpenSquare.Simulation.Stations
 {
     /// <summary>
     /// Makes, joins and removes platforms, stations and parts (#1388), and keeps platforms on their track through track
-    /// edits (split: <see cref="CarryOverSplit"/>; join: <see cref="CarryOverJoin"/>; a segment removed:
+    /// edits (split: <see cref="CarryOverSplit"/>; join: <see cref="CarryOverTo"/>; a segment removed:
     /// <see cref="SegmentGone"/>). Plain changes with no price and no undo: commands (<c>DrawPlatformCommand</c>,
     /// <c>RemovePlatformCommand</c>, the tool lane's and the parts lane's) check first with
     /// <see cref="StationQueries.Check"/> and call these. Stations (A2): each platform starts as its own; one drawn
@@ -410,7 +411,7 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Takes the platforms (and their along-platform parts' stretches) off a segment about to be removed and rebuilt
         /// (a split or a join), so <see cref="SegmentGone"/> leaves them; give them to the new pieces with
-        /// <see cref="CarryOverSplit"/> or <see cref="CarryOverJoin"/>. Empty (and free) in a city without platforms.
+        /// <see cref="CarryOverSplit"/>, <see cref="CarryOverJoin"/> or <see cref="CarryOverTo"/>. Empty (and free) in a city without platforms.
         /// </summary>
         public static List<Taken> TakeFrom(EntityManager em, Entity segment)
         {
@@ -495,6 +496,66 @@ namespace OpenSquare.Simulation.Stations
 
             Carry(fromFirst, true);
             Carry(fromSecond, false);
+        }
+
+        /// <summary>
+        /// Puts the platforms taken off <paramref name="old"/>, track laid again, onto what was laid in its place (#1553):
+        /// several pieces joined into one segment, or one moved to a new line. Each goes to the piece nearest its middle, its
+        /// stretch and its parts' seen on it (<see cref="PlatformSpans.Onto"/>), and changes side where that piece runs the
+        /// other way. A platform with no piece left goes, as when its track does.
+        /// </summary>
+        public static void CarryOverTo(EntityManager em, List<Taken> taken, in Bezier3 old, IReadOnlyList<Entity> laid)
+        {
+            if (taken == null || taken.Count == 0) return;
+            var arc = new ArcLength(old);
+            foreach (Taken t in taken)
+            {
+                if (!em.Exists(t.Platform)) continue;
+                Entity on = NearestOf(em, laid, old.Position(arc.TAt((t.From + t.To) * 0.5f)));
+                if (on == Entity.Null)
+                {
+                    RemovePlatform(em, t.Platform);
+                    continue;
+                }
+
+                Bezier3 curve = em.GetComponentData<RoadSegment>(on).Curve;
+                float2 span = PlatformSpans.Onto(old, t.From, t.To, curve, out bool reversed);
+                Platform p = em.GetComponentData<Platform>(t.Platform);
+                p.Segment = on;
+                p.From = span.x;
+                p.To = span.y;
+                if (reversed) p.Side = (sbyte)-p.Side;
+                em.SetComponentData(t.Platform, p);
+                foreach (Entity part in AlongParts(em, t.Platform))
+                {
+                    StationPart sp = em.GetComponentData<StationPart>(part);
+                    float2 ps = PlatformSpans.Onto(old, sp.From, sp.To, curve, out _);
+                    sp.From = math.clamp(ps.x, p.From, p.To);
+                    sp.To = math.clamp(ps.y, p.From, p.To);
+                    em.SetComponentData(part, sp);
+                }
+
+                StationBoxes.Fit(em, t.Platform);   // #1390
+            }
+
+            Changed(em);
+        }
+
+        /// <summary>The segment of <paramref name="segments"/> whose line passes nearest <paramref name="p"/>, the first of two as near; null when none is left.</summary>
+        internal static Entity NearestOf(EntityManager em, IReadOnlyList<Entity> segments, float3 p)
+        {
+            Entity best = Entity.Null;
+            float nearest = float.PositiveInfinity;
+            foreach (Entity e in segments)
+            {
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                float d = em.GetComponentData<RoadSegment>(e).Curve.DistanceXZ(p);
+                if (d >= nearest) continue;
+                nearest = d;
+                best = e;
+            }
+
+            return best;
         }
 
         /// <summary>A segment removed: the platforms still beside it go (the guards refuse this for an edit the player makes).</summary>
