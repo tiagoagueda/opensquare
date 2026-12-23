@@ -443,6 +443,16 @@ namespace OpenSquare.Simulation.Transport
         public static string CheckPart(EntityManager em, Airport a, AirportPart part, bool editor)
         {
             if (a?.Plan == null || part == null) return Translations.Mark("There is no such airport.");
+            // Its shape and place before anything is worked out from them (issue #1458).
+            if (AirportPartLimits.ShapeRefusal(part) is string shape) return shape;
+            if (MapSession.HasMap)
+            {
+                foreach ((float x, float z) in part.Points)
+                {
+                    if (!MapSession.Current.Definition.Contains(new float2(x, z))) return Translations.Mark("Outside the map.");
+                }
+            }
+
             // Another runway (issue #1419): its ground surveyed along it, its ends' heights kept.
             if (part.Kind == AirportPartKind.Runway && SurveyRunwayPart(part) is string ground) return ground;
             AirportPlan trial = a.Plan.Clone();

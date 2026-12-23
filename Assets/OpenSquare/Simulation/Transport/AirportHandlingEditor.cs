@@ -22,6 +22,13 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
+        /// <summary>Why a yard of this airport cannot have the handler <paramref name="handlerId"/>, or null.</summary>
+        public static string HandlerProblem(EntityManager em, int number, int handlerId)
+        {
+            if (Find(em, number, out _, out Airport a) is string why) return why;
+            return a.Plan.Handler(handlerId) == null ? Translations.Mark("There is no such handler.") : null;
+        }
+
         /// <summary>A vehicle yard's handler, electric share and fleet share (decision AG4).</summary>
         public static string SetYard(EntityManager em, int number, int partId, YardSetting setting)
         {

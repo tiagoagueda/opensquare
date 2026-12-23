@@ -85,7 +85,9 @@ namespace OpenSquare.Tests
             var git = new CommitsGit();
             git.Push(new Dictionary<string, string> { [ModManifest.FileName] = Manifest("1.0.0") });
             var installer = new GitInstaller(m_Mods, git);
-            GitSource source = installer.Install(Url, string.Empty).Source;
+            GitInstallResult installed = installer.Install(Url, string.Empty);
+            Assert.That(installed.Source, Is.Not.Null, installed.Error);
+            GitSource source = installed.Source;
             string made = source.Commit;
             git.Push(new Dictionary<string, string> { [ModManifest.FileName] = Manifest("1.1.0") });
             Assert.That(installer.Update(source, manual: false).Outcome, Is.EqualTo(GitUpdateOutcome.Updated));
@@ -121,7 +123,9 @@ namespace OpenSquare.Tests
             var git = new CommitsGit();
             git.Push(Signed("1.0.0", author));
             var installer = new GitInstaller(m_Mods, git);
-            GitSource source = installer.Install(Url, string.Empty).Source;
+            GitInstallResult installed = installer.Install(Url, string.Empty);
+            Assert.That(installed.Source, Is.Not.Null, installed.Error);
+            GitSource source = installed.Source;
 
             git.Push(Signed("1.1.0", author));
             Assert.That(installer.Update(source, manual: false).Outcome, Is.EqualTo(GitUpdateOutcome.Updated), "the same key: fine");

@@ -283,7 +283,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>The mayor asks the national transport programme for an airport (issue #887): its runway's middle, heading and length, and the terminal's side.</summary>
-    public sealed class LobbyForAirportCommand : PoliticsCommand
+    public sealed class LobbyForAirportCommand : PoliticsCommand, IValidatedCommand
     {
         public readonly string Type;
         public readonly float2 Centre;
@@ -303,6 +303,12 @@ namespace OpenSquare.Commands
             EstimateCents = estimateCents;
             CityShareBp = cityShareBp;
         }
+
+        /// <summary>A place a map can have, for it is rounded to whole metres, and a cost whose shares do not overflow (issue #1458).</summary>
+        public string Validate() => CommandLimits.First(
+            AirCommandLimits.Placed(Type, Centre, HeadingDeg, LengthM, Side),
+            CommandLimits.Range("Estimate", EstimateCents, 0, AirCommandLimits.MaxEstimateCents),
+            CommandLimits.Range("City share", CityShareBp, 0, 10_000));
 
         protected override string Act(PoliticsWorld w)
         {
@@ -328,7 +334,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Builds an airport the national transport programme granted (issue #887), with the state's hand; the city runs it. Payload <c>state.airport</c>.</summary>
-    public sealed class StateAirportCommand : ISimCommand, IGovernedCommand, IProposalPayload, IStateWork
+    public sealed class StateAirportCommand : ISimCommand, IGovernedCommand, IProposalPayload, IStateWork, IValidatedCommand
     {
         [Net.NotSent] public int RequestId { get; set; }
 
@@ -348,6 +354,8 @@ namespace OpenSquare.Commands
             LengthM = lengthM;
             Side = side < 0 ? -1 : 1;
         }
+
+        public string Validate() => AirCommandLimits.Placed(Type, Centre, HeadingDeg, LengthM, Side);
 
         public string Permission => Permissions.StateRail;
 
