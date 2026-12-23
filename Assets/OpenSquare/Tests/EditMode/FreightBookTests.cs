@@ -66,6 +66,27 @@ namespace OpenSquare.Tests
             Assert.That(Read(Bytes(new FreightTerminalState())).Terminals, Is.Empty);
         }
 
+        // Each list alone: nothing after it hides a wrong idea of how long its entries are.
+        [TestCase(5, 0, 0, 0, 0)]
+        [TestCase(0, 5, 0, 0, 0)]
+        [TestCase(0, 0, 3, 0, 0)]
+        [TestCase(0, 0, 40, 0, 0)]
+        [TestCase(0, 0, 14, 0, 1)]
+        [TestCase(0, 0, 0, 40, 0)]
+        [TestCase(0, 0, 0, 0, 40)]
+        public void AListComesBackWithoutTheOthers(int roles, int terminals, int places, int stores, int parts)
+        {
+            var a = new FreightTerminalState { NextNumber = 100 };
+            for (int i = 0; i < roles; i++) a.Roles.Add(new FreightTerminalState.Role { Segment = (ulong)i, Use = FreightTrackRole.Loading });
+            for (int i = 0; i < terminals; i++) a.Terminals.Add(new FreightTerminalState.Terminal { Id = (ulong)i, Number = i + 1, Name = "", Train = "", Operator = "" });
+            for (int i = 0; i < places; i++) a.Places.Add(new FreightTerminalState.Place { Id = (ulong)i, Kind = LoadingPlaceKind.GoodsDockRail });
+            for (int i = 0; i < stores; i++) a.Stores.Add(new FreightTerminalState.Store { Id = (ulong)i, Kind = FreightStorageKind.Shed });
+            for (int i = 0; i < parts; i++) a.Parts.Add(new FreightTerminalState.Part { Id = (ulong)i, Kind = TerminalPartKind.Gate });
+            FreightTerminalState b = Read(Bytes(a));
+            Assert.That((b.Roles.Count, b.Terminals.Count, b.Places.Count, b.Stores.Count, b.Parts.Count), Is.EqualTo((roles, terminals, places, stores, parts)));
+            Assert.That(Bytes(b), Is.EqualTo(Bytes(a)));
+        }
+
         [Test]
         public void NewerAndDamagedSavesAreRefused()
         {
@@ -243,6 +264,25 @@ namespace OpenSquare.Tests
             Assert.That(Bytes(b, 2), Is.EqualTo(Bytes(a, 2)));
             Assert.That(b.WaitingKg(Line, Yard, StockClass.Trailer), Is.EqualTo(20_000));
             Assert.That(b.WaitingKg(Line, Yard, StockClass.Box), Is.Zero, "aboard");
+        }
+
+        [Test]
+        public void GoodsBookedWithoutAClassHaveTheirCargos()
+        {
+            RailFreightBook a = Book();
+            a.Consign(Load(1, 40_000, "", StockClass.None, CargoClass.Bulk));
+            Assert.That(a.WaitingKg(Line, Yard, StockClass.Bulk), Is.EqualTo(40_000));
+
+            // A save from before they got one: the class is the last byte of the one load, before four empty lists.
+            byte[] saved = Bytes(a, 2);
+            int at = saved.Length - 4 * sizeof(int) - 1;
+            Assert.That(saved[at], Is.EqualTo((byte)StockClass.Bulk));
+            saved[at] = (byte)StockClass.None;
+            RailFreightBook b = Read(saved, 2);
+            Assert.That(b.Load(Line, 0, Yard, 1, 600_000, StockClass.Bulk, 10, 60_000, 4, 15f), Is.EqualTo(40_000), "a grain train takes it");
+
+            a.AddLorry(3, Load(2, 9_000, "", StockClass.None, CargoClass.Timber));
+            Assert.That(a.TakeLorry(3, out Consignment logs) && logs.Stock == StockClass.Timber, Is.True);
         }
 
         [Test]

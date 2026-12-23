@@ -539,13 +539,21 @@ namespace OpenSquare.Core.Transit
         /// <summary>Hands goods in at their <see cref="Consignment.BoardKey"/>, behind everything already waiting.</summary>
         public void Consign(Consignment goods)
         {
+            goods = Classed(goods);
             goods.Sequence = m_Sequence++;
             m_Waiting.Add(goods);
             Stats.Consigned++;
         }
 
         /// <summary>A lorry (traffic agent) taking goods to the yard for a train: they are handed in when it has unloaded (<see cref="TakeLorry"/>).</summary>
-        public void AddLorry(int agent, Consignment goods) => m_Lorries[agent] = goods;
+        public void AddLorry(int agent, Consignment goods) => m_Lorries[agent] = Classed(goods);
+
+        // Goods booked without a class (#1363) get their cargo's: a train made up for one class would leave them behind for good.
+        static Consignment Classed(Consignment goods)
+        {
+            if (goods.Stock == StockClass.None) goods.Stock = StockClasses.Of(goods.Cargo);
+            return goods;
+        }
 
         /// <summary>The goods a lorry carries to the yard, forgotten; false when it carries none for a train.</summary>
         public bool TakeLorry(int agent, out Consignment goods)
@@ -959,9 +967,9 @@ namespace OpenSquare.Core.Transit
             c.ReadyTick = r.ReadUInt64();
             c.Sequence = r.ReadInt64();
             c.Good = layout < 2 ? string.Empty : global::OpenSquare.Core.Saving.BoundedRead.String(r, GoodIdBytes);
-            c.Stock = layout < 2 ? StockClasses.Of(c.Cargo) : (StockClass)r.ReadByte();
+            if (layout >= 2) c.Stock = (StockClass)r.ReadByte();
             if (!StockClasses.IsValid(c.Stock)) throw new InvalidDataException("The save is damaged (a load's class).");
-            return c;
+            return Classed(c);
         }
     }
 }

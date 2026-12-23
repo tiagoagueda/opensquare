@@ -217,7 +217,7 @@ namespace OpenSquare.Core.Freight
                 s.Terminals.Add(t);
             }
 
-            for (int i = BoundedRead.Count(r, 107, what: "the loading places"); i > 0; i--)
+            for (int i = BoundedRead.Count(r, 103, what: "the loading places"); i > 0; i--)
             {
                 var p = new Place
                 {

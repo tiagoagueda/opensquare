@@ -177,10 +177,13 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>A good's tunnel restriction code by road (<see cref="GoodDef.Adr"/>; none when unknown).</summary>
-        static Core.Underground.AdrTunnelCode AdrOf(int good)
+        static Core.Underground.AdrTunnelCode AdrOf(int good) => GoodOf(good)?.Adr ?? Core.Underground.AdrTunnelCode.None;
+
+        /// <summary>A good by its place in the economy's list, or null.</summary>
+        static GoodDef GoodOf(int good)
         {
             IReadOnlyList<GoodDef> goods = EconomySession.Current?.Catalog?.Goods;
-            return goods != null && good >= 0 && good < goods.Count ? goods[good].Adr : Core.Underground.AdrTunnelCode.None;
+            return goods != null && good >= 0 && good < goods.Count ? goods[good] : null;
         }
 
         sealed class Vehicle
@@ -589,8 +592,11 @@ namespace OpenSquare.Simulation.Traffic
         void DispatchByRail(in Shipment shipment, FreightRoute route, CargoClass cargo, ulong now)
         {
             BookFor(route.Line).Stats.Shipments++;
+            GoodDef good = GoodOf(shipment.Good);
             var goods = new Consignment
             {
+                Good = good?.Id ?? string.Empty,
+                Stock = shipment.Stock != Core.Freight.StockClass.None ? shipment.Stock : Core.Freight.StockClasses.Of(good, false),
                 Shipment = shipment.Id,
                 MassKg = math.max(1L, shipment.MassKg),
                 Cargo = cargo,
