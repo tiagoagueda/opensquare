@@ -728,6 +728,7 @@ namespace OpenSquare.UI
             EvacuationHud.Register(FindAnyObjectByType<EvacuationTool>()); // drawing, ordering and lifting evacuations (#615)
             MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
+            PreparednessHud.Register(); // how ready the city is for each risk (#770)
         }
 
         /// <summary>The public transport tools and, among them, those listed from the transport catalogues (#610).</summary>
