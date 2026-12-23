@@ -211,5 +211,38 @@ namespace OpenSquare.Tests
             Assert.That(plan.Island.PedestrianGreenMs, Is.EqualTo(people));
             Assert.That(plan.Island.MaxWaitMs, Is.LessThanOrEqualTo(60_000));
         }
+
+        [Test]
+        public void ASignalledCrossingIsLostWithItsSignalsOrItsCrossing()
+        {
+            foreach (IslandCrossingKind kind in new[] { IslandCrossingKind.Junction, IslandCrossingKind.Signals })
+            {
+                Assert.That(IslandCrossings.Holds(kind, IntersectionControl.Signal, CrossingRule.Auto, 3), Is.True, kind.ToString());
+                Assert.That(IslandCrossings.Holds(kind, IntersectionControl.Signal, CrossingRule.None, 3), Is.False, "the crossing taken away");
+                Assert.That(IslandCrossings.Holds(kind, IntersectionControl.Priority, CrossingRule.Marked, 3), Is.False, "the signals taken away");
+                Assert.That(IslandCrossings.Holds(kind, IntersectionControl.None, CrossingRule.Auto, 2), Is.False, "the node merged into a bend");
+            }
+        }
+
+        [Test]
+        public void AZebraNeedsAMarkedCrossingOrSignals()
+        {
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.None, CrossingRule.Marked, 2), Is.True);
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.None, CrossingRule.Unmarked, 2), Is.True);
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.Signal, CrossingRule.Auto, 2), Is.True);
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.None, CrossingRule.Auto, 2), Is.False, "left to the game, an in-line node has none");
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.None, CrossingRule.Auto, 3), Is.True, "a junction of three streets has one");
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.Zebra, IntersectionControl.None, CrossingRule.None, 3), Is.False);
+            Assert.That(IslandCrossings.Holds(IslandCrossingKind.None, IntersectionControl.Signal, CrossingRule.Marked, 3), Is.False);
+        }
+
+        [Test]
+        public void TheStopIsStepFreeOnlyWhileItsRampsAndItsCrossingHold()
+        {
+            Assert.That(IslandCrossings.StepFreeNow(3.6f, IslandCrossingKind.Signals, true), Is.True);
+            Assert.That(IslandCrossings.StepFreeNow(3.6f, IslandCrossingKind.Signals, false), Is.False, "the crossing went");
+            Assert.That(IslandCrossings.StepFreeNow(0f, IslandCrossingKind.Signals, true), Is.False, "no room for ramps: never step-free");
+            Assert.That(IslandCrossings.StepFreeNow(3.6f, IslandCrossingKind.None, true), Is.False, "never built a crossing");
+        }
     }
 }

@@ -2988,9 +2988,18 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
 - Saved in block `street-stops.island` of the street stop's record (`StreetStopIsland`: the crossing's kind, end, node
   and ramp length); the crossing's signals, crossings and stages are the junction's, saved with the junctions.
   Undoing the drawing gives the new crossing's node back to the game (an in-line node without signals or markings has no
-  crossing; the split stays), with what was paid. Not yet: a two-stage crossing on wide roads (pavement to island,
-  island across the track), the junction's own stages tuned when its crossing serves an island, and the stop losing
-  step-free when the player later takes its crossing away.
+  crossing; the split stays), with what was paid.
+- **Losing the crossing** (#1559): an island or median stop is step-free only by its crossing. When the player takes
+  it away (the junction panel's crossing on that street, the signals of a junction or of the new crossing, the in-line
+  node removed or merged), the stop loses `StreetStopFlags.StepFreeBoarding`, and gets it back when the crossing returns.
+  `TransportSystem` checks again whenever the road network or the lane network changes and after a load
+  (`TransportEditor.RecheckIslandAccess`, with `IslandCrossings.Holds`, Unity-free, tested in .NET): a junction's crossing
+  and a new signalled one need signals in force and a crossing over the street; a zebra needs a marked or unmarked
+  crossing (or signals; left to the game, only a junction of three streets or more has one). The stop wanted ramps and
+  a crossing at the start (`StreetStopIsland.RampMetres`, `Crossing`), so the save keeps only the flag it had: no format
+  change. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
+  Not yet: a two-stage crossing on wide roads (pavement to island, island across the track), and the junction's own
+  stages tuned when its crossing serves an island.
 
 ## Station presets (#1381)
 

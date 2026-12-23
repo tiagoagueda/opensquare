@@ -3,6 +3,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Roads;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -160,6 +161,71 @@ namespace OpenSquare.Simulation.Transport
             em.SetComponentData(stop, s);
             Bump(em);
             return paidCents - unbuilt;
+        }
+
+        /// <summary>
+        /// Whether the crossing an island stop relies on is still there (#1559): its node (the junction at the end the
+        /// crossing is at, or the new crossing's) still has the control and the crossing over the stop's street that it
+        /// was built for (<see cref="IslandCrossings.Holds"/>). The player's change in the junction panel counts at once
+        /// (what they set is read before the lane network, which follows a tick later).
+        /// </summary>
+        public static bool IslandCrossingHolds(EntityManager em, Entity stop)
+        {
+            if (!IsDrawnStreetStop(em, stop) || !em.HasComponent<StreetStopIsland>(stop)) return false;
+            StreetStopIsland island = em.GetComponentData<StreetStopIsland>(stop);
+            Entity segment = em.GetComponentData<StreetStop>(stop).Segment;
+            Entity node = Entity.Null;
+            if (island.Crossing == IslandCrossingKind.Junction)
+            {
+                RoadSegment road = em.GetComponentData<RoadSegment>(segment);
+                node = island.End < 0 ? road.Start : road.End;
+            }
+            else if (island.NewCrossing)
+            {
+                node = island.Node;
+            }
+
+            if (node == Entity.Null || !em.Exists(node) || !em.HasComponent<RoadNode>(node) || !JunctionArmsMeet(em, node, segment)) return false;
+            IntersectionControl control;
+            JunctionSettings settings = JunctionEditor.Get(em, node);
+            control = settings.Override ? settings.Control : ControlAt(em, node);
+            int streets = em.HasBuffer<NodeSegment>(node) ? em.GetBuffer<NodeSegment>(node, true).Length : 0;
+            return IslandCrossings.Holds(island.Crossing, control, JunctionEditor.GetArm(em, node, segment).Crossing, streets);
+        }
+
+        /// <summary>
+        /// Takes step-free boarding off every island and median stop whose crossing has gone, and gives it back to those
+        /// whose crossing is back (#1559). Run when the roads or the lane network change and after a load, so the save
+        /// needs nothing more than the flag it already has. Returns how many stops changed (their facilities are marked as
+        /// changed, so the lines and the cards follow).
+        /// </summary>
+        public static int RecheckIslandAccess(EntityManager em)
+        {
+            int changed = 0;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<StreetStop>(), ComponentType.ReadOnly<StreetStopIsland>());
+            using NativeArray<Entity> stops = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in stops)
+            {
+                StreetStop s = em.GetComponentData<StreetStop>(e);
+                StreetStopIsland island = em.GetComponentData<StreetStopIsland>(e);
+                bool now = IslandCrossings.StepFreeNow(island.RampMetres, island.Crossing, IslandCrossingHolds(em, e));
+                if (now == s.StepFree) continue;
+                s.Flags = now ? s.Flags | StreetStopFlags.StepFreeBoarding : s.Flags & ~StreetStopFlags.StepFreeBoarding;
+                em.SetComponentData(e, s);
+                changed++;
+            }
+
+            if (changed > 0) Bump(em);
+            return changed;
+        }
+
+        /// <summary>Why an island or median stop is not step-free, for its card (#1559); null when it is, or it is no island stop or never had a crossing.</summary>
+        public static string IslandStepFreeNote(EntityManager em, Entity stop)
+        {
+            if (!IsDrawnStreetStop(em, stop) || !em.HasComponent<StreetStopIsland>(stop) || em.GetComponentData<StreetStop>(stop).StepFree) return null;
+            StreetStopIsland island = em.GetComponentData<StreetStopIsland>(stop);
+            if (island.RampMetres > 0f && island.Crossing != IslandCrossingKind.None) return IslandCrossings.CrossingGone;
+            return island.RampMetres > 0f ? null : IslandAccesses.NoRoomForRamps;
         }
 
         /// <summary>The new crossing's node set up (#1402): its one crossing on the island's side, marked or under signals with the island's stages.</summary>

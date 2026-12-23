@@ -79,6 +79,11 @@ namespace OpenSquare.UI
             StationAccessCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // step-free or not (#1391)
             StationCrowdingCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // crowded platforms (#1399)
             StationAccessCard.FillConvert(em, stop, view); // convert to preset (#1396)
+            if (TransportEditor.IslandStepFreeNote(em, stop) is string notStepFree) // an island stop whose crossing is gone (#1559)
+            {
+                // TRANSLATORS: Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
+                view.Row(IconKind.Warning, Translations.T("Not step-free"), Translations.T(notStepFree), FactTone.Warning);
+            }
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);

@@ -110,5 +110,52 @@ namespace OpenSquare.Tests
             Assert.That(JunctionEditor.Get(Em, loaded.Node).Override, Is.False, "undone: the node is the game's again, with no crossing");
             Assert.That(Em.HasComponent<StreetStopIsland>(back), Is.False);
         }
+
+        [Test]
+        public void TheStopLosesStepFreeWithItsCrossingAndGetsItBack()
+        {
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 0f), new float3(300f, 0f, 0f))), Is.GreaterThan(0));
+            Entity segment = TransportEditor.StreetStopRoadAt(Em, new float3(100f, 0f, 0f), false, out float _, out float _);
+            var request = new StreetStopRequest { Serves = StreetStopServes.Buses, From = 90f, To = 114f, Across = RightPavement, Shelter = true };
+            StreetStopPlan plan = TransportEditor.PlanStreetStop(Em, segment, request, out Entity redraws);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Entity stop = TransportEditor.BuildStreetStop(Em, segment, plan, true, redraws, 0);
+            plan.Island = new IslandAccess
+            {
+                Crossing = IslandCrossingKind.Signals, End = 1, CrossingAt = 150f, Ramps = true, RampMetres = 2.16f, HeightMm = 180,
+                VehicleGreenMs = 25_000, PedestrianGreenMs = 24_000,
+            };
+            TransportEditor.BuildIslandAccess(Em, stop, plan, segment, 0);
+            Entity node = Em.GetComponentData<StreetStopIsland>(stop).Node;
+            Entity road = Em.GetComponentData<StreetStop>(stop).Segment;
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.True);
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(0), "nothing changed: nothing to do");
+
+            // The player takes the crossing away in the junction panel.
+            JunctionEditor.SetArm(Em, node, road, new ArmSettings { Crossing = CrossingRule.None });
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.False, "no crossing: not step-free");
+            Assert.That(TransportEditor.IslandStepFreeNote(Em, stop), Is.EqualTo(IslandCrossings.CrossingGone));
+
+            // The crossing comes back.
+            JunctionEditor.SetArm(Em, node, road, new ArmSettings { Crossing = CrossingRule.Auto });
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.True);
+            Assert.That(TransportEditor.IslandStepFreeNote(Em, stop), Is.Null);
+
+            // The signals go: a crossing left to the game is none at an in-line node.
+            JunctionEditor.Set(Em, node, JunctionSettings.Of(IntersectionControl.Priority));
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.False, "no signals: not step-free");
+
+            // A save made like that loads without step-free, and the recheck keeps it so.
+            var warnings = new List<string>();
+            WorldSaver.Restore(Em, WorldSaver.Capture(Em, Sections, warnings), Sections, warnings);
+            TransportEditor.RecheckIslandAccess(Em);
+            foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(Em))
+            {
+                if (Em.HasComponent<StreetStop>(e)) Assert.That(Em.GetComponentData<StreetStop>(e).StepFree, Is.False, "loaded: still without its crossing");
+            }
+        }
     }
 }

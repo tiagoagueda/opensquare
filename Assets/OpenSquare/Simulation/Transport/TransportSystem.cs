@@ -31,6 +31,10 @@ namespace OpenSquare.Simulation.Transport
     {
         TrafficSim m_Sim;
         uint m_Version = uint.MaxValue;
+
+        /// <summary>The road network's version and lane network the island stops' crossings were last checked at (#1559).</summary>
+        uint m_RoadVersion = uint.MaxValue;
+        object m_IslandLanes;
         uint m_BuildingsVersion = uint.MaxValue;
         TransportRules m_Rules;
         MunicipalBudget m_Budget;
@@ -77,6 +81,7 @@ namespace OpenSquare.Simulation.Transport
             ulong tick = SystemAPI.GetSingleton<SimClock>().Tick;
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             TrafficSim sim = TrafficSystem.Of(World);
+            RecheckIslandStops();
             uint version = TransportEditor.Version(EntityManager);
             TransportRules rules = TransportRules.Current;
             uint buildings = BuildingPlacement.Version(EntityManager);
@@ -173,6 +178,21 @@ namespace OpenSquare.Simulation.Transport
             m_Version = TransportEditor.Version(EntityManager);
             m_BuildingsVersion = BuildingPlacement.Version(EntityManager);
             m_Upkeep = -1;
+        }
+
+        /// <summary>
+        /// An island or median stop is step-free only by its crossing (#1559): when the roads or the lane network change
+        /// (the junction panel's crossings and signals, a node removed or merged) and after a load, each such stop is
+        /// checked again, losing step-free boarding with its crossing and getting it back with it.
+        /// </summary>
+        void RecheckIslandStops()
+        {
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(EntityManager);
+            object lanes = Simulation.Roads.LaneNetworkSystem.Get(EntityManager)?.Network;
+            if (roads == m_RoadVersion && ReferenceEquals(lanes, m_IslandLanes)) return;
+            m_RoadVersion = roads;
+            m_IslandLanes = lanes;
+            TransportEditor.RecheckIslandAccess(EntityManager);
         }
 
         /// <summary>

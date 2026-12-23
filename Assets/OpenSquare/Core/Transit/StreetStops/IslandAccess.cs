@@ -341,4 +341,45 @@ namespace OpenSquare.Core.Transit
             t == LaneType.Driving || t == LaneType.Bus || t == LaneType.Biking || t == LaneType.Parking || t == LaneType.SharedLeftTurn ||
             t == LaneType.LightRail || t == LaneType.Rail || t == LaneType.Construction;
     }
+
+    /// <summary>
+    /// Whether the crossing an island or median stop relies on is still there, and so whether the stop is still step-free
+    /// (#1559): it is step-free only by its crossing, which the player may take away later (the junction panel's crossing
+    /// or signals, the in-line node). Unity-free; the game reads the node, its control and the arm's crossing and asks
+    /// here (<c>Simulation.Transport.TransportEditor.RecheckIslandAccess</c>).
+    /// </summary>
+    public static class IslandCrossings
+    {
+        public static readonly string CrossingGone = Translations.Mark("Not step-free: nobody can cross the road to this island any more");
+
+        /// <summary>
+        /// Whether a crossing of <paramref name="kind"/> still serves the island, from what the game has at the crossing's
+        /// node: its <paramref name="control"/>, the <paramref name="rule"/> of the arm on the island's street and the
+        /// <paramref name="streets"/> meeting there. A junction's crossing and a new signalled one need signals in force
+        /// and a crossing over the street (as <see cref="IslandAccesses.Refine"/> found it); a new zebra needs a marked or
+        /// unmarked crossing, or signals; an arm left to the game crosses only at a junction of three streets or more.
+        /// </summary>
+        public static bool Holds(IslandCrossingKind kind, IntersectionControl control, CrossingRule rule, int streets)
+        {
+            if (kind == IslandCrossingKind.None || rule == CrossingRule.None) return false;
+            switch (kind)
+            {
+                case IslandCrossingKind.Junction:
+                case IslandCrossingKind.Signals:
+                    return control == IntersectionControl.Signal;
+                case IslandCrossingKind.Zebra:
+                    return control == IntersectionControl.Signal || rule != CrossingRule.Auto || streets >= 3;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether the stop has step-free boarding now: its ramps were fitted (<paramref name="rampMetres"/> above 0), it was
+        /// built with a crossing (<paramref name="kind"/> not none: a crossing that could not be built never gave it
+        /// step-free) and that crossing still <paramref name="holds"/>. It comes back with the crossing.
+        /// </summary>
+        public static bool StepFreeNow(float rampMetres, IslandCrossingKind kind, bool holds) =>
+            rampMetres > 0f && kind != IslandCrossingKind.None && holds;
+    }
 }
