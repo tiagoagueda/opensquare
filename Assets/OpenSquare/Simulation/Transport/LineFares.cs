@@ -102,7 +102,8 @@ namespace OpenSquare.Simulation.Transport
                 validators |= kind == StationPartKind.Validator;
             }
 
-            return new StopFareEquipment(gates, validators, StationStaffing.GatesChecked(StationStaffBook.StateOf(station)), set);
+            // The state kept on the station (saved), not the staff book: a load builds the lines before the book is worked out.
+            return new StopFareEquipment(gates, validators, StationStaffing.GatesChecked((StationStaffState)s.Staffing), set);
         }
 
         /// <summary>Old stations by the facility they stand for (their legacy platforms' <see cref="Station"/>).</summary>
@@ -159,8 +160,12 @@ namespace OpenSquare.Simulation.Transport
         public override string Id => "transport.line-fares";
         public override int Version => 1;
 
-        /// <summary>After the lines (transport facilities, 160) and their names (900).</summary>
-        public override int Order => 901;
+        /// <summary>
+        /// After the lines (transport facilities, 160), the stations (165 to 167) and the street stops (168), and before the
+        /// traffic (520), whose read builds the running lines (<see cref="TransportSystem.Refresh"/>) with these checks:
+        /// read later, a loaded city would run its lines without them until the next edit.
+        /// </summary>
+        public override int Order => 169;
 
         public override void Write(SaveWriter w)
         {

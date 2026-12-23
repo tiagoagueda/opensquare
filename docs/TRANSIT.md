@@ -2379,6 +2379,8 @@ mode for a line (B4) wins over the line's.
 
 A line of a save from before #1549 has no check: it runs as before (no
 evasion, no validators, the stop's own boarding) until the player chooses one.
+A load reads the checks before the traffic, which builds the running lines, so
+they run with them from the first tick.
 The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
 `TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
