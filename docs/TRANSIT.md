@@ -4538,6 +4538,9 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
   yard stays as it is.
 - Its tracks and parts cost nothing, so bulldozing its tracks gives nothing
   back. A part keeps to the ordinary rules once it is resized.
+- The old yard's building is out of reach from then on: its train, track, removal
+  and undo commands do not find it (`YardConversion.FindStanding`); its parts have
+  their own.
 - Taking away the last part takes the yard. If the yard itself is lost, its old
   parts go with it, and what was drawn there since stays as a terminal.
 
@@ -4547,8 +4550,15 @@ their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
 enable yet are left out. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
-it or of its price: the player joins its tracks, and until a connection is
-chosen its points are worked as a ground frame.
+it or of its price: the player joins its tracks and pays for the points
+(`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
+stays closed until then.
+
+**What stands there.** Nothing is built on a part (`FreightZones.BuildingRefusal`),
+and a road or track keeps its whole width off one on the level
+(`FreightGuard.CrossingRefusal`). A road may end at a gate, but not go out at its
+back. Where track with a loading place is cut, the place is cut with it; one with a
+single position stays whole on the longer side.
 
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
