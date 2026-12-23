@@ -180,7 +180,7 @@ namespace OpenSquare.UI
                 Core.Air.Airport a = PartsAirportAt(em, points, out string where);
                 if (a == null) return (where, null);
                 AirportPart part = make(points);
-                string reason = AirportEditor.CheckPart(em, a, part, Editor);
+                string reason = AirportEditor.CheckPart(em, a, part, Editor) ?? Unpaid(part);
                 if (reason != null) return (reason, null);
                 return (null, Quote(em, a, part));
             },

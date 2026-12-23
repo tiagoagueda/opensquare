@@ -32,7 +32,7 @@ namespace OpenSquare.UI
         static readonly Dictionary<string, int> s_AirportGrades = new Dictionary<string, int>(StringComparer.Ordinal);
 
         static IAtcObstacles s_City;
-        static float s_CityAt = float.NegativeInfinity;
+        static float s_CityAt = float.NegativeInfinity, s_CityAsked = float.NegativeInfinity;
 
         /// <summary>Adds the building tools and their grades' rows to <paramref name="group"/>.</summary>
         static void AirportBuildingTools(string group, Action<PathToolSpec, string, int, string, IconKind, string> add)
@@ -169,7 +169,7 @@ namespace OpenSquare.UI
                 Core.Air.Airport a = AirportFor(em, points, reachM, out string where);
                 if (a == null) return (where, null);
                 AirportPart part = make(a, points);
-                string reason = refuse?.Invoke(a, part) ?? AirportEditor.CheckPart(em, a, part, Editor);
+                string reason = refuse?.Invoke(a, part) ?? AirportEditor.CheckPart(em, a, part, Editor) ?? Unpaid(part);
                 return reason != null ? (reason, null) : (null, Quote(em, a, part));
             },
             Overlay = (em, points) =>
@@ -188,6 +188,11 @@ namespace OpenSquare.UI
             },
             Result = PartResult,
         };
+
+        /// <summary>Why the city's money refuses a part, as the command asks it (untranslated), or null.</summary>
+        static string Unpaid(AirportPart part) =>
+            // TRANSLATORS: Refusal of the airport tools: the part costs more than the city has.
+            Editor || CityAffords(AirportPartCatalog.PriceCents(part)) ? null : Translations.Mark("The city cannot afford it.");
 
         /// <summary>What the applied command says: why not, or that it is built and what it cost.</summary>
         static string PartResult(ISimCommand c) => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
@@ -237,14 +242,20 @@ namespace OpenSquare.UI
             return text.ToString();
         }
 
-        /// <summary>The city's buildings and wind turbines, gathered at most every few seconds while a tool asks.</summary>
+        /// <summary>
+        /// The city's buildings and wind turbines, gathered when a tool starts to ask and once a minute while it goes on:
+        /// every building of a big city is gone through, too long to do again and again under the cursor.
+        /// </summary>
         static IAtcObstacles City(EntityManager em)
         {
-            if (s_City == null || Time.unscaledTime - s_CityAt > 5f || Time.unscaledTime < s_CityAt)
+            float now = Time.unscaledTime;
+            if (s_City == null || now - s_CityAsked > 5f || now - s_CityAt > 60f || now < s_CityAt)
             {
                 s_City = AirportSystem.CityObstacles(em);
-                s_CityAt = Time.unscaledTime;
+                s_CityAt = now;
             }
+
+            s_CityAsked = now;
 
             return s_City;
         }
@@ -273,7 +284,7 @@ namespace OpenSquare.UI
         {
             s_AirportGrades.Clear();
             s_City = null;
-            s_CityAt = float.NegativeInfinity;
+            s_CityAt = s_CityAsked = float.NegativeInfinity;
         }
     }
 }

@@ -90,6 +90,9 @@ namespace OpenSquare.Core.Air
         /// <summary>How far outside an airport's ground a click still counts as that airport's, metres: a building may widen it.</summary>
         public const float GroundMarginM = 300f;
 
+        /// <summary>How far beside the control units' lines of sight a building's middle may lie and still reach them, metres.</summary>
+        const float ViewMarginM = 200f;
+
         /// <summary>The smallest hangar drawn, bays each way.</summary>
         public const int MinDrawnBays = 5;
 
@@ -342,7 +345,7 @@ namespace OpenSquare.Core.Air
             }
 
             if (city == null || !Surveyed(part.Kind)) return result;
-            city = Near(city, a.Runway, added, (rules ?? AerodromeRules.Current).Atc);
+            city = Near(city, with, added, (rules ?? AerodromeRules.Current).Atc);
             before.Clear();
             foreach (AirportFinding f in AtcSiting.Survey(a.WholeLayout, city, long.MinValue, rules).Findings) Count(before, f);
             foreach (AirportFinding f in AtcSiting.Survey(with, city, long.MinValue, rules).Findings) Take(result, before, f, added.Id);
@@ -352,19 +355,36 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// The city's obstacles that can matter to a part, so the survey is quick enough to follow
         /// the cursor: round a VOR or radar its zone's (the ones too low to rise into it left out,
-        /// its turbines kept), else those round the runway.
+        /// its turbines kept), round an ILS its critical area's, for a control unit those among the
+        /// control units, the stands and the runway ends they look at.
         /// </summary>
-        static AtcObstacleList Near(IAtcObstacles city, in AirportRunway runway, AirportPart part, AtcRules r)
+        static AtcObstacleList Near(IAtcObstacles city, AirportLayout layout, AirportPart part, AtcRules r)
         {
             var near = new AtcObstacleList();
             bool radar = part.Kind == AirportPartKind.SurveillanceRadar;
-            if (!radar && part.Kind != AirportPartKind.Vor)
+            (float x, float z) = part.At;
+            if (part.Kind == AirportPartKind.Ils)
             {
-                city.Near(runway.CentreX, runway.CentreZ, runway.LengthM * 0.5f + 4_000f, near.All);
+                city.Near(x, z, (float)(r.LocaliserCriticalLengthM + r.LocaliserCriticalHalfM), near.All);
                 return near;
             }
 
-            (float x, float z) = part.At;
+            if (!radar && part.Kind != AirportPartKind.Vor)
+            {
+                x = layout.Runway.CentreX;
+                z = layout.Runway.CentreZ;
+                double far = 0;
+                foreach (AirportPart p in layout.Plan.Parts)
+                {
+                    bool unit = p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.AfisUnit || p.Kind == AirportPartKind.RemoteTowerMast;
+                    if (!unit && p.Kind != AirportPartKind.Stand && p.Kind != AirportPartKind.Runway) continue;
+                    foreach ((float px, float pz) in p.Points) far = Math.Max(far, (px - x) * (double)(px - x) + (pz - z) * (double)(pz - z));
+                }
+
+                city.Near(x, z, (float)Math.Sqrt(far) + ViewMarginM, near.All);
+                return near;
+            }
+
             city.Near(x, z, (float)(radar ? Math.Max(r.RadarProtectM, r.RadarTurbineM) : r.VorProtectM), near.All);
             double slope = Math.Tan((radar ? r.RadarProtectDeg : r.VorProtectDeg) * Math.PI / 180);
             near.All.RemoveAll(o => o.Kind != AtcObstacleKind.WindTurbine &&
