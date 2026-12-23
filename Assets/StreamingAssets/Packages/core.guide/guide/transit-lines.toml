@@ -27,12 +27,8 @@ label = "Fares amber under"
 value = "25 %"
 
 [[section]]
-title = "The network diagram"
-text = "A button in the lines panel draws the whole network as a diagram, with straight lines and even gaps instead of true distances. Drag a station to move it on the diagram; the city itself does not change. Kinds of line can be hidden."
-
-[[section]]
-title = "The journey planner"
-text = "The **Journey planner** in the Planning tools shows how residents would go from one place to another now: each way's time and cost, and the share who would choose it. A way that cannot be used says why."
+title = "Diagram and journey planner"
+text = "The network button in the panel draws the lines as a diagram: drag a station to tidy it; the city does not change. The **Journey planner** in the Planning tools shows how residents would go between two places now: the time, the cost and the share who choose each way."
 
 [[section]]
 title = "Learn by doing"
