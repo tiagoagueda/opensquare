@@ -16,7 +16,6 @@ namespace OpenSquare.Commands
     /// it lies beside the track nearest <see cref="TrackPoint"/>, or on the drawn platform there, from <see cref="From"/> to
     /// <see cref="To"/> metres along it on <see cref="Side"/> (+1 right, -1 left, 0 both: a trailer transfer),
     /// <see cref="Width"/> wide; with <see cref="LoadingHost.Ground"/> it is a rectangle by a road. Free in the scenario editor.
-    ///
     /// </summary>
     public sealed class DrawLoadingPlaceCommand : ISimCommand, IValidatedCommand
     {
