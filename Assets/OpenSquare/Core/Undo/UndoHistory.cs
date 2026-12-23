@@ -82,6 +82,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A ready-made freight terminal put down whole.</summary>
         TerminalPreset = 35,
+
+        /// <summary>The loading places, stores and gates of freight terminals an area bulldoze took.</summary>
+        AreaClearFreight = 36,
     }
 
     /// <summary>
@@ -264,6 +267,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TerminalPart: return Translations.T("the lorry gate");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a whole ready-made freight terminal (#1363). {0} is the count of tracks, places and stores
                 case UndoKind.TerminalPreset: return Translations.N(count, "the freight terminal ({0} piece)", "the freight terminal ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo puts back, parts of freight terminals the area bulldozer took: loading places, stores, lorry gates (#1363). {0} is the count
+                case UndoKind.AreaClearFreight: return Translations.N(count, "{0} cleared part of a freight terminal", "{0} cleared parts of freight terminals");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -298,6 +303,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.FreightStorage: return "warehouse";
                 case UndoKind.TerminalPart: return "door-open";
                 case UndoKind.TerminalPreset: return "warehouse";
+                case UndoKind.AreaClearFreight: return "warehouse";
                 default: return "undo-2";
             }
         }

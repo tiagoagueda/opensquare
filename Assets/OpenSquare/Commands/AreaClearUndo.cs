@@ -15,7 +15,8 @@ namespace OpenSquare.Commands
     /// trees it took go back where they stood, for nothing (they are free to
     /// place by hand); the stops, stations, depots and car parks, the walls
     /// and the canals (M13 wave 2, undo kinds 14, 15 and 16) are built again
-    /// as by hand, at their price, one undo for each of the three. Roads,
+    /// as by hand, at their price, one undo for each of the three; the parts
+    /// of freight terminals (#1363, kind 36) go back as they stood. Roads,
     /// buildings, lines and the rest it took cannot be put back, and the
     /// people who left a building are gone, so they are not offered.
     /// <see cref="BuildUndo"/> keeps the entries (<see cref="Keep"/>) the way
@@ -44,7 +45,7 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// Every undo of what was chosen to clear, in the order they are kept (the last is undone first): the props
-        /// and trees, the stops, the walls, the canals. Empty when nothing of it can be put back.
+        /// and trees, the stops, the walls, the canals, the freight parts. Empty when nothing of it can be put back.
         /// </summary>
         public static List<UndoEntry<ISimCommand>> EntriesFor(IReadOnlyList<AreaBulldoze.Item> chosen, ulong builtTick, double now)
         {
@@ -55,6 +56,7 @@ namespace OpenSquare.Commands
             var stops = new List<PlaceTransportFacilityCommand>();
             var walls = new List<BuildWallCommand>();
             var canals = new List<DigCanalCommand>();
+            var freight = new List<RestoreAreaFreightCommand>();
             foreach (AreaBulldoze.Item item in chosen)
             {
                 switch (item.Remake)
@@ -62,12 +64,14 @@ namespace OpenSquare.Commands
                     case PlaceTransportFacilityCommand stop when stops.Count < Core.Roads.AreaSelection.MaxItems: stops.Add(stop); break;
                     case BuildWallCommand wall when walls.Count < Core.Roads.AreaSelection.MaxItems: walls.Add(wall); break;
                     case DigCanalCommand canal when canals.Count < Core.Roads.AreaSelection.MaxItems: canals.Add(canal); break;
+                    case RestoreAreaFreightCommand part when freight.Count < Core.Roads.AreaSelection.MaxItems: freight.Add(part); break;
                 }
             }
 
             if (stops.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearStops, stops.Count, now, 0, RestoreStops(builtTick, stops)));
             if (walls.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearWalls, walls.Count, now, 0, RestoreWalls(builtTick, walls)));
             if (canals.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearCanals, canals.Count, now, 0, RestoreCanals(builtTick, canals)));
+            if (freight.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearFreight, freight.Count, now, 0, RestoreAreaFreightCommand.Join(builtTick, freight)));
             return entries;
         }
 

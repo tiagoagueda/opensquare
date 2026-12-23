@@ -185,6 +185,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What puts it back as it stood, or null when nothing was removed: the proof its undo needs (<see cref="UndoLedger"/>).</summary>
+        [Net.NotSent] public RestoreAreaFreightCommand Remake { get; private set; }
+
         public RemoveLoadingPlaceCommand(float3 point)
             : this(point, Core.GameSession.IsScenarioEditor)
         {
@@ -203,7 +206,11 @@ namespace OpenSquare.Commands
         {
             Entity found = FreightQueries.At<LoadingPlace>(entityManager, Point, FreightLimits.Reach);
             if (found == Entity.Null) Reason = NoPlace;
-            else FreightEditor.Remove(entityManager, found);
+            else
+            {
+                Remake = RestoreAreaFreightCommand.Of(entityManager, found);
+                FreightEditor.Remove(entityManager, found);
+            }
         }
 
         // TRANSLATORS: why nothing was removed or resized: the player pointed where no goods are loaded.
@@ -282,6 +289,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What puts it back as it stood, or null when nothing was removed: the proof its undo needs (<see cref="UndoLedger"/>).</summary>
+        [Net.NotSent] public RestoreAreaFreightCommand Remake { get; private set; }
+
         public RemoveFreightStorageCommand(float3 point)
             : this(point, Core.GameSession.IsScenarioEditor)
         {
@@ -300,7 +310,11 @@ namespace OpenSquare.Commands
         {
             Entity found = FreightQueries.At<FreightStorage>(entityManager, Point, FreightLimits.Reach);
             if (found == Entity.Null) Reason = NoStore;
-            else FreightEditor.Remove(entityManager, found);
+            else
+            {
+                Remake = RestoreAreaFreightCommand.Of(entityManager, found);
+                FreightEditor.Remove(entityManager, found);
+            }
         }
 
         // TRANSLATORS: why nothing was removed: the player pointed where there is no store (stack, silo, tank, shed) of a goods terminal.
@@ -366,6 +380,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What puts it back as it stood, or null when nothing was removed: the proof its undo needs (<see cref="UndoLedger"/>).</summary>
+        [Net.NotSent] public RestoreAreaFreightCommand Remake { get; private set; }
+
         public RemoveTerminalPartCommand(float3 point)
             : this(point, Core.GameSession.IsScenarioEditor)
         {
@@ -384,7 +401,11 @@ namespace OpenSquare.Commands
         {
             Entity found = FreightQueries.At<TerminalPart>(entityManager, Point, FreightLimits.Reach);
             if (found == Entity.Null) Reason = NoPart;
-            else FreightEditor.Remove(entityManager, found);
+            else
+            {
+                Remake = RestoreAreaFreightCommand.Of(entityManager, found);
+                FreightEditor.Remove(entityManager, found);
+            }
         }
 
         // TRANSLATORS: why nothing was removed: the player pointed where there is no gate for a goods terminal's lorries.
