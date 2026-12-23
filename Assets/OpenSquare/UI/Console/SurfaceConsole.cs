@@ -47,6 +47,7 @@ namespace OpenSquare.UI
             {
                 case "list": return List(SurfaceLayerState.Find(em));
                 case "remove" when args.Length == 2 && uint.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out uint id):
+                    // TRANSLATORS: Answer of the console: {0} is the number of a plaza, a strip or a stamp
                     if (SurfaceLayerState.Find(em)?.Get(id) == null) return Translations.T("There is no painted surface {0}.", id);
                     SentCommands.Send(new RemoveSurfaceCommand(id));
                     return Translations.T("Removed.");

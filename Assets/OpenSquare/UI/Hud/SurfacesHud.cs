@@ -121,13 +121,17 @@ namespace OpenSquare.UI
             }
 
             Func<bool> striping = () => tool.Is(StripId), stamping = () => tool.Is(StampId);
-            Button("surface.strip.narrower", "width", 500, "Narrower strip ([)", "minus", striping, () => SetWidth(-1));
-            Button("surface.strip.width", "width", 501, "Width of the strip", "ruler", striping, null, () => DisplayUnits.StripWidth(s_Width));
-            Button("surface.strip.wider", "width", 502, "Wider strip (])", "plus", striping, () => SetWidth(1));
-            Button("surface.stamp.smaller", "stamp-size", 510, "Smaller stamp ([)", "minus", stamping, () => s_Scale = Step(s_Scales, s_Scale, -1));
-            Button("surface.stamp.size", "stamp-size", 511, "Size of the stamp", "ruler", stamping, null, () => DisplayUnits.Number(s_Scale * 100.0) + "%");
-            Button("surface.stamp.larger", "stamp-size", 512, "Larger stamp (])", "plus", stamping, () => s_Scale = Step(s_Scales, s_Scale, 1));
-            Button("surface.stamp.turn", "stamp-size", 513, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", stamping, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
+            // TRANSLATORS: Button that makes the painted strip narrower; the brackets hold its key, [
+            SizeButton("surface.strip.narrower", "width", 500, "Narrower strip ([)", "minus", striping, () => SetWidth(-1));
+            SizeButton("surface.strip.width", "width", 501, "Width of the strip", "ruler", striping, null, () => DisplayUnits.StripWidth(s_Width));
+            // TRANSLATORS: Button that makes the painted strip wider; the brackets hold its key, ]
+            SizeButton("surface.strip.wider", "width", 502, "Wider strip (])", "plus", striping, () => SetWidth(1));
+            // TRANSLATORS: Button that makes the ground stamp (a manhole cover, a crack, leaves) smaller; the brackets hold its key, [
+            SizeButton("surface.stamp.smaller", "stamp-size", 510, "Smaller stamp ([)", "minus", stamping, () => s_Scale = Step(s_Scales, s_Scale, -1));
+            SizeButton("surface.stamp.size", "stamp-size", 511, "Size of the stamp", "ruler", stamping, null, () => DisplayUnits.Number(s_Scale * 100.0) + "%");
+            // TRANSLATORS: Button that makes the ground stamp larger; the brackets hold its key, ]
+            SizeButton("surface.stamp.larger", "stamp-size", 512, "Larger stamp (])", "plus", stamping, () => s_Scale = Step(s_Scales, s_Scale, 1));
+            SizeButton("surface.stamp.turn", "stamp-size", 513, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", stamping, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
 
             RegisterPaths(path);
         }
@@ -153,7 +157,7 @@ namespace OpenSquare.UI
                 Id = id, Group = Group, Row = row, Order = order, Name = name, LucideIcon = icon, Shown = shown, IsSelected = selected, Select = select, Price = price,
             });
 
-        static void Button(string id, string row, int order, [Localised] string name, string icon, Func<bool> shown, Action select, Func<string> value = null) =>
+        static void SizeButton(string id, string row, int order, [Localised] string name, string icon, Func<bool> shown, Action select, Func<string> value = null) =>
             HudRegistry.Register(new HudMenuOption
             {
                 Id = id, Group = Group, Row = row, Order = order, Name = name, LucideIcon = icon, Shown = shown, Select = select, Value = value,
@@ -231,6 +235,7 @@ namespace OpenSquare.UI
             {
                 s_Over = SurfaceLayerState.Find(em)?.Pick(p.xz);
                 if (s_Over == null) return (null, null);
+                // TRANSLATORS: Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
                 return (Translations.T("Remove: {0}", Translations.T(NameOf(s_Over))), new RemoveSurfaceCommand(s_Over.Id));
             },
             Result = c => c is RemoveSurfaceCommand r && r.Removed ? string.Empty : null,
@@ -241,6 +246,7 @@ namespace OpenSquare.UI
         };
 
         /// <summary>What an item is made of, marked for translation.</summary>
+        // TRANSLATORS: A paved square people walk across, as a kind of thing on the map
         static string NameOf(SurfaceItem item) => item.Kind == SurfaceKind.Plaza ? Translations.Mark("Plaza")
             : item.Kind == SurfaceKind.Stamp ? SurfaceStamps.Of(item.Material)?.Name ?? item.Material
             : SurfaceMaterials.Of(item.Material)?.Name ?? item.Material;

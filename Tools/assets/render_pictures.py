@@ -881,6 +881,20 @@ def p_geology():
     return {"azimuth": 25, "elevation": 22}
 
 
+@picture("dock/landscape/paving")
+def p_paving():
+    ground(GRASS, 20, 16, (0, 0, 0))
+    box(CONCRETE, (13, 9, 0.2), (-2.5, 2.5, 0.0))
+    for ix in range(6):
+        for iy in range(4):
+            box(PAVING if (ix + iy) % 2 else 0xC98F6B, (1.95, 1.95, 0.12), (-7.6 + ix * 2.05, -0.6 + iy * 2.05, 0.2))
+    beam(PAVING, (-10, -5.5, 0.06), (0, -5.5, 0.06), 2.2, 0.14)
+    beam(PAVING, (0, -5.5, 0.06), (10, -1.5, 0.06), 2.2, 0.14)
+    m("starter", "park-bench", (-5, 4.5, 0.3), 0)
+    tree((7.5, 4.5), "tree-plane")
+    return {"azimuth": 25, "elevation": 40}
+
+
 @picture("dock/more/city")
 def p_city():
     ground(PAVING, 30, 26, (0, 0, 0))
