@@ -60,6 +60,8 @@ GROUPS = [
      ["core.region-latin-america"]),
     ("Region: Oceania", "Generic models in the look of Australia, New Zealand and the Pacific: trains, trams, buses, vehicles, homes, towers, shops, farms and services.",
      ["core.region-oceania"]),
+    ("Region packs", "Generic models inspired by one world region's own designs, offered where that region is active: homes, shops, services, street furniture and vehicles.",
+     ["core.region-south-asia"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]

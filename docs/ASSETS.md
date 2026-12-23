@@ -1728,6 +1728,8 @@ There are nine regions:
 | `core.region-africa` | Sub-Saharan Africa (built in wave 15, see "`core.region-africa`" below) |
 | `core.region-oceania` | Oceania: built (#974), see "The Oceania pack" below |
 
+**Built:** `core.region-south-asia` (#971, wave 15), see "South Asia: `core.region-south-asia`" below.
+
 Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
 Nordic and so on) remain looks within it.
 
@@ -2800,6 +2802,25 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 `TramAssetsTests` checks the pack (the checks pass without warnings, the
 gauges, sizes, power systems and tightest curves), and the wall fittings
 below.
+
+## South Asia: `core.region-south-asia` (#971, #779)
+
+`Tools/assets/region_south_asia.py` writes the pack of South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan and the Maldives. Every asset says `regions = ["south-asia"]`, so it enters the menus and growth where that region is active. All of it is generic: shapes, sizes and colours come from the region's own designs, with no operator's livery, logo or name, and none copies a real building. Rolling stock is drawn with the parts of `country_vehicles.py`, buildings are fitted to the default ruleset's plots with the same test as `europe_city.py`, and the output is byte-stable on Python 3.11.
+
+- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
+- **Other gauges:** a standard-gauge bullet train, metro cars (a 25 kV overhead metro, a third-rail metro) and a light-rail unit on 1435 mm, a Kolkata-type classic tram with a trolley pole and a low-floor tram on 1435 mm, and a 762 mm hill railway locomotive and coach.
+- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, and a tractor with its trolley.
+- **Buses** keep left, with their doors on the left (+X in the model): a city bus, an air-conditioned low-floor bus, a midibus, a bus-rapid-transit articulated bus, a double-decker, a school bus, a sleeper coach and a shared minibus.
+- **Homes:** a colonial bungalow, a courtyard house, a tile-roofed house, a self-built house, a village house, a chawl, stilt-and-four flats, an old-city house, colony flats, a gated-society block, a resettlement slab, podium flats. **Towers at their real height** (24 to 45 floors; 80 to 200 m): residential towers, twin towers, a stepped tower, a glass office tower and a twin-crown office tower. The towers grow in the high-rise zones `residential_tower` and `business_district`; the generator fits them to those zones with the game's test, as it does every other growable.
+- **Shops, offices and mixed:** bazaar shops, a dhaba, a fuel station, street-market stalls, a market complex, a mall, a hotel, a government office, a technology campus block, a mid-rise office, a shophouse, an arcade block, a haveli with shops, podium shops and flats.
+- **Industry and farms:** a godown, a textile mill, a brick kiln, workshop lanes, a farmstead, a rice mill.
+- **Services** (`services/south-asia.lua`, own service types in the existing categories): primary and secondary schools, a health centre, a district hospital, a police station, a fire station, a municipal office, a grain market, a Hindu temple, a Buddhist stupa and vihara and a gurdwara. The game offers a type only where one of its buildings is in an active region.
+- **Street props:** a street lamp and a transformer pole (drawn in the frame of the game's own street light column and distribution pole, so a kit's `[models]` can set them in their place), a bus shelter with its stop bay, a bin, a stone bench, a tea stall, a hand pump and a roadside shrine.
+- **Name cultures** in `names/*.toml` (`in`, `pk`, `bd`, `lk`, `np`, `bt`, `mv`): invented pairings of common names, in Latin letters.
+- **Region kits** in `regions/*.toml`: one for each country, and `south-asia`, the region's own, for a map with no country. They set metric units, `traffic = "left"`, the building tradition `SouthAsia`, the country's currency and names, and the lamp and pole in `[models]`.
+- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`).
+
+Not built, and why: street cattle (the game has no animals on roads yet), a Kolkata 1676 mm metro, and the regional road signs (the kits keep the game's metric signs).
 
 ## The base game's city assets
 

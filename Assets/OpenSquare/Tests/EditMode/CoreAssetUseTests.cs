@@ -34,6 +34,7 @@ namespace OpenSquare.Tests
                 "bin-pair", "bus-shelter-oc", "hydrant-marker", "rainwater-tank", "sign-wildlife-diamond", "southern-windmill",
                 "tree-jacaranda", "tree-pohutukawa", "vendor-stall",
             },
+            ["core.region-south-asia"] = new[] { "in-bus-shelter", "in-chai-stall", "in-dustbin", "in-hand-pump", "in-roadside-shrine", "in-stone-bench" },
             ["core.europe-parks"] = new[]
             {
                 "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
