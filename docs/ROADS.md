@@ -1535,7 +1535,15 @@ Players' roads are never among them.
   them cross at a point (15 to 32 degrees apart, overlapping 18 to 30 m along at
   Ashford): the one with fewer lanes is cut at the other's edge as far as it
   lies over it, as a slip road is at its carriageway's, and lies on top, so it
-  grows out of that edge and their lane lines do not cross. Its outline covers the short pieces within it and is rounded on the
+  grows out of that edge and their lane lines do not cross. Each of the two
+  is followed 80 m for that edge, and neither onto a road they share: where
+  they are the two arms of one fork, the single road before the fork is left
+  as it is, and the fork's carriageway is the one the other is cut at,
+  whatever their lanes, as the fork has cut its slip road at that edge
+  already (#1238, Sacavém: a one-lane slip road parts into two roads of two
+  lanes that end side by side at one junction 56 m on; both were followed
+  back onto the slip road, which was cut at its own edge line, and 24 m of it
+  were not drawn, the ground showing). Its outline covers the short pieces within it and is rounded on the
   outside of a bend. It reaches the roads' paved edges, not over a verge or
   footway beside them, and each carriageway that runs straight on through it
   keeps its edge and lane lines across it (dashed between lanes, solid beside

@@ -534,7 +534,7 @@ namespace OpenSquare.Core.Roads
         }
 
         /// <summary>How far along two touching carriageways the lesser is looked at for where it lies over the greater, metres.</summary>
-        const float TouchReach = 80f;
+        public const float TouchReach = 80f;
 
         /// <summary>
         /// Where carriageways touch and part again at one node (<see cref="Touching"/>), two that leave it, or come into it, side by side
@@ -567,12 +567,26 @@ namespace OpenSquare.Core.Roads
             }
         }
 
-        /// <summary>Cuts <paramref name="lesser"/> at the edge of <paramref name="greater"/> facing it, both arms of one node, as far as it lies over it.</summary>
+        /// <summary>
+        /// Cuts <paramref name="lesser"/> at the edge of <paramref name="greater"/> facing it, both arms of one node, as far as it lies over it.
+        /// Neither is followed onto a road the two share: where they are the two arms of one fork further on, both walks ran on along
+        /// its single carriageway, which was then cut at its own edge line and left with one shoulder (#1238, Sacavém: a one-lane slip
+        /// road of the Avenida Cidade do Porto forks in two, and the two meet again at one junction 56 m on; the last 24 m before the
+        /// fork were not drawn). That fork has cut its slip road at its carriageway's edge already, so here its carriageway is the
+        /// greater whatever their lanes: with each cut at the other's edge, neither drew the ground both lie over.
+        /// </summary>
         void CutAt((int piece, bool atStart) greater, (int piece, bool atStart) lesser)
         {
             List<Point> main = Walk(new Way(greater.piece, greater.atStart), TouchReach, false, out _);
             List<Point> points = Walk(new Way(lesser.piece, lesser.atStart), TouchReach, false, out _);
+            int again = EndWhereOne(main, points);
             if (main.Count < 2 || points.Count < 2) return;
+            if (again >= 0 && Forks[again] != null && m_Arms[again][Forks[again].Main].piece == points[points.Count - 1].Piece)
+            {
+                (greater, lesser) = (lesser, greater);
+                (main, points) = (points, main);
+            }
+
             int side = math.dot(main[0].Right, Away(lesser.piece, lesser.atStart)) > 0f ? 1 : -1;
             var edge = new List<float2>();
             var outer = new List<float2>();
@@ -613,6 +627,35 @@ namespace OpenSquare.Core.Roads
                 m_Lift[last] = math.max(m_Lift[last], top + RoadSurfaceOrder.Step * 2f);
                 m_Work[last].Lift = m_Lift[last];
             }
+        }
+
+        /// <summary>
+        /// Ends two walks from one node where they come onto a piece the other has too (from the two arms of a fork onto its single
+        /// carriageway, or round a loop onto the other's road): each keeps its points up to the node there. Returns the node the
+        /// second walk ends at for it, -1 where the two share no piece.
+        /// </summary>
+        int EndWhereOne(List<Point> a, List<Point> b)
+        {
+            var ofA = new HashSet<int>();
+            var ofB = new HashSet<int>();
+            foreach (Point p in a) ofA.Add(p.Piece);
+            foreach (Point p in b) ofB.Add(p.Piece);
+            int endA = FirstOn(a, ofB), endB = FirstOn(b, ofA);
+            int node = endB > 0 ? NodeBetween(b[endB - 1].Piece, b[endB].Piece, b[endB - 1].Index) : -1;
+            if (endA >= 0) a.RemoveRange(endA, a.Count - endA);
+            if (endB >= 0) b.RemoveRange(endB, b.Count - endB);
+            return node;
+        }
+
+        /// <summary>The first point of a walk on one of <paramref name="pieces"/> other than the piece it began on; -1 for none.</summary>
+        static int FirstOn(List<Point> walk, HashSet<int> pieces)
+        {
+            for (int j = 1; j < walk.Count; j++)
+            {
+                if (walk[j].Piece != walk[0].Piece && pieces.Contains(walk[j].Piece)) return j;
+            }
+
+            return -1;
         }
 
         /// <summary>One line of a carriageway's paint across a crossroads' surface, from the road's end to where it goes on.</summary>

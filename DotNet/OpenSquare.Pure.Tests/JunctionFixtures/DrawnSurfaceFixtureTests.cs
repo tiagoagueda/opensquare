@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
 using Unity.Mathematics;
@@ -13,6 +14,113 @@ namespace OpenSquare.Tests.JunctionFixtures
     [TestFixture]
     public class DrawnSurfaceFixtureTests
     {
+        /// <summary>The pieces of a way, in the clip's order.</summary>
+        static List<int> PiecesOf(ImportedJunction j, int[] pieceOf, long way)
+        {
+            var pieces = new List<int>();
+            for (int i = 0; i < pieceOf.Length; i++)
+            {
+                if (pieceOf[i] >= 0 && j.SegmentPiece[i].WayId == way) pieces.Add(pieceOf[i]);
+            }
+
+            return pieces;
+        }
+
+        /// <summary>The node two ways have in common that is nearest a place, -1 for none.</summary>
+        static int NodeOf(MotorwayRibbons ribbons, List<int> a, List<int> b, float2 near)
+        {
+            int best = -1;
+            foreach (int x in a)
+            foreach (int n in new[] { ribbons.Pieces[x].Start, ribbons.Pieces[x].End })
+            {
+                if (!b.Any(y => ribbons.Pieces[y].Start == n || ribbons.Pieces[y].End == n)) continue;
+                if (best < 0 || math.distance(ribbons.Nodes[n].Position.xz, near) < math.distance(ribbons.Nodes[best].Position.xz, near)) best = n;
+            }
+
+            return best;
+        }
+
+        /// <summary>How many metres of a piece's lanes are cut away at its widest cut within <paramref name="reach"/> metres of a place.</summary>
+        static float MostCut(MotorwayRibbons ribbons, int piece, float2 at, float reach)
+        {
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            if (r == null || r.Cuts.Count == 0) return 0f;
+            float2 lanes = LaneTaper.DrivingEdges(ribbons.Pieces[piece].Section);
+            const int across = 20;
+            float most = 0f;
+            for (int k = 0; k < r.From.Length; k++)
+            {
+                if (math.distance(r.Lay(r.From[k]), at) > reach) continue;
+                int cut = 0;
+                for (int c = 0; c < across; c++)
+                {
+                    float2 p = r.Lay(r.From[k] + r.FromRight[k] * math.lerp(lanes.x, lanes.y, (c + 0.5f) / across));
+                    if (r.Cuts.Any(x => x.Beyond(p) < 0f)) cut++;
+                }
+
+                most = math.max(most, cut * (lanes.y - lanes.x) / across);
+            }
+
+            return most;
+        }
+
+        static string Told(ImportedJunction j, int[] pieceOf, MotorwayRibbons ribbons, MotorwayRibbons.BareStretch b)
+        {
+            int segment = System.Array.IndexOf(pieceOf, b.Piece);
+            float2 lanes = LaneTaper.DrivingEdges(ribbons.Pieces[b.Piece].Section);
+            return $"way {j.SegmentPiece[segment].WayId} at ({b.At.x:0},{b.At.y:0}): {b.Width:0.0} m of {lanes.y - lanes.x:0.0} m not drawn for {b.Length:0} m";
+        }
+
+        /// <summary>
+        /// Where the A1 meets the 2a Circular in Lisbon a one-lane slip road (way 405524318) parts into two roads of two lanes
+        /// (ways 720101933 and 720101934), which end side by side at one junction of six roads 56 m on. There the two touch,
+        /// and the lesser is cut at the other's edge, each followed back 80 m for it: past the fork both walks ran on along
+        /// the slip road, which was then cut at its own edge line. Its last 24 m before the fork were not drawn but for one
+        /// shoulder, the ground showing between a carriageway and a loop (wave 17, Sacavem box; every route was found and
+        /// the audit said nothing). On both traffic sides.
+        /// Waits for the clip <c>fork-before-junction-a1-2circ-lisbon</c> (its row is in Tools/osm/junction_clips.tsv).
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASlipRoadThatPartsInTwoBeforeAJunctionKeepsItsLanes(bool leftHand)
+        {
+            ImportedJunction j = ImportedJunction.Of("fork-before-junction-a1-2circ-lisbon", leftHand);
+            MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out int[] pieceOf);
+            List<int> stem = PiecesOf(j, pieceOf, 405524318), one = PiecesOf(j, pieceOf, 720101933), other = PiecesOf(j, pieceOf, 720101934);
+            Assert.That(stem, Is.Not.Empty);
+            Assert.That(one, Is.Not.Empty);
+            Assert.That(other, Is.Not.Empty);
+
+            // What the clip was cut for: the two part at a fork and end at one node of four roads or more, less than 80 m on.
+            int fork = NodeOf(ribbons, stem, one, float2.zero);
+            Assert.That(fork, Is.GreaterThanOrEqualTo(0));
+            Assert.That(NodeOf(ribbons, stem, other, float2.zero), Is.EqualTo(fork), "both leave the slip road at one node");
+            Assert.That(ribbons.Forks[fork], Is.Not.Null, "a fork with no plate");
+            float2 at = ribbons.Nodes[fork].Position.xz;
+            int meet = -1;
+            foreach (int x in one)
+            foreach (int n in new[] { ribbons.Pieces[x].Start, ribbons.Pieces[x].End })
+            {
+                if (n != fork && other.Any(y => ribbons.Pieces[y].Start == n || ribbons.Pieces[y].End == n)) meet = n;
+            }
+
+            Assert.That(meet, Is.GreaterThanOrEqualTo(0), "the two end at one node");
+            Assert.That(ribbons.Pieces.Count(p => p.Start == meet || p.End == meet), Is.GreaterThanOrEqualTo(4), "a junction of four roads or more");
+            Assert.That(one.Sum(x => ribbons.Pieces[x].Length), Is.LessThan(MotorwayRibbons.TouchReach), "nearer than the two are followed");
+            Assert.That(one.Concat(other).Any(x => ribbons.Ribbons[x] != null && ribbons.Ribbons[x].Cuts.Count > 0), Is.True, "one of the two is cut at the other's edge");
+
+            // The slip road before the fork keeps every lane.
+            foreach (int piece in stem)
+            {
+                Assert.That(MostCut(ribbons, piece, at, 40f), Is.Zero, "metres of the slip road's lanes cut away within 40 m of the fork");
+            }
+
+            // And of the two after it, neither is cut where the other is not drawn.
+            var mine = new HashSet<int>(stem.Concat(one).Concat(other));
+            List<string> bare = ribbons.BareStretches().Where(b => mine.Contains(b.Piece)).Select(b => Told(j, pieceOf, ribbons, b)).ToList();
+            Assert.That(bare, Is.Empty);
+        }
+
         /// <summary>
         /// The measure itself, on the middle third of a plain carriageway: a cut across all its lanes with nothing else
         /// there is a stretch as long as the cut; one that leaves a lane's width is none; nor is one shorter than the least.

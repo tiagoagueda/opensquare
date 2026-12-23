@@ -1,0 +1,287 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- fork-before-junction-a1-2circ-lisbon: a slip road (way 405524318, one lane) parts into two roads of two lanes (ways 720101933 and 720101934) that end side by side at one junction 56 m on, where the A1 meets the 2a Circular, Lisbon (#1238 wave 17, Sacavem box: each followed back 80 m from that junction for the edge the other is cut at, both ran onto the slip road, which was cut at its own edge line: 24 m of it not drawn, the ground showing). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 60 m of 38.78252, -9.12462 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7819800" minlon="-9.1253144" maxlat="38.7830580" maxlon="-9.1239316"/>
+  <node id="30043395" lat="38.7823955" lon="-9.1227357">
+    <tag k="exit_to" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="30043396" lat="38.7818173" lon="-9.1232095"/>
+  <node id="30043397" lat="38.7817416" lon="-9.1234261"/>
+  <node id="30043398" lat="38.7817181" lon="-9.1236957"/>
+  <node id="30043399" lat="38.7817859" lon="-9.1239684"/>
+  <node id="30043400" lat="38.7819308" lon="-9.1242592"/>
+  <node id="30043403" lat="38.7824908" lon="-9.1244669"/>
+  <node id="30043404" lat="38.7826430" lon="-9.1243435"/>
+  <node id="30043405" lat="38.7827143" lon="-9.1242554"/>
+  <node id="30043406" lat="38.7827824" lon="-9.1240819"/>
+  <node id="30043407" lat="38.7828821" lon="-9.1237287"/>
+  <node id="30043408" lat="38.7829542" lon="-9.1233643"/>
+  <node id="256053770" lat="38.7828781" lon="-9.1245980"/>
+  <node id="1559131308" lat="38.7811688" lon="-9.1245669"/>
+  <node id="1559131314" lat="38.7812545" lon="-9.1245767"/>
+  <node id="1559131348" lat="38.7816397" lon="-9.1237810"/>
+  <node id="1559131356" lat="38.7817309" lon="-9.1241173"/>
+  <node id="1559131358" lat="38.7818378" lon="-9.1242677"/>
+  <node id="1559131360" lat="38.7818967" lon="-9.1246496"/>
+  <node id="1559131361" lat="38.7819096" lon="-9.1245331"/>
+  <node id="1559131376" lat="38.7822401" lon="-9.1246298"/>
+  <node id="1559131386" lat="38.7820605" lon="-9.1244307"/>
+  <node id="1559131399" lat="38.7826115" lon="-9.1247961"/>
+  <node id="1559131401" lat="38.7827361" lon="-9.1248042"/>
+  <node id="1559131402" lat="38.7827542" lon="-9.1245951"/>
+  <node id="1559131405" lat="38.7828091" lon="-9.1243062"/>
+  <node id="1559131407" lat="38.7828690" lon="-9.1246898"/>
+  <node id="1559131410" lat="38.7829783" lon="-9.1230210"/>
+  <node id="1559131412" lat="38.7829641" lon="-9.1232395"/>
+  <node id="1559131414" lat="38.7829635" lon="-9.1236995"/>
+  <node id="2039133098" lat="38.7827709" lon="-9.1244884"/>
+  <node id="2045877428" lat="38.7828930" lon="-9.1245086">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="2045966290" lat="38.7830100" lon="-9.1239266"/>
+  <node id="2262693829" lat="38.7828839" lon="-9.1239963"/>
+  <node id="2262693879" lat="38.7823029" lon="-9.1247232"/>
+  <node id="2262693886" lat="38.7830024" lon="-9.1235099"/>
+  <node id="4077144185" lat="38.7822332" lon="-9.1244951"/>
+  <node id="6758628613" lat="38.7823150" lon="-9.1246388"/>
+  <node id="6758628614" lat="38.7824488" lon="-9.1246093"/>
+  <node id="6758628615" lat="38.7826704" lon="-9.1245932">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="6758628616" lat="38.7824143" lon="-9.1246629"/>
+  <node id="6758628617" lat="38.7825303" lon="-9.1246790"/>
+  <node id="6758628618" lat="38.7826626" lon="-9.1246901">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="6758628622" lat="38.7827411" lon="-9.1246900"/>
+  <node id="6758628623" lat="38.7828591" lon="-9.1248104"/>
+  <node id="14107577303" lat="38.7816713" lon="-9.1239568"/>
+  <node id="14107577308" lat="38.7820201" lon="-9.1245841"/>
+  <node id="14107577309" lat="38.7821257" lon="-9.1246112"/>
+  <node id="14107577310" lat="38.7821320" lon="-9.1244640"/>
+  <node id="14107577311" lat="38.7818538" lon="-9.1241093"/>
+  <node id="14107577312" lat="38.7819441" lon="-9.1243556"/>
+  <node id="14107577313" lat="38.7823138" lon="-9.1245013"/>
+  <node id="14107577314" lat="38.7824041" lon="-9.1244926"/>
+  <node id="14107577315" lat="38.7825666" lon="-9.1244155"/>
+  <node id="14107577316" lat="38.7817380" lon="-9.1238321"/>
+  <node id="14107577317" lat="38.7817239" lon="-9.1235430"/>
+  <node id="14107577318" lat="38.7817735" lon="-9.1233075"/>
+  <node id="14107577319" lat="38.7818507" lon="-9.1231528"/>
+  <node id="14107577320" lat="38.7819334" lon="-9.1230617"/>
+  <node id="14107577321" lat="38.7820372" lon="-9.1229808"/>
+  <node id="14107577340" lat="38.7829728" lon="-9.1231294"/>
+  <node id="14107577341" lat="38.7829094" lon="-9.1236295"/>
+  <way id="4717894">
+    <nd ref="1559131386"/>
+    <nd ref="14107577310"/>
+    <nd ref="4077144185"/>
+    <nd ref="14107577313"/>
+    <nd ref="14107577314"/>
+    <nd ref="30043403"/>
+    <nd ref="14107577315"/>
+    <nd ref="30043404"/>
+    <nd ref="30043405"/>
+    <nd ref="30043406"/>
+    <nd ref="30043407"/>
+    <nd ref="14107577341"/>
+    <nd ref="30043408"/>
+    <nd ref="1559131412"/>
+    <nd ref="14107577340"/>
+    <nd ref="1559131410"/>
+    <tag k="destination" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="142465211">
+    <nd ref="256053770"/>
+    <nd ref="1559131407"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="142465229">
+    <nd ref="1559131401"/>
+    <nd ref="6758628622"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="142465231">
+    <nd ref="1559131348"/>
+    <nd ref="14107577303"/>
+    <nd ref="1559131356"/>
+    <nd ref="1559131358"/>
+    <nd ref="14107577312"/>
+    <nd ref="1559131386"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="216287775">
+    <nd ref="1559131407"/>
+    <nd ref="6758628623"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="405524318">
+    <nd ref="1559131361"/>
+    <nd ref="14107577308"/>
+    <nd ref="14107577309"/>
+    <nd ref="1559131376"/>
+    <nd ref="6758628613"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="405524357">
+    <nd ref="30043395"/>
+    <nd ref="14107577321"/>
+    <nd ref="14107577320"/>
+    <nd ref="14107577319"/>
+    <nd ref="30043396"/>
+    <nd ref="14107577318"/>
+    <nd ref="30043397"/>
+    <nd ref="14107577317"/>
+    <nd ref="30043398"/>
+    <nd ref="14107577316"/>
+    <nd ref="30043399"/>
+    <nd ref="14107577311"/>
+    <nd ref="30043400"/>
+    <nd ref="1559131386"/>
+    <tag k="destination" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="680822930">
+    <nd ref="2045966290"/>
+    <nd ref="2045877428"/>
+    <nd ref="256053770"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="left|through|through|through"/>
+  </way>
+  <way id="720101933">
+    <nd ref="6758628613"/>
+    <nd ref="6758628614"/>
+    <nd ref="6758628615"/>
+    <nd ref="1559131402"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="through|through;right"/>
+  </way>
+  <way id="720101934">
+    <nd ref="6758628613"/>
+    <nd ref="6758628616"/>
+    <nd ref="6758628617"/>
+    <nd ref="6758628618"/>
+    <nd ref="6758628622"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="left|left"/>
+  </way>
+  <way id="720101935">
+    <nd ref="6758628623"/>
+    <nd ref="1559131401"/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="720101937">
+    <nd ref="1559131402"/>
+    <nd ref="2039133098"/>
+    <nd ref="1559131405"/>
+    <nd ref="2262693829"/>
+    <nd ref="1559131414"/>
+    <nd ref="2262693886"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="through|merge_to_left"/>
+  </way>
+  <way id="720101938">
+    <nd ref="1559131402"/>
+    <nd ref="256053770"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="720101941">
+    <nd ref="6758628622"/>
+    <nd ref="1559131402"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="736356365">
+    <nd ref="1559131401"/>
+    <nd ref="1559131399"/>
+    <nd ref="2262693879"/>
+    <nd ref="1559131360"/>
+    <nd ref="1559131314"/>
+    <nd ref="1559131308"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="1011256861">
+    <nd ref="1559131407"/>
+    <nd ref="6758628622"/>
+    <tag k="destination:backward" v="Prior Velho;Figo Maduro"/>
+    <tag k="destination:forward" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+  </way>
+</osm>
