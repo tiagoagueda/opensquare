@@ -1189,6 +1189,10 @@ and facilities at the ruleset's prices) and is undone in one step. The
 shipped presets are in `core.stations`: the ordinary, main, high-speed,
 underground and vacuum-tube stations rebuilt from platforms and parts.
 
+The rest of format 3 (landmarks of several models, ground, water, layouts
+from parameters) is specified in
+[design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
+
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
 balloon fields and airship masts, street lifts, funiculars, airports, their
