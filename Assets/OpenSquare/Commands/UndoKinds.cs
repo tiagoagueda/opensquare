@@ -65,6 +65,7 @@ namespace OpenSquare.Commands
             new UtilityLineUndo(),
             new UtilityFacilityUndo(),
             new TransportFacilityUndo(),
+            new TransitLineUndo(),
         };
 
         /// <summary>The registered kind, or null.</summary>

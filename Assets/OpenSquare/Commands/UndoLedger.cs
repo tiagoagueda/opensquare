@@ -80,7 +80,8 @@ namespace OpenSquare.Commands
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
-            || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning);
+            || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
+                || build.Kind == Core.Undo.UndoKind.TransitLine); // a line is named by its number alone (#715)
 
         /// <summary>Keeps a proof that <paramref name="issuer"/> may send <paramref name="undo"/> (or build it again, for a removal's remake), from <paramref name="tick"/>.</summary>
         public static void Keep(EntityManager em, int issuer, ulong tick, ISimCommand undo)
