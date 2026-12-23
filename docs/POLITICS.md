@@ -664,7 +664,11 @@ request for regional co-funding is not answered by the formula: it waits
 for the regional president, who grants it, refuses it or offers other
 terms; the town signs an offer by proposing its terms. Unanswered after two
 months, the formula answers it; an offer stands six months
-([GOVERNANCE.md](GOVERNANCE.md#above-the-town)).
+([GOVERNANCE.md](GOVERNANCE.md#above-the-town)). The co-funding is paid
+from the region's own budget (issue #1409), which also pays the standing
+grants its president gives each member town, and how the president answers
+moves the region's standing in the town, which decides the regional
+elections ([GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns)).
 
 Negotiation: each partner has a limit for each kind, the best terms for
 the city it still signs: the ordinary price or share, moved by its own lean

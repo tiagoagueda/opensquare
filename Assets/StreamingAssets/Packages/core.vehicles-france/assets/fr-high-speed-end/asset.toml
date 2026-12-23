@@ -35,6 +35,7 @@ power_systems = ["25kV 50Hz", "1.5kV DC"]
 line_kind = "high_speed"
 train_cars = 10
 middle_car = "fr-high-speed-car"
+coupler = "scharfenberg-fr-high-speed"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5
@@ -49,7 +50,7 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 30.0
+primary_per_km = 3.0
 primary_range_km = 0.0
 powertrain = "single"
 
@@ -65,8 +66,8 @@ life_years = 30.0
 life_km = 15000000.0
 depreciation = "straight_line"
 residual_pct = 2.0
-maintenance_eur_per_km = 2.0
-maintenance_eur_per_year = 50000.0
+maintenance_eur_per_km = 0.9
+maintenance_eur_per_year = 30000.0
 maintenance_growth_pct_per_year = 2.0
 mdbf_km = 100000.0
 wear_pct_per_year = 1.2

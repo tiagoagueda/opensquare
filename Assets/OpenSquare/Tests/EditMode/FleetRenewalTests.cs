@@ -57,6 +57,19 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void AnotherOperatorsRulesStandInForTheFleets()
+        {
+            TransitFleet fleet = Line(2, out List<FleetDemand> demands);
+            fleet.SetRenewal(City, City);
+            Wear(fleet, 1);
+            var none = new Dictionary<string, string>();
+            Assert.That(fleet.Renew(100, demands, null, (line, model) => true, model => true, null, null, none), Is.Zero, "its own rules say nothing (issue #1412)");
+            var rules = new Dictionary<string, string> { [City] = Articulated };
+            Assert.That(fleet.Renew(100, demands, null, (line, model) => true, model => true, null, null, rules), Is.EqualTo(1));
+            Assert.That(Count(fleet, Articulated), Is.EqualTo(1));
+        }
+
+        [Test]
         public void AWornVehicleIsReplacedByANewOneOfItsType()
         {
             TransitFleet fleet = Line(3, out List<FleetDemand> demands);

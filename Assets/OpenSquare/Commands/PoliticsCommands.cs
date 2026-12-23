@@ -199,15 +199,35 @@ namespace OpenSquare.Commands
         protected string ForPlayersParty(PoliticsWorld w) =>
             PartyIn(w) == w.PlayerPartyId ? null : Translations.Mark("You no longer speak for the party you left");
 
+        /// <summary>
+        /// The member town whose politics it acts on (issue #1409: the region's say in any of its
+        /// towns), 0 or 1 for the issuer's own (the main municipality's, or their neighbour's).
+        /// </summary>
+        protected virtual byte ActsIn => 0;
+
         public void Apply(EntityManager em, ulong tick)
         {
-            PoliticsWorld w = PoliticsSession.Current;
-            if (w == null)
+            byte town = ActsIn;
+            string refusal;
+            if (town > GovernanceSession.HomeMunicipality && GovernanceSession.PoliticsOf(town) == null)
             {
-                return;
+                // TRANSLATORS: Why the region's say could not be given in a town (issue #1409): the town has no politics of its own in this game
+                refusal = Translations.Mark("That town has no government of its own in this game.");
+            }
+            else
+            {
+                using (town > GovernanceSession.HomeMunicipality ? GovernanceSession.EnterMunicipality(town) : null)
+                {
+                    PoliticsWorld w = PoliticsSession.Current;
+                    if (w == null)
+                    {
+                        return;
+                    }
+
+                    refusal = Act(w);
+                }
             }
 
-            string refusal = Act(w);
             if (refusal != null && Issuer == GovernanceSession.LocalPlayer)
             {
                 using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());

@@ -360,6 +360,15 @@ a preset lays out, worked out where it is placed.
 
 ### Checks (`AirportReview.Check`)
 
+Before the airport is laid out with a new part, its shape is looked at
+(`AirportPartLimits.ShapeRefusal`, #1458): an apron whose outline crosses or
+touches itself, a part off the map or one far larger than any airport's is
+refused. A command from another player is held to what its part's kind can
+be as well (`AirportPartLimits.Problem`): a terminal has 4 m² of floor for
+each busy-hour passenger, a vehicle yard 120 m² for each stand, a fuel farm
+the ground of its tanks (at most 100), and nobody sends the flag that only a
+converted old airport's stands have.
+
 Refusals stop a part (or a preset) being built; warnings are shown:
 
 - **Runway** (each of them, in its own frame): nothing but frangible parts
@@ -573,6 +582,14 @@ power unit) stand there for it. Chocks and cones lie at the nose the whole
 turn and a turboprop has its tail stand while its hold is worked
 (core.europe-airports' `gse-chocks-cones`, `gse-tail-stand`). The vehicles
 not out on a turn stand in rows in their yard. Nothing of it is saved.
+Everything is measured from the stand's stop point, where the nose stops
+(the plane's model has its origin in its middle, half its length behind);
+a vehicle's model has its origin in its middle and its front at +Z, so one
+that works at a door stands half its length off the fuselage's side, its
+working end to it: the front of stairs, loaders and catering trucks, the rear
+of the service trucks and of the tug with a tow bar. The parked rows are
+placed again only when a plane comes or goes or an airport changes, and a
+plane's vehicles are drawn within 3 km of the camera (#1457).
 
 Older plans (before format 3) and converted old airports keep version 1's counted
 vehicles (`AirportGround.Counted`: no roads needed, enough of everything)
@@ -1489,10 +1506,14 @@ The book is built again only when an airport's runway or air routes change
 (or the map's edge); the levels and slots follow from the airports and the
 planes, so nothing more is saved. Airports by id, paths by key, crossings
 in key order: every machine gets the same. Cost: an airport the city
-builds (one runway, no air routes) has 8 paths; six airports with eight
-air routes each (192 paths, about 4 600 crossings) take about half a second
-to build, once, and a step with 75 planes and their slots about 0.4 ms
-(`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+builds (one runway, no air routes) has 8 paths; six airports with two
+runways and eight air routes each (384 paths, about 19 000 crossings) take
+about a quarter of a second to build, once (a second before #1529: a level is
+now tried against what the earlier ones left each crossing and point, not
+worked out again from all of them), and a step with 90 planes and their slots
+about 0.3 ms (`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+`AirspaceBuildTests` builds the book the plain way too and asks for the same
+to the last bit.
 
 **Balloons, airships and helicopters** keep clear of the same paths
 (docs/TRANSIT.md, "Balloons and airships" and "Passenger helicopters"): a

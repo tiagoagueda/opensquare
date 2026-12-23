@@ -542,10 +542,15 @@ namespace OpenSquare.Core.Politics
         /// the opposition office (when the hierarchy has one) and the AI
         /// takes the head office.
         /// </summary>
-        public void SyncElection(int player, bool playerIsHead)
+        public void SyncElection(int player, bool playerIsHead) => SyncElection(player, playerIsHead, Definition.HeadOffice, Definition.OppositionOffice);
+
+        /// <summary>
+        /// As <see cref="SyncElection(int, bool)"/>, for the head office <paramref name="head"/>
+        /// and the opposition office <paramref name="opposition"/> (null: none) of another
+        /// level: the region's (issue #1409, <see cref="RegionGovernment.StepDay"/>).
+        /// </summary>
+        public void SyncElection(int player, bool playerIsHead, string head, string opposition)
         {
-            string head = Definition.HeadOffice;
-            string opposition = Definition.OppositionOffice;
             if (playerIsHead)
             {
                 SetElected(head, player);

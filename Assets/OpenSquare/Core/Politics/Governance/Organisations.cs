@@ -39,6 +39,30 @@ namespace OpenSquare.Core.Politics
         /// <summary>What it owns, as owner patterns (<see cref="Owners"/>): <c>transit_operator:concession</c>, <c>utility_concession:*</c>.</summary>
         public IReadOnlyList<string> Owns { get; internal set; } = Array.Empty<string>();
 
+        /// <summary>
+        /// What its owners start its books with, cents (issue #1411, <c>capital</c>
+        /// in whole money units): its cash on the first day, and again after an
+        /// insolvency. <see cref="DefaultCapitalCents"/> when the file names none.
+        /// </summary>
+        public long CapitalCents { get; internal set; } = DefaultCapitalCents;
+
+        /// <summary>A company's capital when its file names none: 2 000 000 in money units.</summary>
+        public const long DefaultCapitalCents = 200_000_000;
+
+        /// <summary>
+        /// How deep its overdraft may go, cents (issue #1411, <c>debt_limit</c>
+        /// in whole money units): a private company overdrawn by more than this
+        /// when a month is settled is insolvent at once, grace or not. Its
+        /// <see cref="CapitalCents"/> when the file names none.
+        /// </summary>
+        public long DebtLimitCents
+        {
+            get => m_DebtLimitCents >= 0 ? m_DebtLimitCents : CapitalCents;
+            internal set => m_DebtLimitCents = value;
+        }
+
+        long m_DebtLimitCents = -1;
+
         /// <summary>True when <paramref name="owner"/> (an owner key, <see cref="Owners"/>) is this organisation's.</summary>
         public bool OwnsKey(string owner) => owner != null && Owns.Any(p => Owners.Matches(p, owner));
     }
@@ -58,14 +82,20 @@ namespace OpenSquare.Core.Politics
         /// <summary>A utility layer handed to a concessionaire (the layer's name in snake_case: <c>water</c>, <c>power</c>): what is built on it while the concession runs.</summary>
         public const string UtilityConcessionKind = "utility_concession";
 
+        /// <summary>A private telecom operator's (issue #1412): the masts and fibre cables it built.</summary>
+        public const string TelecomOperatorKind = "telecom_operator";
+
         /// <summary>The kinds of owner the game knows.</summary>
-        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind };
+        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind, TelecomOperatorKind };
 
         /// <summary>The owner key of transit operator <paramref name="operatorId"/>.</summary>
         public static string TransitOperator(string operatorId) => TransitOperatorKind + ":" + operatorId;
 
         /// <summary>The owner key of the concession of utility layer <paramref name="layer"/> (snake_case: <c>water</c>).</summary>
         public static string UtilityConcession(string layer) => UtilityConcessionKind + ":" + layer;
+
+        /// <summary>The owner key of private telecom operator <paramref name="operatorId"/>.</summary>
+        public static string TelecomOperator(string operatorId) => TelecomOperatorKind + ":" + operatorId;
 
         /// <summary>True when <paramref name="pattern"/> is a known kind, a colon, and an id or <c>*</c>.</summary>
         public static bool IsWellFormed(string pattern)

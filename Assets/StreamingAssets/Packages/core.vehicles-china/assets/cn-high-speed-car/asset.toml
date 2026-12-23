@@ -28,9 +28,14 @@ cargo_m3 = 0.0
 doors = 1
 boarding_s = 3.0
 step_free = false
+floor_mm = 1250
+door_width_mm = 950
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 6
 gauge_mm = 1435
+power_systems = ["25kV 50Hz"]
 line_kind = "high_speed"
 
 [vehicle_performance]
@@ -45,8 +50,8 @@ turning_radius_m = 150.0
 max_gradient_pct = 0.0
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "overhead_wire"
+primary_per_km = 3.5
 primary_range_km = 0.0
 powertrain = "single"
 
@@ -62,8 +67,8 @@ life_years = 30.0
 life_km = 15000000.0
 depreciation = "straight_line"
 residual_pct = 2.0
-maintenance_eur_per_km = 0.7
-maintenance_eur_per_year = 20000.0
+maintenance_eur_per_km = 0.28
+maintenance_eur_per_year = 15000.0
 maintenance_growth_pct_per_year = 2.0
 mdbf_km = 300000.0
 wear_pct_per_year = 1.5

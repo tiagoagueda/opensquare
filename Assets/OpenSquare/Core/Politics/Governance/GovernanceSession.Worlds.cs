@@ -60,7 +60,8 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>A neighbour's own budget, or null (the governed municipality, a neighbour without a government, or no economy yet). Never makes one.</summary>
         public static MunicipalBudget BudgetOf(byte municipality) =>
-            s_Worlds.TryGetValue(municipality, out NeighbourWorld w) ? w.Budget : null;
+            municipality == AboveTown ? Region?.Budget   // the region's own (issue #1409)
+            : s_Worlds.TryGetValue(municipality, out NeighbourWorld w) ? w.Budget : null;
 
         /// <summary>A neighbour's own politics, or null. Never makes one.</summary>
         public static PoliticsWorld PoliticsOf(byte municipality) =>
@@ -247,6 +248,10 @@ namespace OpenSquare.Core.Politics
             {
                 budget = w.Budget;
                 politics = w.Politics;
+            }
+            else if (municipality == AboveTown)
+            {
+                budget = Region?.Budget;   // what the region builds is paid from its own budget (issue #1409); the main municipality's politics
             }
 
             if (budget == BudgetScope.Override && politics == PoliticsSession.Scoped)

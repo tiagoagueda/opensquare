@@ -163,7 +163,8 @@ namespace OpenSquare.Core.Transport
         /// The municipality owns everything. Prices are typical of Portugal
         /// and Western Europe in 2024: €2 500 a surface bay, €20 000 a
         /// multi-storey bay, €30 000 an underground bay on the first level and
-        /// 15 % more for each level below, €200 000 a bus bay in a depot,
+        /// 15 % more for each level below, €200 000 a bus bay in a depot (€100 000 in a garage,
+        /// €400 000 a bay in a small tram depot; the same as default.lua, kept equal by a test, #1372),
         /// €1.5 million a tram bay (track, wires, the traction substation and
         /// workshop share), €2 000 a stop pole and €12 000 a shelter (€45 000
         /// in a lay-by, the kerb built out round the bay), €600 000 a three-bay
@@ -179,9 +180,9 @@ namespace OpenSquare.Core.Transport
             r.SetCost("parking_garage", new TransportCost { PerSpaceCents = 2_000_000, UpkeepPerSpaceCents = 40_000 });
             r.SetCost("underground_parking", new TransportCost { PerSpaceCents = 3_000_000, DeeperLevelPremiumBp = 1_500, UpkeepPerSpaceCents = 60_000 });
             r.SetCost("bus_depot", new TransportCost { PerBayCents = 20_000_000, UpkeepPerBayCents = 600_000 });
-            r.SetCost("bus_garage", new TransportCost { PerBayCents = 6_000_000, UpkeepPerBayCents = 240_000 });
+            r.SetCost("bus_garage", new TransportCost { PerBayCents = 10_000_000, UpkeepPerBayCents = 400_000 });
             r.SetCost("tram_depot", new TransportCost { PerBayCents = 150_000_000, UpkeepPerBayCents = 2_500_000 });
-            r.SetCost("tram_depot_small", new TransportCost { PerBayCents = 25_000_000, UpkeepPerBayCents = 750_000 });
+            r.SetCost("tram_depot_small", new TransportCost { PerBayCents = 40_000_000, UpkeepPerBayCents = 1_200_000 });
             r.SetCost("rail_depot", new TransportCost { PerBayCents = 400_000_000, UpkeepPerBayCents = 6_000_000 });
             // Depots per system (#433): a metro's surface yard (sidings, sheds, wash, test track) €40 million and €3 million a train;
             // underground, the caverns' fit-out €150 million, and the box and shafts priced by the ground (UndergroundStations.BuildCostCents).

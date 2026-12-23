@@ -786,9 +786,66 @@ namespace OpenSquare.Simulation.Transport
 
             m_NewlyCut.Clear();
             m_Restored.Clear();
+
+            foreach (int line in m_NewlyUnfed)
+            {
+                // TRANSLATORS: A text in the transport system. {0} is the line
+                NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} has no power feed", line),
+                    ThirdRailStops
+                        ? Translations.T("Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line.")
+                        : Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."));
+            }
+
+            m_NewlyUnfed.Clear();
         }
 
         readonly Dictionary<int, Entity> m_LineDepot = new Dictionary<int, Entity>();
+        readonly Dictionary<int, Entity> m_ThirdRailLines = new Dictionary<int, Entity>();
+        readonly Dictionary<int, int> m_ThirdRailMisses = new Dictionary<int, int>();
+        readonly List<int> m_NewlyUnfed = new List<int>();
+
+        /// <summary>Checks of a third-rail line's depot (every few seconds) without a feed before the line is told so.</summary>
+        const int ThirdRailChecksBeforeWarning = 3;
+
+        /// <summary>
+        /// Whether third-rail lines stop without a feed (#1373, X19): true in a new game; false after loading a game whose
+        /// <c>transport.runs</c> section is older than version 7 (it warns instead), and kept in version 7 saves.
+        /// </summary>
+        internal bool ThirdRailStops
+        {
+            get => Buses.ThirdRailStops;
+            set => Buses.ThirdRailStops = value;
+        }
+
+        /// <summary>
+        /// Third-rail lines run whether or not their depot is connected to the city's grid (#1373, X19: old games' metros had no
+        /// feed to lose), but their depot draws like a wire's, so a depot that stays unconnected for a few checks is warned of
+        /// once, until it is connected.
+        /// </summary>
+        void CheckThirdRailFeeds(EntityManager em)
+        {
+            foreach (KeyValuePair<int, Entity> kv in m_ThirdRailLines)
+            {
+                if (DepotPowered(em, kv.Value))
+                {
+                    m_ThirdRailMisses.Remove(kv.Key);
+                    continue;
+                }
+
+                int misses = m_ThirdRailMisses.TryGetValue(kv.Key, out int n) ? n + 1 : 1;
+                m_ThirdRailMisses[kv.Key] = System.Math.Min(misses, ThirdRailChecksBeforeWarning + 1);
+                if (misses == ThirdRailChecksBeforeWarning) m_NewlyUnfed.Add(kv.Key);
+            }
+
+            // A line taken away forgets its count.
+            var gone = new List<int>();
+            foreach (int line in m_ThirdRailMisses.Keys)
+            {
+                if (!m_ThirdRailLines.ContainsKey(line)) gone.Add(line);
+            }
+
+            foreach (int line in gone) m_ThirdRailMisses.Remove(line);
+        }
         readonly Dictionary<Entity, (float3 at, long watts)> m_Traction = new Dictionary<Entity, (float3, long)>();
         ulong m_NextTractionTick;
 
@@ -807,6 +864,7 @@ namespace OpenSquare.Simulation.Transport
                 m_NextTractionTick = tick + (ulong)(5 * SimConstants.TicksPerSecond);
                 m_Traction.Clear();
                 m_LineDepot.Clear();
+                m_ThirdRailLines.Clear();
                 foreach ((Entity _, BusLine line) in TransportEditor.Lines(em))
                 {
                     TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
@@ -818,12 +876,15 @@ namespace OpenSquare.Simulation.Transport
                         m_Traction[line.Depot] = m_Traction.TryGetValue(line.Depot, out (float3 at, long watts) bd) ? (depotAt, bd.watts + plugs) : (depotAt, plugs);
                     }
 
-                    if (type == null || !type.UsesWire || !em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
+                    if (type == null || !type.DrawsFromGrid || !em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
                     {
                         continue;
                     }
 
-                    m_LineDepot[line.Number] = line.Depot;
+                    // A third-rail line loads the grid like a wire (#1373). In a new game it stands without a feed like a tram; in a game
+                    // saved before that its metros had none to lose (ThirdRailStops), so its unconnected depot gets only the warning.
+                    if (Traction.StandsWithoutFeed(type, ThirdRailStops)) m_LineDepot[line.Number] = line.Depot;
+                    if (type.UsesThirdRail && !OnNationalGrid(em, line.Depot)) m_ThirdRailLines[line.Number] = line.Depot;
                     // A maglev's or vacuum tube's guideway (#420) is fed from the city's grid along it, whoever owns the line.
                     bool guideway = Traction.GuidewayWatts(type, 1) > 0;
                     if (!guideway && OnNationalGrid(em, line.Depot))
@@ -855,6 +916,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 TractionPower.SetLoads(loads);
+                CheckThirdRailFeeds(em);
             }
 
             foreach (KeyValuePair<int, Entity> kv in m_LineDepot)
@@ -906,6 +968,7 @@ namespace OpenSquare.Simulation.Transport
         void PayTransit()
         {
             BookStateMoney(); // the state's lines: to its ledger, not the town's budget (#893)
+            BookCompanyMoney(); // each operator's company's own books (#1411)
             m_Income.Clear();
             m_Costs.Clear();
             Buses.TakeMoney(m_Income, m_Costs);
@@ -994,7 +1057,13 @@ namespace OpenSquare.Simulation.Transport
                     return false; // Out of production: the line runs what it has.
                 }
 
-                if (budget == null || !PaidByCity(op))
+                if (!PaidByCity(op))
+                {
+                    // Its company buys it: out of its own cash, played or not (#1411).
+                    return CompanyBuys(op, type.PurchaseCents, townPaid: false);
+                }
+
+                if (budget == null)
                 {
                     return true;
                 }
@@ -1005,6 +1074,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents);
+                CompanyBuys(op, type.PurchaseCents, townPaid: true);
                 return true;
             });
             if (!free && !noBuying) BookStateTrains(newest); // the national operator's trains: to the state's ledger (#893)
@@ -1054,8 +1124,10 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BookStateFleet(day, clock.CalendarMs, m_FleetEvents); // the national operator's repairs and monthly upkeep (#893)
+            KeepCompanies(day, clock.CalendarMs, m_FleetEvents); // companies' repairs, fleets and monthly settlement (#1411)
 
             bool renewed = RenewWornVehicles(day, clock.CalendarMs, budget);
+            renewed |= RenewCompanies(day, clock.CalendarMs); // concessionaires' own rules (#1412)
 
             // Older vehicles cost more to maintain: the monthly line follows their ages.
             m_Upkeep = -1;
@@ -1090,11 +1162,14 @@ namespace OpenSquare.Simulation.Transport
                     if (budget == null) return true;
                     if (!budget.CanAfford(model.PurchaseCents)) return false;
                     budget.Pay(VehiclePurchaseLine, model.PurchaseCents);
+                    CompanyBuys(TransitOperator.MunicipalId, model.PurchaseCents, townPaid: true); // its books mirror the town's (#1411)
                     return true;
                 },
                 (vehicle, cents) =>
                 {
-                    if (!free) budget?.Receive(VehicleSalesLine, cents);
+                    if (free) return;
+                    budget?.Receive(VehicleSalesLine, cents);
+                    CompanySells(vehicle.OperatorId, cents);
                 },
                 moved);
             foreach (FleetDemand d in m_Demands)
@@ -1107,10 +1182,16 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Sets what replaces the city's worn vehicles of a type (issue #719;
-        /// null or empty: they are kept). Returns null, or why not.
+        /// null or empty: they are kept), or another operator's (issue #1412). Returns null, or why not.
         /// </summary>
-        public string SetRenewal(string fromType, string toType)
+        public string SetRenewal(string fromType, string toType, string operatorId = null)
         {
+            bool own = operatorId == null || PaidByCity(operatorId);
+            if (!own && TransitRules.Current.Operator(operatorId)?.Kind != OperatorKind.Concession)
+            {
+                return Translations.Mark("There is no such operator.");
+            }
+
             TransitVehicleType from = TransitVehicleCatalog.Type(fromType);
             if (from == null)
             {
@@ -1119,7 +1200,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (string.IsNullOrEmpty(toType))
             {
-                Fleet.SetRenewal(from.Id, null);
+                Rule(null);
                 return null;
             }
 
@@ -1139,8 +1220,14 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("That vehicle is not on sale now.");
             }
 
-            Fleet.SetRenewal(from.Id, to.Id);
+            Rule(to.Id);
             return null;
+
+            void Rule(string model)
+            {
+                if (own) Fleet.SetRenewal(from.Id, model);
+                else Core.Politics.CompanyTerms.Current.SetRenewal(operatorId, from.Id, model);
+            }
         }
 
         /// <summary>Lines take spares (or buy what they lack) without a rebuild while each runs as many vehicles as before.</summary>
@@ -1195,8 +1282,10 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 bool city = PaidByCity(v.OperatorId);
+                string op = v.OperatorId;
                 long value = Fleet.Sell(id, day);
                 sold++;
+                CompanySells(op, value); // its company's books (#1411)
                 if (city)
                 {
                     total += value;
@@ -1249,6 +1338,13 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("The city cannot afford it.");
             }
 
+            // Another operator's company pays for its own: out of its cash, played or not (#1411).
+            Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
+            if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
+            {
+                return companyShort;
+            }
+
             long day = Today();
             for (int i = 0; i < count; i++)
             {
@@ -1259,6 +1355,8 @@ namespace OpenSquare.Simulation.Transport
             {
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents * count);
             }
+
+            CompanyBuys(operatorId, type.PurchaseCents * count, townPaid: pays); // its company's books (#1411)
 
             m_FleetDirty = true;
             m_Upkeep = -1;
@@ -1394,6 +1492,20 @@ namespace OpenSquare.Simulation.Transport
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot)) continue;
                 TransportFacilityType depot = TransportCatalog.Type(em.GetComponentData<TransportFacility>(line.Depot).Type.ToString());
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleType.ToString());
+                if (depot != null && type != null && depot.Yards != null && depot.BayLength > 0f && DepotYards.IndexOf(depot, type.Mode) >= 0 &&
+                    !DepotYards.Fits(depot, type.Mode, type.LengthMetres, line.Buses))
+                {
+                    // A line made before the depot counted bays by train length (#1372): it keeps running, and the player is told once.
+                    using EntityQuery lengthClock = em.CreateEntityQuery(typeof(SimClock));
+                    long at = lengthClock.TryGetSingleton(out SimClock lengthNow) ? lengthNow.CalendarMs : 0;
+                    NotificationFeed.Post(at, NotificationArea.Transport, Importance.Info,
+                        // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value
+                        new Core.Politics.LocalText("{0} {1} has trains too long for its depot's bays; it keeps running, but no more trains can be added.",
+                            new Core.Politics.LocalText(LineKinds.Name(type.Mode)), line.Number),
+                        location: em.GetComponentData<TransportFacility>(line.Depot).Position, source: "transport");
+                    continue;
+                }
+
                 if (depot == null || type == null || !DepotYards.SharesDepot(type.Mode, depot)) continue;
                 using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
                 long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;

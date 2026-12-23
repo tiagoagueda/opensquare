@@ -73,6 +73,10 @@ return {
     weekday = "sunday",
     -- The council elects the maire from its members: the head of the winning list.
     mayor_from = "conseil_municipal",
+    -- The conseil régional, and its président, are elected by the region's
+    -- voters every six years (the next régionales in March 2028); counted
+    -- by residents (issue #1409).
+    region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
     bodies = {
       -- A tie for the last seat goes to the list with more votes (L262).
       -- Lists level in first place for the bonus are settled by the game's
@@ -314,6 +318,21 @@ return {
     -- The intercommunalité is usually the transport authority (AOM).
     transit = { authority = "intermunicipal", integrated_fares = "intermunicipal", bus = "intermunicipal" },
     parking = { off_street = "municipality", street = "municipality" },
+  },
+
+  -- Platforms (#1346, #1384; docs/RULESETS.md "Platforms"): the game's general limits, with the EU's
+  -- and France's own platform heights (920 mm in Ile-de-France, 550 elsewhere). Fields left out keep
+  -- the game's values.
+  platforms = {
+    -- The EU rules (TSI INF, TSI PRM): the danger zone by passing speed, for passenger-only lines and lines
+    -- with freight, from Spain's Orden TMA/135/2023; clear widths measured from it; 300 m on main lines.
+    danger_zone = { [120] = 0.6, [140] = 0.8, [160] = 1.1, [250] = 1.4 },
+    danger_zone_mixed = { [90] = 0.6, [100] = 0.8, [140] = 1.0, [160] = 1.1, [250] = 1.4 },
+    commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 920, 550 } },
+    heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
+    high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
+    metro = { heights = { 1100 } },
+    step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
   },
 
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,

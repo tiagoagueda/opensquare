@@ -26,6 +26,11 @@ return {
     window = { from = { month = 10, day = 1 }, to = { month = 10, day = 7 } },
     weekday = "sunday",
     mayor_from = "assembly",
+    -- The region's head (governance: regional_president) is elected by the
+    -- voters of every town of the game, by their residents (issue #1409,
+    -- docs/RULESETS.md "Regional elections"). Leave it out and a seat above
+    -- the town lasts the game.
+    region = { term_years = 5, month = 5, day = 1, counted_by = "residents" },
     bodies = {
       { id = "assembly", name = "Municipal assembly", method = "dhondt", tie_break = "lot",
         -- Seats grow with the town.
@@ -290,6 +295,16 @@ return {
     satellite_tv = 1989, satellite_broadband = 2011, leo_broadband = 2021,   -- Astra, KA-SAT, low-orbit constellations
   },
 
+  -- A private telecom operator (the governance file's telecom_operator:private,
+  -- docs/RULESETS.md): what customers are used to paying a month and how many
+  -- subscribe at that price, and what each subscriber costs it a month.
+  telecom_operator = {
+    fibre_price = 30, mobile_price = 12, max_price = 3,        -- it may charge up to three times as much
+    fibre_take_up = 0.6, mobile_take_up = 0.9, price_sensitivity = 0.8,
+    phones_per_home = 2, mobile_speed = 0.1, slow_take_up = 0.4,
+    backbone_per_line = 4, backbone_per_mobile = 1, staff_per_subscriber = 3,
+  },
+
   rail = {
     -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
     -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).
@@ -493,9 +508,285 @@ return {
   -- only the owner builds, changes or removes it, and pays.
   road_costs = {
     demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
+    -- What operators pay for energy (#1373), in euros: one traction electricity price a kWh for every vehicle,
+    -- station and depot on batteries, wires or a third rail, and diesel a litre for rail (excise-exempt) and for road.
+    -- European fleet prices of 2024 without VAT (Bundesnetzagentur, CER, Eurostat; docs/RULESETS.md).
+    energy = { electricity = 0.14, rail_diesel = 1.10, road_diesel = 1.40 },
     -- Natural woodland cleared with the state's permit: the replanting fee a hectare, in euros, and the most
     -- quality-of-life points a household loses to woods cleared next to it while they regrow.
     woodland = { replanting_per_ha = 3000, wellbeing = 4 },
+  },
+
+  -- Platforms (#1346, #1384; docs/RULESETS.md "Platforms") ---------------------
+  -- Limits of drawn platforms per kind: the preferred value warns, the limit refuses. Radii and widths
+  -- in metres, grades as fractions (0.01 = 10 per mille), cant and heights in millimetres, speeds in
+  -- km/h, times in seconds. These are the general values (the #1346 research and decisions); a region
+  -- below changes single fields for its countries, and may inherit another region. The game takes the
+  -- region of its railway country. Regional rules are new-build rules: existing, imported and old
+  -- platforms keep what they have. Fields left out keep the game's own values.
+  platforms = {
+    -- Width of main-line, commuter and high-speed platforms: danger zone + walkway (EU formula, A9);
+    -- where no rule sets the danger zone it is 0.6 m. Other kinds use their own widths.
+    danger_zone = 0.6,
+    danger_zone_mixed = 0.6,
+    walkway = 1.6, end_walkway = 0.9,
+    merge_distance = 50,                 -- a platform drawn this close to another joins its station (A2)
+    bus = { straight = "preferred", min_radius = 60, preferred_max_grade = 0.03, max_grade = 0.08,
+            min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 2.0, preferred_width_island = 3.0,
+            heights = { 180, 160, 220, 125 }, boarding = "ramp", ramp_min_kerb = 100 },
+    articulated_bus = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08 },
+    coach = { straight = "preferred", min_radius = 60, heights = { 150 }, boarding = "lift" },
+    brt = { preferred_min_radius = 120, min_radius = 80, preferred_max_grade = 0.02, max_grade = 0.06, parking_max_grade = 0.005,
+            min_width_island = 3.0, preferred_width_island = 5.0, heights = { 350, 900 } },
+    tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, parking_max_grade = 0.003, max_cant = 50,
+             min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 4.8,
+             heights = { 300, 250, 350, 200 } },
+    guided_tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, heights = { 300, 250, 350, 200 } },
+    light_rail = { preferred_min_radius = 600, min_radius = 100, preferred_max_grade = 0.02, max_grade = 0.06, parking_max_grade = 0.003, max_cant = 50,
+                   min_width_side = 3.0, preferred_width_side = 4.3, min_width_island = 5.0, preferred_width_island = 5.5,
+                   heights = { 300, 350, 900 } },
+    metro = { preferred_min_radius = 600, min_radius = 130, preferred_max_grade = 0.002, max_grade = 0.04, parking_max_grade = 0.003, max_cant = 110,
+              min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 6.0,
+              psd_radius = 1000, heights = { 1100, 1050, 1080, 960, 1135 }, foot_crossings = false },
+    commuter = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
+                 eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 1100, 920, 960 } },
+    heavy = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
+              eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 915, 1100, 1250 } },
+    high_speed = { preferred_min_radius = 1000, min_radius = 300, preferred_max_grade = 0.003, max_grade = 0.01, parking_max_grade = 0.0025, max_cant = 110,
+                   eu_formula = true, preferred_width_side = 5.0, preferred_width_island = 9.0, heights = { 760, 550, 1250 }, foot_crossings = false },
+    narrow_gauge = { preferred_min_radius = 300, min_radius = 100, max_cant = 100, heights = { 350, 550, 200 } },
+    rack = { preferred_min_radius = 300, min_radius = 80, follow_line_grade = true, heights = { 350, 550 } },
+    funicular = { follow_line_radius = true, follow_line_grade = true, heights = "vehicle" },
+    monorail = { preferred_min_radius = 400, min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, heights = "vehicle", foot_crossings = false },
+    -- One set for every maglev, the stricter values: level, and 3.4 degrees of cant (about 89 mm).
+    maglev = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0, max_grade = 0, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    -- No rule anywhere: estimates copied from high-speed maglev.
+    vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    -- Level boarding: the step up or down and the gap across that still count (EU values for every region
+    -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
+    -- and each assisted boarding adds a minute at its door (X14).
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60 },
+    -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
+    -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
+    foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
+    ramp = { max_grade = 1 / 12, preferred_max_grade = 0.05, end_max_grade = 0.125, landing_every = 10, landing_length = 1.5 },
+    -- Stairs from their rise (150 mm steps, 300 mm goings, 16 to a flight), 2.5 m free at each end.
+    stairs = { step_rise = 0.15, step_going = 0.30, steps_per_flight = 16, landing_length = 1.6, end_clear = 2.5,
+               deck_depth = 0.9, underpass_headroom = 2.5, underpass_slab = 1.3 },
+    -- Waiting space (Network Rail): 0.93 m2 a person no effect, 0.45 slower, 0.28 full; 35 % of the people
+    -- on the busiest 25 % of the platform.
+    crowding = { comfortable = 0.93, slow = 0.45, full = 0.28, busy_share = 0.35, busy_length = 0.25 },
+    street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, zebras = false,
+                     zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3 },
+
+    regions = {
+      -- The EU (and the EEA): TSI INF and TSI PRM. The danger zone by passing speed, for passenger-only
+      -- lines and lines with freight, from Spain's Orden TMA/135/2023 (the EU rule leaves it to each
+      -- country); clear widths are measured from it (TSI PRM 4.2.1.12).
+      eu = {
+        countries = { "BE", "BG", "HR", "CY", "CZ", "EE", "GR", "HU", "IT", "LV", "LT", "LU", "MT", "RO", "SK", "SI", "NO", "IS", "LI" },
+        danger_zone = { [120] = 0.6, [140] = 0.8, [160] = 1.1, [250] = 1.4 },
+        danger_zone_mixed = { [90] = 0.6, [100] = 0.8, [140] = 1.0, [160] = 1.1, [250] = 1.4 },
+        commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
+        heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
+        high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
+        metro = { heights = { 1100 } },
+      },
+      spain = { countries = { "ES" }, inherits = "eu",
+        commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } } },
+      portugal = { countries = { "PT" }, inherits = "eu",
+        commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } } },
+      france = { countries = { "FR" }, inherits = "eu",
+        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } } },
+      -- EBO and DB Ril 813: 2.75 m side platforms, 2.5 per mille where trains stand; Karlsruhe's 6 % for bus stops.
+      germany = { countries = { "DE" }, inherits = "eu",
+        commuter = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 960, 760, 550 } },
+        heavy = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 760, 550 } },
+        high_speed = { heights = { 760 } }, metro = { heights = { 960 } }, light_rail = { heights = { 300, 900 } },
+        bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 } },
+      netherlands = { countries = { "NL" }, inherits = "eu",
+        commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } } },
+      austria = { countries = { "AT" }, inherits = "eu",
+        commuter = { heights = { 550 }, legacy_heights = { 380 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 380 } }, high_speed = { heights = { 550 } } },
+      sweden = { countries = { "SE" }, inherits = "eu",
+        commuter = { heights = { 760, 550 }, legacy_heights = { 350, 580, 730 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 350, 580, 730 } },
+        high_speed = { heights = { 550, 760 } }, metro = { heights = { 1125 } } },
+      denmark = { countries = { "DK" }, inherits = "eu",
+        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550, 760 } } },
+      finland = { countries = { "FI" }, inherits = "eu",
+        commuter = { heights = { 550 }, legacy_heights = { 265 } }, heavy = { heights = { 550 }, legacy_heights = { 265 } }, high_speed = { heights = { 550 } } },
+      poland = { countries = { "PL" }, inherits = "eu",
+        commuter = { heights = { 960, 760 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } } },
+      ireland = { countries = { "IE" }, inherits = "eu",
+        commuter = { straight = "preferred", preferred_max_grade = 0.002, heights = { 915 } },
+        heavy = { straight = "preferred", preferred_max_grade = 0.002, heights = { 915 } },
+        tram = { follow_line_grade = true, parking_max_grade = 0.002, heights = { 280 } } },
+      -- EBV and the Geneva tram directive: 2 per mille where trains stand; trams 3 % preferred, 6 % at most.
+      switzerland = { countries = { "CH" }, inherits = "eu",
+        commuter = { parking_max_grade = 0.002, heights = { 550, 350 } }, heavy = { parking_max_grade = 0.002, heights = { 550, 350 } },
+        high_speed = { heights = { 550 } }, narrow_gauge = { heights = { 350 } }, rack = { heights = { 350 } },
+        tram = { preferred_max_grade = 0.03, max_grade = 0.06 } },
+      -- RSPG 2B and LU S1371: its own widths (2.5 m side, 4 m island; 3 m and 6 m on the Underground), every
+      -- obstacle 2 m from the edge, foot crossings up to 165 km/h.
+      uk = { countries = { "GB" }, inherits = "eu",
+        commuter = { straight = "preferred", min_radius = 160, preferred_max_grade = 0.002, eu_formula = false, min_width_side = 2.5, min_width_island = 4.0,
+                     clear_large = 2.0, clear_small = 2.0, clear_from_danger_zone = false, heights = { 915, 1100 } },
+        heavy = { straight = "preferred", min_radius = 160, preferred_max_grade = 0.002, eu_formula = false, min_width_side = 2.5, min_width_island = 4.0,
+                  clear_large = 2.0, clear_small = 2.0, clear_from_danger_zone = false, heights = { 915 } },
+        high_speed = { eu_formula = false, min_width_side = 3.0, min_width_island = 6.0, clear_large = 2.0, clear_small = 2.0, clear_from_danger_zone = false,
+                       heights = { 1115, 760 } },
+        metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
+        bus = { heights = { 140, 125 } },
+        foot_crossing = { max_speed = 165 },
+      },
+      -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
+      -- preferred and 10 at most; Shinkansen 1,000 m and 3 per mille; its own widths; alarms of 30 s.
+      japan = { countries = { "JP" },
+        metro = { min_radius = 400, short_car_length = 18, short_car_min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, parking_max_grade = 0.005,
+                  clear_large = 1.5, heights = { 1100 } },
+        commuter = { min_radius = 400, short_car_length = 18, short_car_min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, parking_max_grade = 0.005,
+                     eu_formula = false, min_width_side = 2.0, min_width_island = 3.0, clear_large = 1.5, heights = { 1100, 920, 760 } },
+        heavy = { min_radius = 400, short_car_length = 18, short_car_min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, parking_max_grade = 0.005,
+                  eu_formula = false, min_width_side = 2.0, min_width_island = 3.0, clear_large = 1.5, heights = { 1100, 920, 760 } },
+        high_speed = { min_radius = 1000, max_grade = 0.003, eu_formula = false, min_width_side = 5.0, min_width_island = 9.0, heights = { 1250, 1100 } },
+        monorail = { min_radius = 400, short_car_length = 18, short_car_min_radius = 300, parking_max_grade = 0.005, clear_large = 1.5 },
+        narrow_gauge = { clear_large = 1.5 },
+        maglev = { min_radius = 1000 },
+        bus = { heights = { 150 } },
+        step_free = { vertical = 30, horizontal = 70 },
+        foot_crossing = { preferred_warning = 30 },
+        street_stops = { clearance_walk_speed = 1.0 },
+      },
+      -- GB 50157 (metro) and TB 10621 (high speed).
+      china = { countries = { "CN" },
+        metro = { preferred_min_radius = 800, min_radius = 600, max_cant = 15, min_width_side = 2.5, min_width_island = 8.0, clear_large = 2.5,
+                  heights = { 1080, 1050 } },
+        high_speed = { straight = "preferred", min_radius = 600, max_grade = 0.001, heights = { 1250 } },
+        commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } } },
+      india = { countries = { "IN" },
+        metro = { min_radius = 1000, preferred_max_grade = 0.0025, heights = { 1100 } },
+        commuter = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 900 } },
+        heavy = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 800, 455 } },
+        high_speed = { heights = { 760 } } },
+      korea = { countries = { "KR" },
+        commuter = { heights = { 1135, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } }, metro = { heights = { 1135 } } },
+      taiwan = { countries = { "TW" },
+        commuter = { heights = { 1150 } }, heavy = { heights = { 1150 } }, high_speed = { heights = { 1250 } } },
+      cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" },
+        commuter = { heights = { 1100, 550 } }, heavy = { heights = { 200, 550 } }, high_speed = { heights = { 550 } } },
+      -- ADA: 1:48 where people walk and board, 16 mm and 76 mm for level boarding (38 mm more at old
+      -- platforms, V5); light rail in streets takes the street's grade.
+      us = { countries = { "US" },
+        metro = { max_grade = 0.0208 },
+        commuter = { max_grade = 0.0208, heights = { 1219, 203, 1308 } },
+        heavy = { max_grade = 0.0208, heights = { 1219, 203 } },
+        high_speed = { max_grade = 0.0208, heights = { 1219 } },
+        light_rail = { straight = "preferred", min_radius = 610, max_grade = 0.0208, follow_street = true,
+                       min_width_side = 3.81, preferred_width_side = 4.27, min_width_island = 4.98, preferred_width_island = 5.49, heights = { 356, 890 } },
+        tram = { max_grade = 0.0208, follow_street = true, heights = { 356 } },
+        bus = { follow_street = true, heights = { 152 } },
+        step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
+        street_stops = { clearance_walk_speed = 1.07 },
+      },
+      -- Metrolinx and Winnipeg; heights and level boarding as the US.
+      canada = { countries = { "CA" }, inherits = "us",
+        light_rail = { min_radius = 100, max_grade = 0.06, follow_street = false, min_width_side = 3.0, preferred_width_side = 4.3,
+                       min_width_island = 5.0, preferred_width_island = 5.5, heights = { 329, 890 } },
+        tram = { max_grade = 0.08, follow_street = false },
+        brt = { max_grade = 0.02, min_width_island = 3.0, preferred_width_island = 5.0 },
+        commuter = { heights = { 1219, 610 } }, metro = { heights = { 1105 } } },
+      -- Yarra Trams and Queensland: tram stops level, 2.5 % at most unless the street is steeper.
+      australia = { countries = { "AU" },
+        tram = { preferred_max_grade = 0, max_grade = 0.025, follow_street = true, min_width_side = 3.1, min_width_island = 4.8 },
+        bus = { preferred_max_grade = 0.025 }, articulated_bus = { preferred_max_grade = 0.025 },
+        commuter = { heights = { 1080 } }, heavy = { heights = { 1080 } } },
+      latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
+        commuter = { heights = { 1100 } }, heavy = { heights = { 200, 1100 } }, brt = { heights = { 900, 350 } } },
+    },
+  },
+
+  -- Prices of station parts, street stops and signalling (#1385, #1378) are euros at the 2024 Western
+  -- European level. A region multiplies civil works by one factor and equipment (lifts, escalators,
+  -- gates, screen doors) by another; signalling follows the civil factor, vehicle maintenance the mean
+  -- of both, staff the region's wages, energy its own prices (X7). Estimates from the #1346 research.
+  price_factors = {
+    civil = 1.0, equipment = 1.0,
+    regions = {
+      portugal = { countries = { "PT" }, civil = 0.85 },          -- construction about 15 % under the EU average (Eurostat)
+      uk = { countries = { "GB" }, civil = 1.35, equipment = 1.1 },
+      us = { countries = { "US" }, civil = 1.6, equipment = 1.2 },
+      japan = { countries = { "JP" }, civil = 1.1, equipment = 1.0 },
+      china = { countries = { "CN" }, civil = 0.45, equipment = 0.7 },
+      india = { countries = { "IN" }, civil = 0.3, equipment = 0.6 },
+      latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
+                        civil = 0.55, equipment = 0.9 },
+      australia = { countries = { "AU" }, civil = 1.3, equipment = 1.1 },
+    },
+  },
+
+  -- Station parts (#1362): cost (each), per_m, per_m2, per_m_rise, per_m3; equipment: the share that is
+  -- equipment; upkeep: share of the price a year, upkeep_year: euros a year (no staff share: posts are
+  -- paid wages on top); posts: people on duty while open; noise: sound power dB(A), duty: share of the
+  -- time it sounds or runs; power_kw; length and width on the platform; obstacle: none, small or large.
+  station_part_costs = {
+    platform = { per_m = 2500, per_m2 = 1000, upkeep = 0.01, noise = 95, duty = 0.1 },   -- edge, coping, tactile strip, lights; deck; announcements
+    height_factors = { [300] = 0.6, [550] = 1.0, [760] = 1.15, [920] = 1.25, [1100] = 1.30 },   -- on the platform's price, by its height in mm
+    end_ramp = { cost = 40000, upkeep = 0.01 }, end_barrier = { cost = 3000, upkeep = 0.02, obstacle = "small" },
+    mini_high = { cost = 60000, upkeep = 0.01, length = 10, width = 2, obstacle = "large" },
+    canopy = { per_m2 = 800, upkeep = 0.015, obstacle = "small" },
+    bench = { cost = 1500, upkeep = 0.05, length = 2, width = 0.6, obstacle = "small" },
+    footbridge = { cost = 500000, per_m2 = 6000, upkeep = 0.008 },
+    underpass = { cost = 300000, per_m = 35000, upkeep = 0.008 },
+    stairs = { per_m_rise = 6400, upkeep = 0.01, width = 1.9, obstacle = "large" },
+    escalator = { cost = 250000, per_m_rise = 40000, equipment = 0.8, upkeep_year = 30000, power_kw = 7, width = 1.6, obstacle = "large" },
+    lift = { cost = 350000, per_m_rise = 60000, equipment = 0.6, upkeep_year = 15000, power_kw = 10, duty = 0.08, length = 2.8, width = 1.8, obstacle = "large" },
+    ramp = { per_m2 = 1200, upkeep = 0.01, obstacle = "large" },
+    foot_crossing = { cost = 250000, equipment = 0.6, upkeep = 0.05, noise = 100, duty = 0.1 },   -- lights and sound, interlocked
+    concourse = { per_m2 = 4000, upkeep = 0.015 }, concourse_over_tracks = { per_m2 = 6500, upkeep = 0.015 },
+    building = { per_m2 = 3000, upkeep = 0.015 },
+    street_entrance_stairs = { cost = 400000, upkeep = 0.01 },
+    street_entrance = { cost = 1500000, equipment = 0.4, upkeep = 0.01 },                      -- stairs, escalators and a lift
+    ticket_gate = { cost = 40000, equipment = 1, upkeep = 0.08, posts = 0.1, width = 0.9 },     -- a gate line needs a post per 10 gates
+    validator = { cost = 4000, equipment = 1, upkeep = 0.08, length = 0.3, width = 0.3, obstacle = "small" },
+    ticket_machine = { cost = 25000, equipment = 1, upkeep_year = 4000, power_kw = 0.3, length = 0.6, width = 0.8, obstacle = "small" },
+    staff_point = { cost = 50000, upkeep_year = 3000, posts = 1, obstacle = "large" },          -- ticket office or help desk: the station is staffed
+    control_room = { cost = 250000, equipment = 0.5, upkeep_year = 10000, posts = 1 },
+    screen_doors_half = { per_m = 15000, equipment = 0.8, upkeep = 0.05 },
+    screen_doors_full = { per_m = 30000, equipment = 0.8, upkeep = 0.05 },
+    airlock = { cost = 10000000, equipment = 0.6, upkeep = 0.02 }, vacuum_plant = { cost = 20000000, equipment = 0.8, upkeep = 0.02 },
+    station_box = { per_m3 = 600, upkeep = 0.008 }, cavern = { per_m3 = 900, upkeep = 0.008 },
+    station_systems = { per_m = 45000, equipment = 0.7, upkeep = 0.015 },                       -- underground ventilation, fire, information: no signalling (X6)
+    viaduct_widening = { per_m2 = 3750, upkeep = 0.008 },
+    spread_track_relay = 1.2,                                                                   -- track moved apart for an island, on the kind's track price
+  },
+
+  -- Street stops (phase 4 of #1346): new or redrawn stops cost their parts; old stops stay free.
+  street_stop_costs = {
+    pole = { cost = 2000, upkeep_year = 150, obstacle = "small" }, shelter = { cost = 12000, upkeep_year = 600, length = 4, width = 1.5, obstacle = "large" },
+    bench = { cost = 1500, upkeep = 0.05, length = 2, width = 0.6, obstacle = "small" },
+    boarding_kerb = { per_m = 600, upkeep = 0.02 }, tram_platform = { per_m = 1500, per_m2 = 400, upkeep = 0.02 }, island_extra = { per_m = 800, upkeep = 0.02 },
+    signalled_crossing = { cost = 120000, equipment = 0.6, upkeep = 0.05, noise = 90, duty = 0.1 }, zebra = { cost = 5000, upkeep = 0.05 },
+    ramp = { cost = 15000, upkeep = 0.02 }, dropped_kerb = { cost = 3000, upkeep = 0.02 }, raised_road = { per_m2 = 250, upkeep = 0.02 },
+    tram_stop_signal = { cost = 40000, equipment = 0.6, upkeep = 0.03 },                        -- holds the traffic lanes while doors are open (T1)
+    bus_bay = { cost = 150000, upkeep = 0.02 }, bay_paving = { per_m2 = 150, upkeep = 0.02 }, canopy = { per_m2 = 800, upkeep = 0.015, obstacle = "small" },
+    markings = { per_m = 20, upkeep = 0.1 },
+  },
+
+  -- Signalling and line connections (#1378), on station and yard track only; estimates (about 50 % either
+  -- way), tuned in play. Turnouts are track hardware at 2.5 times their track's price, the point end carries
+  -- the motor, heater and detection; 20 % design always, 30 % more on a line with timetabled service.
+  signalling_costs = {
+    interlocking = { cost = 1500000, upkeep = 0.03 }, relay_interlocking = 1.3,
+    main_signal = { cost = 200000, upkeep = 0.03 }, distant_signal = { cost = 120000, upkeep = 0.03 }, shunting_signal = { cost = 60000, upkeep = 0.03 },
+    point_end = { cost = 250000, upkeep = 0.04 }, section = { cost = 40000, upkeep = 0.03 }, trap_point = { cost = 60000, upkeep = 0.04 },
+    ground_frame = { cost = 150000, upkeep = 0.03 }, yard_point_motor = { cost = 60000, upkeep = 0.04 },
+    level_crossing_half = { cost = 350000, upkeep_year = 3000, noise = 100, duty = 0.1 },   -- road crossings up to 160 km/h
+    level_crossing_full = { cost = 900000, upkeep_year = 3000, noise = 100, duty = 0.1 },
+    ohle_over_turnout = { cost = 40000, upkeep = 0.03 },
+    etcs_l1 = { per_m = 65, upkeep = 0.03 }, etcs_l2 = { per_m = 110, upkeep = 0.03 }, etcs_interlocking = { cost = 500000, upkeep = 0.03 },
+    cbtc = { per_m = 750, upkeep = 0.03 },                                                  -- metro moving block, per metre of track (S4)
+    turnout_track_factor = 2.5, turnout_upkeep = 0.03, design_markup = 0.2, live_line_markup = 0.3,
+    half_barrier_max_speed = 160, ground_frame_hold = 240, interlocking_reach = 500,
   },
 
   -- Road code ---------------------------------------------------------------

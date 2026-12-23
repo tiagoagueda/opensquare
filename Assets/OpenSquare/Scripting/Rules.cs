@@ -82,6 +82,7 @@ namespace OpenSquare.Scripting
             ImposedByScenario = imposedByScenario;
             Core.Utilities.UtilityRules.Current = ruleset == null ? null : UtilityRulesOf(ruleset);
             Core.Utilities.TelecomEras.Current = ruleset?.Telecom?.Clone();
+            Core.Utilities.TelecomOperatorRules.Current = ruleset?.TelecomOperator?.Clone();
             Core.Utilities.RooftopSolarRules.Current = ruleset?.RooftopSolar?.Clone();
             // Invented maps build in the style of the ruleset's country (real maps in their place's).
             Core.Zoning.BuildingStyles.RulesetCountry = ruleset?.Country ?? string.Empty;
@@ -98,6 +99,12 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadCostRules.Current = ruleset == null ? null : RoadCostRulesOf(ruleset);
             Core.Underground.TunnelRules.Current = ruleset?.Tunnels?.Clone();
             Core.Transit.TransitRules.Current = ruleset?.Transit;
+            // Platform limits, price factors and station part prices (#1384, #1385): the ruleset's, or the defaults.
+            Core.Transit.PlatformRules.Current = ruleset?.Platforms?.Clone();
+            Core.Transit.PriceFactors.Current = ruleset?.PriceFactors?.Clone();
+            Core.Transit.StationPartCosts.Current = ruleset?.StationPartCosts?.Clone();
+            Core.Transit.StreetStopCosts.Current = ruleset?.StreetStopCosts?.Clone();
+            Core.Transit.SignallingCosts.Current = ruleset?.SignallingCosts?.Clone();
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
             Core.Roads.RoadEngineering.SetLinkGrades(ruleset == null ? null : LinkGradesOf(ruleset)); // issue #1244
@@ -417,6 +424,7 @@ namespace OpenSquare.Scripting
             GodMode = false;
             Core.Utilities.UtilityRules.Current = null;
             Core.Utilities.TelecomEras.Current = null;
+            Core.Utilities.TelecomOperatorRules.Current = null;
             Core.Utilities.RooftopSolarRules.Current = null;
             Core.Setup.Currency.Current = Core.Setup.Currency.None;
             Core.Naming.CityNameCatalog.RulesetCountry = string.Empty;
@@ -429,6 +437,11 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadCostRules.Current = null;
             Core.Underground.TunnelRules.Current = null;
             Core.Transit.TransitRules.Current = null;
+            Core.Transit.PlatformRules.Current = null;
+            Core.Transit.PriceFactors.Current = null;
+            Core.Transit.StationPartCosts.Current = null;
+            Core.Transit.StreetStopCosts.Current = null;
+            Core.Transit.SignallingCosts.Current = null;
             Core.Zoning.ZoneCatalog.Clear();
             Core.Roads.RoadEngineering.Reset();
             Core.Roads.RoadSpeedRules.Current = null;

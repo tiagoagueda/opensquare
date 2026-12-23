@@ -383,8 +383,8 @@ namespace OpenSquare.Core.Transit
         public const int FirstHour = 7;
         public const int LastHour = 23;
 
-        /// <summary>Electricity for the haulage, cents per kWh (as the trams and trolleybuses pay).</summary>
-        public const long EnergyCentsPerKwh = 15;
+        /// <summary>Electricity for the haulage, cents per kWh: the ruleset's one traction price (#1373, <see cref="EnergyPrices"/>).</summary>
+        public static long EnergyCentsPerKwh => EnergyPrices.ElectricityCentsPerKwh;
 
         /// <summary>The crew, cents an hour with overheads (as a bus driver).</summary>
         public const long CrewCentsPerHour = 2_800;

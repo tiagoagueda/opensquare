@@ -286,6 +286,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TrainsCostMaintenanceToo()
+        {
+            MonorailType straddle = Straddle, suspended = Suspended;
+            double cycle = 1200;
+            Assert.That(straddle.TrainMaintenanceCentsPerKm, Is.GreaterThan(0), "a monorail train is not free to keep");
+            Assert.That(straddle.TrainMaintenanceYearCents, Is.GreaterThan(0));
+            double km = 4 * 2 * 5.0 * 3600 / cycle;
+            Assert.That(Monorails.MaintenanceHourCents(straddle, 5000f, cycle, 4), Is.EqualTo((long)System.Math.Round(km * straddle.TrainMaintenanceCentsPerKm)));
+            Assert.That(Monorails.MaintenanceHourCents(suspended, 5000f, cycle, 0), Is.EqualTo(0));
+            Assert.That(Monorails.TrainsYearCents(straddle, 3), Is.EqualTo(3 * straddle.TrainMaintenanceYearCents));
+            Assert.That(Monorails.TrainsYearCents(null, 3), Is.EqualTo(0));
+
+            // About EUR 1.2 a car-km and EUR 40 000 a car-year (research, #1374): the four-car straddle train 4.8 and 160 000.
+            Assert.That(straddle.TrainMaintenanceCentsPerKm / 100.0 / straddle.CarsPerTrain, Is.InRange(1.0, 1.5));
+            Assert.That(straddle.TrainMaintenanceYearCents / 100.0 / straddle.CarsPerTrain, Is.InRange(30_000, 50_000));
+        }
+
+        [Test]
         public void TrainsRunInOpeningHoursOnly()
         {
             MonorailType type = Straddle;

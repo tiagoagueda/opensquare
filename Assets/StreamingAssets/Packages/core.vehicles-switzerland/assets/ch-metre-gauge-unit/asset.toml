@@ -28,6 +28,10 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 1.5
 step_free = true
+floor_mm = 430
+door_width_mm = 1300
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 6
 gauge_mm = 1000
@@ -48,7 +52,7 @@ max_gradient_pct = 7.0
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 9.6
+primary_per_km = 3.2
 primary_range_km = 0.0
 powertrain = "single"
 

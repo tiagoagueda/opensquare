@@ -68,8 +68,9 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "telecom",
-                Help = "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television.",
-                Run = _ => UtilityStatus.SolvedAtMs == 0 ? "No telecommunications yet." : UtilityHud.TelecomSummary(),
+                Usage = "[company [<fibre price> <mobile price>]]",
+                Help = "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television. With company: each private telecom company's subscribers, network, month and prices; with two prices a month, sets those of the company you run.",
+                Run = args => args.Length > 0 ? TelecomCompany(args) : UtilityStatus.SolvedAtMs == 0 ? "No telecommunications yet." : UtilityHud.TelecomSummary(),
             });
 
             ConsoleCommands.Register(new ConsoleCommand
@@ -136,6 +137,51 @@ namespace OpenSquare.UI
                 default:
                     return $"Unknown: {args[0]}. Try 'utility operator' or 'utility demo'.";
             }
+        }
+
+        /// <summary>The <c>telecom company</c> command (issue #1412): the private operators as they stand, or the player's own prices set.</summary>
+        static string TelecomCompany(string[] args)
+        {
+            const string usage = "Usage: telecom [company [<fibre price> <mobile price>]]";
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (args[0].ToLowerInvariant() != "company" || (args.Length != 1 && args.Length != 3) || world == null) return usage;
+            if (args.Length == 3)
+            {
+                System.Globalization.CultureInfo plain = System.Globalization.CultureInfo.InvariantCulture;
+                if (!decimal.TryParse(args[1], System.Globalization.NumberStyles.Number, plain, out decimal fibre) ||
+                    !decimal.TryParse(args[2], System.Globalization.NumberStyles.Number, plain, out decimal mobile) ||
+                    Math.Abs(fibre) > 1_000_000 || Math.Abs(mobile) > 1_000_000)
+                {
+                    return usage;
+                }
+
+                string own = TelecomCompanies.OperatorPlayedBy(Core.Politics.GovernanceSession.LocalPlayer, Core.Politics.Permissions.UtilitiesOperator);
+                if (own == null) return "You run no telecom company.";
+                CommandQueue.Enqueue(new SetTelecomPricesCommand(own, new TelecomPrices((long)(fibre * 100), (long)(mobile * 100))));
+                return "Setting the company's prices.";
+            }
+
+            Core.Politics.GovernanceDefinition definition = Simulation.Economy.CompanyBooks.Definition;
+            var text = new StringBuilder();
+            if (definition != null)
+            {
+                TelecomOperatorRules rules = TelecomOperatorRules.Current;
+                foreach (Core.Politics.OrganisationDefinition org in definition.Organisations)
+                {
+                    string id = TelecomCompanies.OperatorOf(org);
+                    if (id == null) continue;
+                    TelecomOperatorMonth m = TelecomCompanies.Month(world.EntityManager, id);
+                    TelecomPrices p = TelecomOperators.Current.PricesOf(id, rules);
+                    if (text.Length > 0) text.Append('\n');
+                    text.Append($"{org.Name}: {m.FibreMilli / 1000} fibre and {m.MobileMilli / 1000} mobile subscribers, of {m.PremisesReached} premises and {m.PhonesReachedMilli / 1000} phones reached; ");
+                    text.Append($"{m.Masts} masts, {m.CableMetres:0} m of cable; a month brings in {Euros(m.BillingCents)} and costs {Euros(m.CostCents(rules))}; ");
+                    text.Append($"fibre {Euros(p.FibreCents)}, mobile {Euros(p.MobileCents)}.");
+                }
+            }
+
+            return text.Length == 0 ? "This town's rules have no private telecom company." : text.ToString();
+
+            static string Euros(long cents) => Core.Setup.DisplayUnits.Money(cents / 100.0, "#,0.00");
         }
 
         static string Flood()
@@ -321,6 +367,7 @@ namespace OpenSquare.UI
                         long now = ConcessionContracts.Now(world.EntityManager) ?? 0;
                         sb.Append($" until {1970 + c.EndsMonth / 12}-{c.EndsMonth % 12 + 1:00} ({c.TermYears}-year term, renewed {c.Renewals}x, {(UtilityConcessions.WillRenew(c) ? "renews" : "returns to the city")}); ")
                             .Append($"rent {c.RentBp / 100.0:0.#} % of billing, service standard {c.ServiceTargetBp / 100.0:0.#} % (last {c.LastServedBp / 100.0:0.#} %), ")
+                            .Append($"upkeep {c.Upkeep.ToString().ToLowerInvariant()}, condition {c.ConditionBp / 100.0:0.#} %, company on renewal: {c.Stance.ToString().ToLowerInvariant()}; ") // issue #1412
                             .Append($"penalty {c.PenaltyBp / 100.0:0.#} %, {c.BreachMonths} months below{(c.InDefault ? ", IN DEFAULT" : string.Empty)}; ")
                             .Append($"paid {Core.Economy.MunicipalBudget.Money(c.RentPaidCents)} rent, {Core.Economy.MunicipalBudget.Money(c.PenaltiesPaidCents)} penalties; ")
                             .Append($"buy-out now {Core.Economy.MunicipalBudget.Money(UtilityConcessions.Compensation(c, now))}");

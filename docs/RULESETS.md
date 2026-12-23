@@ -138,6 +138,31 @@ elections = {
 - A ruleset with no `elections` table may give just
   `election_term_years = 4`: one assembly of 21 seats by D'Hondt.
 
+### Regional elections
+
+The region's head (the office `RegionGovernment.HeadOf` finds in the
+hierarchy: the generic `regional_president`, Portugal's
+`presidente_ccdr`, France's `president_region`) is elected by the voters of
+every town of the game when `elections` has a `region` table (issue #1409):
+
+```lua
+elections = {
+  -- ...the towns' own elections, as above...
+  region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
+}
+```
+
+- `term_years` (1 to 20, default 5); `cycle_year`: a year with a regional
+  election (leave out to hold the first one term after the game starts);
+  `month` (default 3) and `day` (1 to 28, default 1) of the election.
+- `counted_by`: `"residents"` (default: each town weighs by its people) or
+  `"towns"` (one voice a town, as a college of the towns' officials).
+- What decides it is the region's standing in each town: [GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns).
+  Without the table there are no regional elections and a seat above the
+  town lasts the game. The generic rules hold them every five years by
+  residents, Portugal every four years by towns, France with the
+  régionales (every six years from 2028).
+
 ### What needs a vote
 
 `approvals` maps a kind of decision to who must approve it. A decision can
@@ -493,8 +518,8 @@ transport_facilities = {
   underground_parking = { cost_per_space = 30000, deeper_level_premium = 0.15, upkeep_per_space = 600 },
   bus_depot = { cost_per_bay = 200000, upkeep_per_bay = 6000 },
   tram_depot = { cost_per_bay = 1500000, upkeep_per_bay = 25000 },
-  bus_garage = { cost_per_bay = 60000, upkeep_per_bay = 2400 },           -- ten bays (#884)
-  tram_depot_small = { cost_per_bay = 250000, upkeep_per_bay = 7500 },   -- four trams
+  bus_garage = { cost_per_bay = 100000, upkeep_per_bay = 4000 },          -- ten bays (#884)
+  tram_depot_small = { cost_per_bay = 400000, upkeep_per_bay = 12000 },  -- four trams
   bus_stop = { cost = 2000, upkeep = 150 },
   bus_shelter = { cost = 12000, upkeep = 600 },
   parking_fee_per_hour = 1.00,          -- municipal car parks
@@ -552,6 +577,7 @@ road_costs = {
   upkeep = { trees = 0.04, utilities = 0.01, track = 0.03, wires = 0.03, chargers = 0.08, noise_walls = 0.01 },   -- of the price, a year
   bulk_supply = { electricity = 0.10, water = 0.60, gas = 0.04 },   -- bought through outside connections: a kWh, a m³, a kWh
   tariffs = { electricity = 0.20, electricity_standing = 6.0, water = 1.50, sewage = 1.20, gas = 0.08, heating = 0.10 },   -- what customers pay: a kWh, a month per connection, a m³, a m³ of water, a kWh, a kWh
+  energy = { electricity = 0.14, rail_diesel = 1.10, road_diesel = 1.40 },   -- what operators pay (#1373): traction electricity a kWh, diesel a litre on rails and on roads
   demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
   rework = 0.15,                       -- rebuilding with new lanes re-lays this share of the paving
   woodland = { replanting_per_ha = 3000, wellbeing = 4 },   -- the state's permit to clear natural woodland: the fee a hectare, and the most quality-of-life points lost nearby
@@ -567,7 +593,15 @@ gives back `refund` of its price when removed; later it gives back
 woodland costs: `replanting_per_ha` euros for each hectare (the city pays it
 when the state grants the permit) and, while the cleared woods regrow, up to
 `wellbeing` points of quality of life lost by households living near them
-(0: none). `tariffs` are the utility bills
+(0: none). `energy` (#1373) is what operators pay for the energy their
+vehicles, stations and depots use: one traction electricity price a kWh for
+batteries, overhead wires and third rails (vehicles, funiculars and
+monorails alike; the utility trade's `bulk_supply` and `tariffs` stay their
+own, what a city pays to import power and what customers pay for it) and
+diesel a litre, cheaper on rails (excise-exempt) than on roads. Defaults:
+€0.14 a kWh (Germany's railways paid 12.8 cents in 2024, the European
+average above 14: Bundesnetzagentur, CER), €1.10 and €1.40 a litre; other
+regions write their own. `tariffs` are the utility bills
 households and firms pay each month for what they used (see ECONOMY.md,
 "Utility bills"); the city is paid for the networks it runs itself or
 through an intermunicipal company. Portugal: the regulated low-voltage
@@ -641,12 +675,14 @@ transit = {
   },
   operators = {
     municipal = { name = "Municipal transport company", kind = "municipal" },
-    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20 },
+    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20,
+      service_margin = 0.3334 },  -- #1412: how far from the town's contract its own company may run a line
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
   way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
   own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
+  track_access_per_km = 3.00,   -- #1411: what every operator's company pays per train-km on the main lines
 },
 ```
 
@@ -662,6 +698,16 @@ operator does) or `authority` (a regional or state operator: the municipality
 neither pays nor earns). `default_operator` names the operator new lines of a
 mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `commuter_rail`, `heavy_rail`, `high_speed_rail`, `ferry`, `cable_car`).
+`service_margin` (issue #1412) is how far a concession's company, while a
+player runs it, may move a line from the town's contract: the share each
+headway may be shorter or longer, and the share of the vehicles it may take
+off (0 to 1; 0 holds it to the contract; 0.3334, a third, by default).
+`track_access_per_km` is what a company (an organisation of the governance
+file) pays the railway's infrastructure manager for each train-km its
+commuter, intercity and high-speed trains run; it is booked in the company's
+own accounts, and for the town's own company it is also paid on the town's
+budget with the lines' running costs (`transit:operations`). Without
+governance organisations nobody pays it ([ECONOMY.md](ECONOMY.md#company-accounts)).
 People give up waiting after `max_wait_minutes`. `taxis` sets the taxi
 licences the municipality issues for its population and the meter (flag
 fall, per km, per hour of slow or standing time); people wait for one at most
@@ -706,6 +752,36 @@ Defaults: `telephone` 1880, `dial_up` 1991, `adsl` 1999, `adsl2` 2004,
 `iptv` 2006, `gsm` 1991 until 2030, `umts` 2001 until 2025, `lte` 2009, `nr` 2019, `cable_tv`
 1980, `docsis` 1998, `satellite_tv` 1989, `satellite_broadband` 2011 and
 `leo_broadband` 2021.
+
+### A private telecom operator
+
+The `telecom_operator` table (issue #1412) says what a private telecom
+operator's customers are used to paying and what serving them costs, a
+month, in whole money units (see "A private telecom operator" in
+[design/NETWORKS.md](design/NETWORKS.md)). It changes nothing unless the
+governance file has a company that owns `telecom_operator:<id>`
+([GOVERNANCE.md](GOVERNANCE.md#organisations)) and that company has built
+something. Every key is optional; an unknown key is an error.
+
+```lua
+telecom_operator = {
+  fibre_price = 30,            -- customary price of a fibre line; what the operator charges until it sets its own
+  mobile_price = 12,           -- and of one mobile phone
+  max_price = 3,               -- the most it may charge, times the customary price (at least 1)
+  fibre_take_up = 0.6,         -- share of the premises its cables light that subscribe at the customary price
+  mobile_take_up = 0.9,        -- share of the phones its masts serve best that do
+  price_sensitivity = 0.8,     -- share of those subscribers lost at twice the customary price
+  phones_per_home = 2,         -- once everyone carries a mobile phone
+  mobile_speed = 0.1,          -- share of the year's expected home speed that satisfies a phone
+  slow_take_up = 0.4,          -- share of the mobile take-up kept where a cell gives no speed
+  backbone_per_line = 4,       -- what the backbone's owner charges for each fibre line
+  backbone_per_mobile = 1,     -- and for each phone
+  staff_per_subscriber = 3,    -- shops, customer service and billing
+}
+```
+
+The values shown are the defaults, and the generic ruleset's. They are
+round figures for a town of today, not any country's statistics.
 
 ### Rooftop solar
 
@@ -873,6 +949,169 @@ sources in its comments (see docs/TRANSIT.md, Handling); other kinds go as
 general.
 Running sides come from the game's setup (`traffic.sides` is where the
 new-game screen starts).
+
+### Platforms
+
+(#1346, #1384, #1386.) The `platforms` table holds the limits that drawn
+platforms and stops are judged by: curves, grades, widths, heights, step-free
+boarding, foot crossings, ramps, stairs and crowding. Each limit has a
+preferred value and a hard one: past the preferred value the game warns,
+past the hard one it refuses (`Core/Transit/Limit.cs`). The code holds every
+default (`PlatformRules.Default()` in `Core/Transit/PlatformRules.cs`), and
+core.rules writes all of them out, so a field a ruleset leaves out keeps the
+game's value. Unknown keys, unknown kinds and values out of range are
+refused when the ruleset loads. Lengths are metres, grades fractions (0.002
+is 2 per mille), heights and cants millimetres, speeds km/h, times seconds.
+
+```lua
+platforms = {
+  danger_zone = 0.6,            -- metres from the edge where no one waits; or { [km/h] = metres, ... } by passing speed
+  danger_zone_mixed = 0.6,      -- the same on lines with freight
+  walkway = 1.6,                -- the EU formula: platform width = danger zone + walkway (two danger zones on an island)
+  end_walkway = 0.9,            -- the narrowed end of a platform: danger zone + this
+  merge_distance = 50,          -- a platform drawn this close to another joins its station
+  heavy = { preferred_min_radius = 500, min_radius = 160, max_grade = 0.04, ... },   -- one table per kind
+  step_free = { vertical = 50, horizontal = 75, ... },
+  foot_crossing = { max_speed = 160, ... },
+  ramp = { max_grade = 1 / 12, ... },
+  stairs = { step_rise = 0.15, ... },
+  crowding = { comfortable = 0.93, ... },
+  street_stops = { berth_gap = 3, ... },
+  regions = { eu = { countries = { "IT", ... }, danger_zone = { [120] = 0.6, [160] = 1.1 } }, spain = { countries = { "ES" }, inherits = "eu", ... } },
+}
+```
+
+The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
+`guided_tram`, `light_rail`, `metro`, `commuter`, `heavy`, `high_speed`,
+`narrow_gauge`, `rack`, `funicular`, `monorail`, `maglev` and
+`vacuum_tube`. Each takes:
+
+| Field | What it sets |
+|---|---|
+| `straight` | `no`, `preferred` (any curve warns) or `required` (any curve is refused) |
+| `preferred_min_radius`, `min_radius` | the tightest curve a platform may follow, warned and refused (0: unchecked) |
+| `short_car_length`, `short_car_min_radius` | trains whose cars are all shorter than this may use the second radius (Japan's 300 m under 18 m cars) |
+| `follow_line_radius`, `follow_line_grade` | the platform takes the line's curve or grade, whatever it is (funiculars, rack lines) |
+| `follow_street` | a stop in a street may take the street's grade |
+| `preferred_max_grade`, `max_grade` | the steepest grade along a platform |
+| `parking_max_grade` | the steepest grade where a line ends, lies over or couples: a warning while drawing, a refusal for a line ending there (A7) |
+| `max_cant` | the most cant (superelevation) at a platform, mm (0: unchecked) |
+| `min_width_side`, `preferred_width_side`, `min_width_island`, `preferred_width_island` | widths of side and island platforms |
+| `end_width_side`, `end_width_island` | the narrowest a platform may be at its ends |
+| `eu_formula` | widths come from the danger zone at the line's speed plus `walkway` (heavy, commuter and high-speed lines), never less than the minimum above |
+| `clear_large`, `clear_small` | the clear width beside a large obstacle (a stair, a lift, a building) and a small one (a column, a bench) |
+| `clear_from_danger_zone` | those widths are measured from the danger zone's edge, not the platform's |
+| `psd_radius`, `psd_clear_width` | with platform screen doors: the tightest curve and the clear width behind the doors (estimates, P1) |
+| `heights` | the platform heights allowed, mm, the first the default; or `"vehicle"`: as the vehicles' floors |
+| `legacy_heights` | old heights still allowed where platforms are kept, not built new |
+| `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
+| `ramp_min_kerb` | the lowest kerb a ramp boards from, mm |
+| `foot_crossings` | people may cross this kind's tracks on the level |
+
+The other sections:
+
+| Section | Fields |
+|---|---|
+| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14) |
+| `foot_crossing` | `max_speed` (no crossings on the level above this), `warning_min`, `preferred_warning`, `warning_min_gates` (seconds of warning before a train, with gates the last), `walk_speed`, `walk_speed_step_free` (m/s across the tracks), `margin` (seconds added to the walk) |
+| `ramp` | `preferred_max_grade`, `max_grade`, `end_max_grade` (the ramp at a platform's end), `landing_every`, `landing_length` |
+| `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |
+| `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
+| `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway`, `median_min_width`, `berth_gap` (metres between two vehicles at one stop) |
+
+`regions` change any of these for some countries: each region names its
+`countries` (ISO codes) and may `inherits` another region, whose values it
+takes first. A country is in one region at most, a region may not inherit
+itself, and a region sets only what differs. The game uses the region of its
+rail country (`GameSetup.RailCountry`: the ruleset's own country, else the
+map's), as `rail` does. core.rules has an `eu` region (TSI INF and TSI PRM:
+the danger zone by speed, clear widths from it, 300 m on main lines) with a
+region of its own for each EU country with its own heights, and regions for
+the UK, Japan, China, India, Korea, Taiwan, the CIS, the US, Canada,
+Australia and Latin America, with their sources in its comments. The
+Portuguese and French rulesets carry the EU values and their own heights.
+
+### Price factors
+
+(#1385, X7, X8.) Prices of station parts, street stops and signalling are
+euros at the 2024 Western European level (`PriceFactors.PriceYear`). A
+region multiplies them by two factors: `civil` for civil works and
+`equipment` for bought equipment (lifts, escalators, gates, screen doors).
+Each part says what share of its price is equipment. Signalling follows the
+civil factor, vehicle maintenance the mean of both.
+
+```lua
+price_factors = {
+  civil = 1.0, equipment = 1.0,
+  regions = {
+    uk = { countries = { "GB" }, civil = 1.35, equipment = 1.1 },
+    canada = { countries = { "CA" }, inherits = "us" },     -- a region may inherit, and leave a factor out
+  },
+}
+```
+
+A region takes `countries`, `inherits`, `civil` and `equipment`; a factor
+it leaves out comes from its parent, else from the table. core.rules sets
+the UK, the US, Japan, China, India, Latin America, Australia and Portugal.
+
+### Station part costs
+
+(#1385.) `station_part_costs` prices each part a station is drawn from.
+Every part takes the same fields, all optional (a part left out, or a field,
+keeps the game's price):
+
+| Field | What it sets |
+|---|---|
+| `cost` | euros for the part |
+| `per_m`, `per_m2`, `per_m_rise`, `per_m3` | euros a metre of length, a square metre, a metre of rise, a cubic metre dug |
+| `equipment` | the share of the price that is equipment (0 to 1), priced by the equipment factor |
+| `upkeep` | a year's upkeep as a share of the price |
+| `upkeep_year` | euros a year of upkeep besides |
+| `posts` | staff posts it needs |
+| `noise` | its sound power while working, dB(A); `duty` the share of the time it works (the noise heard is averaged over it) |
+| `power_kw` | the power it draws while working |
+| `length`, `width` | metres it takes on the platform |
+| `obstacle` | `none`, `small` or `large`: the clear width it needs beside it (see `clear_small`, `clear_large`) |
+
+The parts are `platform`, `end_ramp`, `end_barrier`, `mini_high`, `canopy`,
+`bench`, `footbridge`, `underpass`, `stairs`, `escalator`, `lift`, `ramp`,
+`foot_crossing`, `concourse`, `concourse_over_tracks`, `building`,
+`street_entrance_stairs`, `street_entrance`, `ticket_gate`, `validator`,
+`ticket_machine`, `staff_point`, `control_room`, `screen_doors_half`,
+`screen_doors_full`, `airlock`, `vacuum_plant`, `station_box`, `cavern`,
+`station_systems` and `viaduct_widening`. Besides the parts, the table takes
+`height_factors` (`{ [mm] = factor }`: a platform's edge and deck price by
+its height, interpolated between the heights named) and
+`spread_track_relay` (track moved apart for an island, at this share of the
+kind's track and wire price a metre). Station systems carry no
+signalling (X6): that is in `signalling_costs`.
+
+### Street stop costs
+
+(#1385.) `street_stop_costs` prices the parts of bus and tram stops in the
+street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
+`tram_platform`, `island_extra`, `signalled_crossing`, `zebra`, `ramp`,
+`dropped_kerb`, `raised_road`, `tram_stop_signal`, `bus_bay`, `bay_paving`,
+`canopy` and `markings`.
+
+### Signalling costs
+
+(#1378, #1385; prices only, the game does not build signalling yet.)
+`signalling_costs` prices signalling with the same fields: `interlocking`,
+`main_signal`, `distant_signal`, `shunting_signal`, `point_end`, `section`,
+`trap_point`, `ground_frame`, `yard_point_motor`, `level_crossing_half`,
+`level_crossing_full`, `ohle_over_turnout`, `etcs_l1`, `etcs_l2`,
+`etcs_interlocking` and `cbtc` (per metre of line, S4). Its settings:
+
+| Field | What it sets |
+|---|---|
+| `relay_interlocking` | a relay interlocking (before about 1985) at this share of a computer one, to build and to keep |
+| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5); its point end is the `point_end` item |
+| `turnout_upkeep` | a turnout's yearly upkeep as a share of its price (S5) |
+| `design_markup`, `live_line_markup` | shares added to every signalling job for design, and more where the line has timetabled service (S6) |
+| `half_barrier_max_speed` | road level crossings take half barriers up to this line speed, full barriers above it or where the rules ask (S7) |
+| `ground_frame_hold` | seconds a move through a ground-frame connection holds the main line (S2) |
+| `interlocking_reach` | the switches of a station or yard and this many metres beyond it form one interlocking |
 
 ### Tunnels
 

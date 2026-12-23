@@ -65,8 +65,11 @@ namespace OpenSquare.Core.Transit
         /// <summary>A vessel's price, cents.</summary>
         public long PurchaseCents;
 
-        /// <summary>Running cost per kilometre in service (fuel and maintenance), cents.</summary>
+        /// <summary>Maintenance per kilometre in service (running gear, engines, hull cleaning), cents; the fuel is <see cref="FuelCentsPerKm"/> (#1374).</summary>
         public long CostPerKmCents;
+
+        /// <summary>Fuel (or electricity) per kilometre in service, cents (#1374).</summary>
+        public long FuelCentsPerKm;
 
         /// <summary>Running cost per hour in service (the crew with their overheads), cents.</summary>
         public long CostPerHourCents;
@@ -832,7 +835,7 @@ namespace OpenSquare.Core.Transit
             ServicePlan plan = Plan(type, sectionMetres);
             double roundKm = 0;
             foreach (float m in sectionMetres) roundKm += 2.0 * m / 1000.0;
-            double roundCents = roundKm * type.CostPerKmCents + plan.CycleSeconds / 3600.0 * type.CostPerHourCents;
+            double roundCents = roundKm * (type.CostPerKmCents + type.FuelCentsPerKm) + plan.CycleSeconds / 3600.0 * type.CostPerHourCents;
             int[] daysPerYear = Core.People.PublicHolidayCalendar.Current.ServiceDaysPerYear();
             double rounds = timetable.DepartureMinutes(ServiceDay.Weekday).Count * (double)daysPerYear[0]
                 + timetable.DepartureMinutes(ServiceDay.Saturday).Count * (double)daysPerYear[1]

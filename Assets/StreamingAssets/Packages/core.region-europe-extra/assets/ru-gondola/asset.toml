@@ -34,6 +34,7 @@ loading_min = 20.0
 max_units = 70
 system = "freight"
 gauge_mm = 1520
+coupler = "sa-3"
 
 [vehicle_performance]
 acceleration_ms2 = 0.0

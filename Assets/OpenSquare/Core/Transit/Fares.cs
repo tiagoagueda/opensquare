@@ -206,6 +206,15 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Concessions: the price per vehicle-kilometre the municipality pays, cents.</summary>
         public long PricePerKmCents;
+
+        /// <summary>
+        /// Concessions (issue #1412): how far from the contract's timetable the operator's own company may run a line,
+        /// each headway shorter or longer by this share, and the vehicles it may take off it, basis points.
+        /// </summary>
+        public int ServiceMarginBp = DefaultServiceMarginBp;
+
+        /// <summary>A third: one step of the usual headways either way (20 minutes to 15, 30 to 20 or 40).</summary>
+        public const int DefaultServiceMarginBp = 3_334;
     }
 
     /// <summary>What a line did over a month: the basis for its accounts.</summary>

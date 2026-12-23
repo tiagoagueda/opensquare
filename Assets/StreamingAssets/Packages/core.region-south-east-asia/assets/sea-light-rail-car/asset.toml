@@ -28,12 +28,17 @@ cargo_m3 = 0.0
 doors = 4
 boarding_s = 1.0
 step_free = true
+floor_mm = 920
+door_width_mm = 1500
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 3
 gauge_mm = 1435
 power_systems = ["750V DC"]
 line_kind = "light_rail"
 train_cars = 3
+coupler = "scharfenberg-330-sea-light-rail-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.2

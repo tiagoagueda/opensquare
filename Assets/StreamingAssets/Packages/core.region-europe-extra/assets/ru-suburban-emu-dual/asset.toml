@@ -29,12 +29,17 @@ cargo_m3 = 0.0
 doors = 3
 boarding_s = 1.5
 step_free = true
+floor_mm = 1400
+door_width_mm = 1300
+door_height_mm = 1900
+boarding_aid = "sliding_step"
 loading_min = 0.0
 max_units = 10
 gauge_mm = 1520
 power_systems = ["3kV DC", "25kV 50Hz"]
 line_kind = "commuter"
 train_cars = 5
+coupler = "sa-3-ru-suburban-emu-dual"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0
