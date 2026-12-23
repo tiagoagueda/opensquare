@@ -307,6 +307,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
+            SlowOverRaisedRoads(lanes, network, trafficLane, reverseLane); // the same file (#1562)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
 

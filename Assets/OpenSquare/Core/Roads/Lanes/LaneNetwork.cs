@@ -71,6 +71,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The tram tracks buses use along island stops they call at (#1558, C2); null for none.</summary>
             public List<Transit.BusTrack> BusTracks;
+
+            /// <summary>The road raised to kerbside tram stops on it, where cars and buses slow (#1562, C1); null for none.</summary>
+            public List<Transit.RaisedRoad> RaisedRoads;
         }
 
         public sealed class Node
@@ -205,6 +208,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The tram tracks buses use along island stops on each input segment (#1558, <see cref="Transit.StreetStopBuses"/>), null for one without.</summary>
         public Transit.BusTrack[][] BusTracks;
+
+        /// <summary>The road raised to kerbside tram stops on each input segment (#1562), null for one without.</summary>
+        public Transit.RaisedRoad[][] RaisedRoads;
 
         /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
         public bool[] TramStopsIn;

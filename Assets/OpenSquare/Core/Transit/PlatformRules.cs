@@ -474,6 +474,8 @@ namespace OpenSquare.Core.Transit
         public float StopLineDistance = 15f;
         /// <summary>The width of a kerbside stop's ramp up to its raised kerb, beside which <see cref="ClearFootway"/> stays clear, m (C9, #1403).</summary>
         public float RampWidth = 1.5f;
+        /// <summary>How fast cars and buses drive over the road raised to a kerbside tram stop's platform, as over a speed table, km/h (C1, #1562; an estimate).</summary>
+        public float RaisedRoadSpeedKmh = 30f;
 
         public StreetStopRules Clone() => (StreetStopRules)MemberwiseClone();
 
@@ -975,6 +977,7 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("berth_gap", 0, 50, (r, v) => r.StreetStops.BerthGap = (float)v.Number),
                 RuleField.Setting("stop_line_distance", 0, 200, (r, v) => r.StreetStops.StopLineDistance = (float)v.Number), // #1403
                 RuleField.Setting("ramp_width", 0, 10, (r, v) => r.StreetStops.RampWidth = (float)v.Number), // #1403
+                RuleField.Setting("raised_road_speed", 5, 200, (r, v) => r.StreetStops.RaisedRoadSpeedKmh = (float)v.Number), // #1562
             },
         };
     }

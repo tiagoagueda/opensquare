@@ -3009,11 +3009,14 @@ plain kerb**:
   with it (`TransportEditor.HoldsTraffic`); old kerbside tram stops keep their hold as before, without a price (C11).
 - **Raised road** (C1): such a stop is step-free only with the road between the kerb and the track raised to the
   platform along the boarding and its ramps, like a cape (`raised_road` per m²); with a plain kerb it is not step-free.
-  A tram stop at the kerb with no lane before the track needs only the raised kerb.
+  A tram stop at the kerb with no lane before the track needs only the raised kerb. Cars and buses slow over the raised
+  road, ramps included, to `platforms.street_stops.raised_road_speed` (30 km/h, as over a speed table; #1562), on every
+  lane between the kerb and the track (`LaneNetwork.RaisedRoads`, a stretch of `Lane.Curves`); trams and bicycles keep
+  their speed.
 
 What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
 parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
-are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
+are not drawn (the stop's model is as before).
 
 **Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
 platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,

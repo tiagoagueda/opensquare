@@ -592,7 +592,9 @@ return {
     street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, pedestrian_min_green = 7, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3,
                      -- #1403: a stop keeps 15 m from a junction's stop line (C7); a kerbside ramp 1.5 m wide, the clear footway beside it (C9).
-                     stop_line_distance = 15, ramp_width = 1.5 },
+                     stop_line_distance = 15, ramp_width = 1.5,
+                     -- #1562: km/h over the road raised to a kerbside tram stop's platform, as over a speed table (estimate).
+                     raised_road_speed = 30 },
     -- Where each mode's fares are checked on a new line (#1549): "gates" (closed: ticket gates at the station,
     -- staffed), "validators" (open: validators at every stop, inspections), "on_board_front" (on board, past the
     -- driver) or "on_board_all" (on board, a validator at every door). The player changes it per line. Evasion: the

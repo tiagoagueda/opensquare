@@ -3,8 +3,10 @@ using NUnit.Framework;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
@@ -283,6 +285,53 @@ namespace OpenSquare.Tests
             PlatformRules rules = PlatformRules.Default();
             rules.StreetStops.RampWidth = 2f;
             Assert.That(rules.Clone().StreetStops.RampWidth, Is.EqualTo(2f));
+        }
+
+        /// <summary>The tram street, 200 m long, with the road raised over strips beyond the forward track (+1) or the backward one (−1), and the traffic's lane for a strip.</summary>
+        static Lane OverRaisedRoad(int side, int strip, float speedKmh, out float trim, bool raised = true)
+        {
+            var input = new NetworkInput();
+            input.Nodes.Add(new NetworkInput.Node { Position = new float3(0f, 0f, 0f) });
+            input.Nodes.Add(new NetworkInput.Node { Position = new float3(200f, 0f, 0f) });
+            input.Segments.Add(new NetworkInput.Segment { Key = 1, Start = 0, End = 1, Curve = Bezier3.Line(input.Nodes[0].Position, input.Nodes[1].Position), Section = TramStreet() });
+            input.ShapeJunctions();
+            NetworkInput.Segment seg = input.Segments[0];
+            trim = seg.StartTrim;
+            float span = 200f - seg.StartTrim - seg.EndTrim;
+            int track = side > 0 ? 3 : 2;
+            if (raised) seg.RaisedRoads = new List<RaisedRoad> { new RaisedRoad(track, side, (60f - trim) / span, (100f - trim) / span, speedKmh / 3.6f) };
+            LaneNetwork lanes = LaneNetworkBuilder.Build(input);
+            TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(lanes);
+            for (int i = 0; i < lanes.Lanes.Length; i++)
+            {
+                if (lanes.Lanes[i].Index == strip && !lanes.Lanes[i].Pocket) return built.Network.Lanes[built.TrafficLane[i]];
+            }
+
+            return null;
+        }
+
+        [Test]
+        public void TrafficSlowsOverTheRoadRaisedToTheStop()
+        {
+            Assert.That(PlatformRules.SectionField("street_stops", "raised_road_speed"), Is.Not.Null);
+            float slow = PlatformRules.Default().StreetStops.RaisedRoadSpeedKmh;
+            Assert.That(slow, Is.EqualTo(30f));
+
+            Lane with = OverRaisedRoad(1, 4, slow, out float trim);
+            Assert.That(with.Kind, Is.EqualTo(LaneKind.Driving));
+            Assert.That(with.Curves, Is.Not.Null.And.Count.EqualTo(1));
+            Assert.That(with.Curves[0].From, Is.EqualTo(60f - trim).Within(0.1f));
+            Assert.That(with.Curves[0].To, Is.EqualTo(100f - trim).Within(0.1f), "along the raised stretch only");
+            Assert.That(with.Curves[0].Speed, Is.EqualTo(30f / 3.6f).Within(0.01f));
+
+            Lane against = OverRaisedRoad(-1, 1, slow, out _);
+            Assert.That(against.Curves, Is.Not.Null.And.Count.EqualTo(1));
+            Assert.That(against.Curves[0].From, Is.EqualTo(against.Length - (100f - trim)).Within(0.1f), "a lane against the street starts at its end");
+            Assert.That(against.Curves[0].To, Is.EqualTo(against.Length - (60f - trim)).Within(0.1f));
+
+            Assert.That(OverRaisedRoad(1, 1, slow, out _).Curves, Is.Null, "the other side's lane is not raised");
+            Assert.That(OverRaisedRoad(1, 3, slow, out _).Curves, Is.EqualTo(OverRaisedRoad(1, 3, slow, out _, raised: false).Curves), "nor is the track: trams keep their speed");
+            Assert.That(OverRaisedRoad(1, 4, 60f, out _).Curves, Is.Null, "a slower street is slow enough");
         }
 
         [Test]
