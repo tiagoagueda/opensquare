@@ -222,9 +222,11 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth };
+            var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth, Step = PlatformCuttings.NextStep(entityManager, platform) };
+            before.Carried = entityManager.HasComponent<PlatformStructure>(platform);
+            if (before.Carried) before.Structure = entityManager.GetComponentData<PlatformStructure>(platform);
             StationEditor.Reshape(entityManager, platform, plan.From, plan.To, plan.Width, plan.EndWidth);
-            PlatformSites.Build(entityManager, platform, plan, offer);   // #1398
+            PlatformSites.Build(entityManager, platform, plan, offer, before.Step);   // #1398
             Platform = platform;
             float3 middle = PlatformBuilds.DeckMiddle(entityManager, platform);
             if (charge > 0 && budget != null)

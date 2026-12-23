@@ -2483,7 +2483,14 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   to it); a reshape goes back to the shape before, with what it cost. The
   undo finds the platform by its deck's middle and the calendar millisecond it
   was built or reshaped (`NetworkBuilt` and a `PlatformResize` buffer on the
-  platform, not saved: undo lasts a minute and is forgotten on load).
+  platform). A platform drawn or reshaped in a cutting puts the ground back
+  too (#1536), so the price refunded is what drawing it again costs: what its
+  cutting changed is kept on it, sample by sample (`GroundRecord`,
+  `PlatformCuttings`), for as long as the build can be undone, and ground that
+  something else has moved or worked finer since stays as it is now. Both are
+  saved while they can be undone (block `platforms.undo`), so a player who
+  joins within the minute undoes the same as the others. Tested by
+  `GroundRecordTests` (.NET) and `PlatformCuttingTests` (Unity).
 - **Drawn as a solid.** New platforms are drawn as a deck swept along the
   edge at their height, with a light coping strip and sides down below the
   rails (`PlatformSweep`, `PlatformView`), instead of the 20 m model sections,
@@ -3309,8 +3316,7 @@ Not yet: walking through the parts (the walk graph is
 doors, airlocks and fares (the lines lane calls the functions above). Mined
 caverns for deep stations came with #1398 (see "What carries it" above); not
 yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope), undoing a platform puts back the ground its cutting dug, and the
-presets' platforms getting offers.
+envelope), and the presets' platforms getting offers.
 
 ## Underground stations
 

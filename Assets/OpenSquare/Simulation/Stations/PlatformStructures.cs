@@ -100,12 +100,27 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Builds a platform's offer (#1398) once the platform stands: cuts the slope back beside it (the ground lowered to
         /// the rails over the platform and <see cref="CutMargin"/> past its back, the 1:1.5 slope beyond; never raised),
-        /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>).
+        /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>). The ground dug is
+        /// kept under <paramref name="step"/> for the undo (#1536: 0 the platform drawn, else its resize's number).
         /// </summary>
-        public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer)
+        public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer, int step = 0)
         {
             if (platform == Entity.Null || !em.Exists(platform) || offer == null) return;
-            if (offer.Carrier == PlatformCarrier.Cutting && plan != null && MapSession.HasMap) Cut(plan, apply: true);
+            if (offer.Carrier == PlatformCarrier.Cutting && plan != null && MapSession.HasMap)
+            {
+                TerrainMap map = MapSession.Current;
+                map.Recording = new GroundRecord();
+                try
+                {
+                    Cut(plan, apply: true);
+                    PlatformCuttings.Keep(em, platform, step, map.Recording);
+                }
+                finally
+                {
+                    map.Recording = null;
+                }
+            }
+
             var structure = new PlatformStructure
             {
                 Carrier = offer.Carrier,
