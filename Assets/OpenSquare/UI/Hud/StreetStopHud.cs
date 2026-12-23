@@ -7,7 +7,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The street stop tool on the HUD (#1401, C5): a tile in the Buses tab (bus stops drawn along a lane) and one in the
     /// Trams tab (tram stops drawn along street track). Its options row, in pictures with their names on mouse-over: a
-    /// shelter or a pole. The price on mouse-over is an ordinary stop with a shelter; the card by the cursor prices what is drawn (E3).
+    /// shelter or a pole; step-free boarding or a plain kerb (#1403). The price on mouse-over is an ordinary stop with a shelter; the card by the cursor prices what is drawn (E3).
     /// </summary>
     static class StreetStopHud
     {
@@ -57,6 +57,22 @@ namespace OpenSquare.UI
                 LucideIcon = "signpost", Shown = On,
                 IsSelected = () => !tool.Shelter,
                 Select = () => { if (tool.Shelter) tool.ToggleShelter(); },
+            });
+            // TRANSLATORS: Tooltip of a button of the street stop tool (#1403): new stops at the kerb and capes get a raised kerb with ramps (and a raised road at a tram stop at the kerb), so people in wheelchairs can board.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.step-free", Group = Group, Row = Row, Order = 402, Name = "Step-free: a raised kerb with ramps",
+                LucideIcon = "accessibility", Shown = On,
+                IsSelected = () => tool.StepFree,
+                Select = () => { if (!tool.StepFree) tool.ToggleStepFree(); },
+            });
+            // TRANSLATORS: Tooltip of a button of the street stop tool (#1403): new stops keep the ordinary kerb, cheaper but not step-free.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.plain-kerb", Group = Group, Row = Row, Order = 403, Name = "A plain kerb, not step-free",
+                LucideIcon = "minus", Shown = On,
+                IsSelected = () => !tool.StepFree,
+                Select = () => { if (tool.StepFree) tool.ToggleStepFree(); },
             });
         }
     }

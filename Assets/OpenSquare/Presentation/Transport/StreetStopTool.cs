@@ -44,6 +44,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Whether new stops get a shelter (a pole without).</summary>
         public bool Shelter { get; private set; } = true;
 
+        /// <summary>Whether new kerbside stops and capes get step-free boarding: a raised kerb with its ramps, the road raised at a kerbside tram stop (#1403, C1, C9); else a plain kerb.</summary>
+        public bool StepFree { get; private set; } = true;
+
         /// <summary>The plan under the pointer or being drawn, or null.</summary>
         public StreetStopPlan Plan => m_Plan;
 
@@ -53,6 +56,7 @@ namespace OpenSquare.Presentation.Transport
         float m_Anchor, m_Across;
         StreetStopPlan m_Plan;
         Entity m_Redraws;
+        bool m_TakeParking; // the plan takes the parking lane, as offered (#1403, C9)
 
         Mesh m_Mesh;
         Material[] m_Materials;
@@ -111,6 +115,8 @@ namespace OpenSquare.Presentation.Transport
 
         public void ToggleShelter() => Shelter = !Shelter;
 
+        public void ToggleStepFree() => StepFree = !StepFree;
+
         bool StepBack()
         {
             if (m_Drawing)
@@ -130,6 +136,7 @@ namespace OpenSquare.Presentation.Transport
             m_Plan = null;
             m_Redraws = Entity.Null;
             m_Segment = Entity.Null;
+            m_TakeParking = false;
         }
 
         static EntityManager? Em
@@ -211,7 +218,7 @@ namespace OpenSquare.Presentation.Transport
             ShowQuote();
             if (mouse.leftButton.wasReleasedThisFrame)
             {
-                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, from, to, m_Across, Serves, Shelter));
+                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, from, to, m_Across, Serves, Shelter, Core.GameSession.IsScenarioEditor, StepFree, m_TakeParking));
                 else if (m_Plan != null) SentCommands.Tell(m_Plan.Reason);
                 Cancel();
             }
@@ -219,9 +226,22 @@ namespace OpenSquare.Presentation.Transport
 
         void Ask(EntityManager em, Entity segment, float from, float to, float across)
         {
-            var request = new StreetStopRequest { Serves = Serves, From = math.max(0f, from), To = math.max(0f, to), Across = across, Shelter = Shelter };
+            var request = new StreetStopRequest { Serves = Serves, From = math.max(0f, from), To = math.max(0f, to), Across = across, Shelter = Shelter, StepFree = StepFree };
             m_Plan = TransportEditor.PlanStreetStop(em, segment, request, out m_Redraws);
             m_Segment = segment;
+            m_TakeParking = false;
+            // Too narrow a pavement for the ramps and a clear footway, with a parking lane beside it: offered, taken on release (#1403, C9).
+            if (m_Plan.ParkingOffer)
+            {
+                request.TakeParking = true;
+                StreetStopPlan taking = TransportEditor.PlanStreetStop(em, segment, request, out Entity redraws);
+                if (taking.Allowed)
+                {
+                    m_Plan = taking;
+                    m_Redraws = redraws;
+                    m_TakeParking = true;
+                }
+            }
         }
 
         /// <summary>The card by the cursor (E3): the refusal, else the price, the length and berths, and the warning.</summary>
@@ -240,6 +260,12 @@ namespace OpenSquare.Presentation.Transport
                 string note = Translations.T("{0}, {1} long, {2} at once", StreetStopLayouts.Name(m_Plan.Layout), Core.Setup.DisplayUnits.Length(m_Plan.Length), m_Plan.Berths);
                 // TRANSLATORS: By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
                 if (m_Redraws != Entity.Null) note += "\n" + Translations.T("Draws the old stop again: its lines keep it.");
+                // TRANSLATORS: By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.
+                if (m_TakeParking) note += "\n" + Translations.T("Takes the parking lane for its ramps and a clear footway.");
+                // TRANSLATORS: By the cursor while drawing a street stop (#1403): it has a raised kerb with ramps (and, for a tram at the kerb, a raised road), so people in wheelchairs can board. {0} is the kerb's height
+                if (m_Plan.StepFree) note += "\n" + Translations.T("Step-free, raised to {0}", Core.Setup.DisplayUnits.Millimetres(m_Plan.HeightMm));
+                // TRANSLATORS: By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
+                if (m_Plan.HoldSignal) note += "\n" + Translations.T("A signal holds the traffic while doors are open.");
                 string warning = m_Plan.Worst.Reason;
                 quote.Note = string.IsNullOrEmpty(warning) || m_Plan.Worst.IsOk ? note : note + "\n" + Translations.T(warning);
             }

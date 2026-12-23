@@ -800,6 +800,7 @@ namespace OpenSquare.Simulation.Transport
         public static float2[] WaitingLanes(EntityManager em, Entity stop, out bool cape)
         {
             cape = false;
+            if (!HoldsTraffic(em, stop)) return null; // a drawn kerbside stop holds traffic only with its stop signal (#1403, C1)
             TramStopLayout layout = StopLayout(em, stop, out Entity segment, out float t);
             if (layout == null || !TramStops.TrafficWaits(layout.Form) || layout.Held.Count == 0)
             {
