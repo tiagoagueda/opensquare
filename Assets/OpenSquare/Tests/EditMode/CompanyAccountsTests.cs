@@ -216,8 +216,8 @@ namespace OpenSquare.Tests
 
         // ---- routes --------------------------------------------------------------
 
-        static readonly TransitVehicleType Bus = new TransitVehicleType { Id = "bus", Mode = TransitMode.Bus, CostPerKmCents = 100, CostPerHourCents = 3_000 };
-        static readonly TransitVehicleType Train = new TransitVehicleType { Id = "train", Mode = TransitMode.CommuterRail, CostPerKmCents = 500, CostPerHourCents = 6_000 };
+        static readonly TransitVehicleType Bus = new TransitVehicleType { Id = "bus", Mode = TransitMode.Bus, MaintenanceCentsPerKm = 100, CostPerHourCents = 3_000 };
+        static readonly TransitVehicleType Train = new TransitVehicleType { Id = "train", Mode = TransitMode.CommuterRail, MaintenanceCentsPerKm = 500, CostPerHourCents = 6_000 };
 
         static OrganisationDefinition Org(OrganisationKind kind = OrganisationKind.Company) =>
             new OrganisationDefinition { Id = Buses, Kind = kind, CapitalCents = Capital, Owns = new[] { "transit_operator:concession" } };
