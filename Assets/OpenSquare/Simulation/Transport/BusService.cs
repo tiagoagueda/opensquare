@@ -125,6 +125,12 @@ namespace OpenSquare.Simulation.Transport
         /// are found by their place, as before.
         /// </summary>
         public readonly Dictionary<long, (PlatformStop there, PlatformStop? back)> Platforms = new Dictionary<long, (PlatformStop, PlatformStop?)>();
+
+        /// <summary>
+        /// Drawn tram stops (#1401), by key: how far past the stop's point a tram's front stands, metres (half the stop
+        /// drawn, so the first tram stands at its far end and the berths behind it). Stops not here centre a tram (#1322). May be shared.
+        /// </summary>
+        public Dictionary<long, float> StopFronts;
     }
 
     /// <summary>
@@ -1300,7 +1306,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             KeepToSides(line, input, locator);
-            CentreOnPlatforms(line, locator); // trams (#1322): BusService.WayBack.cs
+            CentreOnPlatforms(line, input, locator); // trams (#1322): BusService.WayBack.cs
             StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
@@ -1347,6 +1353,12 @@ namespace OpenSquare.Simulation.Transport
                 g.SetEntrances(access.Key, access.Value);
             }
 
+            // Street stops (#1404): an old one, or a drawn one without step-free boarding, is not step-free (C11).
+            foreach (KeyValuePair<long, StreetBoarding> street in StreetBoardings)
+            {
+                g.SetStreetBoarding(street.Key, street.Value);
+            }
+
             // Drawn stations (#1391): reached through their entrances, parts and platforms.
             foreach (KeyValuePair<long, StationWalk> station in DrawnStations)
             {
@@ -1364,6 +1376,12 @@ namespace OpenSquare.Simulation.Transport
         /// Stops not here are reached where they stand.
         /// </summary>
         public readonly SortedDictionary<long, List<TransitGraph.StopEntrance>> StopAccess = new SortedDictionary<long, List<TransitGraph.StopEntrance>>();
+
+        /// <summary>
+        /// How each street stop boards riders who need step-free access, by stop key (#1401, #1404; set by the transport
+        /// system before each rebuild, <see cref="TransportEditor.StreetBoardingOf"/>). Stops not here board as their vehicles do.
+        /// </summary>
+        public readonly SortedDictionary<long, StreetBoarding> StreetBoardings = new SortedDictionary<long, StreetBoarding>();
 
         /// <summary>
         /// The walk graphs of drawn stations, by stop key (set by the transport system before each rebuild, from the

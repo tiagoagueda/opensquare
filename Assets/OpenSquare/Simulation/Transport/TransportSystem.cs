@@ -244,6 +244,15 @@ namespace OpenSquare.Simulation.Transport
                 freight.Parking = () => Parking.Supply;
             }
 
+            // Drawn tram stops (#1401): a tram's front stands at the stop's far end, half the stop past its middle, not half the tram.
+            var fronts = new Dictionary<long, float>();
+            foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
+            {
+                if (!keys.TryGetValue(e, out long key) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
+                StreetStop drawn = em.GetComponentData<StreetStop>(e);
+                if (drawn.Serves == StreetStopServes.Trams) fronts[key] = drawn.Length * 0.5f;
+            }
+
             var lines = new List<BusLineInput>();
             var lineVehicles = new List<(BusLineInput input, List<BoardingVehicle> vehicles)>(); // for assisted boarding at drawn platforms (#1391)
             var vehiclesAt = new Dictionary<Entity, List<BoardingVehicle>>(); // the vehicles calling at each drawn platform, for its access mark (#1391)
@@ -284,6 +293,7 @@ namespace OpenSquare.Simulation.Transport
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                     HoldingOff = !line.HoldsHeadways, // #718
+                    StopFronts = fronts, // #1401
                 };
                 // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.
                 Stations.LinePlatforms.Refresh(em, e);
@@ -376,12 +386,16 @@ namespace OpenSquare.Simulation.Transport
 
             // Each stop's bays (#194), by its key.
             var berths = new Dictionary<long, StopBerths>();
+            Buses.StreetBoardings.Clear();
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 if (type != null && type.Kind == TransportFacilityKind.BusStop && keys.TryGetValue(e, out long key))
                 {
                     berths[key] = StopBerths.Of(type);
+                    // A drawn street stop (#1401, C8): the berths its length holds, for trams too; how it boards riders who need step-free access (#1404).
+                    if (TransportEditor.IsDrawnStreetStop(em, e)) berths[key] = StopBerths.Drawn(em.GetComponentData<StreetStop>(e).Berths, berths[key].Boarding);
+                    if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
                 }
             }
 

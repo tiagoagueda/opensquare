@@ -44,8 +44,11 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>The bays of the stop with this key.</summary>
         public StopBerths BerthsOf(long key) => m_Berths.TryGetValue(key, out StopBerths b) ? b : StopBerths.Unlimited;
 
-        /// <summary>Whether a line's vehicles use stop bays: buses and trolleybuses (and coaches), not trams or trains.</summary>
-        static bool UsesBays(Line line) => line.Travel == TravelMode.Bus;
+        /// <summary>
+        /// Whether a line's vehicles use the bays of the stop with this key: buses and trolleybuses (and coaches) at every
+        /// stop, trams at a drawn street stop's berths (#1401, C8, <see cref="StopBerths.ForTrams"/>), not trains.
+        /// </summary>
+        bool UsesBays(Line line, long key) => line.Travel == TravelMode.Bus || (line.Travel == TravelMode.Tram && BerthsOf(key).ForTrams);
 
         /// <summary>Buses standing in a bay at a stop now (both sides of the street), and buses waiting for one.</summary>
         public (int standing, int waiting) AtStop(long key)
@@ -69,7 +72,7 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public float StandBack(Line line, Run run)
         {
-            if (!UsesBays(line) || run.At < 0 || run.At >= line.Round.Count)
+            if (run.At < 0 || run.At >= line.Round.Count || !UsesBays(line, line.Round[run.At].Key))
             {
                 return 0f;
             }
@@ -138,7 +141,7 @@ namespace OpenSquare.Simulation.Transport
         bool TakeBay(Line line, Run run, int index)
         {
             run.Bay = -1;
-            if (!UsesBays(line) || index < 0 || index >= line.Round.Count)
+            if (index < 0 || index >= line.Round.Count || !UsesBays(line, line.Round[index].Key))
             {
                 return true;
             }

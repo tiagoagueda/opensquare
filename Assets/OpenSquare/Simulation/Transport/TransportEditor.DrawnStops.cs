@@ -1,0 +1,410 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Undo;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Transport
+{
+    /// <summary>
+    /// A street stop drawn along a lane (#1401): on a bus stop's <see cref="TransportFacility"/> (which lines, fleets, bays,
+    /// the way back and the kerbside holds keep using), what the street stop tool drew — the road segment, the stretch along
+    /// it (metres from its start, as <see cref="ArcLength"/> measures), the lane vehicles stand in and the side they board
+    /// on, the layout (<see cref="StreetStopLayout"/>), who calls (<see cref="StreetStopServes"/>), its berths (C8), the
+    /// waiting room's width and what was paid. A bus stop without it is an old street stop, worked out from where it stands
+    /// as before and not step-free (#1404, C11) until it is drawn again. Saved by <see cref="StreetStopSaveSection"/>.
+    /// </summary>
+    public struct StreetStop : IComponentData
+    {
+        public Entity Segment;
+
+        /// <summary>The stretch along <see cref="Segment"/>, metres from its start (From &lt; To).</summary>
+        public float From, To;
+
+        /// <summary>The strip of the segment's cross-section vehicles stand in (the bus lane, or the tram track).</summary>
+        public short Strip;
+
+        /// <summary>Which side of <see cref="Strip"/> they board on: +1 right, −1 left, looking from the segment's start.</summary>
+        public sbyte Side;
+
+        /// <summary>The way vehicles run along the stop: +1 with the segment, −1 against it, 0 both ways.</summary>
+        public sbyte Runs;
+
+        public StreetStopLayout Layout;
+        public StreetStopServes Serves;
+        public StreetStopFlags Flags;
+
+        /// <summary>Vehicles that stand at once, front to back from <see cref="Front"/> (C8); further ones queue.</summary>
+        public byte Berths;
+
+        /// <summary>Where the boarding stands across the street, metres right of the centre line (the kerb, or the cape, island or median's middle).</summary>
+        public float Across;
+
+        /// <summary>The waiting room's width: the pavement, or the cape, island or median, m.</summary>
+        public float PlatformWidth;
+
+        /// <summary>The longest vehicle its berths were counted for, m.</summary>
+        public float VehicleMetres;
+
+        /// <summary>The kerb or platform's height, mm (0: the kind's; the kerbside lane, T3, raises it).</summary>
+        public ushort HeightMm;
+
+        /// <summary>What the city paid for the drawing, cents (0 in the editor).</summary>
+        public long PaidCents;
+
+        /// <summary>The calendar millisecond it was drawn (<see cref="BuildRecords.Unknown"/>: not known), for undo.</summary>
+        public long DrawnMs;
+
+        public readonly float Length => To - From;
+        public readonly float Middle => (From + To) * 0.5f;
+
+        /// <summary>Where the first vehicle's front stands: the end vehicles run towards (the middle when they run both ways).</summary>
+        public readonly float Front => Runs > 0 ? To : Runs < 0 ? From : Middle;
+
+        public readonly bool StepFree => (Flags & StreetStopFlags.StepFreeBoarding) != 0;
+        public readonly PlatformKind Kind => StreetStopLayouts.KindOf(Serves);
+
+        /// <summary>How it boards a rider who needs step-free access (#1404).</summary>
+        public readonly StreetBoarding Boarding => new StreetBoarding(true, StepFree, Kind, HeightMm);
+    }
+
+    public static partial class TransportEditor
+    {
+        /// <summary>How near across the street another stop must stand to be in the way of a drawn one (or the old one it redraws), m.</summary>
+        public const float StreetStopReachAcross = 4f;
+
+        /// <summary>Whether <paramref name="stop"/> is a drawn street stop on a road that is still there.</summary>
+        public static bool IsDrawnStreetStop(EntityManager em, Entity stop) =>
+            stop != Entity.Null && em.Exists(stop) && em.HasComponent<StreetStop>(stop) &&
+            em.GetComponentData<StreetStop>(stop).Segment is Entity s && s != Entity.Null && em.Exists(s) && em.HasComponent<RoadSegment>(s);
+
+        /// <summary>
+        /// The street a stop is drawn on, as <see cref="StreetStopPlan.Check"/> reads it: its cross-section, the region's
+        /// traffic sides, its length and junction clears (each end's trim), and its grade over <paramref name="from"/>–<paramref name="to"/>.
+        /// Null when the segment is gone.
+        /// </summary>
+        public static StreetStopSite StreetStopSiteOf(EntityManager em, Entity segment, float from = 0f, float to = 0f)
+        {
+            if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            var arc = new ArcLength(s.Curve);
+            TrafficSides sides = GameSetup.Current.TrafficSides;
+            float grade = 0f;
+            float lo = math.clamp(math.min(from, to), 0f, arc.Length), hi = math.clamp(math.max(from, to), 0f, arc.Length);
+            if (hi - lo >= 1f)
+            {
+                float3 a = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(arc.TAt(lo)));
+                float3 b = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(arc.TAt(hi)));
+                float run = math.distance(a.xz, b.xz);
+                if (run >= 1f) grade = math.abs(b.y - a.y) / run;
+            }
+
+            return new StreetStopSite
+            {
+                Section = SegmentCrossSection.Read(em, segment),
+                Road = sides.Road,
+                Tram = sides.Tram,
+                Length = arc.Length,
+                StartClear = s.StartTrim,
+                EndClear = s.EndTrim,
+                Grade = grade,
+            };
+        }
+
+        /// <summary>
+        /// The road a street stop is drawn on for a pointer at <paramref name="p"/> (the nearest a bus or tram stop goes
+        /// beside, <see cref="FindStopRoad"/>), with the pointer's place along it (metres from its start) and across it (m
+        /// right of its centre line). Null when no road is near.
+        /// </summary>
+        public static Entity StreetStopRoadAt(EntityManager em, float3 p, bool tramTrack, out float along, out float across)
+        {
+            along = across = 0f;
+            Entity segment = FindStopRoad(em, p, StopSnapRadius, out float t, tramTrack);
+            if (segment == Entity.Null) return Entity.Null;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            along = new ArcLength(s.Curve).DistanceAt(t);
+            float2 dir = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
+            across = math.dot(p.xz - s.Curve.Position(t).xz, new float2(dir.y, -dir.x));
+            return segment;
+        }
+
+        /// <summary>
+        /// The plan of a street stop drawn on <paramref name="segment"/> (<see cref="StreetStopPlan.Check"/>), refused also
+        /// where another drawn stop stands on that side (<see cref="StreetStopPlan.Overlaps"/>). An old street stop
+        /// (#1404) standing in the stretch on that side is drawn again (<paramref name="redraws"/>, C11): its lines keep it.
+        /// The longest vehicle is the longest of the lines calling at that old stop, else the request's (or the kind's default).
+        /// </summary>
+        public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws)
+        {
+            redraws = Entity.Null;
+            StreetStopPlan plan = StreetStopPlan.Check(StreetStopSiteOf(em, segment, request.From, request.To), request);
+            if (!plan.Allowed) return plan;
+            StreetStopPose(em, segment, plan, out float3 _, out float _, out float poleAcross);
+            redraws = OldStopIn(em, segment, plan.From, plan.To, poleAcross);
+            if (redraws != Entity.Null && request.LongestVehicle <= 0f && LongestVehicleAt(em, redraws) is float longest && longest > 0f)
+            {
+                request.LongestVehicle = longest;
+                plan = StreetStopPlan.Check(StreetStopSiteOf(em, segment, request.From, request.To), request);
+                if (!plan.Allowed) return plan;
+            }
+
+            if (DrawnStopIn(em, segment, plan.From, plan.To, plan.Side, plan.Across) != Entity.Null) plan.Refuse(StreetStopPlan.Overlaps);
+            return plan;
+        }
+
+        /// <summary>
+        /// Where a drawn stop's facility stands and faces: a bus stop's pole at its front (#1401: the first bus's front
+        /// stands there, the berths behind it), a tram stop's in its middle (trams stand centred on it, #1322). At the kerb
+        /// it stands where the stop tool puts one (<see cref="SnapStop(EntityManager, float3, out float3, out float, bool)"/>),
+        /// facing the road; on a cape, island or median, on it, facing the track or lane. <paramref name="across"/> is its
+        /// place across the street.
+        /// </summary>
+        public static void StreetStopPose(EntityManager em, Entity segment, StreetStopPlan plan, out float3 position, out float yaw, out float across)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            var arc = new ArcLength(s.Curve);
+            float along = plan.Serves == StreetStopServes.Trams ? (plan.From + plan.To) * 0.5f : plan.Front;
+            float t = arc.TAt(along);
+            float3 at = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(t));
+            float2 dir = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
+            float2 right = new float2(dir.y, -dir.x);
+            float2 facing;
+            if (plan.Layout == StreetStopLayout.Kerbside)
+            {
+                across = plan.Side * (SegmentCrossSection.HalfWidth(em, segment) + StopSetback);
+                facing = -right * plan.Side;
+            }
+            else
+            {
+                across = plan.Across;
+                // A tram stop faces its track (#1262); a bus median faces the lane beside it.
+                facing = plan.Tram != null ? right * plan.Tram.Facing : -right * plan.Side;
+            }
+
+            position = StopPoint(at, at.xz + right * across);
+            yaw = math.atan2(facing.x, facing.y);
+        }
+
+        /// <summary>
+        /// Builds a planned street stop: a new bus stop (with a shelter when asked), or the old one it
+        /// <paramref name="redraws"/> moved to its place and given the drawing (its lines keep calling). The caller has
+        /// checked and priced it; <paramref name="paidCents"/> is what the city paid. Returns the stop.
+        /// </summary>
+        public static Entity BuildStreetStop(EntityManager em, Entity segment, StreetStopPlan plan, bool shelter, Entity redraws, long paidCents)
+        {
+            StreetStopPose(em, segment, plan, out float3 position, out float yaw, out float _);
+            Entity e = redraws;
+            if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<TransportFacility>(e))
+            {
+                TransportFacilityType type = TransportCatalog.Type(shelter ? "bus.shelter" : "bus.stop");
+                e = em.CreateEntity(typeof(TransportFacility));
+                PersistentIds.Assign(em, e);
+                em.SetComponentData(e, new TransportFacility
+                {
+                    Type = new FixedString64Bytes(type != null ? type.Id : "bus.stop"),
+                    Position = position,
+                    Yaw = yaw,
+                    CostCents = paidCents,
+                });
+            }
+            else
+            {
+                TransportFacility f = em.GetComponentData<TransportFacility>(e);
+                f.Position = position;
+                f.Yaw = yaw;
+                f.CostCents += paidCents;
+                em.SetComponentData(e, f);
+            }
+
+            var stop = new StreetStop
+            {
+                Segment = segment,
+                From = plan.From,
+                To = plan.To,
+                Strip = (short)math.clamp(plan.Strip, -1, short.MaxValue),
+                Side = (sbyte)(plan.Side >= 0 ? 1 : -1),
+                Runs = (sbyte)math.clamp(plan.Runs, -1, 1),
+                Layout = plan.Layout,
+                Serves = plan.Serves,
+                Flags = shelter ? StreetStopFlags.Shelter : StreetStopFlags.None,
+                Berths = (byte)math.clamp(plan.Berths, 1, byte.MaxValue),
+                Across = plan.Across,
+                PlatformWidth = plan.PlatformWidth,
+                VehicleMetres = plan.VehicleMetres,
+                PaidCents = paidCents,
+                DrawnMs = CalendarMsNow(em),
+            };
+            if (em.HasComponent<StreetStop>(e)) em.SetComponentData(e, stop);
+            else em.AddComponentData(e, stop);
+            Bump(em);
+            return e;
+        }
+
+        /// <summary>Takes the drawing off a stop (undo of a redraw, its road gone): it is an old street stop again, where it stands.</summary>
+        public static void ForgetStreetStop(EntityManager em, Entity stop)
+        {
+            if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
+            em.RemoveComponent<StreetStop>(stop);
+            Bump(em);
+        }
+
+        /// <summary>
+        /// How a bus stop boards a rider who needs step-free access (#1404): a drawn one by its drawing, an old one on the
+        /// street not step-free (C11). Null for one whose bays are off the street or that boards level by its type (a
+        /// lay-by, an interchange, a busway station): those stay as they were.
+        /// </summary>
+        public static StreetBoarding? StreetBoardingOf(EntityManager em, Entity stop, TransportFacilityType type)
+        {
+            if (type == null || type.Kind != TransportFacilityKind.BusStop) return null;
+            if (IsDrawnStreetStop(em, stop)) return em.GetComponentData<StreetStop>(stop).Boarding;
+            if (type.OffStreet || type.LevelBoarding) return null;
+            return StreetBoarding.Old;
+        }
+
+        /// <summary>The drawn stops on <paramref name="segment"/>, in persistent-id order.</summary>
+        public static List<Entity> StreetStopsOn(EntityManager em, Entity segment)
+        {
+            var list = new List<Entity>();
+            if (segment == Entity.Null) return list;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<StreetStop>(), ComponentType.ReadOnly<TransportFacility>());
+            using NativeArray<Entity> stops = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in stops)
+            {
+                if (em.GetComponentData<StreetStop>(e).Segment == segment) list.Add(e);
+            }
+
+            list.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
+            return list;
+        }
+
+        /// <summary>The drawn stop on that side of <paramref name="segment"/> whose stretch meets <paramref name="from"/>–<paramref name="to"/>, or Null.</summary>
+        public static Entity DrawnStopIn(EntityManager em, Entity segment, float from, float to, int side, float across, Entity except = default)
+        {
+            foreach (Entity e in StreetStopsOn(em, segment))
+            {
+                if (e == except) continue;
+                StreetStop s = em.GetComponentData<StreetStop>(e);
+                bool sameSide = s.Side == (side >= 0 ? 1 : -1) || math.abs(s.Across - across) <= StreetStopReachAcross;
+                if (sameSide && s.From < to && from < s.To) return e;
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>
+        /// The old street stop (#1404: a bus stop on the street without a drawing) standing on <paramref name="segment"/>
+        /// within <paramref name="from"/>–<paramref name="to"/> (a metre's slack) and <see cref="StreetStopReachAcross"/> of
+        /// <paramref name="across"/>, the first in persistent-id order; Null for none. Lay-bys and interchanges are not.
+        /// </summary>
+        public static Entity OldStopIn(EntityManager em, Entity segment, float from, float to, float across)
+        {
+            if (segment == Entity.Null || !em.Exists(segment)) return Entity.Null;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            var arc = new ArcLength(s.Curve);
+            foreach ((Entity e, TransportFacility f) in Facilities(em))
+            {
+                TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
+                if (type == null || type.Kind != TransportFacilityKind.BusStop || type.OffStreet || em.HasComponent<StreetStop>(e)) continue;
+                float t = s.Curve.ClosestT(f.Position);
+                float along = arc.DistanceAt(t);
+                float2 dir = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
+                float at = math.dot(f.Position.xz - s.Curve.Position(t).xz, new float2(dir.y, -dir.x));
+                if (along < from - 1f || along > to + 1f || math.abs(at - across) > StreetStopReachAcross) continue;
+                // Only a stop beside the stretch is asked which road it belongs to (that asks every road).
+                if (StopRoadOf(em, e, out _) == segment) return e;
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>The longest vehicle of the lines calling at <paramref name="stop"/> (their own type and the others they run), m; 0 for none.</summary>
+        public static float LongestVehicleAt(EntityManager em, Entity stop)
+        {
+            float longest = 0f;
+            foreach ((Entity e, BusLine line) in Lines(em))
+            {
+                bool calls = false;
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calls |= s.Stop == stop;
+                if (!calls && em.HasBuffer<BusLineReturnStop>(e))
+                {
+                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) calls |= s.Stop == stop;
+                }
+
+                if (!calls) continue;
+                longest = math.max(longest, TransitVehicleCatalog.Type(line.VehicleTypeId)?.LengthMetres ?? 0f);
+                if (!em.HasBuffer<BusLineVehicleMix>(e)) continue;
+                foreach (BusLineVehicleMix other in em.GetBuffer<BusLineVehicleMix>(e, true))
+                {
+                    longest = math.max(longest, TransitVehicleCatalog.Type(other.VehicleType.ToString())?.LengthMetres ?? 0f);
+                }
+            }
+
+            return longest;
+        }
+
+        /// <summary>The game calendar's millisecond now (<see cref="BuildRecords.Unknown"/> without a clock).</summary>
+        static long CalendarMsNow(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.CalculateEntityCount() == 1 ? q.GetSingleton<SimClock>().CalendarMs : BuildRecords.Unknown;
+        }
+
+        // ---- road edits (#1401): the drawing follows its road as drawn platforms do (#1388) ---------------------------
+
+        /// <summary>A drawn stop taken off a segment being split, with its stretch on it.</summary>
+        public struct TakenStreetStop
+        {
+            public Entity Stop;
+            public float From, To;
+        }
+
+        /// <summary>Takes the drawn stops off a segment about to be split (<see cref="CarryOverStreetStops"/> puts them on its pieces).</summary>
+        public static List<TakenStreetStop> TakeStreetStops(EntityManager em, Entity segment)
+        {
+            var taken = new List<TakenStreetStop>();
+            foreach (Entity e in StreetStopsOn(em, segment))
+            {
+                StreetStop s = em.GetComponentData<StreetStop>(e);
+                taken.Add(new TakenStreetStop { Stop = e, From = s.From, To = s.To });
+                s.Segment = Entity.Null;
+                em.SetComponentData(e, s);
+            }
+
+            return taken;
+        }
+
+        /// <summary>
+        /// Puts taken drawn stops on the pieces of a segment split <paramref name="at"/> metres from its start
+        /// (<see cref="PlatformSpans.Split"/>): a stop the cut ran through keeps its longer part. Its berths are not counted again.
+        /// </summary>
+        public static void CarryOverStreetStops(EntityManager em, List<TakenStreetStop> taken, float at, float oldLength, Entity left, float leftLength, Entity right, float rightLength)
+        {
+            if (taken == null) return;
+            foreach (TakenStreetStop t in taken)
+            {
+                if (!em.Exists(t.Stop) || !em.HasComponent<StreetStop>(t.Stop)) continue;
+                SplitSpan span = PlatformSpans.Split(t.From, t.To, at, oldLength, leftLength, rightLength);
+                StreetStop s = em.GetComponentData<StreetStop>(t.Stop);
+                s.Segment = span.OnLeft ? left : right;
+                s.From = span.From;
+                s.To = span.To;
+                em.SetComponentData(t.Stop, s);
+            }
+
+            if (taken.Count > 0) Bump(em);
+        }
+
+        /// <summary>A segment is removed: the drawn stops on it lose their drawing and stay as old street stops (#1404) where they stand.</summary>
+        public static void StreetStopsGone(EntityManager em, Entity segment)
+        {
+            if (segment == Entity.Null) return;
+            foreach (Entity e in StreetStopsOn(em, segment)) ForgetStreetStop(em, e);
+        }
+    }
+}
