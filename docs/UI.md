@@ -2279,6 +2279,9 @@ are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
 the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
 of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
 trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
+Replacing in an area (#692) is taken back in one go: its roads as a network
+piece edit, its trees, props and woodland by `AreaReplaceUndo` (kind 25; see
+ROADS.md, "Replacing in an area").
 
 ## Map pins
 

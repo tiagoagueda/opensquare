@@ -1015,7 +1015,8 @@ proof (issue #1070). Every undo is proved from state every machine has:
   fastest pace); only what was paid comes back, nothing when that is not
   known;
 - service buildings, zoning, network piece edits, canal locks placed by hand
-  (issue #1094) and an area bulldoze's stops, walls and canals have no
+  (issue #1094), trees, props and woodland replaced over an area (issue #692)
+  and an area bulldoze's stops, walls and canals have no
   stamp, so as each build, edit or removal
   applies, every machine notes a proof for its player (`UndoLedger`: the
   player, the tick and a fingerprint of the undo, or of what builds the

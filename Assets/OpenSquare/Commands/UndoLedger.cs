@@ -79,6 +79,7 @@ namespace OpenSquare.Commands
         /// <summary>Whether an undo applies only with a proof: those with no stamp on what they take back to go by.</summary>
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
+            || undo is UndoReplacedAssetsCommand || undo is UndoWoodlandSwapCommand // #692
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning);
 

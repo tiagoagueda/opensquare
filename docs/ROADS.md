@@ -1510,6 +1510,66 @@ cost. Roundabouts and the other road tools have no undo.
 
 Not yet: putting back roads, buildings and the rest.
 
+## Replacing in an area
+
+**Replace in an area** in the roads menu (issue #692; `AreaReplaceTool`,
+`UI/Hud/AreaReplaceHud.cs`) swaps one thing for another over a rectangle,
+dragged and turned as for clearing. The panel shows a picture for each thing the
+rectangle holds with how many of it there are, and under them a picture for
+each thing the one picked may become; the names are on mouse-over. What would
+change lights up, the card by the cursor counts and prices it, and the button
+or Enter confirms. One go replaces at most 500 things.
+
+| What | A row is | It may become |
+| --- | --- | --- |
+| Roads and tracks | One preset, wholly inside. Roads whose strips were changed by hand are a row of their own | Another preset of the same network: a road for a road, tram track for tram track, a railway for one of its kind. A road changed by hand may go back to its preset |
+| Trees | One species of placed tree | Another tree |
+| Props | One model of placed prop | Another prop |
+| Natural woodland | Broadleaf or conifer stands, their centre inside | The other kind |
+
+The choices are the road, track and prop menus' own, greyed there and here for
+the same reasons (the date, an achievement, the state's office). A railway may
+also become the formation the track tool holds, picked there by its rows of
+tracks, power and gauge. Roundabout rings, gauge changers, landmarks' decks,
+landmarks and ports are left alone.
+
+**Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
+`SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The
+city pays for all of them or, when it cannot, for none. What is the place's
+rather than the type's stays (`AreaReplace.Keeping`): the lines under the road,
+lamps turned off, noise walls, trolleybus wires where buses still run, a slip
+road's mark, tram track's gauge, and the way a one-way street runs. A road the
+player's offices may not change, or may not make what is picked (the state's
+roads and motorways), is counted and left out. The command names the roads by
+points, so every machine changes the very roads that were lit.
+
+**Trees and props** are free, as placing them by hand
+(`ReplacePlacedAssetsCommand`). Each keeps its place, heading and size; where
+the new one may not stand, the old one stays and the reason shows at the
+pointer.
+
+**Natural woodland** needs the permit that clearing it needs, above, at the same
+replanting fee a hectare and with the same limits
+(`LobbyForWoodlandSwapCommand`; the state then does it,
+`StateSwapWoodlandCommand`, saved in a waiting request as the payload
+`state.woodland-swap`). Whoever holds `state.oversight` swaps at once, without
+the fee (`SwapWoodlandCommand`). The wood stays a wood (`WoodlandSwap`): each
+stand keeps its age and how fully it is stocked and leaves no bare ground, so
+the neighbours do not mind. Woods on protected land stay as they are.
+
+**Undo** (Ctrl+Z, for a minute) takes a whole go back at once: the roads to what
+they were, with what the paving cost (not the earthworks), as for the other
+changes of cross-section; the trees and props to their old asset, and woods
+swapped at once to their old kind (`AreaReplaceUndo`, undo kind 25). Woods the
+state swapped on request are the state's doing and have no undo.
+
+The rules are in `Core/Roads/AreaReplace.cs`, what the rectangle holds in
+`AreaReplaceFinder`; tests `AreaReplaceTests` and `AreaReplaceCommandTests`. The
+console's `replace` lists and replaces the same way.
+
+Not yet: replacing buildings, utility lines or stops, and asking the state to
+rebuild its own roads over an area.
+
 ## Roundabouts
 
 A roundabout is a ring of one-way road segments round a central island, with
@@ -2073,7 +2133,8 @@ before earthworks and viaducts, which are priced as before (terraforming,
   it and pays for it (`StatePays`; the `State*` commands, saved as proposal
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
-  asked the same way from the area bulldoze, above), and settles what it really spent; a work it can no longer
+  asked the same way from the area bulldoze, above, and one to swap its trees,
+  `state.woodland-swap`, from "Replacing in an area"), and settles what it really spent; a work it can no longer
   build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;

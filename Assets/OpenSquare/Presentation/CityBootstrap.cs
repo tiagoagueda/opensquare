@@ -106,6 +106,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
+            AddIfMissing<AreaReplaceTool>(city); // one thing for another over a rectangle (#692)
             AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);

@@ -37,6 +37,7 @@ namespace OpenSquare.Commands
             NetworkEditUndo.EntryFor, // network piece edits from their cards (#435)
             CanalLockUndo.EntryFor, // canal locks placed by hand (#842)
             BlueprintUndo.EntryFor, // a copy or blueprint put down, as one (#688)
+            AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 

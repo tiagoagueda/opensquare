@@ -158,9 +158,11 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Whether a road may take part at all: a roundabout's ring keeps its
-        /// own section (the roundabout tool changes that).
+        /// own section (the roundabout tool changes that), and a gauge changer
+        /// stands where two gauges meet.
         /// </summary>
-        public static bool Replaceable(CrossSection built) => built != null && built.Lanes.Count > 0 && !RoundaboutDesign.IsRing(built);
+        public static bool Replaceable(CrossSection built) =>
+            built != null && built.Lanes.Count > 0 && !RoundaboutDesign.IsRing(built) && !RailSections.IsGaugeChanger(built);
 
         /// <summary>
         /// Whether roads of <paramref name="from"/> may become <paramref name="to"/>:
@@ -171,8 +173,7 @@ namespace OpenSquare.Core.Roads
         public static bool MayBecome(CrossSection from, bool edited, CrossSection to)
         {
             if (!Replaceable(from) || !Replaceable(to) || from.Network != to.Network) return false;
-            // Railways join only their own kind (#433), and a gauge changer stands where two gauges meet.
-            if (RailSections.IsGaugeChanger(from) || RailSections.IsGaugeChanger(to)) return false;
+            // Railways join only their own kind (#433).
             if (from.Network == TrackNetwork.Rail && RailSections.RailOf(from)?.Kind != RailSections.RailOf(to)?.Kind) return false;
             return edited || !string.Equals(from.Id, to.Id, StringComparison.Ordinal);
         }

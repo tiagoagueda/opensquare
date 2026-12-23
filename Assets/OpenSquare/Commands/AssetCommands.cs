@@ -223,7 +223,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Why a copy may not stand at a point under a bridge, or null when it fits (or has no size).</summary>
-        static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees, PlacementFrame frame)
+        internal static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees, PlacementFrame frame)
         {
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
             // Through the placement's frame, as the model and its decks are drawn (issue #951).

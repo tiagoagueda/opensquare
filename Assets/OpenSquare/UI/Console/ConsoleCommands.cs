@@ -98,6 +98,7 @@ namespace OpenSquare.UI
             ZoningConsole.Register();
             AssetConsole.Register();
             BlueprintMenu.RegisterConsole();   // #688
+            AreaReplaceHud.RegisterConsole();   // #692
 
             Register(new ConsoleCommand
             {
