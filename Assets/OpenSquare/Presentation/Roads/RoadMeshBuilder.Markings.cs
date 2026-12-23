@@ -20,7 +20,7 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Length of a kerb ramp out into the road, and half its width, metres.</summary>
         const float RampLength = 0.7f, RampHalfWidth = 0.9f;
 
-        /// <summary>The marking style in use; null follows the player's units, as the speed signs do.</summary>
+        /// <summary>The marking style in use; null follows the region kit in force, as the speed signs do.</summary>
         public RoadMarkingStyle MarkingStyle;
 
         readonly List<LaneFacts> m_Facts = new List<LaneFacts>();
@@ -30,7 +30,8 @@ namespace OpenSquare.Presentation.Roads
         readonly List<float2> m_Crossed = new List<float2>();
 
         static RoadMarkingStyle CurrentStyle() =>
-            RoadMarkingStyles.For(SpeedSignStyles.For(OpenSquare.Core.Setup.DisplayUnits.System).Id);
+            OpenSquare.Core.Regions.RegionKitCatalog.InForce?.Markings
+            ?? RoadMarkingStyles.For(SpeedSignStyles.InForce(OpenSquare.Core.Setup.DisplayUnits.System).Id);
 
         static int PaintSubMesh(MarkingColour colour) => colour == MarkingColour.Yellow ? YellowMarkingSubMesh : MarkingSubMesh;
 

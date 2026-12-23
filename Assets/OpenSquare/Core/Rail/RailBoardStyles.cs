@@ -69,8 +69,8 @@ namespace OpenSquare.Core.Rail
     }
 
     /// <summary>
-    /// The rail speed board styles there are, and which one a game uses (#1002): the one whose units are the
-    /// player's, the last registered (a region kit's) winning. Built in: a plain white board with black figures,
+    /// The rail speed board styles there are, and which one a game uses (#1002): the region kit in force's
+    /// (<see cref="InForce"/>, #962), else the one whose units are the player's. Built in: a plain white board with black figures,
     /// in km/h from 10 to 200 and in mph from 5 to 125 (Tools/assets/europe_signs.py).
     /// </summary>
     public static class RailBoardStyles
@@ -88,7 +88,7 @@ namespace OpenSquare.Core.Rail
 
         public static IReadOnlyList<RailBoardStyle> All => s_Styles;
 
-        /// <summary>Adds a region kit's style, ahead of the built-in ones for its units.</summary>
+        /// <summary>Adds a style, ahead of the built-in ones for its units.</summary>
         public static void Register(RailBoardStyle style)
         {
             if (style != null) s_Styles.Insert(0, style);
@@ -97,7 +97,17 @@ namespace OpenSquare.Core.Rail
         /// <summary>Takes a style added with <see cref="Register"/> away again.</summary>
         public static void Unregister(RailBoardStyle style) => s_Styles.Remove(style);
 
-        /// <summary>The style for the units the player reads speeds in.</summary>
+        /// <summary>
+        /// The boards of the running game (#962): the ones of the region kit in force, whatever the
+        /// player's units; else the game's own in the kit's units, or without a kit in <paramref name="units"/>.
+        /// </summary>
+        public static RailBoardStyle InForce(UnitSystem units)
+        {
+            Regions.RegionKit kit = Regions.RegionKitCatalog.InForce;
+            return kit == null ? For(units) : kit.RailBoards ?? For(kit.Units);
+        }
+
+        /// <summary>The style for the units the player reads speeds in, no region kit asked.</summary>
         public static RailBoardStyle For(UnitSystem units)
         {
             foreach (RailBoardStyle style in s_Styles)

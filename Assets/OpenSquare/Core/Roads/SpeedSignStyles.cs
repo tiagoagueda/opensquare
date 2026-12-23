@@ -7,8 +7,8 @@ namespace OpenSquare.Core.Roads
     /// <summary>
     /// One look of speed limit signs (issue #829): the units its numbers are
     /// in, the models of its signs, which limits it has a sign for, and
-    /// whether it has plates for the entry to a speed zone. A region's pack
-    /// adds a style; nothing else in the code names a sign. Pure.
+    /// whether it has plates for the entry to a speed zone. Region kits and
+    /// sign conventions (<see cref="SignConvention"/>) are where they come from. Pure.
     /// </summary>
     public sealed class SpeedSignStyle
     {
@@ -84,45 +84,35 @@ namespace OpenSquare.Core.Roads
     }
 
     /// <summary>
-    /// The speed sign styles there are, and which one a setup uses (issue
-    /// #829): the one whose units are the player's, the first registered
-    /// winning. The Vienna Convention's red ring in km/h, with zone plates;
-    /// the United States' white rectangle in mph.
+    /// Which speed signs a game shows (issue #829). The region picks the
+    /// convention (#962): the region kit in force gives its own signs or names
+    /// a <see cref="SignConvention"/> of a package, and the player's units only
+    /// choose between a convention's km/h and mph sets. Without a kit, or with
+    /// one that says nothing, the default convention of <see cref="SignConventions"/>.
     /// </summary>
     public static class SpeedSignStyles
     {
-        static readonly int[] KmhLimits = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130 };
-        static readonly int[] MphLimits = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80 };
-        static readonly int[] KmhZones = { 20, 30, 40, 50 };
-
+        /// <summary>
+        /// The Vienna Convention's red ring in km/h, with zone plates: what is shown while no package
+        /// gives a convention. The game's own copy is data, <c>core.europe-signs/signs/vienna.toml</c>.
+        /// </summary>
         public static readonly SpeedSignStyle Vienna = new SpeedSignStyle(
-            "vienna", UnitSystem.Metric, "core.europe-signs/speed-limit-", KmhLimits, "core.europe-signs/zone-", KmhZones) { LaneSigns = true };
+            "vienna", UnitSystem.Metric, "core.europe-signs/speed-limit-", new[] { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130 },
+            "core.europe-signs/zone-", new[] { 20, 30, 40, 50 }) { LaneSigns = true };
 
-        public static readonly SpeedSignStyle UnitedStates = new SpeedSignStyle(
-            "us", UnitSystem.Imperial, "core.europe-signs/speed-limit-mph-", MphLimits);
+        /// <summary>The signs of the running game, for a player who reads limits in <paramref name="units"/>.</summary>
+        public static SpeedSignStyle InForce(UnitSystem units) => For(Regions.RegionKitCatalog.InForce, units);
 
-        static readonly List<SpeedSignStyle> s_Styles = new List<SpeedSignStyle> { Vienna, UnitedStates };
-
-        public static IReadOnlyList<SpeedSignStyle> All => s_Styles;
-
-        /// <summary>Adds a region pack's style, ahead of the built-in ones for its units.</summary>
-        public static void Register(SpeedSignStyle style)
+        /// <summary>
+        /// The signs of a place with this kit (null: none) for a player who reads limits in
+        /// <paramref name="units"/>. A kit's own signs or convention are shown whatever the units: signs
+        /// belong to the place. A kit with neither is signed by the default convention in the kit's units.
+        /// </summary>
+        public static SpeedSignStyle For(Regions.RegionKit kit, UnitSystem units, SignConventions conventions = null)
         {
-            if (style != null) s_Styles.Insert(0, style);
-        }
-
-        /// <summary>Takes a style added with <see cref="Register"/> away again.</summary>
-        public static void Unregister(SpeedSignStyle style) => s_Styles.Remove(style);
-
-        /// <summary>The style for the units the player reads limits in.</summary>
-        public static SpeedSignStyle For(UnitSystem units)
-        {
-            foreach (SpeedSignStyle style in s_Styles)
-            {
-                if (style.Units == units) return style;
-            }
-
-            return Vienna;
+            conventions = conventions ?? SignConventions.Current;
+            if (kit == null) return conventions.Default(units);
+            return kit.Signs ?? conventions.Get(kit.Convention)?.Nearest(units) ?? conventions.Default(kit.Units);
         }
     }
 }

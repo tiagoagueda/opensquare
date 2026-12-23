@@ -1,0 +1,10 @@
+# The United States' speed limit signs (issues #829, #962; docs/MODDING.md "Sign conventions"):
+# the white SPEED LIMIT rectangle, in mph. The first convention with mph signs, so it is also what an
+# invented map shows a player who reads miles.
+id = "us"
+name = "United States"
+
+[imperial]
+model_prefix = "core.europe-signs/speed-limit-mph-"
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
+lane_signs = false

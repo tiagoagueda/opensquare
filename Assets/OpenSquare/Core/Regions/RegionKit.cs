@@ -43,8 +43,11 @@ namespace OpenSquare.Core.Regions
         /// <summary>The money the region shows; null: the ruleset's, or none.</summary>
         public Currency Currency { get; private set; }
 
-        /// <summary>The speed signs of the region; null: the game's own for its units.</summary>
+        /// <summary>The speed signs of the region, written in the kit itself (<c>[signs]</c>); null: those of <see cref="Convention"/>.</summary>
         public SpeedSignStyle Signs { get; private set; }
+
+        /// <summary>The sign convention the kit names (<c>signs = "vienna"</c>, #962, <see cref="SignConventions"/>); empty: the default one, or <see cref="Signs"/>.</summary>
+        public string Convention { get; private set; } = string.Empty;
 
         /// <summary>The rail speed boards of the region (#1002, <c>[rail_boards]</c>); null: the game's own plain board for its units.</summary>
         public Rail.RailBoardStyle RailBoards { get; private set; }
@@ -210,9 +213,14 @@ namespace OpenSquare.Core.Regions
                 }
             }
 
-            if (root.TryGetValue("signs", out object signs))
+            if (root.TryGetValue("signs", out object signs) && signs is string convention)
             {
-                kit.Signs = ParseSigns(signs, kit.Id, kit.Units, out bad);
+                if (!IsId(convention)) return Fail("'signs' must be a sign convention's id, such as \"vienna\", or a [signs] table");
+                kit.Convention = convention;
+            }
+            else if (signs != null)
+            {
+                kit.Signs = ParseSigns(signs, "signs", true, kit.Id, kit.Units, out bad);
                 if (kit.Signs == null) return Fail(bad);
             }
 
@@ -405,20 +413,21 @@ namespace OpenSquare.Core.Regions
             return true;
         }
 
-        static SpeedSignStyle ParseSigns(object table, string kitId, UnitSystem units, out string bad)
+        /// <summary>One set of speed signs: a kit's <c>[signs]</c>, or a convention's set for its units (#962), which has no id of its own.</summary>
+        internal static SpeedSignStyle ParseSigns(object table, string name, bool withId, string kitId, UnitSystem units, out string bad)
         {
             bad = null;
             if (!(table is Dictionary<string, object> signs))
             {
-                bad = "[signs] must be a table";
+                bad = $"[{name}] must be a table";
                 return null;
             }
 
             foreach (string key in signs.Keys)
             {
-                if (!s_SignKeys.Contains(key))
+                if (!s_SignKeys.Contains(key) || (key == "id" && !withId))
                 {
-                    bad = $"[signs] has an unknown key '{key}'";
+                    bad = $"[{name}] has an unknown key '{key}'";
                     return null;
                 }
             }
@@ -428,17 +437,22 @@ namespace OpenSquare.Core.Regions
             {
                 if (!(idValue is string idText) || !IsId(idText))
                 {
-                    bad = "[signs] 'id' must be lower case letters, digits and '-'";
+                    bad = $"[{name}] 'id' must be lower case letters, digits and '-'";
                     return null;
                 }
 
                 id = idText;
             }
 
-            if (!Text(signs, "model_prefix", out string prefix, 200, required: true, out bad)) return null;
+            if (!Text(signs, "model_prefix", out string prefix, 200, required: true, out bad))
+            {
+                bad = $"[{name}] {bad}";
+                return null;
+            }
+
             if (!signs.TryGetValue("limits", out object limitsValue) || !Ints(limitsValue, out int[] limits) || limits.Length == 0)
             {
-                bad = "[signs] 'limits' must be a list of whole speed limits, such as [20, 30, 50]";
+                bad = $"[{name}] 'limits' must be a list of whole speed limits, such as [20, 30, 50]";
                 return null;
             }
 
@@ -446,10 +460,15 @@ namespace OpenSquare.Core.Regions
             int[] zoneLimits = null;
             if (signs.ContainsKey("zone_prefix") || signs.ContainsKey("zone_limits"))
             {
-                if (!Text(signs, "zone_prefix", out zonePrefix, 200, required: true, out bad)) return null;
+                if (!Text(signs, "zone_prefix", out zonePrefix, 200, required: true, out bad))
+                {
+                    bad = $"[{name}] {bad}";
+                    return null;
+                }
+
                 if (!signs.TryGetValue("zone_limits", out object zoneValue) || !Ints(zoneValue, out zoneLimits) || zoneLimits.Length == 0)
                 {
-                    bad = "[signs] 'zone_limits' must be a list of whole speed limits, and goes with 'zone_prefix'";
+                    bad = $"[{name}] 'zone_limits' must be a list of whole speed limits, and goes with 'zone_prefix'";
                     return null;
                 }
             }
@@ -459,7 +478,7 @@ namespace OpenSquare.Core.Regions
             {
                 if (!(lane is bool b))
                 {
-                    bad = "[signs] 'lane_signs' must be true or false";
+                    bad = $"[{name}] 'lane_signs' must be true or false";
                     return null;
                 }
 
@@ -633,16 +652,15 @@ namespace OpenSquare.Core.Regions
     /// <summary>
     /// The region kits of the loaded packages (issue #771): a later package's kit
     /// replaces an earlier one of the same id. <see cref="Use"/> makes a catalog the
-    /// running game's and registers its sign and marking styles (and takes the
-    /// previous catalog's away), so a content reload never stacks styles.
+    /// running game's and registers its marking styles (and takes the previous
+    /// catalog's away), so a content reload never stacks styles. Its speed signs
+    /// and rail boards show only where their kit is in force (<see cref="InForce"/>).
     /// </summary>
     public sealed class RegionKitCatalog
     {
         readonly Dictionary<string, RegionKit> m_ById = new Dictionary<string, RegionKit>(StringComparer.Ordinal);
         readonly List<RegionKit> m_Order = new List<RegionKit>();
-        readonly List<SpeedSignStyle> m_Signs = new List<SpeedSignStyle>();
         readonly List<RoadMarkingStyle> m_Markings = new List<RoadMarkingStyle>();
-        readonly List<Rail.RailBoardStyle> m_RailBoards = new List<Rail.RailBoardStyle>();
 
         /// <summary>The running game's kits; empty until its packages are loaded.</summary>
         public static RegionKitCatalog Current { get; private set; } = new RegionKitCatalog();
@@ -761,7 +779,7 @@ namespace OpenSquare.Core.Regions
         /// <summary>The driving side of maps in a country: its kit's <c>traffic</c>; null when no kit says.</summary>
         public Setup.TrafficSide? TrafficFor(string country) => ForCountry(country)?.Traffic;
 
-        /// <summary>The kit whose <c>[models]</c> the running game places (<see cref="Choose"/>); null: the game's own.</summary>
+        /// <summary>The kit whose <c>[models]</c>, signs, markings and rail boards the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
         public static RegionKit InForce { get; private set; }
 
         /// <summary>Picks the kit in force for a game's country and active regions (<see cref="ForPlace"/>), from the running game's kits.</summary>
@@ -794,9 +812,10 @@ namespace OpenSquare.Core.Regions
             return catalog?.Find(model) != null ? model : fallback;
         }
 
-        /// <summary>Every <c>regions/*.toml</c> of the packages in load order. A broken file is left out and reported; so is a kit that asks for a package that is not loaded (it is still kept, and its problems listed).</summary>
-        public static RegionKitCatalog Load(IEnumerable<ModPackage> loadOrder, List<string> errors)
+        /// <summary>Every <c>regions/*.toml</c> of the packages in load order. A broken file is left out and reported; so is a kit that asks for a package, or names a sign convention (<paramref name="conventions"/>, the running game's when null), that is not loaded (it is still kept, and its problems listed).</summary>
+        public static RegionKitCatalog Load(IEnumerable<ModPackage> loadOrder, List<string> errors, SignConventions conventions = null)
         {
+            conventions = conventions ?? SignConventions.Current;
             var catalog = new RegionKitCatalog();
             var packages = new List<ModPackage>(loadOrder);
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -809,6 +828,7 @@ namespace OpenSquare.Core.Regions
                     RegionKit kit = RegionKit.Parse($"{package.Id}: {path}", package.ReadText(path), errors);
                     if (kit == null) continue;
                     errors?.AddRange(kit.Problems(ids));
+                    if (kit.Convention.Length > 0 && conventions.Get(kit.Convention) == null) errors?.Add($"{kit.Source}: the sign convention '{kit.Convention}' is not loaded; the default one is used");
                     catalog.Add(kit);
                 }
             }
@@ -817,8 +837,8 @@ namespace OpenSquare.Core.Regions
         }
 
         /// <summary>
-        /// Makes a catalog the running game's: the old one's sign and marking styles are
-        /// taken away and the new one's added, ahead of the game's own for their units.
+        /// Makes a catalog the running game's: the old one's marking styles are
+        /// taken away and the new one's added, ahead of the game's own of the same id.
         /// </summary>
         public static void Use(RegionKitCatalog catalog)
         {
@@ -831,33 +851,17 @@ namespace OpenSquare.Core.Regions
         {
             foreach (RegionKit kit in m_Order)
             {
-                if (kit.Signs != null)
-                {
-                    SpeedSignStyles.Register(kit.Signs);
-                    m_Signs.Add(kit.Signs);
-                }
-
                 if (kit.Markings != null)
                 {
                     RoadMarkingStyles.Register(kit.Markings);
                     m_Markings.Add(kit.Markings);
-                }
-
-                if (kit.RailBoards != null)
-                {
-                    Rail.RailBoardStyles.Register(kit.RailBoards);
-                    m_RailBoards.Add(kit.RailBoards);
                 }
             }
         }
 
         void Unregister()
         {
-            foreach (SpeedSignStyle style in m_Signs) SpeedSignStyles.Unregister(style);
             foreach (RoadMarkingStyle style in m_Markings) RoadMarkingStyles.Unregister(style);
-            foreach (Rail.RailBoardStyle style in m_RailBoards) Rail.RailBoardStyles.Unregister(style);
-            m_RailBoards.Clear();
-            m_Signs.Clear();
             m_Markings.Clear();
         }
     }

@@ -159,8 +159,9 @@ namespace OpenSquare.Scripting
             Core.Naming.CultureNameCatalog.Current = Core.Naming.CultureNameCatalog.Load(resolution.LoadOrder, nameErrors);
             // Which world region each country and place is in (#962, world-regions/places.toml), before the kits that use it.
             Core.Regions.RegionPlaces.Current = Core.Regions.RegionPlaces.Load(resolution.LoadOrder, nameErrors);
-            // The building tradition of each country and time zone (#962).
+            // The building tradition of each country and time zone, and the sign conventions the kits pick from (#962).
             Core.Zoning.StylePlaces.Current = Core.Zoning.StylePlaces.Load(resolution.LoadOrder, nameErrors);
+            Core.Roads.SignConventions.Current = Core.Roads.SignConventions.Load(resolution.LoadOrder, nameErrors);
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
             // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
             Core.Terrain.VegetationCatalog.Current = Core.Terrain.VegetationCatalog.Load(resolution.LoadOrder, nameErrors);
