@@ -358,8 +358,10 @@ return {
         dual_gauge = { "irish+metre" },
       },
       -- Australia: standard gauge across, 1600 mm in Victoria and South Australia, 1067 mm in Queensland.
-      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish" },
+      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish", "cape" },
         dual_gauge = { "irish+standard" } },
+      -- Oceania (#974): New Zealand's main lines and suburban lines are 1067 mm; Fiji's cane lines are narrower and the Pacific has little rail.
+      new_zealand = { countries = { "NZ" }, commuter = "cape", heavy = "cape", offered = { "standard" } },
       -- South Asia and the southern cone: 1676 mm main lines; Kolkata's first metro line and Delhi's first
       -- lines are 1676 mm, the newer metros standard gauge.
       indian = {
@@ -370,7 +372,11 @@ return {
       -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
       british = { countries = { "GB", "UK" } },
       north_american = { countries = { "US", "CA", "MX" } },
-      japanese = { countries = { "JP" } },
+      -- East Asia (#969): Japan's JR and private commuter and main lines are cape gauge (1067 mm), its
+      -- Shinkansen, most metros and some private lines standard gauge; Taiwan's main lines are cape gauge,
+      -- its high-speed line and metros standard gauge. China, Korea and Hong Kong build standard gauge.
+      japanese = { countries = { "JP" }, commuter = "cape", heavy = "cape" },
+      taiwan = { countries = { "TW" }, commuter = "cape", heavy = "cape", high_speed = "standard" },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {
