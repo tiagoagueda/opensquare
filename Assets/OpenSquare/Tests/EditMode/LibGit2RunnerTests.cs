@@ -120,45 +120,114 @@ namespace OpenSquare.Tests
         {
             // #1066 F64: libgit2 looks at the time limit only when data arrives, and sets no socket time-out,
             // so a server that accepts the connection and then sends nothing held the installer for ever.
-            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-            listener.Start();
-            var held = new List<System.Net.Sockets.Socket>();
-            System.Threading.Tasks.Task.Run(() =>
+            GiveUpOnceTheServerIsReached(limit =>
+            {
+                using (var server = new SilentServer())
+                {
+                    GitResult r = CloneToTheLimit(limit, server.Url, "silent", out LibGit2Runner git);
+                    Assert.That(r.Ok, Is.False);
+                    Assert.That(r.Error, Does.Contain("too long"));
+
+                    // A clone given up before it had connected says nothing about a silent server.
+                    bool reached = server.Connections > 0;
+                    server.Dispose();
+                    AssertTheJobEnded(git);
+                    return reached;
+                }
+            });
+        }
+
+        /// <summary>
+        /// The time limit runs from the start of a clone, not from when the
+        /// server is reached: on a busy machine a limit of a second is over
+        /// before the clone has connected (#1478, #1526). So each clone must
+        /// end at its limit, and the limit doubles until one of them had
+        /// reached the server by then: <paramref name="clone"/> says whether it did.
+        /// </summary>
+        static void GiveUpOnceTheServerIsReached(Func<TimeSpan, bool> clone)
+        {
+            for (int seconds = 1; seconds <= 64; seconds *= 2)
+            {
+                if (clone(TimeSpan.FromSeconds(seconds))) return;
+            }
+
+            Assert.Fail("no clone reached the server on this computer within its limit, of up to 64 seconds");
+        }
+
+        /// <summary>Clones <paramref name="url"/> with a time limit, from a server that never lets it finish: the caller is answered at the limit.</summary>
+        GitResult CloneToTheLimit(TimeSpan limit, string url, string folder, out LibGit2Runner git)
+        {
+            git = new LibGit2Runner { Timeout = limit, Grace = TimeSpan.FromSeconds(1) };
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            GitResult r = git.Clone(url, "", Path.Combine(m_Root, folder + limit.TotalSeconds), GitAuth.None);
+            Assert.That(watch.Elapsed, Is.LessThan(limit + TimeSpan.FromSeconds(29)), "the limit holds");
+            return r;
+        }
+
+        /// <summary>The job the caller stopped waiting for, if any, ends too, and has let go of its files before the test's folder is deleted.</summary>
+        static void AssertTheJobEnded(LibGit2Runner git) =>
+            Assert.That(git.GivenUp == null || git.GivenUp.Wait(TimeSpan.FromMinutes(1)), Is.True, "the given-up job ends");
+
+        /// <summary>A server on the loopback that accepts every connection and never says a word (#1066).</summary>
+        sealed class SilentServer : IDisposable
+        {
+            readonly System.Net.Sockets.TcpListener m_Listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            readonly List<System.Net.Sockets.Socket> m_Held = new List<System.Net.Sockets.Socket>();
+            bool m_Stopped;
+
+            public SilentServer()
+            {
+                m_Listener.Start();
+                Url = $"https://127.0.0.1:{((System.Net.IPEndPoint)m_Listener.LocalEndpoint).Port}/someone/props.git";
+                Start(Accept);
+            }
+
+            public string Url { get; }
+
+            /// <summary>Connections taken so far; each stays open.</summary>
+            public int Connections
+            {
+                get
+                {
+                    lock (m_Held) return m_Held.Count;
+                }
+            }
+
+            void Accept()
             {
                 try
                 {
                     while (true)
                     {
-                        System.Net.Sockets.Socket s = listener.AcceptSocket();
-                        lock (held) held.Add(s);
+                        System.Net.Sockets.Socket s = m_Listener.AcceptSocket();
+                        lock (m_Held)
+                        {
+                            if (m_Stopped) s.Close();
+                            else m_Held.Add(s);
+                        }
                     }
                 }
                 catch (Exception)
                 {
                     // The listener was stopped.
                 }
-            });
-
-            try
-            {
-                int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
-                var git = new LibGit2Runner { Timeout = TimeSpan.FromSeconds(1), Grace = TimeSpan.FromSeconds(1) };
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                GitResult r = git.Clone($"https://127.0.0.1:{port}/someone/props.git", "", Path.Combine(m_Root, "silent"), GitAuth.None);
-                Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(30), "the limit holds");
-                Assert.That(r.Ok, Is.False);
-                Assert.That(r.Error, Does.Contain("too long"));
-                lock (held) Assert.That(held, Is.Not.Empty, "it did connect, and was left waiting");
-            }
-            finally
-            {
-                listener.Stop();
-                lock (held) held.ForEach(s => s.Close());
             }
 
-            // The given-up clone ends once the server closes the connection.
-            System.Threading.Thread.Sleep(500);
+            public void Dispose()
+            {
+                m_Listener.Stop();
+                lock (m_Held)
+                {
+                    m_Stopped = true;
+                    m_Held.ForEach(s => s.Close());
+                    m_Held.Clear();
+                }
+            }
         }
+
+        /// <summary>A server's thread of its own: one of the pool's, blocked waiting for a client, may be the one that client needs.</summary>
+        static void Start(System.Threading.ThreadStart serve) =>
+            new System.Threading.Thread(serve) { IsBackground = true, Name = "Fake git server" }.Start();
 
         /// <summary>
         /// A fake git server on the loopback (#1093): it answers the reference
@@ -176,7 +245,7 @@ namespace OpenSquare.Tests
             public EndlessReferences()
             {
                 m_Listener.Start();
-                System.Threading.Tasks.Task.Run(Serve);
+                Start(Serve);
             }
 
             public string Url => $"http://127.0.0.1:{((System.Net.IPEndPoint)m_Listener.LocalEndpoint).Port}/someone/props.git";
@@ -247,17 +316,21 @@ namespace OpenSquare.Tests
         public void AGivenUpListingOfEndlessReferencesEnds()
         {
             // #1093: a server that sends references for ever kept the given-up job's thread, and its memory, growing.
-            using (var server = new EndlessReferences())
+            GiveUpOnceTheServerIsReached(limit =>
             {
-                var git = new LibGit2Runner { Timeout = TimeSpan.FromSeconds(1), Grace = TimeSpan.FromSeconds(1) };
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                GitResult r = git.Clone(server.Url, "", Path.Combine(m_Root, "endless"), GitAuth.None);
-                Assert.That(server.WaitSending(TimeSpan.Zero), Is.True, "the server was reached and kept sending");
-                Assert.That(r.Ok, Is.False);
-                Assert.That(r.Error, Does.Contain("too long"));
-                Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(30), "the caller is answered at the limit");
-                Assert.That(server.WaitClosed(TimeSpan.FromSeconds(10)), Is.True, "the given-up job closed the connection; " + server.Sent + " references were sent");
-            }
+                using (var server = new EndlessReferences())
+                {
+                    GitResult r = CloneToTheLimit(limit, server.Url, "endless", out LibGit2Runner git);
+                    Assert.That(r.Ok, Is.False);
+                    Assert.That(r.Error, Does.Contain("too long"));
+
+                    // Sending when the caller was answered: the server was reached and kept sending.
+                    bool reached = server.WaitSending(TimeSpan.Zero);
+                    if (reached) Assert.That(server.WaitClosed(TimeSpan.FromMinutes(1)), Is.True, "the given-up job closed the connection; " + server.Sent + " references were sent");
+                    AssertTheJobEnded(git);
+                    return reached;
+                }
+            });
         }
 
         /// <summary>
@@ -287,7 +360,7 @@ namespace OpenSquare.Tests
                 m_Bare = bare;
                 m_Packs = packs;
                 m_Listener.Start();
-                System.Threading.Tasks.Task.Run(Serve);
+                Start(Serve);
             }
 
             public string Url => $"http://127.0.0.1:{((System.Net.IPEndPoint)m_Listener.LocalEndpoint).Port}/someone/props.git";
