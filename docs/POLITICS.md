@@ -99,7 +99,10 @@ several.
 - *Sides.* On each proposal a group is for, against or silent, by its
   members' stances and what it stands for; an association speaks only when a
   tenth of its members live within reach. Its side moves its members' answer
-  in the consultation, petitions and referendum (`GroupStanceShift`).
+  in the consultation, petitions and referendum (`GroupStanceShift`). When a
+  party weighs what voters think before a vote, those the groups moved count by
+  their share of the whole town, so a small group does not speak for a town
+  that is mostly undecided.
 - *Endorsements.* In the campaign each group backs the party that answers it
   best: closeness, trust, promises that match its demands, and its mood for
   the mayor's party. It is worth about a kept promise to its members

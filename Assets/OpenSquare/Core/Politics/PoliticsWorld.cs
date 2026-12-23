@@ -838,7 +838,7 @@ namespace OpenSquare.Core.Politics
         void Count(Proposal p)
         {
             TakeSides(p); // the households' own stances, and the side each interest group takes from them (issue #756)
-            long localOpposed = 0, localElectors = 0, cityFor = 0, cityAgainst = 0;
+            long localOpposed = 0, localElectors = 0, cityFor = 0, cityAgainst = 0, ownFor = 0, ownAgainst = 0;
             IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
             IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
             for (int i = 0; i < voters.Count; i++)
@@ -848,6 +848,8 @@ namespace OpenSquare.Core.Politics
                 long e = Math.Max(0, v.Electors);
                 if (stance > StanceThreshold) cityFor += e;
                 else if (stance < -StanceThreshold) cityAgainst += e;
+                if (m_Stances[i] > StanceThreshold) ownFor += e;
+                else if (m_Stances[i] < -StanceThreshold) ownAgainst += e;
                 if (p.HasLocation && p.RadiusM > 0 && v.Home.DistanceTo(p.Location) < p.RadiusM)
                 {
                     localElectors += e;
@@ -859,6 +861,8 @@ namespace OpenSquare.Core.Politics
             p.LocalElectors = localElectors;
             p.CityFor = cityFor;
             p.CityAgainst = cityAgainst;
+            p.GroupsFor = cityFor - ownFor;
+            p.GroupsAgainst = cityAgainst - ownAgainst;
         }
 
         /// <summary>Strong opposition organises: a petition, then protests. Both move opinion and hold the decision up.</summary>
@@ -1049,8 +1053,11 @@ namespace OpenSquare.Core.Politics
         {
             var b = new PartyBallot { Basis = VoteBasis.Weighed, Programme = party.Ideology.Agreement(p.Stance) / 2 };
             // What its voters think, from the last count.
-            long electors = Math.Max(1, p.CityFor + p.CityAgainst);
-            b.Voters = (int)((p.CityFor - p.CityAgainst) * 100 / electors);
+            long ownFor = p.CityFor - p.GroupsFor, ownAgainst = p.CityAgainst - p.GroupsAgainst;
+            b.Voters = (int)((ownFor - ownAgainst) * 100 / Math.Max(1, ownFor + ownAgainst));
+            // Those their interest groups moved weigh by their share of the whole town (issue #756): where most are
+            // undecided, a few dozen members would otherwise be the town's whole opinion and turn every party.
+            b.Voters = (int)PMath.Clamp(b.Voters + (p.GroupsFor - p.GroupsAgainst) * 100 / Math.Max(1, Electorate.Electors), -100, 100);
             if (p.LocalOppositionBp >= 5_000) b.Neighbours = -40;
             if (p.SponsorParty == party.Id)
             {

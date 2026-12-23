@@ -337,6 +337,7 @@ namespace OpenSquare.Core.Politics
                 int change = (5_000 - g.MoodBp) / 20;
                 foreach (GroupDemand d in g.Demands)
                 {
+                    if (d.SinceDay == Day) continue; // asked only today
                     PromiseProgress p = ProgressOf(g, d);
                     if (p.Holding) change += p.Met ? 50 : -250; // a tax held is taken for granted; one raised is not
                     else if (p.Met) change += 150;

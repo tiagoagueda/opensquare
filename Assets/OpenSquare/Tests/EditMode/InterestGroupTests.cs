@@ -275,6 +275,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFewMembersDoNotSpeakForAnUndecidedTown()
+        {
+            PoliticsWorld w = World();
+            var city = new int[Topics.Count];
+            city[(int)Topic.Taxes] = -500;
+            Proposal fee = w.Submit(new ProposalRequest
+            {
+                Kind = Decisions.TaxRate, Title = "Raise it a little", SponsorParty = w.PlayerPartyId, Stance = new Ideology(-30, 0, 0, 0), CityImpactBp = city,
+            });
+            // Whatever the views, the parties weigh the groups by the share of the town they moved.
+            fee.CityFor = 0;
+            fee.CityAgainst = 100;
+            fee.GroupsAgainst = 100;
+            w.PartyVote(w.Parties[1], fee, out PartyBallot moved);
+            Assert.That(moved.Voters, Is.EqualTo((int)(-100 * 100 / w.Electorate.Electors)));
+            Assert.That(moved.Voters, Is.GreaterThan(-20));
+            fee.GroupsAgainst = 0;
+            w.PartyVote(w.Parties[1], fee, out PartyBallot own);
+            Assert.That(own.Voters, Is.EqualTo(-100), "their own view counts as it always did");
+        }
+
+        [Test]
         public void EveryGroupEndorsesAPartyInTheCampaignAndAPromiseCanWinOne()
         {
             PoliticsWorld w = World();

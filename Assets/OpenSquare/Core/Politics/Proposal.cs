@@ -652,6 +652,9 @@ namespace OpenSquare.Core.Politics
         public long CityFor;
         public long CityAgainst;
 
+        /// <summary>How many more electors are for, and against, in that count because of their interest groups (issue #756; fewer when negative). Not saved: 0 until the next day's count.</summary>
+        public long GroupsFor, GroupsAgainst;
+
         /// <summary>The side each interest group took at the last count (issue #756), by group id: 1 for, -1 against; one with no side is not listed. Counted again each day, not saved.</summary>
         public readonly System.Collections.Generic.SortedDictionary<int, int> GroupSides = new System.Collections.Generic.SortedDictionary<int, int>();
 
