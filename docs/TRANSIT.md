@@ -4452,9 +4452,9 @@ stations (`rail.commuter` in the ruleset's networks):
   the line's. A timber train loads timber only (`RailFreightBook.Load` with a
   cargo, `FreightTrains.LoadsOnly`), at the yard and at the map edge; the other
   goods keep their places for the yard's own train.
-  The run's type is not saved, so a loaded game sends the player's train until
-  the train is next emptied at its yard; the line and its saved state are the
-  same as before. The card shows which train is sent: a last row with the
+  The train a run has now is saved with it (#1363, docs/SAVES.md), so a loaded
+  game goes on with the same; in a save from before that it has the player's
+  train until it is next emptied at its yard. The card shows which train is sent: a last row with the
   yard's own train and its timber train, the one sent now lit, why on
   mouse-over.
 - **Its track** (#919): above the trains, the card shows the yard's gauge and

@@ -106,7 +106,7 @@ namespace OpenSquare.Simulation.Stations
                 if (data.Side == (side < 0 ? -1 : 1) && data.From < to - 0.01f && data.To > from + 0.01f) return p;
             }
 
-            return Entity.Null;
+            return Freight.FreightQueries.Overlapping(em, segment, side, from, to); // #1363: a freight loading place
         }
 
         /// <summary>Another platform stands there (#1389): two platforms on one side of a track never overlap.</summary>

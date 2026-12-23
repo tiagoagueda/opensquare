@@ -433,7 +433,7 @@ namespace OpenSquare.UI
             {
                 RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(em, at, size);
                 bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-                string why = refusal ?? JunctionArms.RoundaboutProblem(plan.Issue)
+                string why = refusal ?? JunctionArms.RoundaboutProblem(plan)
                     ?? (asState || Core.GameSession.IsScenarioEditor ? null : plan.StateLineRefusal);   // issue #818
                 problem ??= why;
                 row.Add(ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
@@ -487,7 +487,7 @@ namespace OpenSquare.UI
                     {
                         RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(em, at, preset.Roundabout);
                         bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-                        refusal = JunctionArms.RoundaboutRefusal(em, node) ?? JunctionArms.RoundaboutProblem(plan.Issue)
+                        refusal = JunctionArms.RoundaboutRefusal(em, node) ?? JunctionArms.RoundaboutProblem(plan)
                             ?? (asState || Core.GameSession.IsScenarioEditor ? null : plan.StateLineRefusal);
                     }
 

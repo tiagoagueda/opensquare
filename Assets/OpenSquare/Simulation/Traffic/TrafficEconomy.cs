@@ -486,7 +486,7 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Vehicles[(int)load.Vehicle]++;
             }
 
-            if (shipment.Mode == TransportMode.Road && Shuttle != null && !NoRoadFreight)
+            if (shipment.Mode == TransportMode.Road && (Shuttle != null || RollingRoad != null) && !NoRoadFreight)
             {
                 // Lorries that cross by car shuttle (#1197): to the terminal, on the train, and on from the other end.
                 // Not under the no-traffic cheat (#894): no lorries drive, so none board the shuttle either.
@@ -494,7 +494,9 @@ namespace OpenSquare.Simulation.Traffic
                 foreach (DeliveryLoad load in loads)
                 {
                     float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId)) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId));
-                    if (!Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
+                    // A rolling road (#1363) for a lorry to or from beyond the map, by the good it carries; vans never.
+                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now)) continue;
+                    if (Shuttle == null || !Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
                 }
 
                 if (byRoad.Count == 0) return;
@@ -863,6 +865,13 @@ namespace OpenSquare.Simulation.Traffic
         /// is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
         /// </summary>
         public Func<long, DeliveryVehicle, float, MapPoint, MapPoint, ulong, bool> Shuttle { get; set; }
+
+        /// <summary>
+        /// Rolling roads (#1363): asked for each lorry's load of a road shipment to or from beyond the map (the shipment, its
+        /// vehicle, seconds of loading and unloading, the tick) before <see cref="Shuttle"/> is; true when a train takes the
+        /// lorry past the city's roads (its part is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// </summary>
+        public Func<Shipment, DeliveryVehicle, float, ulong, bool> RollingRoad { get; set; }
 
         /// <summary>Loads that crossed by car shuttle and were unloaded (#1197): each is a part of its shipment, delivered at its tick.</summary>
         public void ShuttleArrivals(List<OpenSquare.Simulation.Transport.ShuttleFreightArrival> arrivals)

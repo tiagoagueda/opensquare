@@ -308,7 +308,7 @@ namespace OpenSquare.Commands
             CostCents = build.CostCents;
             if (!Built)
             {
-                Reason = build.Reason ?? JunctionArms.RoundaboutProblem(Plan != null ? Plan.Issue : RoundaboutPlan.Problem.None);
+                Reason = build.Reason ?? JunctionArms.RoundaboutProblem(Plan);
             }
         }
     }
@@ -353,6 +353,10 @@ namespace OpenSquare.Commands
             RoundaboutPlan.Problem.Platform => Simulation.Stations.PlatformGuard.PlatformOnTrack,   // #1388
             _ => null,
         };
+
+        /// <summary>The same for a plan, whose guard says which thing beside the track stands in its way (#1388, #1363).</summary>
+        public static string RoundaboutProblem(RoundaboutPlan plan) =>
+            plan == null ? null : plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? plan.PlatformRefusal : RoundaboutProblem(plan.Issue);
 
         /// <summary>True when one of the node's roads is a roundabout's ring.</summary>
         public static bool OnRing(EntityManager em, Entity node)

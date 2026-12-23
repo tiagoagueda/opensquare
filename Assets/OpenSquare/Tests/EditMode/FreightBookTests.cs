@@ -29,6 +29,11 @@ namespace OpenSquare.Tests
                 Id = 21, Terminal = 1UL << 40, Segment = 5, Kind = LoadingPlaceKind.TankRack, Flags = PlaceFlags.Exempt | PlaceFlags.Legacy, Product = TankProduct.Food, Host = LoadingHost.Track, From = 1.5f, To = 20f, Side = -1,
                 Width = 10f, CentreX = 1f, CentreZ = 2f, SizeX = 3f, SizeZ = 4f, Yaw = 5f, Positions = 3, ValueCents = 1L << 40, PaidCents = 9,
             });
+            s.Places.Add(new FreightTerminalState.Place
+            {
+                Id = 22, Terminal = 1UL << 40, Segment = 6, Kind = LoadingPlaceKind.ParcelPlatform, Host = LoadingHost.Platform, From = 10f, To = 50f, Side = 1, Width = 6f,
+                Platform = 77, EndAX = -100f, EndAZ = 12f, EndBX = -60f, EndBZ = 12.5f,
+            });
             s.Stores.Add(new FreightTerminalState.Store
             {
                 Id = 31, Terminal = 1UL << 40, Kind = FreightStorageKind.Silo, Flags = PlaceFlags.Legacy, Product = TankProduct.None, CentreX = 6f, CentreZ = 7f, SizeX = 8f, SizeZ = 9f, Yaw = 10f, Step = 2, CapTonnes = 1_920,

@@ -60,6 +60,10 @@ namespace OpenSquare.Core.Freight
             public float From, To;
             public sbyte Side;
             public float Width, CentreX, CentreZ, SizeX, SizeZ, Yaw;
+
+            /// <summary>On a drawn platform: the platform and the place's two ends on the map, since an edit of its track may give the platform other metres or the other side.</summary>
+            public ulong Platform;
+            public float EndAX, EndAZ, EndBX, EndBZ;
             public ushort Positions;
             public long ValueCents, PaidCents;
         }
@@ -142,6 +146,11 @@ namespace OpenSquare.Core.Freight
                 w.Write(p.SizeX);
                 w.Write(p.SizeZ);
                 w.Write(p.Yaw);
+                w.Write(p.Platform);
+                w.Write(p.EndAX);
+                w.Write(p.EndAZ);
+                w.Write(p.EndBX);
+                w.Write(p.EndBZ);
                 w.Write(p.Positions);
                 w.Write(p.ValueCents);
                 w.Write(p.PaidCents);
@@ -208,13 +217,14 @@ namespace OpenSquare.Core.Freight
                 s.Terminals.Add(t);
             }
 
-            for (int i = BoundedRead.Count(r, 83, what: "the loading places"); i > 0; i--)
+            for (int i = BoundedRead.Count(r, 107, what: "the loading places"); i > 0; i--)
             {
                 var p = new Place
                 {
                     Id = r.ReadUInt64(), Terminal = r.ReadUInt64(), Segment = r.ReadUInt64(), Kind = (LoadingPlaceKind)r.ReadByte(), Flags = (PlaceFlags)r.ReadByte(),
                     Product = (TankProduct)r.ReadByte(), Host = (LoadingHost)r.ReadByte(), From = Finite(r), To = Finite(r), Side = r.ReadSByte(), Width = Finite(r),
-                    CentreX = Finite(r), CentreZ = Finite(r), SizeX = Finite(r), SizeZ = Finite(r), Yaw = Finite(r), Positions = r.ReadUInt16(),
+                    CentreX = Finite(r), CentreZ = Finite(r), SizeX = Finite(r), SizeZ = Finite(r), Yaw = Finite(r),
+                    Platform = r.ReadUInt64(), EndAX = Finite(r), EndAZ = Finite(r), EndBX = Finite(r), EndBZ = Finite(r), Positions = r.ReadUInt16(),
                     ValueCents = r.ReadInt64(), PaidCents = r.ReadInt64(),
                 };
                 if (p.Kind == LoadingPlaceKind.None || !LoadingPlaceKinds.IsValid(p.Kind) || p.Host > LoadingHost.Platform || p.Product > TankProduct.Gas || p.Side < -1 || p.Side > 1)

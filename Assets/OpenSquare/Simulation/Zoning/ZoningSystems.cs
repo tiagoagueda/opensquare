@@ -294,6 +294,8 @@ namespace OpenSquare.Simulation.Zoning
                 return Entity.Null;
             }
 
+            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint) != null) return Entity.Null; // #1363: too near dangerous goods
+
             // Below the surface (issue #231): no basement cuts into a tunnel, car park or station.
             if (!OpenSquare.Simulation.Underground.UndergroundIndex.BasementClear(em, building, out _)) return Entity.Null;
 

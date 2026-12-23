@@ -218,7 +218,8 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public static string BuildingRefusal(EntityManager em, in Rect2 footprint, float baseHeight, float height) =>
             HeightLimitRefusal(Core.Terrain.MapSession.Current, footprint, baseHeight, height) ??
-            Reason(Check(em, footprint, baseHeight, height, BridgeRules.Current.BuildingClearance));
+            Reason(Check(em, footprint, baseHeight, height, BridgeRules.Current.BuildingClearance)) ??
+            Freight.FreightZones.BuildingRefusal(em, footprint); // #1363: the distance dangerous goods keep
 
         /// <summary>
         /// The lowest height limit over a footprint (world Y; issue #119,
