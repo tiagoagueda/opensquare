@@ -15,7 +15,7 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Draws a street stop along a lane (#1401, the street stop tool): on the road nearest <see cref="RoadPoint"/> (tram
     /// track only, for a tram stop), from <see cref="From"/> to <see cref="To"/> metres along its segment, for the lane or
-    /// track under <see cref="Across"/> metres right of its centre line, for buses or trams (<see cref="Serves"/>), with a
+    /// track under <see cref="Across"/> metres right of its centre line, for buses or trams, or both at a tram island or cape (#1558) (<see cref="Serves"/>), with a
     /// shelter or a pole. Planned by <see cref="TransportEditor.PlanStreetStop"/> (<see cref="StreetStopPlan.Check"/>: the
     /// lane, the junctions, the berths, the waiting room); a new stop is also checked as the stop tool checks one (the
     /// feature, the map, where stopping is allowed). An old street stop on that side of the stretch is drawn again (C11):
@@ -86,15 +86,17 @@ namespace OpenSquare.Commands
             CommandLimits.Range("stop end", To, 0f, 100000f) ??
             CommandLimits.Range("stop across", Across, -200f, 200f) ??
             (math.all(math.isfinite(RoadPoint)) && math.all(math.abs(RoadPoint) < 1e7f) ? null : "road point is not a place") ??
-            (Serves == (byte)StreetStopServes.Buses || Serves == (byte)StreetStopServes.Trams ? null : $"stop serves {Serves} is not buses or trams");
+            (Serves == (byte)StreetStopServes.Buses || Serves == (byte)StreetStopServes.Trams || Serves == (byte)(StreetStopServes.Trams | StreetStopServes.Buses) // both: buses call at a tram island or cape (#1558)
+                ? null : $"stop serves {Serves} is not buses, trams or both");
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             var serves = (StreetStopServes)Serves;
-            Entity segment = TransportEditor.StreetStopRoadAt(entityManager, RoadPoint, serves == StreetStopServes.Trams, out float _, out float _);
+            bool trams = (serves & StreetStopServes.Trams) != 0;
+            Entity segment = TransportEditor.StreetStopRoadAt(entityManager, RoadPoint, trams, out float _, out float _);
             if (segment == Entity.Null)
             {
-                Reason = serves == StreetStopServes.Trams ? StreetStopPlan.NoTramTrack : StreetStopPlan.NoRoad;
+                Reason = trams ? StreetStopPlan.NoTramTrack : StreetStopPlan.NoRoad;
                 return;
             }
 
