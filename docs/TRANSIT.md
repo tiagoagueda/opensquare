@@ -536,7 +536,10 @@ how many of each; its own type runs the rest of its vehicles
 the line runs is cut in order, and the line's own type may then run none).
 
 - **Which types.** Another type must fit the line's own
-  (`TransportEditor.MixFits`): the same mode, track gauge, wires and ends,
+  (`TransportEditor.MixFits`): the same mode, track gauge, wires and ends
+  (gauges compared as the line tool compares a tram with its track, #1344: a
+  tram that names none is standard gauge, 1435 and 1445 mm share a line,
+  1435 and 1450 mm do not; `Core/Transit/FleetFits.cs`),
   so every vehicle keeps to the line's route and depot; and the platforms
   must be long enough for each. A type joining the mix, or more of one,
   must be on sale today. Changing the line's own type drops the mix's types
@@ -664,7 +667,7 @@ service and acts only through commands:
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
 | Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
-| Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead (`UI/Hud/LinesPanel.Fleet.cs`, `Core/Transit/FleetSummary.cs`) |
+| Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead, with the builds for the gauges of the lines you have (a 1,450 mm low-floor tram where a line has that track, marked with its gauge, #1344) (`UI/Hud/LinesPanel.Fleet.cs`, `UI/Hud/LinesPanel.Builds.cs`, `Core/Transit/FleetSummary.cs`) |
 | Vehicle | A card per vehicle of the line's mode: length, electric, places, fleet needed, yearly cost, CO₂ (tonnes a year), and a battery figure when the range needs more vehicles. The chosen one is lit |
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
 | Timetable | Presets; weekday, Saturday and Sunday; the day as 24 hours shaded by frequency; per period: earlier or later, more or less often, split, join; same as weekdays; no service |

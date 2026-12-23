@@ -1605,11 +1605,11 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// Whether <paramref name="other"/> can run in one fleet with a line's own
         /// type <paramref name="own"/> (issue #190): the same mode, and the same
-        /// track gauge, wires and ends, so every vehicle keeps to the line's route.
+        /// track gauge, wires and ends, so every vehicle keeps to the line's route;
+        /// gauges compared as the line tool does (#1344).
         /// </summary>
         public static bool MixFits(TransitVehicleType own, TransitVehicleType other) =>
-            own != null && other != null && own.Mode == other.Mode && own.UsesWire == other.UsesWire &&
-            own.GaugeMm == other.GaugeMm && own.DoubleEnded == other.DoubleEnded;
+            FleetFits.Mixes(own, other);
 
         /// <summary>A line's mixed fleet (<see cref="BusLineVehicleMix"/>): the other types it runs and how many of each; empty for none.</summary>
         public static List<(string type, int count)> MixOf(EntityManager em, Entity e)
