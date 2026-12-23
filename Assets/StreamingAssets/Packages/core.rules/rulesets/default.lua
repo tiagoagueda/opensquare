@@ -549,6 +549,16 @@ return {
     structures = { cavern_below = 30, max_cut = 20 },
     street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3 },
+    -- Where each mode's fares are checked on a new line (#1549): "gates" (closed: ticket gates at the station,
+    -- staffed), "validators" (open: validators at every stop, inspections), "on_board_front" (on board, past the
+    -- driver) or "on_board_all" (on board, a validator at every door). The player changes it per line. Evasion: the
+    -- share of riders who do not pay under each (estimates from Paris and German proof-of-payment figures); gates
+    -- left open at an unstaffed station add 15 % (#1512), a stop without the part its line needs counts unchecked.
+    fares = { bus = "on_board_front", trolleybus = "on_board_front", coach = "on_board_front", tram = "on_board_all",
+              light_rail = "validators", metro = "gates", commuter = "gates", main_line = "gates", high_speed = "gates",
+              rack = "validators", maglev = "gates", vacuum_tube = "gates",
+              evasion_gates = 0.02, evasion_validators = 0.06, evasion_on_board_front = 0.03, evasion_on_board_all = 0.10,
+              evasion_unchecked = 0.30 },
 
     regions = {
       -- The EU (and the EEA): TSI INF and TSI PRM. The danger zone by passing speed, for passenger-only
@@ -562,23 +572,31 @@ return {
         heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
         high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
         metro = { heights = { 1100 } },
+        -- Most of continental Europe's railways are open: validators on the platforms, inspectors on board (#1549).
+        fares = { commuter = "validators", main_line = "validators", high_speed = "validators" },
       },
       spain = { countries = { "ES" }, inherits = "eu",
-        commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates" } },                  -- Cercanias stations have gates
       portugal = { countries = { "PT" }, inherits = "eu",
-        commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates" } },                  -- Lisbon's suburban lines have gates; Metro do Porto is light rail
       france = { countries = { "FR" }, inherits = "eu",
-        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } } },
+        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } },
+        fares = { commuter = "gates" } },                  -- RER and Transilien; Paris buses and trams validate on board
       -- EBO and DB Ril 813: 2.75 m side platforms, 2.5 per mille where trains stand; Karlsruhe's 6 % for bus stops.
       germany = { countries = { "DE" }, inherits = "eu",
         commuter = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 960, 760, 550 } },
         heavy = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 760, 550 } },
         high_speed = { heights = { 760 } }, metro = { heights = { 960 } }, light_rail = { heights = { 300, 900 } },
-        bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 } },
+        bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 },
+        fares = { metro = "validators" } },                -- U-Bahn and S-Bahn are open systems
       netherlands = { countries = { "NL" }, inherits = "eu",
-        commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates", main_line = "gates" } },   -- OV-chipkaart gates at most stations
       austria = { countries = { "AT" }, inherits = "eu",
-        commuter = { heights = { 550 }, legacy_heights = { 380 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 380 } }, high_speed = { heights = { 550 } } },
+        commuter = { heights = { 550 }, legacy_heights = { 380 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 380 } }, high_speed = { heights = { 550 } },
+        fares = { metro = "validators", bus = "on_board_all" } },   -- Vienna: no gates, every door
       sweden = { countries = { "SE" }, inherits = "eu",
         commuter = { heights = { 760, 550 }, legacy_heights = { 350, 580, 730 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 350, 580, 730 } },
         high_speed = { heights = { 550, 760 } }, metro = { heights = { 1125 } } },
@@ -596,7 +614,8 @@ return {
       switzerland = { countries = { "CH" }, inherits = "eu",
         commuter = { parking_max_grade = 0.002, heights = { 550, 350 } }, heavy = { parking_max_grade = 0.002, heights = { 550, 350 } },
         high_speed = { heights = { 550 } }, narrow_gauge = { heights = { 350 } }, rack = { heights = { 350 } },
-        tram = { preferred_max_grade = 0.03, max_grade = 0.06 } },
+        tram = { preferred_max_grade = 0.03, max_grade = 0.06 },
+        fares = { metro = "validators", tram = "validators", bus = "validators", trolleybus = "validators" } },   -- tickets from machines at every stop
       -- RSPG 2B and LU S1371: its own widths (2.5 m side, 4 m island; 3 m and 6 m on the Underground), every
       -- obstacle 2 m from the edge, foot crossings up to 165 km/h.
       uk = { countries = { "GB" }, inherits = "eu",
@@ -609,6 +628,7 @@ return {
         metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
         bus = { heights = { 140, 125 } },
         foot_crossing = { max_speed = 165 },
+        fares = { commuter = "gates", main_line = "gates", high_speed = "gates", tram = "validators" },   -- gate lines; tram stops have readers
       },
       -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
       -- preferred and 10 at most; Shinkansen 1,000 m and 3 per mille; its own widths; alarms of 30 s.
@@ -627,6 +647,7 @@ return {
         step_free = { vertical = 30, horizontal = 70 },
         foot_crossing = { preferred_warning = 30 },
         street_stops = { clearance_walk_speed = 1.0 },
+        fares = { tram = "on_board_front" },              -- trams and buses: pay by the driver
       },
       -- GB 50157 (metro) and TB 10621 (high speed).
       china = { countries = { "CN" },
@@ -658,6 +679,7 @@ return {
         bus = { follow_street = true, heights = { 152 } },
         step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
         street_stops = { clearance_walk_speed = 1.07 },
+        fares = { commuter = "validators", main_line = "validators" },   -- conductors and proof of payment
       },
       -- Metrolinx and Winnipeg; heights and level boarding as the US.
       canada = { countries = { "CA" }, inherits = "us",

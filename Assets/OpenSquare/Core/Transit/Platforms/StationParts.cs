@@ -213,13 +213,18 @@ namespace OpenSquare.Core.Transit
         public override string ToString() => string.Join("+", Kinds);
     }
 
-    /// <summary>How a line's riders pay at a station (B4): through ticket gates (a closed system) or at validators (an open one). Append only.</summary>
+    /// <summary>
+    /// How a line's riders pay at a station (B4): through ticket gates (a closed system) or at validators (an open one);
+    /// #1549: or on board (the vehicles carry the validators). Also a line's own fare check (<see cref="LineFareCheck"/>). Append only.
+    /// </summary>
     public enum StationFare : byte
     {
-        /// <summary>Not chosen yet: the line's own system decides (the fares lane).</summary>
+        /// <summary>Not chosen: at a station, the line's own check decides (#1549); for a line, an old save's (as before).</summary>
         Unset,
         Gates,
         Validators,
+        /// <summary>Checked on board (#1549): no station parts; the vehicles carry the validators.</summary>
+        OnBoard,
     }
 
     /// <summary>The accessibility mark on a station's card (P5): worked out by the walk graph. Append only.</summary>

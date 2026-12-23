@@ -379,6 +379,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Tickets checked off the bus (issue #421): each person boards in this share of the time, at every door.</summary>
         public const float OffBoardFareFactor = 0.75f;
 
+        /// <summary>
+        /// Fares checked on board at a validator by every door (#1549): each person boards in this share of the time it
+        /// takes past the driver (TCRP Report 165, chapter 6: a smart card at the door against paying at the farebox; estimate).
+        /// </summary>
+        public const float OnBoardAllDoorFactor = 0.85f;
+
         /// <summary>How much of the shorter of getting off and getting on a door of two or more channels does at once (#1368): one stream cannot.</summary>
         public const float Overlap = 0.25f;
 
@@ -436,7 +442,17 @@ namespace OpenSquare.Core.Transit
 
             float level = stop.LevelBoarding ? LevelBoardingFactor : 1f;
             int steps = stop.LevelBoarding && !stop.PlatformHeightMm.HasValue ? 0 : StepsTo(type, stop.PlatformHeightMm);
-            float getOn = type.BoardSeconds * level * (stop.OffBoardFares ? OffBoardFareFactor : 1f) + steps * StepBoardSeconds;
+            // The line's fare check (#1549, FareChecks.Boarding): a line of an old save keeps the stop's own rule.
+            float fare = stop.OffBoardFares ? OffBoardFareFactor : 1f;
+            bool everyDoor = stop.OffBoardFares || type.AllDoorBoarding;
+            (float factor, bool everyDoor)? checkedFare = FareChecks.Boarding(stop.FareCheck, type.AllDoorBoarding);
+            if (checkedFare.HasValue)
+            {
+                fare = checkedFare.Value.factor;
+                everyDoor = checkedFare.Value.everyDoor;
+            }
+
+            float getOn = type.BoardSeconds * level * fare + steps * StepBoardSeconds;
             if (loadBefore > type.ComfortCapacity)
             {
                 getOn *= 1.5f;
@@ -447,7 +463,7 @@ namespace OpenSquare.Core.Transit
             float assisted = boarding * stop.AssistSecondsPerBoarding;
             // A crowded platform (#1399, A14): each boarding takes a little longer through the crowd.
             float crowded = boarding * stop.CrowdingSecondsPerBoarding;
-            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding) + assisted + crowded;
+            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, everyDoor) + assisted + crowded;
         }
 
         /// <summary>The slowest door's time: its share of everyone, each at their seconds, over its channels.</summary>
@@ -599,8 +615,13 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds of dwell each person boarding adds because the platform is crowded (#1399, A14: <see cref="PlatformCrowding"/>); 0 without crowding.</summary>
         public readonly float CrowdingSecondsPerBoarding;
 
-        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f, float assistSecondsPerBoarding = 0f, float crowdingSecondsPerBoarding = 0f)
+        /// <summary>How the calling line's fares are checked here (#1549, <see cref="FareChecks.At"/>); <see cref="FareCheckAt.Legacy"/>: the stop's own rule, as before.</summary>
+        public readonly FareCheckAt FareCheck;
+
+        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f, float assistSecondsPerBoarding = 0f, float crowdingSecondsPerBoarding = 0f,
+            FareCheckAt fareCheck = FareCheckAt.Legacy)
         {
+            FareCheck = fareCheck;
             LevelBoarding = levelBoarding;
             OffBoardFares = offBoardFares;
             PlatformHeightMm = platformHeightMm;
@@ -609,6 +630,11 @@ namespace OpenSquare.Core.Transit
             CrowdingSecondsPerBoarding = float.IsNaN(crowdingSecondsPerBoarding) ? 0f : Math.Max(0f, crowdingSecondsPerBoarding);
         }
 
-        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f || AssistSecondsPerBoarding > 0f || CrowdingSecondsPerBoarding > 0f;
+        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f || AssistSecondsPerBoarding > 0f || CrowdingSecondsPerBoarding > 0f
+            || FareCheck != FareCheckAt.Legacy;
+
+        /// <summary>The same boarding with the calling line's fare check here (#1549).</summary>
+        public StopBoarding WithFareCheck(FareCheckAt check) =>
+            new StopBoarding(LevelBoarding, OffBoardFares, PlatformHeightMm, ScreenDoorSeconds, AssistSecondsPerBoarding, CrowdingSecondsPerBoarding, check);
     }
 }
