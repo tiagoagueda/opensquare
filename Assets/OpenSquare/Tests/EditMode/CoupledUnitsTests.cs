@@ -190,7 +190,9 @@ namespace OpenSquare.Tests
             Assert.That(TransitVehicleCatalog.Type("+"), Is.Null);
         }
 
-        static readonly PowerSystem Ac25 = PowerSystem.Parse("25kV 50Hz"), Dc3 = PowerSystem.Parse("3kV DC"), Dc15 = PowerSystem.Parse("1.5kV DC");
+        static readonly PowerSystem Ac25 = Named("25kV 50Hz"), Dc3 = Named("3kV DC"), Dc15 = Named("1.5kV DC");
+
+        static PowerSystem Named(string text) => PowerSystem.TryParse(text, out PowerSystem system) ? system : throw new System.ArgumentException(text);
 
         /// <summary>The Portuguese pair that couples, its units given power systems of the test's own.</summary>
         static (TransitVehicleType front, TransitVehicleType behind) Pair(ModPackage package, PowerSystem[] front, PowerSystem[] behind)
