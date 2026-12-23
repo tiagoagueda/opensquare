@@ -264,6 +264,24 @@ BOARDING = {
     "me-brt-bus": b(900, 1250, 2000),                   # high-floor BRT, level with its stations [E]
     "me-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
     "me-microbus": b(550, 1000, 1300),                  # HiAce / H-1 sliding door [E]
+    # --- Oceania (region_oceania.py) ---
+    "oc-dd-suburban-emu": b(1150, 1250, 1900),          # Sydney Waratah: sources give 1,270 and ~1,000 [S]; [E]
+    "oc-broad-gauge-emu": b(1185, 1300, 1900),          # Melbourne X'Trapolis 100 1,185 [S]; doors [E]
+    "oc-cape-ac-emu": b(1100, 1300, 1900, "ramp"),      # Auckland AM 1,100 (low car 750) [S]; IMU160 doors 1,274 [P]
+    "oc-cape-railcar": b(1150, 800, 1850, "ramp"),      # [E], portable ramp
+    "oc-regional-railcar": b(1100, 1000, 1900, "ramp"),  # Xplorer / Endeavour [E]
+    "oc-driverless-metro": b(1150, 1600, 1950),         # Sydney Metro Metropolis 1,150 [S]; doors [E]
+    "oc-hst-coach": b(1100, 800, 1850, "ramp"),         # XPT coach [E]
+    "oc-outback-coach": b(1200, 700, 1850),             # Budd-type stainless coach [E]
+    "oc-scenic-coach": b(1150, 700, 1800, "ramp"),      # TranzAlpine AK [E]
+    "oc-light-rail-vehicle": b(325, 1300, 2000),        # Citadis X05 Sydney, as fr-tram [S]
+    "oc-low-floor-tram": b(350, 1200, 1900),            # Melbourne E-class [E]
+    "oc-city-bus": b(340, 1200, 2000, "ramp", 80),      # Volgren Optimus, manual ramp [P]; floor, kneel [E]
+    "oc-articulated-bus": b(340, 1200, 2000, "ramp", 80),
+    "oc-double-deck-bus": b(322, 1000, 2000, "ramp", 70),  # Enviro500 entry 322, kneeled 250 [P]
+    "oc-school-bus": b(400, 700, 1800),                 # high-floor school bus [E]
+    "oc-pmv-bus": b(500, 1000, 1700),                   # truck-bus step board ~500, deck ~1,100 [E]
+    "oc-touring-coach": b(380, 750, 1850, "lift"),      # first step ~380 [E], side lift [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.

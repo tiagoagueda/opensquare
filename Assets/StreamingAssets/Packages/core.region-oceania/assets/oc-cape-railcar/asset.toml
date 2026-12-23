@@ -28,6 +28,10 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 1.5
 step_free = false
+floor_mm = 1150
+door_width_mm = 800
+door_height_mm = 1850
+boarding_aid = "ramp"
 loading_min = 0.0
 max_units = 4
 gauge_mm = 1067
@@ -47,14 +51,14 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "diesel"
-primary_per_km = 1.5
+primary_per_km = 1.0
 primary_range_km = 1000.0
 powertrain = "single"
 
 [vehicle_emissions]
-co2_g_per_km = 3975.0
-nox_g_per_km = 18.0
-pm_mg_per_km = 375.0
+co2_g_per_km = 2650.0
+nox_g_per_km = 12.0
+pm_mg_per_km = 250.0
 noise_db = 85.0
 
 [vehicle_costs]
@@ -63,8 +67,8 @@ life_years = 35.0
 life_km = 6000000.0
 depreciation = "straight_line"
 residual_pct = 2.0
-maintenance_eur_per_km = 0.8
-maintenance_eur_per_year = 25000.0
+maintenance_eur_per_km = 1.12
+maintenance_eur_per_year = 35000.0
 maintenance_growth_pct_per_year = 2.0
 mdbf_km = 60000.0
 wear_pct_per_year = 1.286
