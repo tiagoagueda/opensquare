@@ -205,7 +205,7 @@ BOARDING = {
     "af-brt-articulated": b(900, 1250, 2000),           # DART: floor level with the stations, gap < 120 [P]; 900 [E]
     "af-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
     "af-matatu": b(400, 700, 1800),                     # Isuzu NQR 33-seater: first step ~400, floor ~900 [E]
-    "af-minibus-taxi": b(400, 1000, 1650),              # Quantum: step ~400 [E]; door ~1,300-1,600 [E], the checks' 1,650
+    "af-minibus-taxi": b(400, 1000, 1300),              # Quantum: step ~400 [E]; sliding door ~1,300-1,600 high [E]
     # --- South Asia (region_south_asia.py); Indian high-level platforms 760-840 [P IRSOD] ---
     "in-bullet-*": b(1300, 975, 1900),                  # E5 Shinkansen for Mumbai-Ahmedabad, as jp-shinkansen [S]
     "in-semi-hs-*": b(1320, 1000, 1900, "sliding_step"),  # Vande Bharat 1,320 [S], retractable footsteps [S]; ~1,000 [E]
@@ -240,7 +240,7 @@ BOARDING = {
     "lat-bonde": b(780, 700, 1800),                     # Santa Teresa open car, running board ~350 [E]
     "lat-city-bus": b(400, 1100, 1900, "lift"),         # first step <= 400 [P NBR 15570], saloon ~950 [E]; 1,100 [S], lift [S]
     "lat-colectivo": b(400, 800, 1900, "ramp", 50),     # Decreto 467/98: low floor <= 400, kneel >= 50 [P]; doors [E]
-    "lat-microbus": b(400, 1085, 1650),                 # Urvan NV350 door 1,085 x 1,580 [P] (the checks' 1,650); step [E]
+    "lat-microbus": b(400, 1085, 1580),                 # Urvan NV350 door 1,085 x 1,580 [P]; step [E]
     "lat-school-bus": b(300, 686, 1981),                # Blue Bird Vision: door 27 x 78 in [P], first step 10-14 in [P]
     "lat-coach-double-deck": b(450, 800, 1900, "lift"),  # Paradiso 1800 DD: first step ~450 [E], lift [S]
     "lat-brt-articulated": b(950, 1120, 1900),          # TransMilenio 900-1,000, level with stations [S]; 1,120 [S]
@@ -263,7 +263,7 @@ BOARDING = {
     "me-midibus": b(340, 1200, 2000, "ramp", 70),       # Karsan Atak, as electric-midibus [P]
     "me-brt-bus": b(900, 1250, 2000),                   # high-floor BRT, level with its stations [E]
     "me-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
-    "me-microbus": b(400, 1000, 1650),                  # HiAce / H-1: step ~400 [E]; door as af-minibus-taxi
+    "me-microbus": b(400, 1000, 1300),                  # HiAce / H-1: step ~400 [E]; door as af-minibus-taxi
     # --- Oceania (region_oceania.py) ---
     "oc-dd-suburban-emu": b(1150, 1250, 1900),          # Sydney Waratah: sources give 1,270 and ~1,000 [S]; [E]
     "oc-broad-gauge-emu": b(1185, 1300, 1900),          # Melbourne X'Trapolis 100 1,185 [S]; doors [E]
