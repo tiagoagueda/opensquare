@@ -51,7 +51,7 @@ namespace OpenSquare.Tests
 
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
-            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(15));
+            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(16));
             WorldSaver.Restore(Em, chunks, Sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(ThirdRailChoices.Side(At(-300f)), Is.EqualTo(ThirdRailPlacement.AwayFromPlatform), "loaded");
@@ -73,7 +73,7 @@ namespace OpenSquare.Tests
                 }
 
                 // The same save written before version 15: the stretch's last two bytes, its side and contact, were not there.
-                var data = new byte[c.Data.Length - 2];
+                var data = new byte[c.Data.Length - 4]; // and (version 16, #935) the motorcycle bays
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 14, data));
             }
