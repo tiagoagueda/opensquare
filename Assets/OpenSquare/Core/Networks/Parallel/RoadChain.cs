@@ -29,6 +29,12 @@ namespace OpenSquare.Core.Networks.Parallel
         double m_From, m_To;
         bool m_Right;
 
+        /// <summary>
+        /// How far beyond a road's edge a click or the cursor still means it: <see cref="RoadVerge.Reach"/>,
+        /// more for what stands further out (a deep service building, #704).
+        /// </summary>
+        public double Reach = RoadVerge.Reach;
+
         public bool Active => m_Links.Count > 0;
 
         public int Count => m_Links.Count;
@@ -41,7 +47,7 @@ namespace OpenSquare.Core.Networks.Parallel
 
         public void Clear() => m_Links.Clear();
 
-        static bool Near(in RoadStretch s, PlanarPoint p) => s.Curve.DistanceTo(p) <= s.HalfWidth + RoadVerge.Reach;
+        bool Near(in RoadStretch s, PlanarPoint p) => s.Curve.DistanceTo(p) <= s.HalfWidth + Reach;
 
         /// <summary>Starts following at a click; false when it is too far from the road.</summary>
         public bool Start(in RoadStretch stretch, PlanarPoint at)
