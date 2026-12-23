@@ -31,11 +31,13 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
 | `Core/Air/AirportHandling.cs`, `AirportPlan.Handling.cs`, `AerodromeRules.Handling.cs` | Ground handling (#1417 follow-up): apron roads and vehicle yards worked out (`GroundService`), handlers, the money and the checks |
 | `Core/Air/GroundVehicles.cs`, `GroundMovements.cs` | The ground vehicles' kinds, prices and fleets, and where each is during a turn |
+| `Core/Air/GroundTraffic.cs`, `GroundTraffic.Roads.cs`, `GroundTraffic.Plan.cs` | Their drives on the apron roads: queues, giving way, no deadlock (#1455) |
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
 | `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
 | `Commands/AirportCommands.cs` | The commands |
 | `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
-| `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards |
+| `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards, in their handlers' colours |
+| `UI/Inspect/AirportYardInspector.cs` | A vehicle yard's card: its handler, licences and colours (#1456) |
 | `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
 
 The models are core.europe-airports (`Tools/assets/europe_airports.py`);
@@ -558,8 +560,10 @@ enough.
 Handlers (decision AC7): the airport company (id 0, always there) handles by
 default; the operator licenses others (`AddAirportHandlerCommand`: a licensed
 handler or a self-handling airline) and gives them yards
-(`SetAirportYardCommand`). Each handler has a colour, its vehicles' paint
-until the liveries of #1432. A turn's fee (`fee_cents_per_seat`,
+(`SetAirportYardCommand`). Each handler has a colour, and its vehicles are in
+it (#1432): the models' `handler_livery` slot is drawn in it
+(`AirportHandling.LiveryOf`; a handler without a colour has the airport
+company's, apron yellow unless the player sets another). A turn's fee (`fee_cents_per_seat`,
 `wide_body_factor` for code D and up) goes to its stand's handler: the
 airport company's is the operator's (the city's, `tariff:airport_handling`,
 or the concessionaire's, who pays the city its `concession_fee_bp`), a
@@ -591,6 +595,27 @@ of the service trucks and of the tug with a tow bar. The parked rows are
 placed again only when a plane comes or goes or an airport changes, and a
 plane's vehicles are drawn within 3 km of the camera (#1457).
 
+**Traffic on the apron roads** (#1455, `GroundTraffic`). The roads are cut
+into blocks of 24 m or more, a tractor with four dollies and a gap: one for
+each direction on a road of two lanes and before a stand's head on one of a
+single lane, whose staging strip has room to pull over; one for both
+elsewhere, one where roads meet, one at each stand and at each yard's gate. A vehicle's
+whole drive is planned when its turn begins: for each block the time it is in
+it, waiting at the end of the one before (in the queue, at the junction, for
+the other to come through) or in its yard until the next is free. A
+planned drive never changes and ends off the road, so a later one always finds
+a way after it and nothing can lock. A vehicle leaves earlier when the way is
+busy and comes late when that is not enough. It keeps to the side the country
+drives on (1.85 m off the middle) where two pass. This is for the eye only: the
+turnaround's minutes do not wait for a jam, and nothing of it is saved.
+
+**The pushback** (#1455). A nose-in stand's plane waits for its tug however
+its passengers board (`Turnaround.Setting.NoseIn`; a contact stand that
+boards by bus too). The tug stays with the plane until it leaves, pushes it back at the nose
+wheel along the plane's own pushback path (`GroundMovements.PushTug`), lets go
+where the plane starts to taxi, and drives home across the empty stand. Walk-out and remote stands
+have no tug.
+
 Older plans (before format 3) and converted old airports keep version 1's counted
 vehicles (`AirportGround.Counted`: no roads needed, enough of everything)
 until a yard is placed; the presets lay a one-lane road along the stands'
@@ -600,7 +625,13 @@ terminal's ends.
 The tools: "Airport: draw an apron road" and "Airport: place a vehicle
 yard" (its middle, then the way its gate faces), the submenu setting a new
 yard's electric share and the roads' lanes; console `airport handling`,
-`handler` and `yard` (see [COMMANDS.md](COMMANDS.md)).
+`handler` and `yard` (see [COMMANDS.md](COMMANDS.md)). A click on a yard with
+nothing in hand opens its card (#1456, `AirportYardInspector`): the airport's
+handlers as pictures over their colours, the yard's lit, names and fees on
+mouse-over; a click gives another the yard. Two tiles license a handler or an
+airline that handles itself (eight handlers at most, each new one in a colour nobody has),
+and a row of colours paints the lit handler's vehicles, with a tile that
+withdraws its licence.
 
 ### Fuel (issue #1420)
 
@@ -1231,7 +1262,7 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   yet meet or queue on the apron roads, and the tug does not draw the
   pushback (#1417 follow-up). The third tier ("later", decision AG1) has
   no kinds or models yet: three placeholders in `GroundVehicles.All`.
-- Handler liveries are #1432; handlers do not yet bid for a licence.
+- Handlers do not yet bid for a licence.
 - Terminals are built from their own airport parts (#1416, "Terminals"),
   shaped for station parts to adopt once #1362 builds them; air cargo
   (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
