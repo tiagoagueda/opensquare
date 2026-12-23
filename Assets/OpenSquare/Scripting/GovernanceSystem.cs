@@ -426,12 +426,22 @@ namespace OpenSquare.Scripting
             }
         }
 
-        // The neighbours' own governments whose changes go to the timeline (issue #442).
+        // The neighbours' own governments whose changes go to the timeline (issue #442), and the region's (issue #1409).
         readonly List<GovernanceState> m_Neighbours = new List<GovernanceState>();
+        GovernanceState m_Region;
 
         /// <summary>Follows the changes of the neighbours' own governments too (they start when the lobby seats players in them, or with a load).</summary>
         void FollowNeighbourGovernments()
         {
+            // The region's own government too (issue #1409): its players hear of its changes.
+            GovernanceState region = GovernanceSession.Region?.State;
+            if (!ReferenceEquals(region, m_Region))
+            {
+                if (m_Region != null) m_Region.Changed -= OnChanged;
+                m_Region = region;
+                if (m_Region != null) m_Region.Changed += OnChanged;
+            }
+
             if (m_Neighbours.Count == GovernanceSession.NeighbourGovernments.Count)
             {
                 return;
@@ -461,6 +471,11 @@ namespace OpenSquare.Scripting
             }
 
             m_Neighbours.Clear();
+            if (m_Region != null)
+            {
+                m_Region.Changed -= OnChanged;
+                m_Region = null;
+            }
 
             m_State = null;
             m_Ruleset = null;
