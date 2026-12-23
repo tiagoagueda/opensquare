@@ -427,7 +427,13 @@ namespace OpenSquare.Simulation.Transport
                 {
                     berths[key] = StopBerths.Of(type);
                     // A drawn street stop (#1401, C8): the berths its length holds, for trams too; how it boards riders who need step-free access (#1404).
-                    if (TransportEditor.IsDrawnStreetStop(em, e)) berths[key] = StopBerths.Drawn(em.GetComponentData<StreetStop>(e).Berths, berths[key].Boarding);
+                    // Where trams and buses both call they share one row of them (#1568).
+                    if (TransportEditor.IsDrawnStreetStop(em, e))
+                    {
+                        StreetStop drawn = em.GetComponentData<StreetStop>(e);
+                        berths[key] = StreetStopBuses.Both(drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
+                    }
+
                     if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
                 }
             }

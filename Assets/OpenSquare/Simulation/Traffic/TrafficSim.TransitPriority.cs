@@ -258,7 +258,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            // Trams coming up to the junction on track that leads into it.
+            // Trams coming up to the junction on track that leads into it; a bus on an island's track is no tram (#1568).
             foreach (int id in node.Turns)
             {
                 Turn tramTurn = m_Network.Turns[id];
@@ -268,7 +268,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                if (ApproachingWithin(m_Network.LaneTraversable(lane), m_Network.Lanes[lane].Length, 0f, id))
+                if (ApproachingWithin(m_Network.LaneTraversable(lane), m_Network.Lanes[lane].Length, 0f, id, tramsOnly: true))
                 {
                     return true;
                 }

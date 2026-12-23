@@ -2428,6 +2428,8 @@ namespace OpenSquare.Simulation.Transport
                         continue;
                     }
 
+                    if (!line.Suspended && WaitsBehind(run, tick)) continue; // for a bus or tram ahead in the row (#1568)
+
                     Depart(line, run, tick, hour);
                 }
             }

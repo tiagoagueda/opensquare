@@ -3074,7 +3074,7 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   beside the track is broken for the stop), with no solid line on its side towards the track. Elsewhere the tool refuses
   with the reason (a kerbside tram stop: buses have their own stop at the kerb; track used both ways; no lane; a solid line).
 - **At a cape** the lanes it takes already run over the track beside it (#1286): a bus stops in its own lane there, on
-  the track's path, and cars wait behind it as behind a tram.
+  the track's path. (Cars do not wait behind a bus standing there yet, only behind a tram.)
 - **At an island** the track takes buses along its street (`Lane.TakesBuses`, from `LaneNetwork.BusTracks`, filled by
   `TransportEditor.BusTracksBySegment`): it becomes the neighbour of the lane beyond the island, buses change into it
   before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
@@ -3100,8 +3100,13 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   2 m of track open past the boarding (`StreetStopBuses.LeaveMetres`) buses no longer use the track: they call from the
   lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
   on it is taken off with its riders, as by any road edit that leaves no way on.
-- Buses stand from the stop's far end, the next berth behind, as trams do there; a tram and a bus at an island share the
-  berths of the track lane.
+- **One row of berths** (#1568, `StopBerths.Shared`): buses stand from the stop's far end, as trams do there, and both
+  share the stop's berths at an island and at a cape alike, whichever lane they came by. Each berth is its share of the
+  stop's length. A vehicle takes the berth behind the last one standing, as it cannot pass it, or waits for one, doors
+  shut, and leaves after those ahead of it (not one laying over for more than 2 minutes after its doors shut). At a cape
+  a bus coming up behind a standing tram waits behind its tail with the cars, and takes its berth when the tram has gone.
+- **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
+  do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules
   (`StreetBoarding.BusesToo`: its ramp onto a kerb at least `ramp_min_kerb` high), a tram by a tram's. Without its
   ramps and crossing (or with a plain kerb at a cape) it is step-free for neither.
