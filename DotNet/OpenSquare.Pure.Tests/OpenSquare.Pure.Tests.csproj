@@ -95,6 +95,16 @@
     <Compile Include="$(OsDir)Tests\EditMode\SeaFreightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FleetBoatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightYardTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightFixtures.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightTrackRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightPlaceRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightPartCostsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightDangerTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightRoutingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalLayoutsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStorageTests.cs" />
