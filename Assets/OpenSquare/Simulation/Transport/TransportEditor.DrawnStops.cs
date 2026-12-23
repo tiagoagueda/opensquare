@@ -142,6 +142,8 @@ namespace OpenSquare.Simulation.Transport
         /// where another drawn stop stands on that side (<see cref="StreetStopPlan.Overlaps"/>). An old street stop
         /// (#1404) standing in the stretch on that side is drawn again (<paramref name="redraws"/>, C11): its lines keep it.
         /// The longest vehicle is the longest of the lines calling at that old stop, else the request's (or the kind's default).
+        /// An old stop trams call at is refused as a stop for buses alone (<see cref="TramsCallHere"/>); one buses call at,
+        /// drawn for trams alone, only warns (both at one kerb cannot be drawn yet, #1565).
         /// </summary>
         public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws)
         {
@@ -156,6 +158,12 @@ namespace OpenSquare.Simulation.Transport
                 request.VehicleFloorsMm ??= VehicleFloorsAt(em, redraws); // its raised kerb nearest their floors (#1403)
                 plan = PlanWithIsland(em, segment, request);
                 if (!plan.Allowed) return plan;
+            }
+
+            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Trams) == 0 && LinesCallAt(em, redraws, trams: true)) plan.Refuse(TramsCallHere);
+            if (redraws != Entity.Null && (plan.Serves & StreetStopServes.Buses) == 0 && LinesCallAt(em, redraws, trams: false))
+            {
+                plan.Judgements.Add(new Judgement(LimitVerdict.Warn, BusesCallHereToo, 0f, 0f));
             }
 
             if (DrawnStopIn(em, segment, plan.From, plan.To, plan.Side, plan.Across) != Entity.Null) plan.Refuse(StreetStopPlan.Overlaps);

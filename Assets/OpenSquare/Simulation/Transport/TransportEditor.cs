@@ -1232,6 +1232,12 @@ namespace OpenSquare.Simulation.Transport
                     return Entity.Null;
                 }
 
+                if (tram && !TramsMayCall(em, stop))
+                {
+                    reason = OnlyBusesCall;
+                    return Entity.Null;
+                }
+
                 if (!tram && !rail && OnIsland(em, stop))
                 {
                     reason = StopForm(em, stop) == TramStopForm.Cape
@@ -1924,6 +1930,9 @@ namespace OpenSquare.Simulation.Transport
             }
 
             bool rail = TrainRoutes.KindOf(TransitVehicleCatalog.Type(em.GetComponentData<BusLine>(e).VehicleType.ToString())?.Mode ?? TransitMode.Bus) != null;
+            bool tram = TransitSystems.Of(em.GetComponentData<BusLine>(e).Mode).StreetTrack;
+            var calledBefore = new HashSet<Entity>(); // the stops the line had stay (#1401)
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calledBefore.Add(s.Stop);
             var stops = new List<Entity>();
             foreach (float3 p in stopPoints)
             {
@@ -1934,6 +1943,7 @@ namespace OpenSquare.Simulation.Transport
                     return rail ? Translations.Mark("Every point of a train line must be a rail station.") : Translations.Mark("Every point of a line must be a bus stop.");
                 }
 
+                if (tram && !calledBefore.Contains(stop) && !TramsMayCall(em, stop)) return OnlyBusesCall;
                 if (stops.Count == 0 || stops[stops.Count - 1] != stop)
                 {
                     stops.Add(stop);

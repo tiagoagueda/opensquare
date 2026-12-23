@@ -18,6 +18,41 @@ namespace OpenSquare.Simulation.Transport
     /// </summary>
     public static partial class TransportEditor
     {
+        // TRANSLATORS: Why a tram line cannot call at a stop: it was drawn along a bus lane or kerb lane, for buses.
+        public static readonly string OnlyBusesCall = Translations.Mark("Only buses call at this stop: it was drawn for buses.");
+
+        // TRANSLATORS: Why an old stop cannot be drawn again as a bus stop: a tram line calls there.
+        public static readonly string TramsCallHere = Translations.Mark("Trams call at this stop: draw it for trams, or take it off their lines first.");
+
+        // TRANSLATORS: A warning while drawing an old stop again for trams: bus lines call there too.
+        public static readonly string BusesCallHereToo = Translations.Mark("Bus lines call at this stop, and it is drawn for trams only");
+
+        // ---- who calls -----------------------------------------------------------------------------------------
+
+        /// <summary>Whether tram lines may call at a stop as it was drawn: any stop but one drawn for buses alone.</summary>
+        public static bool TramsMayCall(EntityManager em, Entity stop) =>
+            !IsDrawnStreetStop(em, stop) || (em.GetComponentData<StreetStop>(stop).Serves & StreetStopServes.Trams) != 0;
+
+        /// <summary>Whether a line calls at <paramref name="stop"/>, out or by its own way back: a tram line (<paramref name="trams"/>), or any other.</summary>
+        public static bool LinesCallAt(EntityManager em, Entity stop, bool trams)
+        {
+            foreach ((Entity e, BusLine line) in Lines(em))
+            {
+                if (TransitSystems.Of(line.Mode).StreetTrack != trams) continue;
+                if (em.HasBuffer<BusLineStop>(e))
+                {
+                    foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) if (s.Stop == stop) return true;
+                }
+
+                if (em.HasBuffer<BusLineReturnStop>(e))
+                {
+                    foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) if (s.Stop == stop) return true;
+                }
+            }
+
+            return false;
+        }
+
         // ---- the crossing left behind --------------------------------------------------------------------------
 
         /// <summary>
