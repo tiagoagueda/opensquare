@@ -60,7 +60,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     CrossSection section = SegmentCrossSection.Read(m_Em, segment);
                     street.HalfWidth = section.HalfWidth;
-                    street.Track = HasTramTrack(m_Em, segment);
+                    street.Track = HasTramTrack(m_Em, segment) && !OnBusMedian(m_Em, stop); // a stop drawn for buses on a median is no tram stop
                     TramStopForm form = TramStopForm.Pavement;
                     if (street.Track)
                     {

@@ -743,9 +743,10 @@ namespace OpenSquare.Simulation.Transport
             return OpenSquare.Simulation.Underground.UndergroundIndex.CheckCarPark(em, type, facility.Position, facility.Forward, type.ClampLevels(levels), out relocateCents);
         }
 
-        /// <summary>Whether a stop stands beside a street with tram track, so trams can call there.</summary>
+        /// <summary>Whether a stop stands beside a street with tram track, so trams can call there. Not one drawn for buses on a median (<see cref="OnBusMedian"/>).</summary>
         public static bool BesideTramTrack(EntityManager em, Entity stop)
         {
+            if (OnBusMedian(em, stop)) return false;
             Entity segment = StopRoadOf(em, stop, out _);
             return segment != Entity.Null && HasTramTrack(em, segment);
         }
@@ -770,8 +771,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A stop's layout across its street (#1262), read from where it stands
-        /// (nothing more is saved): null beside a street without tram track. Also
-        /// the segment and the place along it.
+        /// (nothing more is saved): null beside a street without tram track, and for a
+        /// stop drawn for buses on a median (<see cref="OnBusMedian"/>), no tram stop
+        /// whatever stands beside it. Also the segment and the place along it.
         /// </summary>
         public static TramStopLayout StopLayout(EntityManager em, Entity stop, out Entity segment, out float t)
         {
@@ -785,6 +787,7 @@ namespace OpenSquare.Simulation.Transport
 
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             t = s.Curve.ClosestT(at);
+            if (OnBusMedian(em, stop)) return null;
             float3 on = s.Curve.Position(t);
             float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
             float across = math.dot(at.xz - on.xz, new float2(along.y, -along.x));
