@@ -269,7 +269,7 @@ namespace OpenSquare.Scripting
         public static List<object> Query()
         {
             var list = new List<object>();
-            void Add(string id, string kind, string state, int progressBp) => list.Add(new Dictionary<string, object>
+            void Entry(string id, string kind, string state, int progressBp) => list.Add(new Dictionary<string, object>
             {
                 ["id"] = id, ["kind"] = kind, ["state"] = state, ["progress"] = progressBp / 10_000.0,
             });
@@ -279,7 +279,7 @@ namespace OpenSquare.Scripting
                 foreach (PluginGoal g in p.Goals)
                 {
                     bool settled = run.Settled.TryGetValue(g.Id, out SettledGoal s);
-                    Add(g.Id, "goal", !settled ? "open" : s.Met ? "met" : "missed", ChallengeProgress.Of(g.Goal, ChallengeSystem.Read));
+                    Entry(g.Id, "goal", !settled ? "open" : s.Met ? "met" : "missed", ChallengeProgress.Of(g.Goal, ChallengeSystem.Read));
                 }
             }
 
@@ -294,7 +294,7 @@ namespace OpenSquare.Scripting
                     if (r.Id == e.Id) progress = ChallengeProgress.Of(r.Goal, ChallengeSystem.Read);
                 }
 
-                Add(e.Id, "challenge", e.State == ChallengeState.Accepted ? "accepted" : "offered", progress);
+                Entry(e.Id, "challenge", e.State == ChallengeState.Accepted ? "accepted" : "offered", progress);
             }
 
             return list;
