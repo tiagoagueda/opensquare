@@ -237,6 +237,9 @@ namespace OpenSquare.Core.Transit
         public static bool ReachesStreet(StationPartKind kind) =>
             kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.UnitEntrance;
 
+        /// <summary>As <see cref="ReachesStreet(StationPartKind)"/>, for a part at <paramref name="level"/>: a preset's hall standing at the street's level (0) has its doors on the street too, as in the walk graph (#1513).</summary>
+        public static bool ReachesStreet(StationPartKind kind, int level) => ReachesStreet(kind) || (kind == StationPartKind.UnitConcourseHall && level == 0);
+
         /// <summary>A part a wheelchair passes: not stairs, an escalator or a stair head (B2: lifts and ramps are the step-free routes).</summary>
         public static bool IsStepFree(StationPartKind kind) =>
             kind != StationPartKind.Stairs && kind != StationPartKind.Escalator && kind != StationPartKind.StreetEntranceStairs;

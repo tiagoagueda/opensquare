@@ -293,7 +293,7 @@ namespace OpenSquare.Simulation.Stations
 
             if (parts != null)
             {
-                foreach (PresetPartOrder o in parts)
+                foreach (PresetPartOrder o in WithWaysDown(plan, parts))
                 {
                     PresetPlan.PartPiece piece = PlacePart(em, plan, o);
                     if (piece == null) continue;
@@ -304,6 +304,47 @@ namespace OpenSquare.Simulation.Stations
             }
 
             return plan;
+        }
+
+        /// <summary>The parts of a preset as its platforms' levels want them: a hall at the street over a platform in a tunnel gets the ways down to it (#1513, <see cref="PresetHallWays"/>); the same list when none does.</summary>
+        static IReadOnlyList<PresetPartOrder> WithWaysDown(PresetPlan plan, IReadOnlyList<PresetPartOrder> parts)
+        {
+            if (!plan.Platforms.Exists(p => p.Level == StationLevel.Underground)) return parts;
+            var shapes = new List<PresetHallWays.Part>();
+            foreach (PresetPartOrder o in parts)
+            {
+                shapes.Add(new PresetHallWays.Part
+                {
+                    Kind = o.Kind, Level = o.Level, Platform = o.Platform,
+                    LinkPlatforms = new List<int>(o.LinkPlatforms ?? System.Array.Empty<int>()), LinkParts = new List<int>(o.LinkParts ?? System.Array.Empty<int>()),
+                });
+            }
+
+            List<PresetHallWays.Way> ways = PresetHallWays.For(shapes, p => plan.Platforms[p].Level == StationLevel.Underground, plan.Platforms.Count);
+            var list = new List<PresetPartOrder>(parts);
+            for (int i = 0; i < list.Count; i++)
+            {
+                PresetPartOrder o = list[i];
+                o.LinkPlatforms = shapes[i].LinkPlatforms.ToArray();
+                o.LinkParts = shapes[i].LinkParts.ToArray();
+                list[i] = o;
+            }
+
+            foreach (PresetHallWays.Way way in ways)
+            {
+                PlatformPlan p = plan.Platforms[way.Platform].Plan;
+                var o = new PresetPartOrder
+                {
+                    Kind = way.Kind, Unit = string.Empty, Platform = way.Platform, Relative = true, Along = p.Length * way.Share, Out = way.Out,
+                    LinkPlatforms = new[] { way.Platform }, LinkParts = new[] { way.Hall },
+                };
+                PresetFit.OnLine(p.BackPoints, p.Length * way.Share, out float3 foot, out _);
+                o.Rise = math.max(1f, Ground(foot.x, foot.z) - foot.y);
+                (o.Length, o.Width) = StationPartChecks.Footprint(way.Kind, o.Rise);
+                list.Add(o);
+            }
+
+            return list;
         }
 
         /// <summary>Where a part of the preset stands, or null for one whose platform is not in the preset (never for a file the reader kept).</summary>

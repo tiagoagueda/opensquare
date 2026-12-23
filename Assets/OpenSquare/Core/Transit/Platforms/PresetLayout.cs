@@ -143,9 +143,10 @@ namespace OpenSquare.Core.Transit
         public static (float3 position, float yaw) Beside(float3 back, float2 away, float outward, float yawDegrees) =>
             (new float3(back.x + away.x * outward, back.y, back.z + away.y * outward), Yaw(away) + math.radians(yawDegrees));
 
-        /// <summary>Whether a part of this kind stands on the ground, not at the platform's level: buildings, street entrances, units.</summary>
+        /// <summary>Whether a part of this kind stands on the ground, not at the platform's level: buildings, street entrances, units, a vacuum plant.</summary>
         public static bool StandsOnGround(StationPartKind kind) =>
-            StationPartKinds.IsUnit(kind) || kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs;
+            StationPartKinds.IsUnit(kind) || kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs
+            || kind == StationPartKind.VacuumPlant;
 
         /// <summary>The width a platform of a preset is built at: its own, or for 0 the region's preferred width for the track's kind and speed (X1).</summary>
         public static float Width(float requested, PlatformKind kind, float speedKmh, PlatformRules rules = null)
@@ -154,6 +155,85 @@ namespace OpenSquare.Core.Transit
             Limit limit = (rules ?? PlatformRules.Current).WidthLimit(kind, island: false, speedKmh);
             float w = math.max(limit.Preferred, limit.Hard);
             return float.IsInfinity(w) || float.IsNaN(w) || w <= 0f ? 3.5f : (float)Math.Ceiling(w * 4f) / 4f;
+        }
+    }
+
+    /// <summary>
+    /// The ways down a preset gets when its hall stands at the street and the track under it runs in a tunnel (#1513): the
+    /// vacuum-tube station's hall opens straight onto its platform on the surface, so underground the same preset gets two
+    /// escalators, which are its two separate ways out (B3), and a lift (B2) between hall and platform, priced as parts
+    /// (X3). One preset for the player either way. Unity-free.
+    /// </summary>
+    public static class PresetHallWays
+    {
+        /// <summary>What of a preset's part this needs: its kind, level, platform (−1: none) and links, which it changes.</summary>
+        public sealed class Part
+        {
+            public StationPartKind Kind;
+            public int Level;
+            public int Platform = -1;
+            public List<int> LinkPlatforms = new List<int>();
+            public List<int> LinkParts = new List<int>();
+        }
+
+        /// <summary>One way added: from <see cref="Platform"/> up to the hall, part <see cref="Hall"/>, standing <see cref="Share"/> of the platform's length from its A end and <see cref="Out"/> metres behind its back edge, under the hall.</summary>
+        public readonly struct Way
+        {
+            public readonly StationPartKind Kind;
+            public readonly int Platform, Hall;
+            public readonly float Share, Out;
+
+            public Way(StationPartKind kind, int platform, int hall, float share, float behind)
+            {
+                Kind = kind;
+                Platform = platform;
+                Hall = hall;
+                Share = share;
+                Out = behind;
+            }
+        }
+
+        /// <summary>
+        /// The ways to add for the platforms <paramref name="underground"/> says are: for each that people reached by
+        /// walking straight in from a hall at the street (linked to it, or through an airlock or another part that is no
+        /// way up), those links are taken off and the ways returned instead. A platform that has a way of its own to the
+        /// hall keeps it and gets none.
+        /// </summary>
+        public static List<Way> For(IReadOnlyList<Part> parts, Func<int, bool> underground, int platforms)
+        {
+            var ways = new List<Way>();
+            for (int h = 0; h < parts.Count; h++)
+            {
+                Part hall = parts[h];
+                if (hall.Kind != StationPartKind.UnitConcourseHall || hall.Level != 0) continue;
+                for (int p = 0; p < platforms; p++)
+                {
+                    if (!underground(p)) continue;
+                    bool straight = hall.LinkPlatforms.Remove(p), way = false;
+                    for (int i = 0; i < parts.Count; i++)
+                    {
+                        Part part = parts[i];
+                        if (i == h || !(part.LinkParts.Contains(h) || hall.LinkParts.Contains(i))) continue;
+                        if (part.Platform != p && !part.LinkPlatforms.Contains(p)) continue;
+                        if (StationPartChecks.IsVertical(part.Kind))
+                        {
+                            way = true;
+                            continue;
+                        }
+
+                        straight = true;
+                        part.LinkParts.Remove(h);
+                        hall.LinkParts.Remove(i);
+                    }
+
+                    if (!straight || way) continue;
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.25f, 2f));
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.75f, 5f)); // beside the first: deep down they are longer than half the platform
+                    ways.Add(new Way(StationPartKind.Lift, p, h, 0.5f, 8f));
+                }
+            }
+
+            return ways;
         }
     }
 

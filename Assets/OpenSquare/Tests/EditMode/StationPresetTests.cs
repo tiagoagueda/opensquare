@@ -411,7 +411,7 @@ namespace OpenSquare.Tests
             var platforms = new List<int>();
             foreach (Blueprint.Platform _ in b.Platforms) platforms.Add(routes.AddPlatform(level));
             var parts = new List<int>();
-            foreach (Blueprint.Part part in b.Parts) parts.Add(routes.AddPart(part.Kind));
+            foreach (Blueprint.Part part in b.Parts) parts.Add(routes.AddPart(part.Kind, part.Level));
             for (int i = 0; i < b.Parts.Count; i++)
             {
                 Blueprint.Part part = b.Parts[i];
@@ -435,6 +435,55 @@ namespace OpenSquare.Tests
             foreach (int p in routes.Platforms()) Assert.That(routes.WaysOut(p, escape: true), Is.EqualTo(2), "two ways out, lifts not counted");
             Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "tube.json")), new List<string>());
             Assert.That(RoutesOf(tube, StationLevel.Surface).Opening().IsOk, Is.True, "the tube station stands on the surface, as the old one");
+        }
+
+        [Test]
+        public void TheTubeStationOpensUndergroundTooWithWaysDownFromItsHall()
+        {
+            // #1513: the same preset on tunnelled tube track: two escalators and a lift between its hall and its platform.
+            Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(Presets(), "tube.json")), new List<string>());
+            var parts = new List<PresetHallWays.Part>();
+            foreach (Blueprint.Part p in tube.Parts)
+            {
+                parts.Add(new PresetHallWays.Part { Kind = p.Kind, Level = p.Level, Platform = p.Platform, LinkPlatforms = new List<int>(p.LinkPlatforms), LinkParts = new List<int>(p.LinkParts) });
+            }
+
+            Assert.That(PresetHallWays.For(parts, _ => false, 1), Is.Empty, "nothing changes on the surface");
+            Assert.That(parts[0].LinkPlatforms, Has.Member(0), "where the hall opens onto the platform");
+
+            List<PresetHallWays.Way> ways = PresetHallWays.For(parts, _ => true, 1);
+            Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Escalator).Count, Is.EqualTo(2));
+            Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Lift).Count, Is.EqualTo(1));
+
+            var routes = new StationRoutes();
+            int platform = routes.AddPlatform(StationLevel.Underground);
+            var nodes = new List<int>();
+            foreach (PresetHallWays.Part p in parts) nodes.Add(routes.AddPart(p.Kind, p.Level));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                foreach (int _ in parts[i].LinkPlatforms) routes.Link(nodes[i], platform);
+                foreach (int q in parts[i].LinkParts) routes.Link(nodes[i], nodes[q]);
+            }
+
+            Assert.That(routes.HasWayOut(platform), Is.False, "the hall no longer opens straight onto a platform deep under it");
+            foreach (PresetHallWays.Way w in ways)
+            {
+                int node = routes.AddPart(w.Kind);
+                routes.Link(node, platform);
+                routes.Link(node, nodes[w.Hall]);
+            }
+
+            Assert.That(routes.Opening().IsOk, Is.True, routes.Opening().Reason);
+            Assert.That(routes.WaysOut(platform, escape: true), Is.EqualTo(2), "two separate ways out, the lift not counted (B3)");
+            Assert.That(routes.HasWayOut(platform, stepFree: true), Is.True, "and a step-free one (B2)");
+        }
+
+        [Test]
+        public void AHallDeepDownIsNoWayToTheStreet()
+        {
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, 0), Is.True);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, -1), Is.False);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.Concourse, 0), Is.False);
         }
 
         [Test]
