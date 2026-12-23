@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Cameras;
+using OpenSquare.Simulation.Disasters;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -682,8 +684,20 @@ namespace OpenSquare.UI.Economy
                 }
             }
 
+            BuildReliefFund();
             BuildChallenges();
             BuildForecast(forecast);
+        }
+
+        /// <summary>The disaster relief fund's balance (issue #768), once it is on or holds anything; set on the repairs panel.</summary>
+        void BuildReliefFund()
+        {
+            ReliefFund fund = ReliefFundSession.Current;
+            if (fund.RatePercent == 0 && fund.BalanceCents == 0) return;
+            m_Body.Add(Section(IconKind.Savings, "Disaster relief fund: it pays the city's repairs while it lasts"));
+            // TRANSLATORS: A tooltip in the economy panels. {0} is a percentage; {1} is an amount of money
+            string tip = Translations.T("{0} % of each month's taxes goes in; {1} paid out so far", fund.RatePercent, Money(fund.PaidOutCents));
+            m_Body.Add(Line(new Icon(IconKind.Savings), tip, Cell(Money(fund.BalanceCents), "os-econ-strong")));
         }
 
         /// <summary>The credit rating (issue #747), with what moves it and what a small new loan would cost.</summary>
