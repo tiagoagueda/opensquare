@@ -2775,9 +2775,10 @@ compensation covers it in the company's books; its vehicles bought, sold and rep
 each month its fleet's maintenance and insurance, go to its books; the
 fares it keeps too (a net-cost contract's). Its riders' waits against the
 headway give its punctuality, its riders against the town's its share. A
-played company buys vehicles only out of its cash ("The company cannot
-afford it."), and one insolvent hands its lines and vehicles to the town's
-own company. The town's own company's books mirror the town's budget.
+private company, played or not, buys vehicles only out of its cash ("The
+company cannot afford it."), and one insolvent (four months overdrawn, or
+past its debt limit) hands its lines and vehicles to the town's own
+company. The town's own company's books mirror the town's budget.
 
 Running costs come from the vehicle spec: maintenance and energy per km
 (diesel at €1.50 a litre, electricity at €0.15 a kWh), a driver at €28 an

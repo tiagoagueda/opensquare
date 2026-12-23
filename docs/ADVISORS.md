@@ -152,7 +152,7 @@ unless said.
 | `politics.approval` | Politics | now | the player is mayor and approval is under 40 %; the fix follows the topic electors are least happy with | 2 under 30 %, one more in a campaign |
 | `politics.decisions` | Politics | now, 20-minute cool-down | proposals wait for the player's decision as mayor (an undecided one is rejected at its deadline) | 2 within 3 days of the first deadline |
 | `politics.promises` | Politics | now | one of the player's open promises falls due within 60 days | 2 within 14 days |
-| `finance.company_profit` | Finance | month, 30-minute cool-down | the local player plays a company (issue #1411) and it is overdrawn, or its last settled month lost money (for the town's own company: what the town covered) | 2 overdrawn; 3 in the last month before insolvency |
+| `finance.company_profit` | Finance | month, 30-minute cool-down | the local player plays a company (issue #1411) and it is overdrawn at a month's end (the months left and its debt limit), owes three quarters of its debt limit or more, or its last settled month lost money (for the town's own company: what the town covered) | 2 overdrawn; 3 in the last month before insolvency or near the debt limit |
 | `transport.company_punctuality` | Transport | month, 60-minute cool-down | the player's company's vehicles kept under 80 % of the headways they promise last month (the promised wait over the wait riders had) | 2 under 60 % |
 | `transport.company_share` | Transport | month, 60-minute cool-down | the player's company's share of the town's riders fell 5 points or more from the month before | 2 when it halved |
 

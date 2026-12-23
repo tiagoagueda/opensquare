@@ -1244,13 +1244,17 @@ booked. Who covers it (`CompanyRoutes.CoverOf`):
   (Compensation) or takes the surplus, so the cash stays where it was. The
   town's own company never goes bust; the town's budget does
   ([Insolvency and bankruptcy](#insolvency-and-bankruptcy)).
-- **Its owners**, while nobody plays it (a vacancy, or a player who dropped
-  out): they put in what it is overdrawn by, so it runs as before roles.
-- **Nobody**, while a person plays it. It buys vehicles and builds only out
-  of its cash ("The company cannot afford it."; a line it cannot stock runs
-  short). Overdrawn at a month's end it is told so, with the months left;
-  `GraceMonths` = 3 months overdrawn in a row are allowed, and at the end
-  of the fourth it is **insolvent**.
+- **Nobody**, for every private company (`company`, `cooperative`), whether
+  a person plays it or not: its owners no longer cover an overdraft. It buys
+  vehicles and builds only out of its cash ("The company cannot afford
+  it."; a line it cannot stock runs short). Overdrawn at a month's end it is
+  told so, with the months left and its debt limit. It is **insolvent** at
+  whichever comes first:
+  - still overdrawn at the end of a fourth month in a row (`GraceMonths` = 3
+    months overdrawn are allowed);
+  - overdrawn by more than its `debt_limit` at a month's end (an
+    organisation key in whole money units, its `capital` when unnamed), at
+    once, grace or not.
 
 **After insolvency** (`TransportSystem.WindUp`): the town takes over what
 it ran. Its lines go to the town's own company with their vehicles, its
@@ -1261,8 +1265,9 @@ debts are written off and its owners start it again with its capital
 hand it lines again by tender. A notice tells each step (finance area).
 
 **Advisors** (`Core/Advisors/CompanyChecks.cs`; [ADVISORS.md](ADVISORS.md)):
-`finance.company_profit` (a loss last month; overdrawn, more urgent in the
-last month before insolvency), `transport.company_punctuality` (headways kept
+`finance.company_profit` (a loss last month; overdrawn, with the months left
+and the debt limit, more urgent in the last month before insolvency or once
+it owes three quarters of its limit, even before the month's end), `transport.company_punctuality` (headways kept
 below 80 %) and `transport.company_share` (its share of the town's riders
 down five points in a month). They read the local player's own company
 (`AdvisorGather.Company`) and are heard only by whoever plays a company

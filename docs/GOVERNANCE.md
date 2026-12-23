@@ -491,6 +491,7 @@ organisations = {
 | `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
 | `kind` | `company` (default), `public_company` or `cooperative` |
 | `capital` | What its owners start its books with, whole money units (issue #1411; default 2 000 000) |
+| `debt_limit` | How deep a private company's overdraft may go, whole money units (issue #1411; default its `capital`): owing more at a month's end, it is insolvent at once |
 | `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
 | `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
 
@@ -574,7 +575,8 @@ operator is not an organisation: the state runs it.
 
 Companies keep their own accounts (issue #1411): cash from `capital`
 (an organisation key, whole money units; 2 000 000 by default), monthly
-books, insolvency for a played company three months overdrawn, and their
+books, insolvency for any private company three months overdrawn or past
+its `debt_limit`, and their
 own advisors; see [ECONOMY.md](ECONOMY.md#company-accounts).
 
 Not built yet: goals for a company's head beyond its advisors (#1412);
