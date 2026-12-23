@@ -183,7 +183,8 @@ municipality's). The municipality's, shared and intermunicipal services
 need `services.build` and `services.level`; the state's and private ones
 (Portugal and France: health and hospitals, higher education, courts, prisons, the
 post; the police is the state's too, but its `municipal_option` lets the
-city build its own; generic: courts and prisons) need
+city build its own; an English district: also the county's schools, fire
+stations and care homes; generic: courts and prisons) need
 `state.services`, which only god mode's offices hold (the head of
 government, `playable = "god_mode"`). The commands also refuse a state-run
 service outside god mode themselves ("The state runs this service."), so a
@@ -197,6 +198,7 @@ services, even when god mode builds them). The offices grant them as follows:
 | Generic (`core.rules`) | Mayor, head of services (`services.*`); deputy mayor by delegation | District manager |
 | Portugal | Presidente da Câmara; vice-presidente and vereadores com pelouro by delegation | Presidente da Junta de Freguesia |
 | France | Maire; adjoints and conseillers délégués by delegation | Maire délégué |
+| England | Leader of the council or elected mayor; deputy and cabinet members by delegation | Chair of the parish council |
 
 The table lives in `Commands/CommandPermissions.cs` (commands) and
 `ToolPermissions` (toolbar tools, by tool id). A mod's command implements

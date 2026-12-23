@@ -328,6 +328,68 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnEnglishDistrictNeitherPaysForNorOrdersTheCountysServices()
+        {
+            // Issue #1414: the county pays for all of what it runs, so the district asks for it and cannot build it.
+            using Ruleset uk = LoadShipped("core.rules-uk");
+            Core.Services.ServiceOwnership before = Core.Services.ServiceOwnership.Current;
+            bool god = Core.Services.ServiceOwnership.GodMode;
+            try
+            {
+                Core.Services.ServiceOwnership.Current = Rules.ServiceOwnershipOf(uk);
+                Core.Services.ServiceOwnership.GodMode = false;
+                foreach (string id in new[] { "education.primary", "education.secondary", "fire", "social_care" })
+                {
+                    Assert.That(Core.Services.ServiceOwnership.CityCost(id, 1_000_000), Is.EqualTo(0), id + ": the county pays");
+                    Assert.That(Core.Services.ServiceOwnership.PlayerRuns(id), Is.False, id + ": not the district's to build");
+                    Assert.That(Core.Services.ServiceOwnership.StateRun(id), Is.True, id + ": asked for from above");
+                }
+
+                foreach (string id in new[] { "garbage", "parks", "deathcare" })
+                {
+                    Assert.That(Core.Services.ServiceOwnership.PlayerRuns(id), Is.True, id);
+                    Assert.That(Core.Services.ServiceOwnership.CityCost(id, 1_000_000), Is.GreaterThan(0), id);
+                }
+            }
+            finally
+            {
+                Core.Services.ServiceOwnership.Current = before;
+                Core.Services.ServiceOwnership.GodMode = god;
+            }
+
+            Assert.That(uk.ApprovalFor(PoliticalActions.ContestedProject).By, Is.EqualTo(ApproverKind.Region), "waste plants are the county's to approve");
+        }
+
+        [Test]
+        public void EveryServiceTheEnglishRulesetsNameIsOneTheGameHas()
+        {
+            // An id no category has does nothing, and the service stays the town's.
+            var packages = new List<ModPackage>();
+            try
+            {
+                foreach (string id in new[] { "core.europe-services", "core.europe-parks", "core.europe-waste" })
+                {
+                    packages.Add(ModPackage.Open(Path.Combine(PackagesFolder, id)));
+                }
+
+                Core.Services.ServiceRegistry registry = ServiceContent.LoadRegistry(packages, Clock(), new List<string>());
+                using ModPackage uk = ModPackage.Open(Path.Combine(PackagesFolder, "core.rules-uk"));
+                foreach (string path in uk.Manifest.Rulesets)
+                {
+                    using Ruleset r = Ruleset.Load(uk, path, Clock());
+                    foreach (ServiceRule s in r.Services.Where(s => s.Id != "social_housing"))   // not a building's category: Rules.SocialHousingRulesOf reads it
+                    {
+                        Assert.That(registry.FindCategory(s.Id), Is.Not.Null, $"{path}: {s.Id}");
+                    }
+                }
+            }
+            finally
+            {
+                foreach (ModPackage p in packages) p.Dispose();
+            }
+        }
+
+        [Test]
         public void AnEnglishHomeBuyerPaysStampDutyByBrackets()
         {
             using Ruleset uk = LoadShipped("core.rules-uk");

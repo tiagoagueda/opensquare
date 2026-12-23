@@ -7,12 +7,15 @@
 --                                       cabinet; at most ten with the leader
 --   gov.uk/understand-how-your-council-works   counties, districts, parishes
 --   folkestone-hythe.gov.uk             leader and cabinet, kept in 2025; 30 councillors
---   kent.gov.uk                         leader and cabinet; 81 councillors
+--   kent.gov.uk                         leader and cabinet; 81 councillors (seen in a
+--                                       search result, the page could not be opened)
 --
 -- Mapping to the game: the player governs the district as its leader. The
 -- county takes the region's place: its leader can be played, builds and runs
--- the networks the county has, and co-funds what the district builds. The
--- government is played only in god mode.
+-- the networks the county has, decides on waste plants and quarries, and
+-- co-funds what the district builds. The county's schools, fire stations and
+-- care homes are asked for as the state's services are (rulesets/district.lua).
+-- The government is played only in god mode.
 --
 -- Format: docs/GOVERNANCE.md. Icons are Lucide names.
 

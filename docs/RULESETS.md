@@ -447,6 +447,12 @@ How England differs from what the game can do:
   the rate has a fixed range.
 - **The county or combined authority** takes the region's place, so every
   member town has the same one, whatever kind of council it is.
+- **The county's services.** In `core.rules-uk/district` the county pays for
+  all of its schools, fire stations and care homes. They are `"state"` in the
+  `services` table: the district cannot build, enlarge or close one, and asks
+  for it as for any service of the state. The answer is the game's (or god
+  mode's), not the county leader's. The county does decide on landfills,
+  incinerators and quarries (`by = "region"`), and waste costs are shared.
 - **Water, sewers, electricity and gas** belong to private companies in
   England. The town runs its local networks here, as in the default rules.
 

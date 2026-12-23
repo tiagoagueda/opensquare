@@ -9,6 +9,7 @@
 --   gov.uk/understand-how-your-council-works        who does what
 --   Local Government Act 1972, s. 7                 councillors serve four years; whole-council elections
 --   Representation of the People Act 1983, s. 37    elections on the first Thursday in May
+--   gov.uk, Election timetable in England           whole council in 2027, 2031 and every fourth year
 --   Local Government Act 2000, s. 9C                leader and cabinet
 --   Local Government Finance Act 1992, s. 67        the full council sets the council tax
 --   folkestone-hythe.gov.uk, council tax financial information 2026-2027
@@ -17,9 +18,11 @@
 --
 -- Changes on their way, not in this file. The government chose four unitary
 -- councils for Kent in July 2026, then withdrew the decision in October 2026
--- and is reviewing it, so Kent still has two tiers. The English Devolution and
--- Community Empowerment Act 2026 (c. 23) moves councils run by committees to a
--- leader and cabinet, which is how Folkestone & Hythe already works.
+-- and is reviewing it, so Kent still has two tiers (dates not checked against
+-- the government's own text). The English Devolution and Community
+-- Empowerment Act 2026 (c. 23, s. 61 and Schedule 29, legislation.gov.uk) moves
+-- councils run by committees to a leader and cabinet, which is how Folkestone &
+-- Hythe already works.
 --
 -- Units: rates are fractions, money in euros. Format: docs/RULESETS.md.
 
@@ -45,7 +48,8 @@ return {
   governance = "district",
 
   -- Elections -----------------------------------------------------------------
-  -- The whole council every four years: 4 May 2023, then 6 May 2027.
+  -- The whole council every four years: 4 May 2023, then May 2027 (the
+  -- council's and the government's own pages); the first Thursday is the 6th.
   -- Councillors are elected ward by ward, most votes first. The game counts
   -- one list per party for the whole town, so the first list's bonus (a game
   -- value) stands in for the way wards favour it.
@@ -57,7 +61,8 @@ return {
     -- The councillors elect the leader: the head of the list that won.
     mayor_from = "district_council",
     -- Kent County Council: elected 1 May 2025, every four years, next on
-    -- 3 May 2029. The game takes one fixed day.
+    -- 3 May 2029 (its page was only seen in a search result). The game takes
+    -- one fixed day.
     region = { term_years = 4, cycle_year = 2025, month = 5, day = 3, counted_by = "residents" },
     bodies = {
       -- Folkestone & Hythe has 30 councillors.
@@ -80,7 +85,9 @@ return {
     -- government's inspector, then the council adopts it. Unconfirmed.
     land_use_plan_change = { by = "district_council", consultation_days = 42, state_opinion = true },
     expropriation        = { by = "state" },                                       -- compulsory purchase orders are confirmed by the Secretary of State; unconfirmed
-    contested_project    = { by = "district_council", consultation_days = 21 },    -- the planning committee, after 21 days' notice; unconfirmed
+    -- What contested_projects lists is the county's to decide, as the waste
+    -- and minerals planning authority, after 21 days' notice (unconfirmed).
+    contested_project    = { by = "region", consultation_days = 21 },
     works                = { by = "mayor" },
     service_level        = { by = "mayor" },
     transit_line         = { by = "mayor" },
@@ -93,6 +100,16 @@ return {
     policy               = { by = "mayor" },
     environmental_permit = { by = "region", consultation_days = 21 },              -- quarries and mines: the county is the minerals planning authority
     agreement            = { by = "mayor" },
+  },
+
+  -- The default list, and the incinerator, which is also a waste plant.
+  contested_projects = {
+    "service:garbage.landfill",
+    "service:garbage.incinerator",
+    "utility:power.coal",
+    "utility:power.nuclear",
+    "utility:power.waste_to_energy",
+    "utility:sewage.treatment_large",
   },
 
   -- Taxes ---------------------------------------------------------------------
@@ -121,9 +138,9 @@ return {
     { id = "business_rates", name = "Business rates", base = "assessed_value",
       set_by = "state", default_rate = 0.02, municipal_share = 0.4 },
     { id = "corporation_tax", name = "Corporation tax", base = "taxable_profit",
-      set_by = "state", default_rate = 0.25 },   -- main rate; unconfirmed
+      set_by = "state", default_rate = 0.25 },   -- main rate (gov.uk/corporation-tax-rates)
     { id = "vat", name = "VAT", base = "sale_price", period = "transaction",
-      set_by = "state", default_rate = 0.20 },   -- standard rate; unconfirmed
+      set_by = "state", default_rate = 0.20 },   -- standard rate (gov.uk/vat-rates)
     -- The buyer's tax on a home, by the brackets in tax_due below. The rate
     -- here is the middle bracket's; the state gets all of it.
     { id = "sdlt_transfer", name = "Stamp duty land tax", base = "sale_price", period = "transaction",
@@ -155,18 +172,22 @@ return {
   debt = { revenue_multiple = 2.0, years = 3 },
 
   -- Services and networks -----------------------------------------------------
-  -- "intermunicipal" is the county council. The game has the town pay half of
-  -- what the county runs in it, as in every ruleset; in England the county
-  -- pays from its own council tax.
+  -- The county pays for all of what it runs, from its own council tax. Those
+  -- services are "state" here, the game's word for a level above that builds,
+  -- runs and pays: the district cannot build, enlarge or close them, it asks
+  -- for one and is answered (docs/POLITICS.md, "Lobbying the state"). With
+  -- "intermunicipal" and no share to pay, the town would order them for free.
+  -- The names are the service categories' own ids.
   services = {
     police = "state",                          -- the police and crime commissioner
-    fire = "intermunicipal",
+    fire = "state",                            -- the county's fire authority
+    ["education.primary"] = "state",           -- the county
+    ["education.secondary"] = "state",         -- the county
+    social_care = "state",                     -- the county
+    ["education.higher"] = "state",
     health = "state",                          -- the NHS
     hospitals = "state",
-    education_primary = "intermunicipal",
-    education_secondary = "intermunicipal",
-    higher_education = "state",
-    garbage = "shared",                        -- the district collects, the county disposes
+    garbage = "shared",                        -- the district pays for collection, the county for disposal: half each, a game value
     parks = "municipality",
     deathcare = "municipality",
     social_housing = "municipality",

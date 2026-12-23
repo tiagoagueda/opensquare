@@ -2,9 +2,10 @@
 -- do not set themselves. Format: core.economy/economy/fiscal.lua. In the
 -- game's euros, at £0.83 to the euro.
 --
--- Only the National Living Wage was looked up (23 December 2026, issue #1414).
--- The government's grant, the project grants, the bank's terms and the help
--- after a disaster are game values, to be tuned after play.
+-- The National Living Wage and the district's grant were looked up (23 December
+-- 2026, issue #1414). The unitary councils' grant, the project grants, the
+-- bank's terms and the help after a disaster are game values, to be tuned
+-- after play.
 
 -- £12.71 an hour from 1 April 2026 for people of 21 and over (gov.uk), at 37.5
 -- hours a week: £2,065 a month.
@@ -23,10 +24,13 @@ local RECOVERY = { id = "bellwin", name = "Bellwin scheme", min_loss = 500000,
 return {
   {
     ruleset = "core.rules-uk/district",
-    -- The game has the town pay half of what the county runs in it, so the
-    -- grant is higher than a district gets in England.
+    -- Folkestone & Hythe's revenue support grant for 2026-27 is £6.667 million
+    -- (its cabinet report C/25/81 of 11 February 2026, on the provisional
+    -- settlement; read in a copy on another site) for a little over 100,000
+    -- people: about £62, or €75, each. It pays nothing for the county's
+    -- services.
     transfers = {
-      { id = "settlement", name = "Local government finance settlement", per_resident_per_year = 150 },
+      { id = "settlement", name = "Local government finance settlement", per_resident_per_year = 75 },
     },
     grants = {
       { id = "local_transport", name = "Local transport grant", amount = 1500000, co_funding = 0.3,
@@ -42,7 +46,8 @@ return {
   },
   {
     ruleset = "core.rules-uk/unitary",
-    -- Lower than the district's: a unitary council keeps most of the council tax.
+    -- Game value: a unitary council pays for much more than a district, but
+    -- keeps most of the council tax.
     transfers = {
       { id = "settlement", name = "Local government finance settlement", per_resident_per_year = 80 },
     },

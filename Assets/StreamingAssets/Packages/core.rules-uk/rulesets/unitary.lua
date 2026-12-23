@@ -29,7 +29,8 @@ return {
   currency = { code = "GBP", symbol = "£", format = "{symbol}{amount}", price_scale = 0.83 },
 
   -- Elections -----------------------------------------------------------------
-  -- The whole council every four years, 2023 then 2027, as in Medway (Kent).
+  -- The whole council every four years, 2023 then 2027, as in Medway (Kent;
+  -- gov.uk, Election timetable in England).
   -- Some councils elect a third of their members at a time instead; the game
   -- has no elections by thirds. The councillors elect the leader: the head of
   -- the list that won.
@@ -105,9 +106,9 @@ return {
     { id = "business_rates", name = "Business rates", base = "assessed_value",
       set_by = "state", default_rate = 0.02, municipal_share = 0.49 },
     { id = "corporation_tax", name = "Corporation tax", base = "taxable_profit",
-      set_by = "state", default_rate = 0.25 },   -- main rate; unconfirmed
+      set_by = "state", default_rate = 0.25 },   -- main rate (gov.uk/corporation-tax-rates)
     { id = "vat", name = "VAT", base = "sale_price", period = "transaction",
-      set_by = "state", default_rate = 0.20 },   -- standard rate; unconfirmed
+      set_by = "state", default_rate = 0.20 },   -- standard rate (gov.uk/vat-rates)
     -- The buyer's tax on a home, by the brackets in tax_due below. The rate
     -- here is the middle bracket's; the state gets all of it.
     { id = "sdlt_transfer", name = "Stamp duty land tax", base = "sale_price", period = "transaction",
@@ -146,9 +147,10 @@ return {
     fire = "intermunicipal",                   -- a fire authority over several councils
     health = "state",                          -- the NHS
     hospitals = "state",
-    education_primary = "municipality",
-    education_secondary = "municipality",
-    higher_education = "state",
+    ["education.primary"] = "municipality",
+    ["education.secondary"] = "municipality",
+    ["education.higher"] = "state",
+    social_care = "municipality",
     garbage = "municipality",
     parks = "municipality",
     deathcare = "municipality",

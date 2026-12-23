@@ -3,10 +3,10 @@
 -- for the cabinet (Local Government Act 2000, s. 9C).
 --
 -- A few councils have one: Watford, a district, elected its mayor on 7 May
--- 2026 (Institute for Government). This file has the powers of a unitary
--- authority. The English Devolution and Community Empowerment Act 2026 (c. 23)
--- keeps the mayors there are and allows no new ones (Local Government Lawyer;
--- the Act's own text was not read to that part).
+-- 2026 (Institute for Government, not an official source). This file has the
+-- powers of a unitary authority. The English Devolution and Community
+-- Empowerment Act 2026 (c. 23, Schedule 29, legislation.gov.uk) allows no new
+-- ones; a council that has a mayor may keep it or change to a leader.
 --
 -- Checked 23 December 2026 (issue #1414). "Unconfirmed" marks what no official
 -- page read that day says; "game value" marks a figure chosen for play. The
@@ -113,9 +113,9 @@ return {
     { id = "business_rates", name = "Business rates", base = "assessed_value",
       set_by = "state", default_rate = 0.02, municipal_share = 0.49 },
     { id = "corporation_tax", name = "Corporation tax", base = "taxable_profit",
-      set_by = "state", default_rate = 0.25 },   -- main rate; unconfirmed
+      set_by = "state", default_rate = 0.25 },   -- main rate (gov.uk/corporation-tax-rates)
     { id = "vat", name = "VAT", base = "sale_price", period = "transaction",
-      set_by = "state", default_rate = 0.20 },   -- standard rate; unconfirmed
+      set_by = "state", default_rate = 0.20 },   -- standard rate (gov.uk/vat-rates)
     -- The buyer's tax on a home, by the brackets in tax_due below. The rate
     -- here is the middle bracket's; the state gets all of it.
     { id = "sdlt_transfer", name = "Stamp duty land tax", base = "sale_price", period = "transaction",
@@ -154,9 +154,10 @@ return {
     fire = "intermunicipal",                   -- a fire authority over several councils
     health = "state",                          -- the NHS
     hospitals = "state",
-    education_primary = "municipality",
-    education_secondary = "municipality",
-    higher_education = "state",
+    ["education.primary"] = "municipality",
+    ["education.secondary"] = "municipality",
+    ["education.higher"] = "state",
+    social_care = "municipality",
     garbage = "municipality",
     parks = "municipality",
     deathcare = "municipality",
