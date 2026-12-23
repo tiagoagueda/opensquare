@@ -2822,7 +2822,7 @@ with a size, not a walk graph with flows); the busy stretch's place from the rea
 
 ## Station presets (#1381)
 
-A station preset is a blueprint of format 2 ([MODDING.md](MODDING.md),
+A station preset is a blueprint of format 3 ([MODDING.md](MODDING.md),
 "Station presets"): platforms, stations, parts and pre-modelled units, and
 any transport facilities, laid out about a middle. The props menu's
 blueprints row lists them; one held shows rings along where its platforms
