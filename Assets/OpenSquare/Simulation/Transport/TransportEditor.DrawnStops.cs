@@ -145,16 +145,17 @@ namespace OpenSquare.Simulation.Transport
         /// (#1404) standing in the stretch on that side is drawn again (<paramref name="redraws"/>, C11): its lines keep it.
         /// The longest vehicle is the longest of the lines calling at that old stop, else the request's (or the kind's default).
         /// An old stop trams call at is refused as a stop for buses alone (<see cref="TramsCallHere"/>); one buses call at,
-        /// drawn for trams alone, only warns (both at one kerb cannot be drawn yet, #1565).
+        /// drawn for trams alone, only warns (both at one kerb cannot be drawn yet, #1565). A preview gives the
+        /// <paramref name="callers"/> it keeps between frames; a command gives none.
         /// </summary>
-        public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws)
+        public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws, StopCallers callers = null)
         {
             redraws = Entity.Null;
             StreetStopPlan plan = PlanWithIsland(em, segment, request); // #1402: an island's crossing and ramps
             if (!plan.Allowed) return plan;
             StreetStopPose(em, segment, plan, out float3 _, out float _, out float poleAcross);
             redraws = OldStopIn(em, segment, plan.From, plan.To, poleAcross);
-            List<(Entity entity, BusLine line)> calling = LinesCallingAt(em, redraws); // none for a new stop
+            List<(Entity entity, BusLine line)> calling = callers != null ? callers.At(em, redraws) : LinesCallingAt(em, redraws); // none for a new stop
             if (calling.Count > 0 && request.LongestVehicle <= 0f && LongestVehicleAt(em, calling) is float longest && longest > 0f)
             {
                 request.LongestVehicle = longest;

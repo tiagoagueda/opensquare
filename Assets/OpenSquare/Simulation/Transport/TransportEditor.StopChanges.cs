@@ -41,15 +41,59 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public static List<(Entity entity, BusLine line)> LinesCallingAt(EntityManager em, Entity stop)
         {
+            StreetStops street = null;
+            return CallingAt(em, stop, ref street);
+        }
+
+        /// <summary>As <see cref="LinesCallingAt"/>. <paramref name="street"/> asks every stop and road: made when null, and only for a line with a stop that may face this one.</summary>
+        static List<(Entity entity, BusLine line)> CallingAt(EntityManager em, Entity stop, ref StreetStops street)
+        {
             var calling = new List<(Entity, BusLine)>();
             if (stop == Entity.Null) return calling;
-            StreetStops street = null; // asks every stop and road: only for a line with a stop that may face this one
             foreach ((Entity e, BusLine line) in Lines(em))
             {
                 if (IsStopOf(em, e, stop) || FindsAcross(em, e, line, stop, ref street)) calling.Add((e, line));
             }
 
             return calling;
+        }
+
+        /// <summary>
+        /// The answers of <see cref="LinesCallingAt"/> kept while no stop, line or road changes, with the streets the stops
+        /// face: for the street stop tool, which plans several times a frame. For previews only: a command asks afresh.
+        /// </summary>
+        public sealed class StopCallers
+        {
+            (ulong world, uint stops, int loaded, uint roads, float reach) m_For; // a loaded game brings its own version, maybe the same: its stops are new entities
+            StreetStops m_Street;
+            readonly Dictionary<Entity, List<(Entity entity, BusLine line)>> m_Calling = new Dictionary<Entity, List<(Entity entity, BusLine line)>>();
+
+            /// <summary>The lines that call at <paramref name="stop"/>; none for Null. The list is kept: only to be read.</summary>
+            public List<(Entity entity, BusLine line)> At(EntityManager em, Entity stop)
+            {
+                if (stop == Entity.Null) return new List<(Entity entity, BusLine line)>();
+                var now = (em.World.SequenceNumber, Version(em), em.GetComponentOrderVersion<TransportFacility>(), RoadNetworkEditor.GetVersion(em), TransitRules.Current.WayBackStopMetres);
+                if (!now.Equals(m_For))
+                {
+                    Clear();
+                    m_For = now;
+                }
+
+                if (!m_Calling.TryGetValue(stop, out List<(Entity entity, BusLine line)> calling))
+                {
+                    calling = CallingAt(em, stop, ref m_Street);
+                    m_Calling[stop] = calling;
+                }
+
+                return calling;
+            }
+
+            /// <summary>Lets go of what is kept.</summary>
+            public void Clear()
+            {
+                m_Street = null;
+                m_Calling.Clear();
+            }
         }
 
         /// <summary>Whether a line was given <paramref name="stop"/>, out or for its own way back.</summary>

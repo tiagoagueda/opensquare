@@ -61,6 +61,7 @@ namespace OpenSquare.Presentation.Transport
         float m_From, m_To; // the stretch the plan is for, as the command is given it
         StreetStopPlan m_Plan;
         Entity m_Redraws;
+        readonly TransportEditor.StopCallers m_Callers = new TransportEditor.StopCallers(); // kept between frames, for the preview alone
         bool m_TakeParking; // the plan takes the parking lane, as offered (#1403, C9)
 
         Mesh m_Mesh;
@@ -144,6 +145,7 @@ namespace OpenSquare.Presentation.Transport
             m_Redraws = Entity.Null;
             m_Segment = Entity.Null;
             m_TakeParking = false;
+            m_Callers.Clear();
         }
 
         static EntityManager? Em
@@ -236,7 +238,7 @@ namespace OpenSquare.Presentation.Transport
         void Ask(EntityManager em, Entity segment, float from, float to, float across, bool click)
         {
             var request = new StreetStopRequest { Serves = Serves, From = from, To = to, Across = across, Shelter = Shelter, StepFree = StepFree };
-            StreetStopAsk ask = TransportEditor.AskStreetStop(em, segment, request, Core.GameSession.IsScenarioEditor, click);
+            StreetStopAsk ask = TransportEditor.AskStreetStop(em, segment, request, Core.GameSession.IsScenarioEditor, click, m_Callers);
             m_Plan = ask.Plan;
             m_Redraws = ask.Redraws;
             m_TakeParking = ask.TakeParking;

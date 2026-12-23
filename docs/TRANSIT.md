@@ -2944,7 +2944,8 @@ two lanes of one way, neither lane can go. Two that met already, in an older sav
 for buses alone. An old stop bus lines call at can be drawn again for trams alone, with a warning (both at one kerb: #1565).
 The lines that call at an old stop are those it is a stop of and those there and back that find it across the street from
 one of theirs (`TransportEditor.LinesCallingAt`; a line with its own stops for the way back calls at those only). It asks
-the stops and streets, not the running service. Their vehicles also give the berths, the height and the step-free answer.
+the stops and streets, not the running service; the tool keeps the answers while no stop, line or road changes
+(`TransportEditor.StopCallers`), a command always asks afresh. Their vehicles also give the berths, the height and the step-free answer.
 
 The tool's preview is judged as the command judges it (`TransportEditor.AskStreetStop`): the plan, and for a new stop the
 place too (unlocked, on the map, stopping allowed there, nothing in the way). A click without a drag draws the usual

@@ -250,6 +250,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePreviewKeepsTheLinesOfAStopUntilALineOrRoadChanges()
+        {
+            Street(Lanes.RoadPresets.TramAvenue, 1000f);
+            Entity right = OldStop("bus.stop", new float3(500f, 0f, -14.5f)), left = OldStop("bus.stop", new float3(500f, 0f, 14.5f));
+            Entity line = Line("tram.lowfloor", right);
+            Shape(line, LineShape.TwoWay);
+            TransportEditor.Touch(Em);
+            var callers = new TransportEditor.StopCallers();
+            var kept = callers.At(Em, left);
+            Assert.That(kept.Count, Is.EqualTo(1), "found across the street");
+            Assert.That(callers.At(Em, right).Count, Is.EqualTo(1));
+            Assert.That(callers.At(Em, left), Is.SameAs(kept), "not worked out again");
+            Assert.That(callers.At(Em, Entity.Null), Is.Empty);
+
+            Entity segment = TransportEditor.StreetStopRoadAt(Em, new float3(500f, 0f, 11.8f), true, out float _, out float _);
+            var request = new StreetStopRequest { Serves = StreetStopServes.Buses, From = 480f, To = 510f, Across = -11.8f, Shelter = true };
+            Assert.That(TransportEditor.AskStreetStop(Em, segment, request, true, false, callers).Plan.Reason, Is.EqualTo(TransportEditor.TramsCallHere));
+
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 400f), new float3(200f, 0f, 400f))), Is.GreaterThan(0));
+            Assert.That(callers.At(Em, left), Is.Not.SameAs(kept), "a road changed");
+            Assert.That(callers.At(Em, left).Count, Is.EqualTo(1));
+
+            Shape(line, LineShape.Loop);
+            TransportEditor.Touch(Em);
+            Assert.That(callers.At(Em, left), Is.Empty, "the line changed");
+            Assert.That(TransportEditor.AskStreetStop(Em, segment, request, true, false, callers).Plan.Allowed, Is.True);
+        }
+
+        [Test]
         public void TheBusesOfAWayBackCountForAStopDrawnAgainForTrams()
         {
             Street(Lanes.RoadPresets.TramAvenue, 1000f);
