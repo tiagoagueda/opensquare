@@ -83,7 +83,7 @@ namespace OpenSquare.Simulation.People
                 List<Attraction> attractions = Attractions(EntityManager);
                 if (draw)
                 {
-                    log.AttractionPermille = Tourism.DrawPermille(attractions);
+                    log.AttractionPermille = Tourism.DrawPermille(attractions, Zoning.DistrictFocusSession.AttractionPermille(Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current : null)); // more in a tourism district (#751)
                     log.PermilleDay = day;
                 }
 
