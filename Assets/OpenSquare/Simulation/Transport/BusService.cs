@@ -125,6 +125,12 @@ namespace OpenSquare.Simulation.Transport
         /// are found by their place, as before.
         /// </summary>
         public readonly Dictionary<long, (PlatformStop there, PlatformStop? back)> Platforms = new Dictionary<long, (PlatformStop, PlatformStop?)>();
+
+        /// <summary>The line's fare check (#1549, <see cref="LineFares"/>); <see cref="LineFareCheck.Legacy"/>: a line of an older save, as before.</summary>
+        public LineFareCheck Fare;
+
+        /// <summary>What each drawn station the line calls at offers its fare check, by stop key (#1549); stops not here are taken as fitted.</summary>
+        public readonly Dictionary<long, StopFareEquipment> FareStops = new Dictionary<long, StopFareEquipment>();
     }
 
     /// <summary>
@@ -603,6 +609,8 @@ namespace OpenSquare.Simulation.Transport
 
             Line line = LineByNumber(lineNumber);
             TransitOperator op = line?.Operator ?? TransitRules.Current.DefaultOperatorFor(TransitMode.Bus);
+            cents = FareChecks.Collected(cents, EvasionOf(line)); // fare evasion by the line's check (#1512, #1549)
+            if (cents <= 0) return;
             Book.Line(lineNumber).FaresCents += cents;
             NoteStateMoney(lineNumber, op, 0, cents); // the national operator's: to the state's ledger (#893)
             bool municipal = op.Kind == OperatorKind.Municipal || (op.Kind == OperatorKind.Concession && op.Contract == ConcessionContract.GrossCost);
@@ -1266,6 +1274,7 @@ namespace OpenSquare.Simulation.Transport
                 TopSpeedKmh = input.TopSpeedKmh,
                 HoldingOff = input.HoldingOff, // #718
             };
+            TakeFare(line, input); // fare checks (#1549): BusService.Fares.cs
             MakeProfiles(line);
             KeepOffTightCorners(line, input, locator.Network); // #1258
             line.Depot = Locate(locator, line, input.Depot.key, input.Depot.gate, DepotReach);

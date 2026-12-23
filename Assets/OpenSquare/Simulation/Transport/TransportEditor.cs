@@ -1388,6 +1388,7 @@ namespace OpenSquare.Simulation.Transport
             n.NextLineNumber++;
             em.SetComponentData(networks, n);
             Stations.LinePlatforms.Refresh(em, line); // the platform of each call (#1392)
+            LineFares.SetDefault(em, line, mode); // its fare check: the mode's default in the region (#1549)
             Bump(em);
             reason = null;
             return line;

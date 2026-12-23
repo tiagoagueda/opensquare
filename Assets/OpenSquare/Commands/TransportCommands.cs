@@ -346,6 +346,40 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Sets where a line's fares are checked, by its number (#1549, <see cref="LineFares.SetLineFare"/>): through gates at
+    /// its stations, at validators at its stops, or on board, past the driver at the front door or at every door. New
+    /// lines take their mode's default in the region; lines of older saves keep today's behaviour until it is set. A line
+    /// the state runs is the state's.
+    /// </summary>
+    public sealed class SetLineFareCheckCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly int Number;
+        public readonly StationFare Mode;
+        public readonly FareBoarding Boarding;
+
+        /// <summary>Why nothing changed (English, marked for translation), or null.</summary>
+        public string Reason { get; private set; }
+
+        public SetLineFareCheckCommand(int number, StationFare mode, FareBoarding boarding = FareBoarding.Unset)
+        {
+            Number = number;
+            Mode = mode;
+            Boarding = boarding;
+        }
+
+        public SetLineFareCheckCommand(int number, in LineFareCheck check) : this(number, check.Mode, check.Boarding)
+        {
+        }
+
+        public string Validate() => CommandLimits.First(
+            Mode > StationFare.Unset && Mode <= StationFare.OnBoard ? null : "Mode is not one the game knows",
+            Boarding <= FareBoarding.AllDoors ? null : "Boarding is not one the game knows");
+
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? LineFares.SetLineFare(entityManager, Number, new LineFareCheck(Mode, Boarding));
+    }
+
+    /// <summary>
     /// Names a line (issue #721): a bus, tram, metro or train line, a
     /// monorail, or a ferry, cable car, funicular or helicopter shuttle line
     /// (#828), by its number; an empty name takes it off. The name is shown

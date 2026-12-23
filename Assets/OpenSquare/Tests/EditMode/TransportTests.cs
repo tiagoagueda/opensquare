@@ -1028,6 +1028,50 @@ namespace OpenSquare.Tests
             Assert.That(TransitLineNames.Get(Em, NamedLineKind.Transit, 1), Is.Empty);
         }
 
+        /// <summary>#1549: a new bus line checks fares past the driver (the default); the command changes it; it is saved, and a line without one (an older save's) stays without.</summary>
+        [Test]
+        public void ALinesFareCheckIsItsModesDefaultAndKeptThroughASave()
+        {
+            Street();
+            Entity depot = Depot();
+            float3 a = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(-150, 0, 15)).Placed).Position;
+            float3 b = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(150, 0, -15)).Placed).Position;
+            Apply(new AddBusLineCommand(Em.GetComponentData<TransportFacility>(depot).Position, new[] { a, b }, 2));
+            Entity line = TransportEditor.FindLine(Em, 1);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(FareChecks.Default(TransitMode.Bus)));
+
+            var none = new SetLineFareCheckCommand(99, LineFareCheck.Gates);
+            Apply(none);
+            Assert.That(none.Reason, Is.Not.Null, "no such line");
+            Assert.That(new SetLineFareCheckCommand(1, StationFare.Unset).Validate(), Is.Not.Null);
+            var all = new SetLineFareCheckCommand(1, LineFareCheck.AllDoors);
+            Assert.That(all.Validate(), Is.Null);
+            Apply(all);
+            Assert.That(all.Reason, Is.Null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors));
+
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using (var loaded = new World("Loaded"))
+            {
+                Entity clock = loaded.EntityManager.CreateEntity(typeof(SimClock));
+                loaded.EntityManager.SetComponentData(clock, SimClock.Create(7, GameCalendar.ToMilliseconds(2027, 4, 14, 12)));
+                WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, warnings);
+                Assert.That(warnings, Is.Empty);
+                Assert.That(LineFares.Get(loaded.EntityManager, TransportEditor.FindLine(loaded.EntityManager, 1)), Is.EqualTo(LineFareCheck.AllDoors));
+            }
+
+            Em.RemoveComponent<TransitLineFare>(line);
+            chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using (var old = new World("Old"))
+            {
+                Entity clock = old.EntityManager.CreateEntity(typeof(SimClock));
+                old.EntityManager.SetComponentData(clock, SimClock.Create(7, GameCalendar.ToMilliseconds(2027, 4, 14, 12)));
+                WorldSaver.Restore(old.EntityManager, chunks, SaveRegistry.Sections, warnings);
+                Assert.That(LineFares.Get(old.EntityManager, TransportEditor.FindLine(old.EntityManager, 1)).IsSet, Is.False, "an older save's line runs as before");
+            }
+        }
+
         [Test]
         public void ACableCarAndAFunicularKeepTheirNamesAndColoursThroughASave()
         {

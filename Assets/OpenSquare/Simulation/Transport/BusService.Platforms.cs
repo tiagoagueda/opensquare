@@ -124,9 +124,10 @@ namespace OpenSquare.Simulation.Transport
         {
             if (index < 0 || index >= line.Round.Count) return default;
             StopBoarding own = BerthsOf(line.Round[index].Key).Boarding;
+            FareCheckAt fare = line.FareAt(index, own.OffBoardFares); // the line's fare check here (#1549)
             return line.PlatformAt(index) is PlatformStop p
-                ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds, p.AssistSecondsPerBoarding, Queues.CrowdingSecondsAt(line.Number, index))
-                : own;
+                ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds, p.AssistSecondsPerBoarding, Queues.CrowdingSecondsAt(line.Number, index), fare)
+                : own.WithFareCheck(fare);
         }
 
         /// <summary>
