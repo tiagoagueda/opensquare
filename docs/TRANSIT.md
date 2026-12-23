@@ -2448,11 +2448,14 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   refused on an arch, cable-stayed, suspension or movable bridge (only
   viaducts and girder bridges widen) and on a deck shared with another road
   or railway; the built platform then stands on a slab as deep as the
-  viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
+  viaduct's deck, and the tool's preview shows that slab (#1538). On **tunnel track** it brings a cut-and-cover box while the
   rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
   the ground anywhere along it, and a **mined cavern** deeper (a
   `StationPartKind.Cavern` part of the same envelope, `cavern` per mÂ³ instead
-  of `station_box`, with the station's systems); either is refused where the
+  of `station_box`, with the station's systems; its roof is an arch under
+  the box's roof line, drawn and checked against other works with the same
+  curve, `UndergroundVolume.RoofAt` and `CavernShell`, so works may pass over
+  its sides where they could not over a box, #1538); either is refused where the
   roof would not have 2 m of ground over it. Beside track in a **cutting**
   (ground 0.5 m or more above the rails at the platform's back) the slope is
   cut back: the ground is lowered to the rails over the platform and 0.5 m
@@ -2465,8 +2468,11 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   platform (`PlatformStructure`, saved in block `platforms.structure`); a
   resize beside a cutting counts the ground it dug before. Platforms drawn
   before, old stations' and presets' have none and are carried as before (a
-  box on tunnel track, nothing else). Tested by `PlatformOfferTests` (.NET)
-  and `PlatformStructureTests` (Unity).
+  box on tunnel track, nothing else). A platform on the ground whose back
+  stands over an embankment's slope is walled down to the ground all round
+  (#1538, `PlatformSweep.AddFooting`; drawn only: the ground is not raised
+  and nothing more is paid). Tested by `PlatformOfferTests`,
+  `PlatformOfferLooksTests` (.NET) and `PlatformStructureTests` (Unity).
 - **Undo.** Each drag is one undo (`UndoKind.Platform`, 8): a drawn platform
   goes with its price back (refused while station parts stand on it or link
   to it); a reshape goes back to the shape before, with what it cost. The
@@ -3303,8 +3309,7 @@ Not yet: walking through the parts (the walk graph is
 `StationRoutes`), lines calling only at open stations and checking screen
 doors, airlocks and fares (the lines lane calls the functions above). Mined
 caverns for deep stations came with #1398 (see "What carries it" above); not
-yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope), undoing a platform puts back the ground its cutting dug, and the
+yet: undoing a platform puts back the ground its cutting dug, and the
 presets' platforms getting offers.
 
 ## Underground stations

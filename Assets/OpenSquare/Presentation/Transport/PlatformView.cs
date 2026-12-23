@@ -117,6 +117,9 @@ namespace OpenSquare.Presentation.Transport
             return h;
         }
 
+        /// <summary>How far a platform's sides reach below the rails, m: as deep as the deck beside a viaduct (#1398), just below the rails elsewhere.</summary>
+        public static float Below(PlatformCarrier? carrier) => carrier == PlatformCarrier.Viaduct ? math.max(BelowRails, RoadEngineering.DeckDepth) : BelowRails;
+
         void Lay(EntityManager em)
         {
             m_Sweep.Clear();
@@ -148,9 +151,13 @@ namespace OpenSquare.Presentation.Transport
                 var arc = new ArcLength(curve);
                 PlatformGeometry.Lines(curve, arc, p.From, p.To, p.Side, edge, p.Width, p.EndWidth, top, m_Edge, m_Back, null);
                 // #1398: beside a viaduct the widened deck under it, as deep as the viaduct's.
-                float below = PlatformSites.CarrierOf(em, e) == PlatformCarrier.Viaduct ? math.max(BelowRails, RoadEngineering.DeckDepth) : BelowRails;
+                PlatformCarrier? carrier = PlatformSites.CarrierOf(em, e);
+                float below = Below(carrier);
                 m_Sweep.Add(m_Edge, m_Back, top + below);
-                AddColumns(curve, arc, p, edge, top, below);
+                // #1538: beside track on the ground the sides go down to it, as a retaining wall on an embankment; columns are a structure's.
+                bool filled = section != null && (carrier == PlatformCarrier.Ground || carrier == PlatformCarrier.Cutting) && MapSession.HasMap;
+                if (filled) m_Sweep.AddFooting(m_Edge, m_Back, top + below, at => MapSession.GroundHeight(at.x, at.z));
+                else AddColumns(curve, arc, p, edge, top, below);
                 AddMiddles(curve, arc, p, edge);
             }
 
