@@ -243,7 +243,7 @@ namespace OpenSquare.Tests
             var part = new AirportPart
             {
                 Kind = AirportPartKind.GseYard, Letter = CodeLetter.E, HeadingDeg = 37.5f, SizeX = 60f, SizeZ = 40f, WidthM = 3f, Value = 12, Count = 4,
-                Stand = StandKind.Remote, Bridges = 2, Flags = 130,
+                Stand = StandKind.Remote, Bridges = 2,
             };
             for (int i = 0; i < points; i++) part.Points.Add((-1200.5f + i, 830.25f));
             return part;
@@ -293,6 +293,9 @@ namespace OpenSquare.Tests
             absurd.Count = int.MaxValue;
             AssertRefusedOnTheWire(With(absurd), "two billion charging bays");
             absurd = Yard();
+            absurd.Value = 10_000_000;
+            AssertRefusedOnTheWire(With(absurd), "a yard for ten million stands");
+            absurd = Yard();
             absurd.SizeX = 1e20f;
             AssertRefusedOnTheWire(With(absurd), "a yard larger than the planet");
             absurd = Yard();
@@ -303,6 +306,36 @@ namespace OpenSquare.Tests
             typeof(AddAirportYardCommand).GetField(nameof(AddAirportYardCommand.Part)).SetValue(none, null);
             Assert.That(none.Added, Is.EqualTo(0));
             AssertRefusedOnTheWire(none, "a yard command without its part");
+        }
+
+        [Test]
+        public void APartKeepsToWhatItsKindCanHold()
+        {
+            AirportPart Part(AirportPartKind kind, int value = 0, int count = 0, byte flags = 0)
+            {
+                var p = new AirportPart { Kind = kind, Value = value, Count = count, Flags = flags };
+                p.Points.Add((10f, 20f));
+                return p;
+            }
+
+            AddAirportPartCommand back = Sent(new AddAirportPartCommand(3, Part(AirportPartKind.FuelFarm, 24_000, 8, AirportPart.Bunded), false));
+            Assert.That((back.Value, back.Count, back.Flags), Is.EqualTo((24_000, 8, (int)AirportPart.Bunded)));
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, Part(AirportPartKind.Stand, flags: AirportPart.LegacySize), false), "a stand of an old airport");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, Part(AirportPartKind.FuelFarm, 0, 10_000_000, AirportPart.Bunded), false), "ten million tanks");
+        }
+
+        [Test]
+        public void AskingTheStateForAnAirportKeepsToItsLimits()
+        {
+            var at = new float2(100f, -200f);
+            LobbyForAirportCommand back = Sent(new LobbyForAirportCommand("airport", at, 270f, 2400f, 1, 45_000_000_000, 2_500));
+            Assert.That((back.Type, back.Centre, back.EstimateCents, back.CityShareBp), Is.EqualTo(("airport", at, 45_000_000_000L, 2_500)));
+            var far = new float2(1e20f, 0f);
+            AssertRefusedOnTheWire(new LobbyForAirportCommand("airport", far, 0f, 2400f, 1, 1), "an airport off any map");
+            AssertRefusedOnTheWire(new LobbyForAirportCommand("airport", at, 0f, 2400f, 1, long.MaxValue, 9_000), "a cost whose share overflows");
+            AssertRefusedOnTheWire(new LobbyForAirportCommand("airport", at, 0f, 2400f, 1, 1, int.MaxValue), "a share beyond the whole");
+            Assert.That(new StateAirportCommand("airport", far, 0f, 2400f, 1).Validate(), Is.Not.Null);
+            Assert.That(new StateAirportCommand("airport", at, 0f, 2400f, 1).Validate(), Is.Null);
         }
 
         [Test]

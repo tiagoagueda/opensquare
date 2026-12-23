@@ -360,6 +360,15 @@ a preset lays out, worked out where it is placed.
 
 ### Checks (`AirportReview.Check`)
 
+Before the airport is laid out with a new part, its shape is looked at
+(`AirportPartLimits.ShapeRefusal`, #1458): an apron whose outline crosses or
+touches itself, a part off the map or one far larger than any airport's is
+refused. A command from another player is held to what its part's kind can
+be as well (`AirportPartLimits.Problem`): a terminal has 4 m² of floor for
+each busy-hour passenger, a vehicle yard 120 m² for each stand, a fuel farm
+the ground of its tanks (at most 100), and nobody sends the flag that only a
+converted old airport's stands have.
+
 Refusals stop a part (or a preset) being built; warnings are shown:
 
 - **Runway** (each of them, in its own frame): nothing but frangible parts

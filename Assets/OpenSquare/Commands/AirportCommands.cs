@@ -286,7 +286,8 @@ namespace OpenSquare.Commands
         /// <summary>
         /// Its points and numbers within what a part can have. A point list as
         /// long as a peer likes would keep the airport's checks busy, and a huge
-        /// value or count would overflow its price (issue #1458).
+        /// value or count would overflow its price; what its kind can hold is
+        /// checked by <see cref="AirportPartLimits"/> (issue #1458).
         /// </summary>
         public string Validate()
         {
@@ -310,7 +311,7 @@ namespace OpenSquare.Commands
                 if (problem != null) return problem;
             }
 
-            return null;
+            return AirportPartLimits.Problem(Part());
         }
 
         public void Apply(EntityManager entityManager, ulong tick)

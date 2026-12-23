@@ -23,6 +23,9 @@ namespace OpenSquare.Commands
         /// <summary>The longest name sent; the game keeps fewer characters.</summary>
         public const int MaxNameChars = 256;
 
+        /// <summary>The most an airport asked of the state may be said to cost, cents: 100 billion euros.</summary>
+        public const long MaxEstimateCents = 10_000_000_000_000;
+
         public static string At(string what, float2 p) => CommandLimits.First(
             CommandLimits.Range(what + " X", p.x, -MaxCoordinate, MaxCoordinate),
             CommandLimits.Range(what + " Z", p.y, -MaxCoordinate, MaxCoordinate));
