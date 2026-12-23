@@ -256,7 +256,7 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: why a loading place cannot be drawn beside this track: freight trains do not run on it (a metro, a tram...).
         static readonly string NotFreightTrack = Translations.Mark("Freight trains do not run on this track");
         // TRANSLATORS: why a loading place cannot be drawn beside this track: the player has marked the track for something else, such as sorting wagons.
-        static readonly string OtherUse = Translations.Mark("This track is for something else");
+        public static readonly string OtherUse = Translations.Mark("This track is for something else");
         // TRANSLATORS: why a loading place cannot be drawn on a firm's own land: this kind is only for public goods terminals.
         static readonly string NotAtFirms = Translations.Mark("This kind of place is only for goods terminals, not for a firm's siding");
         // TRANSLATORS: why a loading place cannot be drawn: it runs past the end of the track.
