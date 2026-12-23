@@ -78,6 +78,9 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Stops vehicles pull in at from either way: bays off the street (#1321).</summary>
         public readonly HashSet<long> EitherSide = new HashSet<long>();
 
+        /// <summary>The way buses run past stops drawn on a median, by key (#1579): they call from the lanes running that way. Null for none.</summary>
+        public Dictionary<long, float2> Ways;
+
         /// <summary>Whether the line picks the side of the street it calls from (#1321): buses and trams that stay in town. False: wherever its vehicles come to each stop.</summary>
         public bool ChoosesSides;
 

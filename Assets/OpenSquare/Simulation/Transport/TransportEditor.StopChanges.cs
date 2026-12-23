@@ -121,11 +121,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (BusLineStop s in em.GetBuffer<BusLineStop>(lineEntity, true))
             {
                 if (!em.Exists(s.Stop)) continue;
-                if (!em.HasComponent<TransportFacility>(s.Stop))
-                {
-                    if (em.HasComponent<Stations.Station>(s.Stop)) return false; // a line calling at a drawn station keeps to its platforms
-                    continue;
-                }
+                if (!em.HasComponent<TransportFacility>(s.Stop)) continue; // a drawn station: its platforms serve both ways (#1516)
 
                 stops.Add(s.Stop);
                 near = near || StreetStops.MayFace(em, s.Stop, stop);

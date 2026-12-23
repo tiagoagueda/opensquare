@@ -2717,9 +2717,13 @@ station. For each call the line keeps the platform its trains stand at
   lines pick theirs when the lines are next built. Tested by
   `LineCallsTests` (.NET) and `LinePlatformTests` (Unity).
 
+**A street line at a drawn station** (#1516): a tram or bus line there and
+back that calls at a drawn station too still finds the stops across the
+street from its street stops (#1321), and calls at the station both ways, at
+the platform of each way (`LineCall.Platform` and `PlatformBack`).
+
 Not yet: a panel to pin a platform with the mouse (the console and the
-command do it); trains calling at a drawn station on the way back of a
-street line (the stops across the street are a street stop's, #1321).
+command do it).
 
 **Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
 gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
@@ -2963,8 +2967,9 @@ or median of one over the other's) anywhere along its **raised stretch, ramps in
 and their vehicles stand in the same strip (track used both ways may have a stop on each side). The other kerb and the
 other half of the street are free. A **median takes a bus stop on each side** (C10): the second is judged as one used
 from both, at least `median_min_width` (2.0 m) wide. A tram platform between the tracks serves both already, so nothing
-else stands on it or stops on either track there. The two stops of a median are not yet found as each other's way back
-(#1321 pairs stops that face each other): a line lists both.
+else stands on it or stops on either track there. The two stops of a median are each other's way back though
+they stand back to back (#1579, `OppositeStops`): a line there and back lists one, and its buses call at each from the
+roadway of its own way (`TransportEditor.MedianWay`), as both are as near.
 
 **Who calls is what was drawn**: a stop drawn for buses on a median is a bus stop also where the median lies beside tram
 track and its place alone would read as a tram's island (`TransportEditor.OnBusMedian`): bus lines call there, tram lines

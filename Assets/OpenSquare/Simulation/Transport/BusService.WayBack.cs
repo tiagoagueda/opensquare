@@ -44,6 +44,21 @@ namespace OpenSquare.Simulation.Transport
 
             CallSides.Place PlaceOf(long key, float2 at)
             {
+                if (input.Platforms.TryGetValue(key, out (PlatformStop there, PlatformStop? back) platforms))
+                {
+                    // A drawn station (#1516): the tracks beside its platforms, each way's; which of them is StopAtPlatforms' to say.
+                    List<(int lane, float along)> tracks = PlacesAt(line, platforms.there, locator);
+                    if (platforms.back.HasValue)
+                    {
+                        foreach ((int lane, float along) place in PlacesAt(line, platforms.back.Value, locator))
+                        {
+                            if (!tracks.Exists(t => t.lane == place.lane)) tracks.Add(place);
+                        }
+                    }
+
+                    if (tracks.Count > 0) return new CallSides.Place { Key = key, All = tracks, Own = tracks };
+                }
+
                 float? level = input.Levels.TryGetValue(key, out (float y, bool offGround) l) ? l.y : (float?)null;
                 Point p = Locate(locator, line, key, at, StopReach, level);
                 return p.Reachable ? new CallSides.Place { Key = key, All = p.Candidates, Own = OwnLanes(locator, input, p) } : null;
@@ -137,7 +152,11 @@ namespace OpenSquare.Simulation.Transport
                 near.Add((lane, along, math.distance(locator.Network.Lanes[lane].Path.PointAt(along).xz, stop.Position)));
             }
 
-            return CallSides.Beside(locator.Network, near);
+            List<(int lane, float along)> own = CallSides.Beside(locator.Network, near);
+            if (input.Ways == null || !input.Ways.TryGetValue(stop.Key, out float2 way)) return own;
+            // On a median both roadways are as near: only the one its buses run on is beside it (#1579).
+            List<(int lane, float along)> its = own.FindAll(l => math.dot(locator.Network.Lanes[l.lane].Path.DirectionAt(l.along).xz, way) > 0f);
+            return its.Count > 0 ? its : own;
         }
 
         /// <summary>Puts the calls chosen for a line (<see cref="ChooseCalls"/>) into its definition, before its round is laid out.</summary>
