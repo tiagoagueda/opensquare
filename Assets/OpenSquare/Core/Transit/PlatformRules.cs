@@ -459,6 +459,8 @@ namespace OpenSquare.Core.Transit
         public float PedestrianMaxWait = 60f;
         /// <summary>Walking speed for the crossing's clearance time, m/s (C3: 1.0 to 1.2 by region).</summary>
         public float ClearanceWalkSpeed = 1.2f;
+        /// <summary>Shortest pedestrian green at an island's new signalled crossing before its clearance, s (#1402; the research: 5–7 s, Munich 10 s).</summary>
+        public float PedestrianMinGreen = 7f;
         /// <summary>Plain zebras without lights to island stops: only where the region allows, or on roads this slow, km/h (C4).</summary>
         public bool Zebras;
         public float ZebraMaxSpeedKmh = 30f;
@@ -935,6 +937,7 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("junction_crossing_distance", 0, 1000, (r, v) => r.StreetStops.JunctionCrossingDistance = (float)v.Number),
                 RuleField.Setting("pedestrian_max_wait", 0, 600, (r, v) => r.StreetStops.PedestrianMaxWait = (float)v.Number),
                 RuleField.Setting("clearance_walk_speed", 0.1, 5, (r, v) => r.StreetStops.ClearanceWalkSpeed = (float)v.Number),
+                RuleField.Setting("pedestrian_min_green", 0, 60, (r, v) => r.StreetStops.PedestrianMinGreen = (float)v.Number), // #1402
                 RuleField.SettingFlag("zebras", (r, v) => r.StreetStops.Zebras = v.Flag),
                 RuleField.Setting("zebra_max_speed", 0, 200, (r, v) => r.StreetStops.ZebraMaxSpeedKmh = (float)v.Number),
                 RuleField.Setting("clear_footway", 0, 10, (r, v) => r.StreetStops.ClearFootway = (float)v.Number),
