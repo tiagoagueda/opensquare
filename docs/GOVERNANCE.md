@@ -413,9 +413,10 @@ hold parish elections yet, so only the rules or the console seat them).
 
 The region above the town can be played (issue #1408): its head, the
 generic `regional_president`, Portugal's `presidente_ccdr`, France's
-`president_region`. One game holds one town, so the region is the one
-over the main municipality; its office is a copy in that municipality's
-government, like the others.
+`president_region`. Since issue #1409 it is one government over every
+town of the game, with offices, a budget and elections of its own
+([One region over the towns](#one-region-over-the-towns)); the towns'
+governments keep copies of its offices, which nobody holds.
 
 - **Seating.** The lobby lists it under "Above the town"
   ([MULTIPLAYER.md](MULTIPLAYER.md#lobby)), in the main municipality only.
@@ -423,8 +424,9 @@ government, like the others.
   `LobbyState.SeatProblem` refuses another office there: "Above the town,
   only the head of a level can be played."), and an office on another
   branch of the hierarchy (a county the town is not under) never is. The
-  seat is given with `TakeOffice` and lasts the game; there is no regional
-  election yet, so nobody else wins it (step R2).
+  seat is in the region's own government, above the town
+  (`GovernanceSession.TakeRegionOffice`), until the region's voters say
+  otherwise (`elections.region`; without it the seat lasts the game).
 - **Nobody holds it.** The game runs it, as before: co-funding is answered
   at once by the region's formula, the intermunicipal networks are not the
   town's to build, and the region's opinions and decisions come at their
@@ -446,7 +448,9 @@ government, like the others.
   town's `transport.*` or `utilities.*` (`RegionalNetworks.Route`), and the
   town's own transport and utility offices may no longer act on it. The
   holder picks up the transport and utility tools for it; every command is
-  still checked. The town's budget pays, as for everything built in one game.
+  still checked. The region's own budget pays (issue #1409), and an undo of
+  a regional facility or line is the holder's too (`region.networks`),
+  refunded to it.
 - **The region's say** (`region.opinion`). An approval may ask the
   region's opinion (`region_opinion = true`), given before the state's when
   both are asked, or leave the decision to the region (`by = "region"`;
@@ -490,6 +494,8 @@ organisations = {
 | --- | --- |
 | `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
 | `kind` | `company` (default), `public_company` or `cooperative` |
+| `capital` | What its owners start its books with, whole money units (issue #1411; default 2 000 000) |
+| `debt_limit` | How deep a private company's overdraft may go, whole money units (issue #1411; default its `capital`): owing more at a month's end, it is insolvent at once |
 | `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
 | `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
 
@@ -571,7 +577,13 @@ and a head of operations they appoint), a transit concessionaire (owns
 utility concessionaire (owns `utility_concession:*`; a CEO). The national
 operator is not an organisation: the state runs it.
 
-Not built yet: company accounts, goals, insolvency and advisors (#1411);
+Companies keep their own accounts (issue #1411): cash from `capital`
+(an organisation key, whole money units; 2 000 000 by default), monthly
+books, insolvency for any private company three months overdrawn or past
+its `debt_limit`, and their
+own advisors; see [ECONOMY.md](ECONOMY.md#company-accounts).
+
+Not built yet: goals for a company's head beyond its advisors (#1412);
 project concessions of one facility (`ConcedeFacilityCommand`) as owners;
 transport facilities (depots, stations) as an operator's.
 
@@ -718,6 +730,89 @@ machine applies them at the same tick. A copy with a player as issuer
 Not covered yet: a dropped player with no government running (no ruleset)
 has nothing to cover and their commands are not refused.
 
+## One region over the towns
+
+One region government sits above every town of the game (issue #1409,
+`RegionGovernment`, `GovernanceSession.Region`): the main municipality and
+every neighbour with a government of its own are its members
+(`GovernanceSession.RegionMembers`), and they share it.
+
+- **Its offices.** The region's head is the playable head office of a level
+  above the player's level (not the state) that grants a `region.*`
+  permission (`RegionGovernment.HeadOf`); the region's offices are every
+  office of that level. They are held in the region's own `GovernanceState`
+  (`Region.State`, run by the game while nobody holds them), not in the
+  towns' copies. A hierarchy with no such office has no region government,
+  and everything is as before.
+- **Seated above the town.** The lobby's "Above the town" seat, and the
+  console's `role` for a region office, seat the player in the region
+  (`GovernanceSession.TakeRegionOffice`): they leave any town office they
+  held, `MunicipalityOf` is `GovernanceSession.AboveTown` (255, not a value
+  of the territory layer), `GovernmentOf` is the region's government, and
+  the team panel and the toolbar's greying follow it. Being seated in a
+  town again (`SeatIn`, or `role` for a town office) leaves the region's
+  offices.
+- **What they may do.** In every member town, on its land or city-wide,
+  only the region's own permissions: `region.*` and the woodland oversight
+  the region keeps (`state.oversight`), as the region's government gives
+  them (`RegionGovernment.Allows`), and `game.*` as the game's host.
+  Anything else is refused: "The region acts in its towns only with its own
+  powers: co-funding, regional networks and its say on proposals."
+  (`MunicipalRefusal.NotTheRegions`). The towns' players never have the
+  region's permissions. While someone is seated above the town, commands
+  are checked as with neighbour governments
+  (`GovernanceSession.ChecksPerMunicipality`, `MunicipalChecks.Check`).
+- **Its say in each town.** `GiveRegionOpinionCommand` and
+  `DecideAsRegionCommand` name the member town whose proposal it is
+  (`Town`, 0 for the main municipality) and act on that town's politics;
+  the politics panel gives them for the main municipality.
+- **Its budget** (`Region.Budget`, a `MunicipalBudget` under the region's
+  fiscal rules). No taxes or fees: its income is the state's transfer of
+  €50 a year for each resident of its member towns (the co-funding
+  envelope, `Agreements.RegionalCentsPerResident`), and it starts with a
+  year of it. It pays the co-funding the main municipality's agreements
+  with the region receive (`agreement:regional`, paid out as
+  `cofunding:town_1`), its standing grants, and what its president builds
+  of the regional networks (their commands apply with its budget,
+  `EnterMunicipality(AboveTown)`). The economy's debt rules and banks
+  apply; the top bar shows its balance to the region's players.
+- **Its agreement with each town** (`RegionTown`). The president grants a
+  member town a sum a month for a number of months
+  (`SetRegionGrantCommand`, `region.funding`; up to ten million a month,
+  ten years), paid at each month's end from the region's budget while its
+  funds last, and received by the town on `transfer:region`. The team panel
+  lists the towns with the region's standing there and its grant; the
+  president raises or lowers a grant there, a year at a time.
+- **Its standing and elections.** Each member town's voters judge the
+  region (`RegionTown.StandingBp`, 0 to 100 %, even at 50 %): a request
+  granted +4 %, refused −4 %, left to the formula −2.5 %, an offer made
+  +1.5 %, each month of a grant paid +0.6 %, each month the region is
+  overdrawn −1 % everywhere, and every month a twenty-fourth of the way
+  back to even. On the ruleset's regional election day (`elections.region`,
+  [RULESETS.md](RULESETS.md#regional-elections)) the standings are summed
+  over the members, by their residents or one voice a town (`counted_by`);
+  at 50 % or better the person the region's elections are about (the head
+  the lobby seated, `RegionGovernment.ElectionPlayer`) keeps or wins back
+  the head office, else the game takes it
+  (`GovernanceState.SyncElection(player, wins, head, opposition)`). They
+  stay seated above the town, with no powers until they win again. The
+  result goes to the timeline. Without `elections.region` the seat lasts
+  the game.
+- **Saves.** The `governance` section's layout 7 follows the neighbours'
+  block with the region (a flag, its layout, its government, the person its
+  elections are about, the next election day, the last election, each
+  town's standing and grant, its budget length-prefixed) and the players
+  seated above the town; bounded on reading (a bad layout, actor, share,
+  standing, grant or seat is refused). A layout 6 save makes the region on
+  load and moves the people who held its offices in the main
+  municipality's copy into it (one who held nothing else there is seated
+  above the town).
+- **Simplifications.** Only the main municipality deals with the region
+  through the agreements book (co-funding requests and offers); the
+  neighbours' agreements with it are the standing grants. The upkeep of the
+  regional networks is still the main municipality's, as for everything
+  built.
+
 ## One government per municipality
 
 In multiplayer a player may run a neighbouring municipality next to
@@ -814,7 +909,7 @@ politics, AI cover and permissions, apart from the governed municipality's
   `EnterMunicipality`) follow `GovernanceSession.Local`. The top bar shows the
   neighbour's name, its residents from its census (`LocalMunicipality`; the
   neighbours' record until the first month is counted) and its own balance.
-- **Saves.** The `governance` section (`GovernanceSession.SaveVersion` 6)
+- **Saves.** The `governance` section (`GovernanceSession.SaveVersion` 6; 7 adds the region, [One region over the towns](#one-region-over-the-towns))
   follows the governed municipality's government with the neighbours'
   (number, then the same state, then, from layout 6, the person its
   elections are about, its budget, its politics with their layout, and its
@@ -864,6 +959,7 @@ across two municipalities' land is checked where each stroke falls.
 | `Scripting/GovernanceSaveSection.cs` | Saved games (section `governance`) |
 | `Commands/CommandQueue.cs`, `ApplyCommandsSystem.cs` | Every command carries its issuer; a command the issuer may not do is refused and posted to the timeline |
 | `Core/Politics/Governance/GovernanceSession.Municipalities.cs`, `GovernanceSession.Worlds.cs`, `NeighbourWorlds.cs`, `MunicipalChecks.cs`, `LocalMunicipality.cs`; `Core/Economy/BudgetScope.cs`; `Commands/MunicipalCommands.cs`, `LandPlaces.cs`; `Simulation/People/MunicipalCensusCount.cs` | One government per governed municipality (issue #442): the neighbours' own governments, budgets, politics and census, who belongs where, the check against the government of the municipality acted on, commands done for a neighbour, the top bar's figures |
+| `Core/Politics/Governance/RegionGovernment.cs`, `GovernanceSession.Region.cs`; `Commands/RegionalPresidentCommands.cs`; `UI/Politics/TeamHud.Region.cs` | One region over the towns (issue #1409): its government, budget, grants, standing and elections; players seated above the town; the team panel's region |
 | `Core/Politics/Governance/Organisations.cs`, `GovernanceOrganisations.cs`; `Commands/CommandOwners.cs` | Organisations and owner keys, the owner check (`AllowsOn`), and what owned commands name ("Organisations") |
 | `Core/Politics/Governance/GovernanceCover.cs`, `Commands/MultiplayerCommands.cs` | AI cover for players who drop out of a live game ("AI cover"): `PlayerDroppedCommand`, `PlayerReturnedCommand` |
 | `Commands/GovernanceCommands.cs` | `AppointCommand`, `DismissCommand`, `ResignCommand`, `DelegateCommand`, `TakeOfficeCommand`; a member's own politics: `SpeakOutCommand`, `ChangePartyCommand`, `RunAgainstMayorCommand` |

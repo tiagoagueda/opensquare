@@ -59,10 +59,16 @@ namespace OpenSquare.Simulation.Economy
                 }
             }
 
+            MunicipalBudget regionBudget = GovernanceSession.Region?.Budget;
             foreach (AgreementPayment p in book.Settle(month, closed.Expenses, partner => ServedPermille(map, partner)))
             {
                 if (p.Cents > 0) budget.Receive(p.Line, p.Cents);
                 else budget.Pay(p.Line, -p.Cents);
+                // The region's co-funding comes out of its own budget (issue #1409): no money is made.
+                if (regionBudget != null && p.Line == Agreements.Line(AgreementKind.RegionalFunding) && p.Cents > 0)
+                {
+                    regionBudget.Pay("cofunding:town_" + GovernanceSession.HomeMunicipality, p.Cents);
+                }
             }
 
             TakePartnersWaste(book.WasteTonnes(AgreementSide.CityProvides, month));
@@ -82,8 +88,12 @@ namespace OpenSquare.Simulation.Economy
             // The region's president (issue #1408): what they did not answer in time, or everything while
             // nobody holds the office, the game answers for the region; its offers past their month lapse.
             Agreements.Partner(neighbours, AgreementBook.Region, people, out AgreementPartner region);
-            foreach ((RegionAsk ask, RegionOffer offer) in book.AnswerForRegion(month + 1, RegionalOffice.Played(Permissions.RegionFunding), region, people))
+            bool regionPlayed = RegionalOffice.Played(Permissions.RegionFunding);
+            foreach ((RegionAsk ask, RegionOffer offer) in book.AnswerForRegion(month + 1, regionPlayed, region, people))
             {
+                // Its president let the request wait (issue #1409): the town's voters hold it against them.
+                if (regionPlayed) GovernanceSession.Region?.Note(GovernanceSession.HomeMunicipality, RegionDeed.LeftToFormula);
+
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Notable,
                     offer != null
                         // TRANSLATORS: A notification title: the game answered the town's request for regional co-funding for the region (issue #1408)

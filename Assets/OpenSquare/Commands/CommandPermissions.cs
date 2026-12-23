@@ -286,6 +286,7 @@ namespace OpenSquare.Commands
             { typeof(GiveRegionOpinionCommand), Permissions.RegionOpinion },
             { typeof(AnswerRegionalFundingCommand), Permissions.RegionFunding },
             { typeof(OfferRegionalFundingCommand), Permissions.RegionFunding },
+            { typeof(SetRegionGrantCommand), Permissions.RegionFunding },   // the region's agreement with a town (issue #1409)
             // God mode buying and selling national assets (issue #330) names its own (state.roads,
             // state.rail, state.grid or state.services, by the asset): TransferNationalAssetCommand.
 

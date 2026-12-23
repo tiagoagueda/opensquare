@@ -48,9 +48,10 @@ return {
 
     -- The region: it co-funds what the town builds, builds and runs the
     -- intermunicipal networks, and gives its opinion where the approvals ask
-    -- for it (docs/GOVERNANCE.md, "Above the town"). A player may hold it
-    -- from the lobby; the game runs it while nobody does, and wins its
-    -- elections (one game holds one town, not the region's voters).
+    -- for it (docs/GOVERNANCE.md, "Above the town"). One region over every
+    -- town of the game, with its own budget (issue #1409). A player may hold
+    -- it from the lobby; the game runs it while nobody does. Its elections are
+    -- the ruleset's elections.region.
     { id = "regional_president", name = "Regional president", icon = "map", level = "region",
       filled_by = "election", head = true, playable = true,
       permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },

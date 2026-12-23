@@ -289,7 +289,8 @@ namespace OpenSquare.UI
             CheckScenarioEnd(world);
 
             GameSetup setup = GameSetup.Current;
-            Core.Economy.MunicipalBudget own = neighbour ? Core.Politics.GovernanceSession.BudgetOf(Core.Politics.LocalMunicipality.Number) : null;
+            // Seated above the town (issue #1409): the region's own budget once it has one.
+            Core.Economy.MunicipalBudget own = neighbour || Core.Politics.LocalMunicipality.IsAboveTown ? Core.Politics.GovernanceSession.BudgetOf(Core.Politics.LocalMunicipality.Number) : null;
             if (neighbour && own == null)
             {
                 if (ShowMoney(1, 0))
@@ -306,6 +307,16 @@ namespace OpenSquare.UI
                     m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
                     m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
                     m_MoneyTooltip.tooltip = Translations.T("Your municipality's balance: its residents' taxes and fees, less what you build and run.");
+                }
+            }
+            else if (own != null)
+            {
+                if (ShowMoney(6, own.BalanceCents))
+                {
+                    m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
+                    m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
+                    // TRANSLATORS: A tooltip on the top bar's money for the regional president (issue #1409)
+                    m_MoneyTooltip.tooltip = Translations.T("The region's balance: the state's transfer by the towns' residents, less its co-funding, grants and networks.");
                 }
             }
             else if (setup.Has(Cheats.UnlimitedMoney))

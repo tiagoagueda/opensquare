@@ -203,6 +203,8 @@ namespace OpenSquare.Commands
             if (UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
             {
                 GameSession.ConcessionSpent += cents / 100.0;
+                // The concessionaire builds it: in its company's own books (issue #1411).
+                Simulation.Economy.CompanyBooks.Book(Simulation.Economy.CompanyBooks.OfLayer(layer), Simulation.Economy.CompanyBooks.Month(em), Core.Politics.CompanyMoney.Works, cents);
                 return 0;
             }
 
@@ -220,9 +222,15 @@ namespace OpenSquare.Commands
         /// <summary>Why the city cannot pay for this now (it runs the layer itself and the budget is short), or null.</summary>
         internal static string CannotAfford(EntityManager em, UtilityLayer layer, long cents, bool editor)
         {
-            if (editor || cents <= 0 || UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
+            if (editor || cents <= 0)
             {
                 return null;
+            }
+
+            if (UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
+            {
+                // Its concessionaire pays: out of its own cash, played or not (issue #1411).
+                return Simulation.Economy.CompanyBooks.CannotAfford(Simulation.Economy.CompanyBooks.OfLayer(layer), cents);
             }
 
             MunicipalBudget budget = EconomySession.Current?.Budget;

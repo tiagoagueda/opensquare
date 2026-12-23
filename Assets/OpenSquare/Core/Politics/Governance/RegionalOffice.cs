@@ -4,9 +4,9 @@ using System.Linq;
 namespace OpenSquare.Core.Politics
 {
     /// <summary>
-    /// The region above the town (issue #1408): whether a person plays it in this game. The
-    /// region is copied in each municipality's government; the governed municipality's copy
-    /// says who holds it. While nobody does (or the game runs the office: vacant, or its holder
+    /// The region above the town (issue #1408): whether a person plays it in this game. Since
+    /// issue #1409 the region has a government of its own over every town of the game
+    /// (<see cref="GovernanceSession.Region"/>), which says who holds it. While nobody does (or the game runs the office: vacant, or its holder
     /// dropped out), the region acts by its formulas: partner 0 answers co-funding at once, the
     /// intermunicipal networks are not the town's to build, and its opinions and decisions come
     /// at their deadline. Read from the government, so it is the same on every machine.
@@ -37,8 +37,11 @@ namespace OpenSquare.Core.Politics
             return false;
         }
 
-        /// <summary>As <see cref="Played(GovernanceState, string)"/>, in the running game's government.</summary>
-        public static bool Played(string permission) => Played(GovernanceSession.Current, permission);
+        /// <summary>As <see cref="Played(GovernanceState, string)"/>, in the running game's region (issue #1409: its own government; else the main municipality's copy).</summary>
+        public static bool Played(string permission) => Played(GovernanceSession.Region?.State ?? GovernanceSession.Current, permission);
+
+        /// <summary>As <see cref="Holders(GovernanceState, string)"/>, in the running game's region.</summary>
+        public static int[] Holders(string permission) => Holders(GovernanceSession.Region?.State ?? GovernanceSession.Current, permission);
 
         /// <summary>
         /// Whether the local player may pick up a tool that needs <paramref name="permission"/>

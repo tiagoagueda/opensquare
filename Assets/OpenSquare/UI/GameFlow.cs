@@ -1010,6 +1010,8 @@ namespace OpenSquare.UI
             OpenSquare.Core.Territory.NeighbourSession.Clear();
             // Nothing bought or sold by god mode yet (issue #330; a save reads its own).
             OpenSquare.Core.Politics.NationalAssets.Reset();
+            // No company has books yet (issue #1411; a save reads its own).
+            OpenSquare.Core.Politics.CompanyAccounts.Reset();
             // No utility solve yet (#445): the last one was another world's, by its entities, and billing,
             // costs, firms and growth read it until the new world's first solve.
             OpenSquare.Simulation.Utilities.UtilityStatus.Clear();
