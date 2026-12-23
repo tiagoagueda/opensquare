@@ -2347,7 +2347,9 @@ driver, trams at every door, light rail validators, metro and main lines gates;
 continental Europe's railways validators, Japan's trams past the driver, …);
 the player changes it in the lines panel (four pictures in the timetable
 section, the name, effect and the validators' cost a year on mouse-over;
-`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one.
+`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one:
+a line checked past the driver whose own vehicle changes to such a one, by the
+player or by auto-replace, is checked at every door (`LineFares.FollowVehicle`).
 
 At each stop (`FareChecks.At`): a station with ticket gates checks every line
 calling there at them, whatever the line's own check (they stand open while

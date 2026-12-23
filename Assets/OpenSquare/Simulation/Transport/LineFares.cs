@@ -63,6 +63,17 @@ namespace OpenSquare.Simulation.Transport
             Set(em, line, check);
         }
 
+        /// <summary>
+        /// A line changed to another vehicle: riders checked past the driver are checked at every door when the new vehicle has
+        /// none, as a new line's default is. Every other check stays, and a line of an older save stays without one.
+        /// </summary>
+        public static void FollowVehicle(EntityManager em, Entity line)
+        {
+            if (line == Entity.Null || !em.Exists(line) || !em.HasComponent<BusLine>(line)) return;
+            TransitVehicleType type = TransitVehicleCatalog.Type(em.GetComponentData<BusLine>(line).VehicleTypeId);
+            if (FareChecks.Refusal(Get(em, line), type) == FareChecks.NoDriver) Set(em, line, LineFareCheck.AllDoors);
+        }
+
         /// <summary>Sets the check of the line of this number and tells the views. Returns null, or why not (English, marked).</summary>
         public static string SetLineFare(EntityManager em, int number, in LineFareCheck check)
         {
