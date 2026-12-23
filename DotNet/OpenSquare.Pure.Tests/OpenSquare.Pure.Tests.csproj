@@ -834,6 +834,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\StyleSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GameScoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeCodeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReliefFundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RecoveryGoalTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PreparednessTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StyleRewardsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildProblemTextTests.cs" />
   </ItemGroup>

@@ -381,6 +381,8 @@
     <Compile Include="$(OsDir)Core\Goals\GameScore.cs" />
     <Compile Include="$(OsDir)Core\Goals\StyleShares.cs" />
     <Compile Include="$(OsDir)Core\Goals\ChallengeCode.cs" />
+    <!-- The recovery goal (#769). -->
+    <Compile Include="$(OsDir)Core\Goals\RecoveryGoalRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\BuildProblemText.cs" />
   </ItemGroup>
 
