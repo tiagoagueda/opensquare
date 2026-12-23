@@ -2281,8 +2281,8 @@ that makes its undo from the build command and carries it out, with an
 `UndoKind` and its words in `UndoText`. The utility and transport kinds
 are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
 the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
-of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
-trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
+of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16 and 36: props and
+trees, stops, walls, canals, parts of freight terminals; see [ROADS.md](ROADS.md), "Clearing an area").
 
 ## Map pins
 
