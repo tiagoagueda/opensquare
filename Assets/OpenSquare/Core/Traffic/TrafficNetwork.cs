@@ -323,6 +323,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public VehicleClasses ClosedTo { get; internal set; }
 
+        /// <summary>Sidewalks: how wide it is, metres (0 when unknown), so motorcycles know which pavements have room for them (issue #935).</summary>
+        public float PavementMetres { get; internal set; }
+
         /// <summary>
         /// Road vehicles let onto this lane although its kind keeps their mode off (issue #935): motorcycles
         /// on a bus lane signed for them. Set by the road code; they must be of a class told by the profile
@@ -1393,6 +1396,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].ClosedTo = closedTo;
             m_Network.ClosedClasses |= closedTo;
         }
+
+        /// <summary>How wide a sidewalk is, metres (<see cref="Lane.PavementMetres"/>, issue #935).</summary>
+        public void SetPavement(int lane, float metres) => m_Network.LaneList[lane].PavementMetres = metres;
 
         /// <summary>Lets some road vehicles onto a lane whose kind keeps their mode off (<see cref="Lane.OpenTo"/>, issue #935).</summary>
         public void SetLaneOpenTo(int lane, VehicleClasses openTo)

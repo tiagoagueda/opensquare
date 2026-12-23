@@ -273,6 +273,25 @@ namespace OpenSquare.Core.Transport
         /// <summary>Bays along a parking lane of this length.</summary>
         public static int KerbSpaces(float laneMetres) => laneMetres <= 0 ? 0 : (int)Math.Floor(laneMetres / KerbBayMetres + 1e-4);
 
+        /// <summary>Kerb stretch numbers from here to 0xEFF are places for motorcycles on a pavement (issue #935); a lane's reserved bays come after.</summary>
+        public const int PavementChunk = 0xE00;
+
+        /// <summary>Narrowest pavement motorcycles may stand on, metres: one along the kerb leaves two for people on foot.</summary>
+        public const float PavementMinMetres = 3f;
+
+        /// <summary>Pavement for one motorcycle standing along the kerb, metres, with room for doors, lamps and trees between them.</summary>
+        public const float PavementBayMetres = 5f;
+
+        /// <summary>Whether the places on pavements were added (<c>ParkingTraffic</c> adds them only where some rule wants them).</summary>
+        public bool HasPavements { get; set; }
+
+        /// <summary>Whether a kerb stretch's key may be that of a place on a pavement (<see cref="PavementChunk"/>).</summary>
+        public static bool IsPavementKey(long key)
+        {
+            long chunk = (-1 - key) & 0xFFF;
+            return chunk >= PavementChunk && chunk < 0xF00;
+        }
+
         /// <summary>Key of a kerb stretch: the road lane's stable key and the stretch number. Negative, so it never meets a car park's persistent id.</summary>
         public static long KerbKey(long roadLaneKey, int chunk) => -1 - ((roadLaneKey << 12) | (uint)(chunk & 0xFFF));
 
@@ -357,7 +376,7 @@ namespace OpenSquare.Core.Transport
             return p?.Building ?? 0;
         }
 
-        public int Capacity { get { int n = 0; foreach (ParkingPlace p in m_Places) n += p.Capacity; return n; } }
+        public int Capacity { get { int n = 0; foreach (ParkingPlace p in m_Places) if (!p.Pavement) n += p.Capacity; return n; } }
         public int Parked { get { int n = 0; foreach (ParkingPlace p in m_Places) n += p.Parked; return n; } }
         public int Reserved { get { int n = 0; foreach (ParkingPlace p in m_Places) n += p.Reserved; return n; } }
 

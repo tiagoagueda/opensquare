@@ -130,6 +130,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     builder.SetPocket(trafficLane[i], trafficLane[lane.PocketParent], taperStart);
                 }
 
+                if (kind == LaneKind.Sidewalk) builder.SetPavement(trafficLane[i], lane.Width); // room for motorcycles (issue #935)
                 if (kind == LaneKind.Parking)
                 {
                     builder.SetKerbParking(trafficLane[i], lane.Kerb);
