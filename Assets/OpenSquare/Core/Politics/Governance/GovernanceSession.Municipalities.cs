@@ -32,9 +32,11 @@ namespace OpenSquare.Core.Politics
         /// 5 follows it with the neighbours' own governments and who sits in
         /// them (issue #442); 6 adds after each neighbour's government the
         /// person its elections are about, its budget, its politics and its
-        /// census (GovernanceSession.Worlds.cs).
+        /// census (GovernanceSession.Worlds.cs); 7 follows them with the region's
+        /// own government and who is seated above the town (issue #1409,
+        /// GovernanceSession.Region.cs).
         /// </summary>
-        public const int SaveVersion = 6;
+        public const int SaveVersion = 7;
 
         /// <summary>At most this many players are seated in neighbours (a save holding more is refused).</summary>
         public const int MaxSeated = 1024;
@@ -67,12 +69,18 @@ namespace OpenSquare.Core.Politics
                 return Current;
             }
 
+            if (municipality == AboveTown)
+            {
+                return Region?.State;   // the region's own government (issue #1409)
+            }
+
             return s_Neighbours.TryGetValue(municipality, out GovernanceState g) ? g : null;
         }
 
         /// <summary>The municipality <paramref name="actor"/> governs or plays in: a neighbour the lobby seated them in, else the governed one (the AI and the rules too).</summary>
         public static byte MunicipalityOf(int actor) =>
-            GovernanceActors.IsHuman(actor) && s_Seated.TryGetValue(actor, out byte m) && s_Neighbours.ContainsKey(m) ? m : HomeMunicipality;
+            IsAboveTown(actor) ? AboveTown
+            : GovernanceActors.IsHuman(actor) && s_Seated.TryGetValue(actor, out byte m) && s_Neighbours.ContainsKey(m) ? m : HomeMunicipality;
 
         /// <summary>The government <paramref name="actor"/> is checked against: their municipality's (<see cref="MunicipalityOf"/>). <see cref="Current"/> in single player.</summary>
         public static GovernanceState GovernmentOf(int actor) => For(MunicipalityOf(actor)) ?? Current;
@@ -130,8 +138,14 @@ namespace OpenSquare.Core.Politics
                 return false;
             }
 
+            if (municipality == AboveTown)
+            {
+                return SeatAboveTown(player);
+            }
+
             if (municipality == HomeMunicipality)
             {
+                LeaveRegion(player);
                 s_Seated.Remove(player);
                 return true;
             }
@@ -141,6 +155,7 @@ namespace OpenSquare.Core.Politics
                 return false;
             }
 
+            LeaveRegion(player);
             s_Seated[player] = municipality;
             return true;
         }
@@ -158,6 +173,12 @@ namespace OpenSquare.Core.Politics
                 g.Host = Current.Host;
                 g.NowMs = Current.NowMs;
             }
+
+            if (Region != null)
+            {
+                Region.State.Host = Current.Host;
+                Region.State.NowMs = Current.NowMs;
+            }
         }
 
         static void ClearNeighbours()
@@ -165,6 +186,7 @@ namespace OpenSquare.Core.Politics
             s_Neighbours.Clear();
             s_Seated.Clear();
             ClearWorlds();
+            ClearRegion();
         }
 
         /// <summary>Writes the neighbours' governments and who sits in them (after the governed municipality's government, layout 5).</summary>
@@ -185,6 +207,8 @@ namespace OpenSquare.Core.Politics
                 o.Write(pair.Key);
                 o.Write(pair.Value);
             }
+
+            WriteRegion(o);   // layout 7 (issue #1409)
         }
 
         /// <summary>
