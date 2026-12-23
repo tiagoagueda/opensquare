@@ -154,6 +154,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MainsPlansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedevelopmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingAgeingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HomeStandardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingOwnershipTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ExpropriationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeritageListingTests.cs" />
