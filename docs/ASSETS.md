@@ -4196,6 +4196,10 @@ track, turned along the chord between them (`CarPlacement`), so the cars
 of an articulated unit meet end to end on curves over the bogies they
 share; any other car is drawn as before, turned the way the track points
 at its front.
+A coach that no train names as its `middle_car` or in its `formation` would
+be offered as a train without a locomotive, so every shipped coach is named
+by one (#1574; `ShippedCouplersTests`): the Middle East's sleeper coaches
+run three at the back of `me-intercity-loco`'s train, behind six day coaches.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run

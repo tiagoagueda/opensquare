@@ -126,6 +126,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoCoachIsOfferedAsATrainWithoutALocomotive()
+        {
+            // #1574: a coach (no traction of its own) runs inside a train that names it, never as one.
+            string[] alone = TransitVehicleCatalog.Types.Where(t => m_Catalog.Find(t.AssetId) != null && TransitModes.GuidewayOf(t.Mode) == Guideway.Rail && t.Energy == EnergySource.None)
+                .Select(t => t.AssetId).ToArray();
+            Assert.That(alone, Is.Empty);
+        }
+
+        [Test]
+        public void TheMiddleEastSleeperRunsBehindTheRegionsLocomotive()
+        {
+            TransitVehicleType train = Trains().Single(t => t.AssetId == "core.region-middle-east/me-intercity-loco");
+            Assert.That(train.Cars, Is.EqualTo(10), "the locomotive, six day coaches and three sleepers");
+            Assert.That(train.Seats, Is.EqualTo(6 * 72 + 3 * 20));
+            Assert.That(TransitVehicleCatalog.Type("me-sleeper-coach"), Is.SameAs(train), "a line saved with the coach alone runs the whole train");
+        }
+
+        [Test]
         public void TheFourCarIntercityUnitRunsTwoCoupled()
         {
             TransitVehicleType one = Trains().Single(t => t.AssetId == "core.vehicles-china/cn-crh6a-a-end");

@@ -366,6 +366,8 @@ namespace OpenSquare.Core.Transit
                 if (t.Id == id) return t;
             }
 
+            // A coach once offered as a train of its own: a line saved with it runs the train it is now part of (#1574).
+            if (id != null && s_NowInTrain.TryGetValue(id, out string train)) return Type(train);
             // The freight train (#207) runs only the freight services, so lines are never offered it.
             if (id == RailFreight.TypeId) return RailFreight.Train;
             // A freight yard's own train (#919), made when its service was built.
@@ -391,6 +393,9 @@ namespace OpenSquare.Core.Transit
             int at = id?.LastIndexOf('@') ?? -1;
             return at > 0 && int.TryParse(id.Substring(at + 1), out int gauge) ? AtGauge(Type(id.Substring(0, at)), gauge) : null;
         }
+
+        /// <summary>Coaches that were offered as trains without a locomotive, by the id older saves have, and the train that carries them now (#1574).</summary>
+        static readonly Dictionary<string, string> s_NowInTrain = new Dictionary<string, string> { ["me-sleeper-coach"] = "me-intercity-loco" };
 
         /// <summary>
         /// Most units of one model a line runs coupled as one train (#933),
