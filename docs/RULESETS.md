@@ -897,7 +897,7 @@ The other sections:
 | `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |
 | `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
 | `structures` | what carries a drawn platform (#1398, A12): `cavern_below` (m of ground over the rails past which a platform on tunnel track gets a mined cavern, priced by `station_part_costs.cavern`, instead of a cut-and-cover box; 30), `max_cut` (the most ground above the rails a platform in a cutting may cut back, m; deeper is refused; 20). Estimates |
-| `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway`, `median_min_width`, `berth_gap` (metres between two vehicles at one stop) |
+| `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway` (metres left clear beside a kerbside ramp), `median_min_width`, `berth_gap` (metres between two vehicles at one stop), `stop_line_distance` (metres a drawn stop keeps from a junction's stop line, 15; #1403), `ramp_width` (a kerbside ramp's width beside the clear footway, 1.5 m; #1403) |
 
 `regions` change any of these for some countries: each region names its
 `countries` (ISO codes) and may `inherits` another region, whose values it
