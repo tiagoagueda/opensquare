@@ -3128,13 +3128,20 @@ mirrors it, right-click lets it go).
   `StationQueries.Check` like a drawn one, at its own width or, left at 0,
   the width the track's speed needs. Only a landmark preset from a package
   is exempt (X1); a player's own file asking for it is not. The price is
-  the parts sum (X3): platforms by `StationPricing.PlatformCents`, the box
-  and station systems of underground platforms once per track and level
-  (`PresetPricing.StructureCents`: the longest platform, the platforms'
-  widths summed), each part by its kind's measure and a pre-modelled unit
+  the parts sum (X3): platforms by `StationPricing.PlatformCents` with what
+  carries them, offered, priced and refused as the station tool does
+  (#1537, `PlatformSites.Offer`: a viaduct's deck widened, a slope cut
+  back, a box or, deeper, a mined cavern), the box or cavern and its
+  station systems once per track (`PresetPricing.ShareStructures`: the
+  longest platform, the platforms' widths summed, the price split over
+  them), each part by its kind's measure and a pre-modelled unit
   by its footprint at the building, concourse or canopy rate. Pieces of
   the blueprint that are not station (props, roads, facilities) are priced
-  as pasting them is.
+  as pasting them is. A preset is refused where a platform stands already.
+  While it is held, the card by the cursor shows its price and what carries
+  its platforms there, or why it is refused (not for one that brings its
+  own track). Converting an old station takes its place as it is: no
+  carrier refuses it and no slope is cut.
 - **Building** (`PlacePresetCommand`): one command puts down the pieces,
   the facilities and then the platforms and parts through `StationEditor`
   (so a platform within 50 m of a station joins it, and joining parts
@@ -3299,8 +3306,7 @@ Not yet: walking through the parts (the walk graph is
 doors, airlocks and fares (the lines lane calls the functions above). Mined
 caverns for deep stations came with #1398 (see "What carries it" above); not
 yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope), undoing a platform puts back the ground its cutting dug, and the
-presets' platforms getting offers.
+envelope), undoing a platform puts back the ground its cutting dug.
 
 ## Underground stations
 

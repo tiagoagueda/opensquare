@@ -914,6 +914,7 @@ namespace OpenSquare.Presentation.Tools
                     if (world == null || !world.IsCreated) return;
                     OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
                     OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
+                    if (PresetPlacement.TryQuote(world.EntityManager, preset, pose, out CostQuote quote)) CostPreview.Show(quote, Time.frameCount); // #1537
                     m_Ring.Clear();
                     foreach (OpenSquare.Simulation.Stations.PresetPlatformOrder p in OpenSquare.Simulation.Stations.StationPresets.Platforms(preset, pose))
                     {

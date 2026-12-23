@@ -186,5 +186,82 @@ namespace OpenSquare.Tests
             Assert.That(Count<RoadSegment>(), Is.EqualTo(tracks), "the track that was there stays");
             Assert.That(budget.BalanceCents, Is.EqualTo(balance));
         }
+
+        // ---- what carries its platforms (#1537) ----
+
+        /// <summary>Track at <paramref name="y"/> from x = -300 to 300, away from the hill at z = 600 (the ground is 20 m).</summary>
+        void TrackAt(float y, RoadVerticalMode mode)
+        {
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, y, 600f), new float3(300f, y, 600f)), TrackSection(), mode, TerraformContext.ScenarioEditor,
+                out _, out _, null, TunnelLayout.Auto, new RoadShape(Core.Roads.Bridges.BridgeStyle.Viaduct, y - 20f, y - 20f));
+            Assert.That(built, Is.GreaterThan(0), "the track was laid");
+        }
+
+        PlacePresetCommand TwoSides()
+        {
+            var a = new float3(-50f, 20f, 600f);
+            var b = new float3(50f, 20f, 600f);
+            var platforms = new[] { new PresetPlatformOrder { A = a, B = b, Side = 1 }, new PresetPlatformOrder { A = a, B = b, Side = -1 } };
+            return new PlacePresetCommand(string.Empty, null, null, platforms, null, new[] { string.Empty }, exempt: false, editor: false);
+        }
+
+        [Test]
+        public void OnAViaductItsDeckIsWidenedAndDeepDownACavernIsMined()
+        {
+            foreach ((float y, RoadVerticalMode mode, PlatformCarrier carrier) in new[]
+                     {
+                         (32f, RoadVerticalMode.ConstantSlopeElevated, PlatformCarrier.Viaduct),
+                         (2f, RoadVerticalMode.ConstantSlopeTunnel, PlatformCarrier.Box),
+                         (-20f, RoadVerticalMode.ConstantSlopeTunnel, PlatformCarrier.Cavern),
+                     })
+            {
+                TearDown(); // a city of its own for each
+                SetUp();
+                TrackAt(y, mode);
+                PlacePresetCommand place = TwoSides();
+                place.Apply(Em, 1);
+                Assert.That(place.Reason, Is.Null, carrier.ToString());
+                long platforms = 0, carriers = 0;
+                foreach (Entity e in StationQueries.Platforms(Em))
+                {
+                    Assert.That(PlatformSites.CarrierOf(Em, e), Is.EqualTo(carrier));
+                    platforms += Em.GetComponentData<Simulation.Stations.Platform>(e).CostCents;
+                    carriers += Em.GetComponentData<PlatformStructure>(e).CostCents;
+                    Entity box = StationBoxes.BoxOf(Em, e);
+                    if (carrier == PlatformCarrier.Viaduct) Assert.That(box, Is.EqualTo(Entity.Null));
+                    else Assert.That(Em.GetComponentData<StationPart>(box).Kind, Is.EqualTo(carrier == PlatformCarrier.Cavern ? StationPartKind.Cavern : StationPartKind.StationBox));
+                }
+
+                Assert.That(carriers, Is.GreaterThan(0));
+                Assert.That(place.CostCents, Is.EqualTo(platforms), "what it paid is what its platforms are worth");
+            }
+        }
+
+        [Test]
+        public void APlatformStandingThereRefusesItAndASlopeIsCutBackForIt()
+        {
+            TrackAt(2f, RoadVerticalMode.ConstantSlopeTunnel);
+            PlacePresetCommand first = TwoSides();
+            first.Apply(Em, 1);
+            Assert.That(first.Reason, Is.Null);
+            PlacePresetCommand again = TwoSides();
+            again.Apply(Em, 2);
+            Assert.That(again.Reason, Is.EqualTo(PlatformBuilds.Overlaps), "one platform on another is refused, as the station tool does");
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
+
+            TearDown();
+            SetUp();
+            // Through the 12 m hill at the ground's level, graded: the ground behind its platforms stands far above the rails.
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, 20f, 0f), new float3(300f, 20f, 0f)), TrackSection(), RoadVerticalMode.ConstantSlopeGraded,
+                TerraformContext.ScenarioEditor, out _, out _);
+            Assert.That(built, Is.GreaterThan(0));
+            var middle = new[] { new PresetPlatformOrder { A = new float3(-50f, 20f, 0f), B = new float3(50f, 20f, 0f), Side = 1 } };
+            var cut = new PlacePresetCommand(string.Empty, null, null, middle, null, new[] { string.Empty }, exempt: false, editor: false);
+            List<float> before = Heights();
+            cut.Apply(Em, 1);
+            Assert.That(cut.Reason, Is.Null);
+            Assert.That(PlatformSites.CarrierOf(Em, StationQueries.Platforms(Em)[0]), Is.EqualTo(PlatformCarrier.Cutting));
+            Assert.That(Heights(), Is.Not.EqualTo(before), "the slope beside it is cut back");
+        }
     }
 }

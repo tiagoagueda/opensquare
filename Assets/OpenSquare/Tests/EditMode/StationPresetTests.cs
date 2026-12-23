@@ -4,7 +4,9 @@ using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
 using Unity.Mathematics;
 
@@ -333,12 +335,34 @@ namespace OpenSquare.Tests
             var costs = StationPartCosts.Default();
             var factors = new PriceFactors();
             const PlatformKind metro = PlatformKind.Metro;
-            long both = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (1L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
-            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(metro, StationLevel.Underground, 120f, 8f, factors, costs)), "one box of the kind's box_depth and box_extra_width (#1390)");
-            Assert.That(both, Is.EqualTo(StationBox.For(metro, 120f, 8f).DigCents(factors, costs) + StationPricing.StationSystemsCents(120f, factors, costs)));
-            long apart = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (2L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Metro, 2, Electrification.None, RailRules.Current, 1435));
+            section.SpeedLimit = 60f / 3.6f;
+            PlatformTrack track = PlatformTrack.Of(Bezier3.Line(float3.zero, new float3(400f, 0f, 0f)), section);
+            PlatformPlan right = PlatformPlan.Check(track, 100f, 220f, 1, 4f, default, PlatformRules.Default()), left = PlatformPlan.Check(track, 100f, 220f, -1, 4f, default, PlatformRules.Default());
+            float length = right.Length;
+            long Price(StationLevel level, float depth, long secondGroup, out PlatformOffer a, out PlatformOffer b)
+            {
+                var site = new PlatformSite { Level = level, ShallowestRailDepth = depth, DeepestRailDepth = depth };
+                a = PlatformOffers.For(right, site, factors, costs, PlatformRules.Default());
+                b = PlatformOffers.For(left, site, factors, costs, PlatformRules.Default());
+                PresetPricing.ShareStructures(new[] { (1L, right, a), (secondGroup, left, b) }, factors, costs, PlatformRules.Default());
+                return a.StructureCents + b.StructureCents;
+            }
+
+            long both = Price(StationLevel.Underground, 18f, 1L, out PlatformOffer first, out PlatformOffer second);
+            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(metro, StationLevel.Underground, length, 8f, factors, costs, PlatformRules.Default())), "one box of the kind's box_depth and box_extra_width (#1390)");
+            Assert.That(both, Is.EqualTo(StationBox.For(metro, length, 8f, PlatformRules.Default()).DigCents(factors, costs) + StationPricing.StationSystemsCents(length, factors, costs)));
+            Assert.That(first.StructureCents, Is.EqualTo(second.StructureCents).Within(1L), "each platform bears its half");
+            Assert.That(first.VolumeM3 + second.VolumeM3, Is.EqualTo(StationBox.For(metro, length, 8f, PlatformRules.Default()).VolumeM3).Within(1f));
+            long apart = Price(StationLevel.Underground, 18f, 2L, out _, out _);
             Assert.That(apart, Is.GreaterThan(both), "beside two stretches of track: two boxes");
-            Assert.That(PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));
+            Assert.That(Price(StationLevel.Surface, 0f, 1L, out _, out _), Is.EqualTo(0));
+
+            long mined = Price(StationLevel.Underground, 40f, 1L, out PlatformOffer cavern, out _);
+            Assert.That(cavern.Carrier, Is.EqualTo(PlatformCarrier.Cavern), "#1537: too deep for a box");
+            Assert.That(mined, Is.GreaterThan(both), "a mined cavern costs more a m³");
+            long widened = Price(StationLevel.Elevated, 0f, 1L, out PlatformOffer deck, out _);
+            Assert.That(widened, Is.EqualTo(2 * deck.StructureCents), "a viaduct is widened for each platform on its own side");
         }
 
         // ---- the shipped presets ----

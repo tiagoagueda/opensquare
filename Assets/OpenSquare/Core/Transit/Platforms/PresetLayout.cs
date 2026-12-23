@@ -268,35 +268,60 @@ namespace OpenSquare.Core.Transit
             return StationPricing.PartCents(key, new PartMeasure(length: l, area: l * w, rise: rise), 0, factors, costs);
         }
 
-        /// <summary>A platform of <paramref name="kind"/>'s edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
+        /// <summary>A platform of <paramref name="kind"/>'s edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/> on the ground); what carries it is its offer's (<see cref="ShareStructures"/>).</summary>
         public static long PlatformCents(PlatformKind kind, float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null) =>
             StationPricing.PlatformCents(kind, length, width, heightMm, StationLevel.Surface, factors, costs, rules);
 
         /// <summary>
-        /// What carries a preset's platforms, cents: for the platforms beside one stretch of track (<c>group</c>: their
-        /// segment) at one level, one viaduct widening or one station box with its systems, as long as the longest and as
-        /// wide as their widths together, so two side platforms of an underground station share one box and one set of
-        /// systems (X6) instead of paying twice. The box is the first platform's kind's (<c>box_depth</c>,
-        /// <c>box_extra_width</c>, #1390: <see cref="StationBox.For"/>). Nothing on the ground.
+        /// Shares what a preset's offers (#1537, <see cref="PlatformOffers.For"/>) have in common: platforms of one stretch
+        /// of track (<c>group</c>) that each bring a box, or each a cavern, get one between them, as long as the longest and
+        /// as wide as they are together, with one set of systems (X6). Its price, upkeep and ground dug are split over them
+        /// by what each would have cost alone, so the platforms' prices still add up to the preset's (X3). A widened deck
+        /// and a cutting are each platform's own.
         /// </summary>
-        public static long StructureCents(IEnumerable<(long group, PlatformKind kind, StationLevel level, float length, float width)> platforms,
+        public static void ShareStructures(IReadOnlyList<(long group, PlatformPlan plan, PlatformOffer offer)> platforms,
             PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null)
         {
-            var sizes = new SortedDictionary<(long, StationLevel), (PlatformKind kind, float length, float width)>();
-            foreach ((long group, PlatformKind kind, StationLevel level, float length, float width) in platforms)
+            costs ??= StationPartCosts.Current;
+            var done = new HashSet<int>();
+            for (int i = 0; i < platforms.Count; i++)
             {
-                if (level == StationLevel.Surface) continue;
-                bool known = sizes.TryGetValue((group, level), out (PlatformKind kind, float length, float width) s);
-                sizes[(group, level)] = (known ? s.kind : kind, math.max(s.length, length), s.width + width);
-            }
+                PlatformCarrier carrier = platforms[i].offer.Carrier;
+                if (PlatformOffers.LevelOf(carrier) != StationLevel.Underground || !done.Add(i)) continue;
+                var sharing = new List<int> { i };
+                for (int j = i + 1; j < platforms.Count; j++)
+                {
+                    if (platforms[j].group == platforms[i].group && platforms[j].offer.Carrier == carrier && done.Add(j)) sharing.Add(j);
+                }
 
-            long cents = 0;
-            foreach (KeyValuePair<(long group, StationLevel level), (PlatformKind kind, float length, float width)> s in sizes)
-            {
-                cents += StationPricing.StructureCents(s.Value.kind, s.Key.level, s.Value.length, s.Value.width, factors, costs, rules);
-            }
+                if (sharing.Count < 2) continue;
+                float length = 0f, width = 0f;
+                long alone = 0;
+                foreach (int k in sharing)
+                {
+                    PlatformPlan p = platforms[k].plan;
+                    length = math.max(length, p.Length);
+                    width += PlatformDrawing.MeanWidth(p.Length, p.Width, p.EndWidth);
+                    alone += platforms[k].offer.StructureCents;
+                }
 
-            return cents;
+                float volume = StationBox.For(platforms[i].plan.Kind, length, width, rules).VolumeM3;
+                PartCost dug = costs.Part(carrier == PlatformCarrier.Cavern ? StationPartKeys.Cavern : StationPartKeys.StationBox), systems = costs.Part(StationPartKeys.StationSystems);
+                long digging = dug.PriceCents(new PartMeasure(volume: volume), factors), fitting = systems.PriceCents(new PartMeasure(length: length), factors);
+                long cents = digging + fitting, upkeep = dug.UpkeepCentsPerYear(digging, factors) + systems.UpkeepCentsPerYear(fitting, factors);
+                long centsLeft = cents, upkeepLeft = upkeep;
+                for (int n = 0; n < sharing.Count; n++)
+                {
+                    PlatformOffer offer = platforms[sharing[n]].offer;
+                    bool last = n == sharing.Count - 1;
+                    double share = alone > 0 ? offer.StructureCents / (double)alone : 1.0 / sharing.Count;
+                    offer.StructureCents = last ? centsLeft : (long)Math.Round(cents * share);
+                    offer.StructureUpkeepCentsPerYear = last ? upkeepLeft : (long)Math.Round(upkeep * share);
+                    offer.VolumeM3 = (float)(volume * share);
+                    centsLeft -= offer.StructureCents;
+                    upkeepLeft -= offer.StructureUpkeepCentsPerYear;
+                }
+            }
         }
     }
 

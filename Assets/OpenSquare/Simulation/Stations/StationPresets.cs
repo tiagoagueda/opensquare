@@ -8,7 +8,6 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
-using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -62,6 +61,11 @@ namespace OpenSquare.Simulation.Stations
             public PlatformPlan Plan;
             public bool Reversed;
             public StationLevel Level;
+
+            /// <summary>What carries it (#1537): the ground, a widened deck, a slope cut back, a box or a cavern, with its share of the price.</summary>
+            public PlatformOffer Offer;
+
+            /// <summary>Its price, cents, with what carries it.</summary>
             public long Cents;
             public int Station;
         }
@@ -236,10 +240,14 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Checks a preset's platforms against the track beside them (each the one check, <see cref="StationQueries.Check"/>,
         /// with the region's rules unless <paramref name="exempt"/>), places its parts and prices everything. Refused, with
-        /// the reason, when a platform finds no track or breaks a limit: a preset is put down whole or not at all.
+        /// the reason, when a platform finds no track or breaks a limit: a preset is put down whole or not at all. What
+        /// carries each platform is offered, priced and refused as the station tool does (#1537, <see cref="PlatformSites.Offer"/>),
+        /// platforms of one track sharing one box or cavern (X6); a landmark's exempt ones are never refused by it.
+        /// With <paramref name="converting"/> an old station's place is taken as it is: nothing is refused for what carries
+        /// it or for the old platforms still there, and no slope is cut.
         /// </summary>
         public static PresetPlan Plan(EntityManager em, IReadOnlyList<PresetPlatformOrder> platforms, IReadOnlyList<PresetPartOrder> parts, bool exempt,
-            PriceFactors factors = null, StationPartCosts costs = null)
+            PriceFactors factors = null, StationPartCosts costs = null, bool converting = false)
         {
             var plan = new PresetPlan();
             if (platforms == null || platforms.Count == 0)
@@ -248,7 +256,7 @@ namespace OpenSquare.Simulation.Stations
                 return plan;
             }
 
-            var structures = new List<(long group, PlatformKind kind, StationLevel level, float length, float width)>();
+            var structures = new List<(long group, PlatformPlan plan, PlatformOffer offer)>();
             foreach (PresetPlatformOrder o in platforms)
             {
                 float3 mid = (o.A + o.B) * 0.5f;
@@ -275,21 +283,34 @@ namespace OpenSquare.Simulation.Stations
                 float width = PresetFit.Width(o.Width, track?.Kind ?? PlatformKind.Heavy, track?.SpeedKmh ?? 0f);
                 var options = new PlatformOptions { Exempt = exempt, EndWidth = o.EndWidth, HeightMm = o.HeightMm };
                 PlatformPlan check = StationQueries.Check(em, segment, from, to, side, width, options);
+                PlatformOffer offer = PlatformSites.Offer(em, segment, check);
+                if (converting && offer.Carrier == PlatformCarrier.Cutting) offer = new PlatformOffer();
+                if (!exempt && !converting) PlatformOffers.Judge(check, offer);
                 if (!check.Allowed)
                 {
                     plan.Reason = check.Reason;
                     return plan;
                 }
 
-                StationLevel level = LevelOf(em, segment, road, (check.T0 + check.T1) * 0.5f);
-                int height = check.HeightMm > 0 ? check.HeightMm : (PlatformRules.Current.Kind(check.Kind).DefaultHeight());
-                long cents = PresetPricing.PlatformCents(check.Kind, check.Length, check.Width, height, factors, costs);
-                structures.Add(((long)segment.Index << 32 | (uint)segment.Version, check.Kind, level, check.Length, check.Width));
-                plan.Platforms.Add(new PresetPlan.PlatformPiece { Segment = segment, Plan = check, Reversed = reversed, Level = level, Cents = cents, Station = o.Station });
-                plan.Cents += cents;
+                if (!converting && (PlatformBuilds.Overlapping(em, segment, check.Side, check.From, check.To) != Entity.Null
+                    || plan.Platforms.Exists(p => p.Segment == segment && p.Plan.Side == check.Side && p.Plan.From < check.To - 0.01f && p.Plan.To > check.From + 0.01f)))
+                {
+                    plan.Reason = PlatformBuilds.Overlaps;
+                    return plan;
+                }
+
+                structures.Add(((long)segment.Index << 32 | (uint)segment.Version, check, offer));
+                plan.Platforms.Add(new PresetPlan.PlatformPiece { Segment = segment, Plan = check, Reversed = reversed, Level = PlatformOffers.LevelOf(offer.Carrier), Offer = offer, Station = o.Station });
             }
 
-            plan.Cents += PresetPricing.StructureCents(structures, factors, costs);
+            PresetPricing.ShareStructures(structures, factors, costs);
+            foreach (PresetPlan.PlatformPiece piece in plan.Platforms)
+            {
+                PlatformPlan p = piece.Plan;
+                int height = p.HeightMm > 0 ? p.HeightMm : PlatformRules.Current.Kind(p.Kind).DefaultHeight();
+                piece.Cents = PresetPricing.PlatformCents(p.Kind, p.Length, PlatformDrawing.MeanWidth(p.Length, p.Width, p.EndWidth), height, factors, costs) + piece.Offer.StructureCents;
+                plan.Cents += piece.Cents;
+            }
 
             if (parts != null)
             {
@@ -419,15 +440,6 @@ namespace OpenSquare.Simulation.Stations
             return new PresetPlan.PartPiece { Part = part, Platform = o.Platform, LinkPlatforms = o.LinkPlatforms, LinkParts = o.LinkParts };
         }
 
-        /// <summary>How a platform's track is carried where it stands: in a tunnel, on a viaduct or on the ground.</summary>
-        public static StationLevel LevelOf(EntityManager em, Entity segment, in RoadSegment road, float t)
-        {
-            float3 at = road.Curve.Position(t);
-            float ground = Ground(at.x, at.z);
-            if (road.Vertical.Tunnels() && ground - at.y >= UndergroundTunnels.TunnelFrom(SegmentCrossSection.Read(em, segment))) return StationLevel.Underground;
-            return road.OnStructureAt(t, ground) ? StationLevel.Elevated : StationLevel.Surface;
-        }
-
         // ---- the making --------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -453,6 +465,7 @@ namespace OpenSquare.Simulation.Stations
                 PlatformPlan p = piece.Plan;
                 var options = new PlatformOptions { Exempt = exempt, EndWidth = p.EndWidth, HeightMm = p.HeightMm };
                 Entity platform = StationEditor.CreatePlatform(em, piece.Segment, p.From, p.To, p.Side, p.Width, p.Kind, options, piece.Cents, station);
+                PlatformSites.Build(em, platform, p, piece.Offer); // #1537: the deck, the box or cavern, the cutting
                 platforms[i] = platform;
                 stations[piece.Station] = em.GetComponentData<Platform>(platform).Station; // a merge may have kept another
                 built.Platforms.Add(PersistentIds.Of(em, platform));
@@ -597,7 +610,7 @@ namespace OpenSquare.Simulation.Stations
             }
 
             // The old legacy platforms stand where the new ones go: checked with them away, put back if refused.
-            PresetPlan plan = Plan(em, Platforms(blueprint, pose), Parts(blueprint, pose), exempt: false);
+            PresetPlan plan = Plan(em, Platforms(blueprint, pose), Parts(blueprint, pose), exempt: false, converting: true);
             if (!plan.Allowed)
             {
                 reason = plan.Reason;
