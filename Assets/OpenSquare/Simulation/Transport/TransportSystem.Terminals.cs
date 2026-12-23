@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Freight;
@@ -20,18 +22,29 @@ namespace OpenSquare.Simulation.Transport
         int m_TerminalsVersion = int.MinValue;
         int m_TerminalsYear;
 
+        /// <summary><see cref="FreightQueries.Version"/> when the facilities' upkeep was booked: a yard made into a terminal pays by its parts from then on.</summary>
+        int m_UpkeepTerminals = int.MinValue;
+
         /// <summary>
         /// Whether the freight lines must be made again for the terminals: one was edited, or a new year brought other rolling
         /// stock. The stock on sale is that of the start of the year, so a loaded game has the same trains.
         /// </summary>
         bool TerminalsChanged()
         {
+            Buses.DutyOf ??= DutyNow;
             int version = FreightQueries.Version;
             int year = CalendarMsOf(EntityManager) is long now ? GameCalendar.YearOf(now) : 0;
             bool changed = version != m_TerminalsVersion || (year != m_TerminalsYear && FreightQueries.Any(EntityManager));
             m_TerminalsVersion = version;
             m_TerminalsYear = year;
             return changed;
+        }
+
+        // The staff there and the hours, as a train calls.
+        TerminalDuty DutyNow(TerminalModel terminal)
+        {
+            using EntityQuery q = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? FreightTerminalStaff.DutyOf(terminal, EconomySession.Current, clock.CalendarMs, clock.CalendarMsPerTick) : new TerminalDuty { Staffing = 1f };
         }
 
         /// <summary>
@@ -47,6 +60,7 @@ namespace OpenSquare.Simulation.Transport
             if (!FreightQueries.Any(em)) return terminals;
             var models = new List<TerminalModel>();
             FreightQueries.Models(em, models);
+            FreightTerminalStaff.Describe(em, models);
             var facilities = new Dictionary<long, Entity>();
             foreach (KeyValuePair<Entity, long> kv in keys) facilities[kv.Value] = kv.Key;
             Dictionary<int, string> choices = Choices(em);

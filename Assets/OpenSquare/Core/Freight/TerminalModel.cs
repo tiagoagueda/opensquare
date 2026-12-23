@@ -103,6 +103,12 @@ namespace OpenSquare.Core.Freight
         /// <summary>Share of its posts that are filled: it works slower below 1.</summary>
         public float Staffing = 1f;
 
+        /// <summary>When its trains are worked; not set: always.</summary>
+        public OpeningHours Hours;
+
+        /// <summary>Its staff's id in the labour market (<see cref="TerminalBudget.PostId"/>); 0: it has none of its own.</summary>
+        public int PostId;
+
         /// <summary>A parcel terminal: it takes parcels, nothing whole.</summary>
         public bool Parcels;
 

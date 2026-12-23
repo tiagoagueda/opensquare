@@ -29,22 +29,24 @@ namespace OpenSquare.Core.Freight
         /// The call as the view draws it, and the seconds it takes: the train came as <paramref name="came"/> for
         /// <paramref name="cameFor"/> with <paramref name="beforeKg"/> aboard, of which <paramref name="offKg"/> came off, and
         /// leaves as <paramref name="leaves"/> for <paramref name="leavesFor"/> with <paramref name="onKg"/> more. One made up
-        /// afresh is drawn as its new wagons, empty until they are loaded.
+        /// afresh is drawn as its new wagons, empty until they are loaded. <paramref name="closedSeconds"/>: it stands so long
+        /// first, until the terminal opens.
         /// </summary>
         public static FreightCall Call(TerminalModel work, ulong arrivedTick, TransitVehicleType came, StockClass cameFor, long beforeKg, long offKg,
-            TransitVehicleType leaves, StockClass leavesFor, long onKg, out int seconds)
+            TransitVehicleType leaves, StockClass leavesFor, long onKg, out int seconds, int closedSeconds = 0)
         {
             bool remade = came.Id != leaves.Id;
             int offCuts = work.CutsOf(null, came.LengthMetres), onCuts = remade ? work.CutsOf(null, leaves.LengthMetres) : offCuts;
             long off = OffSeconds(work, cameFor, offKg, WagonsOf(came), offCuts);
             long lead = LoadingLead(work, onCuts, offKg > 0, offCuts);
             long on = OnSeconds(work, leavesFor, onKg, WagonsOf(leaves), onCuts, offKg > 0, offCuts);
-            seconds = Whole(off + on);
+            long shut = off + on > 0 ? Math.Max(0, closedSeconds) : 0;
+            seconds = Whole(shut + off + on);
             long left = Math.Max(0, beforeKg - offKg), offLead = Shunt(work) + Cuts(offCuts);
-            FreightWork unloading = FreightWork.Over(offLead, off - offLead, work.PositionsOf(cameFor, false, WagonsOf(came)), left, beforeKg, FreightTrains.WagonKg(came));
+            FreightWork unloading = FreightWork.Over(shut + offLead, off - offLead, work.PositionsOf(cameFor, false, WagonsOf(came)), left, beforeKg, FreightTrains.WagonKg(came));
             if (remade) left = 0;
             FreightWork loading = FreightWork.Over(lead, on - lead, work.PositionsOf(leavesFor, true, WagonsOf(leaves)), left, left + onKg, FreightTrains.WagonKg(leaves));
-            return new FreightCall(arrivedTick, remade ? 0 : beforeKg, remade ? 0 : offKg, onKg, FreightTrains.WagonKg(leaves), Whole(off), unloading, loading);
+            return new FreightCall(arrivedTick, remade ? 0 : beforeKg, remade ? 0 : offKg, onKg, FreightTrains.WagonKg(leaves), Whole(shut + off), unloading, loading);
         }
 
         /// <summary>Wagons of a freight train.</summary>

@@ -300,12 +300,30 @@ namespace OpenSquare.Simulation.Transport
             IntoSidings(line, run, index);
         }
 
+        /// <summary>What a drawn terminal can do now (#1363): its staff there, and how long until it opens. Null: all its staff, always open.</summary>
+        public System.Func<TerminalModel, TerminalDuty> DutyOf { get; set; }
+
+        /// <summary>
+        /// Seconds a train that calls at a terminal stands before anybody works it, outside its hours. One the sidings have no
+        /// room for is worked at once: it would keep the running line shut all night.
+        /// </summary>
+        int ClosedSeconds(Line line, Run run, in TerminalDuty duty) =>
+            duty.ClosedSeconds > 0 && YardHasSidings(line, 0) && (run.InSiding || TrainsInSidings(line.Round[0].Key) < m_Yards[line.Round[0].Key].TrainsHeld) ? duty.ClosedSeconds : 0;
+
         /// <summary>A drawn terminal's train calls there or at the map's edge (#1363): <see cref="TerminalVisits.Call"/>. The seconds it stands.</summary>
         int ServeTerminal(Line line, Run run, int index, ulong tick)
         {
             long yard = line.Round[0].Key, here = line.Round[index].Key, other = index == 0 && line.OutsideIndex > 0 ? line.Round[line.OutsideIndex].Key : yard;
             TerminalModel work = index == 0 && m_Yards.TryGetValue(yard, out FreightYard at) ? at.Work : null;
-            TerminalVisit visit = TerminalVisits.Call(FreightBook, m_TerminalTrains[yard], work, line.Number, line.Runs.IndexOf(run), here, other, tick, line.TypeOf(run), run.Stock);
+            int closed = 0;
+            if (work != null && DutyOf != null)
+            {
+                TerminalDuty duty = DutyOf(work);
+                work.Staffing = duty.Staffing;
+                closed = ClosedSeconds(line, run, duty);
+            }
+
+            TerminalVisit visit = TerminalVisits.Call(FreightBook, m_TerminalTrains[yard], work, line.Number, line.Runs.IndexOf(run), here, other, tick, line.TypeOf(run), run.Stock, closed);
             run.Type = OwnType(line, visit.Train);
             run.Stock = visit.Stock;
             run.TrainLength = line.ProfileFor(run)?.Length ?? run.TrainLength;
@@ -323,6 +341,8 @@ namespace OpenSquare.Simulation.Transport
 
             if (IsDrawn(line) && line.OutsideIndex > 0)
             {
+                // Outside its hours nobody loads: the goods wait for the next train.
+                if (run.At == 0 && DutyOf != null && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard at) && at.Work != null && DutyOf(at.Work).ClosedSeconds > 0) return;
                 long other = line.Round[run.At == line.OutsideIndex ? 0 : line.OutsideIndex].Key;
                 TerminalVisits.LoadLate(FreightBook, m_TerminalTrains[line.Round[0].Key], line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, other, tick, line.TypeOf(run), ref run.Stock);
                 return;

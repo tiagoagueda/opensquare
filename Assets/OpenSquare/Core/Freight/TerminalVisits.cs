@@ -21,13 +21,15 @@ namespace OpenSquare.Core.Freight
     {
         /// <param name="work">The terminal, or null at the map's edge, where the yard beyond works a train as a station does.</param>
         /// <param name="train">The train as it pulls in, made up for <paramref name="stock"/>.</param>
+        /// <param name="closedSeconds">Seconds until the terminal opens: the train stands so long before it is worked.</param>
         public static TerminalVisit Call(RailFreightBook book, TerminalTrains trains, TerminalModel work, int line, int run, long here, long otherEnd, ulong tick,
-            TransitVehicleType train, StockClass stock)
+            TransitVehicleType train, StockClass stock, int closedSeconds = 0)
         {
             if (stock == StockClass.None) stock = trains.Usual;
+            if (work == null) closedSeconds = 0;
             long before = book.AboardKg(line, run), offKg = book.KgToUnload(line, run, here);
             int off = work != null ? TerminalCalls.OffSeconds(work, stock, train, offKg) : AtEdge(train, offKg);
-            ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
+            ulong unloaded = tick + (ulong)(Math.Max(0, closedSeconds) + (long)off) * (ulong)SimConstants.TicksPerSecond;
             book.Unload(line, run, here, unloaded);
             TransitVehicleType leaves = train;
             StockClass next = stock;
@@ -43,7 +45,7 @@ namespace OpenSquare.Core.Freight
             var visit = new TerminalVisit { Train = leaves, Stock = next };
             if (work != null)
             {
-                visit.Call = TerminalCalls.Call(work, tick, train, stock, before, offKg, leaves, next, onKg, out visit.Seconds);
+                visit.Call = TerminalCalls.Call(work, tick, train, stock, before, offKg, leaves, next, onKg, out visit.Seconds, closedSeconds);
                 return visit;
             }
 

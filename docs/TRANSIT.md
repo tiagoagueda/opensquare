@@ -4771,6 +4771,33 @@ with these differences. Old yards keep everything above.
   food-grade tank lorry when one is loaded, else in a plain lorry.
 - **Container berths**: a port that works containers and neither general nor
   bulk goods takes only goods that go in containers (`SeaCargo`).
+- **Room** (`TerminalStock`, `TerminalModel.CapKg`): a terminal keeps so many
+  kilograms of each class, in its stores and beside its places. Goods lie
+  there from the train until their lorry leaves, or from the lorry until
+  their train is loaded. It is promised what still fits, and up to one more
+  full load on its way, so trains keep coming while the last load is fetched.
+  Goods share a stockpile, a stack or a shed; a silo or tank holds one good
+  until it is empty, and the largest loads have them first. Old yards and
+  stations have no limit. Nothing of this is saved: it is counted each time
+  the economy turns, from the trains' goods and the lorries.
+- **A full terminal** (`TerminalRooms`): a firm's goods go to its own siding,
+  else the nearest gate that takes them and has room; with none at that
+  railway end, by the firm's next best link or seller; and when none pays,
+  they wait where they are and no money moves. Before anything is bought the
+  economy asks for room, and the goods then go to the terminal that gave it
+  (`Shipment.Terminal`, `Shipment.Stock`).
+- **Staff** (`TerminalBudget`, `FreightTerminalStaff`): the posts of its
+  places, gate and sorting for the hours it keeps are jobs in the labour
+  market, 05:00 to 21:00 Monday to Friday unless set; a hump is worked day and
+  night. Short of staff it works slower, a quarter of its speed at least.
+- **Outside its hours** trains stand in its tracks and are worked when it
+  opens. One that finds the tracks full is worked at once, or it would hold
+  the running line until morning.
+- **Cost**: the upkeep of its places, stores and gate by what they are worth,
+  of its hump and bowl brakes, and its staff's wages, in the budget line
+  `transport.freight-terminals`. A converted yard no longer pays its flat
+  upkeep. The tracks are kept with every other railway. A firm's own siding is
+  not in it.
 
 ## Cargo ships
 

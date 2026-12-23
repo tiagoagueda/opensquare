@@ -1428,13 +1428,14 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            if (budget == m_Budget && m_Upkeep >= 0)
+            if (budget == m_Budget && m_Upkeep >= 0 && m_UpkeepTerminals == Freight.FreightQueries.Version)
             {
                 return;
             }
 
             m_Budget = budget;
-            m_Upkeep = TransportEditor.MonthlyUpkeepCents(EntityManager);
+            m_UpkeepTerminals = Freight.FreightQueries.Version;
+            m_Upkeep = TransportEditor.MonthlyUpkeepCents(EntityManager) - Freight.FreightTerminalStaff.ReplacedMonthlyCents(EntityManager);
             budget.SetRecurring(UpkeepId, Translations.Mark("Car parks, bus depots and stops"), m_Upkeep);
             budget.SetRecurring(FleetId, Translations.Mark("Transit vehicles: maintenance and insurance"), FleetMonthlyCents());
         }
