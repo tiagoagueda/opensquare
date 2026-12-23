@@ -42,6 +42,9 @@ namespace OpenSquare.Commands
         {
             public readonly List<DeckEnds.Line> Lines = new List<DeckEnds.Line>();
             public readonly List<DeckEnd> Ends = new List<DeckEnd>();
+
+            /// <summary>The deck each of <see cref="Lines"/> was read from.</summary>
+            public readonly List<Bezier3> Curves = new List<Bezier3>();
         }
 
         /// <summary>Edge numbers for pieces fitted to a deck, each its own even grade: below OSM's, which count up from 0.</summary>
@@ -71,6 +74,7 @@ namespace OpenSquare.Commands
                 }
 
                 join.Lines.Add(line);
+                join.Curves.Add(curve);
             }
 
             return join;
@@ -163,20 +167,7 @@ namespace OpenSquare.Commands
                 return null;
             }
 
-            var points = new List<(double X, double Z)>();
-            if (piece.Points != null && piece.Points.Length >= 2)
-            {
-                foreach (NVector2 p in piece.Points) points.Add((p.X, p.Y));
-            }
-            else
-            {
-                points.Add((piece.A.X, piece.A.Y));
-                points.Add((piece.D.X, piece.D.Y));
-            }
-
-            bool elevated = piece.Bridge || (piece.Lifted && (piece.StartLevel > 0 || piece.EndLevel > 0));
-            DeckEnds.Fit fit = DeckEnds.FitApproach(points, NetworkOf(section), elevated, decks.Lines, decks.Ends, DeckEnds.ImportRadius, GroundAt,
-                joinStart: !piece.StartOffDecks, joinEnd: !piece.EndOffDecks);
+            DeckEnds.Fit fit = OsmDeckJoins.Fit(piece, NetworkOf(section), decks.Lines, decks.Ends, GroundAt);
             if (!fit.Changed) return piece;
             Count(piece.WayId, fit.Change);
             if (fit.Points == null)
@@ -187,11 +178,15 @@ namespace OpenSquare.Commands
 
             if (fit.Cut) CutAtDecks++;
 
+            // Where it leaves a deck from the side (#1238): the place on the deck's own curve, which the line read from it only nears.
+            float3? startOn = OnDeck(decks, fit.StartOn, fit.StartOnDeck), endOn = OnDeck(decks, fit.EndOn, fit.EndOnDeck);
             var line = new NVector2[fit.Points.Count];
             float length = 0f;
             for (int i = 0; i < line.Length; i++)
             {
                 line[i] = new NVector2((float)fit.Points[i].X, (float)fit.Points[i].Z);
+                if (i == 0 && startOn.HasValue) line[i] = new NVector2(startOn.Value.x, startOn.Value.z);
+                if (i == line.Length - 1 && endOn.HasValue) line[i] = new NVector2(endOn.Value.x, endOn.Value.z);
                 if (i > 0) length += NVector2.Distance(line[i - 1], line[i]);
             }
 
@@ -234,8 +229,9 @@ namespace OpenSquare.Commands
             };
 
             // At a deck's end the street stands at the deck's height: a viaduct up to a deck in the air, a tunnel to one under the ground.
-            float startY = fit.StartEnd >= 0 ? (float)decks.Ends[fit.StartEnd].Y : EndHeight(em, a, piece.StartLevel);
-            float endY = fit.EndEnd >= 0 ? (float)decks.Ends[fit.EndEnd].Y : EndHeight(em, d, piece.EndLevel);
+            // So does one that leaves the deck from its side: the road editor joins it to the deck there, within 2 m of its height.
+            float startY = fit.StartEnd >= 0 ? (float)decks.Ends[fit.StartEnd].Y : startOn.HasValue ? startOn.Value.y : EndHeight(em, a, piece.StartLevel);
+            float endY = fit.EndEnd >= 0 ? (float)decks.Ends[fit.EndEnd].Y : endOn.HasValue ? endOn.Value.y : EndHeight(em, d, piece.EndLevel);
             float rise = math.max(startY - Ground(a), endY - Ground(d));
             float sink = math.min(startY - Ground(a), endY - Ground(d));
             if (!fitted.Bridge && !fitted.Tunnel && !fitted.Lifted)
@@ -245,8 +241,21 @@ namespace OpenSquare.Commands
             }
 
             edgeHeights[fitted.Edge] = new float2(startY, endY);
-            if (fit.StartEnd >= 0 || fit.EndEnd >= 0) JoinedToDecks++;
+            if (fit.StartEnd >= 0 || fit.EndEnd >= 0 || startOn.HasValue || endOn.HasValue) JoinedToDecks++;
             return fitted;
+        }
+
+        /// <summary>
+        /// The place on a deck's own curve nearest where a street leaves the deck from its side
+        /// (<see cref="DeckEnds.Fit.StartOn"/>, #1238), at the deck's height there; null when it leaves none.
+        /// </summary>
+        static float3? OnDeck(DeckJoin decks, (double X, double Y, double Z)? on, int deck)
+        {
+            if (!on.HasValue) return null;
+            var p = new float3((float)on.Value.X, (float)on.Value.Y, (float)on.Value.Z);
+            if (deck < 0 || deck >= decks.Curves.Count) return p;
+            Bezier3 curve = decks.Curves[deck];
+            return curve.Position(curve.ClosestT(p));
         }
 
         /// <summary>Notes the way of a piece the decks changed, by what was done to it.</summary>

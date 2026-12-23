@@ -1,0 +1,433 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- landmark-deck-side-exit-pvg-sacavem: a slip road (way 22935178, a bridge) leaves the collector lane of the Vasco da Gama Bridge's north viaduct at Sacavem, which a landmark's deck carries, 200 m from the deck's west end (#1238 Lisbon 78 km run: started at the deck's end 120 m on, it doubled back and was refused, TooTightCurve radius 0). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 100 m of 38.78640, -9.10446 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7855047" minlon="-9.1056114" maxlat="38.7873013" maxlon="-9.1033066"/>
+  <node id="25422872" lat="38.7859297" lon="-9.1060871"/>
+  <node id="25422873" lat="38.7860509" lon="-9.1060912"/>
+  <node id="25422874" lat="38.7859840" lon="-9.1050598"/>
+  <node id="25422875" lat="38.7860724" lon="-9.1054259"/>
+  <node id="25425728" lat="38.7864490" lon="-9.1012334">
+    <tag k="destination" v="Lisboa;Alverca;Sacavém"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="247063532" lat="38.7861722" lon="-9.1060953"/>
+  <node id="247063594" lat="38.7864756" lon="-9.1051545"/>
+  <node id="247063595" lat="38.7866052" lon="-9.1052715"/>
+  <node id="247063596" lat="38.7866770" lon="-9.1052931"/>
+  <node id="247063597" lat="38.7870308" lon="-9.1052459"/>
+  <node id="247063598" lat="38.7874481" lon="-9.1049285"/>
+  <node id="247063599" lat="38.7875962" lon="-9.1047720"/>
+  <node id="247064083" lat="38.7858240" lon="-9.1057051"/>
+  <node id="247110603" lat="38.7859996" lon="-9.1057015"/>
+  <node id="247110604" lat="38.7864585" lon="-9.1056623"/>
+  <node id="247110605" lat="38.7868625" lon="-9.1055348"/>
+  <node id="247110606" lat="38.7871327" lon="-9.1053867"/>
+  <node id="247110607" lat="38.7874260" lon="-9.1051465"/>
+  <node id="247110608" lat="38.7876775" lon="-9.1048515"/>
+  <node id="247110609" lat="38.7878758" lon="-9.1045327"/>
+  <node id="247110937" lat="38.7878228" lon="-9.1048020"/>
+  <node id="247110938" lat="38.7874945" lon="-9.1052174"/>
+  <node id="247110939" lat="38.7872184" lon="-9.1054577"/>
+  <node id="247110940" lat="38.7870818" lon="-9.1055439"/>
+  <node id="247110941" lat="38.7866269" lon="-9.1057399"/>
+  <node id="247110942" lat="38.7865078" lon="-9.1057686"/>
+  <node id="247110943" lat="38.7862516" lon="-9.1058049"/>
+  <node id="1702765784" lat="38.7862057" lon="-9.1052575"/>
+  <node id="3508431322" lat="38.7872596" lon="-9.1050971"/>
+  <node id="3508431331" lat="38.7867891" lon="-9.1053107"/>
+  <node id="3508431332" lat="38.7863550" lon="-9.1044446"/>
+  <node id="3508431333" lat="38.7860964" lon="-9.1051259"/>
+  <node id="3508431334" lat="38.7863550" lon="-9.1046807"/>
+  <node id="3508431337" lat="38.7862965" lon="-9.1015639"/>
+  <node id="3508431338" lat="38.7863336" lon="-9.1037596"/>
+  <node id="3508431346" lat="38.7863368" lon="-9.1024521"/>
+  <node id="3508431353" lat="38.7878438" lon="-9.1044311"/>
+  <node id="3508431357" lat="38.7860153" lon="-9.1047216"/>
+  <node id="3508431361" lat="38.7862350" lon="-9.1048665"/>
+  <node id="3508431375" lat="38.7861898" lon="-9.1054809"/>
+  <node id="3508431378" lat="38.7863613" lon="-9.1048094"/>
+  <node id="3508431382" lat="38.7860553" lon="-9.1057739"/>
+  <node id="3508431384" lat="38.7863782" lon="-9.1049199"/>
+  <node id="3508431394" lat="38.7864212" lon="-9.1015278"/>
+  <node id="3508431400" lat="38.7862538" lon="-9.1045997"/>
+  <node id="3508431401" lat="38.7864345" lon="-9.1001155"/>
+  <node id="3508431408" lat="38.7865352" lon="-9.1052286"/>
+  <node id="3508431415" lat="38.7862508" lon="-9.1034183"/>
+  <node id="3508431418" lat="38.7861934" lon="-9.1027010"/>
+  <node id="3508431426" lat="38.7877178" lon="-9.1046127"/>
+  <node id="3508431427" lat="38.7861780" lon="-9.1057813"/>
+  <node id="3508431428" lat="38.7859419" lon="-9.1057073"/>
+  <node id="3508431431" lat="38.7869063" lon="-9.1052954"/>
+  <node id="3508431435" lat="38.7861074" lon="-9.1036944"/>
+  <node id="3508431438" lat="38.7861601" lon="-9.1044119"/>
+  <node id="3508431441" lat="38.7861318" lon="-9.1047391"/>
+  <node id="3508431443" lat="38.7858489" lon="-9.1055573"/>
+  <node id="3508431449" lat="38.7859584" lon="-9.1054172"/>
+  <node id="3508431451" lat="38.7864042" lon="-9.1050033"/>
+  <node id="3508566910" lat="38.7867381" lon="-9.1055895"/>
+  <node id="3508566915" lat="38.7877862" lon="-9.1046876"/>
+  <node id="3508566922" lat="38.7872679" lon="-9.1052849"/>
+  <node id="3508566927" lat="38.7880031" lon="-9.1045426"/>
+  <node id="3508566934" lat="38.7855661" lon="-9.1057853"/>
+  <node id="3508566940" lat="38.7877347" lon="-9.1049283"/>
+  <node id="3508566944" lat="38.7873578" lon="-9.1053415"/>
+  <node id="3508566945" lat="38.7866111" lon="-9.1056289"/>
+  <node id="3508566950" lat="38.7863340" lon="-9.1056834"/>
+  <node id="3508566953" lat="38.7869916" lon="-9.1054724"/>
+  <node id="3508566954" lat="38.7869510" lon="-9.1056189"/>
+  <node id="3508566956" lat="38.7859925" lon="-9.1058166"/>
+  <node id="3508566961" lat="38.7858693" lon="-9.1058109"/>
+  <node id="3508566977" lat="38.7862561" lon="-9.1056950"/>
+  <node id="3508566979" lat="38.7863838" lon="-9.1057901"/>
+  <node id="3508566985" lat="38.7876416" lon="-9.1050485"/>
+  <node id="3508566990" lat="38.7857317" lon="-9.1057970"/>
+  <node id="3508566991" lat="38.7875588" lon="-9.1050005"/>
+  <node id="3508567301" lat="38.7868027" lon="-9.1056822"/>
+  <node id="3508577456" lat="38.7865659" lon="-9.1056388"/>
+  <node id="3508577471" lat="38.7880674" lon="-9.1040325"/>
+  <node id="3508583851" lat="38.7857797" lon="-9.1059267"/>
+  <node id="3508877345" lat="38.7859358" lon="-9.1058648"/>
+  <node id="4075779219" lat="38.7863728" lon="-9.1033018"/>
+  <node id="12089440696" lat="38.7878814" lon="-9.1045208"/>
+  <way id="8136818">
+    <nd ref="25422872"/>
+    <nd ref="3508877345"/>
+    <nd ref="3508431428"/>
+    <nd ref="3508431449"/>
+    <nd ref="25422874"/>
+    <nd ref="3508431357"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Ponte Vasco da Gama"/>
+    <tag k="name:de" v="Vasco-da-Gama-Brücke"/>
+    <tag k="name:en" v="Vasco da Gama Bridge"/>
+    <tag k="name:eo" v="Ponto Vasco da Gama"/>
+    <tag k="name:es" v="Puente Vasco de Gama"/>
+    <tag k="name:et" v="Vasco da Gama sild"/>
+    <tag k="name:fr" v="Pont Vasco da Gama"/>
+    <tag k="name:hr" v="Most Vasco da Gama"/>
+    <tag k="name:hu" v="Vasco da Gama híd"/>
+    <tag k="name:is" v="Vasco da Gama-brúin"/>
+    <tag k="name:it" v="Ponte Vasco da Gama"/>
+    <tag k="name:lt" v="Vasko da Gamos tiltas"/>
+    <tag k="name:no" v="Vasco da Gama-broen"/>
+    <tag k="name:pl" v="Most Vasco da Gama"/>
+    <tag k="name:sv" v="Vasco da Gama-bron"/>
+    <tag k="name:tr" v="Vasco da Gama Köprüsü"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="PVG;IP 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="22935178">
+    <nd ref="3508431338"/>
+    <nd ref="3508431332"/>
+    <nd ref="3508431334"/>
+    <nd ref="3508431378"/>
+    <nd ref="3508431384"/>
+    <nd ref="3508431451"/>
+    <nd ref="247063594"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Alverca;Sacavém"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="22935179">
+    <nd ref="247063594"/>
+    <nd ref="3508431408"/>
+    <nd ref="247063595"/>
+    <nd ref="247063596"/>
+    <nd ref="3508431331"/>
+    <nd ref="3508431431"/>
+    <nd ref="247063597"/>
+    <nd ref="3508431322"/>
+    <nd ref="247063598"/>
+    <nd ref="247063599"/>
+    <nd ref="3508431426"/>
+    <nd ref="3508431353"/>
+    <nd ref="3508577471"/>
+    <tag k="destination" v="Alverca;Sacavém"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="95119678">
+    <nd ref="3508566927"/>
+    <nd ref="247110937"/>
+    <nd ref="3508566940"/>
+    <nd ref="3508566985"/>
+    <nd ref="247110938"/>
+    <nd ref="3508566944"/>
+    <nd ref="247110939"/>
+    <nd ref="247110940"/>
+    <nd ref="3508566954"/>
+    <nd ref="3508567301"/>
+    <nd ref="247110941"/>
+    <nd ref="247110942"/>
+    <nd ref="3508566979"/>
+    <nd ref="247110943"/>
+    <nd ref="3508566956"/>
+    <nd ref="3508566961"/>
+    <nd ref="3508566990"/>
+    <nd ref="3508566934"/>
+    <tag k="destination" v="Lisboa;2ª Circular;Zona Portuária;Estação Oriente"/>
+    <tag k="destination:symbol" v="centre;harbour;train_station"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="232018444">
+    <nd ref="247110603"/>
+    <nd ref="3508566977"/>
+    <nd ref="3508566950"/>
+    <nd ref="247110604"/>
+    <nd ref="3508577456"/>
+    <nd ref="3508566945"/>
+    <nd ref="3508566910"/>
+    <nd ref="247110605"/>
+    <nd ref="3508566953"/>
+    <nd ref="247110606"/>
+    <nd ref="3508566922"/>
+    <nd ref="247110607"/>
+    <nd ref="3508566991"/>
+    <nd ref="247110608"/>
+    <nd ref="3508566915"/>
+    <nd ref="247110609"/>
+    <nd ref="12089440696"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="405180954">
+    <nd ref="3508431438"/>
+    <nd ref="3508431441"/>
+    <nd ref="3508431333"/>
+    <nd ref="25422875"/>
+    <nd ref="3508431382"/>
+    <nd ref="25422873"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Ponte Vasco da Gama"/>
+    <tag k="name:de" v="Vasco-da-Gama-Brücke"/>
+    <tag k="name:en" v="Vasco da Gama Bridge"/>
+    <tag k="name:eo" v="Ponto Vasco da Gama"/>
+    <tag k="name:es" v="Puente Vasco de Gama"/>
+    <tag k="name:et" v="Vasco da Gama sild"/>
+    <tag k="name:fr" v="Pont Vasco da Gama"/>
+    <tag k="name:hr" v="Most Vasco da Gama"/>
+    <tag k="name:hu" v="Vasco da Gama híd"/>
+    <tag k="name:is" v="Vasco da Gama-brúin"/>
+    <tag k="name:it" v="Ponte Vasco da Gama"/>
+    <tag k="name:lt" v="Vasko da Gamos tiltas"/>
+    <tag k="name:no" v="Vasco da Gama-broen"/>
+    <tag k="name:pl" v="Most Vasco da Gama"/>
+    <tag k="name:sv" v="Vasco da Gama-bron"/>
+    <tag k="name:tr" v="Vasco da Gama Köprüsü"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="PVG;IP 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405180955">
+    <nd ref="3508431357"/>
+    <nd ref="3508431435"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Ponte Vasco da Gama"/>
+    <tag k="name:de" v="Vasco-da-Gama-Brücke"/>
+    <tag k="name:en" v="Vasco da Gama Bridge"/>
+    <tag k="name:eo" v="Ponto Vasco da Gama"/>
+    <tag k="name:es" v="Puente Vasco de Gama"/>
+    <tag k="name:et" v="Vasco da Gama sild"/>
+    <tag k="name:fr" v="Pont Vasco da Gama"/>
+    <tag k="name:hr" v="Most Vasco da Gama"/>
+    <tag k="name:hu" v="Vasco da Gama híd"/>
+    <tag k="name:is" v="Vasco da Gama-brúin"/>
+    <tag k="name:it" v="Ponte Vasco da Gama"/>
+    <tag k="name:lt" v="Vasko da Gamos tiltas"/>
+    <tag k="name:no" v="Vasco da Gama-broen"/>
+    <tag k="name:pl" v="Most Vasco da Gama"/>
+    <tag k="name:sv" v="Vasco da Gama-bron"/>
+    <tag k="name:tr" v="Vasco da Gama Köprüsü"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="PVG;IP 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="||||merge_to_left"/>
+  </way>
+  <way id="405180956">
+    <nd ref="3508431435"/>
+    <nd ref="3508431418"/>
+    <nd ref="3508431337"/>
+    <nd ref="3508431401"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Ponte Vasco da Gama"/>
+    <tag k="name:de" v="Vasco-da-Gama-Brücke"/>
+    <tag k="name:en" v="Vasco da Gama Bridge"/>
+    <tag k="name:eo" v="Ponto Vasco da Gama"/>
+    <tag k="name:es" v="Puente Vasco de Gama"/>
+    <tag k="name:et" v="Vasco da Gama sild"/>
+    <tag k="name:fr" v="Pont Vasco da Gama"/>
+    <tag k="name:hr" v="Most Vasco da Gama"/>
+    <tag k="name:hu" v="Vasco da Gama híd"/>
+    <tag k="name:is" v="Vasco da Gama-brúin"/>
+    <tag k="name:it" v="Ponte Vasco da Gama"/>
+    <tag k="name:lt" v="Vasko da Gamos tiltas"/>
+    <tag k="name:no" v="Vasco da Gama-broen"/>
+    <tag k="name:pl" v="Most Vasco da Gama"/>
+    <tag k="name:sv" v="Vasco da Gama-bron"/>
+    <tag k="name:tr" v="Vasco da Gama Köprüsü"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="PVG;IP 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="through|through|through|merge_to_left"/>
+  </way>
+  <way id="405180967">
+    <nd ref="1702765784"/>
+    <nd ref="3508431375"/>
+    <nd ref="3508431427"/>
+    <nd ref="247063532"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Lisboa;Zona Portuária;Estação Oriente"/>
+    <tag k="destination:symbol" v="centre;harbour;train_station"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="405180968">
+    <nd ref="3508431400"/>
+    <nd ref="3508431361"/>
+    <nd ref="1702765784"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Lisboa;Zona Portuária;Estação Oriente"/>
+    <tag k="destination:symbol" v="centre;harbour;train_station"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="merge_to_right|none"/>
+  </way>
+  <way id="405180969">
+    <nd ref="3508583851"/>
+    <nd ref="247064083"/>
+    <nd ref="3508431443"/>
+    <nd ref="3508431357"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref" v="A 12"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="405372522">
+    <nd ref="25425728"/>
+    <nd ref="3508431394"/>
+    <nd ref="3508431346"/>
+    <nd ref="3508431415"/>
+    <nd ref="3508431438"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="change:lanes" v="yes|not_right|no"/>
+    <tag k="destination" v="Norte;Aeroporto;Oeste;CRIL"/>
+    <tag k="destination:symbol" v="motorway;airport"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Ponte Vasco da Gama"/>
+    <tag k="name:de" v="Vasco-da-Gama-Brücke"/>
+    <tag k="name:en" v="Vasco da Gama Bridge"/>
+    <tag k="name:eo" v="Ponto Vasco da Gama"/>
+    <tag k="name:es" v="Puente Vasco de Gama"/>
+    <tag k="name:et" v="Vasco da Gama sild"/>
+    <tag k="name:fr" v="Pont Vasco da Gama"/>
+    <tag k="name:hr" v="Most Vasco da Gama"/>
+    <tag k="name:hu" v="Vasco da Gama híd"/>
+    <tag k="name:is" v="Vasco da Gama-brúin"/>
+    <tag k="name:it" v="Ponte Vasco da Gama"/>
+    <tag k="name:lt" v="Vasko da Gamos tiltas"/>
+    <tag k="name:no" v="Vasco da Gama-broen"/>
+    <tag k="name:pl" v="Most Vasco da Gama"/>
+    <tag k="name:sv" v="Vasco da Gama-bron"/>
+    <tag k="name:tr" v="Vasco da Gama Köprüsü"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="PVG;IP 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405372528">
+    <nd ref="4075779219"/>
+    <nd ref="3508431338"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="change:lanes" v="no|not_left"/>
+    <tag k="destination" v="Lisboa;Alverca;Santarém"/>
+    <tag k="destination:symbol" v="centre"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="through|through;right"/>
+  </way>
+  <way id="405372531">
+    <nd ref="3508431338"/>
+    <nd ref="3508431400"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Lisboa;Zona Portuária;Estação Oriente"/>
+    <tag k="destination:symbol" v="centre;harbour;train_station"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+</osm>

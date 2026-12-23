@@ -152,6 +152,23 @@ namespace OpenSquare.Core.Roads.Osm
             }
         }
 
+        /// <summary>
+        /// A piece as the import builds it with the decks there (<see cref="DeckEnds.FitApproach"/>), after <see cref="Mark"/>
+        /// has settled which of its ends join a deck's end. A piece that starts or ends on a deck far from the deck's ends,
+        /// a slip road on a long bridge, is joined to the deck where it leaves the deck's line (issue #1238,
+        /// <see cref="DeckEnds.Fit.StartOn"/>): tied to a deck end 120 m on, way 22935178 on the Vasco da Gama Bridge's
+        /// north viaduct doubled back from it and was refused (a curve of no radius).
+        /// </summary>
+        public static DeckEnds.Fit Fit(OsmStreetPiece piece, DeckNetwork network, IReadOnlyList<DeckEnds.Line> decks, IReadOnlyList<DeckEnd> ends,
+            Func<double, double, double> ground)
+        {
+            var points = new List<(double X, double Z)>();
+            foreach (Vector2 q in LineOf(piece)) points.Add((q.X, q.Y));
+            bool elevated = piece.Bridge || (piece.Lifted && (piece.StartLevel > 0 || piece.EndLevel > 0));
+            return DeckEnds.FitApproach(points, network, elevated, decks, ends, DeckEnds.ImportRadius, ground,
+                joinStart: !piece.StartOffDecks, joinEnd: !piece.EndOffDecks, sideJoins: true);
+        }
+
         /// <summary>Whether a place lies by a deck's end and to its side: a street between the two would only cross over, not lead on.</summary>
         static bool Beside(in DeckEnd end, Vector2 p)
         {

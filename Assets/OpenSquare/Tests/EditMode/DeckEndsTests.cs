@@ -247,6 +247,68 @@ join = ""none""
         }
 
         [Test]
+        public void ASlipRoadThatLeavesTheDeckFarFromItsEndsIsJoinedAtItsSide()
+        {
+            // On the deck 150 m from its north end, then off to the side: its first point off the deck lies 65 m from that
+            // end, within the reach the 91 m cut off gives it, and 60 m behind it (#1238, way 22935178 at Sacavem).
+            var slip = new List<(double X, double Z)> { (10, -150), (25, -240), (80, -250) };
+            DeckEnds.Fit tied = DeckEnds.FitApproach(slip, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds());
+            Assert.That(tied.StartEnd, Is.EqualTo(0), "by distance alone it starts at the deck's end, and doubles back from it");
+            Assert.That(tied.Points[0], Is.EqualTo((0.0, -300.0)));
+
+            DeckEnds.Fit fit = DeckEnds.FitApproach(slip, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That((fit.StartEnd, fit.EndEnd), Is.EqualTo((-1, -1)));
+            Assert.That(fit.StartOn.HasValue, Is.True);
+            Assert.That(fit.StartOnDeck, Is.EqualTo(0));
+            Assert.That(fit.StartOn.Value.X, Is.EqualTo(0).Within(1e-9), "on the deck's line");
+            Assert.That(fit.StartOn.Value.Z, Is.EqualTo(-150).Within(1e-9), "where it leaves it");
+            Assert.That(fit.StartOn.Value.Y, Is.EqualTo(31.5).Within(1e-9), "at the deck's height there");
+            Assert.That(fit.Points, Is.EqualTo(new List<(double X, double Z)> { (0, -150), (25, -240), (80, -250) }));
+            Assert.That(fit.Change, Is.EqualTo(DeckEnds.ImportChange.Cut));
+
+            // One that no deck end is in reach of was left to start in the air beside the deck.
+            var far = new List<(double X, double Z)> { (10, 0), (10, -40), (30, -130), (60, -200) };
+            DeckEnds.Fit loose = DeckEnds.FitApproach(far, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds());
+            Assert.That(loose.StartEnd, Is.EqualTo(-1));
+            Assert.That(loose.Points[0], Is.EqualTo((30.0, -130.0)));
+            fit = DeckEnds.FitApproach(far, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That(fit.Points, Is.EqualTo(new List<(double X, double Z)> { (0, -40), (30, -130), (60, -200) }));
+            Assert.That(fit.StartOn.Value.Y, Is.EqualTo(30 + 3 * 260.0 / 300.0).Within(1e-9));
+
+            // Mapped the other way, a slip road that joins the bridge: its end.
+            var joining = new List<(double X, double Z)> { (80, -250), (25, -240), (10, -150) };
+            fit = DeckEnds.FitApproach(joining, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That((fit.StartEnd, fit.EndEnd), Is.EqualTo((-1, -1)));
+            Assert.That(fit.StartOn.HasValue, Is.False);
+            Assert.That(fit.EndOnDeck, Is.EqualTo(0));
+            Assert.That(fit.Points, Is.EqualTo(new List<(double X, double Z)> { (80, -250), (25, -240), (0, -150) }));
+        }
+
+        [Test]
+        public void AStreetThatRunsOffTheDecksEndIsStillJoinedToTheEnd()
+        {
+            // Onto the deck and beyond its end: the end is ahead of what is kept, so it takes the cut-off part's place as before.
+            var beyond = new List<(double X, double Z)> { (0, -100), (0, -290), (0, -400), (0, -600) };
+            DeckEnds.Fit fit = DeckEnds.FitApproach(beyond, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That(fit.StartEnd, Is.EqualTo(0));
+            Assert.That(fit.StartOn.HasValue, Is.False);
+            Assert.That(fit.Points, Is.EqualTo(new List<(double X, double Z)> { (0, -300), (0, -400), (0, -600) }));
+
+            // A slip road that leaves the bridge 20 m before its end starts at the deck's end beside its carriageway (ROADS.md).
+            var byTheEnd = new List<(double X, double Z)> { (10, -280), (25, -320), (60, -400) };
+            fit = DeckEnds.FitApproach(byTheEnd, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That(fit.StartEnd, Is.EqualTo(0));
+            Assert.That(fit.StartOn.HasValue, Is.False);
+            Assert.That(fit.Points[0], Is.EqualTo((0.0, -300.0)));
+
+            // An approach that only ends near the deck's end: nothing cut off, joined as before.
+            var approach = new List<(double X, double Z)> { (2, -312), (0, -450), (0, -900) };
+            fit = DeckEnds.FitApproach(approach, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds(), sideJoins: true);
+            Assert.That(fit.StartEnd, Is.EqualTo(0));
+            Assert.That(fit.StartOn.HasValue, Is.False);
+        }
+
+        [Test]
         public void TheImportTellsWhatItDidToEachStreet()
         {
             var bridge = new List<(double X, double Z)> { (1, -310), (1, 0), (-1, 310) };

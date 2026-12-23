@@ -1131,7 +1131,16 @@ Core/Assets):
   joined to it, at the deck's height (a viaduct up to a deck in the air)
   and along its heading. In a city import only the streets OSM joins to the
   bridge there, or that end short of it heading for it, are joined
-  (`OsmDeckJoins`, #1205): a road under the deck's end stays on its ground. A
+  (`OsmDeckJoins`, #1205): a road under the deck's end stays on its ground.
+  A slip road that leaves or joins the bridge far from the deck's ends is
+  joined to the deck's side (#1238, `DeckEnds.FitApproach` with `sideJoins`,
+  `OsmDeckJoins.Fit`): where the part of it the deck carries ran onto no deck
+  end (none in reach, or one more than 30 m behind what is left of it, which
+  it would double back from) and it leaves the deck's line more than 30 m
+  from every deck end, it starts or ends on the deck's line there, at the
+  deck's height, and the road editor joins it to the deck as it joins a road
+  drawn to a deck's middle. Tied to the deck's end 120 m on, a slip road on
+  the Vasco da Gama Bridge's north viaduct doubled back and was refused. A
   deck is one road where OSM has a motorway bridge's two carriageways apart, so
   the turn from one one-way road straight back into another is barred at its
   end. A street on the ground passing under a high deck
@@ -1468,7 +1477,9 @@ Players' roads are never among them.
   A two-lane road opening into a dual carriageway of two lanes each way
   (#1238, Ashford) runs its extra lane out the same way, at the half's outer
   side, away from the other way.
-  Where the bridge the deck stands for has a slip road join or leave on it,
+  Where the bridge the deck stands for has a slip road join or leave on it
+  by the deck's end (one far from the deck's ends is joined to the deck's
+  side, see "Map imports" under the landmarks' decks),
   the import starts or ends that slip road at the deck's end beside its
   carriageway: it opens out of the carriageway's outer edge there (or runs
   out into it), as the deck has no room for it, so the edge runs straight on

@@ -242,6 +242,16 @@ namespace OpenSquare.Core.Assets
             /// <summary>Whether a part of it a deck carries was cut off (the rest kept).</summary>
             public bool Cut;
 
+            /// <summary>
+            /// Where the street leaves a deck from its side, away from the deck's ends (issue #1238): the place on the
+            /// deck's line, at the deck's height, that its start or its end is joined to (the first or last of
+            /// <see cref="Points"/>); null where it does not.
+            /// </summary>
+            public (double X, double Y, double Z)? StartOn, EndOn;
+
+            /// <summary>The deck (index in the decks given) that <see cref="StartOn"/> and <see cref="EndOn"/> lie on, or -1.</summary>
+            public int StartOnDeck = -1, EndOnDeck = -1;
+
             /// <summary>What was done to the street: left out, cut at a deck, joined to a deck's end, or nothing.</summary>
             public ImportChange Change =>
                 !Changed ? ImportChange.None
@@ -278,10 +288,15 @@ namespace OpenSquare.Core.Assets
         /// <paramref name="ground"/> gives the ground's height (null for 0);
         /// <paramref name="joinStart"/>, <paramref name="joinEnd"/>: whether an end no deck
         /// carries is joined to one near it (<c>OsmDeckJoins</c> says which).
+        /// <paramref name="sideJoins"/> (issue #1238): a street whose cut-off part ran onto no
+        /// deck end (none in reach, or one more than <paramref name="joinRadius"/> behind what is
+        /// kept, which it would double back from) and that leaves the deck's line more than
+        /// <paramref name="joinRadius"/> from every deck end is joined to the deck there, from its
+        /// side (<see cref="Fit.StartOn"/>, <see cref="Fit.EndOn"/>): a slip road on a long bridge.
         /// </summary>
         public static Fit FitApproach(IReadOnlyList<(double X, double Z)> points, DeckNetwork network, bool elevated, IReadOnlyList<Line> decks,
             IReadOnlyList<DeckEnd> ends, double joinRadius = ImportRadius, Func<double, double, double> ground = null,
-            bool joinStart = true, bool joinEnd = true)
+            bool joinStart = true, bool joinEnd = true, bool sideJoins = false)
         {
             var fit = new Fit();
             if (points == null || points.Count < 2)
@@ -318,12 +333,34 @@ namespace OpenSquare.Core.Assets
             // The start: the deck end the cut-off part ran onto, or a deck end the street ends near.
             double startReach = lead > 0 ? joinRadius + Distance(points[lead - 1], points[lead]) : joinRadius;
             fit.StartEnd = joinStart || lead > 0 ? Nearest(ends, network, kept[0], startReach, -1) : -1;
+
+            // A slip road on the deck, far from its ends: joined where it leaves the deck's line, not doubled back from an end (#1238).
+            if (sideJoins && lead > 0 && (fit.StartEnd < 0 || Behind(ends[fit.StartEnd], kept[0]) > joinRadius)
+                && Side(points[lead - 1], network, decks, ends, joinRadius, out (double X, double Y, double Z) startOn, out int startDeck))
+            {
+                fit.StartEnd = -1;
+                fit.StartOn = startOn;
+                fit.StartOnDeck = startDeck;
+            }
+
             double endReach = tail > 0 ? joinRadius + Distance(points[n - tail], points[n - 1 - tail]) : joinRadius;
             fit.EndEnd = joinEnd || tail > 0 ? Nearest(ends, network, kept[kept.Count - 1], endReach, fit.StartEnd) : -1;
+            if (sideJoins && tail > 0 && (fit.EndEnd < 0 || Behind(ends[fit.EndEnd], kept[kept.Count - 1]) > joinRadius)
+                && Side(points[n - tail], network, decks, ends, joinRadius, out (double X, double Y, double Z) endOn, out int endDeck))
+            {
+                fit.EndEnd = -1;
+                fit.EndOn = endOn;
+                fit.EndOnDeck = endDeck;
+            }
+
             if (fit.StartEnd >= 0)
             {
                 Place(kept, ends[fit.StartEnd], atFront: true, replace: lead == 0);
                 fit.Changed = true;
+            }
+            else if (fit.StartOn.HasValue)
+            {
+                Place(kept, (fit.StartOn.Value.X, fit.StartOn.Value.Z), atFront: true, replace: false);
             }
 
             if (fit.EndEnd >= 0)
@@ -331,12 +368,18 @@ namespace OpenSquare.Core.Assets
                 Place(kept, ends[fit.EndEnd], atFront: false, replace: tail == 0);
                 fit.Changed = true;
             }
+            else if (fit.EndOn.HasValue)
+            {
+                Place(kept, (fit.EndOn.Value.X, fit.EndOn.Value.Z), atFront: false, replace: false);
+            }
 
             if (kept.Count < 2 || Length(kept) < StructureDeck.MinPointSpacing)
             {
                 fit.Points = null;
                 fit.Cut = false;
                 fit.StartEnd = fit.EndEnd = -1;
+                fit.StartOn = fit.EndOn = null;
+                fit.StartOnDeck = fit.EndOnDeck = -1;
                 return fit;
             }
 
@@ -344,10 +387,12 @@ namespace OpenSquare.Core.Assets
             return fit;
         }
 
-        /// <summary>Puts the deck end at the front or back of the line: in place of that end point, or before it (dropping a point closer than a metre to it).</summary>
-        static void Place(List<(double X, double Z)> line, in DeckEnd end, bool atFront, bool replace)
+        /// <summary>Puts the deck end at the front or back of the line.</summary>
+        static void Place(List<(double X, double Z)> line, in DeckEnd end, bool atFront, bool replace) => Place(line, (end.X, end.Z), atFront, replace);
+
+        /// <summary>Puts a place at the front or back of the line: in place of that end point, or before it (dropping a point closer than a metre to it).</summary>
+        static void Place(List<(double X, double Z)> line, (double X, double Z) at, bool atFront, bool replace)
         {
-            (double X, double Z) at = (end.X, end.Z);
             int i = atFront ? 0 : line.Count - 1;
             if (replace || Distance(line[i], at) < StructureDeck.MinPointSpacing)
             {
@@ -361,6 +406,73 @@ namespace OpenSquare.Core.Assets
             {
                 line.Add(at);
             }
+        }
+
+        /// <summary>How far behind a deck end a place lies: against the end's heading, into the deck's length, metres (negative ahead of it).</summary>
+        static double Behind(in DeckEnd end, (double X, double Z) p) => -((p.X - end.X) * end.HeadingX + (p.Z - end.Z) * end.HeadingZ);
+
+        /// <summary>
+        /// Where a street leaves a deck from its side (issue #1238): the place on the nearest deck line of the network that
+        /// has <paramref name="p"/>, the last of the street's points a deck carries, within its reach; at the deck's height.
+        /// Not within <paramref name="joinRadius"/> of a deck end of the network: there the street joins the end.
+        /// </summary>
+        static bool Side((double X, double Z) p, DeckNetwork network, IReadOnlyList<Line> decks, IReadOnlyList<DeckEnd> ends, double joinRadius,
+            out (double X, double Y, double Z) on, out int deck)
+        {
+            on = default;
+            deck = -1;
+            if (decks == null) return false;
+            double best = double.MaxValue;
+            for (int d = 0; d < decks.Count; d++)
+            {
+                Line line = decks[d];
+                if (line == null || line.Network != network || line.Points == null) continue;
+                if (!Foot(line.Points, p.X, p.Z, line.Reach, out (double X, double Y, double Z) foot, out double distanceSq) || distanceSq >= best) continue;
+                best = distanceSq;
+                on = foot;
+                deck = d;
+            }
+
+            if (deck < 0) return false;
+            if (ends != null)
+            {
+                for (int i = 0; i < ends.Count; i++)
+                {
+                    if (ends[i].Network != network) continue;
+                    double dx = ends[i].X - on.X, dz = ends[i].Z - on.Z;
+                    if (dx * dx + dz * dz <= joinRadius * joinRadius)
+                    {
+                        deck = -1;
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The point of the line nearest (x, z) across the ground, when within <paramref name="reach"/>, and its distance squared.</summary>
+        static bool Foot(IReadOnlyList<(double X, double Y, double Z)> line, double x, double z, double reach, out (double X, double Y, double Z) foot,
+            out double distanceSq)
+        {
+            foot = default;
+            distanceSq = reach * reach;
+            bool found = false;
+            for (int i = 1; i < line.Count; i++)
+            {
+                (double ax, double ay, double az) = line[i - 1];
+                (double bx, double by, double bz) = line[i];
+                double ux = bx - ax, uz = bz - az, lengthSq = ux * ux + uz * uz;
+                if (lengthSq <= 0) continue;
+                double f = Math.Max(0, Math.Min(1, ((x - ax) * ux + (z - az) * uz) / lengthSq));
+                double ex = ax + ux * f - x, ez = az + uz * f - z, d = ex * ex + ez * ez;
+                if (d > distanceSq) continue;
+                distanceSq = d;
+                foot = (ax + ux * f, ay + (by - ay) * f, az + uz * f);
+                found = true;
+            }
+
+            return found;
         }
 
         /// <summary>The nearest end of the network within <paramref name="reach"/> of p, other than <paramref name="not"/>; -1 for none.</summary>
