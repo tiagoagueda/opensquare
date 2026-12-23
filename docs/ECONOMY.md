@@ -632,7 +632,9 @@ of each day, before the economy's morning, `TourismSystem` sets
 `EconomyWorld.TourismAttractionPermille` to `2000 x points / (points +
 1500)` thousandths (a cathedral of 80 points: some 10 % more; 1500
 points: twice as many; never more than three times). The value is kept in
-the tourism log, so a loaded game books as the one never saved.
+the tourism log, so a loaded game books as the one never saved. An
+attraction in a district with a tourism focus counts for a quarter more
+(issue #751; [POLITICS.md](POLITICS.md), "District focus").
 
 **A day in town** (`Tourism.PlanDays`, called by `OutsideVisitorSystem`
 each new day, see [PEOPLE.md](PEOPLE.md) "People from outside"):

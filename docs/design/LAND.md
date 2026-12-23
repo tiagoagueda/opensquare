@@ -718,6 +718,47 @@ their earthworks. Play-time water reads the detail surface at its existing
 grid samples; this does not increase the water simulation's resolution.
 See [Waterworks in MAPS.md](../MAPS.md) for the construction and save rules.
 
+## Home standards (issue #660)
+
+Homes improve when their neighbourhood gives them what they need
+(`Core/Zoning/HomeStandards.cs`, pure, tested by `HomeStandardsTests`;
+`Simulation/Zoning/HomeStandardSystem.cs`, tested by
+`HomeStandardSystemTests`). Every building with homes stands on one of six
+levels, each asking for what the ones below it do and more:
+
+| Level | Needs on top of the level below |
+| --- | --- |
+| 0 | None |
+| 1 | Power, water and drains |
+| 2 | A school and a doctor |
+| 3 | Public transport and shops within 400 m in a straight line |
+| 4 | A park, and a crime index under 20 |
+| 5 | Secondary or higher education, traffic noise of at most 55 dB, and clean air |
+
+- **First look.** A new building, or one from an older save, gets the level
+  it has earned at once, on the next day after the utilities were first
+  worked out.
+- **Each month** a building that has earned a higher level for 3 months has
+  a 25 % chance to go up one, so a street improves house by house. One that
+  has missed a need of its level for 6 months goes down one. Derelict,
+  abandoned and burnt buildings never go up.
+- **What it does.** Each level adds 2 points of home quality (which feeds
+  satisfaction) and 1 % of rent, 5 % at the top. How many homes there are
+  does not change.
+- **Seeing it.** `Presentation/Buildings/HomeImprovementsView.cs` adds to
+  each level what the one below has: a hedge along the front garden (2),
+  flowers at the windows (3), garden trees, and balconies from three floors
+  up (4), a planted terrace on a flat roof without solar panels (5). A
+  building drawn with a package's model, or with an outline of its own
+  shape, gets only what stands in its garden. The building's card shows the
+  level and what is missing for the next one; the "Home standard" map mode
+  and the district panel and comparison show the mean.
+
+The levels are saved (`zoning.home-standards`, see [SAVES.md](../SAVES.md)).
+
+Not yet: models that change with the level, content packages setting the
+ladder, and levels for shops and offices.
+
 ## Rent and affordability map modes (issue #754)
 
 Two map modes set what homes cost against what households earn
