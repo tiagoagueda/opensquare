@@ -106,10 +106,12 @@ namespace OpenSquare.Presentation.Tools
             PlacedGroup group = BlueprintSections.ToGroup(blueprint, problems ?? new List<string>());
             if (group != null && !group.IsEmpty)
             {
+                // A group turns about its own middle, which need not be the file's (#1523): where that middle goes.
+                float2 middle = pose.Apply(group.OriginX, group.OriginZ);
                 // As the pose: mirrored first, then turned (PlacedGroup turns clockwise as the pose does).
                 if (pose.Mirrored) group.Mirror();
                 group.Turn(pose.Heading);
-                pieces = CopyPieces.Paste(group, new float2(pose.X, pose.Z));
+                pieces = CopyPieces.Paste(group, middle);
             }
 
             return new PlacePresetCommand(entry.Key ?? string.Empty, pieces, Transport(blueprint, pose).ToArray(), StationPresets.Platforms(blueprint, pose),

@@ -1481,6 +1481,13 @@ mirrored, so a lamp's arm still reaches the same way from its post, and a
 road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
 `CopyPieces`). A landmark's own decks stay with it.
 
+A drawn station wholly inside is copied too (#1523). The copy is then put
+down as a station preset is: it snaps to the railway or tram track under
+the cursor, with everything else in the copy placed about the station, and
+no railway or tram track is copied with it. docs/TRANSIT.md "Station
+presets" says what of a station comes along. Saving it keeps it as it was
+copied, whichever way it is turned or mirrored in the hand.
+
 **Blueprints** (issue #688) are copies kept as files. The props menu's
 blueprint buttons save the copy held as a blueprint of the player's own
 content (`player.<player>.my-content`, a git repository; each save is a

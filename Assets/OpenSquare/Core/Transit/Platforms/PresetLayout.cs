@@ -37,6 +37,19 @@ namespace OpenSquare.Core.Transit
         /// <summary>A heading of the file, degrees clockwise from north, on the map.</summary>
         public float Yaw(float localDegrees) => Wrap((Mirrored ? -localDegrees : localDegrees) + Heading);
 
+        /// <summary>A point of the map in the file's frame: <see cref="Apply"/> the other way round (#1523).</summary>
+        public float2 Local(float2 map)
+        {
+            double t = Heading * Math.PI / 180.0;
+            float cos = (float)Math.Cos(t), sin = (float)Math.Sin(t);
+            float dx = map.x - X, dz = map.y - Z;
+            float lx = dx * cos - dz * sin;
+            return new float2(Mirrored ? -lx : lx, dx * sin + dz * cos);
+        }
+
+        /// <summary>A heading of the map in the file's frame: <see cref="Yaw"/> the other way round.</summary>
+        public float LocalYaw(float mapDegrees) => Wrap((Mirrored ? -1f : 1f) * (mapDegrees - Heading));
+
         /// <summary>A side of the file's (+1 right, −1 left of a line's direction) on the map: mirroring swaps them.</summary>
         public int Side(int side) => (Mirrored ? -1 : 1) * (side < 0 ? -1 : 1);
 
@@ -126,6 +139,36 @@ namespace OpenSquare.Core.Transit
 
             point = line[line.Count - 1];
             return true;
+        }
+
+        /// <summary>
+        /// Where a point stands beside a polyline (#1523), <see cref="OnLine"/> and <see cref="Beside"/> the other way round: the
+        /// metres along it of its nearest point, and how far beyond it to <paramref name="side"/> (+1 right, −1 left). False for no line.
+        /// </summary>
+        public static bool Project(IReadOnlyList<float3> line, int side, float3 point, out float along, out float outward)
+        {
+            along = outward = 0f;
+            float best = float.MaxValue, before = 0f;
+            for (int i = 0; line != null && i + 1 < line.Count; i++)
+            {
+                float2 a = line[i].xz, ab = line[i + 1].xz - a;
+                float step = math.length(ab);
+                if (step < 1e-5f) continue;
+                float2 direction = ab / step;
+                float s = math.clamp(math.dot(point.xz - a, direction), 0f, step);
+                float2 off = point.xz - (a + direction * s);
+                float gap = math.length(off);
+                if (gap < best - 1e-4f)
+                {
+                    best = gap;
+                    along = before + s;
+                    outward = math.dot(off, Right(direction)) * (side < 0 ? -1 : 1);
+                }
+
+                before += step;
+            }
+
+            return best < float.MaxValue;
         }
 
         /// <summary>Right of a direction across the ground (x east, z north).</summary>

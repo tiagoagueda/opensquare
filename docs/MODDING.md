@@ -1111,7 +1111,8 @@ station parts, pre-modelled units among them. Such a file is written as
 as format 1. Format 1 files load as before (any station keys in them are
 ignored), and so do files of format 2, which no release wrote. The props
 menu's blueprints row shows them beside the others; one held is put down
-on a railway, its platforms snapping to the track under the cursor.
+on a railway, its platforms snapping to the track under the cursor. The copy
+tool writes such a file from a station the player drew (#1523).
 
 ```json
 {

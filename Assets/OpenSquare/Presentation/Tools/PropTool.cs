@@ -116,6 +116,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The blueprint the copy held came from (issue #688), null when it was copied from the map.</summary>
         public Core.Blueprints.BlueprintEntry HeldBlueprint { get; private set; }
 
+        /// <summary>Where on the map the drawn stations held were copied from (#1523), for their blueprint's picture; null for a blueprint picked and for a copy without stations.</summary>
+        public float2? CopiedFrom { get; private set; }
+
         /// <summary>What of the blueprint picked could not come (its roads' packages, unknown pieces), translated; null for nothing.</summary>
         string m_HeldProblems;
 
@@ -238,6 +241,7 @@ namespace OpenSquare.Presentation.Tools
         {
             Held = null;
             HeldBlueprint = null;
+            CopiedFrom = null;
             m_HeldProblems = null;
             m_HeldAssets.Clear();
             m_CopyFrom = null;
@@ -275,12 +279,14 @@ namespace OpenSquare.Presentation.Tools
             if (group == null || group.IsEmpty && !preset) return false;
             Held = group;
             HeldBlueprint = entry;
-            m_HeldProblems = problems.Count == 0 ? null
-                // TRANSLATORS: Added to the prop tool hint when a blueprint is held and some of it cannot be built here. {0} is how many pieces are left out; {1} is the first reason.
-                : Translations.N(problems.Count, "{0} piece left out: {1}", "{0} pieces left out: {1}", problems.Count, problems[0]);
+            m_HeldProblems = problems.Count == 0 ? null : LeftOutText(problems.Count, problems[0]);
             FindHeldModels();
             return true;
         }
+
+        static string LeftOutText(int count, string reason) =>
+            // TRANSLATORS: Added to the prop tool hint when a blueprint is held and some of it cannot be built here. {0} is how many pieces are left out; {1} is the first reason.
+            Translations.N(count, "{0} piece left out: {1}", "{0} pieces left out: {1}", count, reason);
 
         /// <summary>The models of the copy held, for its ghost.</summary>
         void FindHeldModels()
@@ -474,6 +480,7 @@ namespace OpenSquare.Presentation.Tools
                     // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
                     string copy = Translations.T("Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}, or drag a rectangle round them. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                     // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
+                    if (m_CopyMissed && m_HeldProblems != null) return copy + "\n" + m_HeldProblems; // #1523: a station left out
                     return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: real landmarks and their decks stay where they are.") : copy;
                 case Mode.Remove:
                     // TRANSLATORS: A text in the prop tool. {0} is a length
@@ -561,13 +568,15 @@ namespace OpenSquare.Presentation.Tools
         /// Copies what may be copied within reach of a point (issue #706) or inside the rectangle dragged (issue #688):
         /// placed assets whose package is loaded and that may be placed again (not a real landmark), each at its size,
         /// with the roads and tracks, utility lines, facilities and service buildings there (<see cref="CopyPieces"/>).
+        /// With a drawn station wholly inside (#1523) the copy is a blueprint, held and put down as a station preset is.
         /// </summary>
         bool Copy(Unity.Entities.EntityManager em, AreaSelection? area, float2 centre)
         {
-            PlacedGroup group = area is AreaSelection rectangle ? CopyPieces.Inside(em, rectangle) : CopyPieces.Near(em, centre, RemoveRadius);
-            Held = group.IsEmpty ? null : group;
-            HeldBlueprint = null;
-            m_HeldProblems = null;
+            CopyPieces.Copied copied = area is AreaSelection rectangle ? CopyPieces.WithStationsInside(em, rectangle) : CopyPieces.WithStationsNear(em, centre, RemoveRadius);
+            Held = copied.IsEmpty ? null : copied.Group;
+            HeldBlueprint = copied.Station == null ? null : new Core.Blueprints.BlueprintEntry { Blueprint = copied.Station };
+            CopiedFrom = copied.Station == null ? (float2?)null : copied.Middle;
+            m_HeldProblems = copied.LeftOut.Count == 0 ? null : LeftOutText(copied.LeftOut.Count, Translations.T(copied.LeftOut[0]));
             FindHeldModels();
             return Held != null;
         }

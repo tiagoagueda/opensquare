@@ -300,6 +300,120 @@ namespace OpenSquare.Tests
             Assert.That(point.z, Is.EqualTo(100f).Within(1e-4f), "past the end: the end");
         }
 
+        // ---- copying a drawn station (#1523) ----
+
+        [Test]
+        public void APoseTakesAPlaceOfTheMapBackToTheFile()
+        {
+            foreach (bool mirrored in new[] { false, true })
+            {
+                var pose = new PresetPose(120f, -40f, 70f, mirrored);
+                float2 back = pose.Local(pose.Apply(12f, -7f));
+                Assert.That(back.x, Is.EqualTo(12f).Within(1e-3f));
+                Assert.That(back.y, Is.EqualTo(-7f).Within(1e-3f));
+                Assert.That(pose.LocalYaw(pose.Yaw(33f)), Is.EqualTo(33f).Within(1e-3f));
+            }
+        }
+
+        /// <summary>Two platforms of 100 m either side of a track running east at z = 30, 1 m above ground at 5 m, 4 m wide, seen as the city holds them.</summary>
+        static List<StationCopy.PlatformAt> Drawn()
+        {
+            var list = new List<StationCopy.PlatformAt>();
+            foreach (int side in new[] { 1, -1 })
+            {
+                var p = new StationCopy.PlatformAt { A = new float3(200f, 5f, 30f), B = new float3(300f, 5f, 30f), Side = side, Width = 4f, HeightMm = 1000, From = 200f };
+                for (int i = 0; i <= 10; i++) p.Back.Add(new float3(200f + 10f * i, 6f, 30f - side * 5.7f));
+                list.Add(p);
+            }
+
+            return list;
+        }
+
+        [Test]
+        public void DrawnPiecesBecomeAPresetAlongItsTrack()
+        {
+            var stairs = new StationCopy.PartAt { Kind = StationPartKind.Stairs, Platform = 0, Position = new float3(230f, 6f, 25.3f), Ground = 5f, Yaw = math.radians(90f), Length = 9f, Width = 2f, Rise = 7f };
+            stairs.LinkPlatforms.Add(0);
+            stairs.LinkParts.Add(1);
+            var bridge = new StationCopy.PartAt { Kind = StationPartKind.Footbridge, Position = new float3(230f, 13f, 30f), Ground = 5f, Yaw = 0f, Level = 1, Length = 12f, Width = 3f, Rise = 7f };
+            bridge.LinkPlatforms.Add(0);
+            bridge.LinkPlatforms.Add(1);
+            var canopy = new StationCopy.PartAt { Kind = StationPartKind.Canopy, Platform = 1, Position = new float3(250f, 6f, 34f), Ground = 5f, From = 220f, To = 280f, Length = 60f, Width = 4f };
+            Blueprint made = StationCopy.Of(Drawn(), new[] { stairs, bridge, canopy }, 1, new PresetPose(250f, 30f, 90f, false));
+            made.Name = "Halt";
+            var problems = new List<string>();
+            Blueprint b = Read(made.ToJson(), problems);
+            Assert.That(problems, Is.Empty);
+            Assert.That(b.Format, Is.EqualTo(3));
+            Assert.That(b.Preset.Tracks, Is.EqualTo(PresetTracks.Fit));
+            Assert.That(b.Roads, Is.Empty, "no track, so no throat");
+
+            // The file's north runs along the track: the platforms from 50 m south to 50 m north of its middle.
+            Assert.That(b.Platforms[0].Ax, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(b.Platforms[0].Az, Is.EqualTo(-50f).Within(1e-3f));
+            Assert.That(b.Platforms[0].Bz, Is.EqualTo(50f).Within(1e-3f));
+            Assert.That((b.Platforms[0].Side, b.Platforms[1].Side), Is.EqualTo(((sbyte)1, (sbyte)-1)));
+            Assert.That(b.Platforms[0].Width, Is.EqualTo(4f));
+            Assert.That(b.Platforms[0].HeightMm, Is.EqualTo(1000));
+
+            Assert.That(b.Parts[0].Relative, Is.True, "stairs on their platform follow it");
+            Assert.That(b.Parts[0].Along, Is.EqualTo(30f).Within(1e-2f));
+            Assert.That(b.Parts[0].Out, Is.EqualTo(-1f).Within(1e-2f), "a metre in from the back");
+            Assert.That(b.Parts[0].Yaw, Is.EqualTo(270f).Within(1e-2f), "along the track, a quarter round from the outward direction");
+            Assert.That(b.Parts[0].LinkParts, Is.EqualTo(new[] { 1 }));
+            Assert.That(b.Parts[1].Relative, Is.False);
+            Assert.That(b.Parts[1].X, Is.EqualTo(0f).Within(1e-2f));
+            Assert.That(b.Parts[1].Y, Is.EqualTo(8f).Within(1e-2f), "its height above the ground");
+            Assert.That(b.Parts[1].Z, Is.EqualTo(-20f).Within(1e-2f));
+            Assert.That(b.Parts[1].LinkPlatforms, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That((b.Parts[2].From, b.Parts[2].To), Is.EqualTo((20f, 80f)), "along its platform from the platform's own end");
+        }
+
+        [Test]
+        public void APlaceBesideACurvedPlatformComesBackFromItsMeasures()
+        {
+            var back = new List<float3>();
+            for (int i = 0; i <= 20; i++) back.Add(new float3(300f * math.cos(i * 0.02f), 1f, 300f * math.sin(i * 0.02f)));
+            foreach (int side in new[] { 1, -1 })
+            foreach (float outward in new[] { -2f, 0f, 6f })
+            {
+                Assert.That(PresetFit.OnLine(back, 41f, out float3 point, out float2 dir), Is.True);
+                (float3 at, _) = PresetFit.Beside(point, PresetFit.Right(dir) * side, outward, 0f);
+                Assert.That(PresetFit.Project(back, side, at, out float along, out float beside), Is.True);
+                Assert.That(along, Is.EqualTo(41f).Within(0.05f));
+                Assert.That(beside, Is.EqualTo(outward).Within(0.05f));
+            }
+
+            Assert.That(PresetFit.Project(new List<float3>(), 1, float3.zero, out _, out _), Is.False);
+        }
+
+        [Test]
+        public void OtherPiecesJoinAStationsCopyInItsFrameAndASavedOneClaimsNothing()
+        {
+            Blueprint station = StationCopy.Of(Drawn(), new StationCopy.PartAt[0], 1, new PresetPose(250f, 30f, 90f, false));
+            var pieces = new Blueprint();
+            pieces.Props.Add(new Blueprint.Prop { AssetId = "core.trees/oak", X = 1f, Z = 2f, Size = 1f });
+            pieces.Roads.Add(new Blueprint.Road { Points = new[] { 0f, 1f, 0f, 1f, 1f, 1f, 2f, 1f, 2f, 3f, 1f, 3f }, Preset = "street" });
+            pieces.Packages["core.trees"] = string.Empty;
+            StationCopy.Add(station, pieces, 60f, -5f);
+            Assert.That((station.Props[0].X, station.Props[0].Z), Is.EqualTo((61f, -3f)));
+            Assert.That(station.Roads[0].Points, Is.EqualTo(new[] { 60f, 1f, -5f, 61f, 1f, -4f, 62f, 1f, -3f, 63f, 1f, -2f }), "moved over the ground, not up");
+            Assert.That(pieces.Roads[0].Points[0], Is.EqualTo(0f), "the pieces given are left alone");
+            Assert.That(station.Width, Is.EqualTo(68.7f).Within(0.01f), "from the back of the left platform to the road's end");
+            Assert.That(station.Depth, Is.EqualTo(100f).Within(0.01f));
+            Assert.That(station.Packages.ContainsKey("core.trees"), Is.True);
+
+            Blueprint shipped = Read(Small);
+            shipped.FormerIds.Add("core.stations/presets/halt");
+            shipped.Landmark = new LandmarkInfo { RealName = "Halt" };
+            Blueprint own = StationCopy.Renamed(shipped, "Mine");
+            Assert.That(own.Name, Is.EqualTo("Mine"));
+            Assert.That((own.Platforms.Count, own.Parts.Count, own.Transport.Count), Is.EqualTo((shipped.Platforms.Count, shipped.Parts.Count, shipped.Transport.Count)));
+            Assert.That(own.Preset.Replaces, Is.Empty, "old stations still convert to the shipped one");
+            Assert.That(own.Landmark, Is.Null);
+            Assert.That(own.FormerIds, Is.Empty);
+        }
+
         [Test]
         public void APlatformOfWidthNoughtTakesTheRegionsPreferredWidth()
         {

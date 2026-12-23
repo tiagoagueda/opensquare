@@ -3118,7 +3118,8 @@ would stand and is put down with a click on a railway (R turns it, M
 mirrors it, right-click lets it go).
 
 - **Fitting** (`StationPresets.PoseAt`, `PresetPose`): a preset that fits
-  its track snaps to the railway segment within 30 m of the cursor. Its
+  its track snaps to the railway segment within 30 m of the cursor (one
+  that rebuilds no old station takes tram track where there is no railway). Its
   platforms run along the track in the direction it is turned, flipped
   when turned more than a quarter from the track; mirrored, they swap
   sides. Each platform takes the segment within 8 m of its middle and its
@@ -3162,6 +3163,20 @@ mirrors it, right-click lets it go).
   leaves everything as it was. The facility itself, and the lines calling
   at it, are the caller's to change.
 
+- **Copying drawn stations** (#1523, `StationCopier`, `StationCopy`): the
+  props menu's copy tool takes every drawn station that lies wholly inside
+  the rectangle or circle, its platforms and its parts, and holds it as a
+  preset that fits onto track: the same card, checks, price and undo. Its
+  width, height and parts are kept as drawn; the box, cavern, widened deck
+  or cutting is not copied but offered again where it is put down. Parts on
+  a platform follow it round a bend; the others keep their place and their
+  height above the ground (a way down is not stretched for a deeper track).
+  It has no names, so each copy is a new station. No railway or tram track
+  comes with it, so no turnout or signal (X4). Left out, with the reason in
+  the hint: a station only partly inside, a landmark's own, an old station
+  not yet converted, and one with an island platform, a monorail beam or a
+  street stop. Saved, it is an ordinary format 3 file.
+
 **The five rebuilt types** (`core.stations`, X1–X4): the ordinary station
 (one 160 m platform, the station building as a facade unit, a canopy,
 benches, ticket machine and validators), the main station (two 240 m side
@@ -3179,13 +3194,14 @@ parts, so it opens with its two separate ways out. Platforms
 are side platforms (presets with islands, #1397, come later); a preset's
 pre-modelled units show once the parts are drawn.
 
-Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
-shipped files) and `StationPresetPlacingTests` (Unity: placing, undo,
-exemption and converting).
+Tested by `StationPresetTests` (.NET: the format, fitting, pricing, copying
+and the shipped files), `StationPresetPlacingTests` (Unity: placing, undo,
+exemption and converting) and `StationCopyTests` (Unity: a drawn station
+copied and put down on another track).
 
 Not yet: the generic presets (G1–G12), real landmark presets, depot
-presets, presets that bring their own track, and copying drawn stations
-into a blueprint.
+presets, presets that bring their own track, and copying a station with
+island platforms.
 
 ## Station parts (#1390, #1362)
 

@@ -73,6 +73,9 @@ namespace OpenSquare.Simulation.Stations
         public sealed class PartPiece
         {
             public StationPart Part;
+
+            /// <summary>How far its near side stands from the platform edge, for one on a platform (#1523): what parts placed later are kept clear of.</summary>
+            public StationPartDetail? Detail;
             public int Platform = -1;
             public int[] LinkPlatforms;
             public int[] LinkParts;
@@ -160,6 +163,12 @@ namespace OpenSquare.Simulation.Stations
             {
                 var at = new float3(cursor.x, Ground(cursor.x, cursor.y), cursor.y);
                 Entity segment = RoadNetworkEditor.FindSegment(em, at, FitRadius, out _, TrackNetwork.Rail);
+                // #1523: a copy of a tram's platforms fits its own track; a railway station's preset never turns to a tram's.
+                if (segment == Entity.Null && blueprint != null && (blueprint.Preset == null || blueprint.Preset.Replaces.Count == 0))
+                {
+                    segment = RoadNetworkEditor.FindSegment(em, at, FitRadius, out _, TrackNetwork.Tram);
+                }
+
                 if (segment != Entity.Null && em.HasComponent<RoadSegment>(segment))
                 {
                     return PresetPose.OnTrack(em.GetComponentData<RoadSegment>(segment).Curve, at, turned, mirrored);
@@ -261,6 +270,7 @@ namespace OpenSquare.Simulation.Stations
             {
                 float3 mid = (o.A + o.B) * 0.5f;
                 Entity segment = RoadNetworkEditor.FindSegment(em, mid, PresetFit.SnapRadius, out _, TrackNetwork.Rail);
+                if (segment == Entity.Null && !converting) segment = RoadNetworkEditor.FindSegment(em, mid, PresetFit.SnapRadius, out _, TrackNetwork.Tram); // #1523
                 if (segment == Entity.Null || !em.HasComponent<RoadSegment>(segment))
                 {
                     plan.Reason = NoTrackToFit;
@@ -382,6 +392,7 @@ namespace OpenSquare.Simulation.Stations
             };
             PresetPlan.PlatformPiece on = o.Platform >= 0 && o.Platform < plan.Platforms.Count ? plan.Platforms[o.Platform] : null;
             if (o.Platform >= 0 && on == null) return null;
+            StationPartDetail? detail = null;
 
             if (on != null)
             {
@@ -400,6 +411,7 @@ namespace OpenSquare.Simulation.Stations
                     away = PresetFit.Right(dir) * p.Side;
                     part.Position = middle;
                     part.Yaw = PresetFit.Yaw(dir);
+                    detail = new StationPartDetail { FromEdge = o.Kind == StationPartKind.Canopy ? math.max(0f, p.Width - StationPartChecks.CanopyColumnsFromBack) : 0f };
                 }
                 else if (o.Relative)
                 {
@@ -416,6 +428,7 @@ namespace OpenSquare.Simulation.Stations
                     else
                     {
                         (part.Position, part.Yaw) = PresetFit.Beside(point, away, o.Out, o.Yaw);
+                        detail = Stretch(ref part, p, along, o.Out, o.Yaw);
                     }
                 }
                 else
@@ -437,7 +450,32 @@ namespace OpenSquare.Simulation.Stations
             bool absolute = on == null || (!o.Relative && !StationPartKinds.IsAlongPlatform(o.Kind));
             if (absolute) part.Position.y = Ground(part.Position.x, part.Position.z) + o.Position.y;
             else if (PresetFit.StandsOnGround(o.Kind)) part.Position.y = Ground(part.Position.x, part.Position.z);
-            return new PresetPlan.PartPiece { Part = part, Platform = o.Platform, LinkPlatforms = o.LinkPlatforms, LinkParts = o.LinkParts };
+            return new PresetPlan.PartPiece { Part = part, Detail = detail, Platform = o.Platform, LinkPlatforms = o.LinkPlatforms, LinkParts = o.LinkParts };
+        }
+
+        /// <summary>
+        /// Notes which stretch of its platform a part standing on it takes up, and how far from the edge (#1523), as the
+        /// station tool does for one it places; null, and no stretch, for one that stands behind the platform.
+        /// </summary>
+        static StationPartDetail? Stretch(ref StationPart part, PlatformPlan p, float along, float outward, float yawDegrees)
+        {
+            if (outward >= 0f) return null;
+            if (StationPartChecks.AtPlatformEnd(part.Kind))
+            {
+                part.From = part.To = p.From + along;
+                return new StationPartDetail();
+            }
+
+            (float length, float width) = StationPartChecks.Footprint(part.Kind, part.Rise);
+            if (part.Length > 0f) length = part.Length;
+            if (part.Width > 0f) width = part.Width;
+            // Its yaw is from the outward direction: at 0 its length lies across the platform, a quarter round along it.
+            float sin = math.abs(math.sin(math.radians(yawDegrees))), cos = math.abs(math.cos(math.radians(yawDegrees)));
+            float half = (length * sin + width * cos) * 0.5f;
+            part.From = p.From + along - half;
+            part.To = p.From + along + half;
+            float wide = PlatformGeometry.WidthAt(p.From + along, p.From, p.To, p.Width, p.EndWidth);
+            return new StationPartDetail { FromEdge = math.max(0f, wide + outward - (length * cos + width * sin) * 0.5f) };
         }
 
         // ---- the making --------------------------------------------------------------------------------------------
@@ -483,7 +521,7 @@ namespace OpenSquare.Simulation.Stations
                 }
                 else
                 {
-                    part.Station = em.GetComponentData<Platform>(platforms[0]).Station;
+                    part.Station = em.GetComponentData<Platform>(platforms[PlatformOf(plan, i)]).Station;
                 }
 
                 var links = new List<Entity>();
@@ -496,6 +534,7 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 parts[i] = StationEditor.AddPart(em, part, links);
+                if (piece.Detail is StationPartDetail detail) em.AddComponentData(parts[i], detail);
                 built.Parts.Add(PersistentIds.Of(em, parts[i]));
             }
 
@@ -515,6 +554,43 @@ namespace OpenSquare.Simulation.Stations
             }
 
             return built;
+        }
+
+        /// <summary>
+        /// The platform whose station a part on none belongs to (#1523: a copy may hold several stations): the first it
+        /// links, itself or through other parts, else the nearest.
+        /// </summary>
+        static int PlatformOf(PresetPlan plan, int part)
+        {
+            if (plan.Platforms.Count == 1) return 0;
+            var seen = new HashSet<int> { part };
+            var next = new List<int> { part };
+            for (int n = 0; n < next.Count; n++)
+            {
+                PresetPlan.PartPiece piece = plan.Parts[next[n]];
+                if (piece.Platform >= 0) return piece.Platform;
+                if (piece.LinkPlatforms != null && piece.LinkPlatforms.Length > 0) return piece.LinkPlatforms[0];
+                for (int i = 0; i < plan.Parts.Count; i++)
+                {
+                    bool linked = piece.LinkParts != null && System.Array.IndexOf(piece.LinkParts, i) >= 0
+                        || plan.Parts[i].LinkParts != null && System.Array.IndexOf(plan.Parts[i].LinkParts, next[n]) >= 0;
+                    if (linked && seen.Add(i)) next.Add(i);
+                }
+            }
+
+            int nearest = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < plan.Platforms.Count; i++)
+            {
+                List<float3> back = plan.Platforms[i].Plan.BackPoints;
+                if (back.Count == 0) continue;
+                float gap = math.distance(back[back.Count / 2].xz, plan.Parts[part].Part.Position.xz);
+                if (gap >= best) continue;
+                best = gap;
+                nearest = i;
+            }
+
+            return nearest;
         }
 
         /// <summary>Takes away what a preset made, by persistent id: its parts, then its platforms (a station left with none goes, with its parts).</summary>
