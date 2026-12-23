@@ -493,7 +493,7 @@ namespace OpenSquare.Core.Air
                 });
             }
 
-           IndexPieces();
+            IndexPieces();
         }
 
         /// <summary>Where crossing <paramref name="crossing"/> is on <paramref name="path"/>, as <c>r</c>.</summary>
