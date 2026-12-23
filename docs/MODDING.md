@@ -1104,6 +1104,10 @@ said; a file of a newer format, or one that is not a blueprint, is refused
 with the reason. Zoned land, the buildings that grew on it, real
 landmarks and transit lines are not in blueprints.
 
+The next format, which holds these and much more (stations, landmarks
+of several models, ground, water, layouts from parameters), is specified
+in [design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
+
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
 balloon fields and airship masts, street lifts, funiculars, airports, their
