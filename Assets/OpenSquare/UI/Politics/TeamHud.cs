@@ -21,7 +21,7 @@ namespace OpenSquare.UI
     /// proposal. Opens from the toolbar (Politics) or the role on the top bar.
     /// The <c>gov</c> console command stays for developers.
     /// </summary>
-    public sealed class TeamHud : MonoBehaviour
+    public sealed partial class TeamHud : MonoBehaviour
     {
         public const string ToolId = "politics.team";
         const string PanelId = "politics.team";
@@ -246,6 +246,7 @@ namespace OpenSquare.UI
 
             // The local player's own politics (issue #328): party, candidacy, whether they may speak out now.
             sb.Append('|').Append(s.PartyOf(me)).Append('|').Append(s.IsRunningAgainstHead(me)).Append('|').Append(s.CanSpeakOut(me));
+            RegionSignature(sb);   // the region's own government and towns (issue #1409)
             return sb.ToString();
         }
 
@@ -283,6 +284,12 @@ namespace OpenSquare.UI
             string level = null;
             foreach (TeamOffice t in GovernanceTeam.Offices(s, me, null, Districts()))
             {
+                // The region's offices are in its own government (issue #1409), shown with its towns below; above the town, only those.
+                if (!ShownHere(s, t.Office.Id))
+                {
+                    continue;
+                }
+
                 if (t.Level.Id != level)
                 {
                     level = t.Level.Id;
@@ -292,6 +299,7 @@ namespace OpenSquare.UI
                 m_Body.Add(Card(s, t, me));
             }
 
+            RegionRows(s, me);
             m_Body.schedule.Execute(() => m_Body.scrollOffset = offset);
         }
 
