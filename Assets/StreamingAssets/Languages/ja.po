@@ -4142,6 +4142,17 @@ msgstr "ここは航空機の騒音が大きすぎて新しい住宅を建てら
 msgid "Aircraft noise here will annoy people who live in new homes."
 msgstr "ここでは航空機の騒音が新しい住宅の住民を悩ませます。"
 
+#. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+msgid "This part of the airport is too large."
+msgstr ""
+
+#. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
+msgid "The outline crosses itself."
+msgstr "輪郭線が交差しています。"
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr "空港には滑走路が必要です。"
@@ -18245,10 +18256,6 @@ msgstr "角を3つ以上描いてください。"
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "Too many corners."
 msgstr "角が多すぎます。"
-
-#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
-msgid "The outline crosses itself."
-msgstr "輪郭線が交差しています。"
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "The site is too small for a solar plant."

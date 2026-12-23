@@ -4159,6 +4159,17 @@ msgstr "O ruído dos aviões aqui é demasiado alto para casas novas."
 msgid "Aircraft noise here will annoy people who live in new homes."
 msgstr "O ruído dos aviões aqui vai incomodar quem viver em casas novas."
 
+#. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+msgid "This part of the airport is too large."
+msgstr ""
+
+#. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
+msgid "The outline crosses itself."
+msgstr "O contorno cruza-se a si próprio."
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr "Um aeroporto precisa de uma pista."
@@ -18292,10 +18303,6 @@ msgstr "Desenhe pelo menos três vértices."
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "Too many corners."
 msgstr "Demasiados vértices."
-
-#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
-msgid "The outline crosses itself."
-msgstr "O contorno cruza-se a si próprio."
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "The site is too small for a solar plant."

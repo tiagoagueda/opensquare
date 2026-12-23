@@ -4142,6 +4142,17 @@ msgstr "Kebisingan pesawat di sini terlalu keras untuk rumah baru."
 msgid "Aircraft noise here will annoy people who live in new homes."
 msgstr "Kebisingan pesawat di sini akan mengganggu penghuni rumah baru."
 
+#. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+msgid "This part of the airport is too large."
+msgstr ""
+
+#. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
+msgid "The outline crosses itself."
+msgstr "Garis batas memotong dirinya sendiri."
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr "Bandara membutuhkan landasan pacu."
@@ -18245,10 +18256,6 @@ msgstr "Gambar setidaknya tiga sudut."
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "Too many corners."
 msgstr "Terlalu banyak sudut."
-
-#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
-msgid "The outline crosses itself."
-msgstr "Garis batas memotong dirinya sendiri."
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "The site is too small for a solar plant."

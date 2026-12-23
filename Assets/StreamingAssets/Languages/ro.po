@@ -4174,6 +4174,17 @@ msgstr "Zgomotul avioanelor de aici este prea puternic pentru locuințe noi."
 msgid "Aircraft noise here will annoy people who live in new homes."
 msgstr "Zgomotul avioanelor de aici îi va deranja pe cei care locuiesc în locuințele noi."
 
+#. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+msgid "This part of the airport is too large."
+msgstr ""
+
+#. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
+msgid "The outline crosses itself."
+msgstr "Conturul se intersectează cu el însuși."
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr "Un aeroport are nevoie de o pistă."
@@ -18337,10 +18348,6 @@ msgstr "Trasează cel puțin trei colțuri."
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "Too many corners."
 msgstr "Prea multe colțuri."
-
-#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
-msgid "The outline crosses itself."
-msgstr "Conturul se intersectează cu el însuși."
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "The site is too small for a solar plant."
