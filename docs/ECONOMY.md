@@ -1210,7 +1210,7 @@ Companies keep books of their own beside the municipal budget (issue #1411;
 `Core/Politics/CompanyAccounts.cs`, `CompanyRoutes.cs`). A company is an
 organisation of the governance file ([GOVERNANCE.md](GOVERNANCE.md#organisations)):
 the town's own transport company, a transit concessionaire, a utility
-concessionaire. Each has a cash balance, opened with its `capital` (whole
+concessionaire, a private telecom operator. Each has a cash balance, opened with its `capital` (whole
 money units in the governance file, 2 000 000 when it names none) the first
 time it earns or spends, and books by calendar month (the last 36 kept).
 The town's budget is paid as before, but for the track access its own
@@ -1221,10 +1221,10 @@ same money.
 | --- | --- |
 | Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service |
 | Contract: the town's price per vehicle-km, a project concession's fee | Energy: energy and wear per vehicle-km |
-| Billing: a utility concessionaire's customers' bills | Fleet: maintenance and insurance, a twelfth of the year's each month |
+| Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
-| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; its surplus handed to the town (the town's own company) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); its surplus handed to the town (the town's own company) |
 
 Money is booked as it happens (`TransportSystem.Companies.cs` for the
 lines and the fleet, `UtilityConcessionSystem` for bills and rent,
@@ -1238,7 +1238,8 @@ share is its riders over the town's.
 **Monthly settlement.** On the first day of a month each company's last
 month is settled (`CompanyAccounts.Settle`), after its fleet's month and
 its conceded layers' running costs (`UtilityCostSystem.LastConceded`) are
-booked. Who covers it (`CompanyRoutes.CoverOf`):
+booked, and a telecom operator's subscriptions and costs
+(`TelecomCompanies.BookMonth`). Who covers it (`CompanyRoutes.CoverOf`):
 
 - **The town**, for a `public_company`: it pays the month's loss
   (Compensation) or takes the surplus, so the cash stays where it was. The
@@ -1259,7 +1260,10 @@ booked. Who covers it (`CompanyRoutes.CoverOf`):
 **After insolvency** (`TransportSystem.WindUp`): the town takes over what
 it ran. Its lines go to the town's own company with their vehicles, its
 conceded utility layers back to the town (the contract ends, as at the end
-of a term) and its project concessions' facilities become the town's. Its
+of a term) and its project concessions' facilities become the town's. A
+telecom operator's masts and cables go to whoever the ruleset gives their
+layer, and its prices back to the customary ones
+([NETWORKS.md](design/NETWORKS.md), "A private telecom operator"). Its
 debts are written off and its owners start it again with its capital
 (`Insolvencies` counts it); its offices keep their holders, and the town may
 hand it lines again by tender. A notice tells each step (finance area).
@@ -1277,7 +1281,8 @@ down five points in a month). They read the local player's own company
 own first, with its cash and standing, this month's money by kind (a
 picture each, the kind on mouse-over), last month's and this year's
 result, punctuality and share, its fleet by type and its lines with
-yesterday's riders and cost recovery. The company's decisions are taken
+yesterday's riders and cost recovery; a telecom operator's subscribers,
+masts, month and prices, which its offices change there. The company's decisions are taken
 with the lines and fleet tools, as its offices allow.
 
 **Saves and multiplayer.** In a section of its own, `politics.company-accounts`
