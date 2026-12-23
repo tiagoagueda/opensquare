@@ -4116,7 +4116,9 @@ every day 06:00 to 24:00; `StateLinePlan`). Shift with `[` and `]` asks for
 trains more often at the weekday rush hours, 07:00 to 09:30 and 16:30 to
 19:00 (the game's rush hours, as in `Casualties.OutdoorsShare`): none, or
 any offered headway shorter than the rest of the day's. The fleet is sized
-for it.
+for it, and shrinks to what the depot has room for, counting the bays each
+train takes (a 400 m set takes two 200 m bays; `StateLinePlan.TrainsThatFit`,
+#1426); the line is refused only when not one train fits.
 
 - **The request** is a lobbying request of kind `Line`
   (`AskStateLineCommand`, `Core/Politics/Lobbying.cs`), checked when sent:
