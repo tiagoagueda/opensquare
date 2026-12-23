@@ -847,7 +847,7 @@ namespace OpenSquare.Presentation.Tools
                 m_RoundaboutPlannedVersion = version;
             }
 
-            m_HoverSnapped = m_RoundaboutPlan.Junction != Entity.Null || m_RoundaboutPlan.Road != Entity.Null;
+            m_HoverSnapped = m_RoundaboutPlan.Junction != Entity.Null || m_RoundaboutPlan.Road != Entity.Null || m_RoundaboutPlan.Replaces != null;
         }
 
         void UpdatePreviewCurve(EntityManager em)
@@ -1206,7 +1206,9 @@ namespace OpenSquare.Presentation.Tools
                 return what + " " + Translations.T(states) + AskedLine(RoundaboutAsksTheState(plan));
             }
 
-            string where = plan.Junction != Entity.Null
+            string where = plan.Replaces != null
+                ? Translations.T("Click to rebuild this roundabout with this design.") // #737
+                : plan.Junction != Entity.Null
                 ? Translations.T("Click to turn this junction into a roundabout.")
                 : plan.Road != Entity.Null
                     ? Translations.T("Click to put a roundabout on this road.")
@@ -1241,6 +1243,8 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutPlan.Problem.ArmsTooClose => Translations.T("Two roads would join the ring too close together. Try a bigger size."),
             RoundaboutPlan.Problem.TramTrack => Translations.T("Tram track cannot run through a roundabout yet."),
             RoundaboutPlan.Problem.JunctionTooClose => Translations.T("A junction is too close to the ring."),
+            RoundaboutPlan.Problem.SameDesign => Translations.T("This roundabout has that design already."), // #737
+            RoundaboutPlan.Problem.BrokenRing => Translations.T("This roundabout is no longer a whole ring: take it away and build it again."),
             _ => string.Empty,
         };
 

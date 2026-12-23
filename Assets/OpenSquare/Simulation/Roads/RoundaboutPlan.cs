@@ -40,6 +40,12 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>A road with tram track reaches the ring, which has none to carry it on.</summary>
             TramTrack,
+
+            /// <summary>The roundabout there has this design already (issue #737).</summary>
+            SameDesign,
+
+            /// <summary>What is left of the roundabout there lies on no circle, so it has no centre to be redesigned about (issue #737).</summary>
+            BrokenRing,
         }
 
         public Problem Issue;
@@ -54,6 +60,15 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The road it was placed on (when not on a junction), or Entity.Null.</summary>
         public Entity Road;
+
+        /// <summary>The roundabout it takes the place of (issue #737), redesigned about its own centre; null for a new one.</summary>
+        public RoadNetworkEditor.StandingRing Replaces;
+
+        /// <summary>What taking that one away gives its owner back (positive) or costs (negative), in cents: a demolition's price.</summary>
+        public long OldRingCents;
+
+        /// <summary>New stretches of the roads carried on to a smaller ring (issue #737), and half their width: graded, and in the bill.</summary>
+        public readonly List<(Bezier3 curve, float halfWidth)> Extensions = new List<(Bezier3 curve, float halfWidth)>();
 
         /// <summary>Angles (from +X towards +Z, radians) where roads join the ring.</summary>
         public readonly List<float> ArmAngles = new List<float>();

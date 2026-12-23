@@ -650,6 +650,8 @@ namespace OpenSquare.Commands
     /// in or becomes a state road is the central government's. One that would
     /// destroy another level's line under the roads it takes in (issue #818) is
     /// refused unless done as the state (<see cref="AsState"/>) or in the editor.
+    /// Inside a roundabout the game built it redesigns that one in place (issue #737):
+    /// the new ring is paid, and the old one given back or taken down as a demolition is.
     /// Addressed by position so replays do not depend on entity ids.
     /// </summary>
     public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand
@@ -679,6 +681,9 @@ namespace OpenSquare.Commands
 
         /// <summary>What the ring cost its owner (paving and supplements), in cents.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>What the ring it took the place of gave its owner back (positive) or cost to take down (negative), in cents (issue #737).</summary>
+        public long OldRingCents { get; private set; }
 
         /// <summary>Why it was not built, in English, or null.</summary>
         public string Reason { get; private set; }
@@ -766,6 +771,11 @@ namespace OpenSquare.Commands
             RecordRingPaid(entityManager, plan, StatePays ? 0 : cents); // the state's money is not the city's to get back
             RoadCharges.Pay(owner, cents, null, RoadCharges.SiteAt(Point));
             RoadCharges.PayGrading(owner, grading.Cost);
+            if (plan.Replaces != null && Context != TerraformContext.ScenarioEditor && !StatePays)
+            {
+                OldRingCents = plan.OldRingCents;
+                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
+            }
         }
     }
 
