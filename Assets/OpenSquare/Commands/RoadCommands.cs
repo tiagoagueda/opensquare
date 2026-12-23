@@ -510,6 +510,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A drawn street stop keeps its lane, track and kerb (#1401), or the edit is refused in the same way.
+            if (OpenSquare.Simulation.Transport.TransportEditor.StopSectionRefusal(entityManager, segment, becomes) is string stop)
+            {
+                Reason = stop;
+                return;
+            }
+
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the

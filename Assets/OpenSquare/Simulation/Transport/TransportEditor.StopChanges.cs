@@ -53,6 +53,102 @@ namespace OpenSquare.Simulation.Transport
             return false;
         }
 
+        // ---- the street's cross-section ------------------------------------------------------------------------
+
+        /// <summary>
+        /// Why a street cannot be rebuilt as <paramref name="section"/> because of a stop drawn along it, or null
+        /// (<see cref="StreetStopPlan.Refit"/>): as <see cref="Stations.PlatformGuard"/> guards drawn platforms, so the
+        /// change can always be undone exactly.
+        /// </summary>
+        public static string StopSectionRefusal(EntityManager em, Entity segment, CrossSection section)
+        {
+            if (section == null || segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
+            List<Entity> stops = StreetStopsOn(em, segment);
+            if (stops.Count == 0) return null;
+            CrossSection was = SegmentCrossSection.Read(em, segment);
+            TrafficSides sides = GameSetup.Current.TrafficSides;
+            foreach (Entity e in stops)
+            {
+                StreetStopFit fit = FitOf(em, e);
+                if (StreetStopPlan.Refit(was, section, sides.Road, sides.Tram, ref fit) is string reason) return reason;
+            }
+
+            return null;
+        }
+
+        /// <summary>As <see cref="StopSectionRefusal(EntityManager, Entity, CrossSection)"/> over several segments (a placed asset's deck): the first refusal.</summary>
+        public static string StopSectionRefusal(EntityManager em, IReadOnlyList<Entity> segments, CrossSection section)
+        {
+            if (segments == null) return null;
+            foreach (Entity s in segments)
+            {
+                if (StopSectionRefusal(em, s, section) is string reason) return reason;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The drawn stops of a segment just rebuilt from <paramref name="was"/> to <paramref name="becomes"/>, once
+        /// <see cref="StopSectionRefusal(EntityManager, Entity, CrossSection)"/> allowed it: their lane, the parking lane they
+        /// took and their place across follow, and the stop itself moves with its kerb, island or median.
+        /// </summary>
+        internal static void RefitStreetStops(EntityManager em, Entity segment, CrossSection was, CrossSection becomes)
+        {
+            List<Entity> stops = StreetStopsOn(em, segment);
+            if (stops.Count == 0) return;
+            TrafficSides sides = GameSetup.Current.TrafficSides;
+            RoadSegment road = em.GetComponentData<RoadSegment>(segment);
+            foreach (Entity e in stops)
+            {
+                StreetStopFit fit = FitOf(em, e);
+                if (StreetStopPlan.Refit(was, becomes, sides.Road, sides.Tram, ref fit) != null) continue;
+                StreetStop s = em.GetComponentData<StreetStop>(e);
+                // A pole at the kerb stands off the street's edge, beyond any planting (StreetStopPose).
+                float shift = s.Layout == StreetStopLayout.Kerbside ? s.Side * (becomes.HalfWidth - was.HalfWidth) : fit.Across - s.Across;
+                s.Strip = (short)fit.Strip;
+                s.Across = fit.Across;
+                s.PlatformWidth = fit.PlatformWidth;
+                em.SetComponentData(e, s);
+                if (em.HasComponent<KerbsideStop>(e))
+                {
+                    KerbsideStop kerb = em.GetComponentData<KerbsideStop>(e);
+                    kerb.ParkingStrip = (short)fit.ParkingStrip;
+                    kerb.RaisedRoadWidth = fit.RaisedRoadWidth;
+                    em.SetComponentData(e, kerb);
+                }
+
+                if (math.abs(shift) < 1e-4f) continue;
+                TransportFacility f = em.GetComponentData<TransportFacility>(e);
+                float t = road.Curve.ClosestT(f.Position);
+                float2 dir = math.normalizesafe(road.Curve.Direction(t).xz, new float2(1f, 0f));
+                float3 on = SurfaceOf(em, segment, road.Vertical, road.Curve.Position(t));
+                f.Position = StopPoint(on, f.Position.xz + new float2(dir.y, -dir.x) * shift);
+                em.SetComponentData(e, f);
+            }
+
+            Bump(em);
+        }
+
+        static StreetStopFit FitOf(EntityManager em, Entity stop)
+        {
+            StreetStop s = em.GetComponentData<StreetStop>(stop);
+            KerbsideStop kerb = em.HasComponent<KerbsideStop>(stop) ? em.GetComponentData<KerbsideStop>(stop) : new KerbsideStop { ParkingStrip = -1 };
+            return new StreetStopFit
+            {
+                Layout = s.Layout,
+                Serves = s.Serves,
+                Side = s.Side,
+                StepFree = s.StepFree,
+                HoldSignal = kerb.HoldSignal,
+                Strip = s.Strip,
+                ParkingStrip = kerb.ParkingStrip,
+                Across = s.Across,
+                PlatformWidth = s.PlatformWidth,
+                RaisedRoadWidth = kerb.RaisedRoadWidth,
+            };
+        }
+
         // ---- the crossing left behind --------------------------------------------------------------------------
 
         /// <summary>
