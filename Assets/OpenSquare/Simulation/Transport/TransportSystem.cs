@@ -108,6 +108,8 @@ namespace OpenSquare.Simulation.Transport
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);
             NotifyPowerStops(clock.CalendarMs);
+            NotifySteepStops(clock.CalendarMs); // #1339
+            NotifyDeadWires(clock.CalendarMs); // #1338
             NotifyMovedStops(clock.CalendarMs);
             KeepUpkeep();
             PayTransit();
@@ -631,6 +633,7 @@ namespace OpenSquare.Simulation.Transport
         {
             m_AfterLoad = true;
             m_PowerStopped.Clear();
+            m_SteepStopped.Clear();
         }
 
         void DescribeCuts(Dictionary<Entity, long> keys, bool trafficBuilt)
@@ -663,10 +666,12 @@ namespace OpenSquare.Simulation.Transport
                         ? Translations.T("Suspended: its {0} cannot take a corner of {1} radius between {2} and {3}; they need curves of {4} or more.",
                             vehicles, OpenSquare.Core.Setup.DisplayUnits.Length(running.CutCornerRadius), Name(from), Name(to),
                             OpenSquare.Core.Setup.DisplayUnits.Length(running.CurveNeed))
+                        : running.CutSteep != null ? SteepStreets.Suspension(vehicles, running.CutSteep, Name(from), Name(to)) // #1339
                         // TRANSLATORS: A text in the transport system. {0} is the vehicles; {1} is the name; {2} is the name
                         : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
                 cutNow.Add(line.Number);
                 if (power && m_AfterLoad) m_PowerStopped.Add(line.Number);
+                else if (running.CutSteep != null && m_AfterLoad) m_SteepStopped.Add(line.Number);
                 else if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));
             }
 
@@ -793,7 +798,8 @@ namespace OpenSquare.Simulation.Transport
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} has no power feed", line),
                     ThirdRailStops
                         ? Translations.T("Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line.")
-                        : Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."));
+                        : Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."),
+                    actions: FeedActions(line));
             }
 
             m_NewlyUnfed.Clear();
@@ -917,6 +923,7 @@ namespace OpenSquare.Simulation.Transport
 
                 TractionPower.SetLoads(loads);
                 CheckThirdRailFeeds(em);
+                CheckWireFeeds(em); // #1338
             }
 
             foreach (KeyValuePair<int, Entity> kv in m_LineDepot)
