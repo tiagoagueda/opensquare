@@ -890,7 +890,12 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
 - A stop beside tram track (`TransportEditor.BesideTramTrack`, on the street,
   not a lay-by or interchange) is drawn as the `core.europe-transit/tram-stop`
   platform with its shelter, whatever stop type was placed (`TransportView`, #436).
-- Only buses and trolleybuses (and coaches) use bays; trams keep to their
+- A vehicle whose line has ended its service for the day (or is suspended) leaves
+  its bay once its rest is over, though it stands there until the service starts
+  again: the lines that still run use the bay (#1401). It sets off from where it
+  stands, without a bay. One that finds no way to its next stop leaves its bay too.
+- Only buses and trolleybuses (and coaches) use bays, and trams the berths of a
+  drawn stop (#1401); elsewhere trams keep to their
   track and trains to their signal blocks. Stops the game gave no bays for
   (lines built in tests, the coach terminal so far) take any number.
 - `bus stats` gives the times buses waited for a bay, the minutes waited,
@@ -3017,6 +3022,20 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
   a route calling there), and stop in it (`BusLineInput.TrackStops`, `BusService.TramStops.cs`). Cars never use it;
   a trolleybus keeps off the tram's wire (on its battery there, when it has one).
+- **Leaving the track** needs no more room than the front of the bus past the boarding. The tool's new crossing stands
+  6.1 m past a step-free boarding (its 3.6 m ramp and 2.5 m) and splits the street there, so neither a 12 m nor an 18 m
+  bus gets its tail past the boarding first: 5.9 m and 11.9 m of it are still beside the island at the line, and the bus
+  is drawn sliding over the island's end. On the avenue the inner lane runs on the outer one's path until 2 m past the
+  boarding, which leaves the last 4.1 m to change in. There, and only for a bus coming off such a track, the change is
+  open with its tail beside the shared stretch, once nobody of the other lane is beside it (`TrafficSim.JoinsPast`).
+  While the bus stands at the line, those coming up to the stretch wait at its start (`BusComesOff`; not where the street
+  runs on for more than the bus's length after the stretch, as it then changes clear of it), a vehicle that has
+  asked for its turn but not got it lets it in, and after 3 s the lane need not have room promised for it
+  (`PushesOffTrack`; away from the views too), so it never waits for a gap that cannot come.
+- **Too little room**: a junction built on the new crossing cuts the street back over the island's end. With less than
+  2 m of track open past the boarding (`StreetStopBuses.LeaveMetres`) buses no longer use the track: they call from the
+  lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
+  on it is taken off with its riders, as by any road edit that leaves no way on.
 - Buses stand from the stop's far end, the next berth behind, as trams do there; a tram and a bus at an island share the
   berths of the track lane.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules
@@ -3028,8 +3047,8 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   again from the street).
 
 Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
-(a lower stretch at the bus kerb height); a bus that finds no gap to leave the track before the island's new crossing
-waits at the end of the track; the bus box is not painted on the track.
+(a lower stretch at the bus kerb height); a bus steering clear of the island's end before the new crossing (it is drawn
+sliding over it); the bus box is not painted on the track.
 
 ## Station presets (#1381)
 

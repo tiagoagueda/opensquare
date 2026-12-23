@@ -137,9 +137,18 @@ namespace OpenSquare.Core.Transit
         public static bool OnTheTrack(StreetStopLayout layout, StreetStopServes serves) => Both(serves) && layout == StreetStopLayout.Island;
 
         /// <summary>
+        /// The least of the track left open past the boarding for buses to leave it by, metres: a bus stands at the line at
+        /// the track's end with its front that far past the boarding and a little to spare. With less (a junction built on
+        /// the new crossing cuts the street back over the island's end) buses do not use the track: they call from the lane
+        /// beside the island. A new crossing leaves 6.1 m past step-free ramps, 2.5 m without them.
+        /// </summary>
+        public const float LeaveMetres = 2f;
+
+        /// <summary>
         /// The track lanes of <paramref name="network"/> buses use (<see cref="LaneNetwork.BusTracks"/>), by lane index:
         /// the stretch along each, in metres from its start, where buses do not change in or out (the boarding; the stretches
-        /// of two stops on one track joined into the outermost). Two-way track is left out. Null when there are none.
+        /// of two stops on one track joined into the outermost). Two-way track is left out, and track with less than
+        /// <see cref="LeaveMetres"/> open past the boarding: a bus could not leave it again. Null when there are none.
         /// </summary>
         public static Dictionary<int, (float from, float to)> Lanes(LaneNetwork network)
         {
@@ -170,10 +179,12 @@ namespace OpenSquare.Core.Transit
                         if (result.TryGetValue(i, out (float from, float to) before)) span = (Math.Min(before.from, span.from), Math.Max(before.to, span.to));
                         result[i] = span;
                     }
+
+                    if (result != null && result.TryGetValue(i, out (float from, float to) closed) && lane.Length - closed.to < LeaveMetres) result.Remove(i);
                 }
             }
 
-            return result;
+            return result == null || result.Count == 0 ? null : result;
         }
     }
 }

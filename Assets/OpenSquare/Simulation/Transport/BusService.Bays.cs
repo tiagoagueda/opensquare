@@ -14,8 +14,11 @@ namespace OpenSquare.Simulation.Transport
     /// leaves. Kerbside bays are per side of the street (by the lane the bus
     /// stands on); off-street ones, in a lay-by or an interchange, are shared by
     /// buses from either way, and a bus leaving them waits for a gap to pull
-    /// out. Only buses and trolleybuses: trams keep to their track and trains
-    /// to their blocks. Stops the game gave no bays for take any number.
+    /// out. Buses and trolleybuses, and trams at a drawn stop's berths: elsewhere
+    /// trams keep to their track, and trains to their blocks. Stops the game gave
+    /// no bays for take any number. A vehicle out of service at its terminus, or of
+    /// a suspended line, leaves its bay to the others while it stands there, and
+    /// sets off again without one.
     /// </summary>
     public sealed partial class BusService
     {
@@ -190,6 +193,12 @@ namespace OpenSquare.Simulation.Transport
 
             run.Bay = -1;
         }
+
+        /// <summary>
+        /// Whether a vehicle of a suspended line stands in a bay with its rest over, only waiting for its departure: it
+        /// leaves the bay to other lines now, not at the time its headway gave.
+        /// </summary>
+        static bool RestsSuspended(Line line, Run run, ulong tick) => line.Suspended && run.Bay >= 0 && run.RestedTick <= tick;
 
         /// <summary>Lets buses waiting for a bay in as bays come free, first come first served, and serves their stop.</summary>
         void AdmitWaiting(ulong tick, int hour)
