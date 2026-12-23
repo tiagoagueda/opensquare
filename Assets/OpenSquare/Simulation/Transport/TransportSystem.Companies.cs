@@ -183,15 +183,12 @@ namespace OpenSquare.Simulation.Transport
                 case CompanyEvent.Overdrawn:
                 case CompanyEvent.StillOverdrawn:
                     int left = System.Math.Max(0, CompanyAccounts.GraceMonths - s.OverdrawnMonths);
-                    importance = left <= 1 ? Importance.Critical : Importance.Warning;
+                    importance = left == 0 ? Importance.Critical : Importance.Warning;
                     title = left == 0
                         // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
                         ? new LocalText("{0} is still overdrawn: if it is at the end of this month, it is insolvent.", org.Name)
-                        : left == 1
-                            // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
-                            ? new LocalText("{0} is still overdrawn: one more month and it is insolvent.", org.Name)
-                            // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of months, 2 or more
-                            : new LocalText("{0} is overdrawn: {1} months to get back in credit, or it is insolvent.", org.Name, left);
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of months, 2 or more
+                        : new LocalText("{0} is overdrawn: {1} months to get back in credit, or it is insolvent.", org.Name, left + 1);
                     break;
                 case CompanyEvent.Recovered:
                     importance = Importance.Info;
