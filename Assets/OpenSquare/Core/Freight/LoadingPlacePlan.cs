@@ -71,6 +71,13 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < Stretches.Count; i++) Stretches[i] = (Stretches[i].from, Stretches[i].to, Judgement.Worst(Stretches[i].judgement, j));
         }
 
+        /// <summary>Refuses the whole place for what stands around it, which the simulation asks.</summary>
+        public LoadingPlacePlan Refuse(string reason)
+        {
+            SayAll(new Judgement(LimitVerdict.Refuse, reason, 0f, 0f));
+            return this;
+        }
+
         internal LoadingPlacePlan Refuse(string reason, float from, float to)
         {
             var j = new Judgement(LimitVerdict.Refuse, reason, 0f, 0f);
@@ -187,7 +194,8 @@ namespace OpenSquare.Core.Freight
             float length = math.length(along);
             float2 forward = length > 1e-4f ? along / length : track.Curve.Direction(ta).xz;
             float2 right = new float2(forward.y, -forward.x);
-            float across = side == 0 ? 0f : side * (PlatformGeometry.TrackToEdge + width / 2f);
+            float edge = side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side);
+            float across = side == 0 ? 0f : side * ((float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge) + width / 2f);
             return new Rect2((a.xz + b.xz) / 2f + right * across, forward, new float2(width / 2f, math.max(length, 0.01f) / 2f));
         }
 
