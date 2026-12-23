@@ -524,14 +524,14 @@ namespace OpenSquare.UI
 
             // Buses running, against what the timetable needs.
             var fleet = Ui.Box("os-row", "os-lines-section");
-            fleet.Add(Ui.IconButton(IconKind.Minus, "One vehicle fewer", () => CommandQueue.Enqueue(new SetBusLineBusesCommand(number, Math.Max(1, info.Line.Buses - 1)))));
+            fleet.Add(Ui.IconButton(IconKind.Minus, "One vehicle fewer", () => SendBuses(number, Math.Max(1, info.Line.Buses - 1))));
             var count = Ui.Box("os-row", "os-lines-stat");
             count.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             count.Add(Ui.Raw(info.Line.Buses.ToString(Translations.Culture), "os-stat-value"));
             // TRANSLATORS: A tooltip in the lines panel. {0} is the buses
             count.tooltip = Translations.T("Vehicles on the line: {0}", info.Line.Buses);
             fleet.Add(count);
-            fleet.Add(Ui.IconButton(IconKind.Plus, "One vehicle more (from the depot's free bays)", () => CommandQueue.Enqueue(new SetBusLineBusesCommand(number, info.Line.Buses + 1))));
+            fleet.Add(Ui.IconButton(IconKind.Plus, "One vehicle more (from the depot's free bays)", () => SendBuses(number, info.Line.Buses + 1)));
             if (current != null)
             {
                 var need = Ui.Box("os-row", "os-lines-stat");
@@ -888,6 +888,7 @@ namespace OpenSquare.UI
                 every.Add(Ui.Raw(p.HeadwaySeconds > 0 ? Translations.T("{0} min", DisplayUnits.Number(p.HeadwaySeconds / 60.0, "0.#")) : "–", "os-stat-value"));
                 // TRANSLATORS: A tooltip in the lines panel. {0} is a number
                 every.tooltip = p.HeadwaySeconds > 0 ? Translations.T("A vehicle every {0} minutes", DisplayUnits.Number(p.HeadwaySeconds / 60.0, "0.#")) : Translations.T("No service in this period");
+                if (ContractNote(number, p) is string contract) every.tooltip += "\n" + contract; // a concessionaire's player (#1412)
                 row.Add(every);
                 row.Add(Small(IconKind.Minus, "Less often (past two hours: none)", () => Edit(number, shown, t => t.SetHeadway(m_Day, index, Timetable.StepHeadway(p.HeadwaySeconds, false)))));
                 row.Add(Ui.Box("os-grow"));
@@ -926,7 +927,7 @@ namespace OpenSquare.UI
             Ui.IconButton(icon, tooltip, () =>
             {
                 Timetable ready = Timetable.Preset(preset);
-                if (!TimetableFits(ready)) return;
+                if (!TimetableFits(number, ready)) return;
                 m_Pending = ready;
                 m_PendingLine = TimetableKey(number);
                 SendTimetable(number, m_Pending);
@@ -955,7 +956,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            if (t.SameAs(shown) || !TimetableFits(t))
+            if (t.SameAs(shown) || !TimetableFits(number, t))
             {
                 return;
             }

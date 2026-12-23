@@ -8,6 +8,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using UnityEngine.UIElements;
@@ -65,7 +66,7 @@ namespace OpenSquare.UI.Economy
             foreach (ConcessionContract c in contracts)
             {
                 sb.Append('|').Append((int)c.Layer).Append(':').Append(c.Facility).Append(':').Append(c.EndsMonth).Append(':').Append(c.NextMonth)
-                    .Append(':').Append(c.Renew).Append(':').Append(c.BreachMonths).Append(':').Append(c.LastBillingCents);
+                    .Append(':').Append(c.Renew).Append(':').Append(c.BreachMonths).Append(':').Append(c.LastBillingCents).Append(':').Append((int)c.Stance);
             }
 
             return sb.ToString();
@@ -79,6 +80,12 @@ namespace OpenSquare.UI.Economy
             int month = (int)(monthNumber - (year - 1970) * 12) + 1;
             return GameDates.MonthName(month) + " " + year.ToString(Translations.Culture);
         }
+
+        /// <summary>A bidder's name as shown: the utility company's own (a proper name) for the bid its player made (issue #1412).</summary>
+        internal static string BidderShown(int bidder, UtilityLayer layer) =>
+            bidder == ConcessionBids.CompanyBidder && CompanyBooks.OfLayer(layer) is OrganisationDefinition company
+                ? company.Name
+                : Translations.T(ConcessionBids.BidderName(bidder));
 
         /// <summary>The picture of a network.</summary>
         internal static IconKind IconOf(UtilityLayer layer) => layer switch
@@ -119,7 +126,7 @@ namespace OpenSquare.UI.Economy
             what.tooltip = c.IsProject
                 ? c.Bidder > 0
                     // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is an amount of money; {2} is the t
-                    ? Translations.T("{0}: built and run by {2} for {1}.", name, Money(c.BuiltCents), Translations.T(ConcessionBids.BidderName(c.Bidder)))
+                    ? Translations.T("{0}: built and run by {2} for {1}.", name, Money(c.BuiltCents), BidderShown(c.Bidder, c.Layer))
                     // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is an amount of money
                     : Translations.T("{0}: built and run by a concessionaire for {1}.", name, Money(c.BuiltCents))
                 // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is the month and year
@@ -165,6 +172,16 @@ namespace OpenSquare.UI.Economy
                 }
             }
 
+            // What its company's player says about another term (issue #1412).
+            if (c.Stance != ConcessionStance.Open)
+            {
+                var stance = new Icon(c.Stance == ConcessionStance.Asks ? IconKind.Handshake : IconKind.Resign);
+                stance.tooltip = c.Stance == ConcessionStance.Asks
+                    ? Translations.T("The company asks to renew it.")
+                    : Translations.T("The company does not want another term.");
+                row.Add(stance);
+            }
+
             row.Add(Ui.Box("os-grow"));
 
             // Renew at the end, or let it lapse (a network only).
@@ -181,6 +198,11 @@ namespace OpenSquare.UI.Economy
                     renew.tooltip = c.InDefault
                         ? Translations.T("The concessionaire is in default: its contract cannot be renewed.")
                         : Translations.T("The rules do not let this contract be renewed.");
+                }
+                else if (c.Stance == ConcessionStance.Declines)
+                {
+                    renew.SetEnabled(false);
+                    renew.tooltip = Translations.T("The company does not want another term.");
                 }
                 else
                 {
