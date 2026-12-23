@@ -399,6 +399,16 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public static float LevelAt(NumberLayerSet layers, float x, float z)
         {
+            float road = RoadLevelAt(layers, x, z);
+            // An airport's Lden contours (issue #1422) add to the street's noise, as energies.
+            float air = Air.AirportNoise.LevelAt(layers, x, z);
+            if (!(air > 0f)) return road;
+            return road > 0f ? Sum(road, air) : air;
+        }
+
+        /// <summary>The noise of the roads, rail and the rest of the lines at a point (<see cref="LevelAt"/> without the airports' contours).</summary>
+        public static float RoadLevelAt(NumberLayerSet layers, float x, float z)
+        {
             if (layers == null) return 0f;
             NumberLayer near = layers.Get(NearLayerName);
             if (near != null && !near.IsEmpty)

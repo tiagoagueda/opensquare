@@ -272,6 +272,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>A helipad on it ([helipad], issue #425: an office tower's roof); null when it has none.</summary>
         public HelipadSpec Helipad;
 
+        /// <summary>An aircraft's airport data ([aircraft], issue #1415, decision AN1); null: the airports derive it from its size and other keys.</summary>
+        public AircraftSpec Aircraft;
+
         /// <summary>A structure's solid parts and deck, what may stand under it and what passes over it ([clearance], issue #571); null: its whole footprint is solid.</summary>
         public ClearanceSpec Clearance;
 
@@ -283,6 +286,19 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>When the real thing stopped being made or built: <c>discontinued</c>; null when it still is or not given.</summary>
         public AssetDate? Discontinued;
+
+        /// <summary>
+        /// The world regions it belongs to (<c>regions = ["east-asia"]</c>, #962; ids from
+        /// <see cref="OpenSquare.Core.Regions.WorldRegions"/>): it grows and is offered only
+        /// where one of them is active. Empty: every region.
+        /// </summary>
+        public string[] Regions = Array.Empty<string>();
+
+        /// <summary>
+        /// The countries it is narrowed to (<c>countries = ["KR"]</c>, ISO 3166, #962): on a real
+        /// map it is offered only in those; elsewhere <see cref="Regions"/> alone counts. Empty: none named.
+        /// </summary>
+        public string[] Countries = Array.Empty<string>();
 
         /// <summary>What a vehicle can be for. Traffic uses car, van, lorry, bus and bicycle so far.</summary>
         public static readonly string[] VehicleRoles =
@@ -419,6 +435,8 @@ namespace OpenSquare.Core.Assets
             if (!string.IsNullOrEmpty(Placement)) w.Set("placement", Placement);
             if (Available.HasValue) w.Set("available", Available.Value.ToString());
             if (Discontinued.HasValue) w.Set("discontinued", Discontinued.Value.ToString());
+            if (Regions.Length > 0) w.Set("regions", new List<string>(Regions));
+            if (Countries.Length > 0) w.Set("countries", new List<string>(Countries));
 
             if (Type == BuildingType.Vehicle)
             {
@@ -429,6 +447,7 @@ namespace OpenSquare.Core.Assets
                 w.Set("cargo_t", Round(CargoTonnes));
                 if (!string.IsNullOrEmpty(Role)) w.Set("role", Role);
                 Spec.Write(w);
+                Aircraft?.Write(w);
                 Animation?.Write(w);
                 return w.ToString();
             }
@@ -604,6 +623,17 @@ namespace OpenSquare.Core.Assets
             a.VariantOf = Str(t, "variant_of") ?? string.Empty;
             a.Available = Date(a.Id, t, "available");
             a.Discontinued = Date(a.Id, t, "discontinued");
+            if (t.ContainsKey("regions"))
+            {
+                a.Regions = OpenSquare.Core.Regions.WorldRegions.Parse(Strings(a.Id, t, "regions", distinct: false), out string bad)
+                    ?? throw new ModException($"{a.Id}: regions: {bad}");
+            }
+
+            if (t.ContainsKey("countries"))
+            {
+                a.Countries = OpenSquare.Core.Regions.WorldRegions.ParseCountries(Strings(a.Id, t, "countries", distinct: false), out string bad)
+                    ?? throw new ModException($"{a.Id}: countries: {bad}");
+            }
 
             a.TrafficSide = Str(t, "traffic_side") ?? string.Empty;
             if (a.TrafficSide.Length > 0 && a.TrafficSide != "left" && a.TrafficSide != "right")
@@ -763,6 +793,7 @@ namespace OpenSquare.Core.Assets
             a.Movable = !vehicle && t.ContainsKey(MovableSpec.Table) ? MovableSpec.Read(a.Id, Table(a.Id, t, MovableSpec.Table)) : null;
             a.Port = vehicle ? null : OpenSquare.Core.Transport.PortSpec.Read(a.Id, t, a.WidthMetres);
             a.Helipad = vehicle ? null : HelipadSpec.Read(a.Id, t);
+            a.Aircraft = vehicle && a.Mode == VehicleMode.Air ? AircraftSpec.Read(a.Id, t) : null;
             a.Clearance = vehicle ? null : ClearanceSpec.Read(a.Id, t);
             a.Decks = vehicle ? new List<StructureDeck>() : StructureDeck.ReadAll(a.Id, t);
 
@@ -893,7 +924,7 @@ namespace OpenSquare.Core.Assets
             throw new ModException($"{id}: \"{key}\" must be a year, a year and month or a date, such as \"1966\", \"1966-08\" or \"1966-08-06\"");
         }
 
-        static List<string> Strings(string id, Dictionary<string, object> t, string key)
+        static List<string> Strings(string id, Dictionary<string, object> t, string key, bool distinct = true)
         {
             if (!t.TryGetValue(key, out object v))
             {
@@ -907,7 +938,7 @@ namespace OpenSquare.Core.Assets
 
             if (v is List<object> list && list.All(o => o is string))
             {
-                return list.Cast<string>().Distinct().ToList();
+                return distinct ? list.Cast<string>().Distinct().ToList() : list.Cast<string>().ToList();
             }
 
             throw new ModException($"{id}: \"{key}\" must be a list of strings");

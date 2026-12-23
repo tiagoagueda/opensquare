@@ -66,7 +66,8 @@ namespace OpenSquare.Tests
                 ("IE", RailKind.Heavy, 1600), ("BR", RailKind.Metro, 1600),
                 ("IN", RailKind.Heavy, 1676), ("AR", RailKind.Commuter, 1676), ("IN", RailKind.Metro, 1435),
                 ("ES", RailKind.Heavy, 1668), ("ES", RailKind.HighSpeed, 1435),
-                ("FR", RailKind.Heavy, 1435), ("JP", RailKind.Heavy, 1435),
+                ("FR", RailKind.Heavy, 1435), ("JP", RailKind.Heavy, 1067), ("JP", RailKind.Commuter, 1067), ("JP", RailKind.HighSpeed, 1435),
+                ("TW", RailKind.Heavy, 1067), ("TW", RailKind.HighSpeed, 1435),
             };
             foreach ((string country, RailKind kind, int mm) in cases)
             {
@@ -120,12 +121,25 @@ namespace OpenSquare.Tests
             Assert.That(() => Read(rail), Throws.InstanceOf<System.Exception>(), why);
         }
 
+        /// <summary>Under every shipped ruleset, each narrow-gauge unit of the core.vehicles packs has track offered in its gauge (#966).</summary>
+        [TestCase("core.rules")]
+        [TestCase("core.rules-portugal")]
+        [TestCase("core.rules-france")]
+        public void EveryShippedRulesetOffersTrackForTheNarrowGaugeStock(string packageId)
+        {
+            using Ruleset ruleset = LoadShipped(packageId);
+            RailRules rules = Rules.RailRulesOf(ruleset);
+            Assert.That(CountryVehiclesPackTests.NarrowGaugesWithoutTrack(rules), Is.Empty, packageId);
+            Assert.That(rules.LoadingGaugeOf(600), Is.Not.Null, "600 mm has a loading gauge");
+            Assert.That(rules.LoadingGaugeOf(762), Is.Not.Null, "762 mm has a loading gauge");
+        }
+
         [Test]
         public void PortugalKeepsItsGaugesAndNamesTheOthers()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
             RailRules rules = Rules.RailRulesOf(pt);
-            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 1000, 1067, 1435 }));
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 600, 762, 1000, 1067, 1435 }));
             Assert.That(rules.TryParseGauge("russian", out int mm) && mm == 1520, Is.True);
         }
 

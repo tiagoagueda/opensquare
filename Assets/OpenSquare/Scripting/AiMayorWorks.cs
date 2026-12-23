@@ -149,7 +149,7 @@ namespace OpenSquare.Scripting
                     continue;
                 }
 
-                ServiceType type = registry.TypesOf(category.Id).FirstOrDefault(t => t.Demand == ServiceDemand.Residents || t.Demand == ServiceDemand.Households);
+                ServiceType type = registry.TypesOf(category.Id).FirstOrDefault(t => (t.Demand == ServiceDemand.Residents || t.Demand == ServiceDemand.Households) && Core.Regions.ServiceRegions.Shows(t));
                 if (type == null || !MayorPlanner.TryPickCentre(sites, s => coverage.ServedBy(s.X, s.Z, category.Id) == 0, type.Demand, type.RangeMetres * 0.5f,
                         out float x, out float z, out int reached) || reached < MayorPlanner.MinUnserved)
                 {

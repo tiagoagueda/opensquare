@@ -423,6 +423,8 @@ namespace OpenSquare.Core.Setup
             setup.TrafficSides = last.TrafficSides;
             setup.EnabledMods = (string[])(last.EnabledMods ?? Array.Empty<string>()).Clone();
             setup.LoadLast = (string[])(last.LoadLast ?? Array.Empty<string>()).Clone();
+            setup.ChosenRegions = (string[])(last.ChosenRegions ?? Array.Empty<string>()).Clone();
+            setup.AllRegions = last.AllRegions;
             return setup;
         }
 
@@ -476,7 +478,7 @@ namespace OpenSquare.Core.Setup
         public uint Seed = DefaultSeed;
 
         /// <summary>Calendar date the game starts on, in calendar milliseconds.</summary>
-        public long StartCalendarMs = GameCalendar.DefaultStartMs;
+        public long StartCalendarMs = GameCalendar.NewGameStartMs;
 
         /// <summary>Money the municipality starts with, in cents, as a scenario sets it; -1 for the ruleset's default. Read by the budget once it exists.</summary>
         public long StartMoneyCents = -1;
@@ -527,6 +529,25 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public bool UsedConsoleTools;
 
+        /// <summary>
+        /// The world regions whose content the game shows (#962, <c>Core.Regions.ActiveRegions</c>):
+        /// chosen when it starts (a real map's place, else the ruleset's, else every region; in
+        /// sandbox mode with the player's extra picks) and saved in <c>core.regions</c>.
+        /// </summary>
+        public string[] Regions = Array.Empty<string>();
+
+        /// <summary>The sandbox switch that shows every region's content (#962); off outside sandbox games. Saved in <c>core.regions</c>.</summary>
+        public bool AllRegions;
+
+        /// <summary>
+        /// The regions the player added on the new-game screen (#962): they join the place's in a
+        /// sandbox game only. Remembered with the last setup; the game saves what it chose (<see cref="Regions"/>).
+        /// </summary>
+        public string[] ChosenRegions = Array.Empty<string>();
+
+        /// <summary>A real map's country (ISO 3166, from its territory; #962), which narrows assets that name <c>countries</c>; empty elsewhere. Saved in <c>core.regions</c>.</summary>
+        public string MapCountry = string.Empty;
+
         /// <summary>What the city is called: its own name, else <paramref name="mapName"/>.</summary>
         public string CityNameOr(string mapName) => string.IsNullOrEmpty(CityName) ? mapName : CityName;
 
@@ -539,6 +560,8 @@ namespace OpenSquare.Core.Setup
             copy.LoadLast = (string[])(LoadLast ?? Array.Empty<string>()).Clone();
             copy.Achievements = (string[])(Achievements ?? Array.Empty<string>()).Clone();
             copy.DisasterKinds = (string[])(DisasterKinds ?? Array.Empty<string>()).Clone();
+            copy.Regions = (string[])(Regions ?? Array.Empty<string>()).Clone();
+            copy.ChosenRegions = (string[])(ChosenRegions ?? Array.Empty<string>()).Clone();
             return copy;
         }
 

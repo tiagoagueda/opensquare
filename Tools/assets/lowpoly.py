@@ -366,7 +366,13 @@ class Mesh:
 
 def write_glb(mesh, path, name):
     """Writes the mesh as one node with one primitive per material; its
-    moving parts (Mesh.child) as child nodes, identical ones sharing a mesh."""
+    moving parts (Mesh.child) as child nodes, identical ones sharing a mesh. A mesh may carry a
+    `before_write` pass that finishes its geometry first (the rounded gangway ends of a vehicle in body
+    sections, europe_vehicles.round_joint_ends); it runs once."""
+    finish = getattr(mesh, "before_write", None)
+    if finish:
+        mesh.before_write = None
+        finish(mesh)
     bin_data = bytearray()
     views, accessors, materials, meshes = [], [], [], []
     material_index = {}

@@ -13,6 +13,7 @@ height_m = 4.8
 storeys = 1
 available = "1963"
 discontinued = "1984"
+regions = ["east-asia"]
 
 [vehicle]
 mode = "rail"

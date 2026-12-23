@@ -1,0 +1,35 @@
+# Swahili names (Kenya, Tanzania, Uganda), in Latin letters. Firms are a family or place name with a trade; districts are a place and a kind of area. Invented pairings of common names, no one in particular.
+culture = "sw"
+
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given_m} {family}", "{given_f} {family}"]
+firm = ["{family} {trade} Ltd", "{place} {trade} Company", "{family} Brothers {trade}", "{place} {family} {trade}"]
+district = ["{place}", "{place} {area}", "{place} Estate", "New {place}", "{place} Market"]
+
+[parts]
+family = [
+  "Mwangi", "Otieno", "Juma", "Kamau", "Mushi", "Wanjiru", "Omondi", "Kigozi",
+  "Mwakyusa", "Njoroge", "Hassan", "Baraka",
+]
+given_m = [
+  "Amani", "Baraka", "Juma", "Kito", "Ali", "Omari", "Jabari", "Mosi",
+  "Rashidi", "Tumaini", "Zuberi", "Saidi",
+]
+given_f = [
+  "Amina", "Neema", "Zawadi", "Subira", "Imani", "Halima", "Rehema", "Asha",
+  "Tatu", "Wanjiku", "Furaha", "Mwajuma",
+]
+trade = [
+  "Traders", "Hardware", "Supplies", "Builders", "Printers", "Motors", "Foods", "Stores",
+  "Transporters", "Pharmacy",
+]
+place = [
+  "Kariakoo", "Kibera", "Nyali", "Mwenge", "Kisumu Road", "Ukunda", "Kampala Road", "Mombasa Road",
+  "Magomeni", "Ngong", "Nakuru Gate", "Bagamoyo",
+]
+area = [
+  "Market", "Estate", "Stage", "Junction", "Road",
+]

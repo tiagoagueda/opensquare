@@ -431,9 +431,17 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>The yaw that turns a facility at <paramref name="p"/> to face the nearest road, or <paramref name="fallback"/> with no road near.</summary>
-        public static float FaceNearestRoad(EntityManager em, float3 p, float reach, float fallback)
+        public static float FaceNearestRoad(EntityManager em, float3 p, float reach, float fallback) => FaceNearestGate(em, null, p, reach, fallback);
+
+        /// <summary>
+        /// The yaw that turns a facility of <paramref name="type"/> at <paramref name="p"/> to face what its gate or platform
+        /// must meet (<see cref="GateNetwork"/>): the railway for a station, train depot or car-shuttle terminal, else the
+        /// nearest road; <paramref name="fallback"/> with none near. A null type faces any road. A rail facility turned to
+        /// a nearer street was refused for its platform not facing the railway (wave 12 checks, #1348).
+        /// </summary>
+        public static float FaceNearestGate(EntityManager em, TransportFacilityType type, float3 p, float reach, float fallback)
         {
-            Entity segment = RoadNetworkEditor.FindSegment(em, p, reach, out float t);
+            Entity segment = RoadNetworkEditor.FindSegment(em, p, reach, out float t, type != null ? GateNetwork(type) : null);
             if (segment == Entity.Null)
             {
                 return fallback;

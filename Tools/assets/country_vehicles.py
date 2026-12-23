@@ -11,7 +11,9 @@ Stylised low-poly models at true scale, drawn from a few parametric bodies
 (multiple-unit car, double-deck car, high-speed end car, locomotive, coach,
 metro car, tram, bus) with each country's dimensions, gauge, power and
 general livery colours. They are original designs in the manner of each
-country's stock: no operator logos, names or trademarked liveries.
+country's stock: no operator logos, names or trademarked liveries. The Chinese
+production high-speed extension uses generic display names; its reference roster,
+original family profiles and approximations are in docs/CHINA_HIGH_SPEED.md.
 
 Each train carries what the route rules check (TrainRoutes): its gauge (and
 a second gauge for variable-gauge trains), its power (the electrification
@@ -38,10 +40,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 from europe_vehicles import (  # noqa: E402
     bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
+from china_high_speed import register as register_china_high_speed  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
 PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -91,6 +94,14 @@ COUNTRIES = {
 # The future pack names no country.
 ISO = {"portugal": "PT", "spain": "ES", "france": "FR", "italy": "IT", "switzerland": "CH", "austria": "AT",
        "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "channel-tunnel": "", "future": "", "narrow-gauge": ""}
+
+# The world region each pack's stock is tagged with (regions = [...], #962): offered only
+# where that region is active. Packs for no one place stay untagged (every region).
+REGION = {"portugal": "europe", "spain": "europe", "france": "europe", "italy": "europe", "switzerland": "europe",
+          "austria": "europe", "germany": "europe", "united-kingdom": "europe", "channel-tunnel": "europe",
+          "united-states": "north-america", "china": "east-asia", "japan": "east-asia",
+          "narrow-gauge": None, "future": None}
+
 
 # Heaviest axle, tonnes, as core.rules sets it (rail.axle_loads): North America's
 # heavy-haul lines 32.5 t (286 000 lb cars), Europe's main lines and the rest 25 t.
@@ -321,7 +332,7 @@ def tram_bogies(sections, hung=None):
 TRAM_GAP = 0.5
 
 
-def tram_car(m, sections, W, H, liv, gauge, floor=0.35, doors_per_section=1, ends_round=True, pan=True, hung=None):
+def tram_car(m, sections, W, H, liv, gauge, floor=0.35, doors_per_section=1, ends_round=True, pan=True, hung=None, cut=None):
     """A low-floor articulated tram of sections (lengths, front first), double-ended. The sections numbered in
     `hung` (0 at the front) hang between their neighbours, the others each stand on one bogie (tram_bogies)."""
     total = sum(sections)
@@ -342,7 +353,7 @@ def tram_car(m, sections, W, H, liv, gauge, floor=0.35, doors_per_section=1, end
         carried = [[(a + b) / 2] if bogie else [] for (a, b, _, _), bogie in zip(places, on_bogie)]
     else:
         carried = [[(places[0][0] + places[0][1]) / 2 + dz for dz in (0.9, -0.9)]]
-    bodies = split(m, [z0 for z0, _ in bounds[:-1]], carried)
+    bodies = split(m, [z0 for z0, _ in bounds[:-1]], carried, cut=cut)
     bw = W - 0.04
     for i, (s, (z0, z1), (a, b, ba, bb)) in enumerate(zip(bodies, bounds, places)):
         if ends_round and i == 0:
@@ -580,7 +591,7 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
 
 
 def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65, H=3.45, power=("750V DC",),
-         seats=60, standing=140, doors_per_section=1, kind="tram", hung=None, floor=0.35, **f):
+         seats=60, standing=140, doors_per_section=1, kind="tram", hung=None, cut=None, floor=0.35, **f):
     """A tram of one or more body sections. Which of them stand on a bogie is the types' own arrangement (#1330):
     "alternating wheeled and suspended sections" in the multi-articulated low-floor trams (Wikipedia, "Siemens
     Combino"), so five sections on three bogies (Poznan's Combinos, the same article; CAF's Urbos 100, "5-car sets
@@ -595,7 +606,7 @@ def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65
                price=round(105_000 * length, -4), life_y=30, life_km=2_500_000, maint_km=1.2, maint_y=25_000, mdbf=25_000, noise=74)
     fig.update(f)
     add(country, vid, name, description, "tram", speed,
-        lambda m: tram_car(m, sections, W, H, liv, gauge, floor=floor, doors_per_section=doors_per_section, hung=hung), **fig)
+        lambda m: tram_car(m, sections, W, H, liv, gauge, floor=floor, doors_per_section=doors_per_section, hung=hung, cut=cut), **fig)
 
 
 def high_speed(country, prefix, name, description, *, cars, speed, gauge, power, liv, L_end=25.0, L_mid=24.5, W=2.95, H=3.9,
@@ -1872,7 +1883,7 @@ metro(PT, "pt-light-metro", "Light metro unit, Porto style", "A 35 m low-floor l
       sections=([9.2, 6.5, 2.3, -2.3, -6.5, -9.2], [[12.25], [], [4.4], [], [-4.4], [], [-12.25]]))
 tram(PT, "pt-tram", "Articulated tram, Portugal", "A 32 m five-section low-floor tram in yellow and white for the standard-gauge networks.",
      sections=[7.2, 4.0, 9.6, 4.0, 7.2], speed=70, gauge=STANDARD, liv=dict(body="yellow_paint", lower="paint_white", front="yellow_paint"),
-     available="1995")
+     available="1995", cut=0.45)  # its long middle section turns far at the joints: deeper cuts at the gangways (#1531)
 # Lisbon's 900 mm trams (#568): the rebuilt two-axle cars of the hill lines, and the three-section articulated cars of the riverside line.
 tram(PT, "pt-lisbon-two-axle-tram", "Two-axle tram, Lisbon", "A 9 m two-axle tram rebuilt from the 1930s cars, in yellow and white, for the 900 mm hill lines of the old town, 600 V.",
      sections=[8.9], speed=50, gauge=LISBON, power=("600V DC",), W=2.33, H=3.3, seats=20, standing=38,
@@ -1880,7 +1891,7 @@ tram(PT, "pt-lisbon-two-axle-tram", "Two-axle tram, Lisbon", "A 9 m two-axle tra
      floor=0.87)  # a high-floor car, ~850-900 with two steps (#1371)
 tram(PT, "pt-lisbon-articulated-tram", "Articulated tram, Lisbon", "A 24 m three-section articulated tram for Lisbon's 900 mm riverside line, 600 V.",
      sections=[9.0, 6.0, 9.0], speed=70, gauge=LISBON, power=("600V DC",), W=2.4, H=3.4, seats=40, standing=110,
-     liv=dict(body="paint_white", lower="yellow_paint", front="yellow_paint"), turn=15.0, grade=8.0, available="1995")
+     liv=dict(body="paint_white", lower="yellow_paint", front="yellow_paint"), turn=15.0, grade=8.0, available="1995", cut=0.45)
 
 # --- Spain ------------------------------------------------------------------
 ES = "spain"
@@ -2923,7 +2934,7 @@ hauled(CN, "cn-intercity-loco", "Electric locomotive, China", "A six-axle 25 kV 
 metro(CN, "cn-metro-car", "Metro car, China", "One 22 m wide-bodied car of a six-car metro train, 1.5 kV DC from overhead wires.",
       cars=6, speed=80, gauge=STANDARD, power=[DC15], third_rail=False, L=22.8, W=3.0, H=3.8, doors=4,
       liv=dict(body="livery_stainless", band="livery_red", front="paint_white"), seats=56, standing=254, empty=38.0, gross=58.0, available="1995")
-maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car Transrapid-style maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
+maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car high-speed maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
        cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.7,
        floor=MAGLEV_FLOOR, seats=88, available="2004")
 tram(CN, "cn-tram", "Low-floor tram, China", "A 35 m five-section low-floor tram, 750 V.",
@@ -4665,7 +4676,9 @@ TRAM_CURVE = {
     "pt-lisbon-two-axle-tram": 10.0,
 }
 
-def vehicle_toml(v, lo, hi, parts=(), sections=()):
+def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None):
+    """The asset.toml of a vehicle. regions and countries (#962), or the vehicle's own
+    "regions" and "countries" entries, tag it with its world regions and countries."""
     f = figures(v)
     rail = f["mode"] == "rail"
     passengers = f["seats"] + f["standing"]
@@ -4693,6 +4706,8 @@ def vehicle_toml(v, lo, hi, parts=(), sections=()):
         lines.append(f'available = "{f["available"]}"')
     if f["discontinued"]:
         lines.append(f'discontinued = "{f["discontinued"]}"')
+    lines += region_lines(regions if regions is not None else v.get("regions"),
+                          countries if countries is not None else v.get("countries"))
     lines += [
         "",
         "[vehicle]",
@@ -5067,7 +5082,10 @@ def write_country(country, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)))
+            # Road vehicles are national (a British double-decker): narrowed to their country too.
+            road = figures(v)["mode"] == "road" and ISO[country]
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m), regions=REGION[country],
+                                 countries=ISO[country] if road else None))
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(out)
@@ -5084,6 +5102,9 @@ def main():
         if args.country and country != args.country:
             continue
         write_country(country, os.path.join(args.out, f"core.vehicles-{country}"), args.list)
+
+
+register_china_high_speed(sys.modules[__name__])
 
 
 if __name__ == "__main__":
