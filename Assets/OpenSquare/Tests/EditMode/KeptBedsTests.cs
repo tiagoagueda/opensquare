@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Terrain;
 
@@ -154,6 +155,95 @@ namespace OpenSquare.Tests
             // At one height the usual rules hold: each has the side of its own centre line it lies further inside.
             KeptBeds level = Beside(Road(1f, 70.2f, halfWidth: 4f, followsGround: true), slip);
             Assert.That(level.Height(1.2f, 50f, 70f, 70.2f, 0.2f), Is.EqualTo(70.2f));
+        }
+
+        /// <summary>A bed planned for a road to come, along z from <paramref name="from"/> to <paramref name="to"/>, a point every 25 m.</summary>
+        static KeptBeds.Strip Planned(float x, float y, float from, float to, bool bridgeAtEnd = false, float halfWidth = 7f)
+        {
+            int n = (int)((to - from) / 25f) + 1;
+            var strip = new KeptBeds.Strip
+            {
+                X = new float[n], Y = new float[n], Z = new float[n], HalfWidth = halfWidth, StructureAtEnd = bridgeAtEnd, FollowsGround = true,
+            };
+            for (int k = 0; k < n; k++)
+            {
+                strip.X[k] = x;
+                strip.Y[k] = y;
+                strip.Z[k] = from + k * 25f;
+            }
+
+            return strip;
+        }
+
+        static KeptBeds BesidePlanned(KeptBeds.Strip own, params KeptBeds.Strip[] planned)
+        {
+            var keep = new KeptBeds(own);
+            foreach (KeptBeds.Strip bed in planned)
+            {
+                foreach (KeptBeds.Strip part in KeptBeds.NotAlong(bed, own)) keep.Add(part);
+            }
+
+            return keep;
+        }
+
+        [Test]
+        public void TheBedPlannedForTheRoadBeingGradedIsItsOwnFromKerbToKerb()
+        {
+            // #1238, Odivelas and Almada: a carriageway on the ground whose built heights stand 1.2 m under its plan's, the planned
+            // line 0.2 m beside the built one. Kept like another road's, the plan had one side of the centre line: a ridge of the
+            // old ground along the middle of the carriageway.
+            KeptBeds.Strip own = Road(0f, 5f, followsGround: true), planned = Planned(0.2f, 6.2f, -50f, 200f);
+            KeptBeds keep = BesidePlanned(own, planned);
+            for (float x = -7f; x <= 7f; x += 0.5f)
+            {
+                Assert.That(keep.Height(x, 50f, 6.2f, 5f, System.Math.Abs(x)), Is.EqualTo(5f), $"graded {x} m from its centre line");
+                Assert.That(keep.Height(x, 99f, 6.2f, 5f, System.Math.Abs(x)), Is.EqualTo(5f), $"graded {x} m from its centre line, at its end");
+            }
+
+            // What the plan has before and after it is the next road's in line, as it was.
+            Assert.That(keep.Count, Is.EqualTo(2));
+            Assert.That(keep.Strips[0].Z[0], Is.EqualTo(-50f));
+            Assert.That(keep.Strips[0].Z[keep.Strips[0].Z.Length - 1], Is.EqualTo(-KeptBeds.OwnLine).Within(0.05f));
+            Assert.That(keep.Strips[1].Z[0], Is.EqualTo(100f + KeptBeds.OwnLine).Within(0.05f));
+            Assert.That(keep.Strips[1].Z[keep.Strips[1].Z.Length - 1], Is.EqualTo(200f));
+            Assert.That(keep.Height(3f, 150f, 6.2f, 5f, float.MaxValue), Is.EqualTo(6.2f), "the plan past its end is left alone");
+        }
+
+        [Test]
+        public void TheBedPlannedForARoadThatLeadsToABridgeIsItsOwnToo()
+        {
+            // #1238, Odivelas: within 40 m of a bridge the plan's bed went before the built road's, which had the middle half only:
+            // a ridge at a quarter and at three quarters of the width.
+            KeptBeds.Strip own = Road(0f, 5f, followsGround: true), planned = Planned(0f, 6.2f, 0f, 100f, bridgeAtEnd: true);
+            KeptBeds keep = BesidePlanned(own, planned);
+            Assert.That(keep.Count, Is.Zero, "all of it lies along the road");
+            foreach (float x in new[] { -6f, -4f, 0f, 4f, 6f })
+            {
+                Assert.That(keep.Height(x, 80f, 6.2f, 5f, System.Math.Abs(x)), Is.EqualTo(5f), $"graded {x} m from its centre line");
+            }
+        }
+
+        [Test]
+        public void TheBedsPlannedForOtherRoadsAreKeptWhole()
+        {
+            KeptBeds.Strip own = Road(0f, 5f, followsGround: true);
+
+            // A carriageway 3.5 m beside it, one that crosses it, and one that goes on from its end.
+            KeptBeds.Strip beside = Planned(3.5f, 6.2f, 0f, 100f);
+            Assert.That(KeptBeds.NotAlong(beside, own), Is.EqualTo(new[] { beside }));
+            var across = new KeptBeds.Strip { X = new[] { -50f, 50f }, Y = new[] { 6.2f, 6.2f }, Z = new[] { 30f, 70f }, HalfWidth = 7f, FollowsGround = true };
+            Assert.That(KeptBeds.NotAlong(across, own), Is.EqualTo(new[] { across }));
+            KeptBeds.Strip next = Planned(0f, 6.2f, 100f, 200f, bridgeAtEnd: true);
+            IReadOnlyList<KeptBeds.Strip> parts = KeptBeds.NotAlong(next, own);
+            Assert.That(parts.Count, Is.EqualTo(1));
+            Assert.That(parts[0].Z[0], Is.EqualTo(100f + KeptBeds.OwnLine).Within(0.01f), "but for the seam, which both grade");
+            Assert.That(parts[0].Z[parts[0].Z.Length - 1], Is.EqualTo(200f));
+            Assert.That(parts[0].StructureAtEnd, Is.True);
+
+            // The carriageway beside it keeps its side of the two centre lines, as between any two roads at different heights.
+            KeptBeds keep = BesidePlanned(own, beside);
+            Assert.That(keep.Height(-1f, 50f, 6.2f, 5f, 1f), Is.EqualTo(5f));
+            Assert.That(keep.Height(3f, 50f, 6.2f, 5f, 3f), Is.EqualTo(6.2f));
         }
     }
 }

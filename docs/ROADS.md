@@ -2932,7 +2932,16 @@ a deck all along (elevated) or not at all (tunnelled), it stood up to 5.7 m in
 the air or 3.4 m under the ground once the roads beside it were graded. A
 landmark's deck, a shared structure and any stretch 6 m or more above the
 ground stay decks: kept as a bed, a deck held the ground under it at its own
-height, and the roads passing under it lacked clearance.
+height, and the roads passing under it lacked clearance. The bed planned for
+the road being built is that road's own, from kerb to kerb (#1238,
+`KeptBeds.NotAlong`): of the batch's planned beds, the stretch within 1 m of
+the road's centre line is left out, and what the plan has before and after it
+is kept like the next road's in line. Kept beside the road like another
+road's, it shared the bed with it wherever the built heights stood more than
+0.5 m off the plan's: one side of the centre line was graded and the other
+left, and within 40 m of a bridge only the middle half, which showed as
+ridges and rows of spikes of grass along plain carriageways (Odivelas,
+Almada).
 
 Beside a fork these roads are drawn up to some metres to the side of their own
 line (see the ribbons, #1250), past the bed graded for them. So once the import's last road

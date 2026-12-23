@@ -128,6 +128,101 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
+        /// <summary>
+        /// A bed planned for a road still to be built lies along the road being graded where it is this near that road's centre
+        /// line, metres: far less than two roads' lines are ever apart, far more than a built road's line strays from its plan.
+        /// </summary>
+        public const float OwnLine = 1f;
+
+        /// <summary>
+        /// What is another road's of a bed planned for a road still to be built, when <paramref name="own"/> is graded (#1238):
+        /// all of it but the stretch along <paramref name="own"/>'s centre line, which is the bed planned for that very road.
+        /// Kept beside it like another road's, the two shared the bed by the rules for two roads wherever the built road's
+        /// heights stood more than <see cref="RankLevels"/> off the plan's: one side of the centre line was graded and the
+        /// other left (a ridge or a row of spikes along the middle of the carriageway), and near a bridge only the middle half
+        /// (a ridge at a quarter and at three quarters of the width, <see cref="AbutmentReach"/> long). The parts before and
+        /// after the stretch are kept, as the next road's in line; <paramref name="planned"/> itself where none of it lies along.
+        /// </summary>
+        public static IReadOnlyList<Strip> NotAlong(Strip planned, Strip own, float within = OwnLine)
+        {
+            if (planned?.X == null || own?.X == null || planned.X.Length < 2 || own.X.Length < 2) return new[] { planned };
+            int n = planned.X.Length;
+            var on = new bool[n];
+            bool any = false;
+            for (int k = 0; k < n; k++) any |= on[k] = From(own, planned.X[k], planned.Z[k]) <= within;
+            if (!any) return new[] { planned };
+
+            // Where it comes to the road's line and leaves it, a point of its own: found by halving.
+            var parts = new List<Strip>();
+            var x = new List<float>();
+            var y = new List<float>();
+            var z = new List<float>();
+            bool fromStart = true;
+            for (int k = 0; k < n; k++)
+            {
+                if (k > 0 && on[k] != on[k - 1])
+                {
+                    float off = on[k] ? 0f : 1f, onLine = 1f - off;   // how far along the piece from k-1 to k
+                    for (int i = 0; i < 20; i++)
+                    {
+                        float mid = (off + onLine) * 0.5f;
+                        if (From(own, Mix(planned.X, k, mid), Mix(planned.Z, k, mid)) <= within) onLine = mid;
+                        else off = mid;
+                    }
+
+                    x.Add(Mix(planned.X, k, off));
+                    y.Add(Mix(planned.Y, k, off));
+                    z.Add(Mix(planned.Z, k, off));
+                    if (on[k]) Close(false);
+                }
+
+                if (on[k])
+                {
+                    fromStart = false;
+                    continue;
+                }
+
+                x.Add(planned.X[k]);
+                y.Add(planned.Y[k]);
+                z.Add(planned.Z[k]);
+            }
+
+            Close(true);
+            return parts;
+
+            void Close(bool toEnd)
+            {
+                if (x.Count >= 2)
+                {
+                    parts.Add(new Strip
+                    {
+                        X = x.ToArray(), Y = y.ToArray(), Z = z.ToArray(), HalfWidth = planned.HalfWidth, Deck = planned.Deck, Link = planned.Link,
+                        StructureAtStart = fromStart && planned.StructureAtStart, StructureAtEnd = toEnd && planned.StructureAtEnd,
+                        FollowsGround = planned.FollowsGround,
+                    });
+                }
+
+                x.Clear();
+                y.Clear();
+                z.Clear();
+                fromStart = false;
+            }
+        }
+
+        static float Mix(float[] v, int k, float t) => v[k - 1] + (v[k] - v[k - 1]) * t;
+
+        /// <summary>How far a point is from a road's centre line.</summary>
+        static float From(Strip s, float x, float z)
+        {
+            float least = float.MaxValue;
+            for (int k = 1; k < s.X.Length; k++)
+            {
+                least = Math.Min(least, CorridorShape.Locate(x, z, s.X[k - 1], s.Z[k - 1], s.X[k], s.Z[k], false, false, out float _, out float _, out float _));
+            }
+
+            return least;
+        }
+
         readonly Strip m_Own;
         readonly List<Strip> m_Strips = new List<Strip>();
         readonly Dictionary<long, List<(int Strip, int Piece)>> m_Cells = new Dictionary<long, List<(int, int)>>();

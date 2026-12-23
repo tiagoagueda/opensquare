@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Roads
     /// What a city import's grading leaves alone (#1205, #1207): while <see cref="WithKeptBeds{T}"/> runs, a piece being built
     /// keeps its cuttings and embankments off the beds of the motorways and trunk roads near it (<see cref="KeptBeds"/>), those
     /// built and those still to come in its batch. Read from the network each time, so every machine keeps the same ones.
-    /// The player's roads are graded as they always were.
+    /// The player's roads are graded as they always were. The bed planned for the road being built is its own (#1238).
     /// </summary>
     public static partial class RoadNetworkEditor
     {
@@ -39,9 +39,9 @@ namespace OpenSquare.Simulation.Roads
         static KeptBeds KeptBy(EntityManager em, Entity segment, in RoadSegment data, float halfWidth) =>
             s_KeptToCome == null ? null : KeptBeside(em, StripOf(em, segment, data, halfWidth), s_KeptToCome, segment);
 
-        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds(EntityManager)"/>). The road itself may also be given by its lasting key; <paramref name="read"/> holds the roads read so far, for many beds near each other.</summary>
+        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds(EntityManager)"/>). The road itself may also be given by its lasting key; <paramref name="read"/> holds the roads read so far, for many beds near each other. <paramref name="ownToCome"/>: one of <paramref name="toCome"/> may be the bed planned for this very road, which is no other road's where it lies along it (<see cref="KeptBeds.NotAlong"/>, #1238).</summary>
         public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default, bool all = false,
-            ulong selfKey = 0, Dictionary<Entity, List<KeptBeds.Strip>> read = null)
+            ulong selfKey = 0, Dictionary<Entity, List<KeptBeds.Strip>> read = null, bool ownToCome = false)
         {
             float4 box = BoxOf(own, own.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
             var kept = new KeptBeds(own, all ? Terraformer.MaxEmbankmentWidth : 0f);
@@ -67,9 +67,21 @@ namespace OpenSquare.Simulation.Roads
 
             if (toCome != null)
             {
+                // A road built by an import has a planned bed of its own among them (#1238): a new strip is made of the road
+                // each time, so that bed was never the same object, and was kept beside the road like another road's.
+                float4 line = ownToCome ? BoxOf(own, KeptBeds.OwnLine) : default;
                 foreach (KeptBeds.Strip strip in toCome)
                 {
-                    if (strip != own && !Apart(BoxOf(strip, 0f), box, strip.HalfWidth)) kept.Add(strip);
+                    if (strip == own) continue;
+                    float4 bounds = BoxOf(strip, 0f);
+                    if (Apart(bounds, box, strip.HalfWidth)) continue;
+                    if (!ownToCome || Apart(bounds, line, 0f))
+                    {
+                        kept.Add(strip);
+                        continue;
+                    }
+
+                    foreach (KeptBeds.Strip part in KeptBeds.NotAlong(strip, own)) kept.Add(part);
                 }
             }
 
