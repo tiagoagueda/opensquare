@@ -573,6 +573,14 @@ power unit) stand there for it. Chocks and cones lie at the nose the whole
 turn and a turboprop has its tail stand while its hold is worked
 (core.europe-airports' `gse-chocks-cones`, `gse-tail-stand`). The vehicles
 not out on a turn stand in rows in their yard. Nothing of it is saved.
+Everything is measured from the stand's stop point, where the nose stops
+(the plane's model has its origin in its middle, half its length behind);
+a vehicle's model has its origin in its middle and its front at +Z, so one
+that works at a door stands half its length off the fuselage's side, its
+working end to it: the front of stairs, loaders and catering trucks, the rear
+of the service trucks and of the tug with a tow bar. The parked rows are
+placed again only when a plane comes or goes or an airport changes, and a
+plane's vehicles are drawn within 3 km of the camera (#1457).
 
 Older plans (before format 3) and converted old airports keep version 1's counted
 vehicles (`AirportGround.Counted`: no roads needed, enough of everything)
