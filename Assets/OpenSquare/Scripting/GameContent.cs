@@ -135,6 +135,12 @@ namespace OpenSquare.Scripting
             Core.Blueprints.BlueprintCatalog.Current = Core.Blueprints.BlueprintCatalog.Load(resolution.LoadOrder, blueprintErrors);
             foreach (string e in blueprintErrors) Debug.LogWarning("OpenSquare: " + e);
 
+            // Parallel-network templates from every package that lists them (issue #708, docs/MODDING.md "Parallel template
+            // files"). A broken file is left out and reported; a strand whose preset or asset is missing says so when laid.
+            var templateErrors = new List<string>();
+            Core.Networks.Parallel.ParallelTemplates.UsePackages(Core.Networks.Parallel.ParallelTemplateCatalog.Load(resolution.LoadOrder, templateErrors));
+            foreach (string e in templateErrors) Debug.LogWarning("OpenSquare: " + e);
+
             // Transport types and tunnel profiles from every package (issue #79; core.transport has the base
             // game's, always loaded first). A broken file or type is left out and reported.
             var transportErrors = new List<string>();

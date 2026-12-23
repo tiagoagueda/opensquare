@@ -43,7 +43,9 @@ namespace OpenSquare.UI
                     return string.Join("\n", ParallelTemplates.Ids.Select(id =>
                     {
                         ParallelTemplate x = ParallelTemplates.Get(id);
-                        return $"{id} · {Translations.T(x.Name)} · {x.Strands.Count}";
+                        // Where it comes from (#708): the game, a package or the player's own folder.
+                        string from = x.IsBuiltIn ? Translations.T("built in") : ParallelTemplate.PackageOf(id) ?? Translations.T("mine");
+                        return $"{id} · {Translations.T(x.Name)} · {x.Strands.Count} · {from}";
                     }));
 
                 case "use":
@@ -110,11 +112,16 @@ namespace OpenSquare.UI
                     return ParallelTemplateFiles.Delete(args[1]) ? Translations.T("Deleted {0}.", args[1]) : Translations.T("{0} is not a template of yours.", args[1]);
 
                 case "reload":
+                {
+                    var problems = new List<string>();
+                    ParallelTemplates.UsePackages(ParallelTemplateCatalog.Load(Scripting.GameContent.Loaded?.LoadOrder, problems));
                     ParallelTemplateFiles.LoadAll(force: true);
-                    return ParallelTemplateFiles.Problems.Count == 0
+                    problems.AddRange(ParallelTemplateFiles.Problems);
+                    return problems.Count == 0
                         // TRANSLATORS: Console output in the parallel console commands. {0} is the count
                         ? Translations.T("{0} templates.", ParallelTemplates.Ids.Count)
-                        : string.Join("\n", ParallelTemplateFiles.Problems);
+                        : string.Join("\n", problems);
+                }
 
                 case "build":
                 {

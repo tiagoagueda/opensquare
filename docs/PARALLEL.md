@@ -135,11 +135,19 @@ copied between computers:
 }
 ```
 
+**Templates from packages** (issue #708). A package lists template files, or
+folders of them, under `parallel_templates` in its manifest
+([MODDING.md](MODDING.md) "Parallel template files"). Their tiles follow the
+game's and come before your own, with the small custom mark; the package
+shows on mouse-over. Saving one (Ctrl+S) makes your own copy; packages'
+templates cannot be deleted. A strand whose preset or asset is in a package
+that is off reports it, as with any missing asset.
+
 ## Code
 
 | Where | What |
 | --- | --- |
-| `Core/Networks/Parallel` (pure .NET, `ParallelLayoutTests`) | `PlanarCubic` (double-precision curves), `ParallelOffset` (exact parallels), `ParallelLayout` (plans, overlaps, gaps, snap radii), `ParallelTemplate`, `ParallelTemplates` |
+| `Core/Networks/Parallel` (pure .NET, `ParallelLayoutTests`) | `PlanarCubic` (double-precision curves), `ParallelOffset` (exact parallels), `ParallelLayout` (plans, overlaps, gaps, snap radii), `ParallelTemplate`, `ParallelTemplates`, `ParallelTemplateCatalog` (the packages' templates, `ParallelTemplateCatalogTests`) |
 | `Core/Networks/ParallelStrandCatalog.cs` | Real widths from road presets, rail presets, line types and package props |
 | `Commands/ParallelCommands.cs` | `BuildParallelCommand` |
 | `Presentation/Tools/ParallelTool.cs`, `ParallelTemplateFiles.cs` | The tool, its preview and the saved files |
@@ -154,7 +162,5 @@ let a build use a smaller snap radius at its ends.
 - Bridges and tunnels for a whole template at once: strands follow the road
   tool's slope mode, each graded on its own, so parallel strands on a
   viaduct get separate viaducts.
-- Templates from packages (`ParallelTemplates.Register` is ready; the
-  package loader does not read them yet).
 - Editing a strand's preset with a picker in the menu: N cycles through the
   presets of its kind, and `parallel set <n> preset <id>` names one.
