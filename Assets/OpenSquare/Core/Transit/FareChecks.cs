@@ -361,6 +361,11 @@ namespace OpenSquare.Core.Transit
             ("rack", new[] { TransitMode.RackRailway }),
             ("maglev", new[] { TransitMode.Maglev }),
             ("vacuum_tube", new[] { TransitMode.VacuumTube }),
+            // Lines of their own kinds (#1554, MoverFareChecks).
+            ("monorail", new[] { TransitMode.Monorail }),
+            ("ferry", new[] { TransitMode.Ferry }),
+            ("cable_car", new[] { TransitMode.CableCar }),
+            ("funicular", new[] { TransitMode.Funicular }),
         };
 
         LineFareCheck[] m_Defaults = new LineFareCheck[32];
@@ -387,7 +392,7 @@ namespace OpenSquare.Core.Transit
             Set(TransitMode.RackRailway, LineFareCheck.Validators);
         }
 
-        /// <summary>A mode's default check; modes without one (ferries, cable cars…) are checked on board at every door.</summary>
+        /// <summary>A mode's default check; modes without one (on-demand, freight…) are checked on board at every door.</summary>
         public LineFareCheck Default(TransitMode mode)
         {
             int i = (int)mode;

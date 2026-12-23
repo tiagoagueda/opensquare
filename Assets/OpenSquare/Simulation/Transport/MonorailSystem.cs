@@ -38,9 +38,13 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>The trains in service: those its depots have room for (#1145).</summary>
             public int Trains;
+
+            /// <summary>The share of its riders who do not pay, basis points (#1554).</summary>
+            public int EvasionBp;
         }
 
         uint m_Version = uint.MaxValue;
+        (uint lines, uint transport, uint parts) m_EvasionVersions = (uint.MaxValue, 0u, 0u);
         int m_Minute = -1;
         TransitGraph m_Graph = new TransitGraph();
         readonly Dictionary<int, Running> m_Lines = new Dictionary<int, Running>();
@@ -91,6 +95,14 @@ namespace OpenSquare.Simulation.Transport
                 m_Minute = -1;
                 m_Upkeep = -1;
                 Rebuild();
+            }
+
+            // The gates and staff of its stations change with their parts (#1554).
+            (uint, uint, uint) versions = (version, TransportEditor.Version(em), Stations.StationPartPlacer.Version);
+            if (!versions.Equals(m_EvasionVersions))
+            {
+                m_EvasionVersions = versions;
+                foreach (Running r in m_Lines.Values) r.EvasionBp = em.Exists(r.Entity) ? MoverFares.EvasionBp(em, r.Entity) : 0;
             }
 
             using EntityQuery query = em.CreateEntityQuery(typeof(SimClock));
@@ -193,6 +205,9 @@ namespace OpenSquare.Simulation.Transport
         public bool Runs(int lineId) =>
             PeopleMovers.KindOf(lineId) == PeopleMoverKind.Monorail && m_Lines.ContainsKey(PeopleMovers.NumberOf(lineId));
 
+        /// <summary>The share of a line's riders who do not pay, basis points, as its fares are collected (#1554).</summary>
+        public int EvasionBpOf(int number) => m_Lines.TryGetValue(number, out Running r) ? r.EvasionBp : 0;
+
         /// <summary>The city runs its monorails itself: the fares are its income.</summary>
         public void ChargeFare(int lineId, long cents)
         {
@@ -201,6 +216,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
+            cents = FareChecks.Collected(cents, r.EvasionBp); // some ride without paying (#1554)
             MonorailLine line = EntityManager.GetComponentData<MonorailLine>(r.Entity);
             line.FaresThisMonthCents += cents;
             EntityManager.SetComponentData(r.Entity, line);

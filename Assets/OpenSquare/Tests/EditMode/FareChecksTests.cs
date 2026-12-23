@@ -61,7 +61,13 @@ namespace OpenSquare.Tests
             Assert.That(rules.Default(TransitMode.LightRail), Is.EqualTo(LineFareCheck.Validators));
             Assert.That(rules.Default(TransitMode.Metro), Is.EqualTo(LineFareCheck.Gates));
             Assert.That(rules.Default(TransitMode.HeavyRail), Is.EqualTo(LineFareCheck.Gates));
-            Assert.That(rules.Default(TransitMode.Ferry), Is.EqualTo(LineFareCheck.AllDoors), "a mode with no key: on board");
+            foreach (TransitMode own in new[] { TransitMode.Monorail, TransitMode.Ferry, TransitMode.CableCar, TransitMode.Funicular })
+            {
+                Assert.That(rules.Default(own), Is.EqualTo(LineFareCheck.Gates), "at its stations or piers (#1554)");
+            }
+
+            rules.Set(TransitMode.Ferry, LineFareCheck.Legacy);
+            Assert.That(rules.Default(TransitMode.Ferry), Is.EqualTo(LineFareCheck.AllDoors), "a mode without a default: on board");
             foreach (string word in FareCheckRules.Words) Assert.That(FareCheckRules.WordOf(FareCheckRules.CheckOfWord(word)), Is.EqualTo(word));
         }
 

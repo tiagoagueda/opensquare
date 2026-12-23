@@ -2421,9 +2421,23 @@ A load reads the checks before the traffic, which builds the running lines, so
 they run with them from the first tick.
 The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
-`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
-monorail, ferry, cable-car and funicular lines have no fare check (they are
-not bus/rail lines in the code).
+`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`.
+
+**Monorail, ferry, cable car and funicular lines** (#1554) take the same
+three modes (`MoverFareChecks`, `MoverFares`; `SetMoverFareCheckCommand`),
+with the same pictures in the lines panel. A new line starts with its region's
+default (`platforms.fares`: gates at the stations and piers); a funicular laid
+in the street, which has no station, past its crew. "Past the driver" is past
+the crew here, so cable cars and driverless monorails cannot take it. Their
+stations and piers count as fitted; a monorail station the player put gates or
+validators in goes by those, its gates open while it is unstaffed. Evasion
+comes off every rider's fare (not the cars' tickets on a car ferry). Validators
+on board are priced as above, each vessel with two, a cabin one, a funicular
+car two and a monorail two a car, in the kind's monthly upkeep (a funicular's
+in its hourly cost). Their stops keep their type's own time, whatever the
+check. Lines of a save from before it have none and run as before. Saved in
+`transport.mover-fares`. Tested by `MoverFareChecksTests` (.NET) and
+`MoverFaresTests` (Unity).
 
 ## The station tool draws platforms (#1389)
 

@@ -601,6 +601,7 @@ return {
     fares = { bus = "on_board_front", trolleybus = "on_board_front", coach = "on_board_front", tram = "on_board_all",
               light_rail = "validators", metro = "gates", commuter = "gates", main_line = "gates", high_speed = "gates",
               rack = "validators", maglev = "gates", vacuum_tube = "gates",
+              monorail = "gates", ferry = "gates", cable_car = "gates", funicular = "gates", -- at their stations and piers (#1554)
               evasion_gates = 0.02, evasion_validators = 0.06, evasion_on_board_front = 0.03, evasion_on_board_all = 0.10,
               evasion_unchecked = 0.30 },
 

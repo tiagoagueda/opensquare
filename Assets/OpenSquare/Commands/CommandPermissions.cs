@@ -218,6 +218,7 @@ namespace OpenSquare.Commands
             { typeof(PinLinePlatformCommand), Permissions.TransportLines }, // drawn platforms (#1392)
             { typeof(SetLineHeadwayHoldingCommand), Permissions.TransportLines }, // issue #718
             { typeof(SetLineFareCheckCommand), Permissions.TransportLines }, // issue #1549
+            { typeof(SetMoverFareCheckCommand), Permissions.TransportLines }, // monorails, ferries, cable cars and funiculars (#1554)
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },

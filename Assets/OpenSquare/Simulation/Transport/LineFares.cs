@@ -218,7 +218,7 @@ namespace OpenSquare.Simulation.Transport
         {
             EntityManager em = w.EntityManager;
             var lines = new List<(long id, TransitLineFare fare)>();
-            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransitLineFare>(), ComponentType.ReadOnly<PersistentId>()))
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransitLineFare>(), ComponentType.ReadOnly<BusLine>(), ComponentType.ReadOnly<PersistentId>())) // monorails and the like have their own section (#1554)
             using (NativeArray<Entity> all = query.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity line in all) lines.Add(((long)em.GetComponentData<PersistentId>(line).Value, em.GetComponentData<TransitLineFare>(line)));

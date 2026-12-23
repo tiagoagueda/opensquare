@@ -86,29 +86,31 @@ namespace OpenSquare.Simulation.Transport
 
             Entity line = Find(em, kind, number);
             if (line == Entity.Null) return Core.Localization.Translations.Mark("There is no such line.");
-            if (Set(em, line, name))
-            {
-                switch (kind)
-                {
-                    case NamedLineKind.Monorail:
-                        MonorailEditor.Touch(em);
-                        break;
-                    case NamedLineKind.Ferry:
-                        FerryEditor.Touch(em);
-                        break;
-                    case NamedLineKind.CableCar:
-                        RopewayEditor.Touch(em);
-                        break;
-                    case NamedLineKind.Funicular:
-                        FunicularLines.Touch();
-                        break;
-                    default:
-                        TransportEditor.Touch(em);
-                        break;
-                }
-            }
-
+            if (Set(em, line, name)) Touch(em, kind);
             return null;
+        }
+
+        /// <summary>Tells the views and the systems that a line of this kind changed.</summary>
+        public static void Touch(EntityManager em, NamedLineKind kind)
+        {
+            switch (kind)
+            {
+                case NamedLineKind.Monorail:
+                    MonorailEditor.Touch(em);
+                    break;
+                case NamedLineKind.Ferry:
+                    FerryEditor.Touch(em);
+                    break;
+                case NamedLineKind.CableCar:
+                    RopewayEditor.Touch(em);
+                    break;
+                case NamedLineKind.Funicular:
+                    FunicularLines.Touch();
+                    break;
+                default:
+                    TransportEditor.Touch(em);
+                    break;
+            }
         }
     }
 
