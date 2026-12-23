@@ -57,6 +57,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>How many bidders there are to draw from.</summary>
         public const int BidderCount = 6;
 
+        /// <summary>The bidder that is the game's own utility company, bidding on its player's terms (issue #1412); its name is the governance file's.</summary>
+        public const int CompanyBidder = 100;
+
         /// <summary>The bidders' names, in English marked for translation: generic, from no country.</summary>
         static readonly string[] s_Names =
         {

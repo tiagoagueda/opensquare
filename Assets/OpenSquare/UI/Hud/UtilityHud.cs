@@ -112,8 +112,10 @@ namespace OpenSquare.UI
         }
 
         static Func<string> RefusalOf(string typeId) => Refusing((em, editor, asState) =>
-            UtilityCatalog.Line(typeId) is LineType line ? UtilityEditor.TypeRefusal(em, line, editor, asState)
-            : UtilityCatalog.Facility(typeId) is FacilityType facility ? UtilityEditor.TypeRefusal(em, facility, editor, asState)
+            UtilityCatalog.Line(typeId) is LineType line
+                ? UtilityTool.CompanyFor(line) != null ? TelecomCompanies.TypeRefusal(em, line) : UtilityEditor.TypeRefusal(em, line, editor, asState)
+            : UtilityCatalog.Facility(typeId) is FacilityType facility
+                ? UtilityTool.CompanyFor(facility) != null ? TelecomCompanies.TypeRefusal(em, facility) : UtilityEditor.TypeRefusal(em, facility, editor, asState)
             : null);
 
         static void ListMenus(UtilityTool tool)

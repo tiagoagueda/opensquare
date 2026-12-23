@@ -60,11 +60,11 @@ namespace OpenSquare.Tests
 
             Assert.That(new SetBusLineBusesCommand(4, 1).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetBusLineTimetableCommand(4, Timetable.Every(600)).OwnersIn(Em), Is.EqualTo(new[] { concession }));
-            Assert.That(new SetBusLineStopsCommand(4, new[] { float3.zero, new float3(100, 0, 0) }).OwnersIn(Em), Is.EqualTo(new[] { concession }));
+            Assert.That(new SetBusLineStopsCommand(5, new[] { float3.zero, new float3(100, 0, 0) }).OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }));
             Assert.That(new SetLineHeadwayHoldingCommand(4, false).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetLineTopSpeedCommand(4, 80).OwnersIn(Em), Is.EqualTo(new[] { concession }));
             Assert.That(new SetShuttleFaresCommand(4).OwnersIn(Em), Is.EqualTo(new[] { concession }));
-            Assert.That(new RemoveBusLineCommand(4).OwnersIn(Em), Is.EqualTo(new[] { concession }));
+            Assert.That(new RemoveBusLineCommand(5).OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }));
             Assert.That(new SetBusLineBusesCommand(5, 1).OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }),
                 "no operator: the rules' default for buses, the municipal company");
             Assert.That(new SetBusLineBusesCommand(9, 1).OwnersIn(Em), Is.Empty, "no such line");
@@ -95,6 +95,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AConcessionsRouteIsTheTowns()
+        {
+            Line(4, "concession");
+            Assert.That(new SetBusLineStopsCommand(4, new[] { float3.zero, new float3(100, 0, 0) }).OwnersIn(Em), Is.Empty, "it was contracted to run this route (issue #1412)");
+            Assert.That(new SetBusLineServiceCommand(4, shape: LineShape.Loop).OwnersIn(Em), Is.Empty);
+            Assert.That(new RemoveBusLineCommand(4).OwnersIn(Em), Is.Empty);
+        }
+
+        [Test]
         public void HandingALineToAnotherOperatorIsTheTowns()
         {
             Line(4, "concession");
@@ -112,7 +121,8 @@ namespace OpenSquare.Tests
             Assert.That(new BuyTransitVehiclesCommand("bus", 2, "concession").OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator("concession") }));
             Assert.That(new SellTransitVehiclesCommand(new[] { 1, 2 }).OwnersIn(Em), Is.Empty, "no transport system, no fleet: nothing owned");
             Assert.That(new SetFleetRenewalCommand("bus", "bus").OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }),
-                "the rules renew the municipal company's fleet");
+                "with no operator, the municipal company's fleet");
+            Assert.That(new SetFleetRenewalCommand("bus", "bus", "concession").OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator("concession") }));
         }
 
         [Test]

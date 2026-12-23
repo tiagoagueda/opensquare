@@ -208,6 +208,9 @@ namespace OpenSquare.Simulation.Utilities
             public bool HighPressure;
             public float TA, TB, Length;
 
+            /// <summary>Fibre: the private telecom operator whose cable it is (issue #1412), as an index into the solve's list; 0 for none.</summary>
+            public int Operator;
+
             /// <summary>Whether a building's service connection can be made to this piece.</summary>
             public readonly bool Taps => Service && !Enclosed;
         }
@@ -349,8 +352,12 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             /// <summary>Connects a point to the nearest suitable edge within reach: a new node there, linked to the edge's nearer end.</summary>
-            public int Attach(float3 position, float reach, Func<Edge, bool> suitable)
+            public int Attach(float3 position, float reach, Func<Edge, bool> suitable) => Attach(position, reach, suitable, out _);
+
+            /// <summary>The same, saying whose the edge is (<see cref="Edge.Operator"/>; 0 when nothing is in reach).</summary>
+            public int Attach(float3 position, float reach, Func<Edge, bool> suitable, out int owner)
             {
+                owner = 0;
                 int best = -1;
                 float bestDistance = reach;
                 float bestT = 0f;
@@ -379,6 +386,7 @@ namespace OpenSquare.Simulation.Utilities
                 // The service connection leaves the line at its nearest point and runs, inside the line,
                 // to the nearer end node: as long as the way along the line plus the way across to the building.
                 Edge edge = Edges[best];
+                owner = edge.Operator;
                 float along = math.lerp(edge.TA, edge.TB, bestT);
                 int end = along < 0.5f ? edge.NodeA : edge.NodeB;
                 float alongM = (along < 0.5f ? along : 1f - along) * math.max(0f, edge.Length);
@@ -526,6 +534,7 @@ namespace OpenSquare.Simulation.Utilities
             using NativeArray<RoadSegment> segments = m_Segments.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             InIdOrder(em, segmentEntities, segments);
 
+            var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
             for (int i = 0; i < facilityEntities.Length; i++)
             {
@@ -590,7 +599,7 @@ namespace OpenSquare.Simulation.Utilities
                 b.Edges.Add(new Edge
                 {
                     NodeA = na, NodeB = nb, PosA = points[ia].Position, PosB = points[ib].Position, Rating = type.Rating, Service = type.ServiceConnections,
-                    HighPressure = gasHigh, TA = 0f, TB = 1f, Length = line.Length,
+                    HighPressure = gasHigh, TA = 0f, TB = 1f, Length = line.Length, Operator = TelecomOperatorOf(lineEntities[i]),
                 });
             }
 
@@ -736,6 +745,7 @@ namespace OpenSquare.Simulation.Utilities
             var gasConsumer = new int[consumers.Length];
             var heatConsumer = new int[consumers.Length];
             var fibreConsumer = new int[consumers.Length];
+            var fibreOperator = new int[consumers.Length];
             var copperConsumer = new int[consumers.Length];
             var copperNode = new int[consumers.Length];
             var coaxConsumer = new int[consumers.Length];
@@ -747,7 +757,7 @@ namespace OpenSquare.Simulation.Utilities
                 int heatUnits = rooftop.OtherUnits(i, c);
                 int heatNode = allSolar ? -1 : flows[UtilityKind.Heating].Attach(c.ServicePoint, ServiceReach, e => e.Taps);
                 int gasNode = allSolar ? -1 : AttachGasUser(flows[UtilityKind.Gas], c);
-                int fibreNode = flows[UtilityKind.Fibre].Attach(c.ServicePoint, ServiceReach, e => e.Taps);
+                int fibreNode = flows[UtilityKind.Fibre].Attach(c.ServicePoint, ServiceReach, e => e.Taps, out fibreOperator[i]);
                 heatedBy[i] = heatNode >= 0 ? HeatSource.District : gasNode >= 0 ? HeatSource.Gas : HeatSource.Electric;
                 heatConsumer[i] = heatNode < 0 ? -1 : flows[UtilityKind.Heating].Graph.AddConsumer(heatNode,
                     math.max(1, DemandModel.HeatWatts(c.Category, heatUnits, felt[i])), c.Priority, tag: consumerEntities[i].Index);
@@ -981,11 +991,13 @@ namespace OpenSquare.Simulation.Utilities
 
             // Masts and transmitters on the air: those with power.
             var masts = new List<TelecomMast>();
+            var mastOperator = new List<int>();
             foreach (FacilityRef f in facilities)
             {
                 if (f.Type.Role == FacilityRole.Transmitter && (f.Type.PowerWatts <= 0 || Powered(f.Entity)))
                 {
                     masts.Add(new TelecomMast { X = f.Data.Position.x, Z = f.Data.Position.z, Television = f.Type.Television, SmallCell = f.Type.SmallCell });
+                    mastOperator.Add(TelecomOperatorOf(f.Entity));
                 }
             }
 
@@ -993,6 +1005,7 @@ namespace OpenSquare.Simulation.Utilities
             List<TelecomTraveller> travellers = TelecomTravellers.Gather(World); // people in traffic and on transit load the cells too (#578)
             TelecomAccess[] telecom = Telecom.Solve(year, premises, masts, null, cellUsers, travellers);
             var phoneCoverage = new TelecomCoverage(year, masts, cellUsers, null, travellers); // the street coverage map mode (#578)
+            FindTelecomCustomers();
             TractionPower.ClearPowered();
             for (int i = 0; i < traction.Count; i++)
             {
@@ -1008,6 +1021,49 @@ namespace OpenSquare.Simulation.Utilities
             TunnelPower.SetAll(tunnelStates);
 
             bool Powered(Entity facility) => plantConsumer.TryGetValue(facility, out int ci) && ci >= 0 && pr.Consumer[ci] == PowerService.On;
+
+            // Whose a cable or mast is: a private telecom operator's place in the list, or 0 (issue #1412).
+            int TelecomOperatorOf(Entity thing)
+            {
+                if (!em.HasComponent<TelecomOwned>(thing)) return 0;
+                string id = em.GetComponentData<TelecomOwned>(thing).Operator.ToString();
+                int known = telecomOperators.IndexOf(id);
+                if (known > 0) return known;
+                telecomOperators.Add(id);
+                return telecomOperators.Count - 1;
+            }
+
+            // Who private telecom operators serve: buildings lit from their cables, and homes whose phones their masts serve best.
+            void FindTelecomCustomers()
+            {
+                UtilityStatus.TelecomCustomers.Clear();
+                if (telecomOperators.Count == 1) return;
+                TelecomOperatorRules operatorRules = TelecomOperatorRules.Current;
+                int phonePermille = Telecom.PhonePermille(year);
+                long expected = Telecom.ExpectedKbps(year);
+                for (int i = 0; i < consumers.Length; i++)
+                {
+                    var customer = new TelecomCustomer();
+                    if (fibreOperator[i] > 0 && premises[i].Fibre)
+                    {
+                        customer.FibreOperator = telecomOperators[fibreOperator[i]];
+                        customer.Premises = premises[i].Lines;
+                    }
+
+                    if (consumers[i].Category == ConsumerCategory.Residential)
+                    {
+                        (int mast, TelecomTechnology tech, _) = Telecom.BestCell(year, masts, premises[i].X, premises[i].Z);
+                        if (mast >= 0 && mastOperator[mast] > 0)
+                        {
+                            customer.MobileOperator = telecomOperators[mastOperator[mast]];
+                            customer.PhonesMilli = TelecomSubscribers.PhonesMilli(consumers[i].Units, phonePermille, operatorRules);
+                            customer.QualityBp = TelecomSubscribers.QualityBp(Telecom.CellShare(year, masts, cellUsers, mast, tech), expected, operatorRules);
+                        }
+                    }
+
+                    if (customer.Any) UtilityStatus.TelecomCustomers[consumerEntities[i]] = customer;
+                }
+            }
 
             // Water facilities.
             GroundwaterField groundwater = GroundwaterSession.Field;

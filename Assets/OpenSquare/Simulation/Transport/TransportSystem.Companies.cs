@@ -68,6 +68,36 @@ namespace OpenSquare.Simulation.Transport
             return true;
         }
 
+        /// <summary>
+        /// Auto-replace for concessionaires (issue #1412), by each one's own rules (<see cref="CompanyTerms.RenewalsOf"/>):
+        /// as the city's (RenewWornVehicles), but the company pays out of its cash and keeps what the old ones fetch.
+        /// An operator without rules keeps its worn vehicles, as while nobody ever played it.
+        /// </summary>
+        internal bool RenewCompanies(long day, long calendarMs)
+        {
+            bool free = Core.GameSession.IsScenarioEditor;
+            int sold = 0;
+            foreach (string op in CompanyTerms.Current.RenewingOperators)
+            {
+                if (PaidByCity(op)) continue;
+                var moved = new List<int>();
+                sold += Fleet.Renew(day, m_Demands, o => o == op,
+                    (line, model) => TransportEditor.RenewalFits(EntityManager, line.Line, line.TypeId, model),
+                    model => free || (TransitVehicleCatalog.Offered(model, calendarMs) && CompanyBuys(op, model.PurchaseCents, townPaid: false)),
+                    (vehicle, cents) =>
+                    {
+                        if (!free) CompanySells(op, cents);
+                    },
+                    moved, CompanyTerms.Current.RenewalsOf(op));
+                foreach (FleetDemand d in m_Demands)
+                {
+                    if (moved.Contains(d.Line)) TransportEditor.SetLineTypes(EntityManager, d.Line, d.TypeId, d.Mix);
+                }
+            }
+
+            return sold > 0;
+        }
+
         /// <summary>A vehicle of operator <paramref name="operatorId"/> sold for <paramref name="cents"/>: to its company.</summary>
         void CompanySells(string operatorId, long cents) =>
             CompanyBooks.Book(CompanyBooks.OfOperator(operatorId), CompanyBooks.MonthOf(TodayMs()), CompanyMoney.Sales, cents);
@@ -125,8 +155,19 @@ namespace OpenSquare.Simulation.Transport
             {
                 OrganisationDefinition org = CompanyBooks.OfLayer(layer.Key);
                 CompanyBook b = org == null ? null : accounts.Of(org.Id);
-                if (b != null && b.SettledMonth < ended) CompanyBooks.Book(org, ended, CompanyMoney.Upkeep, layer.Value);
+                if (b == null || b.SettledMonth >= ended) continue;
+                long cents = layer.Value;
+                // Its player keeps the network up better or worse than it needs (issue #1412).
+                if (ConcessionContracts.TryGet(EntityManager, layer.Key, out Core.Utilities.ConcessionContract contract) &&
+                    UtilityCostSystem.LastConcededUpkeep.TryGetValue(layer.Key, out long upkeep))
+                {
+                    cents += upkeep * (UtilityConcessions.UpkeepCostBp(contract.Upkeep) - 10_000) / 10_000;
+                }
+
+                CompanyBooks.Book(org, ended, CompanyMoney.Upkeep, cents);
             }
+
+            TelecomCompanies.BookMonth(EntityManager, d, ended); // subscribers, and what the masts and cables cost to run (#1412)
 
             GovernanceState state = GovernanceSession.Current;
             foreach (CompanySettlement s in accounts.Settle(ended, id => CompanyRoutes.CoverOf(state, d.Organisation(id)),
@@ -166,10 +207,12 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (Core.Utilities.ConcessionContract c in ConcessionContracts.All(em))
             {
-                if (!org.OwnsKey(Owners.UtilityConcession(DataTable.SnakeCase(c.Layer.ToString())))) continue;
+                if (c.Outside || !org.OwnsKey(Owners.UtilityConcession(DataTable.SnakeCase(c.Layer.ToString())))) continue; // another firm's project goes on (#1412)
                 ConcessionContracts.End(em, c.Layer, c.Facility);
                 if (!c.IsProject) UtilityEditor.SetOperator(em, c.Layer, UtilityOperator.Direct);
             }
+
+            TelecomCompanies.WindUp(em, org); // its masts and cables to whoever the rules give their layer (#1412)
 
             m_FleetDirty = true;
             m_Upkeep = -1;

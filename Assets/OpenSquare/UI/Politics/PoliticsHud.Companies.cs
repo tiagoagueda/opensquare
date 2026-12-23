@@ -14,7 +14,8 @@ namespace OpenSquare.UI
     // marked. Its chief executive's panels: the accounts (cash, where it stands, this month's money in and out by kind,
     // last month's and this year's result, punctuality and share), the fleet (vehicles by type, average age, in the
     // workshop) and the lines (each with yesterday's riders and how much of its cost fares covered). Pictures and figures;
-    // what they are on mouse-over. Anyone may look; a company's decisions are taken with the lines and fleet tools.
+    // what they are on mouse-over. Anyone may look; a company's decisions are taken with the lines and fleet tools,
+    // and a utility company's in rows under its card (issue #1412, PoliticsHud.Utilities.cs).
     public sealed partial class PoliticsHud
     {
         static readonly (CompanyMoney money, IconKind icon, string tooltip)[] s_CompanyMoney =
@@ -53,6 +54,7 @@ namespace OpenSquare.UI
             foreach (OrganisationDefinition org in state.Definition.Organisations.OrderBy(o => mine.Contains(o.Id) ? 0 : 1))
             {
                 CompanyCard(into, org, CompanyAccounts.Current.Of(org.Id), month, mine.Contains(org.Id), state.IsPlayed(org.Id), transport, w.Day);
+                if (mine.Contains(org.Id)) UtilityCompanyPanels(into, org); // issue #1412: PoliticsHud.Utilities.cs
             }
 
             // TRANSLATORS: A note under the companies tab (issue #1411)
@@ -107,6 +109,7 @@ namespace OpenSquare.UI
             }
 
             into.Add(head);
+            if (Simulation.Utilities.TelecomCompanies.OperatorOf(org) is string telecom) TelecomRow(into, telecom);
             if (book == null)
             {
                 into.Add(Ui.Text("No books yet: they open with its first money.", "os-small", "os-dim"));

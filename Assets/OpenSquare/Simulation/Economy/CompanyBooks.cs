@@ -45,6 +45,9 @@ namespace OpenSquare.Simulation.Economy
         /// <summary>The company that holds utility layer <paramref name="layer"/>'s concession, or null.</summary>
         public static OrganisationDefinition OfLayer(UtilityLayer layer) => CompanyRoutes.OfUtilityLayer(Definition, DataTable.SnakeCase(layer.ToString()));
 
+        /// <summary>Whether a person plays <paramref name="org"/> now (issue #1412): false for none.</summary>
+        public static bool IsPlayed(OrganisationDefinition org) => org != null && GovernanceSession.Current?.IsPlayed(org.Id) == true;
+
         /// <summary>Who covers <paramref name="org"/> now.</summary>
         public static CompanyCover CoverOf(OrganisationDefinition org) => CompanyRoutes.CoverOf(GovernanceSession.Current, org);
 

@@ -72,7 +72,7 @@ namespace OpenSquare.Simulation.Utilities
 
         public static UtilityNetworks GetNetworks(EntityManager em) => em.GetComponentData<UtilityNetworks>(GetOrCreateNetworks(em));
 
-        static void Bump(EntityManager em)
+        internal static void Bump(EntityManager em)
         {
             Entity e = GetOrCreateNetworks(em);
             UtilityNetworks n = em.GetComponentData<UtilityNetworks>(e);
@@ -806,7 +806,7 @@ namespace OpenSquare.Simulation.Utilities
             return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
         }
 
-        static readonly string NotInService = Translations.Mark("Not in service this year: its technology has not come yet, or has been switched off.");
+        internal static readonly string NotInService = Translations.Mark("Not in service this year: its technology has not come yet, or has been switched off.");
 
         /// <summary>The calendar year of the game, or null without a clock.</summary>
         public static int? GameYear(EntityManager em)
@@ -1148,20 +1148,22 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>
         /// Removes the facility at p, or else the line nearest p, with whatever only it held. Returns what was removed.
         /// With <paramref name="takeStateLines"/> false (a town taking out its own facility), another level's lines
-        /// joined to it stay, their ends left as plain joints (issue #818).
+        /// joined to it stay, their ends left as plain joints (issue #818). So do a private telecom operator's cables on
+        /// what is not its own (issue #1412), unless <paramref name="takeCompanyLines"/> (the scenario editor).
         /// </summary>
-        public static string Remove(EntityManager em, float3 p, float radius, bool takeStateLines = true)
+        public static string Remove(EntityManager em, float3 p, float radius, bool takeStateLines = true, bool takeCompanyLines = true)
         {
             Entity facility = FindFacility(em, p, radius);
             if (facility != Entity.Null)
             {
                 UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
+                string owner = TelecomCompanies.OwnerOf(em, facility);
                 foreach (Entity point in new[] { f.PointA, f.PointB })
                 {
                     // Only the facility's own points: a gas regulator placed on an older save's joint (issue #254) leaves the joint and its lines.
                     if (point != Entity.Null && em.Exists(point) && em.GetComponentData<UtilityPoint>(point).Facility == facility)
                     {
-                        if (RemoveLinesAt(em, point, takeStateLines))
+                        if (RemoveLinesAt(em, point, takeStateLines, takeCompanyLines, owner))
                         {
                             em.DestroyEntity(point);
                         }
@@ -1278,7 +1280,7 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>Removes the lines at a point; false when some of another level's stay on it.</summary>
-        static bool RemoveLinesAt(EntityManager em, Entity point, bool takeStateLines)
+        static bool RemoveLinesAt(EntityManager em, Entity point, bool takeStateLines, bool takeCompanyLines, string owner)
         {
             bool all = true;
             using var query = em.CreateEntityQuery(typeof(UtilityLine));
@@ -1289,7 +1291,10 @@ namespace OpenSquare.Simulation.Utilities
             {
                 if (lines[i].A == point || lines[i].B == point)
                 {
-                    if (!takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
+                    string company = TelecomCompanies.OwnerOf(em, entities[i]);
+                    if (company != null
+                            ? !takeCompanyLines && company != owner
+                            : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
                     {
                         all = false;
                         continue;
@@ -1325,6 +1330,11 @@ namespace OpenSquare.Simulation.Utilities
             {
                 UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
                 FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
+                if (TelecomCompanies.OwnerOf(em, facility) != null)
+                {
+                    return false; // a private telecom operator's mast, whoever has the layer (issue #1412)
+                }
+
                 if (Transmission.StateOwns(rules, type))
                 {
                     target = Owner(rules.Layer(type.Layer).Owner);
@@ -1350,7 +1360,7 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             Entity line = FindLine(em, p, radius);
-            if (line == Entity.Null || em.HasComponent<Roads.LandmarkUtilityRun>(line))
+            if (line == Entity.Null || em.HasComponent<Roads.LandmarkUtilityRun>(line) || TelecomCompanies.OwnerOf(em, line) != null)
             {
                 return false;
             }

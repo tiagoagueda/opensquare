@@ -46,6 +46,9 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         public static IReadOnlyDictionary<UtilityLayer, long> LastConceded { get; private set; } = new Dictionary<UtilityLayer, long>();
 
+        /// <summary>The part of <see cref="LastConceded"/> that keeps each network up, which its company may choose to spend more or less on (issue #1412), cents.</summary>
+        public static IReadOnlyDictionary<UtilityLayer, long> LastConcededUpkeep { get; private set; } = new Dictionary<UtilityLayer, long>();
+
         EntityQuery m_Lines;
         EntityQuery m_Facilities;
         MunicipalBudget m_Budget;
@@ -81,7 +84,8 @@ namespace OpenSquare.Simulation.Utilities
             m_TradeRevision = tradeRevision;
             Last = Compute(EntityManager, m_Lines, m_Facilities, out UtilityTradeMonth trade);
             LastTrade = trade;
-            LastConceded = ComputeConceded(EntityManager, m_Lines, m_Facilities);
+            LastConceded = ComputeConceded(EntityManager, m_Lines, m_Facilities, out Dictionary<UtilityLayer, long> upkeep);
+            LastConcededUpkeep = upkeep;
             budget.SetRecurring(UpkeepId, Translations.Mark("Utility networks: upkeep"), Last.UpkeepCents);
             budget.SetRecurring(RunningId, Translations.Mark("Utility works: staff, energy and fuel"), Last.RunningCents);
             budget.SetRecurring(BoughtId, Translations.Mark("Utilities bought in: electricity, water and gas"), Last.BoughtCents);
@@ -115,9 +119,14 @@ namespace OpenSquare.Simulation.Utilities
         /// A month of each conceded layer (issue #1411): what the town would pay for it if it ran the layer itself, the
         /// layer run directly against every layer conceded, so what the rules share with other levels cancels out.
         /// </summary>
-        public static Dictionary<UtilityLayer, long> ComputeConceded(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery)
+        public static Dictionary<UtilityLayer, long> ComputeConceded(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery) =>
+            ComputeConceded(em, linesQuery, facilitiesQuery, out _);
+
+        /// <summary>As above, and the part of each that is <paramref name="upkeep"/>.</summary>
+        public static Dictionary<UtilityLayer, long> ComputeConceded(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out Dictionary<UtilityLayer, long> upkeep)
         {
             var result = new Dictionary<UtilityLayer, long>();
+            upkeep = new Dictionary<UtilityLayer, long>();
             UtilityNetworks networks = NetworksOf(em);
             UtilityRules rules = UtilityRules.Current;
             var conceded = new List<UtilityLayer>();
@@ -133,6 +142,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 UtilityMonthlyCosts one = UtilityCosts.Month(lines, runs, rules, RoadCostRules.Current, l => l == layer ? UtilityOperator.Direct : UtilityOperator.Concession);
                 result[layer] = System.Math.Max(0, one.TotalCents - none.TotalCents);
+                upkeep[layer] = System.Math.Max(0, one.UpkeepCents - none.UpkeepCents);
             }
 
             return result;
@@ -147,12 +157,15 @@ namespace OpenSquare.Simulation.Utilities
         static void Gather(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs,
             out List<Unity.Mathematics.float3> positions, out Dictionary<int, long> capacities)
         {
+            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies).
             lines = new List<(LineType, double)>();
+            using (NativeArray<Entity> entities = linesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityLine> all = linesQuery.ToComponentDataArray<UtilityLine>(Allocator.Temp))
             {
-                foreach (UtilityLine l in all)
+                for (int i = 0; i < all.Length; i++)
                 {
-                    lines.Add((UtilityCatalog.Line(l.Type.ToString()), l.Length));
+                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    lines.Add((UtilityCatalog.Line(all[i].Type.ToString()), all[i].Length));
                 }
             }
 
@@ -165,6 +178,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 for (int i = 0; i < all.Length; i++)
                 {
+                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
                     UtilityStatus.Facilities.TryGetValue(entities[i], out FacilityStatus status);
                     FacilityType runType = UtilityCatalog.Facility(all[i].Type.ToString());
                     runs.Add(new FacilityRun
@@ -180,7 +194,7 @@ namespace OpenSquare.Simulation.Utilities
                     });
                     positions.Add(all[i].Position);
                     // An interconnector carries what was agreed with the operator, else the catalogue's.
-                    if (all[i].CapacityOverride > 0) capacities[i] = all[i].CapacityOverride;
+                    if (all[i].CapacityOverride > 0) capacities[runs.Count - 1] = all[i].CapacityOverride;
                 }
             }
         }

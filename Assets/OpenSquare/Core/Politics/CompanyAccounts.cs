@@ -337,6 +337,23 @@ namespace OpenSquare.Core.Politics
             Add(b, month, money, cents);
         }
 
+        /// <summary>
+        /// Gives back what was spent on something undone (issue #1412): comes off
+        /// what <paramref name="month"/> has of <paramref name="money"/> (a cost),
+        /// and the cash is whole again. Money spent the month before counts as a sale.
+        /// </summary>
+        public void Refund(string organisation, int month, CompanyMoney money, long cents)
+        {
+            CompanyBook b = Of(organisation);
+            if (b == null || cents <= 0) return;
+            CompanyMonth m = b.At(month);
+            long back = Math.Min(cents, m[money]);
+            m.Money[(int)money] -= back;
+            b.CashCents += back;
+            Revision++;
+            if (cents > back) Add(b, month, CompanyMoney.Sales, cents - back);
+        }
+
         /// <summary>A day of a company's lines: riders, the seconds they waited, the seconds the timetable promised, and every line's riders in town.</summary>
         public void Ridership(string organisation, long capitalCents, int month, long boardings, long waitSeconds, long scheduledWaitSeconds, long townBoardings)
         {
