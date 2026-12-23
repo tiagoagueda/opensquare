@@ -16679,6 +16679,18 @@ msgstr ""
 msgid "The upper street is too far from the shaft for a footbridge."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Nobody may cross this road on foot to reach an island"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "No room for a crossing to the island between the junctions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "No room for the island's ramps: it is not step-free"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
 msgid "The pavement is too narrow for the ramps and a clear footway: draw it with a plain kerb"
 msgstr ""
@@ -20263,6 +20275,27 @@ msgstr ""
 #. By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "A signal holds the traffic while doors are open."
+msgstr ""
+
+#. On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Crossing at the junction's lights"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): a new crossing with traffic lights (and tram signals) is built with it.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "New crossing with lights"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): a new zebra crossing without lights is built with it.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "New zebra crossing"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): it has ramps and a crossing, so wheelchair users can use it.
+#. The accessibility mark on a station's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Step-free"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
@@ -46719,11 +46752,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/StateRequestInspector.cs
 msgid "Withdraw the request"
-msgstr ""
-
-#. The accessibility mark on a station's card. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
-msgid "Step-free"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
