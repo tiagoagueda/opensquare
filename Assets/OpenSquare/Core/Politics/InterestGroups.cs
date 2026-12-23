@@ -76,6 +76,10 @@ namespace OpenSquare.Core.Politics
         internal Ideology Ideology;
         internal readonly long[] Sums = new long[Topics.Count + Ideology.AxisCount];
 
+        // The same while PoliticsWorld.TakeSides reads one proposal: its members' stances by electors, those near it, and whether any member was read.
+        internal long StanceSum, NearElectors;
+        internal bool Counted;
+
         /// <summary>The district it is the association of, or 0.</summary>
         public int District => Kind == InterestGroupKind.Neighbourhood ? GroupAreas.DistrictOf(Id) : 0;
 

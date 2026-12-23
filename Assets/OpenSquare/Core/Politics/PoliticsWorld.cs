@@ -777,6 +777,10 @@ namespace OpenSquare.Core.Politics
                     AskToStop(p);
                     Petitions(p);
                 }
+                else
+                {
+                    TakeSides(p); // approved, but still open to challenge or in court: the groups' sides are not saved, so a loaded game reads them again
+                }
 
                 if (Day < p.StageEndsDay)
                 {

@@ -33,10 +33,13 @@ namespace OpenSquare.UI
                 return;
             }
 
-            foreach (InterestGroup g in w.Groups.Where(g => g.Kind != InterestGroupKind.Neighbourhood)) into.Add(GroupCard(w, g));
+            // What the campaign may still promise, worked out once for every demand's button.
+            List<PromiseSpec> options = w.InCampaign && w.CampaignPromisesMade(w.PlayerPartyId) < PoliticsWorld.MaxCampaignPromises
+                ? w.PromiseOptions() : new List<PromiseSpec>();
+            foreach (InterestGroup g in w.Groups.Where(g => g.Kind != InterestGroupKind.Neighbourhood)) into.Add(GroupCard(w, g, options));
             List<InterestGroup> associations = w.Groups.Where(g => g.Kind == InterestGroupKind.Neighbourhood)
                 .OrderByDescending(g => g.Members).ThenBy(g => g.Id).ToList();
-            foreach (InterestGroup g in m_AllAssociations ? associations : associations.Take(AssociationsShown)) into.Add(GroupCard(w, g));
+            foreach (InterestGroup g in m_AllAssociations ? associations : associations.Take(AssociationsShown)) into.Add(GroupCard(w, g, options));
             if (associations.Count <= AssociationsShown) return;
             var more = Ui.Box("os-row");
             more.Add(Ui.Box("os-grow"));
@@ -49,7 +52,7 @@ namespace OpenSquare.UI
             into.Add(more);
         }
 
-        VisualElement GroupCard(PoliticsWorld w, InterestGroup g)
+        VisualElement GroupCard(PoliticsWorld w, InterestGroup g, List<PromiseSpec> options)
         {
             var card = Ui.Box("os-politics-card", "os-col");
             card.name = "politics.group." + g.Id;
@@ -81,11 +84,11 @@ namespace OpenSquare.UI
             }
 
             card.Add(head);
-            foreach (GroupDemand d in g.Demands) card.Add(DemandRow(w, g, d));
+            foreach (GroupDemand d in g.Demands) card.Add(DemandRow(w, g, d, options));
             return card;
         }
 
-        VisualElement DemandRow(PoliticsWorld w, InterestGroup g, GroupDemand d)
+        VisualElement DemandRow(PoliticsWorld w, InterestGroup g, GroupDemand d, List<PromiseSpec> options)
         {
             var row = Ui.Box("os-row", "os-politics-promise");
             PromiseProgress progress = w.ProgressOf(g, d);
@@ -105,11 +108,10 @@ namespace OpenSquare.UI
             if (!w.InCampaign) return row;
             PromiseSpec spec = d.Spec;
             bool promised = w.Promises.Any(p => p.PartyId == w.PlayerPartyId && p.Status == PromiseStatus.Open && !p.CoalitionTerm && p.Spec.Equals(spec));
-            bool offered = !promised && w.PromiseOptions().Any(o => o.Equals(spec));
             Button promise = Ui.IconButton(IconKind.Handshake, promised ? "You promised this" : "Promise this in the campaign",
                 () => Act(new MakePromiseCommand(spec.Kind, spec.Target, spec.Topic)));
             promise.SetSelected(promised);
-            promise.SetEnabled(offered && w.CampaignPromisesMade(w.PlayerPartyId) < PoliticsWorld.MaxCampaignPromises);
+            promise.SetEnabled(!promised && options.Any(o => o.Equals(spec)));
             row.Add(promise);
             return row;
         }

@@ -378,6 +378,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheSidesOnAProjectInCourtAreReadAgainAfterALoad()
+        {
+            var places = new Places();
+            PoliticsWorld a = World(places: places);
+            InterestGroup near = Associations(a).OrderByDescending(g => g.Members).First();
+            Proposal p = a.Submit(Landfill(a, near.Centre, a.PlayerPartyId));
+            RunDays(a, 1);
+            p.Stage = ProposalStage.InCourt;
+            p.StageEndsDay = a.Day + 200;
+            PoliticsWorld b = Load(Save(a), Services(new City(), places));
+            RunDays(a, 1);
+            RunDays(b, 1);
+            Assert.That(p.GroupSides, Is.Not.Empty);
+            CollectionAssert.AreEqual(p.GroupSides.ToList(), b.Proposal(p.Id).GroupSides.ToList());
+        }
+
+        [Test]
         public void AnOlderSaveFormsItsGroupsTheNextDay()
         {
             PoliticsWorld a = World();

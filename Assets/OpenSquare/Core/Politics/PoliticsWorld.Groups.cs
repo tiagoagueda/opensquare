@@ -351,13 +351,14 @@ namespace OpenSquare.Core.Politics
         {
             int before = g.MoodBp;
             g.MoodBp = PMath.Clamp(before + change, 0, 10_000);
-            if (!Newsworthy(g)) return;
-            if (before >= 3_000 && g.MoodBp < 3_000)
+            bool lost = before >= 3_000 && g.MoodBp < 3_000, won = before <= 7_000 && g.MoodBp > 7_000;
+            if ((!lost && !won) || !Newsworthy(g)) return;
+            if (lost)
             {
                 // TRANSLATORS: A headline in the politics news. {0} is an interest group ("Residents of Alfama")
                 PublishGroup(g, "{0}: patience with the mayor has run out", MayorPartyId, -800);
             }
-            else if (before <= 7_000 && g.MoodBp > 7_000)
+            else
             {
                 // TRANSLATORS: A headline in the politics news. {0} is an interest group ("Residents of Alfama")
                 PublishGroup(g, "{0}: praise for the mayor", MayorPartyId, 800);
@@ -442,7 +443,12 @@ namespace OpenSquare.Core.Politics
             IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
             IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
             if (m_Stances.Length < voters.Count) m_Stances = new long[voters.Count];
-            var sums = new Dictionary<InterestGroup, (long stance, long near)>();
+            foreach (InterestGroup g in m_Groups)
+            {
+                g.StanceSum = g.NearElectors = 0;
+                g.Counted = false;
+            }
+
             for (int i = 0; i < voters.Count; i++)
             {
                 VoterHousehold v = voters[i];
@@ -458,9 +464,9 @@ namespace OpenSquare.Core.Politics
             p.GroupSides.Clear();
             foreach (InterestGroup g in m_Groups)
             {
-                if (g.Members == 0 || !sums.TryGetValue(g, out (long stance, long near) s)) continue;
-                if (g.Kind == InterestGroupKind.Neighbourhood && s.near * 10 < g.Members) continue;
-                long view = s.stance / g.Members + Charter(g.Kind, p);
+                if (g.Members == 0 || !g.Counted) continue;
+                if (g.Kind == InterestGroupKind.Neighbourhood && g.NearElectors * 10 < g.Members) continue;
+                long view = g.StanceSum / g.Members + Charter(g.Kind, p);
                 if (view > StanceThreshold) p.GroupSides[g.Id] = 1;
                 else if (view < -StanceThreshold) p.GroupSides[g.Id] = -1;
             }
@@ -468,8 +474,9 @@ namespace OpenSquare.Core.Politics
             void Add(InterestGroup g, in StanceParts parts, int electors)
             {
                 if (g == null) return;
-                sums.TryGetValue(g, out (long stance, long near) s);
-                sums[g] = (s.stance + (long)parts.Stance * electors, s.near + (parts.Near ? electors : 0));
+                g.Counted = true;
+                g.StanceSum += (long)parts.Stance * electors;
+                if (parts.Near) g.NearElectors += electors;
             }
         }
 
