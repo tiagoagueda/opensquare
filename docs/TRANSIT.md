@@ -2936,7 +2936,9 @@ by its rank among the lanes of its kind (buses drive in it, or tram track) and w
 on, so a change and its undo come back to the same lane. A change that leaves the stop without its lane, layout, kerb or
 the parking lane it took, that makes its waiting room or the footway beside its ramps too narrow, or that puts traffic
 between the kerb and the track of a stop built without the tram stop signal, is refused with the reason: remove the stop
-first (as drawn platforms refuse theirs, #1388).
+first (as drawn platforms refuse theirs, #1388). So is one that brings two stops together that are clear of each other now
+(`StreetStopPlan.RefitTogether`, by the rule of "Beside another drawn stop" below): with a kerb stop and a median stop in
+two lanes of one way, neither lane can go. Two that met already, in an older save, do not stop a change.
 
 **Who calls**: a tram line cannot call at a stop drawn for buses alone, and an old stop trams call at cannot be drawn again
 for buses alone. An old stop bus lines call at can be drawn again for trams alone, with a warning (both at one kerb: #1565).

@@ -48,6 +48,10 @@ namespace OpenSquare.Core.Transit
             float ramp = plan.Island == null ? plan.RampMetres : plan.Island.Ramps ? plan.Island.RampMetres : 0f;
             return new StreetStopPlace(plan.Layout, plan.Serves, plan.Strip, plan.Side, plan.Across, plan.PlatformWidth, plan.From, plan.To, ramp);
         }
+
+        /// <summary>The same stop where its street's new cross-section puts it (<see cref="StreetStopPlan.Refit"/>): its stretch and ramps stay.</summary>
+        public StreetStopPlace Refitted(in StreetStopFit fit) =>
+            new StreetStopPlace(Layout, Serves, fit.Strip, Side, fit.Across, fit.PlatformWidth, From, To, Ramp);
     }
 
     /// <summary>How two drawn stops on one street stand to each other. In order: the later is the worse.</summary>

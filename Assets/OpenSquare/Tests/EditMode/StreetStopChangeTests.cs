@@ -219,6 +219,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALaneTwoStopsWouldThenShareIsNotRemoved()
+        {
+            Street(Lanes.RoadPresets.TrolleybusAvenue, 1000f);
+            DrawStreetStopCommand kerb = Draw(400f, 440f, 11f, StreetStopServes.Buses);
+            Assert.That(kerb.Reason, Is.Null);
+            DrawStreetStopCommand median = Draw(400f, 440f, 1.5f, StreetStopServes.Buses, stepFree: true);
+            Assert.That(median.Reason, Is.Null);
+            StreetStop atKerb = Em.GetComponentData<StreetStop>(kerb.Stop), onMedian = Em.GetComponentData<StreetStop>(median.Stop);
+            Assert.That(onMedian.Layout, Is.EqualTo(StreetStopLayout.Median));
+            Assert.That(onMedian.Segment, Is.EqualTo(atKerb.Segment));
+            Assert.That(onMedian.Strip, Is.EqualTo((short)(atKerb.Strip - 1)));
+
+            Lanes.CrossSection oneLane = SegmentCrossSection.Read(Em, atKerb.Segment).Clone();
+            oneLane.Lanes.RemoveAt(onMedian.Strip);
+            float3 at = Em.GetComponentData<RoadSegment>(atKerb.Segment).Curve.Position(0.5f);
+            var change = new SetCrossSectionCommand(at, oneLane, TerraformContext.ScenarioEditor);
+            change.Apply(Em, 0);
+            Assert.That(change.Applied, Is.False);
+            Assert.That(change.Reason, Is.EqualTo(StreetStopPlan.StopsWouldMeet));
+            Assert.That(Em.GetComponentData<StreetStop>(kerb.Stop).Strip, Is.EqualTo(atKerb.Strip));
+            Assert.That(Em.GetComponentData<StreetStop>(median.Stop).Strip, Is.EqualTo(onMedian.Strip));
+
+            TransportEditor.Remove(Em, median.Stop);
+            var again = new SetCrossSectionCommand(at, oneLane, TerraformContext.ScenarioEditor);
+            again.Apply(Em, 0);
+            Assert.That(again.Applied, Is.True, again.Reason);
+        }
+
+        [Test]
         public void AnIslandFollowsItsTrackWhenTheStreetIsRebuiltAndBack()
         {
             Street(Lanes.RoadPresets.TramAvenue, 1000f);

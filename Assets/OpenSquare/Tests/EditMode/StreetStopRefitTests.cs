@@ -186,6 +186,61 @@ namespace OpenSquare.Tests
             ThereAndBack(tramStreet, Parked(tramStreet), cape);
         }
 
+        /// <summary>The place of a stop <see cref="Drawn"/> gave, without ramps.</summary>
+        static StreetStopPlace Place(StreetStopFit fit) => new StreetStopPlace(fit.Layout, fit.Serves, fit.Strip, fit.Side, fit.Across, fit.PlatformWidth, 50f, 90f, 0f);
+
+        /// <summary>Two stops over the same stretch follow a change, each allowed by itself; answers whether the two are.</summary>
+        static string Together(CrossSection was, CrossSection becomes, ref StreetStopFit a, ref StreetStopFit b, PlatformRules rules = null)
+        {
+            StreetStopPlace oldA = Place(a), oldB = Place(b);
+            Assert.That(Refit(was, becomes, ref a), Is.Null);
+            Assert.That(Refit(was, becomes, ref b), Is.Null);
+            return StreetStopPlan.RefitTogether(was, becomes, new[] { oldA, oldB }, new[] { oldA.Refitted(a), oldB.Refitted(b) }, rules ?? PlatformRules.Default());
+        }
+
+        [Test]
+        public void TwoStopsMayNotEndUpInOneLane()
+        {
+            CrossSection avenue = RoadPresets.Get(RoadPresets.TrolleybusAvenue).Clone(), oneLane = avenue.Clone();
+            StreetStopFit kerb = Drawn(avenue, StreetStopServes.Buses, 11f), median = Drawn(avenue, StreetStopServes.Buses, 1.5f);
+            Assert.That(kerb.Layout, Is.EqualTo(StreetStopLayout.Kerbside));
+            Assert.That(median.Layout, Is.EqualTo(StreetStopLayout.Median));
+            Assert.That(median.Strip, Is.EqualTo(kerb.Strip - 1));
+            Assert.That(oneLane.Lanes[median.Strip].Type, Is.EqualTo(LaneType.Driving));
+            oneLane.Lanes.RemoveAt(median.Strip);
+
+            Assert.That(Together(avenue, oneLane, ref kerb, ref median), Is.EqualTo(StreetStopPlan.StopsWouldMeet));
+            Assert.That(median.Strip, Is.EqualTo(kerb.Strip), "each finds the one lane left");
+
+            // A city saved with two such stops: its street still changes, and the lane may come back.
+            StreetStopFit savedKerb = kerb, savedMedian = median;
+            Assert.That(Together(oneLane, Parked(oneLane), ref kerb, ref median), Is.Null, "they met before");
+            Assert.That(Together(Parked(oneLane), oneLane, ref kerb, ref median), Is.Null, "undone");
+            Assert.That(Together(oneLane, avenue, ref savedKerb, ref savedMedian), Is.Null);
+            Assert.That(savedMedian.Strip, Is.EqualTo(savedKerb.Strip - 1), "apart again");
+        }
+
+        [Test]
+        public void AMedianUsedFromBothSidesStaysWideEnoughForBoth()
+        {
+            CrossSection Busway(float median)
+            {
+                CrossSection s = RoadPresets.Get(RoadPresets.BusRapidTransitAvenue).Clone();
+                s.Lanes[s.Lanes.FindIndex(l => l.Type == LaneType.Median)] = L(LaneType.Median, Both, median);
+                return s;
+            }
+
+            PlatformRules rules = PlatformRules.Default();
+            rules.StreetStops.MedianMinWidth = 2.4f;
+            StreetStopFit forward = Drawn(Busway(2.6f), StreetStopServes.Buses, 1.6f), backward = Drawn(Busway(2.6f), StreetStopServes.Buses, -1.6f);
+            StreetStopFit a = forward, b = backward;
+            Assert.That(Together(Busway(2.6f), Busway(2.5f), ref a, ref b, rules), Is.Null);
+            a = forward;
+            b = backward;
+            Assert.That(Together(Busway(2.6f), Busway(2.2f), ref a, ref b, rules), Is.EqualTo(StreetStopPlan.StopLosesItsPlace), "enough for one side only");
+            Assert.That(Together(Busway(2.2f), Busway(2.1f), ref a, ref b, rules), Is.Null, "too narrow already");
+        }
+
         /// <summary>The street with a parking lane added at its left kerb.</summary>
         static CrossSection Parked(CrossSection street)
         {

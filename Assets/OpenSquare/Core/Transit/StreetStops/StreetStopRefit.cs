@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
@@ -32,6 +33,9 @@ namespace OpenSquare.Core.Transit
         // TRANSLATORS: Why a street's lanes cannot be changed as the player asked: a drawn bus or tram stop needs what the change takes away.
         public static readonly string StopLosesItsPlace = Translations.Mark("A stop drawn along this street would lose its lane, its track or its kerb: remove the stop first.");
 
+        // TRANSLATORS: Why a street's lanes cannot be changed as the player asked: two bus or tram stops drawn along it would then need the same lane or the same platform.
+        public static readonly string StopsWouldMeet = Translations.Mark("Two stops drawn along this street would end up in the same place: remove one of them first.");
+
         /// <summary>How far inside a strip the place asked about lies, m.</summary>
         const float Inside = 0.01f;
 
@@ -61,6 +65,38 @@ namespace OpenSquare.Core.Transit
             stop.Across = Moved(stop.Across, old.Across, now.Across);
             stop.PlatformWidth = Moved(stop.PlatformWidth, old.PlatformWidth, now.PlatformWidth);
             stop.RaisedRoadWidth = Moved(stop.RaisedRoadWidth, old.RaisedRoadWidth, now.RaisedRoadWidth);
+            return null;
+        }
+
+        /// <summary>
+        /// Why a street cannot change from <paramref name="was"/> to <paramref name="becomes"/> because of how its drawn
+        /// stops then stand to each other, or null: each keeps its own place (<see cref="Refit"/>), but two may come to
+        /// clash (<see cref="StopsWouldMeet"/>, by <see cref="StreetStopOverlaps.Of"/>), or a median they board from a
+        /// side each become too narrow for both (<see cref="StopLosesItsPlace"/>). <paramref name="before"/> and
+        /// <paramref name="after"/> are the same stops in the same order. Two that stand so already are no reason.
+        /// </summary>
+        public static string RefitTogether(CrossSection was, CrossSection becomes, IReadOnlyList<StreetStopPlace> before, IReadOnlyList<StreetStopPlace> after, PlatformRules rules = null)
+        {
+            float least = (rules ?? PlatformRules.Current).StreetStops.MedianMinWidth - 1e-4f;
+            for (int i = 0; i < after.Count; i++)
+            {
+                for (int k = i + 1; k < after.Count; k++)
+                {
+                    StreetStopMeeting now = StreetStopOverlaps.Of(becomes, after[i], after[k]);
+                    if (now == StreetStopMeeting.Clear) continue;
+                    StreetStopMeeting old = StreetStopOverlaps.Of(was, before[i], before[k]);
+                    if (now == StreetStopMeeting.Clash)
+                    {
+                        if (old != StreetStopMeeting.Clash) return StopsWouldMeet;
+                        continue;
+                    }
+
+                    bool narrow = Math.Min(after[i].Width, after[k].Width) < least;
+                    bool wasNarrow = old == StreetStopMeeting.OtherSide && Math.Min(before[i].Width, before[k].Width) < least;
+                    if (narrow && !wasNarrow) return StopLosesItsPlace;
+                }
+            }
+
             return null;
         }
 

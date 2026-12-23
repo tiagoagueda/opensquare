@@ -56,8 +56,9 @@ namespace OpenSquare.Simulation.Transport
         // ---- the street's cross-section ------------------------------------------------------------------------
 
         /// <summary>
-        /// Why a street cannot be rebuilt as <paramref name="section"/> because of a stop drawn along it, or null
-        /// (<see cref="StreetStopPlan.Refit"/>): as <see cref="Stations.PlatformGuard"/> guards drawn platforms, so the
+        /// Why a street cannot be rebuilt as <paramref name="section"/> because of a stop drawn along it, or null: one would
+        /// lose its place (<see cref="StreetStopPlan.Refit"/>), or two that are clear of each other now would meet
+        /// (<see cref="StreetStopPlan.RefitTogether"/>). As <see cref="Stations.PlatformGuard"/> guards drawn platforms, so the
         /// change can always be undone exactly.
         /// </summary>
         public static string StopSectionRefusal(EntityManager em, Entity segment, CrossSection section)
@@ -67,13 +68,18 @@ namespace OpenSquare.Simulation.Transport
             if (stops.Count == 0) return null;
             CrossSection was = SegmentCrossSection.Read(em, segment);
             TrafficSides sides = GameSetup.Current.TrafficSides;
+            var before = new List<StreetStopPlace>(stops.Count);
+            var after = new List<StreetStopPlace>(stops.Count);
             foreach (Entity e in stops)
             {
                 StreetStopFit fit = FitOf(em, e);
                 if (StreetStopPlan.Refit(was, section, sides.Road, sides.Tram, ref fit) is string reason) return reason;
+                StreetStopPlace place = StreetStopPlaceOf(em, e);
+                before.Add(place);
+                after.Add(place.Refitted(fit));
             }
 
-            return null;
+            return StreetStopPlan.RefitTogether(was, section, before, after);
         }
 
         /// <summary>As <see cref="StopSectionRefusal(EntityManager, Entity, CrossSection)"/> over several segments (a placed asset's deck): the first refusal.</summary>
