@@ -272,6 +272,20 @@ namespace OpenSquare.Core.Freight
             return Staffed(rate);
         }
 
+        /// <summary>Wagons of a class its places load or unload at once, of a train of <paramref name="wagons"/>; at least 1, where they are worked by hand.</summary>
+        public int PositionsOf(StockClass stock, bool load, int wagons)
+        {
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            long positions = 0;
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = rules.Of(p.Kind);
+                if (rule != null && p.Positions > 0 && rule.Works(stock, p.Product) && rule.KgPerHour(load, p.Product) > 0) positions += p.Positions;
+            }
+
+            return (int)Math.Max(1, wagons > 0 ? Math.Min(positions, wagons) : positions);
+        }
+
         /// <summary>The share of its speed it works at with its staff, thousandths: 250 at least.</summary>
         public int StaffingMilli => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(Staffing) ? 1f : Staffing)) * 1_000f);
 
@@ -341,15 +355,36 @@ namespace OpenSquare.Core.Freight
             }
             else
             {
-                float stood = 0f;
-                int parts = 0;
-                while (parts < usable.Count && (parts == 0 || stood + 0.01f < f.TrainMetres)) stood += usable[parts++];
-                f.Cuts = Math.Max(0, parts - 1);
+                f.Cuts = CutsOver(usable, f.TrainMetres);
                 f.TrainsHeld = (int)Math.Floor(standing / f.TrainMetres + 1e-4f);
             }
 
             f.Missing = MissingOf(rolling);
             return f;
+        }
+
+        /// <summary>How often a goods train of a length is cut over the loading tracks: one that came in before they changed may be longer or shorter than what fits now.</summary>
+        public int CutsOf(FreightTrackRules rules, float trainMetres)
+        {
+            if (Parcels) return 0;
+            rules ??= FreightTrackRules.Current;
+            var usable = new List<float>();
+            foreach (TerminalTrack t in Tracks)
+            {
+                if (WorkedAt(t, false)) usable.Add(Math.Max(0f, t.Length - rules.BufferClearance));
+            }
+
+            usable.Sort((a, b) => b.CompareTo(a));
+            return CutsOver(usable, trainMetres);
+        }
+
+        // The fewest tracks, the longest first, that hold the train; one longer than all of them together stands over them all.
+        static int CutsOver(List<float> longestFirst, float trainMetres)
+        {
+            float stood = 0f;
+            int parts = 0;
+            while (parts < longestFirst.Count && (parts == 0 || stood + 0.01f < trainMetres)) stood += longestFirst[parts++];
+            return Math.Max(0, parts - 1);
         }
 
         // Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.

@@ -309,25 +309,43 @@ namespace OpenSquare.Core.Transit
         {
             CatalogAsset wagon = WagonFor(catalog, track, "timber", calendarMs);
             if (wagon == null) return null;
-            if (wagon.FullId == chosenWagons) return null;
-            CatalogAsset loco = string.IsNullOrEmpty(chosenLocomotive) ? null : catalog.Find(chosenLocomotive);
-            if (loco == null || !Fits(loco.Definition, track))
-            {
-                loco = null;
-                List<CatalogAsset> locos = Locomotives(catalog, track, calendarMs);
-                foreach (CatalogAsset l in locos)
-                {
-                    if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id)
-                    {
-                        loco = l;
-                        break;
-                    }
-                }
+            return wagon.FullId == chosenWagons ? null : Make(LocomotiveFor(catalog, track, wagon, chosenLocomotive, calendarMs), wagon);
+        }
 
-                if (loco == null && locos.Count > 0) loco = locos[0];
+        /// <summary>
+        /// The locomotive the game puts before a wagon on <paramref name="track"/>: the player's when it fits the track, else the
+        /// first that fits from the wagon's own package, else the first that fits; null when none does.
+        /// </summary>
+        public static CatalogAsset LocomotiveFor(AssetCatalog catalog, YardTrack track, CatalogAsset wagon, string chosenLocomotive, long? calendarMs = null)
+        {
+            if (catalog == null || wagon == null) return null;
+            CatalogAsset chosen = string.IsNullOrEmpty(chosenLocomotive) ? null : catalog.Find(chosenLocomotive);
+            if (chosen != null && Fits(chosen.Definition, track)) return chosen;
+            List<CatalogAsset> locos = Locomotives(catalog, track, calendarMs);
+            foreach (CatalogAsset l in locos)
+            {
+                if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id) return l;
             }
 
-            return Make(loco, wagon);
+            return locos.Count > 0 ? locos[0] : null;
+        }
+
+        /// <summary>
+        /// A player's choice of train at a drawn terminal as it is kept (#1363): the full ids of the locomotive and of the
+        /// wagon with a bar between them; empty when the game chooses.
+        /// </summary>
+        public static string ChoiceText(string locomotive, string wagon) =>
+            string.IsNullOrEmpty(locomotive) || string.IsNullOrEmpty(wagon) ? string.Empty : locomotive + "|" + wagon;
+
+        /// <summary>The two ids of a <see cref="ChoiceText"/>; false, with both null, for no choice or a text that is none.</summary>
+        public static bool TryChoice(string text, out string locomotive, out string wagon)
+        {
+            locomotive = wagon = null;
+            int bar = text == null ? -1 : text.IndexOf('|');
+            if (bar <= 0 || bar == text.Length - 1 || text.IndexOf('|', bar + 1) >= 0) return false;
+            locomotive = text.Substring(0, bar);
+            wagon = text.Substring(bar + 1);
+            return true;
         }
 
         static bool OnSale(CatalogAsset a, long? calendarMs) => calendarMs == null || AssetAvailability.IsAvailable(a, calendarMs.Value);

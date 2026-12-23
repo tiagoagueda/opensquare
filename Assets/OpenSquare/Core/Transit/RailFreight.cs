@@ -142,15 +142,12 @@ namespace OpenSquare.Core.Transit
                 return (ulong)HandlingSeconds(offKg, perWagon, KgPerWagon, positions) + (ulong)HandlingSeconds(onKg, perWagon, KgPerWagon, positions);
             }
 
-            FreightPlaceRules places = FreightPlaceRules.Current;
-            long seconds = places.ShuntSeconds(yard.Work.Parcels ? LoadingPlaceKind.ParcelPlatform : LoadingPlaceKind.None);
-            seconds += Math.Max(0, yard.Cuts) * (long)FreightTrackRules.Current.RespotSeconds;
-            seconds += SecondsAt(offKg, yard.Work.KgPerHour(stock, false, wagons)) + SecondsAt(onKg, yard.Work.KgPerHour(stock, true, wagons));
-            return (ulong)seconds;
+            return (ulong)(TerminalCalls.OffSeconds(yard.Work, stock, offKg, wagons, yard.Cuts)
+                + TerminalCalls.OnSeconds(yard.Work, stock, onKg, wagons, yard.Cuts, offKg > 0, yard.Cuts));
         }
 
         // Goods a place there no longer works (it was removed, or loads only) come off by hand, as slowly as one goods dock position.
-        static long SecondsAt(long kg, long kgPerHour)
+        internal static long SecondsAt(long kg, long kgPerHour)
         {
             if (kg <= 0) return 0;
             long rate = kgPerHour > 0 ? kgPerHour : HandKgPerHour;
@@ -200,10 +197,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>The service's timetable: a train every <see cref="HeadwaySeconds"/>, all day, every day.</summary>
-        public static Timetable Timetable()
+        public static Timetable Timetable() => Timetable(HeadwaySeconds);
+
+        /// <summary>The same with a train every <paramref name="headwaySeconds"/> (#1363: a drawn terminal's service, by its trains).</summary>
+        public static Timetable Timetable(int headwaySeconds)
         {
             var t = new Timetable();
-            t.SetAllDays(new[] { new ServicePeriod(0, 24 * 60, HeadwaySeconds) });
+            t.SetAllDays(new[] { new ServicePeriod(0, 24 * 60, headwaySeconds) });
             return t;
         }
 
