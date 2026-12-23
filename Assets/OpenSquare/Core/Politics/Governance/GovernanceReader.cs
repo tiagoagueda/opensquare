@@ -206,7 +206,7 @@ namespace OpenSquare.Core.Politics
 
         static readonly HashSet<string> s_OrganisationKeys = new HashSet<string>(StringComparer.Ordinal)
         {
-            "id", "name", "icon", "kind", "owns", "offices",
+            "id", "name", "icon", "kind", "owns", "offices", "capital",
         };
 
         /// <summary>Reads a definition. <paramref name="packageId"/> prefixes the id (<c>core.rules/generic</c>).</summary>
@@ -528,6 +528,8 @@ namespace OpenSquare.Core.Politics
                     Icon = t.String("icon", "building-2"),
                     Kind = t.Enum("kind", OrganisationKind.Company),
                     Owns = t.Strings("owns"),
+                    // Its books' starting cash (issue #1411), whole money units.
+                    CapitalCents = t.Integer("capital", (int)(OrganisationDefinition.DefaultCapitalCents / 100), 0, int.MaxValue) * 100L,
                 };
 
                 foreach (string pattern in org.Owns)
