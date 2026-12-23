@@ -61,6 +61,8 @@ namespace OpenSquare.Tests
             m_System = m_World.CreateSystemManaged<UtilitySystem>();
             m_Transport = m_World.CreateSystemManaged<TransportSystem>();
             Clear();
+            // No shipped ruleset gives the town the backbone or the airwaves; with no ruleset they would be the town's.
+            UtilityRules.Current = UtilityRules.FromOwners((network, _) => network == "telecom" ? UtilityOwner.State : UtilityOwner.Municipal);
         }
 
         [TearDown]
@@ -156,6 +158,17 @@ namespace OpenSquare.Tests
             Assert.That(Apply(new BuildTelecomLineCommand(Op, "water.pipe_300", float3.zero, new float3(50, 0, 0))).Reason, Is.Not.Null);
             Assert.That(Apply(new PlaceTelecomFacilityCommand("nobody", Mast, float3.zero)).Reason, Is.EqualTo("There is no such telecom company here."));
             Assert.That(Book, Is.Null, "nothing was paid");
+        }
+
+        [Test]
+        public void WhereTheBackboneIsTheTownsItAsksTheTownForAnExchange()
+        {
+            UtilityRules.Current = UtilityRules.Default();
+            Govern(100_000_000);
+            var exchange = Apply(new PlaceTelecomFacilityCommand(Op, "fibre.exchange", float3.zero));
+            Assert.That(exchange.Reason, Is.EqualTo("The backbone here is the town's: ask the town for an exchange."));
+            Assert.That(exchange.Placed, Is.EqualTo(Entity.Null));
+            Assert.That(Apply(new PlaceTelecomFacilityCommand(Op, Mast, float3.zero)).Reason, Is.Null, "its masts are its own business");
         }
 
         [Test]
@@ -273,6 +286,7 @@ namespace OpenSquare.Tests
         {
             Govern(100_000_000);
             Entity exchange = Apply(new PlaceTelecomFacilityCommand(Op, "fibre.exchange", float3.zero)).Placed;
+            Assert.That(exchange, Is.Not.EqualTo(Entity.Null));
             Entity cable = Apply(new BuildTelecomLineCommand(Op, Cable, float3.zero, new float3(200, 0, 0))).Built;
             UtilityEditor.Remove(Em, float3.zero, 1f, takeStateLines: true, takeCompanyLines: false);
             Assert.That(Em.Exists(exchange), Is.False);
