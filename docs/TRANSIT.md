@@ -2922,6 +2922,12 @@ drawing away and the stop is an old street stop again where it stood. `DrawStree
 another drawn stop stands on that side, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`).
 
+The tool's preview is judged as the command judges it (`TransportEditor.AskStreetStop`): the plan, and for a new stop the
+place too (unlocked, on the map, stopping allowed there, nothing in the way). A click without a drag draws the usual
+length round the pointer (12 m for buses, 30 m for trams); where the street's end, a junction's distance or the ramps cut
+it at one end, it moves along the street to keep its length if there is room (`StreetStopStretch`). A drag is drawn as it
+was dragged.
+
 **Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
 before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there
 (`StreetStopAccess`, `TransitGraph.Stop.Street`, set for every street stop by `TransportEditor.StreetBoardingOf`; lay-bys,
