@@ -40,8 +40,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>The part kind it goes by (<see cref="StationPartKind.None"/> for a walk across a space).</summary>
         public readonly StationPartKind By;
 
-        public WalkEdge(int from, int to, float seconds, float metres, bool stepFree, StationPartKind by)
+        /// <summary>Seconds more it takes with luggage or a pram (#1520): stairs climbed slower, escalators stood on; 0 on the level, by lift and by ramp.</summary>
+        public readonly float LuggageSeconds;
+
+        public WalkEdge(int from, int to, float seconds, float metres, bool stepFree, StationPartKind by, float luggageSeconds = 0f)
         {
+            LuggageSeconds = Math.Max(0f, luggageSeconds);
             From = from;
             To = to;
             Seconds = seconds;
@@ -104,6 +108,9 @@ namespace OpenSquare.Core.Transit
         public const float WalkSpeed = 1.3f;
         public const float ClimbSpeed = 0.3f;
         public const float EscalatorSpeed = 0.75f;
+
+        /// <summary>An escalator's own speed, for people who stand on it with luggage or a pram (#1520), m/s.</summary>
+        public const float EscalatorStandSpeed = 0.5f;
         public const float RampSpeed = 1.0f;
 
         /// <summary>A lift: the mean wait for the car (half its cycle), the doors, and the ride at <see cref="LiftSpeed"/>.</summary>
@@ -120,6 +127,22 @@ namespace OpenSquare.Core.Transit
         public static float Stairs(float rise, StairRules stairs) => rise / ClimbSpeed + 2f * stairs.EndClear / WalkSpeed;
 
         public static float Escalator(float rise, StairRules stairs) => stairs.EscalatorLength(rise) / EscalatorSpeed;
+
+        /// <summary>Seconds more a climb by <paramref name="kind"/> takes with luggage or a pram (#1520): on stairs the climb at <see cref="StepFreeRules.LuggageStairs"/> times its length, on an escalator standing.</summary>
+        public static float LuggageExtra(StationPartKind kind, float rise, PlatformRules rules)
+        {
+            switch (kind)
+            {
+                case StationPartKind.Stairs:
+                case StationPartKind.StreetEntranceStairs:
+                    return Math.Max(0f, rules.StepFree.LuggageStairs - 1f) * rise / ClimbSpeed;
+                case StationPartKind.Escalator:
+                    float length = rules.Stairs.EscalatorLength(rise);
+                    return length / EscalatorStandSpeed - length / EscalatorSpeed;
+                default:
+                    return 0f;
+            }
+        }
 
         public static float Lift(float rise) => LiftWaitSeconds + LiftDoorSeconds + rise / LiftSpeed;
 
@@ -148,6 +171,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Whether the station is staffed now (#1377; X9: staff put out a ramp for assisted boarding).</summary>
         public bool Staffed;
+
+        /// <summary>
+        /// Seconds people take at the ticket gates on their way in (#1520, <see cref="FareCheckRules.GateSeconds"/>); 0 without
+        /// gates or while they stand open. On the way out the gates open as people walk up.
+        /// </summary>
+        public float GateSeconds;
 
         public IReadOnlyList<WalkNode> Nodes => m_Nodes;
         public IReadOnlyList<WalkEdge> Edges => m_Edges;
@@ -178,13 +207,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>Adds a way both directions (stairs are climbed and descended in about the same time).</summary>
-        public void AddWay(int a, int b, float seconds, float metres, bool stepFree, StationPartKind by = StationPartKind.None)
+        public void AddWay(int a, int b, float seconds, float metres, bool stepFree, StationPartKind by = StationPartKind.None, float luggageSeconds = 0f)
         {
             if (a == b || a < 0 || b < 0) return;
             seconds = Math.Max(0f, seconds);
             metres = Math.Max(0f, metres);
-            m_Edges.Add(new WalkEdge(a, b, seconds, metres, stepFree, by));
-            m_Edges.Add(new WalkEdge(b, a, seconds, metres, stepFree, by));
+            m_Edges.Add(new WalkEdge(a, b, seconds, metres, stepFree, by, luggageSeconds));
+            m_Edges.Add(new WalkEdge(b, a, seconds, metres, stepFree, by, luggageSeconds));
             m_Out = null;
             m_FromStreet = null;
         }
@@ -192,13 +221,13 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds from <paramref name="from"/> to every node (+∞ where it cannot be reached); <paramref name="stepFree"/>: by step-free ways only.</summary>
         public float[] SecondsFrom(int from, bool stepFree) => Search(new[] { from }, stepFree);
 
-        /// <summary>Seconds from the nearest way in (by time) to the platform; +∞ when no way reaches it.</summary>
+        /// <summary>Seconds from the nearest way in (by time) to the platform, its ticket gates included; +∞ when no way reaches it.</summary>
         public float FromStreet(int platform, bool stepFree)
         {
             if (m_FromStreet == null) m_FromStreet = new float[2][];
             int i = stepFree ? 1 : 0;
             m_FromStreet[i] ??= Search(m_Entrances, stepFree);
-            return m_FromStreet[i][m_PlatformNode[platform]];
+            return GateSeconds + m_FromStreet[i][m_PlatformNode[platform]];
         }
 
         /// <summary>Seconds between two platforms through the station (a change of line); +∞ when no way joins them inside.</summary>
@@ -212,7 +241,8 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The ways in as the older consumers see a station (catchments, the stop card, transfers between stations): each
-        /// entrance with the seconds to the platform nearest it by time. Entrances that reach no platform are left out.
+        /// entrance with the seconds to the platform nearest it by time, either way (so without the gates, which only the way
+        /// in waits at). Entrances that reach no platform are left out.
         /// </summary>
         public List<TransitGraph.StopEntrance> StreetEntrances()
         {
@@ -239,6 +269,7 @@ namespace OpenSquare.Core.Transit
             }
 
             mix(Staffed ? 1UL : 0UL);
+            mix((ulong)(uint)BitConverter.SingleToInt32Bits(GateSeconds));
             foreach (WalkNode n in m_Nodes)
             {
                 mix((ulong)n.Kind);
@@ -251,6 +282,7 @@ namespace OpenSquare.Core.Transit
                 mix((ulong)e.From);
                 mix((ulong)e.To);
                 mix((ulong)(uint)BitConverter.SingleToInt32Bits(e.Seconds));
+                mix((ulong)(uint)BitConverter.SingleToInt32Bits(e.LuggageSeconds));
                 mix(e.StepFree ? 1UL : 0UL);
             }
 
@@ -453,11 +485,12 @@ namespace OpenSquare.Core.Transit
                         : part.Kind == StationPartKind.Ramp ? rules.Ramp.Length(rise) : 0f;
                     float seconds = ClimbSeconds(part.Kind, rise, length, rules);
                     bool stepFree = ClimbIsStepFree(part.Kind, rise, length, rules);
+                    float luggage = WalkTimes.LuggageExtra(part.Kind, rise, rules);
                     int top = partNode[i];
                     if (top >= 0)
                     {
                         // A stair head or end ramp: from its way in down to everything it links.
-                        foreach (int n in links) walk.AddWay(top, n, seconds + WalkTimes.Level(distance(top, n)), distance(top, n), stepFree, part.Kind);
+                        foreach (int n in links) walk.AddWay(top, n, seconds + WalkTimes.Level(distance(top, n)), distance(top, n), stepFree, part.Kind, luggage);
                         continue;
                     }
 
@@ -469,7 +502,7 @@ namespace OpenSquare.Core.Transit
                         b = walk.AddNode(new WalkNode(WalkNodeKind.Entrance, part.X, part.Z));
                     }
 
-                    if (a >= 0) walk.AddWay(a, b, seconds + WalkTimes.Level(distance(a, b)), distance(a, b), stepFree, part.Kind);
+                    if (a >= 0) walk.AddWay(a, b, seconds + WalkTimes.Level(distance(a, b)), distance(a, b), stepFree, part.Kind, luggage);
                     continue;
                 }
 
@@ -503,7 +536,7 @@ namespace OpenSquare.Core.Transit
                 {
                     float d = distance(own, n);
                     if (offLevel && platformNodes.Contains(n))
-                        walk.AddWay(own, n, WalkTimes.Stairs(rise, rules.Stairs) + WalkTimes.Level(d), d, false, StationPartKind.Stairs);
+                        walk.AddWay(own, n, WalkTimes.Stairs(rise, rules.Stairs) + WalkTimes.Level(d), d, false, StationPartKind.Stairs, WalkTimes.LuggageExtra(StationPartKind.Stairs, rise, rules));
                     else
                         walk.AddWay(own, n, WalkTimes.Level(d), d, true, StationPartKind.None);
                 }

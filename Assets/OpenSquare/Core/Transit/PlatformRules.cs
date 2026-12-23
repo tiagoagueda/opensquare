@@ -277,6 +277,10 @@ namespace OpenSquare.Core.Transit
         /// wheelchair).
         /// </summary>
         public float Share = 0.05f;
+        /// <summary>Share of the other travellers with luggage or a pram (#1520), who take stairs slower and stand on escalators (estimate).</summary>
+        public float LuggageShare = 0.08f;
+        /// <summary>How many times as long they take to climb stairs (estimate).</summary>
+        public float LuggageStairs = 2f;
 
         public StepFreeRules Clone() => (StepFreeRules)MemberwiseClone();
 
@@ -891,6 +895,7 @@ namespace OpenSquare.Core.Transit
             fields.Add(RuleField.Setting("evasion_validators", 0, 1, (r, v) => r.Fares.EvasionValidatorsBp = Bp(v)));
             fields.Add(RuleField.Setting("evasion_on_board_front", 0, 1, (r, v) => r.Fares.EvasionFrontDoorBp = Bp(v)));
             fields.Add(RuleField.Setting("evasion_on_board_all", 0, 1, (r, v) => r.Fares.EvasionAllDoorsBp = Bp(v)));
+            fields.Add(RuleField.Setting("gate_seconds", 0, 60, (r, v) => r.Fares.GateSeconds = (float)v.Number));
             fields.Add(RuleField.Setting("evasion_unchecked", 0, 1, (r, v) => r.Fares.EvasionUncheckedBp = Bp(v)));
             return fields.ToArray();
         }
@@ -914,6 +919,8 @@ namespace OpenSquare.Core.Transit
                 RuleField.SettingFlag("onboard_assist", (r, v) => r.StepFree.OnboardAssist = v.Flag),
                 RuleField.Setting("assist_seconds", 0, 3600, (r, v) => r.StepFree.AssistSeconds = (float)v.Number),
                 RuleField.Setting("share", 0, 1, (r, v) => r.StepFree.Share = (float)v.Number),
+                RuleField.Setting("luggage_share", 0, 1, (r, v) => r.StepFree.LuggageShare = (float)v.Number),
+                RuleField.Setting("luggage_stairs", 1, 10, (r, v) => r.StepFree.LuggageStairs = (float)v.Number),
             },
             ["foot_crossing"] = new[]
             {

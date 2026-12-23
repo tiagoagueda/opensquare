@@ -377,6 +377,9 @@ namespace OpenSquare.Core.Transit
         public int EvasionAllDoorsBp = 1_000;
         public int EvasionUncheckedBp = 3_000;
 
+        /// <summary>Seconds each rider takes at shut ticket gates on the way in: a short queue and the tap or ticket (#1520, estimate).</summary>
+        public float GateSeconds = 4f;
+
         public FareCheckRules()
         {
             foreach ((string _, TransitMode[] modes) in ModeKeys)

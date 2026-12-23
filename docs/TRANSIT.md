@@ -2804,6 +2804,15 @@ saved, it is built again at each transport rebuild):
 - **Step-free:** lifts (they stay open, D7), level walks, foot crossings and
   ramps no steeper than the access ramp (`ramp.max_grade`, 1:12; an end ramp
   at the 1:8 end grade is not). Stairs and escalators are not.
+- **Luggage and prams** (#1520): of the riders who do not need step-free ways,
+  a share (`platforms.step_free.luggage_share`, 8 %, the same people every
+  time) take every way but climb stairs `luggage_stairs` times as slowly (2)
+  and stand on escalators (0.5 m/s): `WalkEdge.LuggageSeconds`, so with a lift
+  near they may take that instead.
+- **Ticket gates** (#1520): a station with gates that are checked adds
+  `platforms.fares.gate_seconds` (4 s) on the way in from the street
+  (`StationWalk.GateSeconds`); nothing on the way out, nor while the gates
+  stand open.
 - A platform no way reaches has no access (A3): nobody boards there. An old
   station's platform that no part reaches is reached at its middle, step-free,
   as today (X18).
@@ -2854,9 +2863,7 @@ ramp, a crossing, an end ramp), as the station's routes to the street count it
 `StationWalkTests` (.NET) and `StationWalksTests` (Unity).
 
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
-graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
-than refusing them; ticket gates' time on the way in; the wait for the ramp
-counted per door rather than added up; a card for a drawn station (clicking
+graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); a card for a drawn station (clicking
 one shows nothing yet, so its mark is only on an old station's stop card:
 `StationAccessCard.Fill` is ready for it).
 

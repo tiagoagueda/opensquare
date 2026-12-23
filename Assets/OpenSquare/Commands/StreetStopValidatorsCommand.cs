@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Undo;

@@ -99,6 +99,24 @@ namespace OpenSquare.Tests
             Assert.That(Mark(station), Is.EqualTo(StationAccess.StepFree));
         }
 
+        /// <summary>#1520: a station's ticket gates take their time while they are checked, none while they stand open.</summary>
+        [Test]
+        public void ShutTicketGatesTakeTimeOnTheWayIn()
+        {
+            Entity platform = Draw(Track(0f), 0f);
+            Climb(StationPartKind.Stairs, platform, 340f, 12f);
+            Entity station = StationOf(platform);
+            Assert.That(StationWalks.Build(Em, station).GateSeconds, Is.Zero, "no gates");
+            StationEditor.AddPart(Em, new StationPart { Kind = StationPartKind.TicketGate, Station = station, Length = 2f, Width = 2f });
+            Station s = Em.GetComponentData<Station>(station);
+            s.Staffing = (byte)StationStaffState.Staffed;
+            Em.SetComponentData(station, s);
+            Assert.That(StationWalks.Build(Em, station).GateSeconds, Is.EqualTo(PlatformRules.Current.Fares.GateSeconds));
+            s.Staffing = (byte)StationStaffState.Unstaffed;
+            Em.SetComponentData(station, s);
+            Assert.That(StationWalks.Build(Em, station).GateSeconds, Is.Zero, "they stand open");
+        }
+
         [Test]
         public void AFootbridgeWithALiftOnOneSideIsPartlyStepFree()
         {
