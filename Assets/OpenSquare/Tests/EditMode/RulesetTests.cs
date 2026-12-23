@@ -403,6 +403,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheShippedRulesetsElectTheRegionsHead()
+        {
+            // Issue #1409: elections.region.
+            using Ruleset generic = LoadShipped("core.rules");
+            Assert.That(generic.RegionElections, Is.Not.Null);
+            Assert.That((generic.RegionElections.TermYears, generic.RegionElections.ByTowns), Is.EqualTo((5, false)));
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            Assert.That((pt.RegionElections.TermYears, pt.RegionElections.ByTowns), Is.EqualTo((4, true)), "a college of the towns' officials");
+            using Ruleset fr = LoadShipped("core.rules-france");
+            Assert.That((fr.RegionElections.TermYears, fr.RegionElections.CycleYear, fr.RegionElections.Month), Is.EqualTo((6, 2028, 3)));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(pt.Governance).Id, Is.EqualTo("presidente_ccdr"));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(fr.Governance).Id, Is.EqualTo("president_region"));
+            Assert.That(OpenSquare.Core.Politics.RegionGovernment.HeadOf(generic.Governance).Id, Is.EqualTo("regional_president"));
+        }
+
+        [Test]
         public void PortugalSaysWhatNeedsAVote()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");

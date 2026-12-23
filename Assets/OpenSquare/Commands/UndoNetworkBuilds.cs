@@ -92,7 +92,9 @@ namespace OpenSquare.Commands
             // Another level's line needs that level's permission, as a bulldozer there.
             Entity line = Find(em, undo, out _);
             LineType type = line == Entity.Null ? null : UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
-            yield return Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid : Permissions.UtilitiesRemove;
+            // A regional layer's line is the region's to undo while it is played (issue #1409).
+            yield return Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid
+                : RegionalNetworks.Route(Permissions.UtilitiesRemove, () => type != null && RegionalNetworks.IsRegional(type.Layer));
         }
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
@@ -172,7 +174,8 @@ namespace OpenSquare.Commands
         {
             Entity facility = Find(em, undo, out _);
             FacilityType type = facility == Entity.Null ? null : UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(facility).Type.ToString());
-            yield return Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid : Permissions.UtilitiesRemove;
+            yield return Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid
+                : RegionalNetworks.Route(Permissions.UtilitiesRemove, () => type != null && RegionalNetworks.IsRegional(type.Layer));
         }
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
@@ -258,7 +261,13 @@ namespace OpenSquare.Commands
 
         public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
         {
-            yield return Permissions.TransportRemove;
+            // A regional facility is the region's to undo while it is played (issue #1409).
+            yield return RegionalNetworks.Route(Permissions.TransportRemove, () =>
+            {
+                Entity facility = Find(em, undo, out _);
+                return facility != Entity.Null &&
+                       RegionalNetworks.IsRegional(Core.Transport.TransportCatalog.Type(em.GetComponentData<TransportFacility>(facility).Type.ToString()));
+            });
         }
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);

@@ -73,6 +73,10 @@ return {
     weekday = "sunday",
     -- The council elects the maire from its members: the head of the winning list.
     mayor_from = "conseil_municipal",
+    -- The conseil régional, and its président, are elected by the region's
+    -- voters every six years (the next régionales in March 2028); counted
+    -- by residents (issue #1409).
+    region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
     bodies = {
       -- A tie for the last seat goes to the list with more votes (L262).
       -- Lists level in first place for the bonus are settled by the game's
