@@ -1520,6 +1520,52 @@ namespace OpenSquare.Simulation.Traffic
             return drive < 0f ? -1 : (int)math.ceil(drive + (fromAway + toAway) / WalkSpeed);
         }
 
+        /// <summary>
+        /// The way the drive <see cref="DriveSeconds"/> times goes, along its lanes and
+        /// turns, for drawing it (the journey planner, #717); null when there is none.
+        /// </summary>
+        public List<float3> DrivePath(MapPoint from, MapPoint to)
+        {
+            TrafficSim sim = Bind();
+            if (sim == null
+                || !m_Locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, AccessMetres, out int fromLane, out float fromAlong, out _)
+                || !m_Locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, AccessMetres, out int toLane, out float toAlong, out _))
+            {
+                return null;
+            }
+
+            TrafficNetwork network = Refresh(sim);
+            if (fromLane != toLane && !MayConnect(network, fromLane, toLane))
+            {
+                return null;
+            }
+
+            Route route = m_Commute.Find(TravelMode.Car, AgentProfile.Car.MaxSpeed, fromLane, fromAlong, toLane, toAlong);
+            if (route == null)
+            {
+                return null;
+            }
+
+            var points = new List<float3>();
+            for (int s = 0; s < route.Steps.Count; s++)
+            {
+                Polyline path = network.PathOf(route.Steps[s].Traversable);
+                float a = s == 0 ? math.clamp(route.StartOffset, 0f, path.Length) : 0f;
+                float b = s == route.Steps.Count - 1 ? math.clamp(route.EndOffset, 0f, path.Length) : path.Length;
+                points.Add(path.PointAt(a));
+                float along = 0f;
+                for (int k = 1; k < path.PointCount; k++)
+                {
+                    along += math.distance(path[k - 1], path[k]);
+                    if (along > a && along < b) points.Add(path[k]);
+                }
+
+                points.Add(path.PointAt(b));
+            }
+
+            return points;
+        }
+
         /// <summary>The sim now, with the locator and pathfinder bound to it (a loaded or rebuilt traffic is a new sim).</summary>
         TrafficSim Bind()
         {
