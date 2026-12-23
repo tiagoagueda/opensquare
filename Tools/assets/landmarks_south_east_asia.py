@@ -3,18 +3,20 @@
 
     python3 Tools/assets/landmarks_south_east_asia.py [--list]
 
-core.landmarks-south-east-asia: unique landmarks that stand for real structures in Malaysia, Myanmar, Thailand, Vietnam, Laos,
-Indonesia and Timor-Leste, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so
-a map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and
-docs/LANDMARKS_WORLD.md for the backlog (entries 177, 181, 183, 185, 186, 283, 285, 287 and 293). One pack for the region, one
-generator, built as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below,
-never traced from drawings or photographs.
+core.landmarks-south-east-asia: unique landmarks that stand for real structures in Malaysia, Singapore, Myanmar, Thailand,
+Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste, each placeable once per map ([landmark] unique) and
+carrying its real-world position ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md,
+"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 177, 179, 181, 182, 183,
+185, 186, 188, 282 to 285, 287, 290, 291, 293 and 294). One pack for the region, one generator, built as
+landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never traced from
+drawings or photographs.
 
 Figures and where they come from: Wikidata (read through its SPARQL endpoint on 8 December 2026) and OpenStreetMap (the objects
-named below, read through the OSM API on 8 December 2026; "building:part" heights are the mappers' 3D tagging). Geometry (lengths,
-outlines, positions) is OSM's and heights are Wikidata's; where Wikidata has no height, OSM's is kept and said to be. A figure
-marked "estimated" is in neither and is a guess; everything "stylised" is shape, not measure. Names are the usual English ones
-(OSM's name:en or Wikidata's English label); the native-script names wait for the assets' translations (#821).
+named below, read through the OSM API on 8 December 2026; those of Angkor Wat and every entry after it on 23 December 2026;
+"building:part" heights are the mappers' 3D tagging). Geometry (lengths, outlines, positions) is OSM's and heights are
+Wikidata's; where Wikidata has no height, OSM's is kept and said to be. A figure marked "estimated" is in neither and is a
+guess; everything "stylised" is shape, not measure. Names are the usual English ones (OSM's name:en or Wikidata's English
+label); the native-script names wait for the assets' translations (#821).
 
 - Petronas Towers, Kuala Lumpur (1999; rights: see below). Wikidata Q83063: 1 483 ft (452 m). OSM: way 279944536 (the towers'
   outline at the ground, "Menara Berkembar Petronas") and the building:part ways of each tower (Tower 1, ways 137396348 to
@@ -112,8 +114,63 @@ marked "estimated" is in neither and is a guess; everything "stylised" is shape,
   (OSM's architect tag names Mochamad Syailillah); the model is a plain copper mass from the published overall height, a robed
   figure with its arms out on a globe, with no face or detail, not a replica; the owner must do the rights check before
   release.
-- Attractions: the hours of Wat Arun, Monas, Pha That Luang and Wat Phra Kaew are OSM's (opening_hours); OSM's capacity:persons
-  (50-100) gives the Cristo Rei's 100; all other hours, every ticket price (in euros, as the game counts) and the other
+- Angkor Wat, Siem Reap (12th century). Wikidata Q43473 has no height; OSM's 62 m (the central tower's top part) is used. The
+  temple alone, without its moat, outer enclosure and causeway. OSM: the outer gallery (relation 1535019, the whole temple's
+  outline), the second gallery (12094941), the upper gallery (1648455) and their galleries' parts (ways 886790450 to 886790468),
+  the central tower (ways 886790444 to 886790447, 888649879 and 888649880: tiers at 23, 35, 39, 47, 53, 58 and 62 m), the four
+  corner towers (ways 886790393 to 886790428, to 43 m), the cruciform cloister (888569856), the cruciform terrace before the
+  front (642066967) and the libraries (120320892, 120320893, 120324355 and 120324357). Drawn about the central tower, moved by
+  the recentring; heading 270.5, the front to the west. The plan is not symmetric (the galleries lie a little north and west of
+  the towers, as mapped): drawn in real axes and mirrored for the game. Floors at 4, 11 and 23 m (OSM min_height). Estimated:
+  the second level's paving (10 m), the pyramid's steps, the porches, the libraries' levels, the low towers of the second
+  gallery's corners (truncated today). Stylised: the towers' ribs, the vaults, the windows and pillars.
+- Borobudur, Magelang, Java (about 800). Wikidata Q42798 has no height; OSM's 34 m is used. OSM: relations 22176009 (the foot)
+  to 22176014 (the five square terraces) and 22176015 to 22176018 (the round ones), each with its levels (4, 7, 11, 14, 17, 20, 22,
+  24 and 26 m), the great stupa (way 888702914) and the 72 small stupas (ways 1582232525 to 1582232769: rings of 32, 24 and 16,
+  24.2, 17.0 and 11.5 m from the middle). Drawn concentric about the great stupa, the origin (OSM's rings are up to 3 m off it);
+  heading 90, four-fold symmetric. Estimated: the foot's step, the stairs and the gateways, the niches' size; their numbers on
+  the five balustrades aim at the known 104, 104, 88, 72 and 64, less those the stairs take. Stylised: no relief is drawn.
+- Saigon Notre-Dame Basilica, Ho Chi Minh City (1880; Wikidata Q428129). OSM way 801950766: the outline, 34.2 by 88.9 m, on a
+  bearing of 134 (the heading: the front faces south-east). Neither Wikidata nor OSM has a height: the published 36.6 m to the
+  top of the brick towers, 57.6 m to the spires and 60.5 m to their crosses are used (vntravellive.com; Wikipedia rounds to
+  58 m). Estimated: the nave's walls (20 m) and ridge (26.5 m), the aisles (10.5 m), the apse. Symmetric.
+- Ananda Temple, Bagan (1091 in Wikidata, Q485727; 1105 in OSM). No height in Wikidata; OSM's 46 m is used (51 m is often
+  published). OSM: way 243007907 (the outline, 87.5 by 86.7 m, its middle the origin) and its parts (ways 781343494 to
+  781343520, 783315182 to 783315190 and 781758301 to 781758304): the block 54.7 m square to 10 m, the four halls 24.4 m wide,
+  the terraces to 15, 20, 23 and 25 m and the small stupas at their corners. Heading 76.6, one of its four like fronts;
+  four-fold symmetric. Stylised: the gilded tower's curve and ribs above 25 m, the gables, the battlements, the windows.
+- San Agustin Church, Manila (begun 1571). OSM: way 89571506 (the outline, 30.8 by 69.6 m, height 28, start_date 1586) and its
+  parts (ways 829542234, 829542235, 829542240, 1118218045 to 1118218047, 1120479743 to 1120479749, 1120480056 and 1122533695).
+  Wikidata Q1306513 has no height and gives 67.14 by 24.93 m: OSM's outline is used. Heading 318.7, the front to the
+  north-west. The one tower that stands is on the right of the front as one looks at it: drawn in real axes and mirrored for the
+  game. Estimated: the walls' and the eaves' levels, the stump of the other tower (9.5 m). Stylised: the front's columns.
+- Rizal Monument, Manila (1908; the sculptor Richard Kissling died in 1919). Wikidata Q7339077 has no height; OSM's 12.7 m (way
+  1364955472, the granite obelisk) is used. OSM: relation 18787903 (the base, 6.2 by 6.5 m, its middle the origin), ways 314250669
+  and 1364955473 (the parts under the obelisk) and the flagpole (879137748), towards which it faces: heading 241.3. Estimated:
+  the pedestal's stages, the figures (a robed Rizal and simple seated groups with no faces), the three stars. The two sides'
+  groups differ: drawn in real axes and mirrored for the game.
+- Masjid Sultan, Singapore (1932; Wikidata Q1907146, no height). OSM: way 155990076 (the outline, 54.1 by 60.0 m, opening_hours
+  Mo-Th and Sa-Su 10:00-12:00 and 14:00-16:00) and its parts (ways 1165450368 to 1165450380, 694102548, 694102549 and 685610171,
+  the pinnacles 1165452713 to 1165452740): the two onion domes and the four minarets to 29 m, the walls to 12 m. Heading 113.6,
+  the front on Muscat Street. Drawn in real axes and mirrored for the game. Estimated: the small domes, the canopies' and the
+  roof's levels. Stylised: the windows, the domes' curve, the dark band of bottle ends under each dome.
+- Penang Bridge (1985; rights: see below). Wikidata Q1155649: 13.5 km, with its roads on land; the model is what OSM maps as
+  bridge, 7 985 m, in eight pieces that meet end to end. OSM: way 601267471 (the outline), the eastbound carriageway (ways
+  336762725, 70 km/h, and from chainage 3 977.6 m 706111877, 80 km/h), the westbound (23108661, 70 km/h), both highway=motorway,
+  lanes=3, oneway, and outside each a motorcycle lane (762641599 east, 762641598 west: highway=path, motorcycle=designated,
+  bicycle=no, foot=no, lanes=1, oneway). Traffic keeps left: eastbound on the north. The pylons (nodes 5715034381 to 5715034384,
+  101 m high) stand 225 m apart, at chainage 2 821 and 3 046 m. Published: 33 m of clearance (Wikipedia), the 225 m span
+  (Structurae; Wikipedia's text also has 255 m), side spans of 107.5 m. So four decks: two core.motorway carriageways of three
+  lanes and two one-lane one-way roads for motorcycles only (lane_users, #926). The pieces are cut on one smoothed line through
+  the carriageways' middle, so the decks of two neighbours meet at the same points and levels; they are 0.11 per cent longer
+  than the lengths here (GAME_SCALE), so that they meet to a centimetre or two on the game's map. Estimated: the road's level (8 m
+  above the sea, 35.5 m at mid-span, 3 % ramps), the deck's depth (2.5 m), the spans of the viaducts (about 40 m) and their
+  piers, the lanes' widths (3.2 and 2.5 m), 12 stays a fan (harp), the lamps every 40 m or so (OSM: lit). The pylons' legs stand
+  0.7 m outside OSM's nodes, clear of the motorcycle lanes. Bends: drawn in real axes and mirrored for the game. RIGHTS: built
+  in 1985, its designer a firm; the model is a plain structure from the published dimensions and OSM's lines; the owner decides
+  whether a rights check is needed before release.
+- Attractions: the hours of Wat Arun, Monas, Pha That Luang, Wat Phra Kaew and Masjid Sultan are OSM's (opening_hours; Masjid
+  Sultan's midday break is left out); OSM's capacity:persons (50-100) gives the Cristo Rei's 100; all other hours, every ticket price (in euros, as the game counts) and the other
   capacities are estimates.
 """
 
@@ -125,7 +182,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
 from lowpoly import Mesh  # noqa: E402
-from landmark_kit import Kit, coord, move, rows  # noqa: E402
+from landmark_kit import Kit, coord, lerp_table, move, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 from track_sleepers import sleepers_z  # noqa: E402
@@ -142,12 +199,27 @@ lowpoly.MATERIALS.update({
     "roof_orange": (0.78, 0.36, 0.12, 0.1, 0.5),     # Wat Phra Kaew's glazed roof tiles
     "roof_green": (0.16, 0.42, 0.26, 0.1, 0.5),
     "copper": (0.62, 0.40, 0.26, 0.7, 0.45),         # the Cristo Rei of Dili
+    "sandstone": (0.52, 0.48, 0.41, 0.0, 0.95),      # Angkor Wat, weathered
+    "sandstone_dark": (0.40, 0.37, 0.32, 0.0, 0.95),
+    "stone_shadow": (0.17, 0.16, 0.15, 0.0, 1.0),    # doorways and lattices
+    "andesite": (0.45, 0.43, 0.40, 0.0, 0.95),       # Borobudur
+    "andesite_dark": (0.34, 0.33, 0.31, 0.0, 0.95),
+    "gold_dark": (0.60, 0.46, 0.14, 0.6, 0.5),       # the shadows of the Ananda's gilded tower
+    "render_stone": (0.76, 0.70, 0.58, 0.0, 0.9),    # San Agustin
+    "roof_tile": (0.50, 0.27, 0.20, 0.0, 0.85),
+    "granite": (0.64, 0.62, 0.59, 0.0, 0.8),         # the Rizal Monument
+    "granite_dark": (0.48, 0.46, 0.44, 0.0, 0.8),
+    "bronze": (0.26, 0.20, 0.13, 0.7, 0.5),
+    "mosque_cream": (0.90, 0.85, 0.72, 0.0, 0.85),   # Masjid Sultan
+    "mosque_trim": (0.96, 0.94, 0.88, 0.0, 0.7),
+    "mosque_roof": (0.58, 0.66, 0.55, 0.3, 0.6),
+    "bottle_band": (0.12, 0.10, 0.07, 0.2, 0.3),     # the glass bottle ends round its domes' feet
 })
 
 PACK_ID = "core.landmarks-south-east-asia"
 PACK = dict(
     name="Landmarks of South-East Asia",
-    description="Unique landmarks of Malaysia, Myanmar, Thailand, Vietnam, Laos, Indonesia and Timor-Leste at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of South-East Asia, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -1214,6 +1286,1421 @@ def cristo_dili(m):
 
 # Free and always open (an estimate); OSM capacity:persons 50-100.
 attraction(CRD_ID, "landmark", 100, 0, 24, "daily", 0, 45, True)
+
+
+# =============================================================================
+# Shapes for the temples, churches and the mosque of the second batch
+# =============================================================================
+
+def at_place(lat, lon, heading, x, z):
+    """The point x metres to the right of the heading and z metres along it from (lat, lon)."""
+    h = math.radians(heading)
+    return move(lat, lon, x * math.cos(h) + z * math.sin(h), -x * math.sin(h) + z * math.cos(h))
+
+
+def pane(m, mat, P, u0, u1, y0, y1, v):
+    """One flat rectangle facing out of a wall (P: a placer, v its distance out): windows, doors and bands."""
+    m.face(mat, [P(u0, y0, v), P(u1, y0, v), P(u1, y1, v), P(u0, y1, v)], P((u0 + u1) / 2, (y0 + y1) / 2, v - 1.0))
+
+
+def arch_pane(m, mat, P, u, y0, y1, hw, v, pointed=False):
+    """One flat arched opening facing out of a wall, hw half its width, y1 the top of its arch."""
+    rise = min(hw * (1.5 if pointed else 1.0), (y1 - y0) * 0.6)
+    pts = [P(u - hw, y0, v), P(u + hw, y0, v), P(u + hw, y1 - rise, v)]
+    if pointed:
+        pts += [P(u + hw * 0.72, y1 - rise * 0.42, v), P(u, y1, v), P(u - hw * 0.72, y1 - rise * 0.42, v)]
+    else:
+        pts += [P(u + hw * 0.71, y1 - rise * 0.29, v), P(u, y1, v), P(u - hw * 0.71, y1 - rise * 0.29, v)]
+    pts.append(P(u - hw, y1 - rise, v))
+    m.face(mat, pts, P(u, (y0 + y1) / 2, v - 1.0))
+
+
+def pbox(m, mat, P, u0, u1, y0, y1, v0, v1):
+    """A box in a placer's frame: across u0..u1, out v0..v1."""
+    p = [P(u, y, v) for y in (y0, y1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def pgable(m, mat, P, u0, u1, y0, y1, v0, v1):
+    """A triangular gable in a placer's frame: its base u0..u1 at y0, its point at y1, v0..v1 thick."""
+    um = (u0 + u1) / 2
+    p = [P(u0, y0, v0), P(u1, y0, v0), P(um, y1, v0), P(u0, y0, v1), P(u1, y0, v1), P(um, y1, v1)]
+    m.solid(mat, p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def flight(m, mat, P, hw, y0, y1, v0, v1, n):
+    """A flight of n steps in a placer's frame: 2 hw wide, from y0 at v1 (outside) up to y1 at v0."""
+    for k in range(n):
+        a = v1 + (v0 - v1) * k / n
+        pbox(m, mat, P, -hw, hw, y0, y0 + (y1 - y0) * (k + 1) / n, v0, a)
+
+
+def vault(m, mat, P, hw, y0, rise, v0, v1, seg=6):
+    """A round roof in a placer's frame: 2 hw wide, y0 to y0 + rise, along v0..v1."""
+    ring = [(hw * math.cos(math.pi * k / seg), y0 + rise * math.sin(math.pi * k / seg)) for k in range(seg + 1)]
+    n = seg + 1
+    p = [P(u, y, v0) for u, y in ring] + [P(u, y, v1) for u, y in ring]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)])
+
+
+def redented(steps):
+    """The outline of a square plan stepped in at its corners, from [(h, w), ...]: a side at h as far as w each side
+    of the axis, the last with w = h. Clockwise from the front's middle, symmetric four ways."""
+    octant = []
+    for k, (h, w) in enumerate(steps):
+        if k:
+            octant.append((steps[k - 1][1], h))
+        octant.append((w, h))
+    quarter = octant + [(z, x) for x, z in reversed(octant[:-1])]
+    out = []
+    for q in range(4):
+        for x, z in quarter:
+            for _ in range(q):
+                x, z = z, -x
+            out.append((x, z))
+    return out
+
+
+# =============================================================================
+# Angkor Wat
+# =============================================================================
+
+AW_ID = "angkor-wat"
+AW_LAT, AW_LON = 13.4124514, 103.8669357     # the central tower (OSM way 886790444), the point the model is drawn about
+AW_HEADING = 270.5                           # its front faces west; the galleries' axes in OSM
+AW_H = 62.0                                  # the central tower's top (OSM height; none in Wikidata)
+AW_L1 = (-84.9, 86.9, -87.8, 114.3)          # the outer gallery's lines: x south and north, z east and west (OSM)
+AW_L2 = (-46.4, 49.7, -49.8, 65.0)           # the second gallery's
+AW_L3 = (-25.1, 26.0, -24.3, 25.5)           # the upper gallery's
+AW_Y1, AW_Y2, AW_Y3 = 4.0, 11.0, 23.0        # the three galleries' floors (OSM min_height)
+AW_COURT = 10.0                              # the second level's paving (estimate)
+AW_CLOISTER_X = (-22.8, 0.9, 24.5)           # the cruciform cloister's three long galleries, and the cross one at z
+AW_CLOISTER_Z = 89.1
+AW_TERRACE = (138.4, 175.0, 157.0)           # the cruciform terrace: its ends and the middle of its arms
+AW_CORNERS = [(-23.9, -24.4), (26.1, -24.1), (-25.0, 25.6), (26.0, 25.6)]    # the corner towers (OSM)
+AW_CORNER_PROFILE = [(26.0, 6.6), (29.0, 6.45), (34.5, 5.05), (38.5, 3.4), (41.5, 1.95), (43.0, 0.4)]
+AW_CENTRE_PROFILE = [(39.0, 8.0), (43.0, 7.4), (50.0, 5.9), (55.5, 3.9), (60.0, 1.95), (AW_H, 0.4)]
+
+
+def aw_gallery(m, P, v0, v1, y0, wall=4.0, rise=2.0, aisles=(), windows=()):
+    """A gallery along v0..v1 in a placer's frame: a wall 4 m wide under a stone vault; aisles: the sides (u = -1 or 1)
+    with a colonnade under a half roof; windows: the sides with blind windows."""
+    pbox(m, "sandstone", P, -2.0, 2.0, y0, y0 + wall, v0, v1)
+    vault(m, "sandstone_dark", P, 2.25, y0 + wall, rise, v0, v1)
+    n = max(1, int(round((v1 - v0) / 3.2)))
+    for s in aisles:
+        a, b = s * 2.0, s * 4.1
+        p = [P(a, y0 + 2.7, v0), P(b, y0 + 2.4, v0), P(a, y0 + 3.7, v0), P(a, y0 + 2.7, v1), P(b, y0 + 2.4, v1), P(a, y0 + 3.7, v1)]
+        m.solid("sandstone_dark", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        for k in range(n + 1):
+            v = v0 + 0.4 + (v1 - v0 - 0.8) * k / n
+            u0, u1 = sorted((s * 3.3, s * 3.8))
+            pbox(m, "sandstone", P, u0, u1, y0, y0 + 2.6, v - 0.25, v + 0.25)
+    for s in windows:
+        for k in range(n):
+            v = v0 + (v1 - v0) * (k + 0.5) / n
+            q = [P(s * 2.05, y0 + 1.3, v - 0.8), P(s * 2.05, y0 + 1.3, v + 0.8), P(s * 2.05, y0 + 2.9, v + 0.8), P(s * 2.05, y0 + 2.9, v - 0.8)]
+            m.face("stone_shadow", q, P(0.0, y0 + 2.1, v))
+
+
+def aw_porch(m, P, hw, y0, wall, rise, v0, v1):
+    """One arm of a gate or pavilion, with its gable and door at v1."""
+    pbox(m, "sandstone", P, -hw, hw, y0, y0 + wall, v0, v1)
+    vault(m, "sandstone_dark", P, hw + 0.25, y0 + wall, rise, v0, v1)
+    pgable(m, "sandstone", P, -hw - 0.5, hw + 0.5, y0 + wall - 0.3, y0 + wall + rise * 1.55, v1 - 0.1, v1 + 0.4)
+    pane(m, "stone_shadow", P, -hw * 0.42, hw * 0.42, y0 + 0.05, y0 + wall * 0.72, v1 + 0.04)
+
+
+def aw_pavilion(m, x, z, y0, arms, wall=5.0, rise=2.6, hw=2.8, stairs=None):
+    """A cross of four arms (front, right, back, left lengths), each stepping down towards its end; stairs: down to the
+    level y in front of the arms it names, as (y, (arm numbers))."""
+    for k, length in enumerate(arms):
+        P = placer(x, z, 90.0 * k)
+        aw_porch(m, P, hw, y0, wall, rise, 0.0, length * 0.62)
+        aw_porch(m, P, hw * 0.78, y0, wall * 0.78, rise * 0.8, length * 0.62, length)
+        if stairs and k in stairs[1]:
+            # The platform under the arm, and a flight down from it.
+            pbox(m, "sandstone", P, -hw - 1.3, hw + 1.3, stairs[0], y0, 0.0, length + 1.2)
+            drop = y0 - stairs[0]
+            flight(m, "sandstone_dark", P, hw * 0.75, stairs[0], y0, length + 1.2, length + 1.2 + drop * 0.9, 6)
+
+
+def aw_tower(m, x, z, profile, tiers):
+    """A tower like a lotus bud: tiers on a many-cornered plan, each with a cornice and leaf-shaped stones on its edge."""
+    y0, y1 = profile[0][0], profile[-1][0]
+    top = y1 - (y1 - y0) * 0.1
+    for k in range(tiers):
+        # the tiers get lower as they rise
+        a = y0 + (top - y0) * (1.0 - (1.0 - k / tiers) ** 1.35)
+        b = y0 + (top - y0) * (1.0 - (1.0 - (k + 1) / tiers) ** 1.35)
+        r, rn = lerp_table(profile, a), lerp_table(profile, b)
+        ring_prism(m, "sandstone", x, z, star(x, z, r * 0.97, inner=0.9), a, b - (b - a) * 0.25)
+        ring_prism(m, "sandstone_dark", x, z, star(x, z, (r * 0.45 + rn * 0.55) * 1.05, inner=0.9), b - (b - a) * 0.25, b)
+        if k < tiers - 1:
+            for j in range(8):
+                t = math.radians(45.0 * j)
+                px, pz = x + rn * 1.0 * math.sin(t), z + rn * 1.0 * math.cos(t)
+                m.frustum("sandstone", px, pz, r * 0.13, 0.0, b - 0.02, b + (b - a) * 0.42, seg=4)
+    r = lerp_table(profile, top)
+    lathe(m, "sandstone_dark", x, z, [(top, r * 0.8), (top + (y1 - top) * 0.35, r * 0.95), (top + (y1 - top) * 0.6, r * 0.45), (y1, 0.0)], seg=8)
+
+
+def aw_ring(m, box, y0, aisles, windows, gap):
+    """The four runs of a gallery round the rectangle box (x0, x1, z0, z1), stopping gap metres short of its corners."""
+    x0, x1, z0, z1 = box
+    for deg, c, lo, hi in ((0.0, x1, z0, z1), (180.0, -x0, -z1, -z0), (90.0, -z0, x0, x1), (270.0, z1, -x1, -x0)):
+        P = placer(0.0, 0.0, deg)                    # u runs outward from the rectangle, v along the side
+        aw_gallery(m, lambda u, y, v, P=P, c=c: P(c + u, y, v), lo + gap, hi - gap, y0, aisles=aisles, windows=windows)
+
+
+def angkor_real(m):
+    x0, x1, z0, z1 = AW_L1
+    # the outer level: a lawn inside the first gallery, the gallery on its moulded base
+    m.box("grass", x0, x1, 0.0, 0.25, z0, z1)
+    for lo, hi, y in ((-6.0, 6.6, 1.6), (-5.0, 5.6, 2.8), (-4.0, 4.6, AW_Y1)):
+        m.box("sandstone", x0 - hi, x1 + hi, 0.0, y, z1 + lo, z1 + hi)
+        m.box("sandstone", x0 - hi, x1 + hi, 0.0, y, z0 - hi, z0 - lo)
+        m.box("sandstone", x1 + lo, x1 + hi, 0.0, y, z0 - lo, z1 + lo)
+        m.box("sandstone", x0 - hi, x0 - lo, 0.0, y, z0 - lo, z1 + lo)
+    aw_ring(m, AW_L1, AW_Y1, (1,), (), 0.0)
+    for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        out = [0 if z > 0 else 2, 1 if x > 0 else 3]
+        aw_pavilion(m, x, z, AW_Y1, [11.0 if k in out else 8.0 for k in range(4)], stairs=(0.0, out))
+    # the gates: three in the west front, the middle one the largest, three in the east, one north and one south
+    for x, wall, rise, hw, arm in ((AW_CLOISTER_X[0], 5.4, 2.8, 3.0, 10.5), (AW_CLOISTER_X[1], 7.0, 3.6, 3.8, 12.5), (AW_CLOISTER_X[2], 5.4, 2.8, 3.0, 10.5)):
+        aw_pavilion(m, x, z1, AW_Y1, [arm, 9.0, 4.0, 9.0], wall, rise, hw, stairs=(0.0, (0,)))
+    for x, arm in ((-24.4, 11.0), (0.4, 16.0), (23.7, 11.0)):
+        aw_pavilion(m, x, z0, AW_Y1, [4.0, 8.0, arm, 8.0], 5.4, 2.8, 3.0, stairs=(0.0, (2,)))
+    aw_pavilion(m, x1, 0.5, AW_Y1, [8.0, 19.0, 4.0, 8.0], 5.4, 2.8, 3.0, stairs=(0.0, (1,)))
+    aw_pavilion(m, x0, 0.4, AW_Y1, [8.0, 4.0, 8.0, 13.0], 5.4, 2.8, 3.0, stairs=(0.0, (3,)))
+    # the cruciform cloister between the first and the second gallery
+    za, zb = AW_L2[3] + 3.0, z1 - 4.0
+    for x in AW_CLOISTER_X:
+        m.box("sandstone", x - 4.6, x + 4.6, 0.0, AW_Y1, za, zb)
+        aw_gallery(m, placer(x, 0.0, 0.0), za - 3.0, zb + 4.0, AW_Y1, aisles=(-1, 1))
+    m.box("sandstone", AW_CLOISTER_X[0], AW_CLOISTER_X[2], 0.0, AW_Y1, AW_CLOISTER_Z - 4.6, AW_CLOISTER_Z + 4.6)
+    P = placer(0.0, AW_CLOISTER_Z, 90.0)
+    aw_gallery(m, P, AW_CLOISTER_X[0] - 6.0, AW_CLOISTER_X[2] + 6.0, AW_Y1, aisles=(-1, 1))
+    # the libraries: two large ones in the outer court, two small on the second level
+    for x, z, half, y0 in ((68.9, 90.2, (16.0, 8.4), 0.25), (-66.2, 88.6, (16.0, 8.4), 0.25), (14.6, 48.4, (8.6, 5.6), AW_COURT),
+                           (-14.5, 48.3, (8.6, 5.6), AW_COURT)):
+        big = half[0] > 10.0
+        floor = AW_Y1 if big else AW_COURT + 1.6
+        for k in range(3):
+            o = 1.4 - 0.7 * k
+            m.box("sandstone", x - half[1] + 2.2 - o, x + half[1] - 2.2 + o, y0, y0 + (floor - y0) * (k + 1) / 3, z - half[0] + 3.0 - o, z + half[0] - 3.0 + o)
+        arms = [half[0] - 1.6, half[1] - 1.2, half[0] - 1.6, half[1] - 1.2]
+        aw_pavilion(m, x, z, floor, arms, 5.0 if big else 3.8, 3.0 if big else 2.4, 3.0 if big else 2.4, stairs=(y0, (0, 1, 2, 3)))
+    # the second level: a solid base in three mouldings, its closed gallery with blind windows, and its pavilions
+    x0, x1, z0, z1 = AW_L2
+    for o, y in ((5.4, 3.6), (4.4, 7.2), (3.4, AW_COURT)):
+        m.box("sandstone", x0 - o, x1 + o, 0.0, y, z0 - o, z1 + o)
+    for a in ((x0 - 3.0, x1 + 3.0, z1 - 3.0, z1 + 3.0), (x0 - 3.0, x1 + 3.0, z0 - 3.0, z0 + 3.0),
+              (x0 - 3.0, x0 + 3.0, z0 + 3.0, z1 - 3.0), (x1 - 3.0, x1 + 3.0, z0 + 3.0, z1 - 3.0)):
+        m.box("sandstone", a[0], a[1], AW_COURT, AW_Y2, a[2], a[3])
+    aw_ring(m, AW_L2, AW_Y2, (), (1,), 0.0)
+    for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        out = [0 if z > 0 else 2, 1 if x > 0 else 3]
+        aw_pavilion(m, x, z, AW_Y2, [7.6 if k in out else 6.0 for k in range(4)], stairs=(0.25, out))
+        aw_tower(m, x, z, [(AW_Y2 + 6.0, 3.6), (AW_Y2 + 9.0, 3.2), (AW_Y2 + 11.5, 2.2), (AW_Y2 + 12.5, 1.6)], 3)     # their broken towers
+    for x in AW_CLOISTER_X:
+        aw_pavilion(m, x, z1, AW_Y2, [4.0, 6.0, 4.0, 6.0])
+    aw_pavilion(m, 0.6, z0, AW_Y2, [3.0, 6.0, 13.0, 6.0], stairs=(0.25, (2,)))
+    aw_pavilion(m, x1, 0.2, AW_Y2, [6.0, 11.0, 3.0, 6.0], stairs=(0.25, (1,)))
+    aw_pavilion(m, x0, 0.0, AW_Y2, [6.0, 3.0, 6.0, 11.0], stairs=(0.25, (3,)))
+    # the upper level: the steep stepped pyramid with its twelve stairs
+    cx, cz = (AW_L3[0] + AW_L3[1]) / 2, (AW_L3[2] + AW_L3[3]) / 2
+    rise = AW_Y3 - AW_COURT
+    for k in range(4):
+        y0, y1 = AW_COURT + rise * k / 4, AW_COURT + rise * (k + 1) / 4
+        for dx, dz, hx, hz in [(0.0, 0.0, 31.6, 31.6)] + [(sx * 26.3, sz * 26.3, 10.2, 10.2) for sx in (-1, 1) for sz in (-1, 1)] + [
+                (0.0, 0.0, 38.4, 7.0), (0.0, 0.0, 7.0, 40.5)]:
+            o = 1.0 * k
+            sq_frustum_rect(m, "sandstone", cx + dx, cz + dz, hx - o, hz - o, hx - o - 0.5, hz - o - 0.5, 0.0, y0, y1 - 0.5)
+            sq_frustum_rect(m, "sandstone_dark", cx + dx, cz + dz, hx - o - 0.2, hz - o - 0.2, hx - o - 0.2, hz - o - 0.2, 0.0, y1 - 0.5, y1)
+    for k in range(4):
+        for off, reach in ((-26.3, 33.3), (0.0, 37.0 if k % 2 == 0 else 35.0), (26.3, 33.3)):
+            P = placer(cx, cz, 90.0 * k)
+            Q = lambda u, y, v, P=P, off=off: P(u + off, y, v)
+            flight(m, "sandstone_dark", Q, 1.8, AW_COURT, AW_Y3, reach - 0.4, reach + 7.0, 13)
+    aw_ring(m, AW_L3, AW_Y3, (-1,), (1,), 0.0)
+    for k in range(4):
+        aw_gallery(m, placer(cx, cz, 90.0 * k), 6.0, 25.6, AW_Y3, aisles=(-1, 1))
+        aw_porch(m, placer(cx, cz, 90.0 * k), 2.9, AW_Y3, 5.2, 2.8, 22.0, 33.0 if k else 36.0)
+    # the four corner towers and the central one, each on a square body with its porches
+    for x, z in AW_CORNERS:
+        aw_pavilion(m, x, z, AW_Y3, [8.2] * 4, 4.4, 2.4, 2.5)
+        m.cbox("sandstone", x, z, 10.6, 10.6, AW_Y3, 26.6)
+        aw_tower(m, x, z, AW_CORNER_PROFILE, 7)
+    aw_pavilion(m, 0.0, 0.0, AW_Y3, [12.4] * 4, 9.4, 4.0, 3.4)
+    m.cbox("sandstone", 0.0, 0.0, 14.8, 14.8, AW_Y3, 35.0)
+    m.cbox("sandstone", 0.0, 0.0, 12.8, 12.8, 35.0, 39.6)
+    aw_tower(m, 0.0, 0.0, AW_CENTRE_PROFILE, 9)
+    # the cruciform terrace before the west gate, its steps on its four ends, with naga rails (as plain parapets)
+    a, b, c = AW_TERRACE
+    m.box("sandstone", -3.8, 4.5, 0.0, AW_Y1, a + 3.0, b - 3.0)
+    m.box("sandstone", -7.6, 8.2, 0.0, AW_Y1 - 0.02, c - 3.8, c + 3.8)
+    for deg, reach, x, z in ((0.0, b - 3.0, 0.35, 0.0), (180.0, -(a + 3.0), 0.35, 0.0), (90.0, 7.8, 0.35, c), (270.0, 8.0, 0.35, c)):
+        flight(m, "sandstone_dark", placer(x, z, deg), 2.6, 0.0, AW_Y1, reach, reach + 3.0, 6)
+    for s in (-3.6, 4.1):
+        for za, zb in ((a + 3.0, c - 3.8), (c + 3.8, b - 3.0)):
+            m.box("sandstone_dark", s, s + 0.3, AW_Y1, AW_Y1 + 0.7, za, zb)
+
+
+def angkor_build(m):
+    angkor_real(m)
+    finish(m, AW_ID)
+
+
+AW_LAT2, AW_LON2 = origin_at(angkor_build, AW_ID, AW_LAT, AW_LON, AW_HEADING)
+
+
+@landmark(
+    AW_ID, "Angkor Wat",
+    "The great temple of Angkor in Cambodia, built in the 12th century: three galleries rising one above the other, a steep "
+    "stepped pyramid with twelve stairways, and five towers shaped like lotus buds, the middle one 62 m high. A cross-shaped terrace "
+    "stands before its western front. The temple alone: its moat and outer enclosure are not part of it.",
+    "Angkor Wat",
+    dict(latitude=AW_LAT2, longitude=AW_LON2, heading_deg=AW_HEADING, osm="relation/1535019"),
+    storeys=3, jobs=300, basement_levels=0, depth_m=4.0)
+def angkor(m):
+    angkor_build(m)
+
+
+# Hours, ticket (in euros) and capacity are estimates: OSM gives none for the temple.
+attraction(AW_ID, "landmark", 9000, 5, 17.5, "daily", 35, 180, True)
+
+
+# =============================================================================
+# Borobudur
+# =============================================================================
+
+BB_ID = "borobudur"
+BB_LAT, BB_LON = -7.6079399, 110.2038182     # the great stupa (OSM way 888702914)
+BB_HEADING = 90.0                            # the main stairway, east; four-fold symmetric
+BB_H = 34.0                                  # OSM height (none in Wikidata)
+# The stepped plans, (half width, as far from the axis), and each terrace's levels (OSM relations 22176009 to 22176014).
+BB_BASE = [(60.1, 24.4), (57.0, 41.7), (54.2, 54.2)]
+BB_STAIR = 63.2                              # the ends of the four stairs on the foot
+BB_SQUARE = [
+    ([(49.1, 13.2), (45.4, 30.0), (42.0, 42.0)], 4.0, 7.0, 104),
+    ([(45.0, 9.4), (41.5, 25.7), (39.1, 39.1)], 7.0, 11.0, 104),
+    ([(40.9, 5.5), (37.8, 22.4), (35.1, 35.1)], 11.0, 14.0, 88),
+    ([(37.4, 2.4), (34.4, 18.5), (31.3, 31.3)], 14.0, 17.0, 72),
+    ([(30.5, 14.6), (27.3, 27.3)], 17.0, 20.0, 64)]
+BB_ROUND = [(25.8, 20.0, 22.0), (19.9, 22.0, 24.0), (13.4, 24.0, 26.0)]      # relations 22176015 to 22176017: radius, levels
+BB_STUPAS = [(24.2, 22.0, 32), (17.0, 24.0, 24), (11.5, 26.0, 16)]           # the 72 small stupas (OSM): ring, floor, number
+
+
+def bb_stupa(m, x, z, y):
+    """A small stupa: a round lotus base, a latticed bell with its lozenges, a square top and a spike."""
+    lathe(m, "andesite", x, z, [(y, 1.65), (y + 0.5, 1.65), (y + 0.5, 1.43), (y + 1.4, 1.4), (y + 2.1, 1.12), (y + 2.55, 0.62)], seg=10)
+    m.cbox("andesite", x, z, 0.75, 0.75, y + 2.55, y + 2.9)
+    m.frustum("andesite", x, z, 0.26, 0.1, y + 2.9, y + 3.7, seg=6)
+    for row, (ya, yb, ra, rb) in enumerate(((y + 0.75, y + 1.4, 1.46, 1.42), (y + 1.42, y + 2.05, 1.42, 1.16))):
+        for k in range(10):
+            a = 2.0 * math.pi * (k + (0.0 if row else 0.5) + 0.0) / 10
+            c, s = math.cos(a), math.sin(a)
+            rm = (ra + rb) / 2
+            w = 0.2
+            f = 1.0 if row else 0.975
+            m.face("stone_shadow", [(x + ra * f * c, ya, z + ra * f * s), (x + rm * f * c - w * s, (ya + yb) / 2, z + rm * f * s + w * c),
+                                    (x + rb * f * c, yb, z + rb * f * s), (x + rm * f * c + w * s, (ya + yb) / 2, z + rm * f * s - w * c)], (x, y + 1.0, z))
+
+
+def bb_niches(m, pts, y, count):
+    """The balustrade along a terrace's edge: a wall crowned by niches with small spires, count of them round it."""
+    n = len(pts)
+    lengths = [math.hypot(pts[(i + 1) % n][0] - pts[i][0], pts[(i + 1) % n][1] - pts[i][1]) for i in range(n)]
+    pitch = math.fsum(lengths) / count
+    for i in range(n):
+        (ax, az), (bx, bz) = pts[i], pts[(i + 1) % n]
+        length = lengths[i]
+        ux, uz = (bx - ax) / length, (bz - az) / length
+        nx, nz = uz, -ux
+        if nx * (ax + bx) + nz * (az + bz) < 0:
+            nx, nz = -nx, -nz
+        deg = math.degrees(math.atan2(nx, nz))
+        P = placer((ax + bx) / 2, (az + bz) / 2, deg)
+        pbox(m, "andesite", P, -length / 2, length / 2, y, y + 1.1, -0.7, 0.0)
+        k = int(round(length / pitch)) if length > pitch else 1
+        for j in range(k):
+            u = -length / 2 + length * (j + 0.5) / k
+            pos = P(u, 0.0, 0.0)
+            if min(abs(pos[0]), abs(pos[2])) < 1.9:
+                continue                                  # the stairways pass here
+            pbox(m, "andesite", P, u - 0.62, u + 0.62, y + 1.1, y + 2.1, -0.75, 0.1)
+            pane(m, "stone_shadow", P, u - 0.3, u + 0.3, y + 1.15, y + 1.9, 0.13)
+            q = P(u, 0.0, -0.32)
+            m.frustum("andesite", q[0], q[2], 0.55, 0.0, y + 2.1, y + 3.3, seg=5)
+
+
+def borobudur_real(m):
+    # the broad foot, in two steps
+    ring_prism(m, "andesite", 0.0, 0.0, redented(BB_BASE), 0.0, 2.4)
+    ring_prism(m, "andesite", 0.0, 0.0, redented([(h - 1.6, w - 1.6) for h, w in BB_BASE]), 2.4, 4.0)
+    # the five square terraces with their balustrades; the carved walls between them carry bands
+    for steps, y0, y1, count in BB_SQUARE:
+        pts = redented(steps)
+        ring_prism(m, "andesite", 0.0, 0.0, pts, y0, y1)
+        ring_prism(m, "andesite_dark", 0.0, 0.0, redented([(h + 0.25, w + 0.25) for h, w in steps]), y0, y0 + 0.5)
+        ring_prism(m, "andesite_dark", 0.0, 0.0, redented([(h + 0.2, w + 0.2) for h, w in steps]), y1 - 0.4, y1 + 0.02)
+        bb_niches(m, pts, y1, count)
+    # the four stairways straight up the middles, with a gateway at each terrace
+    for k in range(4):
+        P = placer(0.0, 0.0, 90.0 * k)
+        flight(m, "andesite_dark", P, 2.2, 0.0, 4.0, 57.9, BB_STAIR, 7)
+        for steps, y0, y1, _ in BB_SQUARE:
+            h = steps[0][0]
+            flight(m, "andesite_dark", P, 1.6, y0, y1, h - 0.4, h + (y1 - y0) * 0.95, 7)
+            pbox(m, "andesite", P, -2.6, -1.3, y1, y1 + 3.2, h - 2.4, h - 0.6)
+            pbox(m, "andesite", P, 1.3, 2.6, y1, y1 + 3.2, h - 2.4, h - 0.6)
+            pbox(m, "andesite", P, -2.6, 2.6, y1 + 3.2, y1 + 4.2, h - 2.4, h - 0.6)
+            q = P(0.0, 0.0, h - 1.5)
+            m.frustum("andesite", q[0], q[2], 1.5, 0.0, y1 + 4.2, y1 + 6.4, seg=6)
+        for r, y0, y1 in BB_ROUND:
+            flight(m, "andesite_dark", P, 1.5, y0, y1, r - 1.0, r + 1.7, 5)
+    # the three round terraces and their 72 latticed stupas
+    for r, y0, y1 in BB_ROUND:
+        m.frustum("andesite", 0.0, 0.0, r, r, y0, y1 - 0.35, seg=40)
+        m.frustum("andesite_dark", 0.0, 0.0, r + 0.2, r + 0.2, y1 - 0.35, y1, seg=40)
+    for r, y, n in BB_STUPAS:
+        for k in range(n):
+            a = 2.0 * math.pi * (k + 0.5) / n
+            bb_stupa(m, r * math.sin(a), r * math.cos(a), y)
+    # the great stupa: 17.9 m across at its foot, 10 m at the bell's crown (OSM), its square top and spire to 34 m
+    y = BB_ROUND[-1][2]
+    lathe(m, "andesite", 0.0, 0.0, [(y, 8.9), (y + 0.4, 8.9), (y + 0.4, 7.7), (y + 0.8, 7.7), (y + 0.8, 6.6), (y + 1.2, 6.6), (y + 1.2, 5.7),
+                                    (y + 3.0, 5.65), (y + 4.2, 5.2), (y + 5.1, 4.3), (y + 5.7, 3.1), (y + 6.0, 1.9)], seg=28)
+    lathe(m, "andesite_dark", 0.0, 0.0, [(y + 1.5, 5.9), (y + 1.95, 5.9)], seg=28)
+    m.cbox("andesite", 0.0, 0.0, 2.4, 2.4, y + 5.7, y + 6.5)
+    m.frustum("andesite", 0.0, 0.0, 0.85, 0.5, y + 6.5, BB_H, seg=8)
+
+
+def borobudur_build(m):
+    borobudur_real(m)
+    finish(m, BB_ID)
+
+
+BB_LAT2, BB_LON2 = origin_at(borobudur_build, BB_ID, BB_LAT, BB_LON, BB_HEADING)
+
+
+@landmark(
+    BB_ID, "Borobudur",
+    "The great Buddhist monument of central Java, from about 800: a stone hill of five square terraces with balustrades of niches, "
+    "three round terraces with 72 small latticed stupas and the great stupa at the top, 34 m high, with a stairway up the "
+    "middle of each side.",
+    "Borobudur",
+    dict(latitude=BB_LAT2, longitude=BB_LON2, heading_deg=BB_HEADING, osm="relation/22176009"),
+    storeys=1, jobs=200, basement_levels=0, depth_m=4.0)
+def borobudur(m):
+    borobudur_build(m)
+
+
+# Hours, ticket (in euros) and capacity are estimates: OSM gives none.
+attraction(BB_ID, "landmark", 8000, 6.5, 16.5, "tue-sun", 25, 150, True)
+
+
+# =============================================================================
+# Notre-Dame Cathedral Basilica of Saigon
+# =============================================================================
+
+SG_ID = "saigon-notre-dame-basilica"
+SG_HEADING = 134.0                           # the front faces south-east (the outline's axis, OSM way 801950766)
+SG_LAT, SG_LON = at_place(10.779722, 106.699167, SG_HEADING, 7.3, 0.0)    # Wikidata's point, moved onto the outline's axis
+SG_FRONT, SG_BACK = 28.8, -60.1              # the outline's ends along the axis: 88.9 m
+SG_H = 60.5                                  # the crosses on the spires (published; none in Wikidata or OSM)
+SG_SPIRE, SG_TOWER = 57.6, 36.6              # the iron spires' tips and the brick towers' tops (published)
+SG_NAVE, SG_RIDGE = 20.0, 26.5               # the nave's walls and ridge (estimates)
+SG_AISLE = 10.5
+
+
+def sg_spire(m, x, z):
+    """A brick tower with corner buttresses, three storeys of arched openings and its eight-sided iron spire."""
+    h = 4.25
+    m.cbox("stone_cream", x, z, 2 * h + 0.6, 2 * h + 0.6, 0.0, 1.6)
+    m.cbox("brick_red", x, z, 2 * h, 2 * h, 1.6, SG_TOWER)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.cbox("brick_red", x + sx * (h - 0.5), z + sz * (h - 0.5), 1.5, 1.5, 1.6, SG_TOWER - 2.0)
+            m.cbox("stone_cream", x + sx * (h - 0.5), z + sz * (h - 0.5), 1.6, 1.6, SG_TOWER - 2.0, SG_TOWER + 0.6)
+            m.frustum("stone_cream", x + sx * (h - 0.5), z + sz * (h - 0.5), 0.9, 0.0, SG_TOWER + 0.6, SG_TOWER + 4.2, seg=4)
+    for y in (13.2, 21.4, 29.0, SG_TOWER - 0.8):
+        m.cbox("stone_cream", x, z, 2 * h + 0.5, 2 * h + 0.5, y, y + 0.7)
+    for k in range(4):
+        P = placer(x, z, 90.0 * k)
+        for y0, y1, us, hw in ((15.0, 20.4, (-1.35, 1.35), 0.8), (23.0, 28.2, (-1.35, 1.35), 0.8), (30.4, 35.2, (-2.0, 0.0, 2.0), 0.72)):
+            for u in us:
+                arch_pane(m, "stone_cream", P, u, y0 - 0.25, y1 + 0.3, hw + 0.28, h + 0.04)
+                arch_pane(m, "window", P, u, y0, y1, hw, h + 0.08)
+    lathe(m, "zinc", x, z, [(SG_TOWER, 4.3), (SG_TOWER + 1.6, 3.5), (SG_TOWER + 8.0, 2.35), (SG_SPIRE, 0.12)], seg=8)
+    for k in range(4):                                                        # the spire's small dormers
+        P = placer(x, z, 90.0 * k)
+        pbox(m, "zinc", P, -0.7, 0.7, SG_TOWER + 1.2, SG_TOWER + 3.4, 2.0, 3.7)
+        pgable(m, "zinc", P, -0.9, 0.9, SG_TOWER + 3.4, SG_TOWER + 5.0, 1.8, 3.8)
+        pane(m, "window", P, -0.4, 0.4, SG_TOWER + 1.6, SG_TOWER + 3.2, 3.74)
+    m.cbox("steel", x, z, 0.24, 0.24, SG_SPIRE - 0.6, SG_H)
+    m.cbox("steel", x, z, 1.7, 0.24, SG_H - 1.25, SG_H - 0.98)
+
+
+def saigon_real(m):
+    zt = 24.5
+    zf = zt + 3.6                                                             # the face between the towers
+    # the plinth under the whole plan
+    m.box("stone_cream", -13.5, 13.5, 0.0, 1.0, -26.0, SG_FRONT - 0.7)
+    m.box("stone_cream", -17.3, 17.3, 0.0, 1.0, -26.8, -13.6)
+    m.box("stone_cream", -11.6, 11.6, 0.0, 1.0, -46.0, -26.0)
+    m.frustum("stone_cream", 0.0, -46.0, 11.8, 11.8, 0.0, 1.0, seg=20)
+    # the nave and choir, high; the aisles and their chapels, low, with lean-to roofs
+    m.box("brick_red", -6.6, 6.6, 1.0, SG_NAVE, -46.0, zf - 0.6)
+    m.gable_roof("terracotta", -7.1, 7.1, -46.0, zf - 0.6, SG_NAVE, SG_RIDGE - SG_NAVE, along="z")
+    m.box("brick_red", -13.2, 13.2, 1.0, SG_AISLE, -26.0, 22.0)
+    m.box("brick_red", -11.4, 11.4, 1.0, SG_AISLE, -46.0, -26.0)
+    for s in (-1, 1):
+        for hw, za, zb in ((13.6, -13.6, 21.0), (11.8, -46.0, -26.6)):
+            a, b = s * 6.6, s * hw
+            p = [(a, SG_AISLE, za), (b, SG_AISLE, za), (a, SG_AISLE + 4.0, za), (a, SG_AISLE, zb), (b, SG_AISLE, zb), (a, SG_AISLE + 4.0, zb)]
+            m.solid("terracotta", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # the bays: buttresses, aisle windows and the clerestory's pairs
+    for s, deg in ((1, 90.0), (-1, 270.0)):
+        P = placer(0.0, 0.0, deg)
+        side = lambda z, s=s: -z if s == 1 else z                              # along the wall as the placer runs
+        for k in range(7):
+            z = -11.0 + 5.0 * k
+            pane(m, "stone_cream", P, side(z) - 2.5, side(z) + 2.5, SG_AISLE - 0.7, SG_AISLE - 0.1, 13.24)
+            arch_pane(m, "stone_cream", P, side(z), 3.2, 8.9, 1.25, 13.24)
+            arch_pane(m, "window", P, side(z), 3.5, 8.6, 0.95, 13.28)
+            for d in (-0.95, 0.95):
+                arch_pane(m, "stone_cream", P, side(z) + d, 15.1, 18.8, 0.78, 6.64)
+                arch_pane(m, "window", P, side(z) + d, 15.3, 18.6, 0.56, 6.68)
+            zb = z - 2.5
+            pbox(m, "brick_red", P, side(zb) - 0.45, side(zb) + 0.45, 1.0, SG_AISLE + 0.4, 13.0, 14.0)
+            pbox(m, "stone_cream", P, side(zb) - 0.55, side(zb) + 0.55, SG_AISLE + 0.4, SG_AISLE + 1.0, 12.8, 14.1)
+            pbox(m, "brick_red", P, side(zb) - 0.35, side(zb) + 0.35, SG_AISLE + 2.0, SG_NAVE - 0.4, 6.4, 7.3)
+        pane(m, "stone_cream", P, -21.0, 46.0, SG_NAVE - 0.6, SG_NAVE - 0.05, 6.66) if s == 1 else pane(m, "stone_cream", P, -46.0, 21.0, SG_NAVE - 0.6, SG_NAVE - 0.05, 6.66)
+        for z in (-31.0, -36.0, -41.0):
+            arch_pane(m, "stone_cream", P, side(z), 3.2, 8.9, 1.25, 11.44)
+            arch_pane(m, "window", P, side(z), 3.5, 8.6, 0.95, 11.48)
+            arch_pane(m, "stone_cream", P, side(z), 15.1, 18.8, 0.9, 6.64)
+            arch_pane(m, "window", P, side(z), 15.3, 18.6, 0.68, 6.68)
+    # the transept, a cross of the nave's height, its gables with a rose each
+    zc = -20.2
+    m.box("brick_red", -16.6, 16.6, 1.0, SG_NAVE, zc - 6.0, zc + 6.0)
+    m.gable_roof("terracotta", -16.6, 16.6, zc - 6.5, zc + 6.5, SG_NAVE, SG_RIDGE - SG_NAVE, along="x")
+    for deg in (90.0, 270.0):
+        P = placer(0.0, zc, deg)
+        pgable(m, "brick_red", P, -6.7, 6.7, SG_NAVE - 0.1, SG_RIDGE + 0.8, 16.2, 17.0)
+        pbox(m, "stone_cream", P, -6.3, 6.3, SG_NAVE - 0.7, SG_NAVE - 0.1, 16.5, 17.05)
+        for u in (-6.0, 6.0):
+            pbox(m, "brick_red", P, u - 0.6, u + 0.6, 1.0, SG_NAVE + 2.2, 16.0, 17.4)
+            pbox(m, "stone_cream", P, u - 0.7, u + 0.7, SG_NAVE + 2.2, SG_NAVE + 2.8, 15.9, 17.5)
+        sg_rose(m, P, 0.0, 15.2, 2.3, 16.64)
+        for u in (-3.0, 0.0, 3.0):
+            arch_pane(m, "stone_cream", P, u, 4.0, 11.0, 1.1, 16.64)
+            arch_pane(m, "window", P, u, 4.3, 10.7, 0.8, 16.68)
+    # the apse: the choir's round end, the ambulatory round it and five chapels
+    m.frustum("brick_red", 0.0, -46.0, 6.6, 6.6, 1.0, SG_NAVE, seg=20)
+    m.frustum("terracotta", 0.0, -46.0, 7.1, 0.0, SG_NAVE, SG_RIDGE, seg=20)
+    m.frustum("brick_red", 0.0, -46.0, 11.4, 11.4, 1.0, SG_AISLE - 1.0, seg=20)
+    m.frustum("terracotta", 0.0, -46.0, 11.8, 6.4, SG_AISLE - 1.0, SG_AISLE + 3.0, seg=20)
+    for k in range(5):
+        a = 180.0 + 38.0 * (k - 2)
+        P = placer(0.0, -46.0, a)
+        q = P(0.0, 0.0, 11.2)
+        m.frustum("stone_cream", q[0], q[2], 3.1, 3.1, 0.0, 1.0, seg=12)
+        m.frustum("brick_red", q[0], q[2], 2.8, 2.8, 1.0, 8.0, seg=12)
+        m.frustum("terracotta", q[0], q[2], 3.1, 0.0, 8.0, 11.0, seg=12)
+        for d in (-35.0, 0.0, 35.0):
+            arch_pane(m, "window", placer(q[0], q[2], a + d), 0.0, 3.0, 6.8, 0.55, 2.78)
+        arch_pane(m, "window", P, 0.0, 15.0, 18.4, 0.8, 6.62)
+    # the front: two towers, and between them the porch, the gallery and the gable with its rose
+    for s in (-1, 1):
+        sg_spire(m, s * 9.35, zt)
+    P = placer(0.0, 0.0, 0.0)
+    m.box("brick_red", -5.2, 5.2, 1.0, 21.4, 18.0, zf)
+    m.box("stone_cream", -5.2, 5.2, 21.4, 22.1, 18.0, zf + 0.2)
+    pgable(m, "brick_red", P, -5.2, 5.2, 22.1, 27.6, zf - 1.2, zf)
+    m.cbox("stone_cream", 0.0, zf - 0.6, 0.35, 0.35, 27.3, 30.0)
+    m.cbox("stone_cream", 0.0, zf - 0.6, 1.5, 0.35, 28.6, 29.0)
+    for y in (10.0, 13.2):
+        m.box("stone_cream", -5.2, 5.2, y, y + 0.6, zf - 0.5, zf + 0.2)
+    sg_rose(m, P, 0.0, 17.6, 2.5, zf + 0.04)
+    for u in (-3.6, -1.8, 0.0, 1.8, 3.6):
+        arch_pane(m, "window", P, u, 10.9, 12.9, 0.6, zf + 0.04)
+    for u, hw, top in ((0.0, 1.9, 9.0), (-9.35, 1.35, 7.6), (9.35, 1.35, 7.6)):
+        v = zf if u == 0.0 else zt + 4.25
+        pbox(m, "brick_red", P, u - hw - 1.0, u + hw + 1.0, 0.0, top + 0.6, v, v + 0.55)
+        pgable(m, "stone_cream", P, u - hw - 1.1, u + hw + 1.1, top + 0.6, top + 2.6, v, v + 0.6)
+        arch_pane(m, "stone_cream", P, u, 0.9, top, hw + 0.3, v + 0.59)
+        arch_pane(m, "door", P, u, 0.9, top - 0.4, hw - 0.1, v + 0.63)
+        flight(m, "stone_cream", lambda a, y, b, u=u: (u + a, y, b), hw + 0.9, 0.0, 0.9, v + 0.55, v + 1.9, 4) if u == 0.0 else None
+    m.box("stone_cream", -13.5, 13.5, 0.0, 0.5, zt + 4.0, SG_FRONT + 0.2)
+
+
+def sg_rose(m, P, u, y, r, v):
+    """A round window facing out of a wall: a stone ring, dark glass and eight spokes."""
+    disc = lambda rr, vv: [P(u + rr * math.sin(2 * math.pi * k / 16), y + rr * math.cos(2 * math.pi * k / 16), vv) for k in range(16)]
+    back = P(u, y, v - 1.0)
+    m.face("stone_cream", disc(r, v), back)
+    m.face("window", disc(r * 0.82, v + 0.04), back)
+    for k in range(4):
+        a = math.pi * k / 4
+        c, s = math.cos(a), math.sin(a)
+        L, w = r * 0.82, r * 0.05
+        m.face("stone_cream", [P(u + L * c - w * s, y + L * s + w * c, v + 0.08), P(u - L * c - w * s, y - L * s + w * c, v + 0.08),
+                               P(u - L * c + w * s, y - L * s - w * c, v + 0.08), P(u + L * c + w * s, y + L * s - w * c, v + 0.08)], back)
+
+
+def saigon_build(m):
+    saigon_real(m)
+    finish(m, SG_ID)
+
+
+SG_LAT2, SG_LON2 = origin_at(saigon_build, SG_ID, SG_LAT, SG_LON, SG_HEADING)
+
+
+@landmark(
+    SG_ID, "Saigon Notre-Dame Basilica",
+    "The red-brick cathedral of Ho Chi Minh City, finished in 1880: a long nave with a transept and a ring of chapels round its apse, "
+    "and two square bell towers whose iron spires, added in 1895, carry their crosses 60.5 m up.",
+    "Notre-Dame Cathedral Basilica of Saigon",
+    dict(latitude=SG_LAT2, longitude=SG_LON2, heading_deg=SG_HEADING, osm="way/801950766"),
+    storeys=1, jobs=15, basement_levels=0, depth_m=4.0)
+def saigon(m):
+    saigon_build(m)
+
+
+# Hours and capacity are estimates; free.
+attraction(SG_ID, "landmark", 2000, 8, 17, "daily", 0, 30, False)
+
+
+# =============================================================================
+# Ananda Temple, Bagan
+# =============================================================================
+
+AN_ID = "ananda-temple"
+AN_LAT, AN_LON = 21.1708382, 94.8676956      # the middle of the outline (OSM way 243007907)
+AN_HEADING = 76.6                            # one of its four like fronts, the eastern
+AN_H = 46.0                                  # OSM height (none in Wikidata)
+AN_STUPAS = [(24.8, 24.9, 10.0, 15.0, 1.5), (17.85, 17.4, 15.0, 20.0, 1.5), (10.7, 10.65, 20.0, 27.0, 1.5)]   # OSM: x, z, foot, top, half
+
+
+def an_merlons(m, h, y, n, mat="whitewash", hz=None):
+    """A parapet with pointed merlons round a square terrace of half width h."""
+    for k in range(4):
+        P = placer(0.0, 0.0, 90.0 * k)
+        pbox(m, mat, P, -h, h, y, y + 0.55, h - 0.5, h)
+        for j in range(n):
+            u = -h + 2 * h * (j + 0.5) / n
+            pgable(m, mat, P, u - h * 0.72 / n, u + h * 0.72 / n, y + 0.55, y + 1.35, h - 0.45, h - 0.05)
+
+
+def an_window(m, P, u, y, v, s=1.0):
+    """A window with its pointed, flame-shaped hood."""
+    pbox(m, "whitewash", P, u - 1.0 * s, u + 1.0 * s, y - 0.3, y + 2.2 * s, v, v + 0.22)
+    pgable(m, "whitewash", P, u - 1.25 * s, u + 1.25 * s, y + 2.2 * s, y + 4.0 * s, v, v + 0.26)
+    arch_pane(m, "stone_shadow", P, u, y, y + 1.95 * s, 0.55 * s, v + 0.26, pointed=True)
+
+
+def an_stupa(m, x, z, y0, y1, half, gilt):
+    mat = "gold" if gilt else "whitewash"
+    h = y1 - y0
+    m.cbox(mat, x, z, 2 * half, 2 * half, y0, y0 + h * 0.18)
+    lathe(m, mat, x, z, [(y0 + h * 0.18, half * 0.9), (y0 + h * 0.3, half * 0.85), (y0 + h * 0.48, half * 0.6), (y0 + h * 0.58, half * 0.3)], seg=8)
+    m.frustum("gold", x, z, half * 0.34, 0.0, y0 + h * 0.58, y1, seg=8)
+
+
+def ananda_real(m):
+    # the main block and the four halls that make the Greek cross (OSM: 54.7 m square to 10 m, halls 24.4 m wide to 9 m)
+    m.box("stone_cream", -27.9, 27.9, 0.0, 0.9, -27.9, 27.9)
+    m.box("whitewash", -27.35, 27.35, 0.9, 10.0, -27.35, 27.35)
+    m.box("concrete_light", -27.75, 27.75, 9.2, 9.8, -27.75, 27.75)
+    an_merlons(m, 27.35, 10.0, 22)
+    for k in range(4):
+        P = placer(0.0, 0.0, 90.0 * k)
+        pbox(m, "stone_cream", P, -12.7, 12.7, 0.0, 0.9, 27.0, 42.2)
+        pbox(m, "whitewash", P, -12.2, 12.2, 0.9, 7.6, 27.0, 41.6)
+        pbox(m, "concrete_light", P, -12.5, 12.5, 6.9, 7.4, 27.0, 41.9)
+        for u0, u1 in ((-12.2, -5.75), (5.75, 12.2)):
+            pbox(m, "whitewash", P, u0, u1, 7.6, 9.0, 27.0, 39.6)
+            for j in range(3):
+                u = u0 + (u1 - u0) * (j + 0.5) / 3
+                pgable(m, "whitewash", P, u - 0.9, u + 0.9, 7.6, 8.8, 41.15, 41.55)
+        # the hall's nave under its ridge, to 13 m, and the gate at its end with its flame-shaped gables
+        pbox(m, "whitewash", P, -5.75, 5.75, 0.0, 10.0, 20.0, 43.0)
+        p = [P(-6.0, 10.0, 18.0), P(6.0, 10.0, 18.0), P(0.0, 13.0, 18.0), P(-6.0, 10.0, 43.0), P(6.0, 10.0, 43.0), P(0.0, 13.0, 43.0)]
+        m.solid("concrete_light", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        pgable(m, "whitewash", P, -6.0, 6.0, 9.2, 14.8, 42.6, 43.3)
+        pgable(m, "gold", P, -3.6, 3.6, 7.6, 12.6, 43.3, 43.55)
+        pbox(m, "whitewash", P, -3.4, 3.4, 0.0, 7.6, 43.0, 43.5)
+        arch_pane(m, "stone_shadow", P, 0.0, 0.0, 6.6, 1.7, 43.54, pointed=True)
+        for u in (-5.9, 5.9):
+            q = P(u, 0.0, 42.6)
+            m.frustum("whitewash", q[0], q[2], 0.7, 0.0, 10.0, 14.2, seg=6)
+        # windows in two rows on the block's faces, one row on the halls
+        for u in (-24.6, -20.4, -16.2, 16.2, 20.4, 24.6):
+            an_window(m, P, u, 1.9, 27.35, 0.85)
+            an_window(m, P, u, 6.0, 27.35, 0.7)
+        for u in (-9.0, 9.0):
+            an_window(m, P, u, 2.0, 41.6, 1.0)
+        for s in (-1, 1):
+            H = placer(*[P(0.0, 0.0, 34.4)[i] for i in (0, 2)], 90.0 * k + 90.0 * s)
+            for u in (-4.2, 0.0, 4.2):
+                an_window(m, H, u, 2.0, 12.2, 0.95)
+    # the roofs and terraces stepping in to the tower (OSM: 40.6 m to 15 m, 26.4 m to 20 m, 18.4 m to 23 m, 14.8 m to 25 m, ...)
+    sq_frustum(m, "concrete_light", 0.0, 0.0, 25.4, 21.4, 10.0, 12.6)
+    m.box("whitewash", -20.3, 20.3, 10.0, 15.0, -20.0, 20.0)
+    an_merlons(m, 20.0, 15.0, 17)
+    sq_frustum(m, "concrete_light", 0.0, 0.0, 18.6, 14.4, 15.0, 17.6)
+    m.box("whitewash", -13.2, 13.2, 15.0, 20.0, -13.2, 13.2)
+    an_merlons(m, 13.2, 20.0, 12)
+    for h, y0, y1 in ((9.2, 20.0, 23.0), (7.9, 23.0, 25.0)):
+        m.box("whitewash", -h, h, y0, y1, -h, h)
+        m.box("gold", -h - 0.2, h + 0.2, y1 - 0.45, y1 - 0.05, -h - 0.2, h + 0.2)
+    for k in range(4):                                                         # the image houses on the tower's four faces
+        P = placer(0.0, 0.0, 90.0 * k)
+        for u in (-9.0, 9.0):
+            an_window(m, P, u, 11.2, 20.0, 0.8)
+            an_window(m, P, u * 0.62, 16.2, 13.2, 0.8)
+        pbox(m, "whitewash", P, -2.6, 2.6, 13.0, 18.0, 13.0, 16.5)
+        pgable(m, "whitewash", P, -3.0, 3.0, 18.0, 22.0, 13.0, 16.7)
+        arch_pane(m, "stone_shadow", P, 0.0, 14.0, 17.8, 1.2, 16.74, pointed=True)
+        pbox(m, "gold", P, -1.8, 1.8, 25.0, 28.0, 4.0, 7.3)
+        pgable(m, "gold", P, -2.1, 2.1, 28.0, 31.0, 4.0, 7.4)
+        arch_pane(m, "stone_shadow", P, 0.0, 25.2, 28.4, 0.9, 7.44, pointed=True)
+    for x, z, y0, y1, half in AN_STUPAS:
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                an_stupa(m, sx * x, sz * z, y0, y1, half, y1 > 25.0)
+    # the gilded tower: a square corn cob of ribbed tiers curving in, then the bell, the rings and the umbrella
+    prof = [(25.0, 6.4), (28.0, 6.15), (31.0, 5.6), (34.0, 4.7), (37.0, 3.4), (39.0, 2.2)]
+    n = 12
+    for k in range(n):
+        a, b = 25.0 + 14.0 * k / n, 25.0 + 14.0 * (k + 1) / n
+        ha, hb = lerp_table(prof, a), lerp_table(prof, b)
+        sq_frustum(m, "gold", 0.0, 0.0, ha, hb + 0.12, a, b - 0.3)
+        sq_frustum(m, "gold_dark", 0.0, 0.0, hb - 0.1, hb - 0.1, b - 0.3, b)
+        for kk in range(4):                                                    # the raised rib up the middle of each face
+            P = placer(0.0, 0.0, 90.0 * kk)
+            w = ha * 0.3
+            p = [P(-w, a, ha - 0.3), P(w, a, ha - 0.3), P(w, a, ha + 0.3), P(-w, a, ha + 0.3)]
+            w = hb * 0.3
+            p += [P(-w, b - 0.12, hb - 0.3), P(w, b - 0.12, hb - 0.3), P(w, b - 0.12, hb + 0.3), P(-w, b - 0.12, hb + 0.3)]
+            m.solid("gold", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    lathe(m, "gold", 0.0, 0.0, [(39.0, 2.2), (39.4, 2.2), (40.4, 1.6), (41.2, 0.9), (43.4, 0.35)], seg=12)
+    lathe(m, "gold", 0.0, 0.0, [(43.2, 0.8), (43.6, 0.7), (43.6, 0.5), (44.2, 0.4)], seg=8)
+    m.frustum("gold", 0.0, 0.0, 0.16, 0.0, 44.2, AN_H, seg=6)
+
+
+def ananda_build(m):
+    ananda_real(m)
+    finish(m, AN_ID)
+
+
+AN_LAT2, AN_LON2 = origin_at(ananda_build, AN_ID, AN_LAT, AN_LON, AN_HEADING)
+
+
+@landmark(
+    AN_ID, "Ananda Temple",
+    "One of the great temples of Bagan in Myanmar, from the years about 1100: a white Greek cross with a gabled hall on each of its four "
+    "sides, terraces stepping up over it with small stupas at their corners, and a gilded tower shaped like a corn cob, 46 m high.",
+    "Ananda Temple",
+    dict(latitude=AN_LAT2, longitude=AN_LON2, heading_deg=AN_HEADING, osm="way/243007907"),
+    storeys=1, jobs=30, basement_levels=0, depth_m=4.0)
+def ananda(m):
+    ananda_build(m)
+
+
+# Hours, ticket (in euros) and capacity are estimates: OSM gives none.
+attraction(AN_ID, "landmark", 3000, 6, 20, "daily", 8, 45, True)
+
+
+# =============================================================================
+# San Agustin Church, Manila
+# =============================================================================
+
+SA_ID = "san-agustin-church-manila"
+SA_LAT, SA_LON = 14.58886, 120.97535         # the point the plan below is measured about (Wikidata)
+SA_HEADING = 318.7                           # the front faces north-west (the outline's axis, OSM way 89571506)
+SA_H = 28.0                                  # OSM height: the tower's dome
+
+
+def san_agustin_real(m):
+    P = placer(0.0, 0.0, 0.0)
+    # the nave (OSM part 829542234: to 20 m) under its hipped roof
+    m.box("render_stone", -11.5, 18.8, 0.0, 14.0, -2.0, 31.3)
+    m.gable_roof("roof_tile", -12.0, 19.3, -2.0, 31.6, 14.0, 6.0, along="z", hip=9.0)
+    # the crossing and its side chapels (829542235, 1120479748, 1120479749): barrel roofs, with three small cupolas
+    m.box("render_stone", -11.5, 19.3, 0.0, 12.5, -19.6, -1.9)
+    vault(m, "roof_tile", lambda u, y, v: (4.3 + u, y, v), 8.6, 14.0, 5.0, -19.6, -1.9, seg=8)
+    m.box("render_stone", -4.2, 12.9, 12.5, 14.0, -19.6, -1.9)
+    vault(m, "roof_tile", lambda u, y, v: (-7.85 + u, y, v), 3.65, 12.5, 2.5, -19.6, -1.9)
+    vault(m, "roof_tile", lambda u, y, v: (16.1 + u, y, v), 3.2, 12.5, 2.5, -19.6, -1.9)
+    for x, z, r, y0, y1 in ((-2.6, -10.5, 1.3, 16.0, 19.0), (4.1, -10.3, 1.0, 18.8, 21.0), (11.1, -9.5, 1.35, 16.0, 19.0)):
+        m.frustum("render_stone", x, z, r, r, y0, y1 - r * 0.9, seg=8)
+        lathe(m, "render_stone", x, z, [(y1 - r * 0.9, r * 1.1), (y1 - r * 0.5, r * 0.85), (y1 - 0.1, r * 0.35), (y1, 0.0)], seg=8)
+    # the chancel, its gabled roof to 21 m (829542240), and the low rooms behind and beside it
+    m.box("render_stone", -3.1, 11.2, 0.0, 16.0, -27.3, -19.4)
+    m.gable_roof("roof_tile", -3.6, 11.7, -27.7, -18.0, 16.0, 5.0, along="z", hip=2.0)
+    m.box("render_stone", -11.5, 19.3, 0.0, 9.0, -28.7, -19.5)
+    m.gable_roof("roof_tile", -11.9, 19.7, -29.1, -26.0, 9.0, 3.0, along="x", hip=1.0)
+    for x0, x1 in ((-9.5, -4.1), (13.0, 17.7)):
+        m.box("render_stone", x0, x1, 9.0, 10.5, -27.0, -19.4)
+        m.pyramid_roof("roof_tile", x0 - 0.3, x1 + 0.3, -27.3, -19.1, 10.5, 2.5)
+    # buttresses and windows down both sides
+    for s, x in ((1, 18.8), (-1, -11.5)):
+        Q = placer(0.0, 0.0, 90.0 * s)
+        v = abs(x)
+        for k in range(6):
+            z = 1.0 + 5.6 * k
+            u = -z * s
+            pbox(m, "stone_cream", Q, u - 0.7, u + 0.7, 0.0, 11.5, v - 0.2, v + 0.9)
+            if k < 5:
+                uu = -(z + 2.8) * s
+                arch_pane(m, "stone_cream", Q, uu, 8.2, 12.2, 1.1, v + 0.03)
+                arch_pane(m, "window", Q, uu, 8.5, 11.9, 0.8, v + 0.06)
+    # the front (1118218045): two storeys of paired columns between cornices, a pediment with a round window over them
+    x0, x1, zf = -3.4, 11.1, 39.4
+    xm = (x0 + x1) / 2
+    m.box("render_stone", x0, x1, 0.0, 14.0, 31.2, zf)
+    m.gable_roof("roof_tile", x0, x1, 31.2, zf - 0.8, 14.0, 3.7, along="z")
+    F = lambda u, y, v: (xm + u, y, zf + v)
+    pgable(m, "render_stone", F, -7.35, 7.35, 14.0, 18.0, -0.9, 0.1)
+    pbox(m, "stone_cream", F, -7.6, 7.6, 0.0, 1.4, -0.3, 0.75)
+    for y in (6.9, 13.4):
+        pbox(m, "stone_cream", F, -7.6, 7.6, y, y + 0.7, -0.2, 0.8)
+        pbox(m, "stone_cream", F, -7.4, 7.4, y - 0.5, y, -0.2, 0.5)
+    for y0, y1 in ((1.4, 6.4), (7.6, 12.9)):
+        for u in (-6.7, -5.4, -2.9, -1.95, 1.95, 2.9, 5.4, 6.7):
+            q = F(u, 0.0, 0.3)
+            m.frustum("stone_cream", q[0], q[2], 0.34, 0.29, y0 + 0.3, y1 - 0.35, seg=8)
+            m.cbox("stone_cream", q[0], q[2], 0.85, 0.75, y0, y0 + 0.3)
+            m.cbox("stone_cream", q[0], q[2], 0.85, 0.75, y1 - 0.35, y1)
+    arch_pane(m, "stone_cream", F, 0.0, 1.4, 6.2, 1.55, 0.06)
+    arch_pane(m, "door", F, 0.0, 0.2, 5.9, 1.3, 0.8 - 0.7 + 0.02)
+    pbox(m, "door", F, -1.3, 1.3, 0.2, 1.4, 0.7, 0.78)
+    for u in (-4.15, 4.15):
+        for y in (3.0, 9.0):
+            pane(m, "stone_cream", F, u - 0.75, u + 0.75, y - 0.2, y + 2.6, 0.04)
+            pane(m, "window", F, u - 0.5, u + 0.5, y, y + 2.3, 0.08)
+    arch_pane(m, "stone_cream", F, 0.0, 8.4, 12.2, 1.25, 0.04)
+    arch_pane(m, "window", F, 0.0, 8.7, 11.9, 0.95, 0.08)
+    sg_rose(m, F, 0.0, 15.6, 1.15, 0.14)
+    for u, y in ((-7.2, 14.1), (7.2, 14.1), (0.0, 17.8)):
+        q = F(u, 0.0, -0.4)
+        m.cbox("stone_cream", q[0], q[2], 0.7, 0.7, y - 0.3, y + 0.5)
+        m.ellipsoid("stone_cream", q[0], y + 0.9, q[2], 0.35, 0.45, 0.35, seg=6, rings=4)
+    # the one tower left, on the front's left: a square base to 14 m, two stages with cut corners to 26 m, the dome to 28 m
+    cx, cz = -7.45, 34.9
+    m.box("render_stone", -11.5, x0, 0.0, 14.0, 30.9, 38.85)
+    m.box("stone_cream", -11.75, x0, 13.3, 14.0, 30.7, 39.1)
+    m.box("stone_cream", -11.7, x0, 0.0, 1.2, 30.8, 39.1)
+    m.box("stone_cream", -11.7, x0, 6.9, 7.5, 30.8, 39.1)
+    cut = lambda r: [(cx + a, cz + b) for a, b in ((-r, -r * 0.72), (-r * 0.72, -r), (r * 0.72, -r), (r, -r * 0.72), (r, r * 0.72), (r * 0.72, r), (-r * 0.72, r), (-r, r * 0.72))]
+    for r, y0, y1 in ((3.75, 14.0, 20.0), (3.45, 20.0, 25.6)):
+        ring_prism(m, "render_stone", cx, cz, cut(r), y0, y1)
+        ring_prism(m, "stone_cream", cx, cz, cut(r + 0.25), y1 - 0.5, y1)
+        for k in range(4):
+            T = placer(cx, cz, 90.0 * k)
+            arch_pane(m, "stone_cream", T, 0.0, y0 + 0.9, y1 - 0.8, 1.25, r + 0.03)
+            arch_pane(m, "window", T, 0.0, y0 + 1.1, y1 - 1.1, 0.95, r + 0.06)
+    lathe(m, "render_stone", cx, cz, [(25.6, 3.2), (26.0, 3.1), (26.7, 2.75), (27.3, 1.9), (27.65, 0.6)], seg=12)
+    m.frustum("stone_cream", cx, cz, 0.3, 0.0, 27.5, SA_H, seg=6)
+    for y, us in ((2.6, (0.0,)), (8.6, (0.0,))):
+        for u in us:
+            pane(m, "window", lambda a, b, c: (cx + a, b, c), u - 0.6, u + 0.6, y, y + 2.4, 38.89)
+    # the stump of the other tower, lost to an earthquake (the outline's south-west corner)
+    m.box("render_stone", x1, 18.0, 0.0, 9.5, 31.2, 39.5)
+    m.box("stone_cream", x1, 18.2, 9.5, 10.1, 31.2, 39.7)
+    m.box("stone_cream", x1, 18.2, 0.0, 1.2, 31.2, 39.7)
+    pane(m, "window", lambda a, b, c: (14.6 + a, b, c), -0.6, 0.6, 3.0, 5.4, 39.54)
+
+
+def san_agustin_build(m):
+    san_agustin_real(m)
+    finish(m, SA_ID)
+
+
+SA_LAT2, SA_LON2 = origin_at(san_agustin_build, SA_ID, SA_LAT, SA_LON, SA_HEADING)
+
+
+@landmark(
+    SA_ID, "San Agustin Church",
+    "The oldest stone church of the Philippines, in Intramuros, Manila, begun in 1571 and built in stone from 1586: a baroque front of two "
+    "storeys of paired columns under a pediment, and the one of its two bell towers that earthquakes have left, 28 m high.",
+    "San Agustin Church",
+    dict(latitude=SA_LAT2, longitude=SA_LON2, heading_deg=SA_HEADING, osm="way/89571506"),
+    storeys=1, jobs=20, basement_levels=0, depth_m=4.0)
+def san_agustin(m):
+    san_agustin_build(m)
+
+
+# The church and the museum in its monastery: hours, ticket (in euros) and capacity are estimates.
+attraction(SA_ID, "landmark", 1500, 8, 17, "daily", 3, 60, False)
+
+
+# =============================================================================
+# Rizal Monument, Manila
+# =============================================================================
+
+RZ_ID = "rizal-monument"
+RZ_LAT, RZ_LON = 14.5817945, 120.9770257     # the middle of its base (OSM relation 18787903)
+RZ_HEADING = 241.3                           # its axis; it faces the flagpole and the bay, west-south-west
+RZ_H = 12.7                                  # OSM height of the obelisk (none in Wikidata)
+RZ_BASE = [(3.2, 1.35), (1.7, 3.1), (-1.7, 3.1), (-3.2, 1.35), (-3.2, -1.35), (-1.7, -3.1), (1.7, -3.1), (3.2, -1.35)]    # the base's outline (OSM)
+
+
+def rz_figure(m, x, z, y, h, deg=0.0, seated=False):
+    """A plain bronze figure h metres high: a coat, shoulders, arms and a head, no face or detail."""
+    P = placer(x, z, deg)
+    if seated:
+        pbox(m, "bronze", P, -0.3 * h, 0.3 * h, y, y + 0.42 * h, -0.2 * h, 0.35 * h)
+        q = P(0.0, 0.0, -0.05 * h)
+        m.frustum("bronze", q[0], q[2], 0.24 * h, 0.2 * h, y + 0.4 * h, y + 0.78 * h, seg=8)
+        m.ellipsoid("bronze", q[0], y + 0.89 * h, q[2], 0.1 * h, 0.12 * h, 0.1 * h, seg=8, rings=5)
+        return
+    m.frustum("bronze", x, z, 0.17 * h, 0.13 * h, y, y + 0.55 * h, seg=8)
+    m.frustum("bronze", x, z, 0.13 * h, 0.16 * h, y + 0.55 * h, y + 0.8 * h, seg=8)
+    m.frustum("bronze", x, z, 0.16 * h, 0.05 * h, y + 0.8 * h, y + 0.86 * h, seg=8)
+    m.ellipsoid("bronze", x, y + 0.93 * h, z, 0.065 * h, 0.08 * h, 0.07 * h, seg=8, rings=5)
+    for s in (-1, 1):
+        m.beam("bronze", P(s * 0.17 * h, y + 0.78 * h, 0.0), P(s * 0.18 * h, y + 0.56 * h, 0.04 * h), 0.075 * h)
+        m.beam("bronze", P(s * 0.18 * h, y + 0.56 * h, 0.04 * h), P(s * 0.03 * h, y + 0.6 * h, 0.16 * h), 0.065 * h)
+
+
+def rizal_real(m):
+    grow = lambda f: [(x * f, z * f) for x, z in RZ_BASE]
+    # granite steps, then the pedestal's stages narrowing to the obelisk's foot at 6 m
+    for f, y0, y1 in ((1.0, 0.0, 0.3), (0.92, 0.3, 0.6), (0.85, 0.6, 0.9)):
+        ring_prism(m, "granite", 0.0, 0.0, grow(f), y0, y1)
+    ring_prism(m, "granite_dark", 0.0, 0.0, grow(0.74), 0.9, 1.3)
+    sq_frustum(m, "granite", 0.0, 0.0, 1.62, 1.5, 1.3, 3.2)
+    m.box("granite_dark", -1.68, 1.68, 3.2, 3.45, -1.68, 1.68)
+    sq_frustum(m, "granite", 0.0, 0.0, 1.2, 1.1, 3.45, 5.6)
+    m.box("granite_dark", -1.25, 1.25, 5.6, 5.8, -1.25, 1.25)
+    m.box("granite", -0.95, 0.95, 5.8, 6.0, -0.95, 0.95)
+    # the obelisk to 12.7 m, with three gilded stars below its point
+    sq_frustum(m, "granite", 0.0, 0.0, 0.8, 0.52, 6.0, 11.7)
+    sq_frustum(m, "granite", 0.0, 0.0, 0.52, 0.0, 11.7, RZ_H)
+    for k in range(3):
+        y = 11.2 - 0.62 * k
+        v = 0.8 - 0.28 * (y - 6.0) / 5.7 + 0.03
+        star5 = [(0.24 if j % 2 == 0 else 0.1) for j in range(10)]
+        for j in range(10):
+            a, b = 2 * math.pi * j / 10, 2 * math.pi * (j + 1) / 10
+            ra, rb = star5[j], star5[(j + 1) % 10]
+            m.face("gold", [(0.0, y, v), (ra * math.sin(a), y + ra * math.cos(a), v), (rb * math.sin(b), y + rb * math.cos(b), v)], (0.0, y, v - 1.0))
+    # Rizal in his overcoat before the obelisk, on a ledge of the pedestal; a mother and child, two boys and the back group below
+    pbox(m, "granite", placer(0.0, 0.0, 0.0), -0.65, 0.65, 3.45, 4.1, 1.0, 2.05 - 0.4)
+    rz_figure(m, 0.0, 1.42, 4.1, 2.9)
+    P = placer(0.0, 0.0, 0.0)
+    for deg, size in ((90.0, 1.75), (270.0, 1.75), (180.0, 1.5)):
+        q = placer(0.0, 0.0, deg)(0.0, 0.0, 1.85)
+        rz_figure(m, q[0], q[2], 1.3, size, deg, seated=True)
+        if deg != 180.0:
+            q = placer(0.0, 0.0, deg)(0.45, 0.0, 2.05)
+            rz_figure(m, q[0], q[2], 1.3, 0.95, deg, seated=True)
+    pane(m, "bronze", P, -0.7, 0.7, 1.8, 2.7, 1.64)
+
+
+def rizal_build(m):
+    rizal_real(m)
+    finish(m, RZ_ID)
+
+
+RZ_LAT2, RZ_LON2 = origin_at(rizal_build, RZ_ID, RZ_LAT, RZ_LON, RZ_HEADING)
+
+
+@landmark(
+    RZ_ID, "Rizal Monument",
+    "The memorial to José Rizal in Rizal Park, Manila, over his grave: a granite obelisk 12.7 m high with three gilded stars, and "
+    "before it a bronze figure of him in his overcoat.",
+    "Rizal Monument",
+    dict(latitude=RZ_LAT2, longitude=RZ_LON2, heading_deg=RZ_HEADING, osm="relation/18787903"),
+    storeys=1, jobs=4, basement_levels=0, depth_m=2.0)
+def rizal(m):
+    rizal_build(m)
+
+
+# In an open park: free and always open (an estimate).
+attraction(RZ_ID, "landmark", 5000, 0, 24, "daily", 0, 20, True)
+
+
+# =============================================================================
+# Masjid Sultan, Singapore
+# =============================================================================
+
+MS_ID = "masjid-sultan"
+MS_LAT, MS_LON = 1.30222, 103.8589901        # the middle of the outline (OSM way 155990076)
+MS_HEADING = 113.6                           # the front, on Muscat Street, faces east-south-east (the outline's axis)
+MS_H = 29.0                                  # OSM height of the domes and the minarets (none in Wikidata)
+MS_X = -0.7                                  # the building's axis, from that middle
+MS_DOMES = (23.2, -26.0)                     # the two onion domes along the axis (OSM ways 1165450378 and 694102549)
+MS_MINARETS = [(17.7, 21.7), (-18.8, 21.7), (17.5, -21.7), (-18.2, -21.7)]    # ways 1165450374, 685610171, ...373 and ...372
+MS_WALL = 12.0                               # the walls, and the parapet pinnacles on them to 16 m (OSM)
+
+
+def ms_pinnacle(m, x, z):
+    m.cbox("mosque_cream", x, z, 0.9, 0.9, MS_WALL, MS_WALL + 2.2)
+    m.cbox("mosque_trim", x, z, 1.1, 1.1, MS_WALL + 2.2, MS_WALL + 2.5)
+    m.frustum("mosque_cream", x, z, 0.5, 0.0, MS_WALL + 2.5, MS_WALL + 4.0, seg=6)
+
+
+def ms_dome(m, x, z):
+    """An onion dome from 17 m to 29 m: its drum with the dark band of bottle ends, the gold bulb, the crescent's mast."""
+    m.frustum("mosque_cream", x, z, 4.6, 4.6, 17.0, 18.2, seg=20)
+    m.frustum("bottle_band", x, z, 4.66, 4.66, 18.2, 19.1, seg=20)
+    lathe(m, "gold", x, z, [(19.1, 4.55), (20.2, 5.1), (21.4, 5.25), (22.7, 4.9), (23.9, 4.0), (24.9, 2.8), (25.8, 1.55), (26.6, 0.65), (27.4, 0.25)], seg=20)
+    m.frustum("gold", x, z, 0.12, 0.05, 27.4, MS_H, seg=6)
+    m.ellipsoid("gold", x, 27.9, z, 0.3, 0.3, 0.3, seg=6, rings=4)
+
+
+def ms_minaret(m, x, z):
+    m.cbox("mosque_cream", x, z, 3.3, 3.3, 0.0, 12.0)
+    m.frustum("mosque_cream", x, z, 1.5, 1.4, 12.0, 25.6, seg=8)
+    for y, r in ((12.0, 2.0), (17.6, 2.1), (23.0, 2.0)):
+        m.frustum("mosque_trim", x, z, r * 0.8, r, y, y + 0.5, seg=8)
+        m.frustum("mosque_cream", x, z, r, r, y + 0.5, y + 1.2, seg=8)
+    for k in range(4):
+        P = placer(x, z, 90.0 * k)
+        for y0, y1 in ((3.0, 5.4), (7.6, 10.0)):
+            arch_pane(m, "window", P, 0.0, y0, y1, 0.45, 1.69, pointed=True)
+        for y0 in (14.0, 19.6):
+            arch_pane(m, "window", P, 0.0, y0, y0 + 2.4, 0.32, 1.43, pointed=True)
+    m.frustum("mosque_trim", x, z, 1.7, 1.7, 25.6, 26.0, seg=8)
+    lathe(m, "gold", x, z, [(26.0, 1.35), (26.6, 1.5), (27.3, 1.25), (27.9, 0.6), (28.3, 0.15), (MS_H, 0.0)], seg=10)
+
+
+def ms_wall(m, P, u0, u1, v, n, doors=()):
+    """A wall's openings: n bays between u0 and u1, a tall arched window over a low one in each; doors: the bays with doors."""
+    for k in range(n):
+        u = u0 + (u1 - u0) * (k + 0.5) / n
+        w = min(1.25, (u1 - u0) / n * 0.32)
+        arch_pane(m, "mosque_trim", P, u, 6.4, 10.9, w + 0.3, v + 0.04, pointed=True)
+        arch_pane(m, "window", P, u, 6.7, 10.5, w, v + 0.08, pointed=True)
+        arch_pane(m, "mosque_trim", P, u, 0.0 if k in doors else 1.2, 5.2, w + 0.3, v + 0.04, pointed=True)
+        arch_pane(m, "door" if k in doors else "window", P, u, 0.0 if k in doors else 1.5, 4.8, w, v + 0.08, pointed=True)
+
+
+def masjid_sultan_real(m):
+    X = MS_X
+    # the prayer hall and its aisles (OSM part 1165450369, to 12 m), with the wings on its two sides
+    m.box("mosque_cream", -17.25, 16.4, 0.0, MS_WALL, -20.5, 23.3)
+    m.box("mosque_cream", -22.1, 20.8, 0.0, MS_WALL, -4.5, 9.2)
+    for a in ((-17.55, 16.7, -20.8, 23.6), (-22.4, 21.1, -4.8, 9.5)):
+        m.box("mosque_trim", a[0], a[1], 5.6, 6.0, a[2], a[3])
+        m.box("mosque_trim", a[0], a[1], MS_WALL - 0.9, MS_WALL - 0.3, a[2], a[3])
+        m.box("mosque_cream", a[0] + 0.3, a[1] - 0.3, MS_WALL, MS_WALL + 0.1, a[2] + 0.3, a[3] - 0.3)
+    # a parapet round the roof, with its pinnacles (OSM maps 28), and the raised hall's metal roof to 16 m
+    for x0, x1, z0, z1 in ((-17.25, 16.4, 22.9, 23.3), (-17.25, 16.4, -20.5, -20.1), (-17.25, -16.85, -20.1, -4.5), (-17.25, -16.85, 9.2, 22.9),
+                           (16.0, 16.4, -20.1, -4.5), (16.0, 16.4, 9.2, 22.9), (-22.1, -21.7, -4.5, 9.2), (20.4, 20.8, -4.5, 9.2),
+                           (-21.7, -16.85, -4.5, -4.1), (-21.7, -16.85, 8.8, 9.2), (16.0, 20.4, -4.5, -4.1), (16.0, 20.4, 8.8, 9.2)):
+        m.box("mosque_cream", x0, x1, MS_WALL, MS_WALL + 1.1, z0, z1)
+    for x in (-16.8, 16.0):
+        for z in (-15.6, -10.0, 14.0, 18.4):
+            ms_pinnacle(m, x, z)
+    for x in (-21.65, 20.35):
+        for z in (-4.05, 0.2, 4.5, 8.75):
+            ms_pinnacle(m, x, z)
+    for x in (-13.8, 12.6):
+        for z in (22.85, -20.05):
+            ms_pinnacle(m, x, z)
+    m.box("mosque_cream", X - 7.6, X + 7.6, MS_WALL, 13.6, -20.5, 17.5)
+    m.gable_roof("mosque_roof", X - 8.1, X + 8.1, -20.5, 17.5, 13.6, 2.4, along="z")
+    # the porches of the two wings (OSM parts 1165450370 and 1165450371, to 5 m)
+    for x0, x1, s in ((20.8, 25.9, 1), (-28.2, -22.1, -1)):
+        m.box("mosque_cream", x0, x1, 4.0, 5.0, -4.3, 9.2)
+        m.box("mosque_trim", x0 - 0.2, x1 + 0.2, 4.6, 5.05, -4.5, 9.4)
+        xo = x1 - 0.35 if s == 1 else x0 + 0.35
+        for z in (-3.9, -0.6, 2.45, 5.5, 8.8):
+            m.cbox("mosque_cream", xo, z, 0.7, 0.7, 0.0, 4.0)
+        for z in (-3.9, 8.8):
+            m.cbox("mosque_cream", (x0 + x1) / 2, z, 0.7, 0.7, 0.0, 4.0)
+    # the two end blocks (17 m) with an onion dome on each, and the square turrets beside them with small gold domes
+    for s, z0, z1, zt0, zt1, zd in ((1, 17.5, 28.5, 23.3, 28.5, MS_DOMES[0]), (-1, -31.5, -20.5, -25.8, -20.5, MS_DOMES[1])):
+        m.box("mosque_cream", X - 5.45, X + 5.45, 0.0, 17.0, z0, z1)
+        m.box("mosque_trim", X - 5.75, X + 5.75, 16.2, 16.7, z0 - 0.3, z1 + 0.3)
+        m.box("mosque_trim", X - 5.75, X + 5.75, 11.1, 11.6, z0 - 0.3 if s < 0 else 23.0, z1 + 0.3 if s > 0 else -20.2)
+        for sx in (-1, 1):
+            for z in (z0 + 0.5, z1 - 0.5):
+                m.frustum("mosque_cream", X + sx * 4.95, z, 0.55, 0.0, 17.0, 19.2, seg=6)
+        ms_dome(m, X - 0.0, zd)
+        for sx in (-1, 1):
+            xa, xb = sorted((X + sx * 5.45, X + sx * 10.8))
+            m.box("mosque_cream", xa, xb, 0.0, 14.6, zt0, zt1)
+            m.box("mosque_trim", xa - 0.2, xb + 0.2, 14.0, 14.5, zt0 - 0.2, zt1 + 0.2)
+            m.box("mosque_trim", xa - 0.15, xb + 0.15, 5.6, 6.0, zt0 - 0.15, zt1 + 0.15)
+            cx, cz = (xa + xb) / 2, (zt0 + zt1) / 2
+            m.frustum("mosque_cream", cx, cz, 1.9, 1.9, 14.6, 15.6, seg=10)
+            lathe(m, "gold", cx, cz, [(15.6, 1.75), (16.1, 1.9), (16.9, 1.6), (17.6, 0.8), (18.1, 0.2), (19.0, 0.0)], seg=10)
+    for x, z in MS_MINARETS:
+        ms_minaret(m, x, z)
+    # the openings: the front's great arch and doors, the back, and the sides
+    F, B = placer(X, 0.0, 0.0), placer(X, 0.0, 180.0)
+    for P, v, vt in ((F, 28.5, 28.5), (B, 31.5, 25.8)):
+        arch_pane(m, "mosque_trim", P, 0.0, 6.4, 15.2, 3.4, v + 0.04, pointed=True)
+        arch_pane(m, "window", P, 0.0, 6.8, 14.6, 2.9, v + 0.08, pointed=True)
+        for u in (-1.0, 1.0):
+            pane(m, "mosque_trim", P, u - 0.12, u + 0.12, 6.8, 12.4, v + 0.12)
+        pane(m, "mosque_trim", P, -2.9, 2.9, 10.0, 10.3, v + 0.12)
+        for u in (-3.5, 0.0, 3.5):
+            arch_pane(m, "mosque_trim", P, u, 0.0, 5.3, 1.35, v + 0.04, pointed=True)
+            arch_pane(m, "door", P, u, 0.0, 4.9, 1.05, v + 0.08, pointed=True)
+        for s in (-1, 1):
+            ms_wall(m, P, s * 8.12 - 2.2, s * 8.12 + 2.2, vt, 1)
+            arch_pane(m, "window", P, s * 8.12, 11.4, 13.6, 0.8, vt + 0.05, pointed=True)
+    pbox(m, "mosque_trim", F, -5.45, 5.45, 0.0, 0.0 + 0.25, 28.5, 30.0)
+    for deg, ends in ((90.0, 16.4), (270.0, 17.25)):
+        P = placer(0.0, 0.0, deg)
+        s = 1.0 if deg == 90.0 else -1.0
+        for za, zb, n in ((-19.8, -4.9, 4), (9.6, 19.6, 3)):
+            u0, u1 = sorted((-s * za, -s * zb))
+            ms_wall(m, P, u0, u1, ends, n)
+        u0, u1 = sorted((s * 4.1, -s * 8.8))
+        ms_wall(m, P, u0, u1, 20.8 if deg == 90.0 else 22.1, 4, doors=(1, 2))
+
+
+def masjid_sultan_build(m):
+    masjid_sultan_real(m)
+    finish(m, MS_ID)
+
+
+MS_LAT2, MS_LON2 = origin_at(masjid_sultan_build, MS_ID, MS_LAT, MS_LON, MS_HEADING)
+
+
+@landmark(
+    MS_ID, "Masjid Sultan",
+    "The Sultan Mosque of Kampong Glam in Singapore, finished in 1932: a cream prayer hall between two end blocks, each under a "
+    "golden onion dome on a dark band of glass bottle ends, with slim minarets at its corners.",
+    "Sultan Mosque",
+    dict(latitude=MS_LAT2, longitude=MS_LON2, heading_deg=MS_HEADING, osm="way/155990076"),
+    storeys=2, jobs=20, basement_levels=0, depth_m=4.0)
+def masjid_sultan(m):
+    masjid_sultan_build(m)
+
+
+# OSM opening_hours Mo-Th and Sa-Su 10:00-12:00 and 14:00-16:00 (no visits on Fridays): one opening here, 10:00 to 16:00; the
+# capacity is an estimate; free.
+attraction(MS_ID, "landmark", 2000, 10, 16, "sat-thu", 0, 30, False)
+
+
+# =============================================================================
+# Penang Bridge, in pieces
+# =============================================================================
+
+PB_ID = "penang-bridge"
+# The middle line between the two motorcycle lanes (OSM ways 762641599 and 762641598) from the end of the westbound motorway's bridge
+# way at the island to the end of both carriageways' bridge ways on the mainland, thinned to 0.6 m.
+PB_LINE = [
+    (5.3580185, 100.3202593), (5.3550381, 100.3397215), (5.3538381, 100.3473950), (5.3521222, 100.3588277), (5.3515225, 100.3627561),
+    (5.3514245, 100.3634735), (5.3513493, 100.3641935), (5.3512895, 100.3649146), (5.3512586, 100.3654573), (5.3512402, 100.3661823),
+    (5.3512490, 100.3669052), (5.3512820, 100.3676311), (5.3513328, 100.3683503), (5.3530341, 100.3857922), (5.3532213, 100.3875921),
+    (5.3533125, 100.3881222), (5.3534490, 100.3886547), (5.3536273, 100.3891680), (5.3538449, 100.3896648), (5.3540116, 100.3899866),
+    (5.3541036, 100.3901444), (5.3543973, 100.3906016), (5.3547352, 100.3910289), (5.3549848, 100.3913050)]
+PB_TOWERS = (2821.0, 3046.0)                 # the pylons on that line: 225 m apart (OSM nodes 5715034381 to 5715034384)
+PB_SIDE = 107.5                              # the side spans (published)
+PB_MAIN = (PB_TOWERS[0] - PB_SIDE, PB_TOWERS[1] + PB_SIDE)
+PB_MID = (PB_TOWERS[0] + PB_TOWERS[1]) / 2
+PB_TOWER_H = 101.0                           # the pylons' tops above the sea (OSM height)
+PB_CLEAR = 33.0                              # clearance under the main span (published)
+PB_DEPTH = 2.5                               # road to the girders' underside (estimate)
+PB_TOP = PB_CLEAR + PB_DEPTH
+PB_LOW = 8.0                                 # the road on the low viaducts (estimate)
+PB_GRADE = 0.03                              # the ramps up to the main span (estimate)
+PB_FAST = 3977.6                             # from here east the eastbound road is signed 80 km/h, not 70 (OSM ways 706111877, 336762725)
+PB_ROAD_X, PB_LANE = 5.6, 3.2                # each carriageway's middle, and its three lanes' width
+PB_MOTO_X, PB_MOTO_W = 11.6, 2.5             # each motorcycle lane's middle and width
+PB_EDGE = 12.95                              # the deck's half width (the OSM outline: about 13.3)
+PB_LEG_X = 14.2                              # the pylons' legs: OSM's nodes 13.5 m from the line, set clear of the motorcycle lanes
+
+
+# The game's map has 111 320 m to a degree (AssetLocation.MetresPerDegree), not PER_DEGREE's 111 195: the pieces are laid out in the
+# game's metres, 0.11 per cent longer, or two pieces placed by their [location] would stand up to 1.9 m apart where they join.
+GAME_SCALE = 111320.0 / PER_DEGREE
+
+
+class Sweep:
+    """A smooth line through latitude and longitude points, in metres (east, north) from the first: its corners rounded by
+    averaging 50 m each way. frame() gives a piece's place(s, x): the point s metres along the line and x to its right, at a right
+    angle to it, so that whatever is drawn at one s from two pieces meets."""
+
+    STEP = 10.0
+    REACH = 5
+
+    def __init__(self, pts):
+        self.origin = pts[0]
+        raw = [offset(self.origin, p) for p in pts]
+        cum = [0.0]
+        for a, b in zip(raw, raw[1:]):
+            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        self.length = cum[-1]
+        n = int(self.length // self.STEP)
+        fine = []
+        for k in range(n + 1):
+            s, i = self.length * k / n, 0
+            while i < len(raw) - 2 and s > cum[i + 1]:
+                i += 1
+            f = (s - cum[i]) / (cum[i + 1] - cum[i])
+            fine.append((raw[i][0] + (raw[i + 1][0] - raw[i][0]) * f, raw[i][1] + (raw[i + 1][1] - raw[i][1]) * f))
+        self.pts = []
+        for k in range(n + 1):
+            r = min(self.REACH, k, n - k)
+            win = fine[k - r:k + r + 1]
+            self.pts.append((round(math.fsum(p[0] for p in win) / len(win), 6), round(math.fsum(p[1] for p in win) / len(win), 6)))
+        self.n = n
+
+    def centre(self, s):
+        t = min(max(s / self.length, 0.0), 1.0) * self.n
+        i = min(int(t), self.n - 1)
+        a, b = self.pts[i], self.pts[i + 1]
+        return (a[0] + (b[0] - a[0]) * (t - i), a[1] + (b[1] - a[1]) * (t - i))
+
+    def right(self, s):
+        """The unit vector to the right of the line at s, from the points 15 m either side."""
+        a, b = self.centre(max(s - 15.0, 0.0)), self.centre(min(s + 15.0, self.length))
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        return ((b[1] - a[1]) / d, -(b[0] - a[0]) / d)
+
+    def frame(self, s0, s1):
+        """The chord of a stretch: its middle (latitude, longitude), its bearing to the hundredth, and (s, x) to the model's
+        real axes about that middle, in the game's metres (GAME_SCALE along the line; the cross-section keeps its size)."""
+        a, b = self.centre(s0), self.centre(s1)
+        heading = round(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0, 2)
+        h = math.radians(heading)
+        c, sn = math.cos(h), math.sin(h)
+        me, mn = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+
+        def place(s, x):
+            p, r = self.centre(s), self.right(s)
+            e, n = (p[0] - me) * GAME_SCALE + r[0] * x, (p[1] - mn) * GAME_SCALE + r[1] * x
+            return (e * c - n * sn, e * sn + n * c)
+
+        return move(self.origin[0], self.origin[1], me, mn), heading, place
+
+
+PB_SWEEP = Sweep(PB_LINE)
+PB_LEN = PB_SWEEP.length
+
+
+def pb_road(s):
+    """The road's level: a parabola over the main bridge, 3 % ramps down from it, and the low viaducts, joined by a sag 160 m long."""
+    d = abs(s - PB_MID)
+    half = (PB_MAIN[1] - PB_MAIN[0]) / 2
+    drop = PB_GRADE * half / 2
+    if d <= half:
+        return PB_TOP - drop * (d / half) ** 2
+    foot = half + (PB_TOP - drop - PB_LOW) / PB_GRADE           # where the ramp would meet the low road
+    u = foot + 80.0 - d
+    if u <= 0.0:
+        return PB_LOW
+    return PB_LOW + PB_GRADE * u * u / 320.0 if u < 160.0 else PB_TOP - drop - PB_GRADE * (d - half)
+
+
+def pb_piers(s0, s1, n):
+    return [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+
+
+def pb_strip(m, mat, place, stations, x0, x1, lo, hi):
+    """A bar along the line from x0 to x1, its bottom and top lo and hi above the road, closed at its two ends only."""
+    rings = []
+    for s in stations:
+        y = pb_road(s)
+        (ax, az), (bx, bz) = place(s, x0), place(s, x1)
+        rings.append([(ax, y + lo, az), (bx, y + lo, bz), (bx, y + hi, bz), (ax, y + hi, az)])
+    for a, b in zip(rings, rings[1:]):
+        c = tuple(math.fsum(p[i] for p in a + b) / 8 for i in range(3))
+        for i in range(4):
+            j = (i + 1) % 4
+            m.face(mat, [a[i], a[j], b[j], b[i]], c)
+    for ring, other in ((rings[0], rings[1]), (rings[-1], rings[-2])):
+        m.face(mat, ring, tuple(math.fsum(p[i] for p in other) / 4 for i in range(3)))
+
+
+def pb_mark(m, place, s0, s1, x, w=0.15):
+    """A painted line on the road, flat, from s0 to s1."""
+    y0, y1 = pb_road(s0) + 0.03, pb_road(s1) + 0.03
+    p = [(place(s0, x - w / 2), y0), (place(s0, x + w / 2), y0), (place(s1, x + w / 2), y1), (place(s1, x - w / 2), y1)]
+    m.face("trim_white", [(q[0], y, q[1]) for q, y in p], (p[0][0][0], y0 - 5.0, p[0][0][1]))
+
+
+def pb_block(m, mat, place, s, along, x0, x1, y0, y1):
+    """A block across the line at s: x0 to x1, `along` metres long."""
+    a, b = place(s, x0), place(s, x1)
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uz = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    vx, vz = -uz * along / 2, ux * along / 2
+    q = [(a[0] - vx, a[1] - vz), (b[0] - vx, b[1] - vz), (b[0] + vx, b[1] + vz), (a[0] + vx, a[1] + vz)]
+    p = [(x, y0, z) for x, z in q] + [(x, y1, z) for x, z in q]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def pb_deck(m, pid, place, piers, main):
+    stations = [piers[0]]
+    for a, b in zip(piers, piers[1:]):
+        stations += [(a + b) / 2, b]
+    line = lambda mat, x0, x1, lo, hi: pb_strip(m, mat, place, stations, x0, x1, lo, hi)
+    line("concrete", -PB_EDGE, PB_EDGE, -0.5, -0.06)
+    for s in (-1, 1):
+        for mat, a, b, lo, hi in (("asphalt", 0.45, 10.35, -0.06, 0.0), ("asphalt", 10.6, 12.7, -0.06, 0.0),
+                                  ("concrete_light", 10.35, 10.6, -0.06, 0.85), ("concrete_light", 12.7, PB_EDGE, -0.06, 1.0)):
+            a, b = sorted((s * a, s * b))
+            line(mat, a, b, lo, hi)
+        if main:                                                   # the main bridge's concrete edge beams, the stays' anchorage
+            a, b = sorted((s * 10.4, s * PB_EDGE))
+            line("concrete", a, b, -PB_DEPTH, -0.5)
+    line("concrete_light", -0.45, 0.45, -0.06, 0.9)
+    if main:
+        for k in range(1, 44):
+            s = piers[0] + (piers[-1] - piers[0]) * k / 44
+            pb_block(m, "concrete_dark", place, s, 0.5, -10.4, 10.4, pb_road(s) - 1.7, pb_road(s) - 0.5)
+    else:
+        for x in (-10.8, -6.5, -2.2, 2.2, 6.5, 10.8):                # the viaduct's beams
+            line("concrete", x - 0.45, x + 0.45, -PB_DEPTH, -0.5)
+    # the lane lines, and a lamp over the median at mid-span (OSM: lit)
+    for a, b in zip(stations, stations[1:]):
+        for s in (-1, 1):
+            for x in (PB_ROAD_X - 1.5 * PB_LANE, PB_ROAD_X + 1.5 * PB_LANE):
+                pb_mark(m, place, a, b, s * x)
+            for x in (PB_ROAD_X - 0.5 * PB_LANE, PB_ROAD_X + 0.5 * PB_LANE):
+                pb_mark(m, place, a + (b - a) * 0.15, a + (b - a) * 0.38, s * x)
+                pb_mark(m, place, a + (b - a) * 0.65, a + (b - a) * 0.88, s * x)
+    for a, b in zip(piers, piers[1:]):
+        n = max(1, int(round((b - a) / 40.0)))
+        for k in range(n):
+            s = a + (b - a) * (k + 0.5) / n
+            y = pb_road(s) + 0.9
+            pb_block(m, "steel", place, s, 0.2, -0.1, 0.1, y, y + 10.0)
+            pb_block(m, "steel", place, s, 0.14, -2.3, 2.3, y + 10.0, y + 10.15)
+            for x in (-2.2, 2.2):
+                pb_block(m, "light_warm", place, s, 0.35, x - 0.55, x + 0.55, y + 9.85, y + 10.0)
+            x, z = place(s, 0.0)
+            lamp_light(pid, x, y + 9.9, z)
+
+
+def pb_pier(m, place, s):
+    """A viaduct's pier: a crosshead on four columns, on a pile cap at the water."""
+    y = pb_road(s) - PB_DEPTH
+    pb_block(m, "concrete", place, s, 2.2, -12.2, 12.2, y - 1.5, y)
+    for x in (-9.6, -3.2, 3.2, 9.6):
+        pb_block(m, "concrete", place, s, 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
+    pb_block(m, "concrete_dark", place, s, 4.6, -12.6, 12.6, -0.6, 1.4)
+    pb_block(m, "concrete_dark", place, s, 3.2, -11.4, 11.4, -6.0, -0.6)
+
+
+def pb_pylon(m, pid, place, s):
+    """A pylon: two legs that stand free above the road, tied under it, on their caps in the water."""
+    y = pb_road(s) - PB_DEPTH
+    pb_block(m, "concrete_dark", place, s, 17.0, -21.0, 21.0, -6.0, 3.0)
+    pb_block(m, "concrete", place, s, 4.2, -PB_LEG_X, PB_LEG_X, y - 5.0, y - 0.6)
+    for side in (-1, 1):
+        for x0, x1, along0, along1, y0, y1 in ((3.2, 2.5, 6.0, 5.2, 3.0, y), (2.5, 2.3, 5.2, 3.6, y, PB_TOWER_H - 1.0)):
+            p = []
+            for w, along, yy in ((x0, along0, y0), (x1, along1, y1)):
+                c = side * PB_LEG_X + (side * (w - 2.5) / 2 if w > 2.5 else 0.0)
+                a, b = place(s, c - w / 2), place(s, c + w / 2)
+                d = math.hypot(b[0] - a[0], b[1] - a[1])
+                vx, vz = -(b[1] - a[1]) / d * along / 2, (b[0] - a[0]) / d * along / 2
+                p += [(a[0] - vx, yy, a[1] - vz), (b[0] - vx, yy, b[1] - vz), (b[0] + vx, yy, b[1] + vz), (a[0] + vx, yy, a[1] + vz)]
+            m.solid("concrete_light", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        x, z = place(s, side * PB_LEG_X)
+        beacon(pid, m, x, PB_TOWER_H - 1.0, z)
+        # the harp of stays: twelve each way, to the edge beam
+        for way in (-1, 1):
+            for k in range(12):
+                reach = 13.0 + 8.2 * k
+                top = pb_road(s) + 12.0 + (PB_TOWER_H - 4.0 - pb_road(s) - 12.0) * k / 11
+                t = s + way * reach
+                a, b = place(s + way * 1.4, side * (PB_LEG_X - 0.6)), place(t, side * (PB_EDGE - 0.1))
+                m.beam("steel", (a[0], top, a[1]), (b[0], pb_road(t) + 0.9, b[1]), 0.24)
+
+
+def pb_tables(place, piers, main, at):
+    s0, s1 = piers[0], piers[-1]
+    mid = sorted(set(piers) | ({s0 + (s1 - s0) * k / 12 for k in range(13)} if main else set()))
+    solids = []
+    for s in piers:
+        if s in PB_TOWERS:
+            for side in (-1, 1):
+                x, z = at(*place(s, side * PB_LEG_X))
+                solids.append((x, z, 2.4, 3.2, PB_TOWER_H))
+        else:
+            x, z = at(*place(s, 0.0))
+            solids.append((x, z, 12.6, 2.3, pb_road(s) - PB_DEPTH - 1.5))
+    deck = []
+    for s in mid:
+        x, z = at(*place(s, 0.0))
+        deck.append((x, z, pb_road(s) - PB_DEPTH))
+    out = ["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(PB_EDGE)}", "deck_x = 0.0",
+           f"deck_depth_m = {num(PB_DEPTH + 1.0)}", ""]
+
+    def line(x, back):
+        pts = []
+        for s in (reversed(mid) if back else mid):
+            gx, gz = at(*place(s, x))
+            pts.append((gx, pb_road(s), gz))
+        return rows(pts)
+
+    # Traffic keeps left: looking east, the eastbound road is on the left (north), its motorcycle lane outside it.
+    fast = 80 if s0 >= PB_FAST - 1.0 else 70
+    for name, x, back, speed in (("road-eastbound", -PB_ROAD_X, False, fast), ("road-westbound", PB_ROAD_X, True, 70)):
+        # The trunk road one way: its lanes stay in the middle of the line; the motorway's keep its reserve and stand 2.5 m off it.
+        out += [f"[deck-{name}]", 'network = "road"', 'preset = "core.trunk-road"', "lanes = [3, 0]", f"lane_width_m = {num(PB_LANE)}",
+                f"speed_kmh = {speed}", f"line = {line(x, back)}", ""]
+    # OSM ways 762641599 and 762641598: highway=path, motorcycle=designated, bicycle=no, foot=no, one lane, one way.
+    for name, x, back in (("motorcycles-eastbound", -PB_MOTO_X, False), ("motorcycles-westbound", PB_MOTO_X, True)):
+        out += [f"[deck-{name}]", 'network = "road"', 'preset = "core.rural-road"', "lanes = [1, 0]", f"lane_width_m = {num(PB_MOTO_W)}",
+                'lane_users = ["driving motorcycle"]', f"line = {line(x, back)}", ""]
+    return "\n".join(out)
+
+
+def pb_register(pid, name, piers, osm, what, main=False):
+    s0, s1 = piers[0], piers[-1]
+    mid, heading, place = PB_SWEEP.frame(s0, s1)
+
+    def full(m):
+        pb_deck(m, pid, place, piers, main)
+        for s in piers:
+            if s in PB_TOWERS:
+                pb_pylon(m, pid, place, s)
+            else:
+                pb_pier(m, place, s)
+        finish(m, pid)
+
+    lat, lon = origin_at(full, pid, mid[0], mid[1], heading)
+    lat, lon = (m + (o - m) / GAME_SCALE for m, o in zip(mid, (lat, lon)))
+    sx, sz = SHIFTS[pid]
+    EXTRA[pid] = pb_tables(place, piers, main, lambda x, z: (-x - sx + 0.0, z - sz + 0.0))
+    landmark(
+        pid, name,
+        f"A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage {s0:.0f} "
+        f"to {s1:.0f} m from the island): {what}. A motorway of three lanes each way, with a lane for motorcycles outside each "
+        "carriageway; traffic keeps left. Joins its neighbours end to end.",
+        "Penang Bridge", dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm),
+        structure=dict(road_speed_kmh=70, datum="sea"), jobs=0, basement_levels=0, depth_m=10.0)(full)
+
+
+def pb_all():
+    west = pb_piers(0.0, PB_MAIN[0], 68)
+    east = pb_piers(PB_MAIN[1], PB_FAST, 21)
+    curve = pb_piers(PB_FAST, 5400.0, 36)
+    far = pb_piers(5400.0, 7400.0, 50)
+    end = pb_piers(7400.0, PB_LEN, 15)
+    outline, eastern = "way/601267471", "way/706111877"
+    span = lambda ps: f"a concrete viaduct of {ps[-1] - ps[0]:.0f} m on piers about {(ps[-1] - ps[0]) / (len(ps) - 1):.0f} m apart"
+    pb_register(f"{PB_ID}-west-1", "Penang Bridge, island viaduct 1", west[:35], "way/336762725", span(west[:35]))
+    pb_register(f"{PB_ID}-west-2", "Penang Bridge, island viaduct 2", west[34:], "way/336762725",
+                span(west[34:]) + ", climbing to the main span")
+    pb_register(PB_ID, "Penang Bridge, main span", [PB_MAIN[0], PB_TOWERS[0], PB_TOWERS[1], PB_MAIN[1]], outline,
+                "the cable-stayed bridge over the shipping channel, spans of 107.5, 225 and 107.5 m, 33 m above the sea, hung from four "
+                "free-standing concrete pylons 101 m high", main=True)
+    pb_register(f"{PB_ID}-east-1", "Penang Bridge, mainland viaduct 1", east, "way/336762725", span(east) + ", coming down from the main span")
+    pb_register(f"{PB_ID}-east-2", "Penang Bridge, mainland viaduct 2", curve, eastern, span(curve) + ", with the long bend")
+    pb_register(f"{PB_ID}-east-3", "Penang Bridge, mainland viaduct 3", far, eastern, span(far))
+    pb_register(f"{PB_ID}-east-4", "Penang Bridge, mainland viaduct 4", end[:9], eastern, span(end[:9]) + ", turning north-east")
+    pb_register(f"{PB_ID}-east-5", "Penang Bridge, mainland viaduct 5", end[8:], eastern, span(end[8:]) + ", down to the shore of the mainland")
+
+
+pb_all()
 
 
 # =============================================================================

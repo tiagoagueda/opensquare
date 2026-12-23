@@ -5,12 +5,13 @@
 
 core.landmarks-jp: unique landmarks that stand for real structures in Japan, each placeable once per map ([landmark] unique)
 and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md,
-"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 154, 155 and 158). Built
-as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never traced from
-drawings or photographs.
+"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 154, 155 and 157 to
+161). Built as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never
+traced from drawings or photographs.
 
-Sources, read on 8 December 2026: Wikidata (through the query service) for heights and dates; OpenStreetMap (the API) for the
-geometry (positions, outlines, lengths and spans) and the roads on the bridge; where Wikidata gives no height, OSM's tagged height.
+Sources, read on 8 December 2026 (entries 157 and 159 to 161 on 23 December 2026): Wikidata (through the query service) for
+heights and dates; OpenStreetMap (the API) for the geometry (positions, outlines, lengths and spans) and the roads on the
+bridges; where Wikidata gives no height, OSM's tagged height.
 A figure marked "Estimated" is in neither; structural detail (bays, storeys, spans, colours' bands) is stylised. Names are the
 usual English (romanised) ones; the Japanese ones come later as the assets' own translations (#821).
 
@@ -63,16 +64,66 @@ usual English (romanised) ones; the Japanese ones come later as the assets' own 
   south, down the castle's approach: heading 185.4, +Z to the south, symmetric about its axis. Estimated: the stone base's height
   (15 m) and batter (3 m each side), the five tiers' sizes and heights, the roofs' overhangs, the gables, the ticket in euros (6,
   the 1000 JPY at an estimated rate). Only the main keep is built; the three smaller keeps and the corridors joining them are not.
+- Todai-ji, the Great Buddha Hall, Nara (founded 752, the present hall of 1709). Wikidata (Q3012032): 48.742 m high, 57.012 m
+  wide, 50.48 m deep. OSM: way 43558119 (height 48.742, charge 800 JPY, three levels), whose outline, 73.7 by 65.6 m, is larger
+  than the hall: it is taken as the stone terrace the hall stands on, and its south side (heading 179.8) as the front. The hours
+  are OSM's for the temple (way 1134669589, April to October 07:30 to 17:30; 08:00 to 17:00 in winter). Estimated: the terrace's
+  height (2.2 m) and steps, the seven bays a side, the eaves (70.8 by 64 m below, 59.2 by 53.2 m above, 14.4 and 29.8 m up), the
+  upper storey's size, the curved gable over the doors (karahafu), the ticket in euros (5, the 800 JPY at Himeji's estimated
+  rate), the visitors. Stylised: the bracket arms, the lattices, the gilded ridge ends. The octagonal lantern before the hall and
+  the cloister are not built.
+- To-ji, the five-storey pagoda, Kyoto (1644). Wikidata (Q107020572) and OSM (way 187657226, five levels): 55 m. OSM's outline,
+  20.4 by 20.7 m, square to north, is taken as the stone terrace; the front is the south. The hours are OSM's for the halls beside
+  it in the same precinct (ways 187657231 and 187657220: 08:00 to 17:00; the second fee=yes, with no amount, so no ticket here).
+  Estimated: the storeys' heights and widths (the body 9.5 m square at the foot, 6.4 m at the top; the eaves 18.2 to 14.2 m), the
+  finial's 15.6 m, the visitors. Stylised: brackets, railings, green barred windows, wind bells.
+- Tokyo Station, the Marunouchi building, Tokyo (Tatsuno Kingo, who died in 1919; opened 20 December 1914, Wikidata Q283196, which
+  gives no height). OSM: relation 4856156 (the building) and its parts, whose places and heights the model takes: the long wing 21
+  m deep (4856157: 22 m, the roof 5 m of it), the two octagonal halls 20.1 m from middle to corner (4856158: 28 m) under domes on
+  drums 11.2 m from middle to corner (4856159: 36 m, the roof 9 m of it), the carriage entrance (4856160: 7 m), the north wing
+  (4856165) and the south wing (4856162 to 4856164), which turns back 45 degrees at its end, and the round corner turrets of the
+  outline. The front looks west-north-west over the square (heading 287.1). 317 m from turret to turret along the front.
+  Estimated: the storeys' heights, the middle pavilion's roof (24.4 m), the turrets' heights, the entrances' canopies, the jobs
+  and visitors. Stylised: the windows, the white courses, the dormers, the chimneys and the gables. The platforms and their roofs
+  are not built. OSM states neither hours nor a charge, so none are given.
+- Great Seto Bridge, Honshu to Shikoku (10 April 1988). Wikidata (Q976648): 13 100 m with the coasts' viaducts. Built from the
+  Honshu end of the Shimotsui-Seto Bridge to the Shikoku end of the Minami Bisan-Seto Bridge, 9 398 m, in nine pieces that join
+  end to end: the six bridges between the islands and the three island viaducts that link their decks. The approach viaducts at
+  the two coasts (on the Shikoku side the Bannosu Viaduct) are not built (#925). OSM: the expressway's two carriageways
+  (highway=motorway, oneway, two lanes each, maxspeed 80, ref E30; from ways 83696970 and 83697001 in the north to 83697163 and
+  83696925 in the south), whose middle line, smoothed over 60 m in the curves, is the alignment (they run 12 to 18 m apart, 8.4 m
+  at the least on the Yoshima Bridge); the railway under it, the Honshi-Bisan line (ways 1160107315, 1160107316, 102203437 and
+  102211197: two tracks, gauge 1067, 1500 V DC from a contact line, maxspeed 130; the tracks lie 5.1 m apart and are drawn 4 m
+  apart, as the game spaces them); the bridges' outlines (relations 11161384 to 11161393, 25.7 m wide), which give the pieces'
+  ends; and the footprints of towers, piers and anchorages (ways with bridge:support), which give the spans: Shimotsui-Seto
+  (Q1795478): 1 475 m, towers 941 m apart (Wikidata: 1 447 and 940 m), 149 m high (Wikidata). Hitsuishijima (Q3424793): 781 m,
+  towers 428 m apart. Iwakurojima (Q4571931): 813 m to the outline's end, towers 421 m apart. Wikidata has neither spans nor
+  heights for the two; ja.wikipedia ("櫃石島橋", "岩黒島橋", read 23 December 2026) gives 790 m, main spans of 420 m and towers of 148 and
+  152 m, and of 157 and 161 m, north to south: those heights are used. Yoshima (Q4572006): a truss of 843 m on OSM's piers, spans
+  of 111, 141, 180, 238 and 172 m. Kita Bisan-Seto (Q3362596): 1 611 m from the north anchorage's front to the middle of the
+  shared one, towers 966 m apart (Wikidata: 1 611 and 990 m), 184 m high (Wikidata). Minami Bisan-Seto (Q3362454): 1 720 m, towers
+  1 100 m apart (Wikidata: 1 723 and 1 100 m), 194 m high (Wikidata). Hitsuishijima Viaduct (Q11544656, 1 318 m: 15 piers from
+  OSM), Iwakurojima Viaduct (Q11475711, 97 m), Yoshima Viaduct (Q11361910, 740 m). The descriptions give the published spans. The
+  road is 93 m above the sea on the Minami Bisan-Seto Bridge (en.wikipedia, "Great Seto Bridge") and climbs 1 per cent towards
+  Shikoku from Hitsuishijima (ja.wikipedia, "櫃石島橋"). Estimated: its level elsewhere (53 m over the Shimotsui strait), the truss
+  (30 m wide, 14 m from the road to its underside, 11.5 m to the rails), the cables' sag (to 3 m over the road), the hangers and
+  the eleven stays each way, the towers' legs and bracing, the anchorages' and piers' heights and shapes, the first nine piers of
+  the Hitsuishijima Viaduct and all those of the other two viaducts, the lane width (3.5 m) and the lamps. The piers go down
+  to 10 m under the sea, so on an island they stand in the ground. The pieces are 0.11 per cent longer than the lengths above
+  (GAME_SCALE), so that they meet to a centimetre or two on the game's map.
 """
 
 import argparse
+import bisect
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lerp_table, move, poly_prism, rows  # noqa: E402
+from landmark_kit import Kit, coord, lane_lines, lerp_table, move, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
+from lowpoly import Mesh  # noqa: E402
+from track_sleepers import sleepers  # noqa: E402
 import europe_city  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
@@ -113,15 +164,17 @@ def lamp_light(light_id, x, y, z):
 
 
 def attraction(capacity, open_h, close_h, ticket, stay, outdoor=False):
+    """The [attraction] table; no hours (None) or no ticket (None) leaves those keys out."""
     return "\n".join([
         "[attraction]",
         'kind = "landmark"',
         'points = "auto"',
         f"capacity = {capacity}",
+    ] + ([] if open_h is None else [
         f"open = {num(open_h) if open_h != int(open_h) else int(open_h)}",
         f"close = {num(close_h) if close_h != int(close_h) else int(close_h)}",
         'days = "daily"',
-        f"ticket = {ticket}",
+    ]) + ([] if ticket is None else [f"ticket = {ticket}"]) + [
         f"stay = {stay}",
         f"outdoor = {'true' if outdoor else 'false'}",
         "",
@@ -553,6 +606,1129 @@ def himeji_castle(m):
 
 
 EXTRA[HIMEJI_ID] = attraction(capacity=6000, open_h=9, close_h=17, ticket=6, stay=120)       # OSM's summer hours; 1000 JPY
+
+
+# ---- shapes of the temples and the station ------------------------------------------------------------------------
+
+def swept_roof(m, mat, ex, ez, rx, rz, y0, y1, lift=0.0, sag=0.35, nu=6, nv=4, edge=0.4, soffit=None, wx=0.0, wz=0.0, wy=None,
+               soffit_mat="timber_dark"):
+    """A hipped Japanese roof centred on the axis: eaves of half sizes ex, ez at y0, up to a ridge (or a flat top) of half sizes
+    rx, rz at y1. The slope is hollow (sag 0 to 1: flat at the eaves, steep at the top) and the eaves rise by `lift` to the
+    corners. Closed under the eaves: a fascia `edge` deep and a soffit in to the wall (half sizes wx, wz) at the height wy."""
+    def ring(v):
+        hx, hz = ex + (rx - ex) * v, ez + (rz - ez) * v
+        y = y0 + (y1 - y0) * ((1.0 - sag) * v + sag * v * v)
+        return hx, hz, y, lift * (1.0 - v) ** 2
+
+    def at(side, u, v, dy=0.0, size=None):
+        hx, hz, y, up = ring(v)
+        if size:
+            hx, hz = size
+        y += up * abs(u) ** 3 + dy
+        return {0: (u * hx, y, hz), 1: (hx, y, u * hz), 2: (u * hx, y, -hz), 3: (-hx, y, u * hz)}[side]
+
+    us = [-1.0 + 2.0 * k / nu for k in range(nu + 1)]
+    deep, high = (0.0, y0 - 40.0, 0.0), (0.0, y0 + 400.0, 0.0)
+    for side in range(4):
+        for ua, ub in zip(us, us[1:]):
+            for k in range(nv):
+                va, vb = k / nv, (k + 1) / nv
+                a, b, c, d = at(side, ua, va), at(side, ub, va), at(side, ub, vb), at(side, ua, vb)
+                for tri in ((a, b, c), (a, c, d)):
+                    if len(set(tri)) == 3 and min(math.dist(tri[i], tri[(i + 1) % 3]) for i in range(3)) > 1e-6:
+                        m.face(mat, list(tri), deep)
+            a, b, c, d = at(side, ua, 0.0), at(side, ub, 0.0), at(side, ub, 0.0, -edge), at(side, ua, 0.0, -edge)
+            mid = (0.0, a[1], 0.0)
+            for tri in ((a, b, c), (a, c, d)):
+                m.face(mat, list(tri), mid)
+            hy = (y0 - edge if wy is None else wy) - y0
+            e = {0: (ub * wx, y0 + hy, wz), 1: (wx, y0 + hy, ub * wz), 2: (ub * wx, y0 + hy, -wz), 3: (-wx, y0 + hy, ub * wz)}[side]
+            f = {0: (ua * wx, y0 + hy, wz), 1: (wx, y0 + hy, ua * wz), 2: (ua * wx, y0 + hy, -wz), 3: (-wx, y0 + hy, ua * wz)}[side]
+            for tri in ((d, c, e), (d, e, f)):
+                m.face(soffit_mat, list(tri), high)
+    if rx > 0.3 and rz > 0.3:
+        m.box(mat, -rx, rx, y1 - 0.3, y1 + 0.02, -rz, rz)
+
+
+def put(m, sub, turn, cx, cz):
+    """Adds the model `sub`, turned by `turn` degrees (its +X towards the real x, z direction (cos, sin)) about its origin, at
+    (cx, cz)."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    for mat, (pos, nor, idx) in sub.parts.items():
+        p2, n2, i2 = m._part(mat)
+        base = len(p2)
+        p2.extend((round(cx + x * c - z * s, 4), y, round(cz + x * s + z * c, 4)) for x, y, z in pos)
+        n2.extend((round(a * c - d * s, 6), b, round(a * s + d * c, 6)) for a, b, d in nor)
+        i2.extend(base + i for i in idx)
+
+
+# =============================================================================
+# Todai-ji, the Great Buddha Hall (rebuilt 1709)
+# =============================================================================
+
+TODAI_ID = "todai-ji-great-buddha-hall"
+TODAI_H = 48.742                                    # Wikidata (Q3012032) and OSM
+TODAI_HX, TODAI_HZ = 57.012 / 2, 50.48 / 2          # the hall's half width and half depth (Wikidata)
+TODAI_PX, TODAI_PZ = 73.7 / 2, 65.6 / 2             # its stone terrace: OSM's outline (way 43558119)
+TODAI_LAT, TODAI_LON = move(34.689166666667, 135.83972222222, 13.8, -19.3)       # the outline's middle
+TODAI_HEADING = 179.8
+TODAI_BASE = 2.2                                    # the terrace (estimate)
+
+
+def todai_columns(m, hx, hz, y0, y1, nx, nz, r):
+    """Round columns along the four walls."""
+    for k in range(nx + 1):
+        x = -hx + 2 * hx * k / nx
+        for s in (-1, 1):
+            m.frustum("timber_dark", x, s * hz, r, r * 0.92, y0, y1, seg=8)
+    for k in range(1, nz):
+        z = -hz + 2 * hz * k / nz
+        for s in (-1, 1):
+            m.frustum("timber_dark", s * hx, z, r, r * 0.92, y0, y1, seg=8)
+
+
+def todai_brackets(m, hx, hz, y0, y1, reach, nx, nz, w=0.7):
+    """The stepped bracket arms at each column, reaching out under the eaves (stylised: three steps)."""
+    steps = 3
+    for j in range(steps):
+        ya, yb = y0 + (y1 - y0) * j / steps, y0 + (y1 - y0) * (j + 0.62) / steps
+        out = reach * (j + 1) / steps
+        for k in range(nx + 1):
+            x = -hx + 2 * hx * k / nx
+            for s in (-1, 1):
+                z0, z1 = sorted((s * (hz - 0.3), s * (hz + out)))
+                m.box("timber", x - w / 2, x + w / 2, ya, yb, z0, z1)
+        for k in range(nz + 1):
+            z = -hz + 2 * hz * k / nz
+            for s in (-1, 1):
+                x0, x1 = sorted((s * (hx - 0.3), s * (hx + out)))
+                m.box("timber", x0, x1, ya, yb, z - w / 2, z + w / 2)
+
+
+def todai_real(m):
+    """+Z the front, to the south. The terrace, the hall under its lower roof, the narrower upper storey and the great roof."""
+    b = TODAI_BASE
+    m.box("concrete", -TODAI_PX, TODAI_PX, 0.0, b - 0.35, -TODAI_PZ, TODAI_PZ)
+    m.box("concrete_light", -TODAI_PX, TODAI_PX, b - 0.35, b, -TODAI_PZ, TODAI_PZ)
+    bay = 2 * TODAI_HX / 7
+    for k in range(6):                                                         # the steps: broad ones before the doors, two narrow
+        y = b * (6 - k) / 7
+        z1 = TODAI_PZ + 0.62 * (k + 1)
+        m.box("concrete_light", -bay * 1.5, bay * 1.5, 0.0, y, TODAI_PZ, z1)
+        for s in (-1, 1):
+            m.box("concrete_light", s * bay * 3.0 - 2.4, s * bay * 3.0 + 2.4, 0.0, y, TODAI_PZ, z1)
+    # The lower storey: plastered walls between round columns, seven bays each way, doors and lattices on the front.
+    hx, hz, wall = TODAI_HX - 0.6, TODAI_HZ - 0.6, 13.4
+    m.box("whitewash", -hx, hx, b, wall, -hz, hz)
+    todai_columns(m, hx, hz, b, wall, 7, 7, 0.75)
+    for y in (b + 0.1, 7.6, 10.4, wall - 0.9):                                  # the tie beams through the columns
+        m.box("timber_dark", -hx - 0.35, hx + 0.35, y, y + 0.55, -hz - 0.35, hz + 0.35)
+    for k in range(7):
+        x = -hx + 2 * hx * (k + 0.5) / 7
+        half = hx / 7 - 1.0
+        door = 2 <= k <= 4
+        m.box("door" if door else "timber_dark", x - half, x + half, b + 0.6, 7.6, hz, hz + 0.25)
+        if door:                                                               # the doors stand open: the dark hall behind
+            m.box("iron", x - half * 0.72, x + half * 0.72, b + 0.6, 7.3, hz + 0.25, hz + 0.3)
+        else:                                                                  # latticed shutters
+            for j in range(5):
+                xx = x - half + 2 * half * (j + 0.5) / 5
+                m.box("timber", xx - 0.12, xx + 0.12, b + 0.8, 7.4, hz + 0.25, hz + 0.34)
+        m.box("timber_dark", x - half, x + half, b + 0.6, 6.2, -hz - 0.2, -hz)
+    for s in (-1, 1):
+        for k in range(7):
+            z = -hz + 2 * hz * (k + 0.5) / 7
+            x0, x1 = sorted((s * hx, s * (hx + 0.2)))
+            m.box("timber_dark", x0, x1, b + 0.6, 6.2, z - hz / 7 + 1.0, z + hz / 7 - 1.0)
+    todai_brackets(m, hx, hz, wall - 2.6, wall + 0.5, 4.2, 7, 7)
+    # The lower roof, its eaves out over the terrace, and the curved gable (karahafu) over the doors.
+    ux, uz = 21.6, 18.4                                                        # the upper storey's half sizes (estimate)
+    swept_roof(m, "slate", 35.4, 32.0, ux, uz, 14.4, 21.8, lift=1.3, sag=0.3, nu=10, nv=4, edge=0.7, wx=hx, wz=hz, wy=wall)
+    todai_karahafu(m, 12.4, 32.9, 21.0, 14.1, 5.6)
+    # The upper storey and the great hipped roof.
+    m.box("whitewash", -ux, ux, 21.0, 29.0, -uz, uz)
+    todai_columns(m, ux, uz, 21.6, 28.6, 5, 5, 0.6)
+    for y in (22.1, 24.4, 27.0):
+        m.box("timber_dark", -ux - 0.3, ux + 0.3, y, y + 0.45, -uz - 0.3, uz + 0.3)
+    for k in range(5):                                                         # its shuttered windows
+        x = -ux + 2 * ux * (k + 0.5) / 5
+        for s in (-1, 1):
+            z0, z1 = sorted((s * uz, s * (uz + 0.2)))
+            m.box("timber_dark", x - 2.6, x + 2.6, 22.5, 24.4, z0, z1)
+    todai_brackets(m, ux, uz, 26.2, 29.4, 4.6, 5, 5)
+    ridge = 13.2
+    swept_roof(m, "slate", 29.6, 26.6, ridge, 0.0, 29.8, 45.4, lift=1.6, sag=0.35, nu=10, nv=6, edge=0.8, wx=ux, wz=uz, wy=28.9)
+    m.box("slate", -ridge - 0.8, ridge + 0.8, 44.9, 46.5, -0.8, 0.8)
+    m.box("concrete_light", -ridge - 0.8, ridge + 0.8, 45.5, 45.7, -0.85, 0.85)
+    for s in (-1, 1):                                                          # the gilded ridge ends (shibi), curling inwards
+        x = s * ridge
+        p = [(x + s * 1.1, 46.3), (x - s * 1.0, 46.3), (x - s * 0.9, 47.4), (x - s * 1.5, TODAI_H), (x + s * 0.5, 48.2), (x + s * 1.2, 47.3)]
+        for i in range(1, len(p) - 1):                                         # thin prisms fanned from the foot
+            tri = (p[0], p[i], p[i + 1])
+            pts = [(px, py, -0.6) for px, py in tri] + [(px, py, 0.6) for px, py in tri]
+            m.solid("yellow_paint", pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # The four hip ridges of each roof.
+    for ex, ez, rx, rz, y0, y1, lift, sag in ((29.6, 26.6, ridge, 0.0, 29.8, 45.4, 1.6, 0.35), (35.4, 32.0, ux, uz, 14.4, 21.8, 1.3, 0.3)):
+        n = 6
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                pts = []
+                for k in range(n + 1):
+                    v = k / n
+                    pts.append((sx * (ex + (rx - ex) * v), y0 + (y1 - y0) * ((1 - sag) * v + sag * v * v) + lift * (1 - v) ** 2 + 0.15,
+                                sz * (ez + (rz - ez) * v)))
+                for a, c in zip(pts, pts[1:]):
+                    m.beam("slate", a, c, 0.75)
+
+
+def todai_karahafu(m, w, z1, z0, y, rise):
+    """The curved gable: a bell-shaped roof w metres either side of the axis, from z0 (in the main roof) to z1, its ends at y."""
+    n = 14
+    curve = lambda x: y + rise * (0.5 * (1.0 + math.cos(math.pi * x / w))) ** 1.15
+    xs = [-w + 2 * w * k / n for k in range(n + 1)]
+    for xa, xb in zip(xs, xs[1:]):
+        ya, yb = curve(xa), curve(xb)
+        p = [(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1), (xa, ya + 0.9, z0), (xb, yb + 0.9, z0), (xb, yb + 0.9, z1), (xa, ya + 0.9, z1)]
+        m.solid("slate", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        p = [(xa, ya - 0.45, z1 - 0.5), (xb, yb - 0.45, z1 - 0.5), (xb, yb - 0.45, z1 + 0.1), (xa, ya - 0.45, z1 + 0.1),
+             (xa, ya, z1 - 0.5), (xb, yb, z1 - 0.5), (xb, yb, z1 + 0.1), (xa, ya, z1 + 0.1)]
+        m.solid("timber_dark", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])    # the bargeboard
+        if min(ya, yb) - 0.45 > y - 0.4:                                       # the panel behind it
+            p = [(xa, y - 0.3, z1 - 2.2), (xb, y - 0.3, z1 - 2.2), (xb, y - 0.3, z1 - 1.8), (xa, y - 0.3, z1 - 1.8),
+                 (xa, ya, z1 - 2.2), (xb, yb, z1 - 2.2), (xb, yb, z1 - 1.8), (xa, ya, z1 - 1.8)]
+            m.solid("whitewash", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    m.box("timber_dark", -w * 0.62, w * 0.62, y + 0.5, y + 1.1, z1 - 1.8, z1 - 1.3)       # the tie beam and its posts
+    for x in (-3.4, 0.0, 3.4):
+        m.box("timber_dark", x - 0.3, x + 0.3, y - 0.3, curve(x) - 0.2, z1 - 1.8, z1 - 1.4)
+    m.box("timber_dark", -0.9, 0.9, y + rise - 1.6, y + rise - 0.3, z1 + 0.1, z1 + 0.25)  # the pendant under the crown, gilded
+    m.box("yellow_paint", -0.45, 0.45, y + rise - 1.3, y + rise - 0.6, z1 + 0.25, z1 + 0.32)
+    m.box("slate", -0.6, 0.6, y + rise + 0.7, y + rise + 1.35, z0, z1)                     # its ridge
+
+
+def todai_build(m):
+    todai_real(m)
+    finish(m, TODAI_ID)
+
+
+TODAI_LAT2, TODAI_LON2 = origin_at(todai_build, TODAI_ID, TODAI_LAT, TODAI_LON, TODAI_HEADING)
+
+
+@landmark(
+    TODAI_ID, "Todai-ji, the Great Buddha Hall",
+    "The Great Buddha Hall (Daibutsuden) of Todai-ji in Nara, founded in 752 and rebuilt in 1709, one of the largest timber "
+    "buildings in the world: 57 m wide, 50 m deep and 48.7 m high, under two sweeping tiled roofs with gilded ridge ends and a "
+    "curved gable over its doors. It houses the bronze Great Buddha. Open to visitors.",
+    "Todai-ji Great Buddha Hall",
+    dict(latitude=TODAI_LAT2, longitude=TODAI_LON2, heading_deg=TODAI_HEADING, osm="way/43558119"),
+    storeys=2, jobs=40, basement_levels=0, depth_m=3.0)
+def todai_ji(m):
+    todai_build(m)
+
+
+EXTRA[TODAI_ID] = attraction(capacity=8000, open_h=7.5, close_h=17.5, ticket=5, stay=60)     # OSM's summer hours and 800 JPY
+
+
+# =============================================================================
+# To-ji, the five-storey pagoda (1644)
+# =============================================================================
+
+TOJI_ID = "to-ji-pagoda"
+TOJI_H = 55.0                                       # Wikidata (Q107020572) and OSM
+TOJI_LAT, TOJI_LON = move(34.980555555556, 135.74777777778, 86.1, -76.1)          # the middle of way 187657226
+TOJI_HEADING = 180.0
+TOJI_PX, TOJI_PZ = 20.4 / 2, 20.7 / 2               # OSM's outline: the stone terrace
+# The storeys (estimates): (floor, eaves, the body's half width, the eaves' half width).
+TOJI_STOREYS = [(1.5, 8.4, 4.75, 9.1), (10.6, 15.0, 4.35, 8.6), (17.2, 21.4, 3.95, 8.1), (23.6, 27.6, 3.55, 7.6), (29.8, 33.6, 3.2, 7.1)]
+TOJI_ROOF = 39.4                                    # the top roof's peak: the finial (sorin) takes the last 15.6 m (estimate)
+
+
+def toji_real(m):
+    """+Z the front, to the south: the four faces are alike but for the steps."""
+    m.box("concrete", -TOJI_PX, TOJI_PX, 0.0, 0.45, -TOJI_PZ, TOJI_PZ)
+    m.box("concrete", -7.4, 7.4, 0.45, 1.3, -7.4, 7.4)
+    m.box("concrete_light", -7.4, 7.4, 1.3, 1.5, -7.4, 7.4)
+    for k in range(4):
+        y = 0.45 + 1.05 * (4 - k) / 5
+        r = 7.4 + 0.42 * (k + 1)
+        for s in (-1, 1):
+            a, b = sorted((s * 7.4, s * r))
+            m.box("concrete_light", -1.6, 1.6, 0.45, y, a, b)
+            m.box("concrete_light", a, b, 0.45, y, -1.6, 1.6)
+    for i, (y0, ye, w, e) in enumerate(TOJI_STOREYS):
+        wall = ye - 1.9 if i == 0 else ye - 1.6
+        m.box("whitewash", -w, w, y0, wall + 0.6, -w, w)
+        for y in (y0, wall - 0.4) + ((y0 + (wall - y0) * 0.5,) if i == 0 else ()):
+            m.box("timber_dark", -w - 0.16, w + 0.16, y, y + 0.4, -w - 0.16, w + 0.16)
+        for k in range(4):                                                      # three bays a side
+            c = -w + 2 * w * k / 3
+            for s in (-1, 1):
+                m.box("timber_dark", c - 0.24, c + 0.24, y0, wall, s * w - 0.24, s * w + 0.24)
+                if 0 < k < 3:
+                    m.box("timber_dark", s * w - 0.24, s * w + 0.24, y0, wall, c - 0.24, c + 0.24)
+        top = y0 + (3.9 if i == 0 else (wall - y0) - 0.5)
+        for side in ("front", "back", "left", "right"):
+            m.facade_box("door", side, w, w, -w / 3 + 0.3, w / 3 - 0.3, y0 + 0.4, top, 0.1)         # the doors, and barred windows beside
+            for s in (-1, 1):
+                a, b = sorted((s * (w / 3 + 0.3), s * (w - 0.3)))
+                m.facade_box("green_paint", side, w, w, a, b, y0 + (1.6 if i == 0 else 0.7), top - 0.1, 0.08)
+        # The brackets: three stepped courses growing outwards under the eaves.
+        for j in range(3):
+            g0 = w + 0.25 + 0.75 * j
+            ya = wall + (ye - 0.35 - wall) * j / 3
+            yb = wall + (ye - 0.35 - wall) * (j + 1) / 3
+            m.box("timber_dark", -g0, g0, ya, ya + (yb - ya) * 0.55, -g0, g0)
+            n = 5
+            for k in range(n):
+                c = -g0 + 2 * g0 * (k + 0.5) / n
+                for s in (-1, 1):
+                    z0, z1 = sorted((s * (g0 - 0.2), s * (g0 + 0.55)))
+                    m.box("timber", c - 0.17, c + 0.17, ya + (yb - ya) * 0.45, yb, z0, z1)
+                    m.box("timber", z0, z1, ya + (yb - ya) * 0.45, yb, c - 0.17, c + 0.17)
+        last = i + 1 == len(TOJI_STOREYS)
+        nw = 0.75 if last else TOJI_STOREYS[i + 1][2] + 0.55
+        peak = TOJI_ROOF if last else TOJI_STOREYS[i + 1][0] - 0.3
+        swept_roof(m, "slate", e, e, nw, nw, ye, peak, lift=0.75, sag=0.35 if last else 0.25, nu=8, nv=5 if last else 3, edge=0.32,
+                   wx=w + 1.7, wz=w + 1.7, wy=ye - 0.3)
+        for k in range(10):                                                     # the rafters' ends under the eaves
+            c = -e * 0.86 + 2 * e * 0.86 * k / 9
+            for s in (-1, 1):
+                z0, z1 = sorted((s * (w + 1.8), s * (e - 0.25)))
+                m.box("timber", c - 0.11, c + 0.11, ye - 0.5, ye - 0.27, z0, z1)
+                m.box("timber", z0, z1, ye - 0.5, ye - 0.27, c - 0.11, c + 0.11)
+        for sx in (-1, 1):
+            for sz in (-1, 1):                                                  # the hips, and the wind bells at the corners
+                n, sag = 4, (0.35 if last else 0.25)
+                pts = [(e + (nw - e) * k / n, ye + (peak - ye) * ((1 - sag) * k / n + sag * (k / n) ** 2) + 0.75 * (1 - k / n) ** 2 + 0.06)
+                       for k in range(n + 1)]
+                for (ra, ya), (rb, yb) in zip(pts, pts[1:]):
+                    m.beam("slate", (sx * ra, ya, sz * ra), (sx * rb, yb, sz * rb), 0.34)
+                m.cbox("copper_green", sx * (e - 0.15), sz * (e - 0.15), 0.28, 0.28, ye - 0.35, ye + 0.45)
+        if not last:                                                            # the next storey's balcony and its railing
+            r, y = nw + 0.15, TOJI_STOREYS[i + 1][0]
+            m.box("timber_dark", -r, r, y - 0.45, y, -r, r)
+            for s in (-1, 1):
+                for h in (0.35, 0.75):
+                    m.box("timber_dark", -r, r, y + h, y + h + 0.1, s * (r - 0.1) - 0.05, s * (r - 0.1) + 0.05)
+                    m.box("timber_dark", s * (r - 0.1) - 0.05, s * (r - 0.1) + 0.05, y + h, y + h + 0.1, -r, r)
+                for k in range(6):
+                    c = -(r - 0.1) + 2 * (r - 0.1) * k / 5
+                    m.cbox("timber_dark", c, s * (r - 0.1), 0.12, 0.12, y, y + 0.9)
+                    m.cbox("timber_dark", s * (r - 0.1), c, 0.12, 0.12, y, y + 0.9)
+    # The finial: the dew basin, the inverted bowl, nine rings on the mast, the water flame and the jewel.
+    y = TOJI_ROOF
+    m.cbox("copper_green", 0.0, 0.0, 1.9, 1.9, y - 0.4, y + 0.7)
+    m.ellipsoid("copper_green", 0.0, y + 0.8, 0.0, 0.85, 0.6, 0.85, seg=8, rings=4)
+    m.frustum("copper_green", 0.0, 0.0, 0.18, 0.12, y + 0.7, TOJI_H - 0.8, seg=6)
+    for k in range(9):
+        yy = y + 2.0 + 0.98 * k
+        r = 0.95 - 0.035 * k
+        m.frustum("copper_green", 0.0, 0.0, r, r, yy, yy + 0.26, seg=10)
+    yy = y + 11.1
+    for w0, d in ((0.62, 0.05), (0.05, 0.62)):
+        m.solid("copper_green", [(-w0, yy, -d), (w0, yy, -d), (w0, yy, d), (-w0, yy, d), (0.0, yy + 2.0, -0.04), (0.0, yy + 2.0, 0.04)],
+                [(0, 1, 2, 3), (0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5)])
+    m.ellipsoid("copper_green", 0.0, TOJI_H - 1.6, 0.0, 0.3, 0.3, 0.3, seg=6, rings=4)
+    m.ellipsoid("copper_green", 0.0, TOJI_H - 0.45, 0.0, 0.36, 0.45, 0.36, seg=6, rings=4)
+
+
+def toji_build(m):
+    toji_real(m)
+    finish(m, TOJI_ID)
+
+
+TOJI_LAT2, TOJI_LON2 = origin_at(toji_build, TOJI_ID, TOJI_LAT, TOJI_LON, TOJI_HEADING)
+
+
+@landmark(
+    TOJI_ID, "To-ji Pagoda",
+    "The five-storey pagoda of To-ji in Kyoto, rebuilt in 1644 and at 55 m the tallest timber tower in Japan: five tiled roofs, "
+    "each a little smaller than the one below, on dark brackets, under a bronze finial of nine rings. The precinct is open to visitors.",
+    "To-ji Pagoda",
+    dict(latitude=TOJI_LAT2, longitude=TOJI_LON2, heading_deg=TOJI_HEADING, osm="way/187657226"),
+    storeys=5, jobs=10, basement_levels=0, depth_m=3.0)
+def toji_pagoda(m):
+    toji_build(m)
+
+
+EXTRA[TOJI_ID] = attraction(capacity=3000, open_h=8, close_h=17, ticket=None, stay=45, outdoor=True)   # the halls' hours on OSM
+
+
+# =============================================================================
+# Tokyo Station, the Marunouchi building (Tatsuno Kingo, 1914)
+# =============================================================================
+
+TS_ID = "tokyo-station-marunouchi"
+TS_LAT, TS_LON, TS_HEADING = 35.68136, 139.76599, 287.1     # the point the model is drawn about, and the way its front faces
+# OSM's building parts in the model's real axes (+X to the north along the front, +Z to the square, metres).
+TS_BACK, TS_FRONT = -16.4, 4.8                      # the long wings' two walls
+TS_WEST_X, TS_EAST_X = -133.4, 138.7                # the straight front's south end, where it turns, and its north end
+TS_DOMES = (-95.5, 102.8)                           # the octagons' middles along the front ...
+TS_DOME_Z = -5.8                                    # ... and across it
+TS_OCT, TS_DRUM = 20.1, 11.2                        # their corner radii: relations 4856158 and 4856159
+TS_EAVES, TS_RIDGE = 17.0, 22.0                     # the wings: 22 m, their roofs 5 m of it (OSM)
+TS_DRUM_TOP, TS_TOP = 27.0, 36.0                    # the domes: 36 m, their roofs 9 m of it (OSM)
+TS_BANDS = (1.3, 5.6, 6.5, 10.9, 11.8, 16.1)        # the white courses' heights (stylised)
+TS_ROWS = ((2.2, 2.5), (7.3, 2.7), (12.5, 2.4))     # the three storeys' windows: sill, height
+
+
+def ts_pane(m, mat, x0, x1, y0, y1, z):
+    """A flat panel facing +Z."""
+    m.face(mat, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], ((x0 + x1) / 2, (y0 + y1) / 2, z - 1.0))
+
+
+def ts_wall(m, x0, x1, z, spacing=3.9, y1=TS_EAVES, rows_=TS_ROWS, bands=TS_BANDS, plinth=True):
+    """The dress of a wall facing +Z from x0 to x1: the granite foot, the white courses, the windows in their white frames."""
+    if plinth:
+        m.box("concrete", x0, x1, 0.0, 1.3, z - 0.1, z + 0.2)
+    for y in bands:
+        if y < y1:
+            m.box("trim_white", x0, x1, y, y + 0.32, z - 0.05, z + 0.14)
+    m.box("trim_white", x0, x1, y1 - 0.55, y1 + 0.1, z - 0.05, z + 0.5)
+    n = max(1, int((x1 - x0) / spacing))
+    step = (x1 - x0) / n
+    for k in range(n):
+        c = x0 + step * (k + 0.5)
+        for j, (sill, h) in enumerate(rows_):
+            w = 0.85 if j else 0.95
+            ts_pane(m, "trim_white", c - w - 0.28, c + w + 0.28, sill - 0.25, sill + h + 0.45, z + 0.16)
+            ts_pane(m, "window", c - w, c + w, sill, sill + h, z + 0.2)
+            ts_pane(m, "trim_white", c - 0.06, c + 0.06, sill, sill + h, z + 0.22)
+        if k:                                                                   # the pilaster between the bays
+            m.box("trim_white", c - step / 2 - 0.22, c - step / 2 + 0.22, 11.9, 16.4, z, z + 0.12)
+
+
+def ts_dormer(m, x, z0, z1, y, w=1.3, h=1.7):
+    """A dormer window on a roof, its front at z1 (facing +Z)."""
+    m.box("trim_white", x - w / 2, x + w / 2, y, y + h, z0, z1)
+    ts_pane(m, "window", x - w / 2 + 0.25, x + w / 2 - 0.25, y + 0.35, y + h - 0.15, z1 + 0.03)
+    m.gable_roof("slate", x - w / 2 - 0.2, x + w / 2 + 0.2, z0, z1 + 0.2, y + h, 0.7, along="z")
+
+
+def ts_block(m, x0, x1, z0, z1, front=True, back=True, left=False, right=False, dormers=True, hip=(0.0, 0.0), spacing=3.9):
+    """A stretch of the building: brick walls, the dressed sides, the slate roof with its dormers and chimneys."""
+    m.box("brick_red", x0, x1, 0.0, TS_EAVES, z0, z1)
+    zc, half = (z0 + z1) / 2, (z1 - z0) / 2
+    if front:
+        w = Mesh()
+        ts_wall(w, x0, x1, z1, spacing)
+        put(m, w, 0.0, 0.0, 0.0)
+    if back:
+        w = Mesh()
+        ts_wall(w, -x1, -x0, -z0, spacing)
+        put(m, w, 180.0, 0.0, 0.0)
+    for on, x, turn in ((right, x1, -90.0), (left, x0, 90.0)):
+        if on:
+            w = Mesh()
+            ts_wall(w, -half, half, 0.0, spacing)
+            put(m, w, turn, x, zc)
+    # A mansard: steep slate sides, then a low top to the ridge.
+    y0, y1, y2 = TS_EAVES, TS_EAVES + 3.4, TS_RIDGE
+    a, b = hip
+    p = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1),
+         (x0 + a * 0.3, y1, z0 + 2.4), (x1 - b * 0.3, y1, z0 + 2.4), (x1 - b * 0.3, y1, z1 - 2.4), (x0 + a * 0.3, y1, z1 - 2.4)]
+    m.solid("slate", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    p = p[4:] + [(x0 + a, y2, zc), (x1 - b, y2, zc)]
+    m.solid("slate", p, [(0, 1, 2, 3), (0, 1, 5, 4), (3, 2, 5, 4), (0, 3, 4), (1, 2, 5)])
+    if dormers:
+        n = max(1, int((x1 - x0 - a - b) / 7.8))
+        for k in range(n):
+            x = x0 + a + (x1 - x0 - a - b) * (k + 0.5) / n
+            ts_dormer(m, x, z1 - 3.4, z1 - 0.9, y0 + 0.5)
+            w = Mesh()
+            ts_dormer(w, -x, -z0 - 3.4, -z0 - 0.9, y0 + 0.5)
+            put(m, w, 180.0, 0.0, 0.0)
+        for k in range(1, n, 3):
+            x = x0 + a + (x1 - x0 - a - b) * k / n
+            m.cbox("brick_red", x, zc + 4.0, 1.0, 1.6, y1 - 0.2, y2 + 1.4)
+            m.cbox("trim_white", x, zc + 4.0, 1.3, 1.9, y2 + 1.4, y2 + 1.7)
+
+
+def ts_turret(m, x, z, r, top, cap, seg=12):
+    """A round corner turret: brick with the white courses, windows, a slate cone and its finial."""
+    m.frustum("concrete", x, z, r + 0.2, r + 0.2, 0.0, 1.3, seg=seg)
+    m.frustum("brick_red", x, z, r, r, 1.3, top, seg=seg)
+    for y in [b for b in TS_BANDS[1:] if b < top - 1.0]:
+        m.frustum("trim_white", x, z, r + 0.13, r + 0.13, y, y + 0.32, seg=seg)
+    m.frustum("trim_white", x, z, r + 0.4, r + 0.4, top - 0.5, top + 0.1, seg=seg)
+    m.frustum("slate", x, z, r + 0.2, r * 0.55, top + 0.1, top + 0.1 + cap * 0.6, seg=seg)
+    m.frustum("slate", x, z, r * 0.55, 0.0, top + 0.1 + cap * 0.6, top + cap, seg=seg)
+    sub = Mesh()
+    for sill, h in TS_ROWS:
+        ts_pane(sub, "trim_white", -0.85, 0.85, sill - 0.2, sill + h + 0.3, r + 0.16)
+        ts_pane(sub, "window", -0.6, 0.6, sill, sill + h, r + 0.2)
+    for turn in (0.0, 90.0, 180.0, 270.0):
+        put(m, sub, turn, x, z)
+
+
+def ts_gable(m, x, z, w, y, h):
+    """A brick gable standing on the cornice at z, facing +Z, with white copings and a round window."""
+    m.solid("brick_red", [(x - w, y, z - 1.4), (x + w, y, z - 1.4), (x + w, y, z), (x - w, y, z), (x - w * 0.42, y + h, z - 1.4), (x + w * 0.42, y + h, z - 1.4),
+                          (x + w * 0.42, y + h, z), (x - w * 0.42, y + h, z)],
+            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    for s in (-1, 1):
+        m.beam("trim_white", (x + s * w, y + 0.1, z - 0.7), (x + s * w * 0.42, y + h, z - 0.7), 0.7)
+    m.gable_roof("trim_white", x - w * 0.5, x + w * 0.5, z - 1.5, z + 0.2, y + h, 1.2, along="z")
+    ts_pane(m, "trim_white", x - 1.35, x + 1.35, y + 0.5, y + 3.2, z + 0.04)
+    ts_pane(m, "window", x - 0.95, x + 0.95, y + 0.85, y + 2.85, z + 0.08)
+
+
+def ts_dome(m, x):
+    """A domed hall: the octagon under a steep slate roof, the drum with its round windows, the dome and its lantern."""
+    z = TS_DOME_Z
+    apo = TS_OCT * math.cos(math.pi / 8)
+    side = 2 * TS_OCT * math.sin(math.pi / 8)
+    m.frustum("brick_red", x, z, TS_OCT, TS_OCT, 0.0, TS_EAVES + 1.0, seg=8)
+    for k in range(8):                                                          # the eight faces' dress
+        sub = Mesh()
+        ts_wall(sub, -side / 2, side / 2, apo, 3.8, TS_EAVES + 1.0)
+        put(m, sub, 45.0 * k, x, z)
+    # The steep roof of the octagon, its attic dormers (a big one on each face), then the drum.
+    m.frustum("slate", x, z, TS_OCT - 0.1, 15.6, TS_EAVES + 1.0, 22.6, seg=8)
+    m.frustum("slate", x, z, 15.6, TS_DRUM + 0.4, 22.6, 24.0, seg=8)
+    m.frustum("brick_red", x, z, TS_DRUM, TS_DRUM, 23.0, TS_DRUM_TOP, seg=8)
+    m.frustum("trim_white", x, z, TS_DRUM + 0.25, TS_DRUM + 0.25, 23.9, 24.3, seg=8)
+    m.frustum("trim_white", x, z, TS_DRUM + 0.55, TS_DRUM + 0.55, TS_DRUM_TOP - 0.5, TS_DRUM_TOP, seg=8)
+    dap = TS_DRUM * math.cos(math.pi / 8)
+    rap = 15.6 * math.cos(math.pi / 8)
+    for k in range(8):
+        sub = Mesh()
+        for c in (-2.6, 0.0, 2.6):                                              # the drum's windows
+            ts_pane(sub, "trim_white", c - 1.0, c + 1.0, 24.5, 26.3, dap + 0.05)
+            ts_pane(sub, "window", c - 0.7, c + 0.7, 24.7, 26.1, dap + 0.1)
+        if k in (0, 4):                                                         # a gable over the front and the back (the wings' roofs meet the sides)
+            ts_gable(sub, 0.0, apo - 0.2, 4.6, TS_EAVES + 1.0, 4.4)
+        elif k % 2:                                                             # white dormers on the four corner faces
+            for c in (-3.4, 0.0, 3.4):
+                ts_dormer(sub, c, rap - 1.0, apo - 0.8, TS_EAVES + 1.6, 1.5, 1.8)
+        # An eye window low on the dome, over each face.
+        ts_dormer(sub, 0.0, dap - 4.0, dap - 0.9, TS_DRUM_TOP + 0.3, 1.5, 1.5)
+        put(m, sub, 45.0 * k, x, z)
+    prof = [(TS_DRUM + 0.1, TS_DRUM_TOP), (10.4, 28.9), (8.8, 30.7), (6.3, 32.2), (3.2, 33.1), (1.5, 33.4)]
+    for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+        m.frustum("slate", x, z, r0, r1, y0, y1, seg=8)
+    for i in range(8):                                                          # the copper ribs
+        a = 2 * math.pi * (i + 0.5) / 8
+        for (r0, y0), (r1, y1) in zip(prof[:-1], prof[1:-1]):
+            m.beam("copper_green", (x + r0 * math.cos(a), y0, z + r0 * math.sin(a)), (x + r1 * math.cos(a), y1, z + r1 * math.sin(a)), 0.3)
+    m.frustum("trim_white", x, z, 1.4, 1.4, 33.2, 34.4, seg=8)                  # the lantern, to the 36 m
+    m.frustum("copper_green", x, z, 1.7, 0.25, 34.4, 35.2, seg=8)
+    m.frustum("copper_green", x, z, 0.15, 0.05, 35.2, TS_TOP, seg=6)
+    # The turrets beside the main fronts, and the doors under the front gable.
+    for s in (-1, 1):
+        for zz in (z + apo - 0.6, z - apo + 0.6):
+            ts_turret(m, x + s * (side / 2 + 0.4), zz, 2.0, 20.5, 6.0, seg=8)
+    zf = z + apo
+    for c in (-4.0, 0.0, 4.0):
+        ts_pane(m, "trim_white", x + c - 1.75, x + c + 1.75, 0.0, 5.2, zf + 0.26)
+        ts_pane(m, "window", x + c - 1.35, x + c + 1.35, 0.0, 4.7, zf + 0.3)
+    m.box("copper_green", x - 6.4, x + 6.4, 5.2, 5.6, zf - 0.1, zf + 3.4)       # the entrance's canopy
+    for c in (-5.8, 5.8):
+        m.box("iron", x + c - 0.12, x + c + 0.12, 0.0, 5.2, zf + 3.0, zf + 3.24)
+
+
+def ts_centre(m):
+    """The middle pavilion with the carriage entrance (kurumayose, 7 m high on OSM), a gabled front between two turrets."""
+    c, half, z1 = 3.6, 9.0, TS_FRONT + 0.9
+    m.box("brick_red", c - half, c + half, 0.0, TS_EAVES + 2.0, TS_BACK - 0.3, z1)
+    sub = Mesh()
+    ts_wall(sub, c - half, c + half, z1, 3.6, TS_EAVES + 2.0)
+    put(m, sub, 0.0, 0.0, 0.0)
+    sub = Mesh()
+    ts_wall(sub, -c - half, -c + half, -TS_BACK + 0.3, 3.6, TS_EAVES + 2.0)
+    put(m, sub, 180.0, 0.0, 0.0)
+    m.mansard("slate", c - half, c + half, TS_BACK - 0.3, z1, TS_EAVES + 2.0, 5.2, 3.4)
+    m.box("copper_green", c - half + 3.2, c + half - 3.2, TS_EAVES + 7.0, TS_EAVES + 7.4, TS_BACK + 2.9, z1 - 3.2)   # the crest round the flat top
+    m.box("slate", c - half + 3.6, c + half - 3.6, TS_EAVES + 7.4, TS_EAVES + 7.45, TS_BACK + 3.3, z1 - 3.6)
+    ts_gable(m, c, z1 + 0.1, 5.2, TS_EAVES + 2.1, 3.6)
+    for s in (-1, 1):
+        ts_turret(m, c + s * (half - 0.2), z1 - 0.3, 1.9, 21.0, 5.6, seg=8)
+    z0, zf = z1, 13.1                                                           # the carriage entrance
+    m.box("brick_red", c - 3.4, c + 3.4, 4.6, 6.2, z0, zf)
+    for x in (c - 3.0, c + 3.0):
+        for z in (z0 + 0.6, (z0 + zf) / 2, zf - 0.5):
+            m.cbox("concrete_light", x, z, 0.9, 0.9, 0.0, 4.6)
+    m.box("trim_white", c - 3.7, c + 3.7, 6.0, 6.4, z0, zf + 0.3)
+    m.box("concrete", c - 3.4, c + 3.4, 0.0, 0.2, z0, zf)
+    m.gable_roof("slate", c - 3.5, c + 3.5, z0, zf + 0.1, 6.4, 0.6, along="z", hip=1.0)
+
+
+def ts_real(m):
+    """+Z the front, to the square (bearing 287); +X to the north along it."""
+    b, f = TS_BACK, TS_FRONT
+    ddx = TS_OCT * math.cos(math.pi / 8) - 0.5
+    south, north = TS_DOMES
+    ts_block(m, south + ddx, 3.6 - 8.8, b, f)                                   # the long wings between the domes and the middle
+    ts_block(m, 3.6 + 8.8, north - ddx, b, f)
+    ts_block(m, north + ddx, TS_EAST_X, b, f, right=True, hip=(0.0, 7.0))       # the short north wing
+    ts_block(m, TS_WEST_X, south - ddx, b, f, hip=(5.0, 0.0))                   # the short south wing, then its bend
+    # The projecting bay on the south wing (OSM: x -46.5 to -36.2, out to 7.4), with a gable over it.
+    m.box("brick_red", -46.5, -36.2, 0.0, TS_EAVES, f - 1.0, 7.4)
+    sub = Mesh()
+    ts_wall(sub, -46.5, -36.2, 7.4, 3.4)
+    put(m, sub, 0.0, 0.0, 0.0)
+    ts_gable(m, -41.4, 7.4, 4.2, TS_EAVES + 0.1, 3.6)
+    m.gable_roof("slate", -46.5, -36.2, f - 6.0, 6.0, TS_EAVES, 4.2, along="z")
+    # The south end, turned back 45 degrees from the front: its middle line and depth from OSM's outline (relations 4856162, 4856163).
+    sub = Mesh()
+    ts_block(sub, -39.6, 7.3, -21.1, 0.0, left=True, hip=(7.0, 5.0), spacing=3.9)
+    put(m, sub, 45.0, -138.6, -0.4)
+    ts_centre(m)
+    for x in TS_DOMES:
+        ts_dome(m, x)
+    # The round turrets at the corners (OSM's outline).
+    ts_turret(m, 139.0, 4.2, 3.6, 18.6, 6.4)
+    ts_turret(m, 138.8, -16.4, 3.4, 18.6, 6.4)
+    ts_turret(m, -131.6, 4.6, 3.4, 18.6, 6.4)
+    ts_turret(m, -167.4, -37.6, 6.2, 18.0, 7.0, seg=16)
+
+
+def ts_build(m):
+    ts_real(m)
+    finish(m, TS_ID)
+
+
+TS_LAT2, TS_LON2 = origin_at(ts_build, TS_ID, TS_LAT, TS_LON, TS_HEADING)
+
+
+@landmark(
+    TS_ID, "Tokyo Station, Marunouchi Building",
+    "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white "
+    "stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its "
+    "domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it.",
+    "Tokyo Station Marunouchi Building",
+    dict(latitude=TS_LAT2, longitude=TS_LON2, heading_deg=TS_HEADING, osm="relation/4856156"),
+    storeys=3, jobs=300, basement_levels=2, depth_m=10.0)
+def tokyo_station(m):
+    ts_build(m)
+
+
+EXTRA[TS_ID] = attraction(capacity=10000, open_h=None, close_h=None, ticket=None, stay=30)      # OSM states neither hours nor a charge
+
+
+# =============================================================================
+# Great Seto Bridge (1988): Honshu to Shikoku over five islands, 9.4 km of bridges and island viaducts in nine pieces
+# =============================================================================
+
+GS_ID = "great-seto-bridge"
+# The middle line between the two carriageways of the expressway (OSM), from the Honshu end of the Shimotsui-Seto Bridge to the
+# Shikoku end of the Minami Bisan-Seto Bridge: (chainage, latitude, longitude, bearing). Straight between the nodes over the six
+# suspension and cable-stayed spans, curving through the rest.
+GS_NODES = [
+    (0.0, 34.4374372, 133.8076614, 192.05),
+    (1474.8, 34.4244660, 133.8043053, 192.05),
+    (1560.0, 34.4237150, 133.8041220, 190.52),
+    (1640.0, 34.4230051, 133.8039810, 187.70),
+    (1720.0, 34.4222895, 133.8038943, 183.92),
+    (1800.0, 34.4215710, 133.8038523, 181.56),
+    (1880.0, 34.4208519, 133.8038595, 177.45),
+    (1960.0, 34.4201348, 133.8039265, 173.97),
+    (2040.0, 34.4194219, 133.8040416, 170.67),
+    (2120.0, 34.4187158, 133.8042078, 167.56),
+    (2200.0, 34.4180178, 133.8044185, 164.57),
+    (2280.0, 34.4173290, 133.8046696, 162.28),
+    (2360.0, 34.4166448, 133.8049392, 161.65),
+    (2480.0, 34.4156217, 133.8053553, 161.59),
+    (2590.0, 34.4146790, 133.8057188, 163.23),
+    (2700.0, 34.4137262, 133.8060407, 165.56),
+    (2792.9, 34.4129133, 133.8062744, 167.93),
+    (3573.5, 34.4060483, 133.8080531, 167.93),
+    (3670.8, 34.4051929, 133.8082765, 168.09),
+    (4440.0, 34.3984244, 133.8100071, 168.09),
+    (4520.0, 34.3977234, 133.8102026, 165.26),
+    (4600.0, 34.3970345, 133.8104527, 161.64),
+    (4680.0, 34.3963577, 133.8107481, 158.67),
+    (4760.0, 34.3956959, 133.8110890, 155.29),
+    (4840.0, 34.3950531, 133.8114799, 151.43),
+    (4920.0, 34.3944325, 133.8119203, 147.68),
+    (5000.0, 34.3938383, 133.8124112, 144.35),
+    (5080.0, 34.3932619, 133.8129328, 142.07),
+    (5150.0, 34.3927736, 133.8134142, 140.18),
+    (5240.0, 34.3921548, 133.8140463, 139.94),
+    (5330.0, 34.3915335, 133.8146751, 140.28),
+    (5410.0, 34.3909764, 133.8152266, 141.68),
+    (5490.0, 34.3903999, 133.8157477, 145.10),
+    (5570.0, 34.3897978, 133.8162245, 148.47),
+    (5650.0, 34.3891741, 133.8166584, 152.12),
+    (5730.0, 34.3885261, 133.8170365, 156.38),
+    (5810.0, 34.3878570, 133.8173559, 160.45),
+    (5890.0, 34.3871736, 133.8176274, 163.17),
+    (5975.0, 34.3864402, 133.8178886, 163.85),
+    (6066.3, 34.3856513, 133.8181644, 164.57),
+    (7677.8, 34.3716815, 133.8228381, 164.62),
+    (9397.6, 34.3567655, 133.8277933, 164.67),
+]
+
+
+class SweptLine:
+    """A smooth line through nodes of (chainage, latitude, longitude, bearing): a cubic between each two, sampled every 12 m or so.
+    Unlike landmarks_br.py's bend(), which shears a piece sideways, a model is swept along it, its cross sections square to the
+    line, so two pieces of a curve meet in one plane (the Yoshima Bridge turns 28 degrees)."""
+
+    def __init__(self, nodes, step=12.0):
+        self.s, self.lat, self.lon, self.head = [], [], [], []
+        for (s0, la0, lo0, h0), (s1, la1, lo1, h1) in zip(nodes, nodes[1:]):
+            e, n = offset((la0, lo0), (la1, lo1))
+            run = math.hypot(e, n)
+            a0, a1 = math.radians(h0), math.radians(h1)
+            t0, t1 = (math.sin(a0) * run, math.cos(a0) * run), (math.sin(a1) * run, math.cos(a1) * run)
+            k = max(1, int(round((s1 - s0) / step)))
+            for i in range(k):
+                u = i / k
+                b, c, d = u * (1 - u) ** 2, u * u * (3 - 2 * u), u * u * (u - 1)
+                p = move(la0, lo0, b * t0[0] + c * e + d * t1[0], b * t0[1] + c * n + d * t1[1])
+                self.s.append(s0 + (s1 - s0) * u)
+                self.lat.append(p[0])
+                self.lon.append(p[1])
+                self.head.append(h0 + (h1 - h0) * u)
+        s1, la1, lo1, h1 = nodes[-1]
+        self.s.append(s1)
+        self.lat.append(la1)
+        self.lon.append(lo1)
+        self.head.append(h1)
+
+    def at(self, s):
+        """(latitude, longitude, bearing) at the chainage s; past the ends, straight on."""
+        i = min(max(bisect.bisect_right(self.s, s) - 1, 0), len(self.s) - 2)
+        f = (s - self.s[i]) / (self.s[i + 1] - self.s[i])
+        g = min(max(f, 0.0), 1.0)
+        return (self.lat[i] + (self.lat[i + 1] - self.lat[i]) * f, self.lon[i] + (self.lon[i + 1] - self.lon[i]) * f,
+                self.head[i] + (self.head[i + 1] - self.head[i]) * g)
+
+
+# The game's map has 111 320 m to a degree (AssetLocation.MetresPerDegree), not PER_DEGREE's 111 195: a swept piece is laid out in
+# the game's metres, 0.11 per cent longer, or two pieces placed by their [location] would stand up to 1.9 m apart where they join.
+GAME_SCALE = 111320.0 / PER_DEGREE
+
+
+class SweptPiece:
+    """The stretch s0 to s1 of a line: the chord's middle and bearing, and the way from (x to the right, chainage) to the piece's
+    real axes about that middle."""
+
+    def __init__(self, line, s0, s1):
+        self.line, self.s0, self.s1 = line, s0, s1
+        a, b = line.at(s0), line.at(s1)
+        self.mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        self.heading = round(bearing(a, b), 2)
+        self.tm = (s0 + s1) / 2
+        self.cache = {}
+
+    def frame(self, z):
+        """The line's point at the model's z (chainage less the middle's), and its turn from the chord as (cos, sin)."""
+        if z not in self.cache:
+            la, lo, h = self.line.at(self.tm + z)
+            e, n = offset(self.mid, (la, lo))
+            x0, z0 = real_xz(e * GAME_SCALE, n * GAME_SCALE, self.heading)
+            d = math.radians(h - self.heading)
+            self.cache[z] = (x0, z0, math.cos(d), math.sin(d))
+        return self.cache[z]
+
+    def point(self, x, z):
+        x0, z0, c, s = self.frame(z)
+        return x0 + x * c, z0 - x * s
+
+    def sweep(self, m, light_id):
+        """Lays a model drawn along a straight line (x, y, chainage less the middle's) along this one, its lights too."""
+        for pos, nor, _ in m.parts.values():
+            for i, (x, y, z) in enumerate(pos):
+                _, _, c, s = self.frame(z)
+                a, b, d = nor[i]
+                nor[i] = (round(a * c + d * s, 6) + 0.0, b, round(d * c - a * s, 6) + 0.0)
+                px, pz = self.point(x, z)
+                pos[i] = (round(px, 4) + 0.0, y, round(pz, 4) + 0.0)
+        pts = LIGHTS.get(light_id, [])
+        for i, (k, x, y, z) in enumerate(pts):
+            px, pz = self.point(x, z)
+            pts[i] = (k, round(px, 2) + 0.0, y, round(pz, 2) + 0.0)
+
+
+GS_LINE = SweptLine(GS_NODES)
+GS_STEEL = "render_grey"                            # the bridges' light grey paint
+# The road above the sea (estimates but for the 93 m of the Minami Bisan-Seto Bridge): level over the Shimotsui strait, then one
+# per cent up to the Bisan strait.
+GS_ROAD = [(-400.0, 53.0), (2100.0, 53.0), (5900.0, 91.0), (8527.0, 93.0), (9900.0, 88.0)]
+GS_HALF = 12.9                                      # the road's half width: OSM's outline, 25.7 m
+GS_RESERVE, GS_LANE = 1.5, 3.5                      # the reserve's half width and the lanes, as the game sets them out
+GS_TRUSS_X = 15.0                                   # the trusses' planes (estimate)
+GS_RAIL = 11.5                                      # the road down to the rails' top (estimate)
+GS_DEPTH = 14.0                                     # the road down to the truss's underside (estimate)
+GS_TRACKS = (-2.0, 2.0)                             # the two tracks as the game spaces them (5.1 m apart on OSM)
+GS_GAUGE = 1.067
+GS_CABLE_X = 18.5                                   # the towers' legs and the cables' planes (the piers' footprints: about 40 m across)
+# The pieces' ends, from the outlines of the bridges (OSM relations 11161384 to 11161393), and the supports of each (ways with
+# bridge:support), as chainages along the line.
+GS_SHIMO = dict(s0=0.0, s1=1474.8, towers=(248.8, 1190.2), anchors=((0.0, 24.0), (1414.6, 1474.8)), cables=(12.0, 1438.0), tops=(149.0, 149.0))
+GS_KITA = dict(s0=6066.3, s1=7677.8, towers=(6387.7, 7353.6), anchors=((6066.3, 6120.5), (7645.0, 7677.8)), cables=(6096.0, 7668.0), tops=(184.0, 184.0))
+GS_MINAMI = dict(s0=7677.8, s1=9397.6, towers=(7977.3, 9077.8), anchors=((7677.8, 7711.0), (9331.7, 9397.6)), cables=(7688.0, 9362.0), tops=(194.0, 194.0))
+GS_HITSU = dict(s0=2792.9, s1=3573.5, towers=(2972.4, 3400.3), ends=(2792.9, 3573.5), tops=(148.0, 152.0))
+GS_IWA = dict(s0=3670.8, s1=4484.0, towers=(3859.6, 4280.8), ends=(3670.8, 4468.0), tops=(157.0, 161.0))
+GS_YOSHIMA = dict(s0=4484.0, s1=5326.8, piers=(4594.9, 4735.9, 4915.5, 5153.5, 5325.8))
+GS_HITSU_PIERS = tuple(1474.8 + 53.51 * k for k in range(1, 10)) + (     # the first nine estimated, the rest OSM's
+    2009.9, 2072.8, 2158.6, 2228.1, 2281.4, 2321.8, 2363.9, 2405.0, 2445.5, 2484.9, 2526.7, 2567.1, 2607.7, 2648.8, 2682.9)
+GS_IWA_PIERS = (3622.0,)                                                 # estimated
+GS_YOSHIMA_PIERS = tuple(5326.8 + 739.5 / 17 * k for k in range(1, 17))  # estimated
+
+
+def gs_road(t):
+    """The road's level: the table's grades, their changes rounded over 300 m."""
+    return math.fsum(lerp_table(GS_ROAD, t + 25.0 * k) for k in range(-6, 7)) / 13
+
+
+def gs_stations(a, b, step):
+    n = max(1, int(round((b - a) / step)))
+    return [a + (b - a) * k / n for k in range(n + 1)]
+
+
+def gs_decks(m, ts, tm, walkway=True):
+    """The two decks along the stations ts: the road with its median and parapets, and the railway's floor with its two tracks."""
+    for a, b in zip(ts, ts[1:]):
+        za, zb, ya, yb = a - tm, b - tm, gs_road(a), gs_road(b)
+        deckbox(m, "asphalt", -GS_HALF, GS_HALF, za, ya - 0.6, ya, zb, yb - 0.6, yb)
+        # The central reserve, as wide as core.motorway's, a guard rail along each side of it on posts (the rails are an estimate).
+        deckbox(m, "concrete_dark", -GS_RESERVE, GS_RESERVE, za, ya, ya + 0.25, zb, yb, yb + 0.25)
+        for s in (-1, 1):
+            deckbox(m, "trim_white", s * 1.1 - 0.06, s * 1.1 + 0.06, za, ya + 0.6, ya + 1.05, zb, yb + 0.6, yb + 1.05)
+            m.box("trim_white", s * 0.97 - 0.07, s * 0.97 + 0.07, ya + 0.25, ya + 1.0, za, za + 0.14)
+        for s in (-1, 1):
+            x0, x1 = sorted((s * (GS_HALF - 0.35), s * GS_HALF))
+            deckbox(m, "concrete_light", x0, x1, za, ya, ya + 1.05, zb, yb, yb + 1.05)
+            if walkway:                                                                            # the gratings out to the trusses
+                x0, x1 = sorted((s * GS_HALF, s * (GS_TRUSS_X - 0.3)))
+                deckbox(m, "concrete_dark", x0, x1, za, ya - 0.75, ya - 0.6, zb, yb - 0.75, yb - 0.6)
+        ra, rb = ya - GS_RAIL, yb - GS_RAIL
+        deckbox(m, "concrete_dark", -6.2, 6.2, za, ra - 1.1, ra - 0.4, zb, rb - 1.1, rb - 0.4)
+        deckbox(m, "gravel", -4.1, 4.1, za, ra - 0.4, ra - 0.2, zb, rb - 0.4, rb - 0.2)
+        for x in GS_TRACKS:
+            for r in (-1, 1):
+                xr = x + r * (GS_GAUGE / 2 + 0.035)
+                deckbox(m, "steel", xr - 0.05, xr + 0.05, za, ra - 0.2, ra, zb, rb - 0.2, rb)
+    # The lanes where the game drives them, 1 m from the reserve (core.motorway): solid edges, 8 m dashes 12 m apart.
+    lane_lines(m, ts, gs_road, tm, [s * (GS_RESERVE + 1.0 + k * GS_LANE) for s in (-1, 1) for k in (0, 2)],
+               [s * (GS_RESERVE + 1.0 + GS_LANE) for s in (-1, 1)], dash=8.0, gap=12.0)
+    for x in GS_TRACKS:                                                                            # Cape-gauge sleepers (#988)
+        sleepers(m, lambda t, a, x=x: (x + a, gs_road(t) - GS_RAIL - 0.18, t - tm), ts[0], ts[-1], 1.3, length=2.1)
+
+
+def gs_truss(m, ts, tm, chord=1.1):
+    """The stiffening truss along the stations ts: two Warren trusses with posts, the cross beams under both decks."""
+    top, bot = (lambda t: gs_road(t) - 1.2), (lambda t: gs_road(t) - GS_DEPTH + 0.55)
+    for s in (-1, 1):
+        x = s * GS_TRUSS_X
+        for k, (a, b) in enumerate(zip(ts, ts[1:])):
+            m.beam(GS_STEEL, (x, top(a), a - tm), (x, top(b), b - tm), chord)
+            m.beam(GS_STEEL, (x, bot(a), a - tm), (x, bot(b), b - tm), chord)
+            up = k % 2 == 0
+            m.beam(GS_STEEL, (x, bot(a) if up else top(a), a - tm), (x, top(b) if up else bot(b), b - tm), 0.75)
+        for t in ts:
+            m.beam(GS_STEEL, (x, bot(t), t - tm), (x, top(t), t - tm), 0.5)
+    for k, t in enumerate(ts):
+        z0, z1 = t - tm - 0.3, t - tm + 0.3
+        if k == 0:
+            z0 = t - tm
+        if k + 1 == len(ts):
+            z1 = t - tm
+        y = gs_road(t)
+        m.box(GS_STEEL, -GS_TRUSS_X, GS_TRUSS_X, y - 1.9, y - 0.75, z0, z1)
+        m.box(GS_STEEL, -GS_TRUSS_X, GS_TRUSS_X, y - GS_DEPTH + 0.1, y - GS_DEPTH + 1.0, z0, z1)
+
+
+def gs_lamps(m, pid, t0, t1, tm):
+    for t in gs_stations(t0, t1, 80.0)[:-1]:
+        t += 40.0
+        if t >= t1:
+            continue
+        y = gs_road(t)
+        for s in (-1, 1):
+            x = s * (GS_HALF - 0.18)
+            m.box("steel", x - 0.1, x + 0.1, y + 1.05, y + 9.0, t - tm - 0.1, t - tm + 0.1)
+            x0, x1 = sorted((x, x - s * 1.8))
+            m.box("light_warm", x0, x1, y + 9.0, y + 9.3, t - tm - 0.25, t - tm + 0.25)
+            lamp_light(pid, x - s * 1.2, y + 8.9, t - tm)
+
+
+def gs_tower(m, pid, tp, top, tm, half_z, foot, bars, braces, lean=0.0, leg=4.6):
+    """A steel tower of two legs on its pier: bars [(bottom, height)] across them, braces [(bottom, top)] crossed between them.
+    lean: how far each leg leans in to the top."""
+    z = tp - tm
+    m.box("concrete", -21.0, 21.0, -10.0, foot, z - half_z, z + half_z)
+    m.box("concrete_dark", -22.0, 22.0, -10.0, 2.0, z - half_z - 1.0, z + half_z + 1.0)
+    at = lambda y: GS_CABLE_X - lean * (y - foot) / (top - foot)
+    for s in (-1, 1):
+        m.taper(GS_STEEL, leg, leg * 0.8, foot, top, z - 3.6, z + 3.6, z - 2.6, z + 2.6, cx=s * at(foot), cx1=s * at(top))
+        beacon(pid, m, s * at(top), top - 1.0, z)
+    for y, h in bars:
+        x = at(y) - 0.5
+        m.box(GS_STEEL, -x, x, y, y + h, z - 1.9, z + 1.9)
+    for ya, yb in braces:
+        for s in (-1, 1):
+            m.beam(GS_STEEL, (-s * at(ya), ya, z), (s * at(yb), yb, z), 2.0)
+
+
+def gs_cable(b, t):
+    """A suspension bridge's main cable: a parabola to 3 m over the road at mid-span; the side spans' hang a little (estimates)."""
+    p0, p1 = b["towers"]
+    y0, y1 = b["tops"][0] - 1.5, b["tops"][1] - 1.5
+    c0, c1 = b["cables"]
+    if p0 <= t <= p1:
+        u = (t - p0) / (p1 - p0)
+        mid = (p0 + p1) / 2
+        return y0 + (y1 - y0) * u - 4 * ((y0 + y1) / 2 - gs_road(mid) - 3.0) * u * (1 - u)
+    if t < p0:
+        u, ye, yt = (p0 - t) / (p0 - c0), gs_road(c0) - 4.0, y0
+    else:
+        u, ye, yt = (t - p1) / (c1 - p1), gs_road(c1) - 4.0, y1
+    return yt + (ye - yt) * u - 4 * 6.0 * u * (1 - u)
+
+
+def gs_suspension(b, side_hangers=True, braced=True):
+    s0, s1 = b["s0"], b["s1"]
+    tm = (s0 + s1) / 2
+    p0, p1 = b["towers"]
+    c0, c1 = b["cables"]
+
+    def build(m, pid):
+        # Stations from tower to tower, so that posts stand at the towers and the anchorages.
+        cuts = [s0, p0, p1, s1]
+        ts = [s0]
+        for a, c in zip(cuts, cuts[1:]):
+            ts += gs_stations(a, c, 20.0)[1:]
+        gs_decks(m, ts, tm)
+        gs_truss(m, ts, tm)
+        gs_lamps(m, pid, s0, s1, tm)
+        for tp, top in zip((p0, p1), b["tops"]):
+            y = gs_road(tp)
+            under = y - GS_DEPTH - 5.5
+            over = y + 9.0
+            gap = (top - 6.0 - over) / 3
+            if braced:
+                bars = [(under, 4.5), (top - 5.0, 4.5)]
+                braces = [(over - 4.0 + gap * k, over - 4.0 + gap * (k + 1)) for k in range(3)] + [(11.0, under)]
+            else:
+                bars = [(under, 5.0), (over + 14.0, 4.5), (over + 47.0, 4.5), (top - 6.0, 5.0)]
+                braces = []
+            gs_tower(m, pid, tp, top, tm, 5.7 if braced else 9.6, 8.0, bars, braces)
+        # The cables and their hangers.
+        for s in (-1, 1):
+            x = s * GS_CABLE_X
+            for a, c, step in ((c0, p0, 25.0), (p0, p1, 24.0), (p1, c1, 25.0)):
+                for ta, tb in zip(gs_stations(a, c, step), gs_stations(a, c, step)[1:]):
+                    m.tube(GS_STEEL, (x, gs_cable(b, ta), ta - tm), (x, gs_cable(b, tb), tb - tm), 0.55, 0.55, seg=6)
+            for t in ts:
+                hung = p0 + 12.0 < t < p1 - 12.0 or (side_hangers and (c0 < t < p0 - 12.0 or p1 + 12.0 < t < c1))
+                if hung and gs_cable(b, t) > gs_road(t) + 1.0:
+                    m.beam("steel", (x, gs_cable(b, t), t - tm), (s * GS_TRUSS_X, gs_road(t) - 0.7, t - tm), 0.22)
+        # The anchorages: blocks under the deck, their shoulders beside it holding the cables.
+        for a, c in b["anchors"]:
+            za, zc = a - tm, c - tm
+            y = min(gs_road(a), gs_road(c)) - GS_DEPTH - 0.4
+            m.box("concrete", -25.0, 25.0, -10.0, y, za, zc)
+            for s in (-1, 1):
+                x0, x1 = sorted((s * 16.2, s * 23.0))
+                m.box("concrete", x0, x1, y, y + 13.0, za, zc)
+    return build, tm
+
+
+def gs_suspension_tables(b, at):
+    tm = (b["s0"] + b["s1"]) / 2
+    solids = []
+    for tp, top in zip(b["towers"], b["tops"]):
+        for s in (-1, 1):
+            solids.append((s * GS_CABLE_X, tp - tm, 2.5, 5.7, top))
+    for a, c in b["anchors"]:
+        solids.append((0.0, (a + c) / 2 - tm, 25.0, (c - a) / 2, min(gs_road(a), gs_road(c)) - GS_DEPTH - 0.4))
+    return gs_tables(b["s0"], b["s1"], solids, at, 100.0)
+
+
+def gs_tables(s0, s1, solids, at, step, depth=GS_DEPTH, half=GS_TRUSS_X + 0.5):
+    """[clearance] and the two decks of a piece."""
+    tm = (s0 + s1) / 2
+    ts = gs_stations(s0, s1, step)
+    pt = lambda x, t: at(x, t - tm)
+    out = ["[clearance]", f"solids = {rows([(*at(x, z), hx, hz, top) for x, z, hx, hz, top in solids])}",
+           f"deck = {rows([(*pt(0.0, t), gs_road(t) - depth) for t in ts])}",
+           f"deck_half_width_m = {num(half)}", "deck_x = 0.0", f"deck_depth_m = {num(depth + 2.0)}", "",
+           "[deck-road]", 'network = "road"', 'preset = "core.motorway"', "lanes = [2, 2]", "lane_width_m = 3.5",
+           "line = " + rows([(pt(0.0, t)[0], gs_road(t), pt(0.0, t)[1]) for t in ts]), "",
+           "[deck-rail]", 'network = "rail"', 'rail = "heavy"', "tracks = 2", 'electrification = "overhead"', 'power = "1.5kV DC"',
+           "gauge_mm = 1067", "line = " + rows([(pt(0.0, t)[0], gs_road(t) - GS_RAIL, pt(0.0, t)[1]) for t in ts]), ""]
+    return "\n".join(out)
+
+
+def gs_pier(m, t, tm, half_z=5.5, s0=None, s1=None):
+    """A concrete pier under a truss: two columns and a head (at a piece's end the half on its side)."""
+    z0, z1 = t - tm - half_z, t - tm + half_z
+    if s0 is not None:
+        z0, z1 = max(z0, s0 - tm), min(z1, s1 - tm)
+    y = gs_road(t) - GS_DEPTH - 0.15
+    m.box("concrete_dark", -21.0, 21.0, -10.0, 3.0, z0, z1)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 8.5, s * 17.0))
+        m.box("concrete", x0, x1, 3.0, y - 4.5, z0, z1)
+    m.box("concrete", -17.5, 17.5, y - 4.5, y, z0, z1)
+
+
+def gs_stayed(b):
+    """A cable-stayed bridge: the truss over two towers, eleven stays each way from each leg."""
+    s0, s1 = b["s0"], b["s1"]
+    tm = (s0 + s1) / 2
+    p0, p1 = b["towers"]
+    e0, e1 = b["ends"]
+
+    def build(m, pid):
+        ts = [s0]
+        for a, c in zip((s0, p0, p1, s1), (p0, p1, s1)):
+            ts += gs_stations(a, c, 14.0)[1:]
+        gs_decks(m, ts, tm)
+        gs_truss(m, ts, tm)
+        gs_lamps(m, pid, s0, s1, tm)
+        for tp, top in zip((p0, p1), b["tops"]):
+            y = gs_road(tp)
+            lean = 3.2
+            gs_tower(m, pid, tp, top, tm, 6.2, 8.0, [(y - GS_DEPTH - 5.0, 4.2), (y + 30.0, 3.6), (top - 5.0, 5.0)], [], lean=lean, leg=4.8)
+            # The stays: near the tower from low on the leg, the far ones from its top, to the trusses' top chords.
+            for d, far in ((-1, (p1 - p0) / 2 - 8.0 if tp == p1 else tp - e0 - 5.0), (1, (p1 - p0) / 2 - 8.0 if tp == p0 else e1 - tp - 5.0)):
+                for k in range(11):
+                    ta = tp + d * (20.0 + (far - 20.0) * k / 10)
+                    ys = y + 38.0 + (top - 7.0 - y - 38.0) * k / 10
+                    for s in (-1, 1):
+                        xs = s * (GS_CABLE_X - lean * (ys - 8.0) / (top - 8.0))
+                        m.beam("trim_white", (xs, ys, tp - tm), (s * GS_TRUSS_X, gs_road(ta) - 0.8, ta - tm), 0.34)
+        for t in b["ends"]:
+            gs_pier(m, t, tm, 5.0, s0, s1)
+    return build, tm
+
+
+def gs_stayed_tables(b, at):
+    tm = (b["s0"] + b["s1"]) / 2
+    solids = []
+    for tp, top in zip(b["towers"], b["tops"]):
+        for s in (-1, 1):
+            solids.append((s * 17.0, tp - tm, 4.0, 6.2, top))
+    for t in b["ends"]:
+        z0, z1 = max(t - 5.0, b["s0"]), min(t + 5.0, b["s1"])
+        solids.append((0.0, (z0 + z1) / 2 - tm, 17.5, (z1 - z0) / 2, gs_road(t) - GS_DEPTH - 0.15))
+    return gs_tables(b["s0"], b["s1"], solids, at, 80.0)
+
+
+def gs_yoshima(m, pid):
+    """The Yoshima Bridge: a continuous truss curving over five spans."""
+    b = GS_YOSHIMA
+    s0, s1 = b["s0"], b["s1"]
+    tm = (s0 + s1) / 2
+    ts = [s0]
+    for a, c in zip((s0,) + b["piers"][:-1], b["piers"][:-1] + (s1,)):
+        ts += gs_stations(a, c, 14.0)[1:]
+    gs_decks(m, ts, tm)
+    gs_truss(m, ts, tm, 1.3)
+    gs_lamps(m, pid, s0, s1, tm)
+    for t in b["piers"]:
+        gs_pier(m, t, tm, 6.5, s0, s1)
+
+
+def gs_yoshima_tables(at):
+    b = GS_YOSHIMA
+    s0, s1 = b["s0"], b["s1"]
+    solids = []
+    for t in b["piers"]:
+        z0, z1 = max(t - 6.5, s0), min(t + 6.5, s1)
+        solids.append((0.0, (z0 + z1) / 2 - (s0 + s1) / 2, 17.5, (z1 - z0) / 2, gs_road(t) - GS_DEPTH - 0.15))
+    return gs_tables(s0, s1, solids, at, 30.0)
+
+
+def gs_viaduct(s0, s1, piers):
+    """An island viaduct, plain: concrete girders under the road and under the railway, on two-storey portal piers."""
+    tm = (s0 + s1) / 2
+
+    def build(m, pid):
+        cuts = (s0,) + piers + (s1,)
+        ts = [s0]
+        for a, c in zip(cuts, cuts[1:]):
+            ts += gs_stations(a, c, 22.0)[1:]
+        gs_decks(m, ts, tm, walkway=False)
+        for a, c in zip(ts, ts[1:]):
+            za, zc, ya, yc = a - tm, c - tm, gs_road(a), gs_road(c)
+            for x in (-7.0, 7.0):
+                deckbox(m, "concrete", x - 3.4, x + 3.4, za, ya - 3.0, ya - 0.6, zc, yc - 3.0, yc - 0.6)
+            deckbox(m, "concrete", -4.6, 4.6, za, ya - GS_DEPTH, ya - GS_RAIL - 1.1, zc, yc - GS_DEPTH, yc - GS_RAIL - 1.1)
+            for s in (-1, 1):                                                                     # the railway's parapets
+                x0, x1 = sorted((s * 6.0, s * 6.2))
+                deckbox(m, "concrete_light", x0, x1, za, ya - GS_RAIL - 0.4, ya - GS_RAIL + 1.2, zc, yc - GS_RAIL - 0.4, yc - GS_RAIL + 1.2)
+        gs_lamps(m, pid, s0, s1, tm)
+        for t in piers:
+            z, y = t - tm, gs_road(t)
+            for s in (-1, 1):
+                x0, x1 = sorted((s * 10.6, s * 14.4))
+                m.box("concrete", x0, x1, -10.0, y - 4.9, z - 1.9, z + 1.9)
+            m.box("concrete", -14.4, 14.4, y - 4.9, y - 3.0, z - 1.9, z + 1.9)
+            m.box("concrete", -10.6, 10.6, y - GS_DEPTH - 2.2, y - GS_DEPTH, z - 1.6, z + 1.6)
+    return build
+
+
+def gs_viaduct_tables(s0, s1, piers, at):
+    tm = (s0 + s1) / 2
+    solids = [(s * 12.5, t - tm, 1.9, 1.9, gs_road(t) - 3.0) for t in piers for s in (-1, 1)]
+    return gs_tables(s0, s1, solids, at, 30.0, GS_DEPTH, 14.4)
+
+
+def gs_register():
+    shimo, _ = gs_suspension(GS_SHIMO, side_hangers=False, braced=False)
+    kita, _ = gs_suspension(GS_KITA)
+    minami, _ = gs_suspension(GS_MINAMI)
+    hitsu, _ = gs_stayed(GS_HITSU)
+    iwa, _ = gs_stayed(GS_IWA)
+    pieces = [
+        ("shimotsui-seto", "Shimotsui-Seto Bridge", 11161384, 0.0, 1474.8, shimo, lambda at: gs_suspension_tables(GS_SHIMO, at),
+         "a suspension bridge with a main span of 940 m between two towers 149 m high, from Honshu to the island of Hitsuishijima"),
+        ("hitsuishijima-viaduct", "Hitsuishijima Viaduct", 11161385, 1474.8, 2792.9, gs_viaduct(1474.8, 2792.9, GS_HITSU_PIERS),
+         lambda at: gs_viaduct_tables(1474.8, 2792.9, GS_HITSU_PIERS, at), "the concrete viaduct that curves across the island of Hitsuishijima"),
+        ("hitsuishijima", "Hitsuishijima Bridge", 11161386, 2792.9, 3573.5, hitsu, lambda at: gs_stayed_tables(GS_HITSU, at),
+         "a cable-stayed bridge with a main span of 420 m between towers 148 and 152 m high, the first of a pair of twins, from "
+         "Hitsuishijima to Iwakurojima"),
+        ("iwakurojima-viaduct", "Iwakurojima Viaduct", 11161387, 3573.5, 3670.8, gs_viaduct(3573.5, 3670.8, GS_IWA_PIERS),
+         lambda at: gs_viaduct_tables(3573.5, 3670.8, GS_IWA_PIERS, at), "the short viaduct on the island of Iwakurojima, between the two cable-stayed bridges"),
+        ("iwakurojima", "Iwakurojima Bridge", 11161388, 3670.8, 4484.0, iwa, lambda at: gs_stayed_tables(GS_IWA, at),
+         "a cable-stayed bridge with a main span of 420 m between towers 157 and 161 m high, the second of a pair of twins, from "
+         "Iwakurojima to Wasajima"),
+        ("yoshima", "Yoshima Bridge", 11161390, 4484.0, 5326.8, gs_yoshima, gs_yoshima_tables,
+         "a continuous truss of five spans, the longest about 240 m, curving from Wasajima to the island of Yoshima"),
+        ("yoshima-viaduct", "Yoshima Viaduct", 11161391, 5326.8, 6066.3, gs_viaduct(5326.8, 6066.3, GS_YOSHIMA_PIERS),
+         lambda at: gs_viaduct_tables(5326.8, 6066.3, GS_YOSHIMA_PIERS, at), "the concrete viaduct that curves across the island of Yoshima"),
+        ("kita-bisan-seto", "Kita Bisan-Seto Bridge", 11161392, 6066.3, 7677.8, kita, lambda at: gs_suspension_tables(GS_KITA, at),
+         "the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from "
+         "Yoshima to the anchorage in the sea that the two share"),
+        ("minami-bisan-seto", "Minami Bisan-Seto Bridge", 11161393, 7677.8, 9397.6, minami, lambda at: gs_suspension_tables(GS_MINAMI, at),
+         "the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the "
+         "road 93 m above the sea, from the anchorage the two share to Shikoku"),
+    ]
+    for key, own, relation, s0, s1, draw, tables, what in pieces:
+        pid = f"{GS_ID}-{key}"
+        piece = SweptPiece(GS_LINE, s0, s1)
+
+        def full(m, draw=draw, pid=pid, piece=piece):
+            draw(m, pid)
+            piece.sweep(m, pid)
+            finish(m, pid)
+
+        lat, lon = origin_at(full, pid, piece.mid[0], piece.mid[1], piece.heading)
+        lat, lon = (m + (o - m) / GAME_SCALE for m, o in zip(piece.mid, (lat, lon)))
+        sx, sz = SHIFTS[pid]
+
+        def at(x, z, piece=piece, sx=sx, sz=sz):
+            px, pz = piece.point(x, z)
+            return (-px - sx + 0.0, pz - sz)
+
+        EXTRA[pid] = tables(at)
+        PACK["assets"].append(dict(
+            id=pid, name=f"Great Seto Bridge, {own}",
+            description=(f"The {own}, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: {what}. The Seto-Chuo "
+                         "Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the "
+                         "lower one. Joins its neighbours end to end."),
+            type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0, basement_levels=0, depth_m=10.0, footing=None,
+            icon="landmark", centred=False, recentre=False, build=full, real_name=own,
+            location=dict(latitude=lat, longitude=lon, heading_deg=piece.heading, osm=f"relation/{relation}"),
+            broadcast=None, structure=dict(road_speed_kmh=80, rail_speed_kmh=130, datum="sea")))
+
+
+gs_register()
 
 
 # =============================================================================

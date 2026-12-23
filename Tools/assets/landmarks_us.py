@@ -6,12 +6,14 @@
 core.landmarks-us: unique landmarks that stand for real structures in the United States, each placeable once per map
 ([landmark] unique) and carrying its real-world position ([location]), so a map made from that place puts it where it
 stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the
-backlog (entries 113, 114, 120, 332 and 333). One pack for the country, one generator, built as landmarks_north_europe.py is; the
-models are original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
+backlog (entries 113 to 115, 119, 120, 124, 125, 332 and 333). One pack for the country, one generator, built as
+landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never
+traced from drawings or photographs.
 
 Figures and where they come from: Wikidata (read through the query service on 8 December 2026) and OpenStreetMap (the
-objects named below, read with the OpenStreetMap API on 8 December 2026). Nothing here is from memory. A figure marked
-"estimated" is in no source; structural detail (how many struts, hangers, bents, terraces) is stylised.
+objects named below, read with the OpenStreetMap API on 8 December 2026); entries 115, 119, 124 and 125 were read on
+23 December 2026. Nothing here is from memory. A figure marked "estimated" is in no source; structural detail (how many
+struts, hangers, bents, terraces) is stylised.
 
 - Golden Gate Bridge, San Francisco (1937; Wikidata Q44440): 8 981 ft (2 737 m) long, a main span of 1 280 m, towers
   746 ft (227.4 m) high, 90 ft (27.4 m) wide. OSM: the outline of the suspension bridge (way 370672707 in relation
@@ -81,6 +83,53 @@ objects named below, read with the OpenStreetMap API on 8 December 2026). Nothin
   side (8 m) and their places (one at each corner and one on each projecting face), the verandas, the roofs, the
   colours, the ticket (25), the capacity, the stay and the owner (private). The name keeps its ʻokina, the usual
   English form. Drawn in real-world axes and mirrored for the game.
+- Hell Gate Bridge, New York (1916; Wikidata Q1035131): an arch of 310 m, 93 m high (Wikidata). OSM: the outline (way
+  394608567, 357.2 m long on 134.7 degrees, start_date 1917), the two towers it ends in (ways 1016643613 and
+  1016643614, 41.6 by 27.9 m and 44.3 by 27.1 m, their inner faces 302 m apart) and the tracks across it: the
+  Northeast Corridor's two (ways 5700380 and 127843274: gauge 1435, electrified=contact_line, 12 500 V 60 Hz, 60 mph)
+  and CSX's Fremont Industrial Track beside them (way 340283559: gauge 1435, electrified=no, 10 mph). The model is the
+  arch and its towers, from one tower's outer face to the other's; the viaducts either side are left for #925. From
+  the engineering press: the trusses 60 ft apart, the floor 93 ft wide and a rise of 1 in 4.5 (Structure Magazine,
+  structuremag.org, "Gustav Lindenthal's New York City Hell Gate Bridge"), 135 ft of clearance (Wikipedia), towers of
+  76 m (Structurae; Amtrak's history says 220 ft, 67 m). OSM's tracks lie 2.3 m to one side of the outline's middle:
+  the trusses are drawn about the tracks' middle, so the three run between them. Estimated: the rails' level (44.5 m),
+  the trusses' depth (12 m at the crown, 42 m at the towers), the towers' openings and mouldings, the colour
+  (falu_red), the overhead line's portals. Disagreements: the span, OSM 302 m between the towers' faces, Wikidata 310
+  m (OSM's taken); the year, OSM 1917, Wikidata 1916.
+- Chrysler Building, New York (1930; Wikidata Q11274): 318.9 m to the spire's tip (Wikidata, which also gives 282 m,
+  the roof). OSM: the outline (way 42500770, 63.1 by 63.8 m, building:use=office) and its building parts, whose
+  outlines and heights give the setbacks: 15 m in front and behind, 50, 70, 80 and 90 m on each side (ways 260904071,
+  260904073, 260904113, 260904068, 260904109, 260904114, 260904074, 196647423, 260904070 and 260904069), the tower's
+  corners to 185 m (ways 260904108 to 260904112), the tower to 199 m (way 196647416), the winged caps at 90 m (ways
+  260904075 to 260904079), the eagles at 199 m (ways 260904091, 260914102 to 260914106, 260914108 and 260914109), and
+  the crown's ten pairs of arches, 5.5 to 20.8 m wide, their tops at 227 to 272 m (from way 260904105, the lowest, to
+  way 260904081) round a point to 282 m (way 260904072). The front is Lexington Avenue's (the outline's side on 299
+  degrees). Estimated: the arches' springings, the number of triangular windows, the storeys' height (3.6 m), the
+  window bays, the entrance, the jobs, and the attraction's capacity and stay (the lobby; no fee or hours are tagged).
+  The eagles and the caps are simple figures. Disagreement: none in the height (OSM's parts stop at the 282 m of the
+  roof, without the spire).
+- Washington Monument, Washington (1884; Wikidata Q178114): 169.046 m high (Wikidata). OSM: way 766761337
+  (man_made=obelisk, height 169.294, roof:height 16.76, 17.0 by 17.1 m, marble and granite), the glazed entrance
+  pavilion on its east side (way 897141356, 9.2 by 10.7 m) and the flagpoles in a ring of 36.6 m round it (nodes
+  6505011742 to 6505011769 and their neighbours; fifty are drawn, evenly spaced). The heading is the entrance's (90
+  degrees). Estimated: the shaft's width at its top (10.5 m), the level where the stone changes shade (46 m), the
+  paving, the pavilion's height (5 m), the flags' size, the windows and red lights in the point, the capacity and the
+  stay. Entry is taken as free: OSM's charge is 1 dollar, only for tickets booked online or by telephone. Owner
+  "state" (OSM operator, the National Park Service). Disagreement: the height, OSM 169.294 m, Wikidata 169.046 m
+  (Wikidata's taken).
+- United States Capitol, Washington (begun 1793; Wikidata Q54109): 88 m high (Wikidata). OSM: the outline (way
+  66418809, 229.1 by 107.8 m, height 87.6, opening_hours Mo-Sa 08:30-16:30, tourism=attraction) and its parts: the
+  middle block (way 657315658, 21.2 m), the Senate and House wings (ways 311181727 and 311181726, 24.2 m with a hipped
+  roof of 3 m), the rotunda's foot (way 507459324, to 27 m), the dome's drums, shell and lantern (ways 507459322,
+  507459321, 507842343, 507459320, 507459319, 507459318, 507459316 and 507459315: radii 18.9, 16.4, 14.7, 13.4, 5.3,
+  3.7, 3.1 and 3.7 m, tops at 39.3, 49.4, 51.8, 67.3, 67.3, 70.2, 74.8 and 76.2 m), the statue of Freedom (way
+  507832690), the two old saucer domes (ways 507459311 and 507459313), the pediment (way 507459309), the three stairs
+  of the East Front (ways 1301380219 to 1301380221) and the terrace (way 904789847, 1 m). The heading is the East
+  Front's (90 degrees). Estimated: the main floor's level (7 m), the storeys, the window bays, the number of columns,
+  the porticoes' depth, the saucer domes' lanterns, the lamps, the jobs, the capacity and the stay; no sculpture is
+  copied: Freedom is a plain figure and the pediments are empty. Disagreements: the height, OSM 87.6 m, Wikidata 88 m
+  (Wikidata's taken); the plan, OSM 229.1 by 107.8 m, Wikidata 500 by 400 m, which cannot be the building (OSM's
+  taken). The plan is not symmetric: drawn in real-world axes and mirrored for the game.
 """
 
 import argparse
@@ -89,7 +138,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lerp_table, rows  # noqa: E402
+from landmark_kit import Kit, coord, lerp_table, move, rows  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -1061,6 +1111,770 @@ EXTRA[IOLANI_ID] = "\n".join([
     "stay = 90",
     "outdoor = false",
     'owner = "private"',
+    "",
+])
+
+
+# =============================================================================
+# Hell Gate Bridge, New York (1916)
+# =============================================================================
+
+HG_ID = "hell-gate-bridge"
+HG_AT = (40.7825, -73.9219444)                   # Wikidata's point, the origin of the figures below
+HG_HEADING = 134.7                               # the tracks, from the Bronx side to Queens (OSM)
+HG_AXIS_X = 1.9                                  # the trusses' axis, right of that point: the three tracks fit between them
+HG_Z0, HG_Z1 = -185.8, 171.4                     # the outline's ends along the heading (OSM way 394608567)
+HG_HALF_LEN = (HG_Z1 - HG_Z0) / 2
+HG_CROWN = 93.0                                  # Wikidata: the arch's top over the water
+HG_TOWER_TOP = 76.0                              # Structurae
+HG_FACE = 151.0                                  # half the way between the towers' faces (OSM ways 1016643613 and 1016643614)
+HG_TOWER_HX = 21.8                               # half a tower across (OSM)
+HG_CLEAR = 41.1                                  # 135 ft over the water (Wikipedia)
+HG_RAIL = 44.5                                   # the top of the rails (estimate: the floor's depth over the clearance)
+HG_TRUSS_X = 9.14                                # trusses 60 ft apart (Structure Magazine)
+HG_HALF = 14.17                                  # the floor 93 ft wide (Structure Magazine)
+HG_FREIGHT_X = -2.9                              # the Fremont Industrial Track (OSM way 340283559)
+HG_MAIN_X = 4.75                                 # the middle of the Northeast Corridor's two tracks (OSM ways 5700380 and 127843274)
+HG_TRACKS = (HG_FREIGHT_X, HG_MAIN_X - 2.0, HG_MAIN_X + 2.0)
+HG_PANELS = 22
+
+
+def hg_at(z):
+    h = math.radians(HG_HEADING)
+    return move(HG_AT[0], HG_AT[1], z * math.sin(h) + HG_AXIS_X * math.cos(h), z * math.cos(h) - HG_AXIS_X * math.sin(h))
+
+
+def hg_bottom(z):
+    """The arch's lower chord: a parabola, its rise 1 in 4.5 of the span (Structure Magazine)."""
+    u = z / HG_FACE
+    return 79.8 - 66.2 * u * u
+
+
+def hg_top(z):
+    """The upper chord: 12 m over the lower one at the crown, turning up again towards the towers (depths estimated)."""
+    u = z / HG_FACE
+    return HG_CROWN - 0.9 - 66.2 * u * u + 30.0 * u ** 4
+
+
+def arch_head(m, mat, x0, x1, ys, rise, ytop, z0, z1, n=8):
+    """The masonry over an arched opening x0..x1 springing at ys, up to ytop."""
+    xm, half = (x0 + x1) / 2, (x1 - x0) / 2
+    pts = []
+    for k in range(n + 1):
+        a = math.pi * (1 - k / n)
+        pts.append((xm + half * math.cos(a), ys + rise * math.sin(a)))
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        p = [(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1), (xa, ytop, z0), (xb, ytop, z0), (xb, ytop, z1), (xa, ytop, z1)]
+        m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def hg_tower(m, s):
+    """A granite-faced tower: a block up to the floor, two piers either side of the tracks and an arch over them."""
+    zf, zb = s * HG_FACE, s * HG_HALF_LEN
+    def part(mat, x0, x1, y0, y1, front, back):
+        za, zz = sorted((zf + s * front, zb - s * back))
+        m.box(mat, x0, x1, y0, y1, za, zz)
+    hx = HG_TOWER_HX
+    part("concrete", -hx, hx, -5.0, 6.0, 0.0, 0.0)
+    part("concrete_light", -hx + 0.6, hx - 0.6, 6.0, HG_CLEAR + 0.4, 0.6, 0.6)
+    part("concrete", -hx + 0.1, hx - 0.1, HG_CLEAR - 1.6, HG_CLEAR + 1.0, 0.1, 0.1)
+    for c in (-13.0, 0.0, 13.0):                       # the blind bays on the block's outer face
+        zo = zb - s * 0.6
+        m.box("concrete", c - 3.2, c + 3.2, 10.0, 36.0, min(zo, zo + s * 0.25), max(zo, zo + s * 0.25))
+    za, zz = sorted((zf + s * 1.6, zb - s * 1.6))
+    for t in (-1, 1):
+        x0, x1 = sorted((t * 11.4, t * (hx - 1.0)))
+        part("concrete_light", x0, x1, HG_CLEAR + 1.0, 60.0, 1.6, 1.6)
+        # long blind arches on the piers' outer sides and on the block's
+        xo = t * (hx - 1.0)
+        for c in (-6.0, 0.0, 6.0):
+            zc = (za + zz) / 2 + c
+            m.box("concrete", min(xo, xo + t * 0.25), max(xo, xo + t * 0.25), 46.0, 58.0, zc - 1.5, zc + 1.5)
+        xo = t * (hx - 0.6)
+        for c in (-7.5, 0.0, 7.5):
+            zc = (za + zz) / 2 + c
+            m.box("concrete", min(xo, xo + t * 0.25), max(xo, xo + t * 0.25), 10.0, 36.0, zc - 2.2, zc + 2.2)
+        # corner buttresses standing proud of the piers
+        for e in (za - 0.6, zz - 2.4):
+            x0, x1 = sorted((t * (hx - 4.0), t * (hx - 0.4)))
+            m.box("concrete_light", x0, x1, HG_CLEAR + 1.0, 68.0, e, e + 3.0)
+    arch_head(m, "concrete_light", -11.4, 11.4, 55.0, 8.0, 68.0, za, zz)
+    for t in (-1, 1):
+        x0, x1 = sorted((t * 11.4, t * (hx - 1.0)))
+        m.box("concrete_light", x0, x1, 60.0, 68.0, za, zz)
+    part("concrete", -hx + 0.2, hx - 0.2, 68.0, 69.6, 0.6, 0.6)
+    part("concrete_light", -hx + 1.6, hx - 1.6, 69.6, 74.4, 2.4, 2.4)
+    part("concrete", -hx + 1.0, hx - 1.0, 74.4, HG_TOWER_TOP, 1.8, 1.8)
+
+
+def hg_model(m):
+    L, y = HG_HALF_LEN, HG_RAIL
+    mat = "falu_red"
+    for s in (-1, 1):
+        hg_tower(m, s)
+    # The floor: a plate between the towers' outer ends, the walkways beside it, floor beams at the panel points.
+    m.box("concrete_dark", -HG_TRUSS_X - 0.4, HG_TRUSS_X + 0.4, y - 1.6, y - 0.5, -L, L)
+    m.box("gravel", -8.5, 8.6, y - 0.5, y - 0.2, -L, L)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (HG_TRUSS_X + 0.4), s * HG_HALF))
+        m.box("concrete", x0, x1, y - 0.9, y - 0.4, -HG_FACE, HG_FACE)
+        x0, x1 = sorted((s * (HG_HALF - 0.3), s * HG_HALF))
+        m.box(mat, x0, x1, y - 2.2, y - 0.4, -HG_FACE, HG_FACE)
+        for h in (0.2, 0.75):
+            m.box(mat, s * (HG_HALF - 0.1) - 0.06, s * (HG_HALF - 0.1) + 0.06, y + h - 0.06, y + h + 0.06, -HG_FACE, HG_FACE)
+    zs = [-HG_FACE + 2 * HG_FACE * k / HG_PANELS for k in range(HG_PANELS + 1)]
+    for z in zs:
+        m.box(mat, -HG_HALF + 0.1, HG_HALF - 0.1, HG_CLEAR, y - 1.6, z - 0.5, z + 0.5)
+        for s in (-1, 1):
+            m.box(mat, s * (HG_HALF - 0.1) - 0.08, s * (HG_HALF - 0.1) + 0.08, y - 0.4, y + 0.8, z - 0.08, z + 0.08)
+    for x in (-6.0, 0.0, 6.0):
+        m.box(mat, x - 0.25, x + 0.25, y - 2.8, y - 1.6, -HG_FACE, HG_FACE)
+    # The two arch trusses: chords, posts and diagonals leaning to the crown, the hangers and the columns to the floor.
+    for s in (-1, 1):
+        x = s * HG_TRUSS_X
+        for a, b in zip(zs, zs[1:]):
+            m.beam(mat, (x, hg_bottom(a), a), (x, hg_bottom(b), b), 2.2)
+            m.beam(mat, (x, hg_top(a), a), (x, hg_top(b), b), 1.8)
+            if (a + b) / 2 < 0:
+                m.beam(mat, (x, hg_top(a), a), (x, hg_bottom(b), b), 1.0)
+            else:
+                m.beam(mat, (x, hg_bottom(a), a), (x, hg_top(b), b), 1.0)
+        for z in zs:
+            m.beam(mat, (x, hg_bottom(z), z), (x, hg_top(z), z), 1.0)
+            if hg_bottom(z) - 1.0 > y:
+                m.beam(mat, (x, y - 1.0, z), (x, hg_bottom(z), z), 0.6)
+            elif hg_bottom(z) + 1.0 < HG_CLEAR and hg_top(z) < HG_CLEAR + 0.5:
+                m.beam(mat, (x, hg_top(z), z), (x, HG_CLEAR + 0.5, z), 1.0)
+    # The bracing between the trusses, over the trains' clearance.
+    X = HG_TRUSS_X
+    for f, low in ((hg_top, y + 9.0), (hg_bottom, y + 9.0)):
+        for a, b in zip(zs, zs[1:]):
+            if f(a) > low and f(b) > low:
+                m.beam(mat, (-X, f(a), a), (X, f(b), b), 0.5)
+                m.beam(mat, (X, f(a), a), (-X, f(b), b), 0.5)
+        for z in zs:
+            if f(z) > low:
+                m.beam(mat, (-X, f(z), z), (X, f(z), z), 0.8)
+    # Below the floor the lower chords are braced too, down to the springings.
+    for a, b in zip(zs, zs[1:]):
+        if max(hg_bottom(a), hg_bottom(b)) < HG_CLEAR - 1.0:
+            m.beam(mat, (-X, hg_bottom(a), a), (X, hg_bottom(b), b), 0.6)
+            m.beam(mat, (X, hg_bottom(a), a), (-X, hg_bottom(b), b), 0.6)
+    # The three tracks: rails and sleepers on the ballast.
+    for x in HG_TRACKS:
+        for r in (-0.7525, 0.7525):
+            m.box("steel", x + r - 0.04, x + r + 0.04, y - 0.18, y, -L, L)
+        sleepers_z(m, x, y - 0.17, -L, L)
+    # The overhead line of the two electrified tracks: portals from side to side, and the contact wires.
+    for k in range(9):
+        z = -L + 14.0 + (2 * L - 28.0) * k / 8
+        for s in (-1, 1):
+            m.box("steel", s * 8.8 - 0.15, s * 8.8 + 0.15, y - 0.5, y + 7.8, z - 0.15, z + 0.15)
+        m.box("steel", -8.95, 8.95, y + 7.4, y + 7.8, z - 0.15, z + 0.15)
+        for x in HG_TRACKS[1:]:
+            m.box("insulator", x - 0.08, x + 0.08, y + 6.6, y + 7.4, z - 0.08, z + 0.08)
+    for x in HG_TRACKS[1:]:
+        m.box("iron", x - 0.03, x + 0.03, y + 5.6, y + 5.66, -L, L)
+        m.box("iron", x - 0.03, x + 0.03, y + 6.6, y + 6.66, -L, L)
+    for s in (-1, 1):
+        beacon(HG_ID, m, s * HG_TRUSS_X, HG_CROWN - 1.0, 0.0)
+
+
+def hg_tables(at):
+    L = HG_HALF_LEN
+    solids = [(0.0, s * (HG_FACE + L) / 2, HG_TOWER_HX, (L - HG_FACE) / 2, HG_TOWER_TOP) for s in (-1, 1)]
+    deck = [(-HG_FACE + 2 * HG_FACE * k / HG_PANELS, 0.0) for k in range(HG_PANELS + 1)]
+    deck = [(z, min(HG_CLEAR, hg_bottom(z) - 1.1)) for z, _ in deck]
+    heavy = ['network = "rail"', 'rail = "heavy"']
+    main = ("rail-corridor", heavy + ["tracks = 2", 'electrification = "overhead"', 'power = "12.5kV 60Hz"', "gauge_mm = 1435"],
+            [(HG_MAIN_X, HG_RAIL, z) for z in (-L, 0.0, L)])
+    freight = ("rail-freight", heavy + ["tracks = 1", 'electrification = "none"', "gauge_mm = 1435", "speed_kmh = 16"],
+               [(HG_FREIGHT_X, HG_RAIL, z) for z in (-L, 0.0, L)])
+    return bridge_tables(at, solids, deck, HG_HALF, 52.0, [main, freight])
+
+
+HG_LINE = Alignment([hg_at(HG_Z0), hg_at(HG_Z1)])
+register_piece(
+    HG_ID, "Hell Gate Bridge",
+    "New York's steel arch railway bridge over the Hell Gate, from Wards Island to Queens, opened in 1916: a deep red "
+    "trussed arch of 310 m, its top 93 m above the water, between two stone towers, the floor hung from it 41 m up. The "
+    "Northeast Corridor crosses it on two electrified tracks, with a freight track beside them.",
+    "Hell Gate Bridge", "way/394608567", HG_LINE, 0.0, HG_LINE.length, hg_model, hg_tables,
+    dict(rail_speed_kmh=97, datum="sea"), jobs=10)
+
+
+# =============================================================================
+# Facades along an outline
+# =============================================================================
+
+def edges_of(pts):
+    """Each edge of a simple polygon: its start, its direction, its outward side and its length."""
+    n = len(pts)
+    area = math.fsum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+    out = []
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        dx, dz = q[0] - p[0], q[1] - p[1]
+        length = math.hypot(dx, dz)
+        if length > 0.05:
+            out.append((p, (dx / length, dz / length), (sign * dz / length, -sign * dx / length), length))
+    return out
+
+
+def pane(m, mat, edge, a0, a1, y0, y1, proud=0.08):
+    """A flat panel (a window, a band) on a wall: a0..a1 along the edge, proud of it."""
+    p, d, o, _ = edge
+    pts = [(p[0] + d[0] * a + o[0] * proud, y, p[1] + d[1] * a + o[1] * proud) for a, y in ((a0, y0), (a1, y0), (a1, y1), (a0, y1))]
+    m.face(mat, pts, (pts[0][0] - o[0], (y0 + y1) / 2, pts[0][2] - o[1]))
+
+
+def block_on(m, mat, edge, a0, a1, y0, y1, proud, back=0.1):
+    """A box standing against a wall: a0..a1 along the edge, proud of it."""
+    p, d, o, _ = edge
+    c = [(a0, -back), (a1, -back), (a1, proud), (a0, proud)]
+    q = [(p[0] + d[0] * a + o[0] * b, p[1] + d[1] * a + o[1] * b) for a, b in c]
+    m.solid(mat, [(x, y0, z) for x, z in q] + [(x, y1, z) for x, z in q],
+            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def bays(length, spacing, margin):
+    """The middles of the bays along a wall."""
+    n = int((length - 2 * margin) / spacing + 0.5)
+    return [length / 2 + (k - (n - 1) / 2) * spacing for k in range(n)]
+
+
+# =============================================================================
+# Chrysler Building, New York (1930)
+# =============================================================================
+
+CHR_ID = "chrysler-building"
+CHR_AT = (40.75163, -73.97537)                   # the origin of the outlines below, inside the building
+CHR_HEADING = 299.0                              # the front on Lexington Avenue (the OSM outline's side)
+CHR_H = 318.9                                    # Wikidata, the spire's tip
+CHR_ROOF = 282.0                                 # the top of the crown's last part (OSM)
+CHR_C = (-1.15, -4.25)                           # the tower's axis (OSM way 260904072)
+# The setbacks, from the OSM building parts: (foot, top, outline), metres in the heading's axes.
+CHR_STAGES = [
+    (0.0, 15.0, [(-14.7, 9.9), (10.8, 9.9), (10.8, 27.8), (-14.7, 27.8)]),
+    (0.0, 15.0, [(-14.7, -18.6), (10.8, -18.6), (10.8, -33.2), (-3.5, -29.1), (-14.7, -26.8)]),
+    (0.0, 50.0, [(-14.7, 27.8), (-14.7, -26.8), (-24.3, -25.4), (-33.6, -24.0), (-33.3, 27.8)]),
+    (0.0, 50.0, [(10.8, 27.8), (29.4, 27.9), (29.4, -36.0), (20.6, -35.9), (10.8, -33.2)]),
+    (50.0, 70.0, [(-14.7, 22.1), (-27.2, 21.9), (-27.4, -25.0), (-24.3, -25.4), (-14.7, -26.8)]),
+    (50.0, 70.0, [(10.8, 22.1), (23.7, 22.2), (23.3, -30.0), (10.8, -30.1)]),
+    (70.0, 80.0, [(-14.7, 19.2), (-24.7, 19.2), (-24.3, -25.4), (-14.7, -26.8)]),
+    (70.0, 80.0, [(10.8, 19.3), (20.9, 19.3), (20.9, -27.4), (10.8, -27.4)]),
+    (80.0, 90.0, [(-14.7, 9.9), (-21.6, 9.9), (-21.6, -18.6), (-14.7, -18.6)]),
+    (80.0, 90.0, [(10.8, 9.9), (17.9, 9.9), (17.9, -18.6), (10.8, -18.6)]),
+]
+CHR_X0, CHR_X1, CHR_Z0, CHR_Z1 = -18.9, 16.1, -18.6, 9.9      # the tower to 185 m (OSM)
+CHR_SHOULDER, CHR_EAGLES = 185.0, 199.0          # the corners' tops, and the ledge with the eagles (OSM)
+# The tower between them, its corners cut back (OSM way 196647416).
+CHR_NOTCHED = [(8.5, 9.9), (8.5, 8.5), (11.2, 5.4), (16.1, 5.4), (16.1, -13.7), (11.3, -13.8), (8.4, -17.1), (8.4, -18.6),
+               (-11.1, -18.6), (-11.1, -17.2), (-13.5, -13.8), (-18.9, -13.8), (-18.9, 5.2), (-13.9, 5.2), (-10.7, 8.2), (-10.7, 9.9)]
+# The crown's arches on each face, from the OSM parts: (width, depth, top, springing); the springings are estimates.
+CHR_ARCHES = [(13.5, 28.6, 227.0, 216.0), (14.6, 26.4, 228.0, 216.5), (15.8, 24.2, 229.0, 217.0), (20.8, 22.3, 235.0, 221.0),
+              (19.1, 20.5, 242.0, 228.0), (16.2, 17.4, 249.0, 236.0), (12.9, 13.9, 256.0, 244.0), (9.3, 9.9, 262.0, 252.0),
+              (7.6, 8.2, 267.0, 258.0), (5.5, 5.9, 272.0, 264.0)]
+CHR_EAGLE_AT = [(-20.3, 6.2), (-20.0, -15.3), (-12.2, -20.0), (-12.0, 11.1), (9.6, -19.8), (9.6, 11.3), (17.2, 6.9), (17.5, -14.7)]
+CHR_CAP_AT = [(-21.6, -18.6), (-21.6, 9.9), (17.9, -18.6), (17.9, 9.9)]
+CHR_FLOOR = 3.6                                  # a storey (estimate: 77 storeys)
+
+
+def chr_arch(w, top, spring, a):
+    """The point of an arch at the angle a from its right springing: across, height."""
+    return w / 2 * math.cos(a), spring + (top - spring) * math.sin(a)
+
+
+def chr_inside(x, y, w, top, spring):
+    """The across position x at the height y, kept a little inside the arch's edge."""
+    u = max(0.0, (y - spring) / (top - spring))
+    edge = w / 2 * math.sqrt(max(0.0, 1 - u * u)) - 0.3
+    return max(-edge, min(edge, x))
+
+
+def chr_vault(m, w, d, top, spring, axis, n=14):
+    """A vault through the crown along one axis, its arched ends d apart."""
+    prof = [(w / 2, CHR_EAGLES)] + [chr_arch(w, top, spring, math.pi * k / n) for k in range(n + 1)] + [(-w / 2, CHR_EAGLES)]
+    k = len(prof)
+    pts = []
+    for e in (-1, 1):
+        for a, y in prof:
+            pts.append((CHR_C[0] + a, y, CHR_C[1] + e * d / 2) if axis == "z" else (CHR_C[0] + e * d / 2, y, CHR_C[1] + a))
+    m.solid("aluminium", pts, [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)])
+
+
+def chr_on_face(axis, e, d, a, y):
+    """A point on an arched face: a across, y up, on the face e of the axis, just proud of it."""
+    s = e * (d / 2 + 0.09)
+    return (CHR_C[0] + a, y, CHR_C[1] + s) if axis == "z" else (CHR_C[0] + s, y, CHR_C[1] + a)
+
+
+def chr_crown(m):
+    for w, d, top, spring in CHR_ARCHES:
+        chr_vault(m, w, d, top, spring, "z")
+        chr_vault(m, w, d, top, spring, "x")
+    centre = (CHR_C[0], 235.0, CHR_C[1])
+    for axis in ("z", "x"):
+        for e in (-1, 1):
+            # The triangular windows, set as rays in each arch over the one before it.
+            for (w0, _, t0, s0), (w1, d1, t1, s1), n in zip(CHR_ARCHES[2:], CHR_ARCHES[3:], (9, 9, 7, 7, 5, 5, 3)):
+                for k in range(n):
+                    a = math.radians(14.0 + 152.0 * k / (n - 1))
+                    ax, ay = chr_arch(w0, t0, s0, a)
+                    bx, by = chr_arch(w1, t1, s1, a)
+                    dx, dy = bx - ax, by - ay
+                    size = math.hypot(dx, dy)
+                    if size < 1.2:
+                        continue
+                    px, py = -dy / size, dx / size
+                    half = min(1.15, 0.32 * size, 1.9 * w1 / n / 2)
+                    f0, f1 = 0.14, 0.84
+                    tri = [(ax + dx * f0 + px * half, ay + dy * f0 + py * half), (ax + dx * f0 - px * half, ay + dy * f0 - py * half),
+                           (ax + dx * f1, ay + dy * f1)]
+                    tri = [(chr_inside(x, y, w1, t1, s1), y) for x, y in tri]
+                    m.face("window", [chr_on_face(axis, e, d1, x, y) for x, y in tri], centre)
+            # The tall windows in the lowest arch, over the shaft's strips.
+            w, d, top, spring = CHR_ARCHES[0]
+            for k in range(-2, 3):
+                x = k * 2.35
+                y1 = spring + (top - spring) * math.sqrt(max(0.0, 1 - (2 * (abs(x) + 0.7) / w) ** 2)) - 1.0
+                m.face("window", [chr_on_face(axis, e, d, a, y) for a, y in ((x - 0.7, 201.5), (x + 0.7, 201.5), (x + 0.7, y1), (x - 0.7, y1))], centre)
+            for y in (212.0, 238.0, 258.0):
+                p = chr_on_face(axis, e, 30.0 if y < 220 else 24.0 if y < 250 else 14.0, 0.0, y)
+                lamp_light(CHR_ID, p[0], y, p[2])
+
+
+def chr_bird(m, x, z, y, reach, r):
+    """A steel eagle's head on a corner, looking out along the diagonal."""
+    dx, dz = x - CHR_C[0], z - CHR_C[1]
+    dx, dz = math.copysign(math.sqrt(0.5), dx), math.copysign(math.sqrt(0.5), dz)
+    neck = (x - dx * 1.6, y - 0.4, z - dz * 1.6)
+    head = (x + dx * reach * 0.45, y + 0.5, z + dz * reach * 0.45)
+    m.tube("aluminium", neck, head, r * 1.25, r, seg=6)
+    m.tube("aluminium", head, (head[0] + dx * reach * 0.5, y + 0.1, head[2] + dz * reach * 0.5), r * 0.9, 0.12, seg=6)
+    for s in (-1, 1):
+        m.beam("aluminium", (neck[0] + s * dz * 0.4, y - 0.2, neck[2] - s * dx * 0.4), (neck[0] + s * dz * 1.7 - dx * 0.8, y + 0.4, neck[2] - s * dx * 1.7 - dz * 0.8), 0.5)
+
+
+def chrysler_real(m):
+    # The setbacks of white brick, a grey band at each top, windows storey by storey.
+    for y0, y1, pts in CHR_STAGES:
+        low = y0 == 0.0
+        if low:
+            outline_prism(m, "concrete_dark", pts, 0.0, 5.0)
+        outline_prism(m, "whitewash", pts, 5.0 if low else y0, y1, roof="concrete")
+        n = int((y1 - y0 - (6.0 if low else 1.0)) / CHR_FLOOR)
+        base = y1 - 1.4 - n * CHR_FLOOR
+        for edge in edges_of(pts):
+            length = edge[3]
+            pane(m, "concrete", edge, 0.0, length, y1 - 1.1, y1 - 0.2)
+            if length < 4.0:
+                continue
+            cs = bays(length, 2.9, 0.6)
+            for c in cs:
+                for k in range(n):
+                    pane(m, "window", edge, c - 0.8, c + 0.8, base + k * CHR_FLOOR + 0.9, base + k * CHR_FLOOR + 2.9)
+                if low:
+                    pane(m, "glass", edge, c - 1.1, c + 1.1, 0.6, 4.2)
+    # The tower: strips of windows up the middle of each face, banded corners.
+    outline_prism(m, "whitewash", [(CHR_X0, CHR_Z0), (CHR_X1, CHR_Z0), (CHR_X1, CHR_Z1), (CHR_X0, CHR_Z1)], 14.0, CHR_SHOULDER, roof="aluminium")
+    outline_prism(m, "whitewash", CHR_NOTCHED, CHR_SHOULDER, CHR_EAGLES, roof="aluminium")
+    rect = edges_of([(CHR_X0, CHR_Z0), (CHR_X1, CHR_Z0), (CHR_X1, CHR_Z1), (CHR_X0, CHR_Z1)])
+    for edge in rect:
+        p, d, o, length = edge
+        cut = 7.9 if length > 30.0 else 4.8
+        mid = [length / 2 + k * 2.35 for k in range(-3 if length > 30.0 else -2, 4 if length > 30.0 else 3)]
+        y0 = 16.5 if length > 30.0 else 91.0
+        for c in mid:
+            pane(m, "window", edge, c - 0.7, c + 0.7, y0, CHR_EAGLES - 2.5)
+        m0, m1 = mid[0] - 0.7, mid[-1] + 0.7
+        for k in range(int((CHR_EAGLES - 4.0 - y0) / (2 * CHR_FLOOR))):          # spandrels across the strips
+            y = y0 + 3.0 + k * 2 * CHR_FLOOR
+            pane(m, "render_grey", edge, m0, m1, y, y + 0.9, 0.14)
+        for a0, a1 in ((0.9, cut - 0.5), (length - cut + 0.5, length - 0.9)):
+            for k in range(int((CHR_SHOULDER - 2.0 - 91.0) / CHR_FLOOR)):
+                y = 91.5 + k * CHR_FLOOR
+                pane(m, "window", edge, a0, a1, y + 0.8, y + 2.5)
+            pane(m, "aluminium", edge, 0.0, length, CHR_SHOULDER - 1.0, CHR_SHOULDER, 0.12)
+    for edge in edges_of(CHR_NOTCHED):
+        pane(m, "aluminium", edge, 0.0, edge[3], CHR_EAGLES - 1.0, CHR_EAGLES, 0.14)
+    # The eagles at the foot of the crown and the winged radiator caps over the 31st floor.
+    for x, z in CHR_EAGLE_AT:
+        chr_bird(m, x, z, CHR_EAGLES, 2.6, 0.75)
+    for x, z in CHR_CAP_AT:
+        chr_bird(m, x, z, 90.6, 3.4, 1.0)
+    chr_crown(m)
+    # The spire through the crown's top.
+    m.frustum("aluminium", CHR_C[0], CHR_C[1], 2.5, 1.5, 266.0, CHR_ROOF, seg=8)
+    m.frustum("aluminium", CHR_C[0], CHR_C[1], 1.5, 0.12, CHR_ROOF, CHR_H, seg=8)
+    # The entrance on Lexington Avenue: a tall splayed portal in black granite, and its canopy of light.
+    x = -1.95
+    z = 27.8
+    m.solid("paint_black", [(x - 5.0, 0.0, z - 0.3), (x + 5.0, 0.0, z - 0.3), (x + 5.0, 0.0, z + 0.35), (x - 5.0, 0.0, z + 0.35),
+                            (x - 3.4, 13.0, z - 0.3), (x + 3.4, 13.0, z - 0.3), (x + 3.4, 13.0, z + 0.35), (x - 3.4, 13.0, z + 0.35)],
+            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    m.box("glass", x - 3.0, x + 3.0, 0.2, 10.8, z + 0.3, z + 0.45)
+    for k in range(5):
+        m.box("aluminium", x - 3.0, x + 3.0, 2.8 + k * 2.0, 2.95 + k * 2.0, z + 0.4, z + 0.55)
+    for s in (-1, 1):
+        lamp_light(CHR_ID, x + s * 4.0, 5.0, z + 2.0)
+
+
+def chrysler_build(m):
+    chrysler_real(m)
+    finish(m, CHR_ID)
+
+
+CHR_LAT2, CHR_LON2 = origin_at(chrysler_build, CHR_ID, CHR_AT[0], CHR_AT[1], CHR_HEADING)
+
+
+@landmark(
+    CHR_ID, "Chrysler Building",
+    "The Art Deco skyscraper on Lexington Avenue in Manhattan by William Van Alen, completed in 1930 and for a few months the "
+    "world's tallest building: a tower of white brick rising from its setbacks, steel eagles at its corners, a crown of "
+    "stainless steel arches with triangular windows like a sunburst, and a spire to 318.9 m.",
+    "Chrysler Building",
+    dict(latitude=CHR_LAT2, longitude=CHR_LON2, heading_deg=CHR_HEADING, osm="way/42500770"),
+    storeys=77, jobs=6000, basement_levels=2, depth_m=12.0)
+def chrysler_building(m):
+    chrysler_build(m)
+
+
+EXTRA[CHR_ID] = "\n".join([
+    # An office building (OSM building:use=office): its lobby is what visitors see. No fee or hours are tagged; the
+    # capacity and the stay are estimates.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 1000",
+    "stay = 20",
+    "outdoor = false",
+    'owner = "private"',
+    "",
+])
+
+
+# =============================================================================
+# Washington Monument, Washington (1884)
+# =============================================================================
+
+WM_ID = "washington-monument"
+WM_LAT, WM_LON = 38.889475, -77.0352421          # the middle of the obelisk's base (OSM way 766761337)
+WM_HEADING = 90.0                                # the entrance, on the east side (OSM way 897141356)
+WM_H = 169.046                                   # Wikidata (OSM 169.294)
+WM_POINT = 16.76                                 # the pyramid at the top (OSM roof:height)
+WM_HALF, WM_HALF_TOP = 8.5, 5.25                 # half the base (OSM, 17.0 m) and half the shaft's top (estimate)
+WM_CHANGE = 46.0                                 # where the marble's shade changes (estimate)
+WM_FLAGS, WM_FLAG_R = 50, 36.6                   # the flagpoles round it (OSM nodes)
+
+
+def monument_real(m):
+    shaft = WM_H - WM_POINT
+    half = lambda y: WM_HALF + (WM_HALF_TOP - WM_HALF) * y / shaft
+    m.frustum("paving", 0.0, 0.0, 40.5, 40.5, 0.0, 0.15, seg=48)
+    m.frustum("concrete_light", 0.0, 0.0, 33.0, 33.0, 0.15, 0.2, seg=48)
+    m.frustum("paving", 0.0, 0.0, 30.5, 30.5, 0.2, 0.25, seg=48)
+    m.taper("concrete_light", 2 * half(0.0), 2 * half(WM_CHANGE), 0.0, WM_CHANGE, -half(0.0), half(0.0), -half(WM_CHANGE), half(WM_CHANGE))
+    h0, h1 = half(WM_CHANGE), half(shaft)
+    m.taper("whitewash", 2 * h0, 2 * h1, WM_CHANGE, shaft, -h0, h0, -h1, h1)
+    # The pyramid on top: two observation windows and two red lights on each face, the aluminium tip.
+    tip = 0.35
+    f = lambda y: h1 * (WM_H - y) / WM_POINT
+    m.taper("whitewash", 2 * h1, 2 * tip, shaft, WM_H - tip * WM_POINT / h1, -h1, h1, -tip, tip)
+    m.pyramid_roof("aluminium", -tip, tip, -tip, tip, WM_H - tip * WM_POINT / h1, tip * WM_POINT / h1)
+    y0, y1 = shaft + 1.6, shaft + 2.7
+    for face in range(4):
+        def on(a, y, out):
+            r = f(y) + out
+            return ((a, y, r), (r, y, -a), (-a, y, -r), (-r, y, a))[face]
+        for s in (-1, 1):
+            c = s * 1.5
+            m.face("window", [on(c - 0.5, y0, 0.05), on(c + 0.5, y0, 0.05), on(c + 0.5, y1, 0.05), on(c - 0.5, y1, 0.05)], (0.0, y0, 0.0))
+            x, y, z = on(s * 1.5, y1 + 1.2, 0.05)
+            m.cbox("beacon_red", x, z, 0.4, 0.4, y - 0.2, y + 0.2)
+            beacon(WM_ID, m, x, y - 0.5, z, box=False)
+    # The glazed entrance pavilion on the east side.
+    m.box("concrete_light", -4.6, 4.6, 0.2, 0.6, 7.9, 19.1)
+    m.box("glass", -4.4, 4.4, 0.6, 4.5, 7.9, 18.9)
+    m.box("aluminium", -4.7, 4.7, 4.5, 5.0, 7.9, 19.2)
+    for k in range(4):
+        z = 10.2 + k * 2.9
+        for s in (-1, 1):
+            m.box("aluminium", s * 4.45 - 0.06, s * 4.45 + 0.06, 0.6, 4.5, z - 0.06, z + 0.06)
+    m.box("door", -1.3, 1.3, 0.6, 3.2, 18.85, 18.98)
+    # The ring of fifty flags.
+    for k in range(WM_FLAGS):
+        a = 2 * math.pi * (k + 0.5) / WM_FLAGS
+        x, z = WM_FLAG_R * math.sin(a), WM_FLAG_R * math.cos(a)
+        m.frustum("aluminium", x, z, 0.09, 0.05, 0.15, 8.0, seg=5)
+        m.box("red_paint", x + 0.1, x + 2.4, 6.4, 7.8, z - 0.03, z + 0.03)
+        for y in (6.6, 7.0):
+            m.box("trim_white", x + 0.1, x + 2.42, y, y + 0.2, z - 0.05, z + 0.05)
+        m.box("paint_navy", x + 0.1, x + 1.1, 7.1, 7.82, z - 0.06, z + 0.06)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            lamp_light(WM_ID, sx * 26.0, 1.0, sz * 26.0)
+
+
+def monument_build(m):
+    monument_real(m)
+    finish(m, WM_ID)
+
+
+WM_LAT2, WM_LON2 = origin_at(monument_build, WM_ID, WM_LAT, WM_LON, WM_HEADING)
+
+
+@landmark(
+    WM_ID, "Washington Monument",
+    "The marble obelisk on the National Mall in Washington to the first president, begun in 1848 and finished in 1884: 169 m "
+    "high, its stone changing shade where the work stopped for years, with windows at the foot of its point and fifty flags "
+    "in a ring round it. A lift takes visitors up; entry is by timed tickets, free on the day.",
+    "Washington Monument",
+    dict(latitude=WM_LAT2, longitude=WM_LON2, heading_deg=WM_HEADING, osm="way/766761337"),
+    storeys=1, jobs=30, basement_levels=1, depth_m=11.0)
+def washington_monument(m):
+    monument_build(m)
+
+
+EXTRA[WM_ID] = "\n".join([
+    # OSM: a timed ticket, 1 dollar only when booked online or by telephone, so entry is taken as free; no hours are
+    # tagged. The capacity and the stay are estimates.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 1500",
+    "stay = 60",
+    "outdoor = false",
+    'owner = "state"',
+    "",
+])
+
+
+# =============================================================================
+# United States Capitol, Washington (begun 1793)
+# =============================================================================
+
+CAP_ID = "united-states-capitol"
+CAP_AT = (38.8898, -77.00907)                    # the origin of the outlines below, under the dome
+CAP_HEADING = 90.0                               # the East Front, with the three great stairs
+CAP_H = 88.0                                     # Wikidata (OSM 87.6 m), the top of the statue
+CAP_WALL = 21.2                                  # the walls of the middle block and of the wings (OSM)
+CAP_FLOOR = 7.0                                  # the main floor over the ground floor (estimate; OSM's stairs 8 m)
+CAP_C = (-0.5, -0.2)                             # the dome's axis (OSM)
+# The middle block (OSM way 657315658), its east side kept back behind the portico's columns, and the two wings (ways
+# 311181727, the Senate, and 311181726, the House) likewise.
+CAP_MIDDLE = [(65.9, -7.6), (66.1, 23.4), (52.2, 23.5), (52.2, 29.5), (24.5, 29.6), (-26.5, 29.6), (-26.5, 30.2), (-53.5, 30.4),
+              (-54.6, 23.5), (-68.8, 23.5), (-68.9, -7.3), (-54.3, -7.4), (-54.4, -17.9), (-27.7, -18.0), (-27.8, -40.0),
+              (-17.5, -40.1), (-17.5, -43.5), (15.4, -43.6), (15.4, -39.7), (25.5, -39.8), (25.6, -17.8), (52.2, -17.9), (52.3, -7.6)]
+CAP_SENATE = [(-68.9, -7.3), (-68.7, 36.0), (-112.6, 36.0), (-112.7, 20.1), (-115.8, 20.1), (-115.9, -18.3), (-112.5, -18.3),
+              (-112.6, -36.1), (-106.8, -36.2), (-106.8, -39.3), (-73.5, -39.5), (-73.5, -36.0), (-69.1, -36.1)]
+CAP_HOUSE = [(66.1, 36.0), (65.8, -36.1), (71.7, -36.1), (71.6, -39.1), (104.6, -39.3), (104.7, -36.0), (109.9, -36.1),
+             (110.0, -17.7), (113.0, -17.7), (113.2, 18.9), (109.4, 18.9), (109.5, 36.0)]
+# The terrace round it (OSM way 904789847, height 1).
+CAP_TERRACE = [(-132.4, 34.3), (-131.1, -44.1), (-134.3, -44.2), (-134.4, -58.2), (-120.5, -58.5), (-120.5, -54.9), (-60.9, -54.8),
+               (-61.0, -70.3), (-37.1, -69.9), (-37.1, -67.3), (-20.2, -67.4), (-20.2, -73.1), (17.2, -73.3), (17.1, -67.6),
+               (34.1, -67.8), (34.2, -70.1), (57.9, -70.3), (57.9, -55.0), (117.1, -55.2), (117.1, -58.5), (130.9, -58.6),
+               (131.1, -44.5), (127.9, -44.4), (128.1, 34.1)]
+CAP_TERRACE_H = 1.0
+# The rotunda's square foot, its corners cut (OSM way 507459324).
+CAP_FOOT = [(10.4, 21.0), (-13.2, 21.0), (-13.2, 17.9), (-19.0, 12.3), (-22.0, 12.3), (-22.1, -12.1), (-19.0, -12.1), (-13.4, -17.9),
+            (-13.4, -20.8), (11.0, -20.9), (11.0, -18.7), (17.7, -12.3), (19.7, -12.3), (19.8, 12.1), (17.1, 12.2), (10.4, 18.7)]
+
+
+def column(m, x, z, r, y0, y1, seg=8):
+    """A column with its base and capital."""
+    m.box("trim_white", x - r * 1.35, x + r * 1.35, y0, y0 + 0.4, z - r * 1.35, z + r * 1.35)
+    m.frustum("trim_white", x, z, r, r * 0.86, y0 + 0.4, y1 - 0.8, seg=seg)
+    m.box("trim_white", x - r * 1.4, x + r * 1.4, y1 - 0.8, y1, z - r * 1.4, z + r * 1.4)
+
+
+def cap_walls(m, pts):
+    """Marble walls on an outline: the ground floor, two rows of windows between pilasters, the entablature and a balustrade."""
+    outline_prism(m, "whitewash", pts, 0.0, CAP_WALL - 1.2, roof="concrete_light")
+    for edge in edges_of(pts):
+        length = edge[3]
+        block_on(m, "trim_white", edge, -0.3, length + 0.3, CAP_FLOOR - 0.6, CAP_FLOOR, 0.35)
+        block_on(m, "trim_white", edge, -0.6, length + 0.6, CAP_WALL - 2.6, CAP_WALL - 1.2, 0.7)
+        block_on(m, "trim_white", edge, 0.0, length, CAP_WALL - 1.2, CAP_WALL, 0.0, 0.5)
+        if length < 5.0:
+            continue
+        cs = bays(length, 4.3, 0.7)
+        for c in cs:
+            pane(m, "window", edge, c - 0.7, c + 0.7, 2.4, 4.9)
+            pane(m, "window", edge, c - 0.75, c + 0.75, 8.4, 12.2)
+            pane(m, "window", edge, c - 0.7, c + 0.7, 14.2, 16.4)
+        for c in [cs[0] - 2.15] + [c + 2.15 for c in cs]:
+            block_on(m, "trim_white", edge, c - 0.45, c + 0.45, CAP_FLOOR, CAP_WALL - 2.6, 0.4)
+
+
+def cap_portico(m, x0, x1, zw, z, cols, pediment, second=False):
+    """An open portico before the wall zw: its floor, the columns at z, the entablature and, when asked for, a pediment."""
+    m.box("whitewash", x0, x1, 0.0, CAP_FLOOR, zw - 0.5, z)
+    m.box("trim_white", x0 - 0.3, x1 + 0.3, CAP_FLOOR - 0.6, CAP_FLOOR, zw - 0.5, z + 0.3)
+    n = max(1, int(round((x1 - x0) / 4.3)))
+    for k in range(n):
+        c = x0 + (k + 0.5) * (x1 - x0) / n
+        m.box("window", c - 0.8, c + 0.8, 1.4, 4.9, z - 0.05, z + 0.07)
+    y1 = CAP_WALL - 2.6
+    for k in range(cols):
+        x = x0 + 1.1 + (x1 - x0 - 2.2) * k / (cols - 1)
+        column(m, x, z - 1.1, 0.75, CAP_FLOOR, y1)
+        if second:
+            column(m, x, zw + 1.6, 0.75, CAP_FLOOR, y1, seg=6)
+    m.box("trim_white", x0, x1, y1, CAP_WALL, zw - 0.5, z)
+    m.box("trim_white", x0 - 0.5, x1 + 0.5, CAP_WALL - 1.5, CAP_WALL - 1.0, zw - 0.5, z + 0.5)
+    if pediment:
+        xm = (x0 + x1) / 2
+        p = [(x0 - 0.5, CAP_WALL, zw - 9.0), (x1 + 0.5, CAP_WALL, zw - 9.0), (x1 + 0.5, CAP_WALL, z + 0.5), (x0 - 0.5, CAP_WALL, z + 0.5),
+             (xm, CAP_WALL + 3.8, zw - 9.0), (xm, CAP_WALL + 3.8, z + 0.5)]
+        m.solid("trim_white", p, [(0, 1, 2, 3), (0, 1, 4), (2, 3, 5), (0, 3, 5, 4), (1, 2, 5, 4)])
+        q = [(x0 + 2.4, CAP_WALL + 0.45), (x1 - 2.4, CAP_WALL + 0.45), (xm, CAP_WALL + 3.0)]
+        m.face("render_grey", [(x, y, z + 0.56) for x, y in q], (xm, CAP_WALL, z - 5.0))
+
+
+def cap_stairs(m, x0, x1, z0, z1, h, cheek, n=16):
+    """A flight from the height h at z0 down to the ground at z1, between two cheek walls."""
+    for k in range(n):
+        m.box("concrete_light", x0, x1, 0.0, h * (n - k) / n - h / n * 0.02, z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n)
+    zm = z0 + (z1 - z0) * 0.55
+    for s, x in ((-1, x0), (1, x1)):
+        a0, a1 = sorted((x, x + s * cheek))
+        m.box("whitewash", a0, a1, 0.0, h, z0 - 0.1, zm)
+        m.box("trim_white", a0 - 0.2, a1 + 0.2, h, h + 0.5, z0 - 0.1, zm + 0.2)
+        m.box("whitewash", a0, a1, 0.0, h * 0.42, zm, z1)
+        m.box("trim_white", a0 - 0.2, a1 + 0.2, h * 0.42, h * 0.42 + 0.4, zm, z1 + 0.2)
+        xm = (a0 + a1) / 2
+        m.frustum("iron", xm, z1 - 1.0, 0.16, 0.1, h * 0.42 + 0.4, h * 0.42 + 3.4, seg=6)
+        m.ellipsoid("light_warm", xm, h * 0.42 + 3.8, z1 - 1.0, 0.5, 0.5, 0.5, seg=6, rings=4)
+        lamp_light(CAP_ID, xm, h * 0.42 + 3.8, z1 - 1.0)
+
+
+def cap_dome(m):
+    cx, cz = CAP_C
+    ring = lambda r0, r1, y0, y1, mat="whitewash", seg=36: m.frustum(mat, cx, cz, r0, r1, y0, y1, seg=seg)
+    outline_prism(m, "whitewash", CAP_FOOT, CAP_WALL - 1.2, 26.4, roof="concrete_light")
+    outline_prism(m, "trim_white", CAP_FOOT, 26.4, 27.0, roof="concrete_light")
+    # The colonnade: 36 columns round the drum, on a skirt, carrying a cornice and a balustrade (OSM radius 18.9, 27 to 39.3 m).
+    ring(18.9, 18.4, 27.0, 29.6)
+    ring(18.7, 18.7, 29.6, 30.2, "trim_white")
+    ring(15.0, 15.0, 30.2, 37.6)
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        s, c = math.sin(a), math.cos(a)
+        x, z = cx + 17.4 * s, cz + 17.4 * c
+        m.frustum("trim_white", x, z, 0.6, 0.5, 30.2, 37.6, seg=6)
+        b = 2 * math.pi * (k + 0.5) / 36
+        s, c = math.sin(b), math.cos(b)
+        for r, y0, y1, w in ((15.0, 31.4, 36.0, 0.75), (15.2, 41.6, 46.4, 0.7)):
+            r = r * math.cos(math.pi / 36) + 0.08
+            m.face("window", [(cx + r * s + t * c, y, cz + r * c - t * s) for t, y in ((-w, y0), (w, y0), (w, y1), (-w, y1))], (cx, y0, cz))
+    ring(18.3, 18.6, 37.6, 39.3, "trim_white")
+    ring(18.2, 18.2, 39.3, 40.3, "trim_white")
+    # The upper drum with its tall windows between pilasters, and the attic (OSM: to 49.4 and 51.8 m).
+    ring(15.2, 15.2, 40.3, 48.2)
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        x, z = cx + 15.35 * math.sin(a), cz + 15.35 * math.cos(a)
+        m.frustum("trim_white", x, z, 0.42, 0.42, 40.3, 48.2, seg=4)
+    ring(16.0, 16.35, 48.2, 49.4, "trim_white")
+    ring(14.7, 14.5, 49.4, 51.8)
+    # The dome's shell, from a radius of 13.4 m at 51.8 m to the lantern's balcony at 65.3 m, with its ribs.
+    prof = [(13.6, 51.8), (13.4, 54.2), (12.7, 56.8), (11.5, 59.3), (9.9, 61.6), (7.8, 63.7), (5.2, 65.4)]
+    for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+        ring(r0, r1, y0, y1)
+    for k in range(18):
+        a = 2 * math.pi * k / 18
+        s, c = math.sin(a), math.cos(a)
+        for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+            m.beam("trim_white", (cx + r0 * s, y0, cz + r0 * c), (cx + r1 * s, y1, cz + r1 * c), 0.45)
+    ring(5.35, 5.35, 65.3, 66.0, "trim_white", 24)
+    ring(5.3, 5.3, 66.0, 67.3, "whitewash", 24)
+    # The lantern: a round temple of twelve columns, its cap, and Freedom in bronze on top.
+    ring(3.7, 3.5, 67.3, 70.2, "whitewash", 16)
+    ring(1.9, 1.9, 70.2, 74.8, "window", 12)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        m.frustum("trim_white", cx + 2.8 * math.sin(a), cz + 2.8 * math.cos(a), 0.27, 0.24, 70.2, 74.8, seg=6)
+    ring(3.5, 3.7, 74.8, 76.2, "trim_white", 16)
+    ring(2.6, 1.5, 76.2, 78.6, "whitewash", 16)
+    ring(1.5, 1.1, 78.6, 82.0, "slate", 12)
+    ring(0.95, 0.6, 82.0, 85.4, "slate", 8)
+    ring(0.6, 0.85, 85.4, 86.5, "slate", 8)
+    ring(0.35, 0.4, 86.5, 87.3, "slate", 6)
+    ring(0.5, 0.1, 87.3, CAP_H, "slate", 6)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        lamp_light(CAP_ID, cx + 20.5 * math.sin(a), 28.0, cz + 20.5 * math.cos(a))
+
+
+def capitol_real(m):
+    outline_prism(m, "whitewash", CAP_TERRACE, 0.0, CAP_TERRACE_H, roof="paving")
+    # a low balustrade along the terrace's north, west and south sides
+    for edge in edges_of(CAP_TERRACE):
+        if edge[2][1] < 0.9:
+            block_on(m, "trim_white", edge, 0.0, edge[3], CAP_TERRACE_H, CAP_TERRACE_H + 1.1, 0.0, 0.5)
+    for pts in (CAP_MIDDLE, CAP_SENATE, CAP_HOUSE):
+        cap_walls(m, pts)
+    # The low hipped roofs of the wings and the two old saucer domes with their lanterns (OSM).
+    for x0, x1 in ((-109.0, -73.0), (70.0, 106.0)):
+        m.mansard("zinc", x0, x1, -32.5, 32.0, CAP_WALL - 1.2, 4.2, 13.0)
+        m.box("zinc", (x0 + x1) / 2 - 4.0, (x0 + x1) / 2 + 4.0, CAP_WALL + 2.9, CAP_WALL + 3.6, -14.0, 14.0)
+    for x, z in ((-39.9, 0.3), (37.6, -1.0)):
+        m.frustum("whitewash", x, z, 11.3, 11.3, CAP_WALL - 1.2, 22.4, seg=24)
+        m.frustum("zinc", x, z, 11.0, 7.6, 22.4, 24.2, seg=24)
+        m.frustum("zinc", x, z, 7.6, 3.0, 24.2, 25.2, seg=24)
+        m.frustum("trim_white", x, z, 2.7, 2.5, 25.0, 26.4, seg=12)
+        m.frustum("zinc", x, z, 2.7, 0.0, 26.4, 27.6, seg=12)
+    # The East Front: the long portico of the middle with its pediment, and a portico with a pediment on each wing.
+    cap_portico(m, -26.5, 24.5, 29.6, 33.7, 12, False)
+    cap_portico(m, -13.1, 10.6, 32.8, 36.9, 6, True)
+    for a0, a1, b0, b1 in ((-111.8, -69.3, -102.4, -78.9), (66.4, 109.5, 75.7, 98.7)):
+        cap_portico(m, a0, a1, 36.0, 40.6, 11, False)
+        cap_portico(m, b0, b1, 39.8, 43.9, 6, True)
+    # The stairs (OSM ways 1301380219, 1301380221 and 1301380220).
+    cap_stairs(m, -11.0, 8.4, 36.9, 52.1, CAP_FLOOR, 2.2)
+    cap_stairs(m, -100.6, -80.7, 43.9, 64.1, CAP_FLOOR, 2.4)
+    cap_stairs(m, 77.5, 96.7, 43.9, 64.1, CAP_FLOOR, 2.4)
+    # Doors behind the columns.
+    for x, z in ((-1.25, 29.7), (-90.6, 36.1), (87.2, 36.1)):
+        m.box("door", x - 1.5, x + 1.5, CAP_FLOOR, CAP_FLOOR + 5.0, z - 0.1, z + 0.12)
+    cap_dome(m)
+
+
+def capitol_build(m):
+    capitol_real(m)
+    finish(m, CAP_ID)
+
+
+CAP_LAT2, CAP_LON2 = origin_at(capitol_build, CAP_ID, CAP_AT[0], CAP_AT[1], CAP_HEADING)
+
+
+@landmark(
+    CAP_ID, "United States Capitol",
+    "The seat of the United States Congress on Capitol Hill in Washington, begun in 1793: a white marble building 229 m long, "
+    "the Senate in its north wing and the House of Representatives in its south wing, porticoes and broad stairs on its East "
+    "Front, and over the rotunda the great dome with the statue of Freedom, 88 m high. Open to visitors Monday to Saturday.",
+    "United States Capitol",
+    dict(latitude=CAP_LAT2, longitude=CAP_LON2, heading_deg=CAP_HEADING, osm="way/66418809"),
+    storeys=3, jobs=3000, basement_levels=2, depth_m=12.0)
+def united_states_capitol(m):
+    capitol_build(m)
+
+
+EXTRA[CAP_ID] = "\n".join([
+    # OSM: tourism=attraction, opening_hours Mo-Sa 08:30-16:30, no fee tagged: entry is taken as free. The capacity and
+    # the stay are estimates.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 6000",
+    "open = 8.5",
+    "close = 16.5",
+    'days = "mon-sat"',
+    "stay = 90",
+    "outdoor = false",
+    'owner = "state"',
     "",
 ])
 

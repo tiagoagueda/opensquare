@@ -4,14 +4,15 @@
     python3 Tools/assets/landmarks_central_asia.py [--list]
 
 core.landmarks-central-asia: unique landmarks that stand for real structures in Central Asia, so far in Uzbekistan,
-Kazakhstan and Afghanistan, each placeable once per map ([landmark] unique) and carrying its real-world position
+Kazakhstan, Kyrgyzstan and Afghanistan, each placeable once per map ([landmark] unique) and carrying its real-world position
 ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location
-and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 307, 308, 314 and 318, issue #918). One pack for
+and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 307 to 310, 314, 315 and 318, issues #918 and
+#1586). One pack for
 the region, built as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the
 figures below, never traced from drawings or photographs.
 
 Figures and where they come from (OpenStreetMap objects read with the OSM API and Wikidata read with its SPARQL endpoint,
-on 8 December 2026; geometry from OSM, heights from Wikidata where it has one, else OSM's, as said for each; "estimated"
+on 8 December 2026, for the last three on 23 December 2026; geometry from OSM, heights from Wikidata where it has one, else OSM's, as said for each; "estimated"
 is chosen here for the model and is in neither source; "stylised" is the model's simplification):
 
 - Kalyan Minaret, Bukhara (1127, Wikidata Q4294007). Wikidata gives no height: OSM's, 46.5 m (node 3628025870, and its
@@ -67,17 +68,50 @@ is chosen here for the model and is in neither source; "stylised" is the model's
   to 63.5 m and its cap to the 65 m), the band of blue tiles at 33 to 36 m; the colours (OSM: brick). Round, so
   heading 0; the origin is its axis, at the outline's middle. Seen from outside, free; its capacity is an estimate.
   The archaeological remains round it (relation 22156939) are not drawn.
+- Gur-e-Amir, Samarkand (Wikidata Q1256223: 30 m high, inception 1403 and 1404). OSM relation 17849587 is the outline and its
+  building parts the plan and the levels: the dome in steps from 14.4 m across at 20 m up to a point at 31 m (ways 1302130831
+  to 1302130841), the octagon under it 17 m across, 15 m (way 1302130820), the hall west of it, 15 m (way 1302130821), the body,
+  10 m (way 1302130819), the screen of the iwan on the courtyard, 10.7 m wide, 15 m (way 1302130824), two minarets 3.8 m across,
+  17 m (ways 1302130822 and 1302130823), the courtyard's walls, 3 m (ways 1302130825 and 1302130827), a block of 4 m (way
+  1302130826) and the portal, 9.7 by 5.6 m, 15 m, with its wings of 9 m (ways 1302130828 to 1302130830). OSM's dome ends at 31 m
+  and Wikidata gives 30 m: the model's finial ends at 30 m. The courtyard's sides run 163.4 degrees: the heading is 343.4, +Z out
+  through the portal; the plan is drawn about the dome's axis (way 1302130841). Not symmetric: drawn in real axes and
+  mirrored. The dome's 64 ribs are the published number (ancient-history-sites.com, "Gur-e-Amir"; Indian Antiquary, July 1915).
+  Estimated: the drum's width (13.1 m) and the split between drum and dome (19.6 m), the arches' openings, the iwan's depth (4.6 m),
+  the windows. Stylised: the dome's swelling line (OSM's steps are a cone's), the lettering of the drum as a pattern of tiles, the
+  mosaics as bands and stars, the colours. The older foundations west of the courtyard (way 615777354) are not drawn. Its
+  capacity and jobs are estimates.
+- Ark of Bukhara (Wikidata Q4069358: 20 m high, no date). OSM way 904471943 (height 20, the same) is the ring of the walls, 254 by 275 m
+  in the gate's axes; its outer corners are the model's walls. The gate (way 904476707, 15.3 by 10.4 m) faces 256.1 degrees, the
+  heading; its two towers stand at ways 904476709 and 904476711, the ramp at ways 904476712 and 904476713, 10.5 m long. OSM gives
+  the gate 25 m and the towers' tops 33 and 36 m, more than the 20 m that Wikidata and OSM give the whole: the model's towers end at 20 m
+  and the walls at 17 m (published: walls of 16 to 20 m, en.wikipedia.org/wiki/Ark_of_Bukhara). The buildings on the mound are
+  OSM's outlines (ways 398989245, 398989249, 398989250, 904476714 to 904476718) and the Friday mosque (way 398989243). Estimated: the
+  ground inside (14.6 m, flat), the walls' lean (2.6 m), the buttresses (one in about 8.5 m, 4.6 m across at the foot), the
+  battlements, the gatehouse's levels, the houses' heights (4 to 5 m), the mosque's columns. Stylised: the ramp set on the gate's
+  middle (OSM draws it 4 m to the right of it, as one goes in), the walls whole all round (their eastern half is in ruins); the digs
+  on the eastern mound are not drawn. Not symmetric: drawn in real axes and mirrored. No hours: OSM has none for it. Its
+  capacity and jobs are estimates.
+- Burana Tower, near Tokmok (Wikidata Q852032: 25 m, and 45 m, the height it once had; inception 1100, OSM start_date C10-11). OSM: the
+  platform, a circle 13.8 m across (way 163524875, its middle the origin), and the shaft, 5.8 m across, 25 m (way 397675829), taken as the
+  shaft's width at the top. Published: the platform 1.2 m high with a ledge of 24 cm, the door on the south 5 to 6.45 m up and the
+  steel stair on that side, of the restoration of 1970 to 1974 (ancient-history-sites.com, "Burana Tower"): heading 180, +Z
+  south, the door's side. Estimated: the octagonal foot (10.6 m across the corners, to 6 m), the shaft's width over it (8.6 m), the
+  bands' places, the stair's curve (down to the west). Stylised: the patterned brick as chequered bands, the broken top as an uneven
+  rim, the colours. The hours are OSM's for the site (way 163525568, Mo-Fr 08:30-20:00). The mausoleums' footings, the stone figures
+  and the museum are not drawn. Its capacity and jobs are estimates.
 
-Not built here: none of this pack's starred entries (307, 308, 314 and 318 are all built).
+Not built here: entries 311 to 313, 316 and 317 of the backlog.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
-(docs/ASSETS.md); all four are drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
+(docs/ASSETS.md); all are drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
 
 Original work, MIT like the rest of the repository. Writes Assets/StreamingAssets/Packages/core.landmarks-central-asia/
 the same way as europe_city.py: true 1:1 metric scale, the same bytes on every run.
 """
 
 import argparse
+import math
 import os
 import sys
 
@@ -93,7 +127,7 @@ SCRIPT = "landmarks_central_asia.py"
 PACK_ID = "core.landmarks-central-asia"
 PACK = dict(
     name="Landmarks of Central Asia",
-    description="Unique landmarks of Central Asia (Uzbekistan, Kazakhstan and Afghanistan so far) at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of Central Asia (Uzbekistan, Kazakhstan, Kyrgyzstan and Afghanistan so far) at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of Central Asia, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -107,6 +141,12 @@ lowpoly.MATERIALS.update({
     "ca_tile_blue": (0.13, 0.30, 0.62, 0.1, 0.5),      # glazed tiles on the portals
     "ca_tile_turquoise": (0.16, 0.60, 0.66, 0.1, 0.5),  # glazed domes and bands
     "ca_dome_blue": (0.31, 0.55, 0.86, 0.1, 0.5),      # Yasawi's domes, OSM #508ddc
+    "ca_tile_white": (0.90, 0.90, 0.86, 0.1, 0.5),     # white glazed tiles
+    "ca_gold": (0.88, 0.68, 0.22, 0.6, 0.4),           # finials
+    "ca_brick_red": (0.70, 0.47, 0.33, 0.0, 0.9),      # Burana's redder brick
+    "ca_brick_red_dark": (0.55, 0.34, 0.23, 0.0, 0.9),  # its patterned bands
+    "ca_earth": (0.68, 0.59, 0.46, 0.0, 0.95),         # beaten earth and clay roofs
+    "ca_paving": (0.72, 0.68, 0.60, 0.0, 0.95),
     "ca_arch": (0.16, 0.14, 0.13, 0.0, 0.9),           # the shadow of an arch or an arcade
 })
 
@@ -443,6 +483,626 @@ def jam(m):
 
 EXTRA[JAM_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 100", "stay = 30", "outdoor = true"])
+
+
+# ---- shapes for the monuments below -----------------------------------------------------------------------------------
+
+def signed_area(pts):
+    n = len(pts)
+    return math.fsum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)) / 2
+
+
+def ear_clip(pts):
+    """Ear clipping of a simple polygon given counter-clockwise (x, z points): triples of points."""
+    order = list(range(len(pts)))
+
+    def cross(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    tris = []
+    while len(order) > 3:
+        for k in range(len(order)):
+            ia, ib, ic = order[k - 1], order[k], order[(k + 1) % len(order)]
+            a, b, c = pts[ia], pts[ib], pts[ic]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(cross(a, b, pts[i]) > -1e-9 and cross(b, c, pts[i]) > -1e-9 and cross(c, a, pts[i]) > -1e-9
+                   for i in order if i not in (ia, ib, ic)):
+                continue
+            tris.append((a, b, c))
+            order.pop(k)
+            break
+        else:
+            raise ValueError("ear clipping found no ear: the outline is not simple")
+    tris.append(tuple(pts[i] for i in order))
+    return tris
+
+
+def outline_prism(m, mat, pts, y0, y1, roof=None, foot=None):
+    """Any simple outline (x, z corners in order) from y0 to y1: its walls and a flat top. foot: the outline at y0, corner
+    by corner, when the walls lean."""
+    foot = foot or pts
+    sign = 1.0 if signed_area(pts) > 0 else -1.0
+    n = len(pts)
+    for i in range(n):
+        a, b, c, d = foot[i], foot[(i + 1) % n], pts[(i + 1) % n], pts[i]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dz)
+        cx, cz = (a[0] + b[0] + c[0] + d[0]) / 4 - sign * dz / length, (a[1] + b[1] + c[1] + d[1]) / 4 + sign * dx / length
+        # two triangles: a leaning wall's four corners need not lie in one plane
+        m.face(mat, [(a[0], y0, a[1]), (b[0], y0, b[1]), (c[0], y1, c[1])], (cx, (y0 + y1) / 2, cz))
+        m.face(mat, [(a[0], y0, a[1]), (c[0], y1, c[1]), (d[0], y1, d[1])], (cx, (y0 + y1) / 2, cz))
+    for tri in ear_clip(pts if sign > 0 else list(reversed(pts))):
+        m.face(roof or mat, [(x, y1, z) for x, z in tri],
+               (math.fsum(p[0] for p in tri) / 3, y1 - 1.0, math.fsum(p[1] for p in tri) / 3))
+
+
+def inset(pts, d):
+    """A closed outline moved d metres inwards, its corners mitred (at most 1.6 d from where they were)."""
+    sign = 1.0 if signed_area(pts) > 0 else -1.0
+    out = []
+    n = len(pts)
+    for i in range(n):
+        p, q, r = pts[i - 1], pts[i], pts[(i + 1) % n]
+        ns = []
+        for a, b in ((p, q), (q, r)):
+            length = math.hypot(b[0] - a[0], b[1] - a[1])
+            ns.append((-sign * (b[1] - a[1]) / length, sign * (b[0] - a[0]) / length))
+        nx, nz = (ns[0][0] + ns[1][0]) / 2, (ns[0][1] + ns[1][1]) / 2
+        k = min(1.0 / (nx * nx + nz * nz), 1.6 / math.hypot(nx, nz))
+        out.append((q[0] + nx * d * k, q[1] + nz * d * k))
+    return out
+
+
+def turned_box(m, mat, cx, cz, along, across, y0, y1, ux, uz):
+    """A box round (cx, cz), `along` metres long on the unit direction (ux, uz) and `across` wide."""
+    a, b = along / 2, across / 2
+    pts = [(cx + ux * s * a - uz * t * b, cz + uz * s * a + ux * t * b) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    poly_prism(m, mat, pts, y0, y1)
+
+
+def rings(m, mats, cx, cz, plan, profile):
+    """A round or ribbed shape through a [(y, r), ...] profile, bottom to top. plan: the share of the radius at each step
+    round the circle; mats: a material, or a function (row, step) giving one. Open at its foot; closed where r is 0."""
+    n = len(plan)
+    for row, ((y0, r0), (y1, r1)) in enumerate(zip(profile, profile[1:])):
+        slope = math.hypot(y1 - y0, r1 - r0)
+        out, up = (y1 - y0) / slope, (r0 - r1) / slope
+        for i in range(n):
+            a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            fa, fb = plan[i], plan[(i + 1) % n]
+            pts = [(cx + r * f * math.cos(t), y, cz + r * f * math.sin(t)) for y, r, f, t in
+                   ((y0, r0, fa, a), (y0, r0, fb, b), (y1, r1, fb, b), (y1, r1, fa, a))]
+            if r1 <= 1e-6:
+                pts = pts[:3]
+            elif r0 <= 1e-6:
+                pts = pts[1:]
+            c = [math.fsum(p[j] for p in pts) / len(pts) for j in range(3)]
+            t = (a + b) / 2
+            m.face(mats if isinstance(mats, str) else mats(row, i), pts, (c[0] - out * math.cos(t), c[1] - up, c[2] - out * math.sin(t)))
+
+
+def pointed(half, spring, crown, n=6):
+    """A Timurid arch over an opening 2*half wide: (u, y) points from one springing over the crown to the other."""
+    out = []
+    for k in range(2 * n + 1):
+        u = -1.0 + k / n
+        out.append((u * half, spring + (crown - spring) * (0.72 * math.sqrt(max(0.0, 1.0 - u * u)) + 0.28 * (1.0 - abs(u)))))
+    return out
+
+
+def over_arch(m, mat, cx, arch, top, z0, z1):
+    """What stands over an arch() up to top, from z0 to z1."""
+    for (ua, ya), (ub, yb) in zip(arch, arch[1:]):
+        p = [(cx + u, y, z) for z in (z0, z1) for u, y in ((ua, ya), (ub, yb), (ub, top), (ua, top))]
+        m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+# =============================================================================
+# Gur-e-Amir, Samarkand
+# =============================================================================
+
+GUR_ID = "gur-e-amir"
+GUR_H = 30.0                   # Wikidata; OSM's parts reach 31 m
+GUR_HEADING = 343.4            # +Z out through the courtyard and its portal; the walls' sides run 163.4 degrees (OSM)
+GUR_LAT, GUR_LON = 39.6484268, 66.9692295     # the middle of the dome (way 1302130841); the plan is drawn about it
+# Metres right (real x) and forward (z) of the dome's axis, from the OSM building parts.
+GUR_OCTAGON = [(4.0, 8.2), (-4.5, 8.2), (-8.7, 3.9), (-8.7, -4.9), (-4.5, -9.3), (4.0, -9.3), (8.2, -4.9), (8.2, 3.8)]   # 15 m
+GUR_WEST = (-21.3, -8.7, -6.4, 6.0)           # way 1302130821, 15 m
+GUR_BODY = (-21.3, 15.0, 17.4)                # way 1302130819, 10 m: its sides and its front
+GUR_IWAN = (-7.2, 3.5, 12.6, 18.2)            # way 1302130824, 15 m: OSM's screen, here with its recess behind it
+GUR_MINARETS = [(-21.3, 14.4), (15.0, 13.8)]  # ways 1302130822 and 1302130823, 3.8 m across, 17 m
+GUR_EAST = (13.9, 23.4, 17.4, 25.1)           # way 1302130826, 4 m
+GUR_PORTAL = (-8.0, 1.7, 52.0, 57.6)          # way 1302130828, 15 m
+GUR_WINGS = [(-11.0, -8.0), (1.7, 4.8)]       # ways 1302130829 and 1302130830, 9 m
+GUR_WALL_X = (-21.3, 15.0)                    # the courtyard's walls (ways 1302130825 and 1302130827, 3 m)
+GUR_DOME_R, GUR_DRUM_R = 7.2, 6.55            # the dome 14.4 m across (way 1302130831); the drum a little less (estimate)
+
+
+def tiled_arch(m, x0, x1, z0, z1, h, half, spring, crown, face_z, deep, back="ca_tile_blue"):
+    """A pishtaq from x0 to x1, h high, its arch open from face_z back over `deep` metres to a tiled back wall (deep None: open
+    right through), and on its face the bands of mosaic round the arch."""
+    cx = (x0 + x1) / 2
+    zb = z0 if deep is None else face_z - deep
+    m.box("ca_brick", x0, cx - half, 0.0, h, zb, z1)
+    m.box("ca_brick", cx + half, x1, 0.0, h, zb, z1)
+    arch = pointed(half, spring, crown)
+    over_arch(m, "ca_brick", cx, arch, h, zb, z1)
+    if deep is not None:
+        m.box("ca_brick", x0, x1, 0.0, h, z0, zb)
+        m.box(back, cx - half, cx + half, 1.6, spring + 0.4, zb, zb + 0.08)
+        m.box("ca_tile_white", cx - half, cx + half, 1.3, 1.6, zb, zb + 0.12)
+        m.box("ca_arch", cx - 1.1, cx + 1.1, 0.0, 3.6, zb, zb + 0.14)
+        # the honeycomb vault of the recess: tiers stepping forward under the crown
+        for k, (y0, y1, out) in enumerate(((0.35, 0.55, 0.22), (0.55, 0.75, 0.42), (0.75, 0.97, 0.62))):
+            ya, yb = spring + (crown - spring) * y0, spring + (crown - spring) * y1
+            w = half * (0.93, 0.80, 0.52)[k]
+            m.box(("ca_tile_white", "ca_tile_turquoise", "ca_tile_white")[k], cx - w, cx + w, ya, yb, zb, zb + deep * out)
+    # the face: a wide band of mosaic up both sides and over the top between two thin lines, and the spandrels
+    f = z1
+    w = (x1 - x0) / 2 - half
+    for s in (-1, 1):
+        for a, b, mat, t in ((0.06, 0.16, "ca_tile_turquoise", 0.06), (0.16, 0.66, "ca_tile_blue", 0.09), (0.66, 0.76, "ca_tile_turquoise", 0.06)):
+            u0, u1 = sorted((cx + s * (half + w * (1 - a)), cx + s * (half + w * (1 - b))))
+            m.box(mat, u0, u1, 1.2, h - 0.4 - w * a, f, f + t)
+        steps = int((h - 3.0) // 1.5)
+        for k in range(steps):                                  # white stars down the band
+            u = cx + s * (half + w * 0.59)
+            y = 2.0 + k * 1.5
+            d = min(0.42, w * 0.2)
+            p = [(u + a, y + b, z) for z in (f + 0.09, f + 0.12) for a, b in ((0, -d), (d, 0), (0, d), (-d, 0))]
+            m.solid("ca_tile_white", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    inner = half + w * 0.24
+    m.box("ca_tile_blue", cx - half - w * 0.84, cx + half + w * 0.84, h - 0.4 - w * 0.66, h - 0.4 - w * 0.16, f, f + 0.08)
+    m.box("ca_tile_turquoise", cx - half - w * 0.94, cx + half + w * 0.94, h - 0.4 - w * 0.16, h - 0.4 - w * 0.06, f, f + 0.06)
+    top = h - 0.4 - w * 0.76
+    over_arch(m, "ca_tile_blue", cx, pointed(half + 0.35, spring, crown + 0.35), top, f, f + 0.05)
+    m.box("ca_tile_turquoise", cx - inner, cx + inner, top, top + w * 0.1, f, f + 0.06)
+    m.box("ca_brick_dark", x0 - 0.05, x1 + 0.05, h - 0.3, h + 0.1, zb - 0.05, z1 + 0.12)
+
+
+def gur_window(m, x, z, s, w, y0, y1):
+    """A pointed blind arch with a tiled frame on a wall square to X (s its side)."""
+    a, b = sorted((x, x + s * 0.08))
+    m.box("ca_tile_turquoise", a, b, y0 - 0.3, y1 + 0.9, z - w / 2 - 0.35, z + w / 2 + 0.35)
+    a, b = sorted((x, x + s * 0.14))
+    p = [(xx, y, z + u) for xx in (a, b) for u, y in ((-w / 2, y0), (w / 2, y0), (w / 2, y1), (0.0, y1 + 0.6), (-w / 2, y1))]
+    m.solid("ca_arch", p, [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)])
+
+
+def gur_real(m):
+    # the courtyard's floor and walls
+    x0, x1 = GUR_WALL_X
+    m.box("ca_paving", x0 + 1.0, x1 - 1.0, 0.0, 0.25, 17.4, 52.0)
+    m.box("ca_brick", x0, x0 + 1.0, 0.0, 3.0, 17.4, 53.0)
+    m.box("ca_brick", x1 - 1.1, x1, 0.0, 3.0, 25.1, 53.0)
+    m.box("ca_brick", x0 + 1.0, GUR_WINGS[0][0], 0.0, 3.0, 52.0, 53.0)
+    m.box("ca_brick", GUR_WINGS[1][1], x1 - 1.1, 0.0, 3.0, 52.0, 53.0)
+    for x in (x0 + 0.4, x1 - 0.4):                                         # the little towers on its corners
+        m.frustum("ca_brick", x, 52.8, 1.1, 1.0, 0.0, 3.6, seg=12)
+        m.frustum("ca_tile_turquoise", x, 52.8, 1.05, 0.0, 3.6, 4.5, seg=12)
+    ax0, ax1, az0, az1 = GUR_EAST
+    m.box("ca_brick", ax0, ax1, 0.0, 4.0, az0, az1)
+    # the body, 10 m, round the great iwan on the courtyard, and the west hall and the octagon, 15 m
+    bx0, bx1, bz1 = GUR_BODY
+    ix0, ix1, iz0, iz1 = GUR_IWAN
+    m.box("ca_brick", bx0, ix0, 0.0, 10.0, 6.0, bz1)
+    m.box("ca_brick", ix1, bx1, 0.0, 10.0, -6.0, bz1)
+    m.box("ca_brick", ix0, ix1, 0.0, 10.0, 6.0, iz0)
+    m.box("ca_brick", bx0, -6.6, 0.0, 10.0, -10.4, -6.4)
+    wx0, wx1, wz0, wz1 = GUR_WEST
+    m.box("ca_brick", wx0, wx1, 0.0, 15.0, wz0, wz1)
+    poly_prism(m, "ca_brick", GUR_OCTAGON, 0.0, 15.0)
+    poly_prism(m, "ca_brick_dark", GUR_OCTAGON, 14.4, 15.05, grow=0.15)
+    m.box("ca_brick_dark", wx0 - 0.1, wx1, 14.5, 15.05, wz0 - 0.1, wz1 + 0.1)
+    for x0_, x1_ in ((bx0, ix0), (ix1, bx1)):
+        m.box("ca_brick_dark", x0_, x1_, 9.6, 10.05, bz1 - 0.6, bz1 + 0.1)
+        cx, w = (x0_ + x1_) / 2, (x1_ - x0_)
+        for dx in (-w * 0.22, w * 0.22):                                   # two storeys of niches on the courtyard
+            for y0, y1 in ((0.6, 3.2), (5.4, 7.8)):
+                m.box("ca_tile_blue", cx + dx - 1.6, cx + dx + 1.6, y0, y1 + 1.2, bz1, bz1 + 0.06)
+                over = [(cx + dx + u, y, z) for z in (bz1, bz1 + 0.12) for u, y in
+                        ((-1.15, y0), (1.15, y0), (1.15, y1), (0.0, y1 + 0.9), (-1.15, y1))]
+                m.solid("ca_arch", over, [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)])
+    for z in (-3.6, 3.4):
+        gur_window(m, wx0, z, -1, 2.4, 2.0, 6.5)
+        gur_window(m, wx0, z, -1, 2.4, 9.2, 12.4)
+    for z in (-2.5, 4.0, 9.5):
+        gur_window(m, bx1, z, 1, 2.2, 2.0, 6.4)
+    # tiled panels on the octagon's back and its diagonals
+    for (xa, za), (xb, zb) in zip(GUR_OCTAGON, GUR_OCTAGON[1:] + GUR_OCTAGON[:1]):
+        length = math.hypot(xb - xa, zb - za)
+        ux, uz = (xb - xa) / length, (zb - za) / length
+        cx, cz = (xa + xb) / 2 - uz * 0.03, (za + zb) / 2 + ux * 0.03
+        if (cx * -uz + cz * ux) < 0:
+            cx, cz = (xa + xb) / 2 + uz * 0.03, (za + zb) / 2 - ux * 0.03
+        turned_box(m, "ca_tile_blue", cx, cz, length * 0.62, 0.1, 10.6, 13.8, ux, uz)
+        turned_box(m, "ca_tile_turquoise", cx, cz, length * 0.42, 0.16, 11.1, 13.3, ux, uz)
+    tiled_arch(m, ix0, ix1, iz0, iz1, 15.0, 3.6, 7.0, 11.4, iz1, 4.6)
+    # the drum: a tiled foot, a tall band of white letters on blue, a cornice of stalactites
+    seg = 64
+    flat = [1.0] * seg
+
+    def letters(row, i):
+        """Square Kufic as a pattern of white and dark blue tiles, eight columns to a word."""
+        return "ca_tile_white" if ("11010111", "01110100", "11011101", "01000111", "11110101")[row][i % 8] == "1" else "ca_tile_blue"
+
+    r = GUR_DRUM_R
+    rings(m, "ca_brick", 0.0, 0.0, flat, [(15.0, r + 0.25), (15.5, r + 0.25), (15.5, r)])
+    rings(m, lambda row, i: "ca_tile_turquoise" if (row + i // 2) % 2 else "ca_brick", 0.0, 0.0, flat, [(15.5, r), (15.8, r), (16.1, r)])
+    rings(m, letters, 0.0, 0.0, flat, [(16.1 + 0.52 * k, r) for k in range(6)])
+    rings(m, "ca_tile_turquoise", 0.0, 0.0, flat, [(18.7, r), (18.7, r + 0.06), (19.0, r + 0.06)])
+    # the dome: 64 ribs, swelling over the drum, then drawn in to its point (to OSM's profile), 20 m to 29 m
+    ribs = [1.0 if i % 2 else 0.925 for i in range(128)]
+    rings(m, "ca_brick", 0.0, 0.0, flat, [(19.0, r + 0.06), (19.35, r + 0.35), (19.6, r + 0.35)])
+    r = GUR_DOME_R
+    rings(m, "ca_tile_turquoise", 0.0, 0.0, ribs,
+          [(19.6, r * 0.90), (20.1, r * 0.97), (20.8, r), (21.7, r * 0.985), (22.7, r * 0.92), (23.8, r * 0.81), (24.9, r * 0.665),
+           (26.0, r * 0.50), (27.0, r * 0.345), (27.9, r * 0.205), (28.6, r * 0.095), (29.0, 0.0)])
+    m.frustum("ca_brick", 0.0, 0.0, GUR_DRUM_R + 0.3, GUR_DRUM_R + 0.3, 19.55, 19.65, seg=32)
+    m.frustum("ca_gold", 0.0, 0.0, 0.16, 0.1, 28.7, GUR_H, seg=8)
+    m.ellipsoid("ca_gold", 0.0, 29.35, 0.0, 0.32, 0.28, 0.32, seg=8, rings=4)
+    # the two minarets, banded with glazed brick
+    for cx, cz in GUR_MINARETS:
+        m.frustum("ca_brick", cx, cz, 2.1, 2.1, 0.0, 1.0, seg=16)
+        for k in range(10):
+            y0, y1 = 1.0 + 1.35 * k, 1.0 + 1.35 * (k + 1)
+            rings(m, lambda row, i, k=k: ("ca_tile_blue", "ca_brick", "ca_tile_turquoise", "ca_brick")[(i + row + 2 * k) % 4],
+                  cx, cz, [1.0] * 16, [(y0, 1.9 - 0.025 * k), ((y0 + y1) / 2, 1.89 - 0.025 * k), (y1, 1.88 - 0.025 * k)])
+        rings(m, "ca_brick", cx, cz, [1.0] * 16, [(14.5, 1.66), (14.9, 1.75), (15.4, 2.15), (15.9, 2.2), (16.4, 2.2), (16.4, 0.0)])
+        m.frustum("ca_tile_turquoise", cx, cz, 1.35, 0.0, 16.4, 17.0, seg=16)
+    # the portal of the courtyard, open right through, and its wings
+    px0, px1, pz0, pz1 = GUR_PORTAL
+    tiled_arch(m, px0, px1, pz0, pz1, 15.0, 2.9, 6.0, 9.8, pz1, None)
+    m.box("ca_paving", px0, px1, 0.0, 0.2, pz1, pz1 + 1.2)
+    m.box("ca_paving", (px0 + px1) / 2 - 2.9, (px0 + px1) / 2 + 2.9, 0.0, 0.2, pz0, pz1)                  # the way through
+    m.box("ca_paving", (ix0 + ix1) / 2 - 3.6, (ix0 + ix1) / 2 + 3.6, 0.0, 0.25, 13.6, 17.4)              # and the iwan's floor
+    for wx0, wx1 in GUR_WINGS:
+        m.box("ca_brick", wx0, wx1, 0.0, 9.0, 52.0, 53.3)
+        m.box("ca_tile_blue", wx0 + 0.45, wx1 - 0.45, 1.2, 8.4, 53.3, 53.38)
+        m.box("ca_brick", wx0 + 0.85, wx1 - 0.85, 1.6, 8.0, 53.3, 53.44)
+
+
+def gur_build(m):
+    gur_real(m)
+    finish(m, GUR_ID)
+
+
+GUR_LAT2, GUR_LON2 = origin_at(gur_build, GUR_ID, GUR_LAT, GUR_LON, GUR_HEADING)
+
+
+@landmark(
+    GUR_ID, "Gur-e-Amir",
+    "The mausoleum of Timur in Samarkand, begun in 1403: a ribbed azure dome on a tall drum lettered in glazed tiles, 30 m "
+    "high, two minarets, and a courtyard entered through a portal covered in blue mosaic.",
+    "Gur-e-Amir",
+    dict(latitude=GUR_LAT2, longitude=GUR_LON2, heading_deg=GUR_HEADING, osm="relation/17849587"),
+    storeys=1, jobs=15)
+def gur_e_amir(m):
+    gur_build(m)
+
+
+EXTRA[GUR_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 1200", "stay = 40", "outdoor = false"])
+
+
+# =============================================================================
+# Ark of Bukhara
+# =============================================================================
+
+ARK_ID = "ark-of-bukhara"
+ARK_H = 20.0                   # Wikidata and OSM (way 904471943)
+ARK_HEADING = 256.1            # +Z west, out through the gate (way 904476707's sides)
+ARK_LAT, ARK_LON = 39.7778955, 64.4110065     # the middle of way 904471943's box; the plan is drawn about it
+ARK_WALL = 17.0                # the parapet's top: the walls are 16 to 20 m high (en.wikipedia.org/wiki/Ark_of_Bukhara)
+ARK_WALK = 14.6                # the ground inside, on the mound (estimate)
+ARK_BATTER = 2.6               # how far the walls lean in by the walk's level (estimate)
+# The outer face of the walls, way 904471943's outer corners from the gate round to it: right (real x) and forward (z).
+ARK_OUTER = [
+    (17.2, 134.0), (10.7, 130.9), (6.5, 129.7), (2.2, 117.4), (-18.5, 115.1), (-53.2, 118.5), (-65.3, 120.6), (-68.1, 126.7),
+    (-75.0, 127.9), (-80.5, 125.4), (-84.4, 118.5), (-83.5, 112.2), (-80.5, 107.9), (-89.6, 81.1), (-95.8, 79.3), (-99.2, 73.1),
+    (-96.3, 68.2), (-100.9, 53.2), (-105.8, 51.9), (-110.0, 46.4), (-104.4, 40.1), (-113.8, 12.0), (-123.0, 8.2), (-126.9, -1.2),
+    (-120.6, -7.7), (-114.4, -8.2), (-92.7, -43.4), (-92.0, -51.5), (-86.4, -55.4), (-76.8, -57.1), (-74.6, -84.5), (-70.6, -89.1),
+    (-48.1, -97.8), (-42.2, -98.6), (-9.4, -114.2), (-4.1, -119.6), (0.3, -119.3), (26.0, -137.5), (38.0, -136.6), (48.8, -129.4),
+    (72.9, -68.5), (108.3, 30.2), (113.0, 45.8), (118.1, 66.4), (125.6, 72.5), (126.9, 77.7), (114.8, 87.2), (105.8, 93.0),
+    (77.2, 102.8), (70.6, 110.5), (72.3, 115.0), (63.1, 118.9), (47.7, 124.6), (32.5, 134.0)]
+# The buildings on the mound (OSM outlines; no heights there: 4 to 6 m, estimates).
+ARK_HOUSES = [
+    ([(11.0, 46.1), (18.2, 69.4), (12.8, 71.1), (16.1, 81.8), (26.9, 78.5), (23.7, 68.0), (16.8, 45.7), (13.6, 35.2), (-16.2, 44.3),
+      (-12.8, 55.5), (-7.2, 73.6), (-14.3, 75.8), (-9.7, 90.8), (0.8, 87.5), (-3.7, 72.7), (-1.0, 71.9), (-7.2, 51.7)], 5.0),
+    ([(16.6, 99.1), (14.7, 92.1), (12.0, 92.8), (11.0, 89.3), (0.6, 92.1), (3.4, 102.6)], 4.5),
+    ([(-28.2, 84.3), (-13.4, 80.4), (-10.5, 91.5), (-15.3, 92.8), (-12.4, 103.6), (-22.4, 106.2)], 4.5),
+    ([(45.0, 87.9), (43.4, 82.7), (42.4, 79.6), (21.0, 86.7), (23.8, 94.5), (41.5, 89.0)], 4.0),
+    ([(57.0, 49.7), (51.3, 51.5), (47.8, 40.7), (45.0, 41.6), (48.9, 53.7), (35.7, 57.9), (34.8, 55.0), (40.5, 53.2), (37.3, 43.3),
+      (39.6, 42.5), (37.8, 37.0), (34.3, 38.1), (36.4, 44.6), (27.2, 47.6), (31.0, 59.3), (36.4, 76.2), (30.4, 78.2), (22.3, 53.1),
+      (16.6, 35.4), (15.5, 31.7), (19.8, 30.3), (23.5, 41.7), (28.7, 40.0), (26.8, 34.1), (32.1, 32.4), (30.0, 26.0), (38.4, 23.3),
+      (42.4, 35.6), (45.8, 34.5), (44.9, 31.6), (50.6, 29.7), (54.0, 40.2)], 4.5),
+    ([(50.1, 70.9), (49.0, 67.7), (41.1, 70.3), (38.7, 63.3), (45.8, 60.9), (44.7, 57.4), (34.5, 60.8), (39.1, 74.6)], 4.0),
+    ([(84.6, 37.5), (77.8, 39.2), (76.3, 33.1), (83.1, 31.4)], 4.0),
+    ([(90.6, 76.0), (83.3, 81.8), (80.0, 77.6), (87.4, 71.9)], 4.0)]
+ARK_MOSQUE = [(77.0, 82.4), (54.5, 87.4), (50.9, 71.2), (73.4, 66.2)]          # way 398989243, the Friday mosque
+ARK_GATE = (17.2, 32.5, 127.8, 138.2)         # way 904476707
+ARK_TOWERS = [(18.8, 136.4), (30.9, 136.6)]   # ways 904476709 and 904476711, the middles of the lanterns
+
+
+def ark_house(m, pts, y0, h):
+    """A flat-roofed house of the citadel with doors along its longer walls."""
+    outline_prism(m, "ca_brick", pts, y0, y0 + h, roof="ca_earth")
+    sign = 1.0 if signed_area(pts) > 0 else -1.0
+    for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]):
+        length = math.hypot(xb - xa, zb - za)
+        if length < 6.0:
+            continue
+        ux, uz = (xb - xa) / length, (zb - za) / length
+        n = int(length // 4.5)
+        for k in range(n):
+            d = (k + 0.5) * length / n
+            turned_box(m, "ca_arch", xa + ux * d + sign * uz * 0.03, za + uz * d - sign * ux * 0.03, 1.4, 0.14, y0, y0 + 2.6, ux, uz)
+
+
+def ark_gate(m):
+    x0, x1, z0, z1 = ARK_GATE
+    cx = (x0 + x1) / 2
+    # the gatehouse, its passage under a pointed arch, dark inside
+    arch = pointed(2.4, 7.0, 9.6)
+    zf = z1 - 1.2                                                  # its face, a little behind the towers'
+    m.box("ca_brick", x0, x1, 0.0, 15.2, z0, zf - 3.0)
+    m.box("ca_brick", x0, cx - 2.4, 0.0, 15.2, zf - 3.0, zf)
+    m.box("ca_brick", cx + 2.4, x1, 0.0, 15.2, zf - 3.0, zf)
+    over_arch(m, "ca_brick", cx, arch, 15.2, zf - 3.0, zf)
+    m.box("ca_arch", cx - 2.4, cx + 2.4, 0.0, 9.0, zf - 3.0, zf - 2.9)
+    m.box("timber_dark", cx - 1.9, cx + 1.9, 3.4, 7.4, zf - 2.9, zf - 2.75)              # the doors
+    for (ua, ya), (ub, yb) in zip(arch, arch[1:]):                                       # a raised brick edge to the arch
+        m.beam("ca_brick_dark", (cx + ua * 1.12, ya + 0.25, zf), (cx + ub * 1.12, yb + 0.25, zf), 0.35)
+    # the gallery between the towers: a dark loggia behind wooden posts, under a jutting roof
+    m.box("ca_arch", cx - 3.7, cx + 3.7, 11.2, 14.0, zf, zf + 0.05)
+    m.box("timber_dark", cx - 3.8, cx + 3.8, 10.8, 11.2, zf - 0.1, zf + 1.1)
+    m.box("timber", cx - 3.8, cx + 3.8, 11.9, 12.05, zf + 0.9, zf + 1.02)
+    for k in range(7):
+        x = cx - 3.6 + 1.2 * k
+        m.box("timber", x - 0.09, x + 0.09, 11.2, 14.0, zf + 0.86, zf + 1.04)
+    m.box("timber_dark", cx - 3.9, cx + 3.9, 14.0, 14.3, zf - 0.1, zf + 1.4)
+    m.box("ca_brick", x0 + 2.0, x1 - 2.0, 15.2, 16.4, zf - 0.6, zf)                       # the parapet over it
+    for k in range(6):
+        m.box("ca_brick", cx - 4.9 + 1.8 * k, cx - 4.1 + 1.8 * k, 16.4, 17.0, zf - 0.6, zf)
+    m.box("ca_brick", x0 + 2.6, x1 - 2.6, 15.2, 18.0, z0 + 0.8, zf - 2.6)                 # the rooms on the gatehouse
+    m.box("ca_earth", x0 + 2.4, x1 - 2.4, 18.0, 18.3, z0 + 0.6, zf - 2.4)
+    for k in range(4):
+        x = cx - 3.6 + 2.4 * k
+        m.box("ca_arch", x - 0.5, x + 0.5, 15.6, 17.3, zf - 2.6, zf - 2.52)
+    # the two towers, tapering, a band of patterned brick under the lantern and its cap, 20 m to the top
+    for tx, tz in ARK_TOWERS:
+        m.frustum("ca_brick", tx, tz, 2.9, 2.1, 0.0, 15.0, seg=18)
+        for y in (4.0, 8.0, 12.0):
+            r = 2.9 - 0.8 * y / 15.0 + 0.06
+            m.frustum("ca_brick_dark", tx, tz, r, r - 0.03, y, y + 0.5, seg=18)
+        rings(m, "ca_brick_dark", tx, tz, [1.0] * 18, [(14.6, 2.12), (15.4, 2.5), (15.8, 2.5), (15.8, 0.0)])
+        m.frustum("ca_brick", tx, tz, 1.95, 1.95, 15.8, 16.4, seg=18)
+        m.frustum("ca_arch", tx, tz, 1.5, 1.5, 16.4, 18.0, seg=18)
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5) / 8
+            m.cbox("ca_brick", tx + 1.65 * math.cos(a), tz + 1.65 * math.sin(a), 0.5, 0.5, 16.4, 18.0)
+        m.frustum("ca_brick", tx, tz, 2.1, 2.1, 18.0, 18.45, seg=18)
+        rings(m, "ca_brick", tx, tz, [1.0] * 18, [(18.45, 1.7), (19.0, 1.5), (19.4, 1.1), (19.65, 0.55), (19.72, 0.0)])
+        m.frustum("ca_brick_dark", tx, tz, 0.14, 0.05, 19.6, ARK_H, seg=6)
+    # the ramp up to the gate between its side walls (ways 904476712 and 904476713, 10.5 m long)
+    top = 3.4
+    zr = 148.6
+    for mat, a, b, lift in (("ca_paving", cx - 2.6, cx + 2.6, 0.0), ("ca_brick", cx - 3.7, cx - 2.6, 1.1), ("ca_brick", cx + 2.6, cx + 3.7, 1.1)):
+        p = [(a, 0.0, zr), (b, 0.0, zr), (a, 0.0, zf - 0.2), (b, 0.0, zf - 0.2),
+             (a, 0.05 + lift, zr), (b, 0.05 + lift, zr), (a, top + lift, zf - 0.2), (b, top + lift, zf - 0.2)]
+        m.solid(mat, p, [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)])
+    m.box("ca_paving", cx - 2.4, cx + 2.4, 0.0, top, zf - 2.9, zf - 0.2)
+
+
+def ark_real(m):
+    top = inset(ARK_OUTER, ARK_BATTER)
+    outline_prism(m, "ca_brick", top, 0.0, ARK_WALK, roof="ca_earth", foot=ARK_OUTER)
+    # the parapet on the walls' edge and its battlements, leaving out the side at the gatehouse
+    back = inset(ARK_OUTER, ARK_BATTER + 0.9)
+    sign = 1.0 if signed_area(ARK_OUTER) > 0 else -1.0
+    n = len(ARK_OUTER)
+    for i in range(n - 1):
+        a, b, c, d = top[i], top[i + 1], back[i + 1], back[i]
+        p = [(x, y, z) for y in (ARK_WALK, ARK_WALL - 0.8) for x, z in (a, b, c, d)]
+        m.solid("ca_brick", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        if length < 1.6:
+            continue
+        ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        nx, nz = -sign * uz, sign * ux                             # inwards
+        count = int(length // 2.0)
+        for k in range(count):
+            t = (k + 0.5) * length / count
+            turned_box(m, "ca_brick", a[0] + ux * t + nx * 0.4, a[1] + uz * t + nz * 0.4, 1.15, 0.8, ARK_WALL - 0.8, ARK_WALL, ux, uz)
+        # the rounded buttresses, leaning with the wall, and the ends of its timbers between them
+        fa, fb = ARK_OUTER[i], ARK_OUTER[i + 1]
+        flen = math.hypot(fb[0] - fa[0], fb[1] - fa[1])
+        if flen < 4.0:
+            continue
+        ribs = max(1, int(round(flen / 8.5)))
+        for k in range(ribs):
+            f = (k + 0.5) / ribs
+            foot = (fa[0] + (fb[0] - fa[0]) * f, fa[1] + (fb[1] - fa[1]) * f)
+            head = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+            ark_buttress(m, foot, head)
+        beams = int(flen // 2.8)
+        for row, y in enumerate((5.0, 8.4, 11.8)):
+            for k in range(beams):
+                f = (k + (0.25 if row % 2 else 0.75)) / beams
+                g = y / ARK_WALK
+                x = (fa[0] + (fb[0] - fa[0]) * f) * (1 - g) + (a[0] + (b[0] - a[0]) * f) * g
+                z = (fa[1] + (fb[1] - fa[1]) * f) * (1 - g) + (a[1] + (b[1] - a[1]) * f) * g
+                m.beam("timber_dark", (x + nx * 0.3, y, z + nz * 0.3), (x - nx * 0.45, y, z - nz * 0.45), 0.24)
+    for pts, h in ARK_HOUSES:
+        ark_house(m, pts, ARK_WALK, h)
+    # the Friday mosque: a hall inside a gallery of wooden columns under one flat roof
+    hall = inset(ARK_MOSQUE, 3.2)
+    outline_prism(m, "whitewash", hall, ARK_WALK, ARK_WALK + 5.2)
+    outline_prism(m, "ca_brick_dark", inset(ARK_MOSQUE, 0.2), ARK_WALK, ARK_WALK + 0.35)
+    outline_prism(m, "timber_dark", ARK_MOSQUE, ARK_WALK + 5.0, ARK_WALK + 5.4, roof="ca_earth")
+    m_line = inset(ARK_MOSQUE, 0.8)
+    for (xa, za), (xb, zb) in zip(m_line, m_line[1:] + m_line[:1]):
+        count = int(round(math.hypot(xb - xa, zb - za) / 3.4))
+        for k in range(count):
+            x, z = xa + (xb - xa) * k / count, za + (zb - za) * k / count
+            m.frustum("timber", x, z, 0.24, 0.17, ARK_WALK + 0.35, ARK_WALK + 5.0, seg=6)
+    ark_gate(m)
+
+
+def ark_buttress(m, foot, head, seg=10):
+    """A rounded buttress leaning with the wall, 2.3 m in radius at the foot and 1.3 m under the parapet."""
+    y1 = ARK_WALK + 0.9
+    p = []
+    for (cx, cz), r, y in ((foot, 2.3, 0.0), (head, 1.3, y1)):
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            p.append((cx + r * math.cos(a), y, cz + r * math.sin(a)))
+    m.solid("ca_brick", p, [tuple(range(seg)), tuple(range(seg, 2 * seg))] + [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)])
+
+
+def ark_build(m):
+    ark_real(m)
+    finish(m, ARK_ID)
+
+
+ARK_LAT2, ARK_LON2 = origin_at(ark_build, ARK_ID, ARK_LAT, ARK_LON, ARK_HEADING)
+
+
+@landmark(
+    ARK_ID, "Ark of Bukhara",
+    "The citadel of the emirs of Bukhara on its mound above the old town: battered brick walls with rounded buttresses and "
+    "battlements round some four hectares, a ramp up to the western gate between two towers, and the courts, houses and the "
+    "Friday mosque of the palace inside; 20 m high.",
+    "Ark of Bukhara",
+    dict(latitude=ARK_LAT2, longitude=ARK_LON2, heading_deg=ARK_HEADING, osm="way/904471943"),
+    storeys=1, jobs=60)
+def ark_of_bukhara(m):
+    ark_build(m)
+
+
+EXTRA[ARK_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 2500", "stay = 75", "outdoor = true"])
+
+
+# =============================================================================
+# Burana Tower
+# =============================================================================
+
+BURANA_ID = "burana-tower"
+BUR_H = 25.0                   # Wikidata (now; 45 m once) and OSM (way 397675829)
+BUR_LAT, BUR_LON = 42.7464250, 75.2500792     # the middle of way 163524875, the platform's outline
+BUR_PLATFORM_R = 6.9           # OSM: 13.8 m across
+BUR_R1 = 2.9                   # OSM: the shaft, 5.8 m across (way 397675829), taken as its top
+BUR_R0, BUR_FOOT = 4.3, 6.0    # its radius at the octagon's top, and that level (estimates)
+BUR_DOOR = 6.0                 # the doorway's sill, 5 to 6.45 m up (published figures, see above)
+
+
+def bur_r(y):
+    return BUR_R0 + (BUR_R1 - BUR_R0) * (y - BUR_FOOT) / (BUR_H - BUR_FOOT)
+
+
+def burana_real(m):
+    brick, dark = "ca_brick_red", "ca_brick_red_dark"
+    # the round platform and the ledge on it, then the octagonal foot with a sunk panel on each side
+    m.frustum("ca_paving", 0.0, 0.0, BUR_PLATFORM_R, BUR_PLATFORM_R, 0.0, 1.2, seg=32)
+    m.frustum(dark, 0.0, 0.0, 5.75, 5.75, 1.2, 1.45, seg=8)
+    m.frustum(brick, 0.0, 0.0, 5.3, 5.2, 1.45, 5.6, seg=8)
+    m.frustum(dark, 0.0, 0.0, 5.4, 5.4, 5.3, 5.6, seg=8)
+    m.frustum(brick, 0.0, 0.0, 5.2, 4.4, 5.6, BUR_FOOT, seg=8)
+    ap = math.cos(math.pi / 8)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        r = 5.25 * ap
+        ux, uz = -math.sin(a), math.cos(a)
+        x, z = r * math.cos(a), r * math.sin(a)
+        turned_box(m, dark, x, z, 2.9, 0.16, 1.9, 5.0, ux, uz)
+        turned_box(m, brick, x, z, 2.3, 0.24, 2.2, 4.7, ux, uz)
+        for j in range(3):                                         # the ornamental brick in the panel
+            turned_box(m, dark, x, z, 1.7, 0.32, 2.55 + 0.75 * j, 2.8 + 0.75 * j, ux, uz)
+    # the shaft: plain brick between bands of patterned brick, each band a chequer standing a little proud
+    seg = 32
+    round_ = [1.0] * seg
+    bands = [(6.9, 8.1), (9.4, 11.0), (12.2, 13.8), (15.0, 16.6), (17.8, 19.4), (20.6, 22.0)]
+    y = BUR_FOOT
+    for y0, y1 in bands:
+        rings(m, brick, 0.0, 0.0, round_, [(y, bur_r(y)), (y0, bur_r(y0)), (y0, bur_r(y0) + 0.08)])
+        rows = 4
+        rings(m, lambda row, i: dark if (i + row) % 4 in (0, 1) else brick, 0.0, 0.0, round_,
+              [(y0 + (y1 - y0) * k / rows, bur_r(y0 + (y1 - y0) * k / rows) + 0.08) for k in range(rows + 1)])
+        rings(m, dark, 0.0, 0.0, round_, [(y1, bur_r(y1) + 0.08), (y1 + 0.12, bur_r(y1) + 0.08), (y1 + 0.12, bur_r(y1 + 0.12))])
+        y = y1 + 0.12
+    top = 23.6
+    rings(m, brick, 0.0, 0.0, round_, [(y, bur_r(y)), (top, bur_r(top)), (top, 0.0)])
+    # the broken top: the wall round the platform on the stump, uneven as the earthquake and the repairs left it
+    heights = (24.6, 24.9, BUR_H, 24.8, 24.5, 24.3, 24.4, 24.7, 24.9, 24.6, 24.2, 24.1, 24.3, 24.6, 24.8, 24.5)
+    for i, h in enumerate(heights):
+        a, b = 2 * math.pi * i / 16, 2 * math.pi * (i + 1) / 16
+        r0, r1 = bur_r(top), bur_r(top) - 0.6
+        poly_prism(m, brick, [(r0 * math.cos(a), r0 * math.sin(a)), (r0 * math.cos(b), r0 * math.sin(b)),
+                              (r1 * math.cos(b), r1 * math.sin(b)), (r1 * math.cos(a), r1 * math.sin(a))], top, h)
+    # the doorway on the south, over the octagon, in a plain frame
+    r = bur_r(BUR_DOOR)
+    m.box(brick, -1.15, 1.15, BUR_DOOR, BUR_DOOR + 3.0, r - 1.2, r + 0.25)
+    m.box("ca_arch", -0.55, 0.55, BUR_DOOR, BUR_DOOR + 2.0, r + 0.25, r + 0.3)
+    p = [(u, yy, z) for z in (r + 0.25, r + 0.3) for u, yy in ((-0.55, BUR_DOOR + 2.0), (0.55, BUR_DOOR + 2.0), (0.0, BUR_DOOR + 2.55))]
+    m.solid("ca_arch", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # the steel stair of the 1970s: a landing before the door and a flight down round the octagon, to the west
+    steel = "steel"
+    z0, z1 = 4.75, 5.95
+    m.box(steel, -1.2, 1.2, BUR_DOOR - 0.15, BUR_DOOR, r, z1)
+    n = 22
+    for k in range(n):                                             # the treads
+        yy = BUR_DOOR - (BUR_DOOR - 1.2) * (k + 1) / (n + 1)
+        ang = math.radians(90.0 - 13.0 - 4.0 * k)
+        rr = 5.95
+        turned_box(m, steel, rr * math.cos(ang), rr * math.sin(ang), 0.48, 1.0, yy - 0.08, yy, -math.sin(ang), math.cos(ang))
+    for rr in (5.48, 6.42):
+        prev = None
+        for k in range(-1, n, 3):
+            yy = BUR_DOOR - (BUR_DOOR - 1.2) * (k + 1) / (n + 1)
+            ang = math.radians(90.0 - 13.0 - 4.0 * k)
+            x, z = rr * math.cos(ang), rr * math.sin(ang)
+            m.box("iron", x - 0.04, x + 0.04, yy - 0.1, yy + 1.0, z - 0.04, z + 0.04)
+            if prev:
+                m.beam("iron", prev, (x, yy + 1.0, z), 0.07)
+                m.beam(steel, (prev[0], prev[1] - 1.15, prev[2]), (x, yy - 0.15, z), 0.16)
+            prev = (x, yy + 1.0, z)
+    for x, z in ((-1.15, z1 - 0.05), (1.15, z1 - 0.05), (0.0, z1 - 0.05), (-1.15, z0 + 0.1)):
+        m.box("iron", x - 0.04, x + 0.04, BUR_DOOR, BUR_DOOR + 1.0, z - 0.04, z + 0.04)
+    m.box("iron", -1.19, 1.19, BUR_DOOR + 0.95, BUR_DOOR + 1.03, z1 - 0.09, z1 - 0.01)
+    m.box("iron", -1.19, -1.11, BUR_DOOR + 0.95, BUR_DOOR + 1.03, r + 0.3, z1 - 0.09)
+    for x in (-1.1, 1.1):
+        m.box(steel, x - 0.07, x + 0.07, 1.2, BUR_DOOR - 0.15, z1 - 0.2, z1 - 0.06)
+    for y, turn in ((11.6, 200.0), (17.2, 330.0), (22.6, 90.0)):    # slits for the winding stair inside
+        a = math.radians(turn)
+        rr = bur_r(y)
+        m.beam("ca_arch", (rr * 0.985 * math.cos(a), y - 0.45, rr * 0.985 * math.sin(a)), (rr * 0.98 * math.cos(a), y + 0.45, rr * 0.98 * math.sin(a)), 0.3)
+
+
+def burana_build(m):
+    burana_real(m)
+    finish(m, BURANA_ID)
+
+
+BUR_LAT2, BUR_LON2 = origin_at(burana_build, BURANA_ID, BUR_LAT, BUR_LON, 180.0)
+
+
+@landmark(
+    BURANA_ID, "Burana Tower",
+    "The stump of an 11th-century minaret, all that stands of the town of Balasagun near Tokmok: a tapering brick shaft with "
+    "bands of patterned brick on an octagonal foot, once about 45 m high and 25 m since an earthquake threw down its top. A "
+    "steel stair leads up to its door.",
+    "Burana Tower",
+    dict(latitude=BUR_LAT2, longitude=BUR_LON2, heading_deg=180.0, osm="way/163524875"),
+    storeys=1, jobs=5)
+def burana_tower(m):
+    burana_build(m)
+
+
+EXTRA[BURANA_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 400", "open = 8.5", "close = 20", 'days = "weekdays"',
+    "stay = 40", "outdoor = true"])
 
 
 # =============================================================================

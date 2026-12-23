@@ -194,6 +194,18 @@ namespace OpenSquare.Core.Sky
             return amplitude * (float)(0.75 * Math.Sin(Tau * p) + 0.25 * Math.Sin(2.0 * Tau * p + 0.9));
         }
 
+        /// <summary>
+        /// How far a string of flags hung between two points swings about the line between them, degrees: leaned to
+        /// <see cref="BuntingLean"/> by a fresh breeze straight across it, not at all by one along it, and fluttering.
+        /// <paramref name="across"/> is the part of the wind across the string: the upwind direction's component along
+        /// the string's own Z (its X runs along the string, Y up), -1 to 1. Still in a calm.
+        /// </summary>
+        public static float BuntingDegrees(float across, double phaseTurns, float strength) =>
+            BuntingLean * FlagLift(strength) * Math.Max(-1f, Math.Min(1f, float.IsNaN(across) ? 0f : across)) + 0.6f * FlutterDegrees(phaseTurns, strength);
+
+        /// <summary>The furthest a string of flags leans, degrees from hanging.</summary>
+        public const float BuntingLean = 50f;
+
         const double Tau = 2.0 * Math.PI;
     }
 }
