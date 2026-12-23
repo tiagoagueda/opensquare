@@ -222,6 +222,28 @@ namespace OpenSquare.Tests
             Assert.That(visits.Any(v => v.Type == GroundVehicles.ApronBus), "and its turn is drawn with them");
         }
 
+        [Test]
+        public void AStandThatBoardsByBusStillWaitsForItsTug()
+        {
+            Airport a = Preset("international");
+            AirportPart contact = a.Plan.Stands().First(s => s.Stand == StandKind.Contact && LayoutOf(a).Ground.NeedsRoad(s.Id));
+            foreach (AirportPart g in a.Plan.Of(AirportPartKind.GateLounge).ToList()) a.Plan.Remove(g.Id);
+            Assert.AreEqual(StandKind.Remote, AirportTerminals.BoardsAs(a.Plan, contact));
+            var pools = Enumerable.Repeat(50, GroundVehicles.PoolCount).ToArray();
+            pools[(int)GroundPool.Tug] = 0;
+            var setting = new Turnaround.Setting { Stand = StandKind.Remote, NoseIn = GroundVehicles.NoseIn(contact), Fuel = FuelSupply.Hydrant, Pools = pools };
+            Assert.AreEqual(Turnaround.NoVehicleWaitMin, Turnaround.Work(A320, setting).Step(TurnTask.Close).Waited, 1e-9, "the plane is nose-in: it waits for a tug, however it boards");
+            setting.NoseIn = false;
+            Assert.AreEqual(0, Turnaround.Work(A320, setting).Step(TurnTask.Close).Waited, "a true remote stand is power-in, power-out");
+            Assert.AreEqual(Turnaround.NoVehicleWaitMin, Turnaround.Work(A320, new Turnaround.Setting { Stand = StandKind.Contact, Bridges = 1, Pools = pools }).Step(TurnTask.Close).Waited, 1e-9);
+
+            // As the flights work it out: the same turn is longer without a tug at the stand's yard.
+            a.Today = 0;
+            double with = GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited;
+            a.Layout.Ground.YardOf(contact.Id).Available[(int)GroundPool.Tug] = 0;
+            Assert.That(GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited, Is.GreaterThan(with));
+        }
+
         // ---------------------------------------------------------------- money and handlers
 
         [Test]

@@ -184,6 +184,9 @@ namespace OpenSquare.Core.Air
             return e;
         }
 
+        /// <summary>Whether planes park nose-in at a stand (contact, MARS), however its passengers board: a tug pushes them back.</summary>
+        public static bool NoseIn(AirportPart stand) => stand != null && (stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars);
+
         /// <summary>
         /// What one stand needs of each pool for the standard fleet (handling
         /// research §7.5, [E]): a tug at a nose-in stand (contact, MARS); two baggage
@@ -200,7 +203,7 @@ namespace OpenSquare.Core.Air
         {
             if (stand == null || into == null || into.Length < PoolCount) return;
             CodeLetter letter = stand.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)stand.Letter) : stand.Letter;
-            bool noseIn = stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars;
+            bool noseIn = NoseIn(stand);
             if (noseIn) into[(int)GroundPool.Tug] += 1;
             into[(int)GroundPool.BaggageTrain] += 2;
             if (letter >= CodeLetter.C) into[(int)GroundPool.HoldLoader] += 2;

@@ -98,6 +98,7 @@ namespace OpenSquare.Core.Air
             if (layout?.Plan == null || stand == null || d == null) return new Turnaround.Plan();
             Turnaround.Setting s = AirportReview.SettingOf(layout.Plan, airport.Today);
             s.Stand = AirportTerminals.BoardsAs(layout.Plan, stand, airport.Today);   // by bus when its bridges reach no gate (#1416)
+            s.NoseIn = GroundVehicles.NoseIn(stand);
             s.Bridges = stand.Bridges;
             s.Fuel = AirportReview.FuelOf(layout.Plan, stand, airport.Today);
             s.Pools = layout.Ground?.PoolsFor(stand.Id);

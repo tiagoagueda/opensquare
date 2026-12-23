@@ -632,6 +632,7 @@ namespace OpenSquare.Core.Air
                 if (!s.Has(AirportPart.LegacySize) && letter < design.Letter) continue;
                 Turnaround.Setting here = setting;
                 here.Stand = AirportTerminals.BoardsAs(plan, s, day, r);   // a contact stand whose bridges reach no gate boards by bus (#1416)
+                here.NoseIn = GroundVehicles.NoseIn(s);   // its tug all the same (#1455)
                 here.Bridges = s.Bridges;
                 here.Fuel = FuelOf(plan, s, day);
                 // Its yard's vehicles, shared at the busiest with every other stand the yard serves (#1417 follow-up).
