@@ -2135,6 +2135,10 @@ bays, multi-storey car park of 280 on five levels, underground car park of 152
 on two basement levels, bus depot for 40 buses) and utilities (400 kV and 132 kV pylons, distribution pole,
 compact and fenced substations, water tower, pumping station).
 
+Three stand at road works (#730, `RoadWorksPresenter`): `traffic-cone` (75 cm),
+`works-barrier` (a red and white board 2 m wide with a yellow lamp at each end) and `pedestrian-barrier`
+(2 m, round a closed pavement).
+
 They are made by a script, not by hand, so anyone can change and re-run it:
 
 ```
@@ -3016,6 +3020,11 @@ arrow on a small black plate, `turn-on-red`, and `turn-on-red-lh` pointing
 left where traffic keeps left), no turn on red (`no-turn-on-red`, a red light
 over a turning arrow struck through in a red ring) and the bus gate of a
 modal filter (`bus-gate`, a white bus on a blue disc).
+
+Lorry orders (#736) have `lorry-route` (a white lorry under an arrow on a blue square),
+`no-through-lorries` and `no-lorries`; road works (#730) have
+`warning-road-works`. Each has a mirrored twin ending in `-lh` for countries
+that drive on the left, whose picture faces the other way.
 
 **Rail speed boards** (#1002). Lineside boards for speed restrictions on
 railway track: black figures on a white board with a black border, on a post

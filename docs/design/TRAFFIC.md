@@ -342,8 +342,13 @@ Where a ban comes from:
   state's roads `state.roads`). Kept by the road's persistent id with the map
   (`TerrainMap.LorryBans`), saved in `traffic.lorry_bans`. In the junction
   panel each road that carries lorries has a lorry button (none, no through
-  lorries, no lorries). A road split in two loses its ban (the halves are new
-  roads); a road taken away drops it at the next save.
+  lorries, no lorries, lorry route). A road split in two keeps its order on both
+  pieces (#736); a road taken away drops it at the next save.
+- **The lorry routes** (#736, `LorryBan.Route`; docs/ROADS.md "Lorry routes"): once
+  any road is a lorry route, the municipality's other local streets and
+  collectors with no order of their own count as no through lorries
+  (`LorryBans.UnderRoutes`). A route is no ban: its lanes stay open, and a
+  district's ban on it still holds.
 - **A district** (a policy, issue #318): the `lorry_ban` policy
   (`PolicyMechanism.LorryBan`, 1 no through lorries, 2 no lorries), enacted
   through politics and saved with the policies. A road is in the district its
@@ -367,7 +372,8 @@ closed to the codes its ADR category keeps out; see "Dangerous goods" in
 docs/TUNNELS.md.
 
 **Open:** bans by time of day (night-time lorry bans) and by weight or axle
-load (bridges, #301); signs drawn at a banned road's ends; the coarse freight
+load (bridges, #301); OpenStreetMap's `hgv=designated` roads read as lorry
+routes at import; the coarse freight
 routing between towns (the economy's road links) does not see bans.
 
 ### Cyclists (28 November 2026)
