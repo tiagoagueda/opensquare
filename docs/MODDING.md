@@ -1235,6 +1235,39 @@ rest in the public transport menu, ordered by `group`: `rail`,
 docs/UI.md). Left out, a type takes its kind's group (`TransportGroups.Of`).
 A facility's icon and the feature a scenario locks it with follow its `kind`.
 
+**Freight yard parts** (#1363). A `freight-yard` may say what it is made of,
+as two lists of inline tables. `parts` is the yard as it is, squeezed into its
+own ground: what it becomes when a player converts it into a freight terminal.
+Its places should have the counts of the yard's `cranes`, `hoppers`, `pumps`,
+`forklifts`, `ramps` and `lorry_gates`. `preset` is the same yard at its true
+size, a ready-made terminal, checked like any drawing. Inline tables may run
+over several lines and end in a comma.
+
+```toml
+parts = [
+    { kind = "track", role = "loading", x = 0, z = 8.5, length = 60 },
+    { kind = "container_pad", x = -20, z = 2.8, length = 20, width = 8, track = 1, count = 1 },
+    { kind = "container_stack", x = -20, z = -6.2, length = 20, width = 9, cap_tonnes = 960 },
+    { kind = "gate", x = 10, z = -11, count = 1 },
+    { kind = "ground_frame" },
+]
+```
+
+| Key | What it says |
+|---|---|
+| `kind` | `track`, `gate`, how the tracks join the line (`ground_frame` or `signalled`), or a loading place or store as named in the ruleset's `freight_places` ([RULESETS.md](RULESETS.md)) |
+| `x`, `z` | its middle, metres from the yard's middle: +x along the tracks, +z to the railway, -z to the road |
+| `length`, `width`, `yaw` | along x and along z, before a turn of `yaw` degrees clockwise |
+| `role` | of a track: `arrival`, `departure`, `loading`, `holding`, `siding`, `loop`, `bowl`, `hump`, `depot` |
+| `track` | of a place beside a track: which `track` of the list, from 1 |
+| `count` | positions, dock doors or gate lanes; left out, as many as the size gives |
+| `product` | of a tank or rack: `oil`, `chemicals`, `food`, `gas` |
+| `size` | of a silo (tonnes) or tank (m³): one of the ruleset's `steps` |
+| `cap_tonnes` | what a store holds, where its ground is too small to say so |
+
+At most 256 parts a list. `parts` must lie within the type's `width` and
+`depth`.
+
 A rail depot names the kinds of line its yards serve (issue #433): `yards =
 ["metro"]`, or a combined site's `yards = ["metro", "light_rail"]` with
 `yard_bays = [16, 8]` (the trains each yard holds; left out, they share
