@@ -1,0 +1,35 @@
+# Zulu and South African names, in Latin letters. Firms are a family or place name with a trade; districts are a place and a kind of area. Invented pairings of common names, no one in particular.
+culture = "zu"
+
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given_m} {family}", "{given_f} {family}"]
+firm = ["{family} {trade} (Pty) Ltd", "{place} {trade} CC", "{family} and Sons {trade}", "{place} {family} {trade}"]
+district = ["{place}", "{place} {area}", "{place} Park", "New {place}", "{place} Heights"]
+
+[parts]
+family = [
+  "Dlamini", "Nkosi", "Zulu", "Khumalo", "Mthembu", "Ndlovu", "Sithole", "Mahlangu",
+  "Ngcobo", "Radebe", "Botha", "Naidoo",
+]
+given_m = [
+  "Sipho", "Thabo", "Bongani", "Themba", "Sibusiso", "Mandla", "Lwazi", "Vusi",
+  "Jabu", "Musa", "Kagiso", "Lucky",
+]
+given_f = [
+  "Nomvula", "Thandi", "Lindiwe", "Zanele", "Ayanda", "Nokuthula", "Palesa", "Busisiwe",
+  "Lerato", "Thembi", "Naledi", "Sindiswa",
+]
+trade = [
+  "Trading", "Construction", "Butchery", "Panel Beaters", "Hardware", "Transport", "Caterers", "Tyres",
+  "Plumbing", "Security",
+]
+place = [
+  "Soweto", "Umlazi", "Khayelitsha", "Mamelodi", "Pinetown", "Rustenburg", "Midrand", "Gugulethu",
+  "Alexandra", "Tembisa", "Mitchells Plain", "Berea",
+]
+area = [
+  "Township", "Extension", "Park", "Heights", "Central",
+]

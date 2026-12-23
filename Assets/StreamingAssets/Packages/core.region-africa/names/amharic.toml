@@ -1,0 +1,35 @@
+# Amharic names (Ethiopia), in Latin letters. Firms are a family or place name with a trade; districts are a place and a kind of area. Invented pairings of common names, no one in particular.
+culture = "am"
+
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given_m} {family}", "{given_f} {family}"]
+firm = ["{family} {trade} PLC", "{place} {trade} PLC", "{family} and Sons {trade}", "{place} {family} {trade}"]
+district = ["{place}", "{place} {area}", "Kebele {place}", "New {place}", "{place} Market"]
+
+[parts]
+family = [
+  "Tesfaye", "Bekele", "Alemu", "Tadesse", "Haile", "Girma", "Mekonnen", "Abebe",
+  "Desta", "Kebede", "Worku", "Assefa",
+]
+given_m = [
+  "Dawit", "Yonas", "Samuel", "Henok", "Abel", "Tewodros", "Biniam", "Mulugeta",
+  "Kaleb", "Fikru", "Getachew", "Amanuel",
+]
+given_f = [
+  "Selam", "Meron", "Hana", "Tigist", "Bethlehem", "Almaz", "Rahel", "Marta",
+  "Saron", "Eden", "Mekdes", "Genet",
+]
+trade = [
+  "Trading", "Coffee", "Builders", "Printing", "Pharmacy", "Hardware", "Textiles", "Transport",
+  "Bakery", "Electronics",
+]
+place = [
+  "Bole", "Piassa", "Merkato", "Kazanchis", "Sarbet", "Gerji", "Megenagna", "Lideta",
+  "Arada", "Kolfe", "Gullele", "Mexico",
+]
+area = [
+  "Market", "Square", "Road", "Sefer", "Condominium",
+]
