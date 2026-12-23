@@ -35,6 +35,7 @@ namespace OpenSquare.UI
             Policies,
             Agreements,
             Permits,
+            Groups,
         }
 
         const string PanelId = "politics.panel";
@@ -47,6 +48,8 @@ namespace OpenSquare.UI
             (Tab.Parties, Translations.Mark("Parties")),
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Opinion, Translations.Mark("Public opinion")),
+            // TRANSLATORS: A tab of the politics panel: neighbourhood associations, the business association and the environmental group (issue #756). Short text: keep the translation short too
+            (Tab.Groups, Translations.Mark("Interest groups")),
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Proposals, Translations.Mark("Proposals")),
             (Tab.Campaign, Translations.Mark("Campaign and promises")),
@@ -212,6 +215,7 @@ namespace OpenSquare.UI
                 case Tab.Assembly: Assembly(page, w); break;
                 case Tab.Parties: Parties(page, w); break;
                 case Tab.Opinion: Opinion(page, w); break;
+                case Tab.Groups: GroupsTab(page, w); break;
                 case Tab.Proposals: Proposals(page, w); break;
                 case Tab.State: StateTab(page, w); break;
                 case Tab.Policies: PoliciesTab(page, w); break;
@@ -587,6 +591,15 @@ namespace OpenSquare.UI
                 row.Add(days);
             }
 
+            if (p.IsOpen)
+            {
+                // Who supports and who objects, on the map (issue #757).
+                int shown = p.Id;
+                Button map = Ui.IconButton(IconKind.Opinion, "See who supports it and who objects, on the map", () => OpinionOverlay.ShowProposal(shown), "os-quiet");
+                map.name = "politics.proposal.map." + shown;
+                row.Add(map);
+            }
+
             card.Add(row);
 
             long counted = p.CityFor + p.CityAgainst;
@@ -598,6 +611,8 @@ namespace OpenSquare.UI
                 support.Add(Bar(p.CityFor * 10_000 / counted, "os-politics-good", Translations.T("For {0}, against {1}", Percent(p.CityFor * 10_000 / counted), Percent(p.CityAgainst * 10_000 / counted))));
                 card.Add(support);
             }
+
+            if (GroupSides(w, p) is VisualElement sides) card.Add(sides); // the interest groups' (issue #756)
 
             if (p.LocalElectors > 0 || p.Petition != null)
             {
