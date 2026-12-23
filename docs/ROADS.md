@@ -3558,7 +3558,10 @@ so many, spread over the map; all when not given.
 - **Routes through it.** For each way through (16 at most, U-turns last), the
   traffic's own pathfinder (`Pathfinder`, free-flowing traffic) is asked for a
   car's route from about 1 km up the arm in (or its far end) to about 1 km down
-  the arm out, following each arm straight on. Findings: no route
+  the arm out, following each arm straight on, by lanes and turns a car may
+  use: never onto a lane closed to cars, as a bus-only link that leaves
+  straight on at a fork (`LaneWalk.NextCarLane`, #1238; the walk ended on
+  one, where no car's route can end). Findings: no route
   (`junction-route-none`), a route through the junction twice: it leaves and
   comes back (`junction-route-loops`), and one over 3 times the way along the
   arms (`junction-route-detour`). A walk along an arm that stops short of

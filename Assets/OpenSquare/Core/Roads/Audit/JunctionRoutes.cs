@@ -2,6 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using TrafficLane = OpenSquare.Core.Traffic.Lane;
+using TrafficNetwork = OpenSquare.Core.Traffic.TrafficNetwork;
+using TrafficTurn = OpenSquare.Core.Traffic.Turn;
+using TrafficTurnKind = OpenSquare.Core.Traffic.TurnKind;
+using TravelMode = OpenSquare.Core.Traffic.TravelMode;
+using VehicleClasses = OpenSquare.Core.Traffic.VehicleClasses;
 
 namespace OpenSquare.Core.Roads.Audit
 {
@@ -19,6 +25,40 @@ namespace OpenSquare.Core.Roads.Audit
         /// </summary>
         public static float Walk(int start, float metres, Func<int, float> length, Func<int, int> next, int maxLanes, List<int> path) =>
             Walk(start, metres, length, next, maxLanes, path, out _);
+
+        /// <summary>
+        /// The lane a car goes on to from <paramref name="lane"/> or, <paramref name="upstream"/>, comes from: through a turn a
+        /// car may take that is not at intersection <paramref name="notAt"/> (the junction walked away from), straight on first;
+        /// a turn pocket counts as the lane it opens from. -1 for none. A turn or a lane closed to cars
+        /// (<see cref="TrafficTurn.ClosedTo"/>, <see cref="TrafficLane.ClosedTo"/>: a bus-only link) is not a car's way on
+        /// (#1238): the walk went straight on into a bus link at a fork, and the pathfinder, which keeps cars off it, found no
+        /// route to where the walk ended (<c>junction-route-none</c>).
+        /// </summary>
+        public static int NextCarLane(TrafficNetwork traffic, int lane, int notAt, bool upstream)
+        {
+            TrafficLane from = traffic.Lanes[lane];
+            IReadOnlyList<int> attached = upstream ? from.TurnsAtStart : from.TurnsAtEnd;
+            int best = -1;
+            bool bestStraight = false;
+            for (int i = 0; i < attached.Count; i++)
+            {
+                TrafficTurn turn = traffic.Turns[attached[i]];
+                if (turn.Intersection == notAt || turn.IsWalking || !traffic.Allows(turn, TravelMode.Car, VehicleClasses.None)) continue;
+                if (upstream ? turn.ToLane != lane : turn.FromLane != lane) continue;
+                int other = upstream ? turn.FromLane : turn.ToLane;
+                if (other == lane || (traffic.Lanes[other].ClosedTo & VehicleClasses.Car) != 0) continue;
+                int parent = traffic.Lanes[other].PocketOf;
+                if (parent >= 0) other = parent;
+                bool straight = turn.Kind == TrafficTurnKind.Straight;
+                if (best < 0 || (straight && !bestStraight))
+                {
+                    best = other;
+                    bestStraight = straight;
+                }
+            }
+
+            return best;
+        }
 
         /// <summary>
         /// As <see cref="Walk(int, float, Func{int, float}, Func{int, int}, int, List{int})"/>, saying why it stopped

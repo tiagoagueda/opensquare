@@ -21,10 +21,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Debug = UnityEngine.Debug;
 using TrafficNet = OpenSquare.Core.Traffic.TrafficNetwork;
-using TrafficLane = OpenSquare.Core.Traffic.Lane;
-using TrafficTurn = OpenSquare.Core.Traffic.Turn;
 using TravelMode = OpenSquare.Core.Traffic.TravelMode;
-using TurnKind = OpenSquare.Core.Traffic.TurnKind;
 
 namespace OpenSquare.UI
 {
@@ -484,32 +481,11 @@ namespace OpenSquare.UI
             return parent >= 0 ? parent : lane;
         }
 
-        /// <summary>The lane before (<paramref name="upstream"/>) or after one, through a car turn not at junction <paramref name="j"/>; straight on first.</summary>
-        int NextLane(int lane, int j, bool upstream)
-        {
-            TrafficLane l = m_Traffic.Lanes[lane];
-            IReadOnlyList<int> attached = upstream ? l.TurnsAtStart : l.TurnsAtEnd;
-            int best = -1;
-            bool bestStraight = false;
-            for (int i = 0; i < attached.Count; i++)
-            {
-                TrafficTurn turn = m_Traffic.Turns[attached[i]];
-                if (turn.Intersection == j || turn.IsWalking || !m_Traffic.Allows(turn, TravelMode.Car)) continue;
-                if (upstream ? turn.ToLane != lane : turn.FromLane != lane) continue;
-                int other = upstream ? turn.FromLane : turn.ToLane;
-                if (other == lane) continue;
-                int parent = m_Traffic.Lanes[other].PocketOf;
-                if (parent >= 0) other = parent;
-                bool straight = turn.Kind == TurnKind.Straight;
-                if (best < 0 || (straight && !bestStraight))
-                {
-                    best = other;
-                    bestStraight = straight;
-                }
-            }
-
-            return best;
-        }
+        /// <summary>
+        /// The lane before (<paramref name="upstream"/>) or after one, through a turn a car may take not at junction <paramref name="j"/>;
+        /// straight on first. Never a lane or turn closed to cars, as a bus-only link (#1238, <see cref="LaneWalk.NextCarLane"/>).
+        /// </summary>
+        int NextLane(int lane, int j, bool upstream) => LaneWalk.NextCarLane(m_Traffic, lane, j, upstream);
 
         /// <summary>Metres a route drives, from where it starts on its first step to where it ends on its last.</summary>
         double RouteMetres(Route route)

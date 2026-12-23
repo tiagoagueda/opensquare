@@ -2,6 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Roads.Audit;
+using float3 = Unity.Mathematics.float3;
+using LaneKind = OpenSquare.Core.Traffic.LaneKind;
+using Polyline = OpenSquare.Core.Traffic.Polyline;
+using TrafficNetwork = OpenSquare.Core.Traffic.TrafficNetwork;
+using TrafficNetworkBuilder = OpenSquare.Core.Traffic.TrafficNetworkBuilder;
+using TrafficTurnKind = OpenSquare.Core.Traffic.TurnKind;
+using VehicleClasses = OpenSquare.Core.Traffic.VehicleClasses;
 
 namespace OpenSquare.Tests
 {
@@ -109,6 +116,58 @@ namespace OpenSquare.Tests
         }
 
         // ---------- lane walks ----------
+
+        /// <summary>
+        /// A road east, A to B to C to D, 400 m each. At B a link leaves straight on in line with the road, which bends a
+        /// little there; at C a link joins straight in line. With <paramref name="busOnly"/> both links are closed to cars
+        /// (OSM's <c>motor_vehicle=no</c>, <c>psv=designated</c>), as their turns are not: the lane says who may use it.
+        /// </summary>
+        static (TrafficNetwork traffic, int first, int road, int last, int linkOff, int linkOn, int b) BusLinks(bool busOnly)
+        {
+            var net = new TrafficNetworkBuilder();
+            int a = net.AddIntersection(new float3(0, 0, 0)), b = net.AddIntersection(new float3(400, 0, 0));
+            int c = net.AddIntersection(new float3(800, 0, 0)), d = net.AddIntersection(new float3(1200, 0, 0));
+            int off = net.AddIntersection(new float3(800, 0, 60)), on = net.AddIntersection(new float3(400, 0, -60));
+            int first = net.AddLane(LaneKind.Driving, a, b, new Polyline(new float3(0, 0, 0), new float3(400, 0, 0)), 25f, 1);
+            int road = net.AddLane(LaneKind.Driving, b, c, new Polyline(new float3(400, 0, 0), new float3(800, 0, 0)), 25f, 2);
+            int last = net.AddLane(LaneKind.Driving, c, d, new Polyline(new float3(800, 0, 0), new float3(1200, 0, 0)), 25f, 3);
+            int linkOff = net.AddLane(LaneKind.Driving, b, off, new Polyline(new float3(400, 0, 0), new float3(800, 0, 60)), 14f, 4);
+            int linkOn = net.AddLane(LaneKind.Driving, on, c, new Polyline(new float3(400, 0, -60), new float3(800, 0, 0)), 14f, 5);
+            net.AddTurn(first, linkOff, null, TrafficTurnKind.Straight);   // listed first, and straight on
+            net.AddTurn(first, road, null, TrafficTurnKind.Right);
+            net.AddTurn(linkOn, last, null, TrafficTurnKind.Straight);
+            net.AddTurn(road, last, null, TrafficTurnKind.Left);
+            if (busOnly)
+            {
+                net.SetLaneClosedTo(linkOff, VehicleClasses.Car | VehicleClasses.Lorry);
+                net.SetLaneClosedTo(linkOn, VehicleClasses.Car | VehicleClasses.Lorry);
+            }
+
+            return (net.Build(), first, road, last, linkOff, linkOn, b);
+        }
+
+        [Test]
+        public void ACarsWalkKeepsOffABusOnlyLink()
+        {
+            // Open to cars, the link straight on is the way on, and the way back: as before.
+            (TrafficNetwork open, int first, int road, int last, int linkOff, int linkOn, int b) = BusLinks(busOnly: false);
+            Assert.That(LaneWalk.NextCarLane(open, first, -1, upstream: false), Is.EqualTo(linkOff));
+            Assert.That(LaneWalk.NextCarLane(open, last, -1, upstream: true), Is.EqualTo(linkOn));
+
+            // Closed to cars, the road is: the walk ended 107 m into a bus link, where no car's route can end (Lisbon, #1238).
+            (TrafficNetwork closed, _, _, _, _, _, _) = BusLinks(busOnly: true);
+            Assert.That(LaneWalk.NextCarLane(closed, first, -1, upstream: false), Is.EqualTo(road));
+            Assert.That(LaneWalk.NextCarLane(closed, last, -1, upstream: true), Is.EqualTo(road));
+            var path = new List<int>();
+            float walked = LaneWalk.Walk(first, 1000f, l => closed.Lanes[l].Length, l => LaneWalk.NextCarLane(closed, l, -1, false), 64, path);
+            Assert.That(path, Is.EqualTo(new[] { first, road, last }));
+            Assert.That(walked, Is.EqualTo(1200f).Within(0.5f));
+
+            // On a bus link itself there is no way on for a car, and the junction walked away from is never walked through.
+            Assert.That(LaneWalk.NextCarLane(closed, linkOff, -1, upstream: false), Is.EqualTo(-1));
+            Assert.That(LaneWalk.NextCarLane(closed, first, b, upstream: false), Is.EqualTo(-1), "its turns are at the junction itself");
+            Assert.That(LaneWalk.NextCarLane(closed, road, b, upstream: true), Is.EqualTo(-1));
+        }
 
         [Test]
         public void AWalkStopsAtItsDistanceAtADeadEndAndAtALoop()
