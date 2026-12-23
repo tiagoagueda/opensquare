@@ -96,6 +96,28 @@ namespace OpenSquare.Core.Air
             return list;
         }
 
+        /// <summary>
+        /// Every check of a base (issue #1439): the parts at the water's low level
+        /// (<paramref name="lowDepthAt"/>: low tide, a lake in a dry season), then its waves and current
+        /// (<see cref="SeaplaneWater.Check"/>). Where the ruleset lets a base work the tide
+        /// (<see cref="SeaplaneRules.TidalOps"/>) the usual depth (<paramref name="depthAt"/>) is what refuses and
+        /// low water only warns.
+        /// </summary>
+        public static List<AirportFinding> CheckAll(SeaplaneBase b, Func<float, float, float> depthAt, Func<float, float, float> lowDepthAt, IReadOnlyList<ShipChannel> channels,
+            in SeaplaneClimate sea, SeaplaneNeeds design = default, SeaplaneRules rules = null)
+        {
+            rules ??= SeaplaneRules.Current;
+            List<AirportFinding> found = Check(b, rules.TidalOps ? depthAt : lowDepthAt ?? depthAt, channels, design, rules);
+            if (rules.TidalOps && lowDepthAt != null && !Refuses(found) && Refuses(Check(b, lowDepthAt, null, design, rules)))
+            {
+                // TRANSLATORS: A check of the seaplane tool, where the rules let a base work with the tide.
+                found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("At low water it is too shallow: flights stop until the tide rises."), 0));
+            }
+
+            SeaplaneWater.Check(sea, design, found, rules);
+            return found;
+        }
+
         /// <summary>Whether any finding refuses.</summary>
         public static bool Refuses(IEnumerable<AirportFinding> findings)
         {
