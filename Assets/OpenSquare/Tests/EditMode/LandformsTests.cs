@@ -375,9 +375,37 @@ namespace OpenSquare.Tests
             Assert.That(highest, Is.LessThan(26f), "moraines, not mountains");
             Assert.That(d.LakeLevels.Count, Is.GreaterThan(plain.LakeLevels.Count), "lakes in the cirques and behind the sills");
 
+            Make(SetOf(cold, glacial), (x, z) => 60f + 20f * (float)GeoNoise.Fractal(9u, x / 3000.0, z / 3000.0), GeologyUnit.Granite, 7, out TerrainDrainage flat, out float[] flatRaw);
+            TerrainDrainage flatPlain = TerrainDrainage.Build(N, N, Cell, 0f, flatRaw, DrainageOptions.For(0.5f));
+            Assert.That(flat.Ground, Is.EqualTo(flatPlain.Ground), "ice over a plain cuts no trench in it");
+
             LandformField mild = Make(SetOf(new CoverClimate(15f, 21f, 1100f, 0f), glacial), Hills, GeologyUnit.Granite, 7, out TerrainDrainage low, out _);
             Assert.That(mild.IceLine, Is.EqualTo(10f / 0.0065f).Within(1f), "in a mild land only above 1,500 m");
             Assert.That(low.Ground, Is.EqualTo(plain.Ground), "these hills never had ice");
+        }
+
+        [Test]
+        public void TheShippedIceReachesTheMountainsOfATemperateMap()
+        {
+            // The highest mountains the New game page offers are 2,000 m: the ice line lies well under them.
+            LandformSet set = LandformSet.For(Shipped(out _), ClimateCatalog.OfType("temperate"));
+            var field = new LandformField(set, 1, 0f, 0f, 0f, 640f, 640f, 11, 11, 64f, new float[121], (x, z) => GeologyUnit.Granite);
+            Assert.That(field.IceLine, Is.InRange(900f, 1400f));
+        }
+
+        [Test]
+        public void AKarstHollowNeverHoldsARoundPond()
+        {
+            // Limestone in a strip: a hollow on its border would not drain, so there is none.
+            var karst = new Landform { Id = "k", Form = LandformForm.Karst, Share = 1f, Size = 420f, Height = 16f, Units = new[] { (int)GeologyUnit.Limestone } };
+            var raw = new float[N * N];
+            for (int j = 0; j < N; j++)
+            for (int i = 0; i < N; i++) raw[j * N + i] = 80f - 0.064f * i;
+            var plain = (float[])raw.Clone();
+            var field = new LandformField(SetOf(Mild, karst), 6, 0f, 0f, 0f, Side, Side, N, N, Cell, raw, (x, z) => x < 0.4f * Side ? GeologyUnit.Limestone : GeologyUnit.Granite);
+            TerrainDrainage d = TerrainDrainage.Build(N, N, Cell, 0f, raw, DrainageOptions.For(0.5f), new DrainageInputs { Shaper = field });
+            Assert.That(d.SinkFloors.Count, Is.GreaterThan(0));
+            Assert.That(d.LakeLevels.Count, Is.EqualTo(TerrainDrainage.Build(N, N, Cell, 0f, plain, DrainageOptions.For(0.5f)).LakeLevels.Count));
         }
 
         [Test]

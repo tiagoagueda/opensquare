@@ -120,6 +120,7 @@ namespace OpenSquare.UI
             double now = reach.FlowM3s, mean = reach.YearlyMeanM3s, lowest = reach.LowestM3s;
             if (reach.Dry)
             {
+                // TRANSLATORS: A row in the river inspector: a wadi, a river bed with no water but after storms
                 view.Row(IconKind.Info, Translations.T("Runs only after hard rain, and then it can flood within hours."));
             }
 

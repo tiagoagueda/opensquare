@@ -155,6 +155,46 @@ namespace OpenSquare.Core.Terrain
             return result;
         }
 
+        // The highest less the lowest ground over a square of 2 * reach + 1 cells.
+        float[] Relief(float[] v, int reach)
+        {
+            var high = new float[v.Length];
+            var low = new float[v.Length];
+            for (int j = 0; j < Length; j++)
+            {
+                for (int i = 0; i < Width; i++)
+                {
+                    float hi = float.MinValue, lo = float.MaxValue;
+                    for (int k = Math.Max(0, i - reach); k <= Math.Min(Width - 1, i + reach); k++)
+                    {
+                        hi = Math.Max(hi, v[j * Width + k]);
+                        lo = Math.Min(lo, v[j * Width + k]);
+                    }
+
+                    high[j * Width + i] = hi;
+                    low[j * Width + i] = lo;
+                }
+            }
+
+            var relief = new float[v.Length];
+            for (int j = 0; j < Length; j++)
+            {
+                for (int i = 0; i < Width; i++)
+                {
+                    float hi = float.MinValue, lo = float.MaxValue;
+                    for (int k = Math.Max(0, j - reach); k <= Math.Min(Length - 1, j + reach); k++)
+                    {
+                        hi = Math.Max(hi, high[k * Width + i]);
+                        lo = Math.Min(lo, low[k * Width + i]);
+                    }
+
+                    relief[j * Width + i] = hi - lo;
+                }
+            }
+
+            return relief;
+        }
+
         float Sample(float[] v, float x, float z)
         {
             float gx = (x - MinX) / Cell, gz = (z - MinZ) / Cell;
@@ -371,6 +411,9 @@ namespace OpenSquare.Core.Terrain
                 if (m_Ice[c] && receiver[c] >= 0) above[receiver[c]] = true;
             }
 
+            // Ice cuts where hills hold it in a stream; over a plain it lies wide and slow, and leaves it a plain.
+            float[] held = Relief(ground, Math.Max(1, (int)(1000f / Cell)));
+            for (int c = 0; c < n; c++) held[c] = Smooth(60f, 220f, held[c]);
             var before = (float[])ground.Clone();
             var cut = (float[])ground.Clone();
             var marks = (bool[])m_Ice.Clone();
@@ -378,7 +421,7 @@ namespace OpenSquare.Core.Terrain
             {
                 int c = order[k];
                 if (!m_Ice[c]) continue;
-                float x = XOf(c), z = ZOf(c), clear = Clear(x, z);
+                float x = XOf(c), z = ZOf(c), clear = Clear(x, z) * held[c];
                 if (clear <= 0f) continue;
                 float size = (float)Math.Sqrt(gathers[c]);
                 float half = Math.Min(Math.Max(m_Glacial.Size * size / (size + 2000f), 1.2f * Cell), 0.12f * m_Side);
@@ -390,7 +433,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     float w = r / half;
                     w *= w;
-                    float wall = floor + 0.45f * half * w * w;
+                    float wall = Math.Max(floor + 0.45f * half * w * w, before[p] - 2f * m_Glacial.Height); // a ridge beside the valley is worn back, not taken away
                     if (before[p] > Sea + 2f && wall < cut[p])
                     {
                         cut[p] = wall;
@@ -415,7 +458,14 @@ namespace OpenSquare.Core.Terrain
                 });
             }
 
-            Array.Copy(cut, ground, n);
+            // The rims of the valleys are rounded off; no land goes under the sea.
+            for (int c = 0; c < n; c++) cut[c] -= before[c];
+            cut = Blur(cut, 1);
+            for (int c = 0; c < n; c++)
+            {
+                if (cut[c] < 0f && before[c] > Sea + 2f) ground[c] = Math.Max(before[c] + cut[c], Sea + 2f);
+            }
+
             var moraine = new float[n]; // the highest of those that meet, not their sum
             for (int k = 0; k < order.Length; k++)
             {
@@ -426,7 +476,7 @@ namespace OpenSquare.Core.Terrain
                 float x = XOf(s), z = ZOf(s), clear = Clear(x, z);
                 float half = Math.Max(0.35f * m_Glacial.Size, 2f * Cell);
                 float dx = XOf(c) - x, dz = ZOf(c) - z, length = Math.Max(Hypot(dx, dz), 1f);
-                float high = Math.Min(0.12f * m_Glacial.Height + 4f, 25f) * clear;
+                float high = Math.Min(0.12f * m_Glacial.Height + 4f, 25f) * clear * held[c];
                 // An arc round the ice: cells half a radius from a point up the valley.
                 float ox = x + dx / length * half, oz = z + dz / length * half;
                 Around(ox, oz, 1.5f * half, (p, r) =>
@@ -467,13 +517,15 @@ namespace OpenSquare.Core.Terrain
 
                     // The floor is flat, under the lowest of the ground round it; not on slopes too steep for one, nor near the sea.
                     float low = float.MaxValue, high = float.MinValue;
+                    bool drains = true; // a sinkhole lies on limestone all over its floor, or its water would stand in it as a round pond
                     Around(x, z, radius, (c, r) =>
                     {
+                        if (form == m_Karst && r <= 0.7f * radius) drains &= IsKarst(c);
                         low = Math.Min(low, ground[c]);
                         high = Math.Max(high, ground[c]);
                     });
                     float floor = low - form.Height * (float)(0.6 + 0.4 * GeoNoise.Unit(seed ^ 4u, i, j));
-                    if (floor < Sea + 3f || high - low > 0.12f * radius) continue;
+                    if (!drains || floor < Sea + 3f || high - low > 0.12f * radius) continue;
                     Around(x, z, radius, (c, r) => ground[c] = Math.Min(ground[c], Mix(floor, ground[c], Smooth(0.55f * radius, radius, r + 0.15f * radius * (float)(GeoNoise.Value(seed, XOf(c) / 400.0, ZOf(c) / 400.0) - 0.5)))));
                 }
             }

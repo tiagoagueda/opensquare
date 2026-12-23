@@ -1,12 +1,12 @@
-# What the last ice age's glaciers left where the mountains stood under ice, about 6 °C colder
-# than now: U-shaped valleys, cirques with their tarns, long lakes and moraines. On a mild map
+# What the last ice age's glaciers left where the mountains stood under ice, about 8 °C colder
+# than now (as over western Europe: ice from some 1,200 m up in north-west Iberia): U-shaped valleys, cirques with their tarns, long lakes and moraines. On a mild map
 # only the high mountains; on a cold one most of the map.
 id = "glacial"
 name = "Glacial valleys"
 form = "glacial"
 annual = [-60, 18]
 rain = [300, 20000]
-cooling = 6     # °C colder than now
+cooling = 8     # °C colder than now
 share = 0.5     # how far down the glaciers reached: 0 the snowfields only, 1 far down the valleys
 size = 700      # half the width of the widest valley, m
 height = 130    # the most they cut the valley floors down, m
