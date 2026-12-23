@@ -146,7 +146,7 @@ namespace OpenSquare.UI
                 AirportPart part = make(points);
                 string reason = AirportEditor.CheckPart(em, a, part, Editor);
                 if (reason != null) return (reason, null);
-                return (null, Money(AirportPartCatalog.PriceCents(part)));
+                return (null, Money(AirportPartCatalog.PriceCents(part)) + FuelPartWarnings(em, a, part));
             },
             Make = (points, _) =>
             {
