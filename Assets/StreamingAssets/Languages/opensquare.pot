@@ -1180,7 +1180,7 @@ msgstr ""
 msgid "There is no agreement with that number."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -2587,6 +2587,15 @@ msgstr ""
 msgid "The street does not go on past that point."
 msgstr ""
 
+#. What a bus or tram stop drawn along a street is called in the city's list of projects (#1401).
+#: Assets/OpenSquare/Commands/StreetStopCommands.cs
+msgid "Street stop"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
+msgid "A line uses it now: remove the line first."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/StructureCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
 msgid "The city cannot afford this deck."
 msgstr ""
@@ -2777,10 +2786,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "Lines join it now: undo or remove them first."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
-msgid "A line uses it now: remove the line first."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
@@ -15979,6 +15984,83 @@ msgstr ""
 msgid "The upper street is too far from the shaft for a footbridge."
 msgstr ""
 
+#. A kind of street stop (#1401): the pavement brought out to the tram track.
+#. name of the asset core.europe-transit/tram-stop-cape.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
+msgid "Boarding cape"
+msgstr ""
+
+#. A kind of street stop (#1401): a raised island in the street beside the track or lane.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Island stop"
+msgstr ""
+
+#. A kind of street stop (#1401): a platform on the street's median.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Stop on the median"
+msgstr ""
+
+#. A kind of street stop (#1401): at the kerb, the pavement as its platform.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Kerbside stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "There is no tram track in this street"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A stop is drawn along a street"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Buses do not drive in this lane"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A bus stops at the kerb lane or beside a boarding platform"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "There is no pavement on this side to wait on"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too short for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "No room for a stop between the junctions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Shorter than the longest vehicle: its last doors stay shut"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Narrower than a stop's preferred waiting room"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too narrow to wait on"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A median used from both sides is too narrow for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Steeper than a stop should be"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too steep for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "There is a stop here already."
+msgstr ""
+
 #. A text in the transit hub. {0} is a value
 #: Assets/OpenSquare/Core/Transit/TransitHubs.cs
 #, csharp-format
@@ -16798,6 +16880,11 @@ msgid "the station ({0} piece)"
 msgid_plural "the station ({0} pieces)"
 msgstr[0] ""
 msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the street stop"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -19417,7 +19504,7 @@ msgstr ""
 msgid "Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
 msgstr ""
 
@@ -19443,6 +19530,25 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Click a platform to place it. R turns a part standing on its own."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, {2} at once"
+msgstr ""
+
+#. By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Draws the old stop again: its lines keep it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Press on a street with tram track and drag along it to draw a tram stop: on the pavement at the kerb, over the lanes a cape, beside the track an island."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Press in the kerb lane, or the lane beside a median, and drag along it to draw a bus stop."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
@@ -21580,10 +21686,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Private operators build and run this, not the municipality."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "There is a stop here already."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -38737,6 +38839,22 @@ msgstr ""
 msgid "Buildings without water"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Bus stops: draw along a lane"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Tram stops: draw along street track"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "With a shelter"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "A pole only"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "merged into the municipality"
 msgstr ""
@@ -54960,11 +55078,6 @@ msgstr ""
 #. description of the asset core.europe-transit/tram-stop.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop/asset.toml
 msgid "A low platform for low-floor trams, 30 m long with ramps at both ends, a glass shelter, a ticket machine, a departure screen and the stop's totem."
-msgstr ""
-
-#. name of the asset core.europe-transit/tram-stop-cape.
-#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
-msgid "Boarding cape"
 msgstr ""
 
 #. description of the asset core.europe-transit/tram-stop-cape.
