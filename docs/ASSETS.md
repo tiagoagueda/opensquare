@@ -265,7 +265,7 @@ boarding_aid = "ramp"  # none, ramp, powered_ramp, bridge_plate, lift, sliding_s
 kneel_mm = 70          # buses: how far the body lowers at a stop (0 or left out if it does not kneel)
 # door_sides = "right"  # both (default), right or left: doors on one side only; a road vehicle's are on its kerb side
 loading_min = 0.0      # minutes to load or unload a full cargo
-max_units = 1          # rail: most cars of this kind in one train
+max_units = 1          # rail: most whole trains of train_cars that run coupled as one (#1571)
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
@@ -279,7 +279,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # pushes_uphill = true           # rail only: the locomotive stays at the downhill end, pushing its coaches up (#427)
 # push_pull = true               # rail only: a locomotive with a driving trailer at the far end: the train reverses instead of running round (#592)
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
-# coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
+# coupler = "scharfenberg-10"    # rail only: its coupler, a type or a family's name; units couple when theirs match (#932, #933, "Couplers" #1571)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 # running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), "central_rail": a guided tram keeps to tram track with a central rail (#1261), or "trough": a maglev keeps to maglev track laid as a trough (#1178)
@@ -4177,7 +4177,58 @@ at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
-together; running them coupled is #933. The traffic view keeps
+together; running them coupled is #933.
+
+**Couplers** (#1571): the shipped rail vehicles take their `coupler` from
+one table, `Tools/assets/vehicle_couplers.py`, which gives the source of
+each or marks it an estimate. The name decides which different models run
+as one train, so it is a type from the list below only where such units
+really run together, and otherwise the type and a family
+(`scharfenberg-10-de-s-bahn-emu`): the same coupler, but it works in
+multiple with its own kind only. A mod's unit meant to run with a shipped
+one takes that one's whole name. The names several shipped units share are
+`scharfenberg-10` (the two lengths of the RER NG; the Portuguese
+articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
+CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
+intercity locomotives). A matching name is not enough: units of
+different kinds of train, gauges or energy never couple
+(`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
+their railway's plain type; the cars inside a unit name none, and neither
+does a vehicle whose coupler was not found, which couples with its own
+model only. Street trams do not couple on lines yet, and all but the
+tram-train name none. `ShippedCouplersTests` keeps the names to the list
+and the mixed trains to the ones meant.
+
+| Coupler type | What it is |
+|---|---|
+| `uic-screw` | side buffers, hook and screw coupling (UIC, British, Irish) |
+| `unilink` | an SA-3 head that also takes a screw coupling (Finnish locomotives) |
+| `sa-3` | the Willison-type automatic coupler of the 1520 mm railways |
+| `aar-knuckle` | the Janney or AAR knuckle coupler |
+| `aar-tightlock` | the AAR type H knuckle without slack, for passenger stock |
+| `buckeye` | the British drop-head knuckle coupler |
+| `scharfenberg` | a Scharfenberg-type automatic coupler, its head type not found |
+| `scharfenberg-10` | the Scharfenberg type 10 head, main-line units |
+| `scharfenberg-330` | the Scharfenberg type 330 head, light rail |
+| `dellner` | a Dellner automatic coupler, its head type not found |
+| `dellner-10` | a Dellner coupler with the type 10 head |
+| `schwab` | the Schwab FK automatic coupler (Switzerland) |
+| `bsi` | the BSI automatic coupler (British diesel units) |
+| `shibata` | the Shibata close coupler (Japan, Korea) |
+| `tomlinson` | the Tomlinson automatic coupler (metros, electric units) |
+| `wabco-n` | the WABCO N-type pin-and-cup coupler |
+| `abc` | the automatic buffing contact coupler (narrow gauge) |
+| `centre-buffer` | one central buffer with a hook, chain or link (narrow gauge) |
+| `pendolino` | the tilting trains' own (a family name: no source names the type) |
+
+`max_units` counts whole trains of `train_cars`, and a line couples four at
+most. Many shipped files still have the number of cars there, from before
+lines ran coupled units, so the game couples more of those units than the
+real railways do. `python Tools/assets/vehicle_couplers.py` lists them with
+the real count. They stay for now: a saved line that runs more units than
+its model's limit loses its train when the game loads.
+
+The traffic view keeps
 an odometer per vehicle for its wheels and draws buses and trams standing
 at a stop, where they used to vanish while they dwelt. In
 `core.europe-vehicles` every wheel turns (a lighter cross on each face
