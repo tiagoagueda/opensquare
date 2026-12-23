@@ -72,7 +72,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     street.Central = form == TramStopForm.CentralPlatform;
-                    street.Buses = TramStops.BusesCall(form);
+                    street.Buses = TramStops.BusesCall(form) || BusesCallAtTramStop(m_Em, stop); // a tram island or cape buses call at too (#1558)
                 }
 
                 return m_Streets[stop] = street;

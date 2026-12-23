@@ -70,8 +70,8 @@ namespace OpenSquare.Simulation.Transport
         public readonly bool StepFree => (Flags & StreetStopFlags.StepFreeBoarding) != 0;
         public readonly PlatformKind Kind => StreetStopLayouts.KindOf(Serves);
 
-        /// <summary>How it boards a rider who needs step-free access (#1404).</summary>
-        public readonly StreetBoarding Boarding => new StreetBoarding(true, StepFree, Kind, HeightMm);
+        /// <summary>How it boards a rider who needs step-free access (#1404); at a tram island or cape buses call at, a bus by a bus's rules (#1558).</summary>
+        public readonly StreetBoarding Boarding => new StreetBoarding(true, StepFree, Kind, HeightMm, StreetStopBuses.Both(Serves));
     }
 
     public static partial class TransportEditor
@@ -173,7 +173,7 @@ namespace OpenSquare.Simulation.Transport
         {
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             var arc = new ArcLength(s.Curve);
-            float along = plan.Serves == StreetStopServes.Trams ? (plan.From + plan.To) * 0.5f : plan.Front;
+            float along = (plan.Serves & StreetStopServes.Trams) != 0 ? (plan.From + plan.To) * 0.5f : plan.Front; // buses at a tram stop stand from its far end too (#1558)
             float t = arc.TAt(along);
             float3 at = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(t));
             float2 dir = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
