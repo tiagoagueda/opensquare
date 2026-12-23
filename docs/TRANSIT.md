@@ -890,7 +890,12 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
 - A stop beside tram track (`TransportEditor.BesideTramTrack`, on the street,
   not a lay-by or interchange) is drawn as the `core.europe-transit/tram-stop`
   platform with its shelter, whatever stop type was placed (`TransportView`, #436).
-- Only buses and trolleybuses (and coaches) use bays; trams keep to their
+- A vehicle whose line has ended its service for the day (or is suspended) leaves
+  its bay once its rest is over, though it stands there until the service starts
+  again: the lines that still run use the bay (#1401). It sets off from where it
+  stands, without a bay. One that finds no way to its next stop leaves its bay too.
+- Only buses and trolleybuses (and coaches) use bays, and trams the berths of a
+  drawn stop (#1401); elsewhere trams keep to their
   track and trains to their signal blocks. Stops the game gave no bays for
   (lines built in tests, the coach terminal so far) take any number.
 - `bus stats` gives the times buses waited for a bay, the minutes waited,

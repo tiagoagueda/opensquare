@@ -2422,7 +2422,7 @@ namespace OpenSquare.Simulation.Transport
 
                 foreach (Run run in line.Runs)
                 {
-                    if (run.Agent >= 0 || run.ReadyTick > tick)
+                    if (run.Agent >= 0 || run.ReadyTick > tick && !RestsSuspended(line, run, tick))
                     {
                         continue;
                     }
@@ -2508,6 +2508,8 @@ namespace OpenSquare.Simulation.Transport
                     // Leave a terminus only at the headway, and not while the line is not running.
                     if (line.HeadwayNow <= 0)
                     {
+                        // Out of service, maybe until morning: its bay is left for the lines that still run.
+                        LeaveBay(run, tick);
                         run.ReadyTick = tick + (ulong)RetryTicks;
                         return;
                     }
@@ -2576,6 +2578,7 @@ namespace OpenSquare.Simulation.Transport
                 run.ReadyTick = tick + (ulong)RetryTicks;
                 run.ShortLeg = false;
                 run.InSiding = false;
+                LeaveBay(run, tick); // it calls there no more, and may find no way on for long
                 if (run.At >= 0)
                 {
                     int skipped = (run.At + 1) % line.Round.Count;
