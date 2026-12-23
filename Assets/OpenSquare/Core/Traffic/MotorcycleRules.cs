@@ -18,6 +18,57 @@ namespace OpenSquare.Core.Traffic
         static Dictionary<string, int> s_ByCountry;
         static string s_RulesetCountry = string.Empty;
 
+        /// <summary>
+        /// The open map's country (its territory's ISO code), for the rules that hold by country where
+        /// nobody passes one (<see cref="BusLanesOpen"/>, <see cref="Parking"/>, <see cref="Filtering"/>):
+        /// set by <c>MapSession</c>; null with no map.
+        /// </summary>
+        public static Func<string> MapCountry { get; set; }
+
+        static CountryRule<bool> s_BusLanes = new CountryRule<bool>(false);
+        static CountryRule<MotorcycleParking> s_Parking = new CountryRule<MotorcycleParking>(MotorcycleParking.CarBays);
+        static CountryRule<FilteringRule> s_Filtering = new CountryRule<FilteringRule>(FilteringRule.None);
+        static int? s_CourierPermille;
+
+        /// <summary>
+        /// Sets how motorcycles are treated (issue #935): whether bus lanes are open to them unless a lane says
+        /// otherwise, where they park unless a district says otherwise, how they filter between queues, and the
+        /// share of small loads that go by motorcycle in thousandths (null: the riders' share). Null for a rule
+        /// keeps the game's own: bus lanes closed, motorcycle and car bays, no filtering.
+        /// </summary>
+        public static void SetTreatment(CountryRule<bool> busLanes, CountryRule<MotorcycleParking> parking, CountryRule<FilteringRule> filtering, int? courierPermille)
+        {
+            s_BusLanes = busLanes ?? new CountryRule<bool>(false);
+            s_Parking = parking ?? new CountryRule<MotorcycleParking>(MotorcycleParking.CarBays);
+            s_Filtering = filtering ?? new CountryRule<FilteringRule>(FilteringRule.None);
+            s_CourierPermille = courierPermille;
+        }
+
+        /// <summary>The country whose rules hold: the ruleset's own, else the open map's; empty when neither is known.</summary>
+        public static string Country => s_RulesetCountry.Length > 0 ? s_RulesetCountry : (MapCountry?.Invoke() ?? string.Empty).Trim().ToUpperInvariant();
+
+        /// <summary>The share of drivers that ride here, in thousandths: <see cref="ShareFor"/> the open map's country.</summary>
+        public static int ShareHere => ShareFor(MapCountry?.Invoke());
+
+        /// <summary>Whether bus lanes are open to motorcycles here, unless a lane is signed otherwise (<c>traffic.motorcycles_in_bus_lanes</c>).</summary>
+        public static bool BusLanesOpen => s_BusLanes.For(Country);
+
+        /// <summary>Where motorcycles may park here, unless a district says otherwise (<c>traffic.motorcycle_parking</c>); never <see cref="MotorcycleParking.Region"/>.</summary>
+        public static MotorcycleParking Parking
+        {
+            get
+            {
+                MotorcycleParking rule = s_Parking.For(Country);
+                return rule == MotorcycleParking.Region ? MotorcycleParking.CarBays : rule;
+            }
+        }
+
+        /// <summary>How motorcycles filter between queues here (<c>traffic.motorcycle_filtering</c>).</summary>
+        public static FilteringRule Filtering => s_Filtering.For(Country);
+
+        /// <summary>The share of loads small enough for one that go by motorcycle here, in thousandths (<c>traffic.courier_motorcycle_share</c>; without it, the riders' share).</summary>
+        public static int CourierSharePermille => s_CourierPermille ?? ShareHere;
+
         /// <summary>The share of drivers that ride a motorcycle, in thousandths (0 to 1000), where no country of the ruleset's table applies.</summary>
         public static int SharePermille { get; set; }
 
@@ -35,7 +86,11 @@ namespace OpenSquare.Core.Traffic
         }
 
         /// <summary>No rules: no one rides.</summary>
-        public static void Clear() => Set(0, null, null);
+        public static void Clear()
+        {
+            Set(0, null, null);
+            SetTreatment(null, null, null, null);
+        }
 
         /// <summary>
         /// The share in thousandths for a city on a map of <paramref name="mapCountry"/> (ISO code, empty when
@@ -69,5 +124,43 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary><see cref="Rides(int, uint, ulong)"/> with the default share in force.</summary>
         public static bool Rides(uint household, ulong person) => Rides(SharePermille, household, person);
+    }
+
+    /// <summary>One rule that differs by country: a default and the countries (ISO codes, any case) that have their own.</summary>
+    public sealed class CountryRule<T>
+    {
+        readonly Dictionary<string, T> m_ByCountry = new Dictionary<string, T>(StringComparer.Ordinal);
+
+        public T Default { get; }
+
+        public CountryRule(T fallback) => Default = fallback;
+
+        /// <summary>Gives a country its own rule. False when it has one already.</summary>
+        public bool Add(string country, T rule)
+        {
+            string code = (country ?? string.Empty).Trim().ToUpperInvariant();
+            if (code.Length == 0 || m_ByCountry.ContainsKey(code)) return false;
+            m_ByCountry[code] = rule;
+            return true;
+        }
+
+        public T For(string country) =>
+            m_ByCountry.TryGetValue((country ?? string.Empty).Trim().ToUpperInvariant(), out T rule) ? rule : Default;
+    }
+
+    /// <summary>Where motorcycles may park in a district (issue #935). Part of the save format: append only.</summary>
+    public enum MotorcycleParking : byte
+    {
+        /// <summary>As the region does (<see cref="MotorcycleRules.Parking"/>).</summary>
+        Region,
+
+        /// <summary>Only in bays for motorcycles, on the kerb or set aside in a car park.</summary>
+        BaysOnly,
+
+        /// <summary>In bays for motorcycles and in car bays, several to a bay.</summary>
+        CarBays,
+
+        /// <summary>As <see cref="CarBays"/>, and on pavements wide enough to leave people room.</summary>
+        Pavements,
     }
 }
