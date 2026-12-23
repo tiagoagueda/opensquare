@@ -1,0 +1,26 @@
+# Australia: metric units, left-hand traffic, white centre lines, Australian buildings, vehicles and names. (issue #974, #779). Data only.
+id = "au"
+name = "Australia"
+countries = ["AU"]
+units = "metric"
+culture = "au"
+buildings = "Oceania"
+region = "oceania"
+picture = "core.region-oceania/queenslander"
+traffic = "left"
+packages = ["core.region-oceania", "core.europe-signs", "core.vehicles-trams"]
+
+[markings]
+centre_colour = "white"
+dash_length = 3.0
+dash_gap = 9.0
+
+[currency]
+code = "AUD"
+symbol = "$"
+format = "{symbol}{amount}"
+price_scale = 1.65
+
+[models]
+lamp = "core.region-oceania/street-lamp-bracket"
+distribution_pole = "core.region-oceania/power-pole-transformer"

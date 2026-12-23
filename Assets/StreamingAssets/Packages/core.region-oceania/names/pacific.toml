@@ -1,0 +1,46 @@
+# Names in the Pacific islands (issue #974): given and family names of Fiji, Samoa, Tonga, Papua New Guinea and the islands round them, firms named for a family or a trade, and villages. Invented pairings of common names, no one in particular.
+culture = "pacific"
+
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} & {family2} {trade}", "{adjective} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {place}", "{tree} {kind}", "{place} Park", "North {place}", "East {place}"]
+
+[parts]
+given = [
+  "Sione", "Losa", "Mere", "Joseva", "Ana", "Peni", "Lesieli", "Tui",
+  "Ratu", "Salote", "Sefo", "Talei", "Aisake", "Vili", "Tupou", "Sera",
+  "Kila", "Apolo", "Mele", "Isoa", "Naomi", "Vai", "Pita", "Lagi",
+]
+middle = [
+  "Tui", "Ioane", "Mele", "Viliame", "Ana", "Seru", "Lupe", "Fa'a",
+]
+family = [
+  "Tuilagi", "Tupou", "Vaka", "Naidu", "Kila", "Toki", "Rabuka", "Fonoti",
+  "Lolo", "Taufa", "Ravu", "Sefo", "Kaufana", "Salesi", "Wama", "Kewa",
+  "Ioane", "Leota", "Vunibobo", "Matagi", "Tago", "Siale", "Latu", "Maka",
+]
+family2 = [
+  "Sons", "Brothers", "Family", "Daughters",
+]
+trade = [
+  "Store", "Hardware", "Bakery", "Transport", "Fishing", "Market", "Taxi", "Guesthouse",
+  "Pharmacy", "Timber", "Mechanic", "Printing", "Copra Trading", "Canteen", "Tailoring", "Boats",
+]
+place = [
+  "Lagoon", "Coral Bay", "Palm Point", "Reef Road", "Sunrise", "Harbourside", "Vaitele", "Nadi",
+  "Moresby Road", "Tapa", "Mango Creek", "Breadfruit", "Pandanus", "Sandy Bay", "Frangipani", "Taro Hill",
+]
+adjective = [
+  "Old", "New", "Golden", "Island", "Coastal", "Central", "Windward", "Leeward",
+]
+tree = [
+  "Coconut", "Breadfruit", "Frangipani", "Pandanus", "Mango", "Banyan", "Mangrove", "Casuarina",
+]
+kind = [
+  "Village", "Bay", "Point", "Beach", "Creek", "Hills", "Flat", "Landing",
+]
