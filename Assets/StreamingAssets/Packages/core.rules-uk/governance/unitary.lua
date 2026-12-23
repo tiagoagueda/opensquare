@@ -120,5 +120,16 @@ return {
         { id = "utility_company_director", name = "Chief executive", icon = "briefcase", playable = true,
           permissions = { "utilities.build", "utilities.remove" } },
       } },
+    -- A private telecom operator: it owns the masts and fibre cables it
+    -- builds with its own money, and sets its prices. The backbone is not
+    -- its own. Networks cost more than buses to start, so more capital.
+    { id = "telecom_operator", name = "Telecom operator", kind = "company", icon = "radio-tower", capital = 5000000,
+      owns = { "telecom_operator:private" },
+      offices = {
+        { id = "telecom_director", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove", "utilities.operator", "team.appoint", "team.dismiss" } },
+        { id = "telecom_network", name = "Head of network", icon = "radio-tower", appointed_by = "telecom_director", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
   },
 }
