@@ -502,7 +502,7 @@ forklifts = 4
 ramps = 1
 # What it becomes when converted (#1363): tracks, places, stores and the gate, squeezed into its
 # ground (x along the tracks, +z to the railway, metres from the middle), as docs/MODDING.md
-# "Freight yard parts" says. Its counts are the handling positions above; stores hold two trains.
+# "Freight yard parts" says. Its counts are the handling positions above; stores hold two trains (new cars: of 484 t, 22 car carriers).
 parts = [
     { kind = "track", role = "loading", x = 0, z = 7.2, length = 120 },
     { kind = "track", role = "loading", x = 0, z = 3.2, length = 120 },
@@ -524,7 +524,7 @@ parts = [
     { kind = "stockpile", x = -48, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
     { kind = "container_stack", x = -10, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
     { kind = "shed", x = 13, z = -7.85, length = 6, width = 2.4, cap_tonnes = 1920 },
-    { kind = "car_park", x = 36, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
+    { kind = "car_park", x = 36, z = -7.85, length = 8, width = 2.4, cap_tonnes = 968 },
     { kind = "log_deck", x = 56, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
     { kind = "gate", x = 0, z = -9, count = 1 },
     { kind = "signalled" },
@@ -577,7 +577,7 @@ cranes = 1
 forklifts = 3
 ramps = 1
 jobs = 15
-# What it becomes when converted (#1363), as above; stores hold a train.
+# What it becomes when converted (#1363), as above; stores hold a train (new cars: 484 t).
 parts = [
     { kind = "track", role = "loading", x = 0, z = 8.5, length = 60 },
     { kind = "container_pad", x = -20, z = 2.8, length = 20, width = 8, track = 1, count = 1 },
@@ -586,7 +586,7 @@ parts = [
     { kind = "goods_dock_road", x = -4, z = -8.8, length = 12, width = 4, count = 3 },
     { kind = "container_stack", x = -20, z = -6.2, length = 20, width = 9, cap_tonnes = 960 },
     { kind = "shed", x = -1, z = -4, length = 18, width = 5, cap_tonnes = 960 },
-    { kind = "car_park", x = 22, z = -6.2, length = 16, width = 9, cap_tonnes = 960 },
+    { kind = "car_park", x = 22, z = -6.2, length = 16, width = 9, cap_tonnes = 484 },
     { kind = "gate", x = 10, z = -11, count = 1 },
     { kind = "ground_frame" },
 ]

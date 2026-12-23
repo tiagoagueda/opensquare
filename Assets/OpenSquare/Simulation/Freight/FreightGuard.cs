@@ -195,16 +195,16 @@ namespace OpenSquare.Simulation.Freight
         }
 
         // TRANSLATORS: why a railway track cannot be removed or rebuilt: goods are loaded beside it.
-        static readonly string PlaceOnTrack = Translations.Mark("A loading place stands beside this track: remove it first.");
+        internal static readonly string PlaceOnTrack = Translations.Mark("A loading place stands beside this track: remove it first.");
         // TRANSLATORS: why a railway track cannot be rebuilt as another kind: it belongs to an old goods yard whose loading places fit only the track there is.
-        static readonly string OtherTrack = Translations.Mark("This yard's loading places fit only the track they have: remove or resize them first.");
+        internal static readonly string OtherTrack = Translations.Mark("This yard's loading places fit only the track they have: remove or resize them first.");
         // TRANSLATORS: why a road or track cannot join or cross here: goods are loaded there.
-        static readonly string JunctionAtPlace = Translations.Mark("This would put a switch or a crossing at a loading place: remove the place first, or join further along.");
+        internal static readonly string JunctionAtPlace = Translations.Mark("This would put a switch or a crossing at a loading place: remove the place first, or join further along.");
         // TRANSLATORS: why a road or track cannot be built: it would run through a part of a railway goods terminal.
-        static readonly string CrossesPlace = Translations.Mark("This would run through a goods terminal: bridge over it or tunnel under it, or remove that part first.");
+        internal static readonly string CrossesPlace = Translations.Mark("This would run through a goods terminal: bridge over it or tunnel under it, or remove that part first.");
         // TRANSLATORS: why a passenger platform cannot be drawn: goods are loaded there.
-        static readonly string PlaceThere = Translations.Mark("A loading place stands there.");
+        internal static readonly string PlaceThere = Translations.Mark("A loading place stands there.");
         // TRANSLATORS: why a placed structure (such as a landmark bridge) cannot be removed: goods are loaded beside the track on it.
-        static readonly string PlaceOnDeck = Translations.Mark("A loading place stands beside this structure's track: remove it first.");
+        internal static readonly string PlaceOnDeck = Translations.Mark("A loading place stands beside this structure's track: remove it first.");
     }
 }

@@ -51,6 +51,9 @@ namespace OpenSquare.Tests
             Assert.That(now.Figures(null, RailFreight.LocoMetres, RailFreight.WagonMetres).Missing, Is.Null, "it stays open");
         }
 
+        /// <summary>The train the game makes up for new cars on wired main-line track: 22 car carriers of 22 t behind the electric locomotive of the first wagon's own package (at-car-carrier, at-freight-electric).</summary>
+        const long CarTrainKg = 22 * 22_000L;
+
         [Test]
         public void AConvertedYardStillTakesItsGoodsAndStoresTrains()
         {
@@ -61,8 +64,15 @@ namespace OpenSquare.Tests
                 Assert.That(sidings.Takes(good, FreightDirection.Import) && sidings.Takes(good, FreightDirection.Export), Is.True, id);
                 StockClass stock = sidings.StockOf(good);
                 bool tank = StockClasses.ProductOf(stock) != TankProduct.None;
-                Assert.That(sidings.CapKg(stock, id), Is.GreaterThanOrEqualTo(tank ? RailFreight.TrainKg * 85 / 100 : 2 * RailFreight.TrainKg), id);
+                long train = stock == StockClass.Vehicles ? CarTrainKg : RailFreight.TrainKg;
+                Assert.That(sidings.CapKg(stock, id), Is.GreaterThanOrEqualTo(tank ? RailFreight.TrainKg * 85 / 100 : 2 * train), id);
             }
+
+            // New cars are light for their room: two trains of them, not thousands of cars.
+            GoodDef cars = FreightFixtures.Good("vehicles");
+            Assert.That(sidings.CapKg(sidings.StockOf(cars), cars.Id), Is.EqualTo(2 * CarTrainKg));
+            TerminalModel shed = TerminalLayouts.Model(Yard(s_Yards[1]), default, 1);
+            Assert.That(shed.CapKg(shed.StockOf(cars), cars.Id), Is.EqualTo(CarTrainKg));
         }
 
         [Test]
