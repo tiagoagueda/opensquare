@@ -1678,6 +1678,7 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/OilPipelineConsole.cs
 #: Assets/OpenSquare/UI/Console/OpenPitConsole.cs
 #: Assets/OpenSquare/UI/Console/ProtectedAreaConsole.cs
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
 #: Assets/OpenSquare/UI/Console/ReservoirWaterConsole.cs
 #: Assets/OpenSquare/UI/Console/ResourceSurveyConsole.cs
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -27636,6 +27637,96 @@ msgstr ""
 msgid "Fenced, no level crossings."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Shows which world regions' buildings and vehicles the game uses; in sandbox mode, adds regions to the place's (or every region), or goes back to the place's."
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Europe"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "North America"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Latin America and the Caribbean"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "East Asia"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "South-East Asia"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "South Asia"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Middle East and North Africa"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Sub-Saharan Africa"
+msgstr ""
+
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Oceania"
+msgstr ""
+
+#. Fills {0} of "This game uses the buildings and vehicles of {0}." when every world region is in use
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "every region"
+msgstr ""
+
+#. Console output of the regions command. {0} is a list of world regions, or "every region"
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+#, csharp-format
+msgid "This game uses the buildings and vehicles of {0}."
+msgstr ""
+
+#. Console output of the regions command. {0} is a list of region ids such as europe, africa
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+#, csharp-format
+msgid "Add regions with: regions all, or regions <id>,<id> ({0}); go back with: regions place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "The map's place decides; only a sandbox game adds regions."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Going back to the regions of the map's place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+msgid "Using the buildings and vehicles of every region."
+msgstr ""
+
+#. Console output of the regions command. {0} is what the player typed, {1} the region ids
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+#, csharp-format
+msgid "{0} is not a world region. Use one of: {1}."
+msgstr ""
+
+#. Console output of the regions command. {0} is a list of world regions
+#: Assets/OpenSquare/UI/Console/RegionConsole.cs
+#, csharp-format
+msgid "Adding {0} to the map's regions."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/ReservoirWaterConsole.cs
 msgid "Shows the drinking water restrictions in force and the policy; or sets the policy: automatic as the reservoirs run low, never, restrictions always (no garden watering), or severe restrictions always (lower pressure at night)."
 msgstr ""
@@ -39345,6 +39436,12 @@ msgstr ""
 msgid "{0} was discontinued in {1}."
 msgstr ""
 
+#. Console output in the asset console. {0} is a name. The asset belongs to other world regions than the map's (#962)
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+#, csharp-format
+msgid "{0} is not of this map's world region."
+msgstr ""
+
 #. Console output in the asset console. {0} is a name
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs
 #, csharp-format
@@ -41288,6 +41385,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TransportHud.cs
 msgid "Remove a car park, depot or stop"
+msgstr ""
+
+#. A tooltip in the transport hud: the building belongs to other world regions than the map's (#962).
+#: Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "Not of this map's world region"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TransportHud.cs
@@ -49458,6 +49560,30 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Set by the scenario: {0}"
+msgstr ""
+
+#. A label in the new game page (element os-h3). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "WORLD REGIONS"
+msgstr ""
+
+#. A checkbox in the new game page. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Every region"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "The map's place decides which regions' buildings and vehicles grow; a sandbox game may add others."
+msgstr ""
+
+#. A note in the new game page. {0} is a list of world regions
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "This place is in {0}. Pick other regions to add theirs."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A map with no country uses every region, unless its ruleset names some. Pick regions to add them on a real place."
 msgstr ""
 
 #. A label in the new game page (element os-h3). Short text: keep the translation short too
