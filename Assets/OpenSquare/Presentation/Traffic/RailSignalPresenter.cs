@@ -519,6 +519,8 @@ namespace OpenSquare.Presentation.Traffic
             foreach (TrackEnds.Stop stop in stops)
             {
                 string piece = TrackEnds.EndPieceFor(stop.RailKind);
+                // The region kit's buffer stop where it names one (#962, [models] buffer_stop).
+                if (piece == TrackEnds.BufferStop) piece = Core.Regions.RegionKitCatalog.Model("buffer_stop", piece, catalog);
                 uint key = piece != null ? catalog?.Find(piece)?.Key ?? 0 : 0;
                 if (key == 0) continue;
                 var d = new float3((float)stop.OutX, 0f, (float)stop.OutZ);
@@ -529,7 +531,7 @@ namespace OpenSquare.Presentation.Traffic
                 BufferStopCount++;
             }
 
-            PlaceSignalBoxes(network, catalog?.Find(TrackEnds.SignalBox)?.Key ?? 0);
+            PlaceSignalBoxes(network, catalog?.Find(Core.Regions.RegionKitCatalog.Model("signal_box", TrackEnds.SignalBox, catalog))?.Key ?? 0);
         }
 
         /// <summary>The signal box's footprint (its model, 9 m along the track by 6.6 m) and how far from any lane its middle must stay, metres.</summary>

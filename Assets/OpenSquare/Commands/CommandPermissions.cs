@@ -138,6 +138,8 @@ namespace OpenSquare.Commands
             { typeof(AddHeliCorridorCommand), Permissions.TransportLines }, // flight corridors the player draws (#425)
             { typeof(RemoveHeliCorridorCommand), Permissions.TransportLines },
             { typeof(RenameHeliCorridorCommand), Permissions.TransportLines }, // a corridor's name (#592)
+            { typeof(AddSeaplaneLineCommand), Permissions.TransportLines }, // seaplane lines, the twin of the helicopter lines (#1424)
+            { typeof(RemoveSeaplaneLineCommand), Permissions.TransportLines },
             // A robotaxi service's service area (issue #423): where the operator may pick up and drop off.
             { typeof(SetServiceAreaCommand), Permissions.TransportLines },
             { typeof(TakeIntoSocialHousingCommand), Permissions.ServicesBuild },
@@ -288,6 +290,7 @@ namespace OpenSquare.Commands
             { typeof(SetWeatherCommand), Permissions.GameWeather },
             { typeof(SetDisastersCommand), Permissions.GamePace }, // which disasters happen and how often (#765)
             { typeof(SetDisasterKindCommand), Permissions.GamePace },
+            { typeof(SetWorldRegionsCommand), Permissions.GamePace }, // which world regions' content shows (#962)
         };
 
         /// <summary>

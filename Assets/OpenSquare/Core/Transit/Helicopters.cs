@@ -111,7 +111,8 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="route"/> is the way it would fly (<see cref="HeliCorridors.Plan"/>):
         /// refused when no corridor goes round the dense town and the rules forbid flying over it.
         /// </summary>
-        public int Add(string typeId, in HeliPad from, in HeliPad to, HelicopterServiceType type, out string reason, HeliRoute route = null)
+        public int Add(string typeId, in HeliPad from, in HeliPad to, HelicopterServiceType type, out string reason, HeliRoute route = null,
+            Func<string, HelicopterServiceType> typeOf = null)
         {
             reason = m_Lines.Count >= MaxLines ? Translations.Mark("There are as many helicopter lines as a city can run.") : HeliShuttles.Refusal(from, to, type);
             if (reason == null && route != null && !route.Ok) reason = route.Refusal ?? Translations.Mark("No flight corridor goes round the dense town between these pads, and the rules forbid flying low over it.");
@@ -128,11 +129,41 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
+            if (reason == null)
+            {
+                // The pads' own rules (issue #1423): the craft's size, the class 1 rule, the busy hour's movements.
+                reason = PadRefusal(from, type, typeOf) ?? PadRefusal(to, type, typeOf);
+            }
+
             if (reason != null) return 0;
             var line = new HeliLine { Number = m_NextNumber++, TypeId = typeId, FromPad = from.Id, ToPad = to.Id, Flying = true, Route = route };
             m_Lines[line.Number] = line;
             Version++;
             return line.Number;
+        }
+
+        /// <summary>The first thing a pad's rules refuse about a new line of <paramref name="type"/> (<see cref="Air.HeliportReview.LineFindings"/>), or null; the busy hour counts the lines already flying from the pad (their types by <paramref name="typeOf"/>).</summary>
+        string PadRefusal(in HeliPad pad, HelicopterServiceType type, Func<string, HelicopterServiceType> typeOf)
+        {
+            foreach (Air.AirportFinding f in Air.HeliportReview.LineFindings(pad, type, MovementsPerHourAt(pad.Id, typeOf)))
+            {
+                if (f.Level == Air.FindingLevel.Refuse) return f.English;
+            }
+
+            return null;
+        }
+
+        /// <summary>Movements an hour the lines using a pad make there in the busy hour (issue #1423); 0 for lines whose type is not known.</summary>
+        public int MovementsPerHourAt(long pad, Func<string, HelicopterServiceType> typeOf)
+        {
+            int n = 0;
+            if (typeOf == null) return 0;
+            foreach (HeliLine l in m_Lines.Values)
+            {
+                if (l.FromPad == pad || l.ToPad == pad) n += Air.HeliportDesign.LineMovementsPerHour(typeOf(l.TypeId));
+            }
+
+            return n;
         }
 
         public bool Remove(int number)
@@ -338,6 +369,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether it is an electric air taxi (vertical take-off, battery): quieter, no exhaust, a shorter range.</summary>
         public bool Evtol;
 
+        /// <summary>The craft's length with its rotors turning, D, metres (0: not given, any pad takes it); a pad is sized by the largest D it takes (issue #1423).</summary>
+        public float DiameterM;
+
+        /// <summary>Whether it can fly performance class 1: twin engines, or an electric craft with several motors. A pad that is elevated or in a congested area may refuse the others (issue #1423, <see cref="Air.HeliportRules.Class1"/>).</summary>
+        public bool Class1 = true;
+
         /// <summary>Furthest a flight goes, km (an eVTOL's battery).</summary>
         public float RangeKm = 600f;
 
@@ -390,6 +427,14 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Whether passenger services may use it (not an air ambulance's pad only).</summary>
         public bool Passengers;
+
+        /// <summary>The design helicopter's length D the pad is sized for, metres (0: an old pad, <see cref="Air.HeliportRules.DefaultDM"/>; issue #1423).</summary>
+        public float DesignDM;
+
+        /// <summary>Whether the pad is in a congested area (a dense town; issue #1423: the class 1 rule), a vertiport and the player's cap on its movements an hour (0: none).</summary>
+        public bool Congested;
+        public bool Vertiport;
+        public int CapPerHour;
     }
 
     /// <summary>What a day of a helicopter shuttle carries and costs (<see cref="HeliShuttles.Day"/>).</summary>

@@ -1,9 +1,16 @@
 # gitleaks' settings (issue #1035; Tools/ci/check.sh scans the pushed commits).
-# The default rules, plus a path that holds real secrets on a machine running
-# the report relay and is never committed (it is in .gitignore).
+# The default rules, plus what is known not to be a secret.
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "The relay's secrets folder (Tools/report-relay/compose.sample.yml reads it)"
 paths = ['''Tools/report-relay/secrets/''']
+
+# A key-derivation iteration count, which the generic-api-key rule reads as a key. An inline
+# gitleaks:allow is not enough: CI's shallow history makes its oldest commit add the whole tree,
+# with the line as it stood then, so the allow has to hold for every commit.
+[[allowlists]]
+description = "LockstepSession's iteration count, not a key"
+regexTarget = "line"
+regexes = ['''KeyIterations\s*=\s*Spake2\.Iterations''']

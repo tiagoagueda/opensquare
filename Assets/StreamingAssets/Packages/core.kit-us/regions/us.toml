@@ -6,6 +6,8 @@ countries = ["US"]
 units = "imperial"
 culture = "us"                  # core.names/names/united-states.toml
 buildings = "NorthAmerica"      # the building tradition generated buildings are drawn in
+region = "north-america"        # the world region (#962): its assets grow and are offered here
+traffic = "right"               # the side new games on US maps keep to (#962)
 packages = ["core.europe-signs", "core.vehicles-united-states", "core.names"]
 
 [signs]

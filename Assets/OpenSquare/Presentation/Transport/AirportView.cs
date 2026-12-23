@@ -30,8 +30,11 @@ namespace OpenSquare.Presentation.Transport
 
         static readonly Color EarthColor = new(0.46f, 0.37f, 0.27f), FenceColor = new(0.72f, 0.74f, 0.7f);
 
+        /// <summary>The plain blocks drawn for airport parts whose models are not there yet (#1415, #1425): pavement, and plant (fuel tanks, bowser bays).</summary>
+        static readonly Color PavementColor = new(0.42f, 0.42f, 0.41f), PlantColor = new(0.8f, 0.8f, 0.76f);
+
         readonly ModelSet m_Models = new ModelSet();
-        readonly List<Matrix4x4> m_Earth = new(), m_Fence = new();
+        readonly List<Matrix4x4> m_Earth = new(), m_Fence = new(), m_Pavement = new(), m_Plant = new();
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
         readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
         uint m_Revision = uint.MaxValue;
@@ -65,6 +68,8 @@ namespace OpenSquare.Presentation.Transport
             m_Models.Draw();
             Render(m_Earth, EarthColor);
             Render(m_Fence, FenceColor);
+            Render(m_Pavement, PavementColor);
+            Render(m_Plant, PlantColor);
         }
 
         static AirportSiteStage StageOf(Airport a, long day) => AirportWorks.StageOn(day, a.OpensDay,
@@ -74,7 +79,14 @@ namespace OpenSquare.Presentation.Transport
         static int Stages(AirportBook book)
         {
             int stamp = 17;
-            foreach (Airport a in book.All) stamp = stamp * 31 + (int)StageOf(a, book.Day);
+            int speed = OpenSquare.Core.Setup.ConstructionSpeeds.Permille(OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
+            foreach (Airport a in book.All)
+            {
+                stamp = stamp * 31 + (int)StageOf(a, book.Day);
+                if (a.Plan == null) continue;
+                foreach (AirportPart p in a.Plan.Parts) stamp = stamp * 31 + (int)AirportWorks.StageOf(p, book.Day, speed);
+            }
+
             return stamp;
         }
 
@@ -98,25 +110,40 @@ namespace OpenSquare.Presentation.Transport
             m_Models.Clear();
             m_Earth.Clear();
             m_Fence.Clear();
+            m_Pavement.Clear();
+            m_Plant.Clear();
+            int speed = OpenSquare.Core.Setup.ConstructionSpeeds.Permille(OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
             foreach (Airport a in book.All)
             {
-                AirportLayout layout = a.Layout;
+                // An airport of parts is drawn whole, each part at its own stage (#1415).
+                AirportLayout layout = a.WholeLayout;
                 if (layout == null) continue;
                 AirportSiteStage stage = StageOf(a, book.Day);
                 int site = 0;
                 foreach (AirportPiece p in layout.Pieces)
                 {
-                    float y = p.OnRunway ? a.Runway.HeightAt(p.Along) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
-                    if (AirportWorks.IsSiteOf(stage, p.Kind))
+                    AirportPart part = a.Plan != null && p.PartId != 0 ? a.Plan.Find(p.PartId) : null;
+                    AirportSiteStage at = part != null ? AirportWorks.StageOf(part, book.Day, speed) : stage;
+                    float y = p.OnRunway ? layout.RunwayHeightAt(p) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
+                    if (AirportWorks.IsSiteOf(at, p.Kind))
                     {
                         AddBuildingSite(new Vector3(p.X, y, p.Z), p.YawDeg, site++);
                         continue;
                     }
 
-                    if (!AirportWorks.Shows(stage, p.Kind)) continue;
+                    if (!AirportWorks.Shows(at, p.Kind)) continue;
+                    Quaternion turn = Quaternion.Euler(0f, p.YawDeg, 0f);
                     uint key = Key(p.AssetId);
-                    if (key == 0) continue;
-                    m_Models.Add(key, Matrix4x4.TRS(new Vector3(p.X, y, p.Z), Quaternion.Euler(0f, p.YawDeg, 0f), Vector3.one));
+                    if (key == 0)
+                    {
+                        (float sx, float sz, float sh) = AirportPartCatalog.SlabOf(p, part);
+                        if (sh <= 0f) continue;
+                        List<Matrix4x4> into = p.Kind == AirportPieceKind.FuelFarm || p.Kind == AirportPieceKind.BowserBay ? m_Plant : m_Pavement;
+                        into.Add(Matrix4x4.TRS(new Vector3(p.X, y + sh * 0.5f, p.Z), turn, new Vector3(sx, sh, sz)));
+                        continue;
+                    }
+
+                    m_Models.Add(key, Matrix4x4.TRS(new Vector3(p.X, y, p.Z), turn, new Vector3(p.ScaleX, 1f, p.ScaleZ)));
                 }
 
                 if (stage == AirportSiteStage.Open) continue;

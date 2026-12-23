@@ -13,6 +13,7 @@ height_m = 3.4
 storeys = 1
 available = "1952"
 discontinued = "1956"
+regions = ["europe"]
 
 [vehicle]
 mode = "rail"

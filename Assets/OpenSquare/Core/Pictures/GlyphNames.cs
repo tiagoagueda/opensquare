@@ -21,9 +21,9 @@ namespace OpenSquare.Core.Pictures
 
         /// <summary>
         /// The gauges core.pictures draws a length of track for (#919, <c>os-gauge-&lt;mm&gt;</c>),
-        /// its rails as far apart as the gauge: narrow to Iberian broad.
+        /// its rails as far apart as the gauge: narrow to Indian broad (1600 Irish, 1668 Iberian, 1676 Indian).
         /// </summary>
-        public static readonly int[] GaugeGlyphsMm = { 600, 762, 1000, 1067, 1435, 1520, 1668 };
+        public static readonly int[] GaugeGlyphsMm = { 600, 762, 1000, 1067, 1435, 1520, 1600, 1668, 1676 };
 
         /// <summary>The glyph of track nearest a gauge (<see cref="GaugeGlyphsMm"/>); on a tie the narrower.</summary>
         public static string Gauge(int gaugeMm)

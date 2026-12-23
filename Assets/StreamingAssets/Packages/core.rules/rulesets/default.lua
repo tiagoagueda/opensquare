@@ -197,6 +197,27 @@ return {
 
     { id = "natural",   name = "Natural area",   group = "natural",   icon = "trees" },
     { id = "protected", name = "Nature reserve", group = "protected", icon = "leaf" },
+
+    -- High-rise zones (#962, wave 15), after the others so saved zoning keeps its numbers:
+    -- residential towers up to 200 m (about 60 storeys) and a business district of office,
+    -- hotel and mixed towers up to 350 m, on big plots, with little parking per floor.
+    { id = "residential_tower", name = "Residential towers", group = "residential", icon = "building-2", colour = "#1d6b1a",
+      other_use_share = 0.2, front_setback_m = 6, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 200, max_floor_area_ratio = 10.0, max_site_coverage = 0.5,
+      setbacks_m = { front = 6, side = 8, rear = 10 },
+      plot_m = { min_frontage = 40, max_frontage = 80, min_depth = 40, max_depth = 80 },
+      main_use = "housing",
+      uses = { housing = { min = 0.7, max = 1 }, shops = 0.3, offices = 0.2 },
+      parking = { per_home = 0.8, per_100m2_shops = 1.5, per_100m2_offices = 1 } },
+
+    { id = "business_district", name = "Business district", group = "commercial", icon = "briefcase", colour = "#2c4fb0",
+      other_use_share = 0.5, front_setback_m = 5, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 350, max_floor_area_ratio = 15.0, max_site_coverage = 0.7,
+      setbacks_m = { front = 5, side = 5, rear = 8 },
+      plot_m = { min_frontage = 40, max_frontage = 90, min_depth = 40, max_depth = 90 },
+      main_use = "offices",
+      uses = { offices = 1, shops = 1, housing = 0.5 },
+      parking = { per_home = 0.5, per_100m2_shops = 1, per_100m2_offices = 0.5 } },
   },
 
   -- How long building takes: the building permit first (building_permits
@@ -337,8 +358,10 @@ return {
         dual_gauge = { "irish+metre" },
       },
       -- Australia: standard gauge across, 1600 mm in Victoria and South Australia, 1067 mm in Queensland.
-      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish" },
+      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish", "cape" },
         dual_gauge = { "irish+standard" } },
+      -- Oceania (#974): New Zealand's main lines and suburban lines are 1067 mm; Fiji's cane lines are narrower and the Pacific has little rail.
+      new_zealand = { countries = { "NZ" }, commuter = "cape", heavy = "cape", offered = { "standard" } },
       -- South Asia and the southern cone: 1676 mm main lines; Kolkata's first metro line and Delhi's first
       -- lines are 1676 mm, the newer metros standard gauge.
       indian = {
@@ -349,7 +372,11 @@ return {
       -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
       british = { countries = { "GB", "UK" } },
       north_american = { countries = { "US", "CA", "MX" } },
-      japanese = { countries = { "JP" } },
+      -- East Asia (#969): Japan's JR and private commuter and main lines are cape gauge (1067 mm), its
+      -- Shinkansen, most metros and some private lines standard gauge; Taiwan's main lines are cape gauge,
+      -- its high-speed line and metros standard gauge. China, Korea and Hong Kong build standard gauge.
+      japanese = { countries = { "JP" }, commuter = "cape", heavy = "cape" },
+      taiwan = { countries = { "TW" }, commuter = "cape", heavy = "cape", high_speed = "standard" },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {
@@ -848,6 +875,21 @@ return {
       { id = "expressway", name = "Expressway",     owner = "state",        speed_limit = 100, heavy_speed_limit = 80, design_speed = 100, max_grade = 0.05 },
       { id = "motorway",   name = "Motorway",       owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
+    },
+  },
+  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  aerodrome_rules = {
+    regions = {
+      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
+      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
+      -- and the EEA's.
+      eu = {
+        countries = {
+          "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
+          "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
+        },
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+      },
     },
   },
 }

@@ -101,7 +101,8 @@ namespace OpenSquare.Core.Air
             double ahead = Math.Max(0, (far.X - from.X) * ux + (far.Z - from.Z) * uz) + FlightPlans.ClimbOutM;
             FlightPoint c1 = from.Moved(ux, uz, ahead);
 
-            FlightPoint join = Holding.JoinPoint(r, bearing, bounds);
+            // The airport's stack for the route, whichever runway it went around from (issue #1419).
+            FlightPoint join = Holding.JoinPoint(f != null && f.Runways.Count > 0 ? Holding.StackRunway(f) : r, bearing, bounds);
             double a = bearing * Math.PI / 180;
             // Lined up with the outbound leg a turn's radius before it joins.
             FlightPoint lead = join.Moved(-Math.Sin(a), -Math.Cos(a), FlightPlans.AirTurnRadiusM);

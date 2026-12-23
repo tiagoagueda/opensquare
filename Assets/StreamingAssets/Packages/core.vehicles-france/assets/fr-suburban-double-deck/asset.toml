@@ -12,6 +12,7 @@ depth_m = 22.9
 height_m = 5.02
 storeys = 1
 available = "1996"
+regions = ["europe"]
 
 [vehicle]
 mode = "rail"

@@ -963,6 +963,7 @@ namespace OpenSquare.UI
                 case RoadPresets.SharedPath: return "split";       // walkers and cyclists side by side
                 case RoadPresets.Trail: return "backpack";         // a dirt footpath for hikers (#1138), not the gravel road's mountain
                 case RoadPresets.GravelRoute: return "waypoints";  // a gravel cycle route (#1138), not the cycle track's bike
+                case RoadPresets.ApronServiceRoad: return "plane-takeoff"; // the ground vehicles' road on an airport's apron (#1417)
             }
 
             return preset.Class switch

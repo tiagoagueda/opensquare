@@ -538,7 +538,9 @@ namespace OpenSquare.Tests
         {
             // The player's -osstatehashtrace (TrafficStateTrace): two runs on one machine write the same bytes, and every
             // grid run with Burst matches the managed step. On two machines the files must match too (docs/PERFORMANCE.md).
-            string first = Path.Combine(Path.GetTempPath(), "opensquare-trace-1.txt"), second = Path.Combine(Path.GetTempPath(), "opensquare-trace-2.txt");
+            // A name of its own for each run: another process on the machine may hold a trace of the same name open.
+            string run = System.Guid.NewGuid().ToString("N");
+            string first = Path.Combine(Path.GetTempPath(), $"opensquare-trace-{run}-1.txt"), second = Path.Combine(Path.GetTempPath(), $"opensquare-trace-{run}-2.txt");
             try
             {
                 Assert.That(TrafficStateTrace.Run(300, first), Is.EqualTo(0), "every grid identical to the managed step");

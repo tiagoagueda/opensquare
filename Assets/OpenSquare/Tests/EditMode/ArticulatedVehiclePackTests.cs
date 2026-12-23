@@ -118,7 +118,7 @@ namespace OpenSquare.Tests.EditMode
         public void EveryTramInThePackagesHasItsTable()
         {
             var without = new List<string>();
-            foreach (string folder in Directory.GetDirectories(PackagesFolder()).Where(d => Path.GetFileName(d).Contains("vehicles")))
+            foreach (string folder in Directory.GetDirectories(PackagesFolder()))
             {
                 using ModPackage package = ModPackage.Open(folder);
                 var errors = new List<string>();

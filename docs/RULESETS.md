@@ -50,6 +50,7 @@ return {
   id = "portugal",
   name = "Portugal",
   country = "PT",                  -- ISO code, or leave out for a generic ruleset; invented maps build in its regional style (design/LAND.md) and places are named in it (MAPS.md "City names")
+  region = "europe",               -- optional (#962): the world region, or a list of them, whose buildings and vehicles an invented map uses; left out, the regions of `country`, else every region. A real map's place always decides
   currency = { ... },              -- how money is shown ("Currency" below)
   description = "...",
   governance = "portugal",         -- the government hierarchy (GOVERNANCE.md); default core.rules/generic
@@ -336,6 +337,20 @@ there is no permit step and no fee, and `base_days` should include the
 licensing. See
 [design/LAND.md](design/LAND.md) for how the game uses them.
 
+The default ruleset's high-rise zones (#962) come last in its list, so old
+saves keep their zone numbers:
+
+| Zone | Group | Height | Floor area ratio | Coverage | Plot (m) | Uses |
+|---|---|---|---|---|---|---|
+| `residential_tower` (Residential towers) | residential | 200 m | 10 | 0.5 | 40–80 × 40–80 | housing 70–100 %, shops 30 %, offices 20 % |
+| `business_district` (Business district) | commercial | 350 m | 15 | 0.7 | 40–90 × 40–90 | offices first; shops up to 100 %, housing 50 % |
+
+A tower grows only where a model's height and floor area fit the zone, so the
+other zones' caps (60 m for high-density housing, 25 m for commercial) stay. A tower names the existing
+zone groups in its `zones`: `residential` for towers of homes (residential towers), `commercial` for office and
+mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones).
+The zone itself is the ruleset's, and an asset never names it.
+
 ### Services and networks
 
 ```lua
@@ -586,7 +601,7 @@ transit = {
   helicopters = {               -- issue #425: flight paths over the dense town
     dense_floor_area_ratio = 1.0,     -- a 200 m cell is dense built-up from this floor area to ground
     min_clearance_m = 300,      -- least height over the tallest building of a dense area
-    no_corridor = "fly_high",   -- or "refuse": where no corridor (water, main roads) goes round it
+    no_corridor = "refuse",     -- or "fly_high": where no corridor (water, main roads) goes round it (refuse by default, #1418)
     max_detour = 1.6,           -- longest a corridor's way may be, against the straight line
     climb_rate = 5,             -- m/s, for the longer climb of flying high
   },
@@ -790,7 +805,8 @@ lines, on Irish lines, whose loading gauge core.rules sets from an
 estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
 A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
 region only (a region's key from `regions`; a region may name no gauges, as
-core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+core.rules' `british` and `north_american`; its `japanese` and `taiwan` build
+commuter and main lines in cape gauge, #969); a bare key is for every
 region and the region's own entry wins. A train whose model is wider or taller
 than the loading gauge of its track's gauge is refused on it, with the reason
 (TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
