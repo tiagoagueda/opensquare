@@ -131,5 +131,20 @@ namespace OpenSquare.Tests
             Assert.That(into.ContainsKey(key), Is.True);
             Assert.That(into[key].StepFreeRoute(0), Is.True);
         }
+
+        /// <summary>#1534: the ways onto a platform along its length, for the crowd round them.</summary>
+        [Test]
+        public void TheStairsPlacesAlongThePlatformAreFound()
+        {
+            Entity platform = Draw(Track(0f), 0f);
+            Assert.That(StationWalks.AccessesOf(Em, platform), Is.Empty);
+            Climb(StationPartKind.Stairs, platform, From + 15f, 5f);
+            Climb(StationPartKind.Lift, platform, To - 15f, 5f);
+            List<float> at = StationWalks.AccessesOf(Em, platform);
+            at.Sort();
+            Assert.That(at.Count, Is.EqualTo(2));
+            Assert.That(at[0], Is.EqualTo(0.1f).Within(0.02f));
+            Assert.That(at[1], Is.EqualTo(0.9f).Within(0.02f));
+        }
     }
 }

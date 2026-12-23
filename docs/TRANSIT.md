@@ -2867,7 +2867,12 @@ Unity-free; tested by `PlatformCrowdingTests`). The waiting area is its length t
 mean width less the danger zone at its track's speed (`WaitingArea`); 35 % of the
 people waiting stand on the busiest 25 % of it, near the stairs
 (`platforms.crowding.busy_share`, `busy_length`), so that stretch sets the space a person has
-(`CrowdingRules.BusiestSpace`) and with it the band:
+(`CrowdingRules.BusiestSpace`) and with it the band. Those two figures are a platform's with
+one way in. Where its stairs, lifts, ramps, crossings and entrances really are
+(`StationWalk.AccessPoints`, `StationWalks.AccessesOf`) sets its own (#1534): a stretch of `busy_length`
+lies round each way in, overlaps counted once, and the people drawn to the ways in share
+themselves out over all of them (`PlatformCrowding.AtAccesses`). So stairs at both ends
+hold more people than two side by side, and with ways in all along the crowd is even:
 
 | m² a person on the busiest stretch | Band | What happens |
 | --- | --- | --- |
@@ -2890,8 +2895,7 @@ that are not platforms are not touched: they behave as before. The station's sto
 "Crowded platform" or "Platform full" (`StationCrowdingCard`).
 
 Not yet: crowding on the stairs and in the concourse itself (the concourse is a waiting room
-with a size, not a walk graph with flows); the busy stretch's place from the real stairs
-(it is a share of the length); an island platform's two sides counted apart.
+with a size, not a walk graph with flows); an island platform's two sides counted apart.
 
 ## Street stops drawn along a lane (#1401, #1404, C1–C11)
 

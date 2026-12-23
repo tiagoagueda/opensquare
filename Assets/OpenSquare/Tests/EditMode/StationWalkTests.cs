@@ -415,5 +415,21 @@ namespace OpenSquare.Tests
             RouteResult stepFree = new RouteSearch(routes).Find(q, new RouteCosts());
             Assert.That(stepFree == null || stepFree.Rides < 2, Is.True, "no step-free way between the two platforms");
         }
+
+        /// <summary>#1534: where people come onto a platform: its stairs, not the footbridge's middle, and nothing of another platform's.</summary>
+        [Test]
+        public void ThePlacesPeopleComeOntoAPlatformAreItsClimbs()
+        {
+            var parts = new[]
+            {
+                Part(StationPartKind.Footbridge, 50, 15, new[] { 0, 1 }),
+                Part(StationPartKind.Stairs, 20, 0, new[] { 0 }, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Lift, 80, 0, new[] { 0 }, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.FootCrossing, 100, 0, new[] { 0 }),
+                Part(StationPartKind.Canopy, 40, 0, new[] { 0 }),
+            };
+            Assert.That(StationWalk.AccessPoints(parts, 0), Is.EqualTo(new[] { (20f, 0f), (80f, 0f), (100f, 0f) }), "a canopy is no way in");
+            Assert.That(StationWalk.AccessPoints(parts, 1), Is.EqualTo(new[] { (50f, 15f) }), "no stairs of its own: where the bridge meets it");
+        }
     }
 }

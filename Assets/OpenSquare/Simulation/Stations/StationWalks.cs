@@ -55,26 +55,9 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity e in parts)
             {
                 StationPart part = em.GetComponentData<StationPart>(e);
-                var linkedPlatforms = new List<int>();
-                var linkedParts = new List<int>();
-                // Standing on a platform opens onto it only for a way off it, as the station's routes to the street (#1390,
-                // StationPartPlacer.WalksFrom); anything else reaches a platform by its links.
+                (List<int> linkedPlatforms, List<int> linkedParts) = LinksOf(em, e, part, own, platformIndex, partIndex);
                 int on = -1;
                 bool standing = part.Platform != Entity.Null && platformIndex.TryGetValue(part.Platform, out on);
-                if (standing && StationPartPlacer.WalksFrom(part.Kind)) linkedPlatforms.Add(on);
-                foreach (Entity target in StationEditor.LinksOf(em, e))
-                {
-                    if (platformIndex.TryGetValue(target, out int p) && !linkedPlatforms.Contains(p)) linkedPlatforms.Add(p);
-                    else if (partIndex.TryGetValue(target, out int q) && !linkedParts.Contains(q)) linkedParts.Add(q);
-                }
-
-                // #1397: an island's two faces are one floor, so a part that reaches one face reaches the other.
-                for (int i = linkedPlatforms.Count - 1; i >= 0; i--)
-                {
-                    Entity otherFace = IslandFaces.Other(em, own[linkedPlatforms[i]]);
-                    if (otherFace != Entity.Null && platformIndex.TryGetValue(otherFace, out int f) && !linkedPlatforms.Contains(f)) linkedPlatforms.Add(f);
-                }
-
                 int raised = standing ? on : linkedPlatforms.Count > 0 ? linkedPlatforms[0] : -1;
                 if (part.Kind == StationPartKind.MiniHigh && raised >= 0)
                 {
@@ -93,6 +76,69 @@ namespace OpenSquare.Simulation.Stations
             // Staff on duty put out the ramp (X9): staffed only, not unstaffed or closed (#1377, StationStaffState).
             bool staffed = (StationStaffState)em.GetComponentData<Station>(station).Staffing == StationStaffState.Staffed;
             return StationWalk.Build(walkPlatforms, walkParts, rules, staffed);
+        }
+
+        /// <summary>The platforms and parts of its station a part opens onto, by their place in <paramref name="platformIndex"/> and <paramref name="partIndex"/>.</summary>
+        static (List<int> platforms, List<int> parts) LinksOf(EntityManager em, Entity e, in StationPart part, List<Entity> own,
+            Dictionary<Entity, int> platformIndex, Dictionary<Entity, int> partIndex)
+        {
+            var linkedPlatforms = new List<int>();
+            var linkedParts = new List<int>();
+            // Standing on a platform opens onto it only for a way off it, as the station's routes to the street (#1390,
+            // StationPartPlacer.WalksFrom); anything else reaches a platform by its links.
+            if (part.Platform != Entity.Null && platformIndex.TryGetValue(part.Platform, out int on) && StationPartPlacer.WalksFrom(part.Kind)) linkedPlatforms.Add(on);
+            foreach (Entity target in StationEditor.LinksOf(em, e))
+            {
+                if (platformIndex.TryGetValue(target, out int p))
+                {
+                    if (!linkedPlatforms.Contains(p)) linkedPlatforms.Add(p);
+                }
+                else if (partIndex.TryGetValue(target, out int q) && !linkedParts.Contains(q))
+                {
+                    linkedParts.Add(q);
+                }
+            }
+
+            // #1397: an island's two faces are one floor, so a part that reaches one face reaches the other.
+            for (int i = linkedPlatforms.Count - 1; i >= 0; i--)
+            {
+                Entity otherFace = IslandFaces.Other(em, own[linkedPlatforms[i]]);
+                if (otherFace != Entity.Null && platformIndex.TryGetValue(otherFace, out int f) && !linkedPlatforms.Contains(f)) linkedPlatforms.Add(f);
+            }
+
+            return (linkedPlatforms, linkedParts);
+        }
+
+        /// <summary>
+        /// Where people come onto a platform (#1534): the stairs, lifts, crossings and entrances that reach it
+        /// (<see cref="StationWalk.AccessPoints"/>), as shares of its length from its start, for the crowd round them
+        /// (<see cref="PlatformCrowding.AtAccesses"/>). Empty when nothing reaches it.
+        /// </summary>
+        public static List<float> AccessesOf(EntityManager em, Entity platform)
+        {
+            var shares = new List<float>();
+            Platform p = em.GetComponentData<Platform>(platform);
+            if (p.Station == Entity.Null || !em.Exists(p.Station) || p.Length <= 0f || !StationQueries.CurveOf(em, p.Segment, p.Side, out Core.Roads.Bezier3 curve, out _)) return shares;
+            List<Entity> own = StationQueries.PlatformsOf(em, p.Station), parts = StationQueries.PartsOf(em, p.Station);
+            var platformIndex = new Dictionary<Entity, int>();
+            var partIndex = new Dictionary<Entity, int>();
+            for (int i = 0; i < own.Count; i++) platformIndex[own[i]] = i;
+            for (int i = 0; i < parts.Count; i++) partIndex[parts[i]] = i;
+            var walkParts = new List<WalkPart>(parts.Count);
+            foreach (Entity e in parts)
+            {
+                StationPart part = em.GetComponentData<StationPart>(e);
+                (List<int> linkedPlatforms, List<int> linkedParts) = LinksOf(em, e, part, own, platformIndex, partIndex);
+                walkParts.Add(new WalkPart { Kind = part.Kind, X = part.Position.x, Z = part.Position.z, Platforms = linkedPlatforms.ToArray(), Parts = linkedParts.ToArray() });
+            }
+
+            var arc = new Core.Roads.ArcLength(curve);
+            foreach ((float x, float z) in StationWalk.AccessPoints(walkParts, platformIndex[platform]))
+            {
+                shares.Add(math.saturate((arc.DistanceAt(curve.ClosestT(new float3(x, 0f, z))) - p.From) / p.Length));
+            }
+
+            return shares;
         }
 
         /// <summary>
