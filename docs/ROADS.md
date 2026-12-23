@@ -106,7 +106,7 @@ gravel. Snow whitens a carriageway in its own surface's colour (see
 to look at them in a player build; they have not yet been checked by eye
 there (issue #589).
 
-**Stairs (#701).** The *Stairs* preset (`core.stairs`, 2.4 m of setts, footway)
+**Stairs (#701).** The *Stairs* preset (`core.steps`, 2.4 m of setts, footway)
 is a path laid as steps (`CrossSection.Steps`, the preset key `steps`; not
 saved with the road, read from its preset). It may climb 60 % where a footpath
 keeps to its class's limit (`StairRules.MaxGrade`), and is drawn as level

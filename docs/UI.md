@@ -600,7 +600,8 @@ dock (above) reads it.
   zones, land-use plan, districts, protected areas. Utilities: one tab a
   network, and networks in parallel. Services: the tools, then one tab per
   service category, added by `ServicesHud` from the loaded services.
-  Landscape: terrain, walls and canals, trees and props, geology. More: city,
+  Landscape: terrain, walls and canals, trees and props, geology, and plazas,
+  paths and paint (#701, #702). More: city,
   politics, underground, disasters (god mode), scenario editor, camera,
   plugins.
 - **Transport** has the nine groups of #419 as tabs, each with its

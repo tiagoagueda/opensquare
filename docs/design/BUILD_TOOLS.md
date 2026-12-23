@@ -146,6 +146,12 @@ Stairs are in the Roads tray with the footpaths, and the spline mode draws
 them. Think of Lisbon's escadinhas, Valparaíso's cerros, Hong Kong's
 ladder streets and the stepped lanes of Rio's hillsides.
 
+**Built (#701, #702).** Stairs, freehand paths and plazas are in the game:
+[ROADS.md](../ROADS.md), "Stairs" and "Free paths", and
+[SURFACES.md](../SURFACES.md). Freehand paths have a tool of their own, not
+the spline mode's (#1137); plazas are kinds of the surface layer, saved in
+`surfaces.layer`, not entities in `roads.plazas`.
+
 **Plazas.** A plaza tool draws a polygon corner by corner, as the solar
 site is drawn, with up to 64 corners and 4 ha. It has a surface choice
 from the walking strip's surfaces. It is stored as a `Plaza` entity
@@ -486,7 +492,7 @@ use the options card and existing keys.
   do not age (FORESTRY.md "Not yet").
 - **Undo for the parallel command and #696.** The parallel tool has none
   today; add it with the composite undo once PLACE lands.
-- **Decorations and painted decals on plazas** (#702, M15). So are
+- **Decorations on plazas** (M15; painted decals came with #702). So are
   escalators and lifts for stairs.
 
 ## Decided (maintainer, 15 December 2026)

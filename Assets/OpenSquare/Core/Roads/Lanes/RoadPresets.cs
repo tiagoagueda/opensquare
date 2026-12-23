@@ -67,7 +67,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string GravelRoute = "core.gravel-route";
 
         /// <summary>Outdoor stairs (#701): 2.4 m of stone steps for walking, up to 60 % steep (<see cref="StairRules"/>).</summary>
-        public const string Stairs = "core.stairs";
+        public const string Stairs = "core.steps";
 
         /// <summary>An airport's apron service road (issue #1417 follow-up, AG3): two 3.5 m concrete lanes at 25 km/h, the ground vehicles' way to the stands.</summary>
         public const string ApronServiceRoad = "core.apron-service-road";

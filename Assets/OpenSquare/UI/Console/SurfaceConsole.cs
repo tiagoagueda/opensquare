@@ -33,7 +33,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "path", Usage = PathUsage,
-                Help = "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, stairs.",
+                Help = "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, steps.",
                 Run = Path,
             });
         }

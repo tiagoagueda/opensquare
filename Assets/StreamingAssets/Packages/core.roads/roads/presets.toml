@@ -433,7 +433,7 @@ lanes = [
 ]
 
 # Outdoor stairs of stone for walking only, up to 60 % steep (#701).
-["core.stairs"]
+["core.steps"]
 name = "Stairs"
 class = "footway"
 speed = 5
