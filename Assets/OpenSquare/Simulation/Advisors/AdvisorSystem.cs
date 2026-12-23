@@ -193,6 +193,7 @@ namespace OpenSquare.Simulation.Advisors
 
             AdvisorGather.Transit(r, TransportSystem.Of(World)?.Buses?.Book);
             AdvisorGather.Politics(r, PoliticsSession.Current);
+            AdvisorGather.Company(r, CompanyAccounts.Current, GovernanceSession.Current, GovernanceSession.LocalPlayer); // issue #1411
             AdvisorGather.Region(r, OpenSquare.Core.Terrain.MapSession.HasMap ? AgreementSession.Of(OpenSquare.Core.Terrain.MapSession.Current) : null, GameCalendar.MonthNumber(r.CalendarMs),
                 RegionalOffice.Played(Permissions.RegionFunding));
         }

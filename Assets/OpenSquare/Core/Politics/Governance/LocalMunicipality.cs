@@ -15,7 +15,10 @@ namespace OpenSquare.Core.Politics
         public static byte Number => GovernanceSession.LocalMunicipality;
 
         /// <summary>True when the local player belongs to a neighbour, not the governed municipality.</summary>
-        public static bool IsNeighbour => Number != GovernanceSession.HomeMunicipality;
+        public static bool IsNeighbour => GovernanceSession.IsNeighbour(Number);
+
+        /// <summary>True when the local player is seated above the town, in the region's government (issue #1409).</summary>
+        public static bool IsAboveTown => Number == GovernanceSession.AboveTown;
 
         /// <summary>The neighbour's name in <paramref name="neighbours"/>, or null (the governed municipality, an unnamed or unknown neighbour).</summary>
         public static string NeighbourName(NeighbourSet neighbours)

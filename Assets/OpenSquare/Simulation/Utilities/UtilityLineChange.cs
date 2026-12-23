@@ -73,6 +73,11 @@ namespace OpenSquare.Simulation.Utilities
                 return Translations.Mark("This line belongs to a landmark: it goes only with the landmark.");
             }
 
+            if (TelecomCompanies.OwnerOf(em, line) != null)
+            {
+                return Translations.Mark("A telecom company's cable: the company lays a new one instead.");
+            }
+
             LineType from = UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
             if (to == null || from == null)
             {

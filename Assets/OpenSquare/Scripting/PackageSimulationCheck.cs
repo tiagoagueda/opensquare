@@ -289,6 +289,9 @@ namespace OpenSquare.Scripting
             Core.People.CityMarkets.Reset();
             Core.Territory.NeighbourSession.Clear();
             NationalAssets.Reset();
+            CompanyAccounts.Reset();
+            CompanyTerms.Reset();
+            Core.Utilities.TelecomOperators.Reset();
             UtilityStatus.Clear();
             PoliticsSession.Reset();
             GovernanceSession.EndGame();

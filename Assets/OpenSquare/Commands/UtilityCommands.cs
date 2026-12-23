@@ -203,6 +203,8 @@ namespace OpenSquare.Commands
             if (UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
             {
                 GameSession.ConcessionSpent += cents / 100.0;
+                // The concessionaire builds it: in its company's own books (issue #1411).
+                Simulation.Economy.CompanyBooks.Book(Simulation.Economy.CompanyBooks.OfLayer(layer), Simulation.Economy.CompanyBooks.Month(em), Core.Politics.CompanyMoney.Works, cents);
                 return 0;
             }
 
@@ -220,9 +222,15 @@ namespace OpenSquare.Commands
         /// <summary>Why the city cannot pay for this now (it runs the layer itself and the budget is short), or null.</summary>
         internal static string CannotAfford(EntityManager em, UtilityLayer layer, long cents, bool editor)
         {
-            if (editor || cents <= 0 || UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
+            if (editor || cents <= 0)
             {
                 return null;
+            }
+
+            if (UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
+            {
+                // Its concessionaire pays: out of its own cash, played or not (issue #1411).
+                return Simulation.Economy.CompanyBooks.CannotAfford(Simulation.Economy.CompanyBooks.OfLayer(layer), cents);
             }
 
             MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -312,7 +320,7 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand
     {
-        /// <summary>The concessionaire of what it takes, while one runs its layer (issue #1410).</summary>
+        /// <summary>The telecom company whose it is (issue #1412), or the concessionaire of what it takes, while one runs its layer (issue #1410).</summary>
         public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.UtilityAt(em, Point, Radius);
 
         public readonly float3 Point;
@@ -348,7 +356,7 @@ namespace OpenSquare.Commands
             if (Reason == null)
             {
                 BuyOutCents = ProjectRemoval.BuyOut(entityManager, Point, Radius, Editor);
-                Removed = UtilityEditor.Remove(entityManager, Point, Radius, takeStateLines: Editor || AsState);
+                Removed = UtilityEditor.Remove(entityManager, Point, Radius, takeStateLines: Editor || AsState, takeCompanyLines: Editor);
                 if (Removed == null)
                 {
                     // Nothing there, or a landmark's own pipe or cable bridge, which goes only with the landmark (issue #632).
@@ -476,6 +484,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            bool signed = ConcessionContracts.TryGet(entityManager, Layer, out ConcessionContract contract);
             Reason = UtilityEditor.SetOperator(entityManager, Layer, Operator);
             if (Reason != null || before == Operator)
             {
@@ -492,6 +501,7 @@ namespace OpenSquare.Commands
             if (due > 0)
             {
                 budget.Pay(UtilityConcessionSystem.CompensationLine, due);
+                if (signed) ConcessionContracts.PayCompany(entityManager, contract, due); // its side of it (issue #1412)
                 CompensationCents = due;
             }
         }

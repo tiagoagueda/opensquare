@@ -26,6 +26,19 @@ namespace OpenSquare.Commands
             return e == Entity.Null ? s_None : new[] { Owners.TransitOperator(em.GetComponentData<BusLine>(e).OperatorId) };
         }
 
+        /// <summary>
+        /// The owner of line <paramref name="number"/>'s route: its stops, its shape, its way out of the map and whether it
+        /// runs at all. Its operator, but for a concession (issue #1412): there the route is what the town contracted for,
+        /// so it names no owner and stays the town's to change.
+        /// </summary>
+        public static IReadOnlyList<string> Route(EntityManager em, int number)
+        {
+            Entity e = TransportEditor.FindLine(em, number);
+            if (e == Entity.Null) return s_None;
+            string operatorId = em.GetComponentData<BusLine>(e).OperatorId;
+            return TransitRules.Current.Operator(operatorId)?.Kind == OperatorKind.Concession ? s_None : new[] { Owners.TransitOperator(operatorId) };
+        }
+
         /// <summary>Transit operator <paramref name="operatorId"/> (null: the municipal company, as a purchase defaults to).</summary>
         public static IReadOnlyList<string> Operator(string operatorId) =>
             new[] { Owners.TransitOperator(string.IsNullOrEmpty(operatorId) ? TransitOperator.MunicipalId : operatorId) };
@@ -53,17 +66,30 @@ namespace OpenSquare.Commands
         public static IReadOnlyList<string> UtilityLayer(EntityManager em, Core.Utilities.UtilityLayer layer) =>
             UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession ? new[] { Owners.UtilityConcession(LayerKey(layer)) } : s_None;
 
-        /// <summary>The concessionaire of what a removal at <paramref name="point"/> takes (the facility there, else the line nearest), while one runs its layer.</summary>
+        /// <summary>
+        /// Whoever may hold the concession of utility layer <paramref name="layer"/>, whether or not one runs it now: what a
+        /// company decides about a layer (its bids, its contract) is its own (issue #1412).
+        /// </summary>
+        public static IReadOnlyList<string> UtilityConcessionaire(Core.Utilities.UtilityLayer layer) => new[] { Owners.UtilityConcession(LayerKey(layer)) };
+
+        /// <summary>Private telecom operator <paramref name="operatorId"/> (issue #1412).</summary>
+        public static IReadOnlyList<string> TelecomOperator(string operatorId) => new[] { Owners.TelecomOperator(operatorId) };
+
+        /// <summary>The telecom operator that owns, or else the concessionaire of what a removal at <paramref name="point"/> takes (the facility there, else the line nearest), while one runs its layer.</summary>
         public static IReadOnlyList<string> UtilityAt(EntityManager em, Unity.Mathematics.float3 point, float radius)
         {
             Entity facility = UtilityEditor.FindFacility(em, point, radius);
             if (facility != Entity.Null)
             {
+                // A project concession's facility comes down only with its contract bought back, which the town pays: the town's to decide (#1412).
+                if (ConcessionContracts.TryGetProject(em, Core.Saving.PersistentIds.Of(em, facility), out _)) return s_None;
+                if (TelecomCompanies.OwnerOf(em, facility) is string mast) return TelecomOperator(mast);
                 FacilityType type = UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(facility).Type.ToString());
                 return type == null ? s_None : UtilityLayer(em, type.Layer);
             }
 
             Entity line = UtilityEditor.FindLine(em, point, radius);
+            if (TelecomCompanies.OwnerOf(em, line) is string cable) return TelecomOperator(cable);
             LineType lineType = line == Entity.Null ? null : UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
             return lineType == null ? s_None : UtilityLayer(em, lineType.Layer);
         }

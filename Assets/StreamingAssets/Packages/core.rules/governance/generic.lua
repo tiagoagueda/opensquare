@@ -48,9 +48,10 @@ return {
 
     -- The region: it co-funds what the town builds, builds and runs the
     -- intermunicipal networks, and gives its opinion where the approvals ask
-    -- for it (docs/GOVERNANCE.md, "Above the town"). A player may hold it
-    -- from the lobby; the game runs it while nobody does, and wins its
-    -- elections (one game holds one town, not the region's voters).
+    -- for it (docs/GOVERNANCE.md, "Above the town"). One region over every
+    -- town of the game, with its own budget (issue #1409). A player may hold
+    -- it from the lobby; the game runs it while nobody does. Its elections are
+    -- the ruleset's elections.region.
     { id = "regional_president", name = "Regional president", icon = "map", level = "region",
       filled_by = "election", head = true, playable = true,
       permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },
@@ -105,7 +106,8 @@ return {
   -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
   -- "Organisations"). Each owns what `owns` lists (transit_operator:<id>,
   -- the lines and fleet of a transit operator; utility_concession:<layer>,
-  -- what is built on a utility layer while a concessionaire runs it), and
+  -- what is built on a utility layer while a concessionaire runs it;
+  -- telecom_operator:<id>, the masts and fibre cables it built), and
   -- its offices act only on that. While nobody plays a company the town
   -- runs what it owns, as before; while someone does, it is the company's.
   -- The national operator is not one: the state runs it.
@@ -134,6 +136,17 @@ return {
       owns = { "utility_concession:*" },
       offices = {
         { id = "utility_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+    -- A private telecom operator: it owns the masts and fibre cables it
+    -- builds with its own money, and sets its prices. The backbone is not
+    -- its own. Networks cost more than buses to start, so more capital.
+    { id = "telecom_operator", name = "Telecom operator", kind = "company", icon = "radio-tower", capital = 5000000,
+      owns = { "telecom_operator:private" },
+      offices = {
+        { id = "telecom_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove", "utilities.operator", "team.appoint", "team.dismiss" } },
+        { id = "telecom_network", name = "Head of network", icon = "radio-tower", appointed_by = "telecom_ceo", playable = true,
           permissions = { "utilities.build", "utilities.remove" } },
       } },
   },

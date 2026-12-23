@@ -165,7 +165,7 @@ namespace OpenSquare.Simulation.Transport
                 p.CostCents = editor ? 0 : SeaplanePartCatalog.PriceCents(p);
             }
 
-            costCents = SeaplanePartCatalog.PlanPriceCents(b);
+            costCents = editor ? 0 : SeaplanePartCatalog.PlanPriceCents(b);   // it counts a part of no price at its full one
             return system.Book.Add(b, out reason);
         }
 

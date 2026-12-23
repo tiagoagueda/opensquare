@@ -282,6 +282,17 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>
+        /// What a project concession's facility costs its concessionaire a month (issue #1412): its upkeep and staff, cents.
+        /// Its energy and fuel stay the city's (<see cref="FacilityRun.Conceded"/>).
+        /// </summary>
+        public static long ProjectMonthCents(FacilityType type, long builtCents)
+        {
+            if (type == null) return 0;
+            UtilityMonthlyCosts m = FacilityMonth(new FacilityRun { Type = type, BuiltCents = builtCents });
+            return m.UpkeepCents + m.StaffCents;
+        }
+
+        /// <summary>
         /// The month the municipality pays for everything drawn and placed:
         /// <paramref name="lines"/> as (type, metres), <paramref name="facilities"/>
         /// as they ran at the last solve.

@@ -17,7 +17,7 @@ namespace OpenSquare.Commands
     /// Refused, with <see cref="Reason"/>, where the city cannot afford it or
     /// the ground or what is built there does not allow it.
     /// </summary>
-    public sealed class PlaceAirportCommand : ISimCommand, IGovernedCommand
+    public sealed class PlaceAirportCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly string Type;
         public readonly float2 Centre;
@@ -47,6 +47,8 @@ namespace OpenSquare.Commands
             Side = side < 0 ? -1 : 1;
             Editor = editor;
         }
+
+        public string Validate() => AirCommandLimits.Placed(Type, Centre, HeadingDeg, LengthM, Side);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -80,7 +82,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Closes the airport whose ground holds a point. Addressed by position so replays do not depend on numbers.</summary>
-    public sealed class RemoveAirportCommand : ISimCommand, IGovernedCommand
+    public sealed class RemoveAirportCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly float2 Point;
         public readonly float Radius;
@@ -96,6 +98,8 @@ namespace OpenSquare.Commands
             Radius = radius;
         }
 
+        public string Validate() => CommandLimits.First(AirCommandLimits.At("Point", Point), AirCommandLimits.Length("Radius", Radius));
+
         public void Apply(EntityManager entityManager, ulong tick) => Removed = AirportEditor.Remove(entityManager, Point, Radius);
     }
 
@@ -106,7 +110,7 @@ namespace OpenSquare.Commands
     /// with <see cref="Reason"/>, where the city cannot afford it or the parts'
     /// checks or the ground do not allow it.
     /// </summary>
-    public sealed class PlaceAirportPresetCommand : ISimCommand, IGovernedCommand
+    public sealed class PlaceAirportPresetCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly string Preset;
         public readonly float2 Centre;
@@ -136,6 +140,8 @@ namespace OpenSquare.Commands
             Side = side < 0 ? -1 : 1;
             Editor = editor;
         }
+
+        public string Validate() => AirCommandLimits.Placed(Preset, Centre, HeadingDeg, LengthM, Side);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -218,7 +224,7 @@ namespace OpenSquare.Commands
     /// heading and footprint as <see cref="AirportPart"/> has them. The
     /// municipality pays its price.
     /// </summary>
-    public sealed class AddAirportPartCommand : ISimCommand, IGovernedCommand
+    public sealed class AddAirportPartCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly int Number;
         public readonly int Kind;
@@ -275,6 +281,37 @@ namespace OpenSquare.Commands
             };
             if (Points != null) foreach (float2 q in Points) p.Points.Add((q.x, q.y));
             return p;
+        }
+
+        /// <summary>
+        /// Its points and numbers within what a part can have. A point list as
+        /// long as a peer likes would keep the airport's checks busy, and a huge
+        /// value or count would overflow its price; what its kind can hold is
+        /// checked by <see cref="AirportPartLimits"/> (issue #1458).
+        /// </summary>
+        public string Validate()
+        {
+            string problem = CommandLimits.First(
+                CommandLimits.Range("Kind", Kind, 0, byte.MaxValue),
+                CommandLimits.Count("Points", Points, AirCommandLimits.MaxPoints, nullable: false),
+                CommandLimits.Range("Letter", Letter, 0, (int)CodeLetter.F),
+                CommandLimits.Range("Stand", Stand, 0, byte.MaxValue),
+                CommandLimits.Range("Bridges", Bridges, 0, byte.MaxValue),
+                CommandLimits.Range("Flags", Flags, 0, byte.MaxValue),
+                CommandLimits.Range("Value", Value, -AirCommandLimits.MaxValue, AirCommandLimits.MaxValue),
+                CommandLimits.Range("Count", Count, -AirCommandLimits.MaxValue, AirCommandLimits.MaxValue),
+                AirCommandLimits.Heading(HeadingDeg),
+                AirCommandLimits.Length("SizeX", SizeX),
+                AirCommandLimits.Length("SizeZ", SizeZ),
+                AirCommandLimits.Length("Width", WidthM));
+            if (problem != null) return problem;
+            foreach (float2 p in Points)
+            {
+                problem = AirCommandLimits.At("Points", p);
+                if (problem != null) return problem;
+            }
+
+            return AirportPartLimits.Problem(Part());
         }
 
         public void Apply(EntityManager entityManager, ulong tick)

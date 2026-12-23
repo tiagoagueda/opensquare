@@ -1668,7 +1668,14 @@ last month or what a project costs the city a month, and the months below the se
 dates and sums are on mouse-over. Two buttons: **renew** (a network only: on, the contract is renewed at
 the end for another term; off, it lapses and the city takes the service back; greyed with the reason when
 the rules or a default forbid it) and **buy back** now, its price on the tooltip, greyed with the reason
-when the city cannot pay. Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
+when the city cannot pay. A picture before them says that the company's player asks for another term or will
+not take one (issue #1412; the latter greys **renew**). Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
+
+The company's side is in the politics panel's Companies tab, under the player's own utility company
+(`UI/Politics/PoliticsHud.Utilities.cs`, issue #1412): a row for each network it runs (years left, customers
+served, condition, three upkeep buttons, ask for another term, decline one), one for each project (the
+town's fee against its upkeep and staff), and one for each network it may bid for (a gavel to bid or stop, then
+its term and margin with minus and plus).
 
 ### Pausing
 

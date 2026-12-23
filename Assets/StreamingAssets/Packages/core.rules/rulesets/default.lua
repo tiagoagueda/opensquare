@@ -26,6 +26,11 @@ return {
     window = { from = { month = 10, day = 1 }, to = { month = 10, day = 7 } },
     weekday = "sunday",
     mayor_from = "assembly",
+    -- The region's head (governance: regional_president) is elected by the
+    -- voters of every town of the game, by their residents (issue #1409,
+    -- docs/RULESETS.md "Regional elections"). Leave it out and a seat above
+    -- the town lasts the game.
+    region = { term_years = 5, month = 5, day = 1, counted_by = "residents" },
     bodies = {
       { id = "assembly", name = "Municipal assembly", method = "dhondt", tie_break = "lot",
         -- Seats grow with the town.
@@ -288,6 +293,16 @@ return {
     gsm = 1991, gsm_until = 2030, umts = 2001, umts_until = 2025, lte = 2009, nr = 2019,   -- 2G and 3G switched off
     cable_tv = 1980, docsis = 1998,
     satellite_tv = 1989, satellite_broadband = 2011, leo_broadband = 2021,   -- Astra, KA-SAT, low-orbit constellations
+  },
+
+  -- A private telecom operator (the governance file's telecom_operator:private,
+  -- docs/RULESETS.md): what customers are used to paying a month and how many
+  -- subscribe at that price, and what each subscriber costs it a month.
+  telecom_operator = {
+    fibre_price = 30, mobile_price = 12, max_price = 3,        -- it may charge up to three times as much
+    fibre_take_up = 0.6, mobile_take_up = 0.9, price_sensitivity = 0.8,
+    phones_per_home = 2, mobile_speed = 0.1, slow_take_up = 0.4,
+    backbone_per_line = 4, backbone_per_mobile = 1, staff_per_subscriber = 3,
   },
 
   rail = {

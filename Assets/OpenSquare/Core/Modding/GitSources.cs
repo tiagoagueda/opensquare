@@ -1365,7 +1365,7 @@ namespace OpenSquare.Core.Modding
                     GitResult head = m_Git.Head(staging);
                     Dictionary<string, (bool Code, string Key)> signed = PackagesIn(staging);
                     string final = Path.Combine(ModsFolder, name);
-                    Directory.Move(staging, final);
+                    MoveFolder(staging, final);
                     var source = new GitSource { Folder = name, Url = url, Ref = reference, Commit = head.Ok && GitAddress.IsValidCommit(head.Output) ? head.Output : string.Empty };
                     Remember(source, signed);
                     registry.Sources.Add(source);
@@ -1382,6 +1382,34 @@ namespace OpenSquare.Core.Modding
                 {
                     // Not fatal: what is left is retried on the next install (#518).
                     TryDeleteInside(stagingRoot);
+                }
+            }
+        }
+
+        /// <summary>How often a folder's move is tried, and the wait before each new try, milliseconds: about a second in all.</summary>
+        internal const int MoveTries = 6, MoveWaitMs = 200;
+
+        /// <summary>
+        /// Moves a folder, trying again for about a second (#1299): on Windows a
+        /// virus scanner or the search indexer may hold a file just written, and the
+        /// move is refused until it lets go. A folder that is gone, or a name that is
+        /// taken, is not waited for. Throws what the last try threw. Called on a job's thread.
+        /// </summary>
+        internal static void MoveFolder(string from, string to, Action<string, string> move = null, Action<int> wait = null)
+        {
+            move ??= Directory.Move;
+            wait ??= System.Threading.Thread.Sleep;
+            for (int i = 1; ; i++)
+            {
+                try
+                {
+                    move(from, to);
+                    return;
+                }
+                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && i < MoveTries
+                                          && Directory.Exists(from) && !Directory.Exists(to) && !File.Exists(to))
+                {
+                    wait(MoveWaitMs);
                 }
             }
         }
@@ -1552,7 +1580,7 @@ namespace OpenSquare.Core.Modding
                     aside = Path.Combine(stagingRoot, source.Folder + "-broken-" + i.ToString(CultureInfo.InvariantCulture));
                 }
 
-                Directory.Move(folder, aside);
+                MoveFolder(folder, aside);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {

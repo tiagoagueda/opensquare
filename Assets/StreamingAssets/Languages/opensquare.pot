@@ -1427,7 +1427,7 @@ msgstr ""
 msgid "This costs nothing to build: no concession is needed."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 msgid "The rules do not let the town hand this to a concessionaire."
 msgstr ""
 
@@ -1455,12 +1455,16 @@ msgstr ""
 msgid "There is no concession to renew."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/UtilityCompanyCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "The concessionaire is in default: its contract cannot be renewed."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/UtilityCompanyCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "The rules do not let this contract be renewed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The company does not want another term."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -1886,6 +1890,28 @@ msgstr ""
 msgid "A green must be between 10 seconds and 4 minutes."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "The town's contract does not allow that timetable: keep its hours, and headways near its own."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "The town's contract asks for more vehicles on this line."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LineContracts.cs Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "There is no such line."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "Only a line under a concession has a contract."
+msgstr ""
+
+#. A notice to a transport company. {0} is a line's number; {1} is the company's name (a proper name)
+#: Assets/OpenSquare/Commands/LineContracts.cs
+#, csharp-format
+msgid "The town changed the contract for line {0}, run by {1}."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LinePlatformCommands.cs
 msgid "There is no such platform."
 msgstr ""
@@ -2299,6 +2325,11 @@ msgstr ""
 msgid "You no longer speak for the party you left"
 msgstr ""
 
+#. Why the region's say could not be given in a town (issue #1409): the town has no politics of its own in this game
+#: Assets/OpenSquare/Commands/PoliticsCommands.cs
+msgid "That town has no government of its own in this game."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PoliticsCommands.cs
 msgid "That vote is over"
 msgstr ""
@@ -2417,6 +2448,42 @@ msgstr ""
 #. A notification title: the regional president offers the town co-funding (issue #1408)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "The region offers co-funding"
+msgstr ""
+
+#. Why the region's grant to a town could not be set (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "There is no region to play in this game."
+msgstr ""
+
+#. Why the region's grant to a town could not be set (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "That town is not one of the region's in this game."
+msgstr ""
+
+#. A notification title: the regional president's grant to a town could not be set (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "No grant from the region"
+msgstr ""
+
+#. A notification title: the regional president grants a town money each month (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "The region grants a town"
+msgstr ""
+
+#. A notification title: the regional president ends a town's grant (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "The region ends a grant"
+msgstr ""
+
+#. A notification: the region's grant to a town. {0} is the money a month; {1} is the months
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+#, csharp-format
+msgid "{0} a month for {1} months, from the region's budget while its funds last."
+msgstr ""
+
+#. A notification: the region's grant to a town has ended (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "Nothing more is paid from the region's budget."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
@@ -2724,6 +2791,14 @@ msgstr ""
 msgid "That cross-section cannot be built."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
+msgid "There is no such telecom company here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
+msgid "The rules do not allow that price."
+msgstr ""
+
 #. A text in the annex territory command. {0} is the name text
 #: Assets/OpenSquare/Commands/TerritoryCommands.cs
 #, csharp-format
@@ -2890,6 +2965,26 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "There is no utility line or facility there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+msgid "Nobody plays this company: it decides on its own."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+msgid "The company does not run this network."
+msgstr ""
+
+#. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+#, csharp-format
+msgid "{0} asks to renew its concession when it ends: {1}."
+msgstr ""
+
+#. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+#, csharp-format
+msgid "{0} will not renew its concession when it ends: {1}."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -3421,6 +3516,85 @@ msgstr ""
 msgid "Do what it asks before then: a broken promise costs the party trust at the next election."
 msgstr ""
 
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} is overdrawn"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The company owes {0} of the {1} it may owe. If it is still overdrawn at the end of this month, or owes more than {1}, it is insolvent, and the town takes over its lines and networks."
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money; {2} is a count of months
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The company owes {0} of the {1} it may owe. It has {2} months to get back in credit, and owing more than {1} at a month's end makes it insolvent at once."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Run fewer vehicles on the emptiest lines, keep the old fleet a while longer and buy nothing until the cash is back."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} lost money last month"
+msgstr ""
+
+#. An advisor's text for the head of the town's own company (issue #1411). {0} is an amount of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The town paid {0} to cover the company's loss."
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money; {1} is an amount of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "It spent {0} more than it earned; {1} is left in hand."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Open the company's books in the politics panel: see which costs grew, and run the lines that pay their way more often."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Riders wait longer than the timetable says"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is the company's name (a proper name); {1} is a percentage
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "Last month {0}'s vehicles kept {1} of the headways they promise."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Turn on headway holding, give the lines spare vehicles, or move stops off the jammed streets."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} is losing riders"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is a percentage; {1} is a percentage
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "Its lines carried {0} of the town's riders last month, against {1} the month before."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Run its lines more often where people wait longest, and look at the lines panel for the ones left behind full."
+msgstr ""
+
 #. An asset check message in the budget deficit check. {0} is an amount of money
 #: Assets/OpenSquare/Core/Advisors/FirstChecks.cs
 #, csharp-format
@@ -3732,6 +3906,16 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
 msgid "Aircraft noise here will annoy people who live in new homes."
+msgstr ""
+
+#. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
+msgid "This part of the airport is too large."
+msgstr ""
+
+#. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
+#: Assets/OpenSquare/Core/Air/AirportPartLimits.cs Assets/OpenSquare/Core/Utilities/SolarFarm.cs
+msgid "The outline crosses itself."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
@@ -7100,7 +7284,9 @@ msgstr ""
 #. "{0} year": A text in the concessions view, beside the calendar icon. {0} is the count | "{0} month": A text in the concessions view, beside the calendar icon. {0} is the count
 #. A text in the ways out hud. {0} is the count
 #. "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
-#: Assets/OpenSquare/Core/Guide/GuideFacts.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#. "{0} year": beside a calendar icon in the companies tab. {0} is the count | "{0} month": beside a calendar icon in the companies tab. {0} is the count
+#. Beside a calendar icon in the companies tab. {0} is the count
+#: Assets/OpenSquare/Core/Guide/GuideFacts.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
 #, csharp-format
 msgid "{0} year"
 msgid_plural "{0} years"
@@ -11856,8 +12042,23 @@ msgstr ""
 msgid "That is another municipality's land, and its own government's to decide."
 msgstr ""
 
+#. Why a regional president's command was refused (issue #1409): the region acts in the towns only with its own powers
+#: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
+msgid "The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
 msgid "This acts on the main municipality's whole town; in yours, act on your own land, your budget and your assembly."
+msgstr ""
+
+#. Why the regional president's grant to a town could not be set (issue #1409)
+#: Assets/OpenSquare/Core/Politics/Governance/RegionGovernment.cs
+msgid "A grant is between nothing and ten million a month."
+msgstr ""
+
+#. Why the regional president's grant to a town could not be set (issue #1409)
+#: Assets/OpenSquare/Core/Politics/Governance/RegionGovernment.cs
+msgid "A grant runs for one month to ten years."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
@@ -14108,7 +14309,7 @@ msgstr ""
 msgid "Opens when the town has {0} residents."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
+#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
 msgid "Not unlocked yet in this scenario."
 msgstr ""
 
@@ -17642,6 +17843,16 @@ msgid_plural "the station ({0} pieces)"
 msgstr[0] ""
 msgstr[1] ""
 
+#. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the phone mast"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the fibre cable"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr ""
@@ -17823,10 +18034,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
 msgid "Too many corners."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
-msgid "The outline crosses itself."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/SolarFarm.cs
@@ -20803,6 +21010,24 @@ msgstr ""
 msgid "Content is being installed or updated from git; start the game when it is done."
 msgstr ""
 
+#. A notification title: the region's voters re-elected its head (issue #1409). {0} is the office's name
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+#, csharp-format
+msgid "The region keeps its {0}"
+msgstr ""
+
+#. A notification title: the region's voters did not re-elect its head (issue #1409). {0} is the office's name
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+#, csharp-format
+msgid "The region votes for a new {0}"
+msgstr ""
+
+#. A notification: the result of a regional election (issue #1409). {0} is the person; {1} is their standing across the region in percent
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+#, csharp-format
+msgid "{0} had {1}% of the region's voters behind them."
+msgstr ""
+
 #. A text in the multiplayer content. {0} is a value
 #: Assets/OpenSquare/Scripting/MultiplayerContent.cs
 #, csharp-format
@@ -21633,6 +21858,10 @@ msgstr ""
 msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company cannot afford it."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 msgid "Desync at turn "
 msgstr ""
@@ -21956,10 +22185,6 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 #, csharp-format
 msgid "Stop {0}: {1}"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "There is no such line."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
@@ -22659,6 +22884,36 @@ msgstr ""
 msgid "Bus {0} ran low on charge and went back to the depot; a spare takes its runs if the line has one. A fast charger at a terminus keeps battery buses on the road."
 msgstr ""
 
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} and {2} are amounts of money
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is still overdrawn by {1}: if it is at the end of this month, or owes more than {2}, it is insolvent."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} and {3} are amounts of money; {2} is a count of months, 2 or more
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is overdrawn by {1}: {2} months to get back in credit, and owing more than {3} at a month's end, it is insolvent at once."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in credit."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgstr ""
+
 #. Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #, csharp-format
@@ -22740,15 +22995,15 @@ msgid "Its depot is not connected to the electricity network. The line still run
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "There is no such operator."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "That vehicle cannot take the other's place: it needs the same kind of vehicle, track and wires."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "That vehicle is not on sale now."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "There is no such operator."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -23381,6 +23636,14 @@ msgstr ""
 msgid "No room for panels here: the ground is built on, too steep or faces away from the sun."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
+msgid "A telecom company builds phone masts, fibre cables and their exchanges."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
+msgid "The backbone here is the town's: ask the town for an exchange."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Utilities/UnconnectedBuildings.cs
 msgid "Buildings never connected"
 msgstr ""
@@ -23515,6 +23778,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "A telecom company's cable: the company lays a new one instead."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -29519,7 +29786,7 @@ msgid "Shows district heat delivered, buildings it heats and buildings left cold
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
-msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television."
+msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television. With company: each private telecom company's subscribers, network, month and prices; with two prices a month, sets those of the company you run."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
@@ -30116,7 +30383,8 @@ msgstr ""
 #. A text in the concessions view, beside the warning icon. {0} is the count
 #. "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
 #. A text in the politics hud, beside the calendar icon. {0} is the count
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#. "{0} year": beside a calendar icon in the companies tab. {0} is the count | "{0} month": beside a calendar icon in the companies tab. {0} is the count
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
 #, csharp-format
 msgid "{0} month"
 msgid_plural "{0} months"
@@ -30145,6 +30413,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #, csharp-format
 msgid "Below its service standard for {0} months in a row."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The company asks to renew it."
 msgstr ""
 
 #. A tooltip in the concessions view. {0} is the ends
@@ -34508,6 +34780,11 @@ msgstr ""
 msgid "Your municipality's balance: its residents' taxes and fees, less what you build and run."
 msgstr ""
 
+#. A tooltip on the top bar's money for the regional president (issue #1409)
+#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
+msgid "The region's balance: the state's transfer by the towns' residents, less its co-funding, grants and networks."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
 msgid "Unlimited money (cheat)"
 msgstr ""
@@ -36079,6 +36356,20 @@ msgstr ""
 msgid "Level the ground to"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+msgid "The city's own company"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+msgid "The town's contract has no service then."
+msgstr ""
+
+#. A line of a tooltip in the lines panel, on a period of the timetable. {0} and {1} are numbers of minutes
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+#, csharp-format
+msgid "The town's contract allows every {0} to {1} minutes."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
 msgid "Fares: what a ticket and a monthly pass cost"
 msgstr ""
@@ -36166,7 +36457,15 @@ msgid "Fleet: the city's own company's vehicles, by type; lines buy what they la
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
+msgid "Fleet: your company's vehicles, by type; lines buy what they lack on their own, while its cash pays for it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
 msgid "The city's company owns no vehicles yet."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
+msgid "Your company owns no vehicles yet."
 msgstr ""
 
 #. A tooltip in the lines panel. {0} is a name; {1} is the in service; {2} is the spare; {3} is the idle; {4} is the held; {5} is a number; {6} is the average condition bp; {7} is the count; {8} is an amount of money
@@ -36408,10 +36707,16 @@ msgstr ""
 msgid "Since it opened: {0} flights, {1} passengers."
 msgstr ""
 
-#. A tooltip in the lines panel. {0} is the t
+#. A tooltip in the lines panel. {0} is a vehicle's name
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
 #, csharp-format
 msgid "Worn {0} (past their service life, or in poor condition): what replaces them, on every line of the city's company"
+msgstr ""
+
+#. A tooltip in the lines panel, for a bus company's player. {0} is a vehicle's name
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
+#, csharp-format
+msgid "Worn {0} (past their service life, or in poor condition): what replaces them, on every line of your company, while its cash pays for it"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
@@ -51130,6 +51435,152 @@ msgstr ""
 msgid "Propose"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Fares the company keeps, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "What the town pays it under contract, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Its customers' bills, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Vehicles sold, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "What the town paid to cover its loss"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Capital its owners put in"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Crews and their overheads, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Energy and wear on the way, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "The fleet's maintenance and insurance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Vehicles bought, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Repairs after breakdowns, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Track access on the main lines, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Concession rent and penalties to the town, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Networks it built, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Running and keeping up its networks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Its surplus, handed to the town"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "This town's rules have no companies."
+msgstr ""
+
+#. A note under the companies tab (issue #1411)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "The town covers its own company's losses. Any other company that ends four months in a row overdrawn, or owes more than its debt limit at a month's end, is insolvent, and the town takes over what it ran."
+msgstr ""
+
+#. A tooltip on the card of the company the player runs, in the companies tab (issue #1411)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Your company"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Another player runs it"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411), on the town's own company when nobody plays it
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Nobody plays it: it runs on its own, and the town covers its losses"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411), on a private company nobody plays
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Nobody plays it: it runs on its own, and it can go insolvent like any company"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Cash in hand"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Overdrawn: if it still is at the end of this month, or owes more than {0}, it is insolvent"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a count of months, 2 or more; {1} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Times it went insolvent: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "No books yet: they open with its first money."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: what it earned less what it spent"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: the headways its vehicles kept"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: its share of the riders on the town's lines"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "This year: what it earned less what it spent"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a vehicle's name; {1} is a count; {2} is a number of years; {3} is a count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "{0}: {1} vehicles, {2} years old on average, {3} in the workshop"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is the line; {1} is a count of riders; {2} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Line {0} yesterday: {1} riders, fares covered {2} of its cost"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Across the town"
 msgstr ""
@@ -51375,6 +51826,139 @@ msgstr ""
 msgid "Fares this month"
 msgstr ""
 
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are counts
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Fibre subscribers: {0} of the {1} premises its cables reach"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are counts
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Mobile subscribers: {0} of the {1} phones its masts serve best"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} is a count; {1} is a length
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Phone masts: {0}. Fibre cable: {1}"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are amounts of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "A month as things stand: subscribers pay {0}, its network and service cost {1}"
+msgstr ""
+
+#. A tooltip on a telecom company's price (issue #1412). {0} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Fibre line, a month. Customers are used to {0}"
+msgstr ""
+
+#. A tooltip on a telecom company's price (issue #1412). {0} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Mobile phone, a month. Customers are used to {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+msgid "Lower the price"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+msgid "Raise the price"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Lean upkeep: three fifths of the cost, but the network wears out, and a worn one interrupts customers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Standard upkeep: what the network needs; a worn one slowly mends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Thorough upkeep: half as dear again, and a worn network mends six times as fast"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Left of the contract; the town renews it at the end"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Left of the contract"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The town's fee a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Its upkeep and staff a month"
+msgstr ""
+
+#. A tooltip in the companies tab. {0} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+#, csharp-format
+msgid "Customers served last month; the contract asks for {0}"
+msgstr ""
+
+#. A tooltip in the companies tab. {0} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+#, csharp-format
+msgid "The network's condition; below {0}, faults interrupt customers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "You asked the town to renew the contract. Click to withdraw"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask the town to renew the contract when it ends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The contract will end, whatever the town chooses. Click to leave it open"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Give the network back when the contract ends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "You bid to build and run what the town cannot pay for here, while your cash covers it. Click to stop"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Bid to build and run what the town cannot pay for here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "A shorter term"
+msgstr ""
+
+#. Beside a calendar icon in the companies tab. {0} is the count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The term you ask for"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "A longer term"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask for less"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "What you ask for above the building price, over the whole term: it pays for upkeep, staff and your profit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask for more"
+msgstr ""
+
 #. A name or label in the politics hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Assembly"
@@ -51411,6 +51995,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Permits and heritage"
+msgstr ""
+
+#. A name or label in the politics hud: companies' books (issue #1411). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Companies"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
@@ -51728,6 +52317,43 @@ msgstr ""
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 #, csharp-format
 msgid "The campaign opens on {0}."
+msgstr ""
+
+#. A tooltip in the team panel: the region's own budget (issue #1409)
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+msgid "The region's budget: the state's transfer by the towns' residents, less its co-funding and grants."
+msgstr ""
+
+#. A tooltip in the team panel, after the region's budget: the next regional election (issue #1409). {0} is the date
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+#, csharp-format
+msgid "Next regional election: {0}"
+msgstr ""
+
+#. A tooltip on a town's row in the team panel's region (issue #1409). {0} is the region's standing in percent; {1} is the grant a month; {2} is all its grants paid so far
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+#, csharp-format
+msgid "The region's standing here: {0}%. Grant: {1} a month ({2} paid so far)."
+msgstr ""
+
+#. A tooltip on a town's row in the team panel's region (issue #1409). {0} is the region's standing in percent
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+#, csharp-format
+msgid "The region's standing here: {0}%. No grant."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+msgid "Lower the region's grant to this town"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+msgid "Raise the region's grant to this town (for a year)"
+msgstr ""
+
+#. A town's name in the team panel's region when it has none (issue #1409). {0} is its number
+#: Assets/OpenSquare/UI/Politics/TeamHud.Region.cs
+#, csharp-format
+msgid "Town {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/TeamHud.cs
