@@ -50905,6 +50905,13 @@ msgstr "Pod vodou i hloubka."
 msgid "LANGUAGE"
 msgstr "JAZYK"
 
+#. A language's tooltip in the settings' language menu. {0} is a whole number from 0 to 100. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+#, fuzzy, csharp-format
+#| msgid "{0} % taken"
+msgid "{0} % translated"
+msgstr "Obsazeno {0} %"
+
 #. A text in the settings page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "Language"
