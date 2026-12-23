@@ -1424,7 +1424,13 @@ Players' roads are never among them.
   node's line across, so it starts on the edge where the carriageway turns
   away from the node too. What
   would lie over the carriageway is cut away at the carriageway's edge, over
-  as many pieces as it takes. Its hard shoulder starts as wide as the
+  as many pieces as it takes. Two roads that part at one fork, stay side by
+  side and come together again at the next are each the other's slip road at
+  one end: each end cuts its slip road as far as half way, and the fork at the
+  far end is no fork of the slip road's own (#1238, Palmela: a toll plaza's
+  two pairs of lanes, 165 m; taken for one, the carriageway itself and the
+  road both run into were cut at the carriageway's own edge line, and 60 m of
+  road were not drawn). Its hard shoulder starts as wide as the
   carriageway's, and so does the hard shoulder of the carriageway that goes on, on
   the slip road's side: where the single carriageway has none, both start at none
   and widen to their own (#1238, Chevening: the M25's two lanes, with no hard

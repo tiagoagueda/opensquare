@@ -122,6 +122,72 @@ namespace OpenSquare.Tests.JunctionFixtures
         }
 
         /// <summary>
+        /// The A2's toll plaza at Palmela: a two-lane slip road (way 405330694) parts into two pairs of lanes (ways 1041635766
+        /// and 1370507261, 1042078076 and 1042078075) that run side by side for 165 m and come together again (way 405330695).
+        /// Each pair is the other's slip road at one end and never parts from it, so each end took the fork at the far end
+        /// for one of its slip road's own and cut "both its arms" at its carriageway's edge line: the carriageway itself and
+        /// the road both run into. 60 m before the plaza and 44 m after it were not drawn, nor the pairs' own first metres.
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TwoRoadsThatPartAndComeTogetherAgainAreDrawnFromEndToEnd(bool leftHand)
+        {
+            ImportedJunction j = ImportedJunction.Of("trumpet-a2-palmela", leftHand);
+            MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out int[] pieceOf);
+            List<int> before = PiecesOf(j, pieceOf, 405330694), after = PiecesOf(j, pieceOf, 405330695);
+            List<int> south = PiecesOf(j, pieceOf, 1041635766), north = PiecesOf(j, pieceOf, 1042078076);
+            List<int> southOn = PiecesOf(j, pieceOf, 1370507261), northOn = PiecesOf(j, pieceOf, 1042078075);
+            int parts = NodeOf(ribbons, before, south, float2.zero), meets = NodeOf(ribbons, after, southOn, float2.zero);
+            Assert.That(parts, Is.GreaterThanOrEqualTo(0));
+            Assert.That(meets, Is.GreaterThanOrEqualTo(0));
+            Assert.That(NodeOf(ribbons, before, north, float2.zero), Is.EqualTo(parts), "the two pairs part at one node");
+            Assert.That(NodeOf(ribbons, after, northOn, float2.zero), Is.EqualTo(meets), "and come together at one node");
+            Assert.That(ribbons.Forks[parts], Is.Not.Null, "a fork with no plate where they part");
+            Assert.That(ribbons.Forks[meets], Is.Not.Null, "and where they come together");
+
+            // The road before the plaza and the road after it keep every lane.
+            foreach (int piece in before) Assert.That(MostCut(ribbons, piece, ribbons.Nodes[parts].Position.xz, 80f), Is.Zero, "metres cut away of the road before the plaza");
+            foreach (int piece in after) Assert.That(MostCut(ribbons, piece, ribbons.Nodes[meets].Position.xz, 80f), Is.Zero, "metres cut away of the road after it");
+
+            // Each pair is whole where it is the carriageway: for the first 20 m from the end it does not leave as the slip road.
+            foreach ((int node, List<int> pair) in new[] { (parts, south), (parts, north), (meets, southOn), (meets, northOn) })
+            {
+                MotorwayRibbons.ForkPlan fork = ribbons.Forks[node];
+                if (!pair.Contains(fork.MainPiece)) continue;
+                Assert.That(MostCut(ribbons, fork.MainPiece, ribbons.Nodes[node].Position.xz, 20f), Is.Zero, $"metres cut away of the carriageway at node {node}");
+            }
+
+            var mine = new HashSet<int>(before.Concat(after).Concat(south).Concat(north).Concat(southOn).Concat(northOn));
+            List<string> bare = ribbons.BareStretches().Where(b => mine.Contains(b.Piece)).Select(b => Told(j, pieceOf, ribbons, b)).ToList();
+            Assert.That(bare, Is.Empty);
+        }
+
+        /// <summary>No clip has a stretch of road whose lanes are cut away with no other road drawn there, on either traffic side.</summary>
+        [Test]
+        public void NoRoadIsCutAwayWhereNoOtherRoadIsDrawn()
+        {
+            var bare = new List<string>();
+            int cut = 0;
+            foreach (string name in ImportedJunction.Names())
+            {
+                foreach (bool leftHand in new[] { false, true })
+                {
+                    ImportedJunction j = ImportedJunction.Of(name, leftHand);
+                    MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out int[] pieceOf);
+                    foreach (MotorwayRibbons.Ribbon r in ribbons.Ribbons)
+                    {
+                        if (r != null && r.Cuts.Count > 0) cut++;
+                    }
+
+                    foreach (MotorwayRibbons.BareStretch b in ribbons.BareStretches()) bare.Add($"{name}{(leftHand ? " (left)" : "")}: {Told(j, pieceOf, ribbons, b)}");
+                }
+            }
+
+            Assert.That(cut, Is.GreaterThan(100), "pieces with a cut looked at");
+            Assert.That(bare, Is.Empty);
+        }
+
+        /// <summary>
         /// The measure itself, on the middle third of a plain carriageway: a cut across all its lanes with nothing else
         /// there is a stretch as long as the cut; one that leaves a lane's width is none; nor is one shorter than the least.
         /// </summary>

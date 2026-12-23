@@ -647,6 +647,21 @@ namespace OpenSquare.Core.Roads
             return node;
         }
 
+        /// <summary>Whether a walk comes to a node too: over one of its arms other than <paramref name="but"/>.</summary>
+        bool MeetsAgain(List<Point> walk, int node, int but)
+        {
+            foreach ((int piece, bool _) in m_Arms[node])
+            {
+                if (piece == but) continue;
+                foreach (Point p in walk)
+                {
+                    if (p.Piece == piece) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The first point of a walk on one of <paramref name="pieces"/> other than the piece it began on; -1 for none.</summary>
         static int FirstOn(List<Point> walk, HashSet<int> pieces)
         {
@@ -1853,9 +1868,17 @@ namespace OpenSquare.Core.Roads
             }
 
             if (carries) SpreadToOthers(last, new Way(-1, true), pushes[count - 1], 2);
-            CutSurfaces(fork, main, points, parted, carries && parted == count - 1 ? ahead : -1);
+            // Beside the carriageway all the way to a fork the carriageway comes to as well, the two are one road's halves
+            // come together again (#1238, Palmela: a toll plaza's two pairs of lanes, 165 m), and each is the other's slip road
+            // at one end. The fork there is no fork of the slip road's own: its arms are the carriageway itself and the road
+            // both run into, and cut at the carriageway's edge line they were not drawn at all. Each end cuts its slip road
+            // as far as half way, so neither is cut where it is the carriageway of the other end.
+            bool again = carries && parted == count - 1 && MeetsAgain(main, ahead, last.Piece);
+            int cutTo = parted;
+            while (again && cutTo > 1 && points[cutTo - 1].S >= points[count - 1].S * 0.5f) cutTo--;
+            CutSurfaces(fork, main, points, cutTo, carries && !again && parted == count - 1 ? ahead : -1);
             LayLike(main, points, parted);
-            if (carries && parted == count - 1)
+            if (carries && !again && parted == count - 1)
             {
                 // It forks again beside the carriageway: both its arms likewise, as far as they lie beside it.
                 for (int i = 0; i < m_Arms[ahead].Count; i++)
