@@ -147,11 +147,14 @@ namespace OpenSquare.Core.Dock
 
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab air = DockTabOf(Transport, Air, "Air", "plane-takeoff", 5);
+            air.Also.Add("transport.lines.panel");   // the helicopter and seaplane lines, and the seaplane bases (#1437)
             dock.Add(air);
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "airports", "Airports", "plane-takeoff", 0, null, "transport.airport.*");
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "helicopters", "Helicopters", "plane-landing", 1, null, "transport.heli.*");
+            // TRANSLATORS: A section of the transport dock: seaplane bases and lines (#1437). Short text: keep the translation short too
+            DockSectionOf(dock, Air, "seaplanes", "Seaplanes", "waves", 3, null, "transport.sea.*");
             DockSectionOf(dock, Air, "tours", "Balloons and airships", "cloud-sun", 2, null, "transport.air.*");
 
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too

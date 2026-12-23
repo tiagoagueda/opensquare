@@ -366,6 +366,13 @@ namespace OpenSquare.Tests
             Assert.That((back.Number, back.PartId, back.Editor), Is.EqualTo((2, 9, false)));
         }
 
+        static AirportPart Water(AirportPartKind kind, params (float x, float z)[] points)
+        {
+            var p = new AirportPart { Kind = kind };
+            p.Points.AddRange(points);
+            return p;
+        }
+
         [Test]
         public void TheAirportsPlacingCommandsKeepToTheirLimits()
         {
@@ -375,6 +382,9 @@ namespace OpenSquare.Tests
                 new PlaceAirportCommand("airport", at, 270f, 0f, 1, false), new PlaceAirportPresetCommand("airport", at, -90f, 2500f, -1, false),
                 new PlaceSeaplaneBaseCommand("base", at, 45f, 900f, 1, false), new PlaceHeliportCommand("pad", at, 0f, false),
                 new RemoveAirportCommand(at), new RemoveHeliportCommand(at),
+                new AddSeaplanePartCommand(0, Water(AirportPartKind.Waterlane, (0f, 0f), (900f, 0f)), "core.europe-vehicles/floatplane", false),
+                new AddSeaplanePartCommand(3, Water(AirportPartKind.FloatingBerth, (0f, 0f)), null, false),
+                new RemoveSeaplanePartCommand(3, 4), new SetSeaplaneBaseCommand(3, "Lagoon", true, null), new SetSeaplaneLineColourCommand(2, 0x26B3BF),
                 new AddRestrictedAreaCommand(RestrictedAreaKind.Danger, 1f, 2f, 3000f, 0f, 1500f, null),
             };
             foreach (ISimCommand c in fair) Assert.That(() => Sent(c), Throws.Nothing, c.GetType().Name);
@@ -383,6 +393,8 @@ namespace OpenSquare.Tests
             AssertRefusedOnTheWire(new PlaceAirportCommand("airport", far, 0f, 0f, 1, false), "an airport off any map");
             AssertRefusedOnTheWire(new PlaceAirportPresetCommand("airport", at, 0f, 1e20f, 1, false), "a runway round the planet");
             AssertRefusedOnTheWire(new PlaceSeaplaneBaseCommand(null, at, 0f, 0f, 1, false), "a seaplane base of no kind");
+            AssertRefusedOnTheWire(new AddSeaplanePartCommand(0, Water(AirportPartKind.Waterlane, (0f, 0f), (1e20f, 0f)), null, false), "a waterlane round the planet");
+            AssertRefusedOnTheWire(new AddSeaplanePartCommand(0, Water(AirportPartKind.Runway, (0f, 0f), (900f, 0f)), null, false), "a runway at a seaplane base");
             AssertRefusedOnTheWire(new PlaceHeliportCommand("pad", far, 0f, false), "a heliport off any map");
             AssertRefusedOnTheWire(new RemoveAirportCommand(at, 1e20f), "whatever airport there is");
             AssertRefusedOnTheWire(new RemoveHeliportCommand(at, 1e20f), "whatever heliport there is");
