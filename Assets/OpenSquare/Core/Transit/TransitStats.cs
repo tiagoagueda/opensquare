@@ -38,6 +38,9 @@ namespace OpenSquare.Core.Transit
         public double VehicleHours;
         public long FaresCents;
 
+        /// <summary>Riders who came to wait for the line and found the platform (and the concourse) full, so they left (#1533).</summary>
+        public long TurnedAway;
+
         // ---------------------------------------------------------------- per leg (#674)
 
         /// <summary>Most legs a line's statistics keep (a hostile save is refused, not believed).</summary>
@@ -218,6 +221,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Riders who gave up waiting.</summary>
         public long GaveUp;
 
+        /// <summary>Trips turned away by a full platform (#1533): they never waited, so they do not count under <see cref="GaveUp"/>.</summary>
+        public long TurnedAway;
+
         public long Total => Walk + Bike + Car + PublicTransport + Taxi + SharedBike + ParkAndRide + BikeAndRide + RideHail + CarShare;
 
         public void Add(TripMode mode, long weight)
@@ -247,6 +253,16 @@ namespace OpenSquare.Core.Transit
         }
     }
 
+    /// <summary>One stop's or station's day (#1519, #1533), in riders as simulated (<see cref="TransitStatsBook.TripsPerRider"/> real trips each).</summary>
+    public sealed class StopDayStats
+    {
+        /// <summary>People who got on and people who got off, together: how railways count a station's riders (a change counts at both).</summary>
+        public long Riders;
+
+        /// <summary>People who found the platform and the concourse full and left.</summary>
+        public long TurnedAway;
+    }
+
     /// <summary>
     /// The statistics of every line and of trip-making as a whole, for today
     /// and yesterday. The day turns over on the calendar clock.
@@ -257,6 +273,70 @@ namespace OpenSquare.Core.Transit
         SortedDictionary<int, LineDayStats> m_Yesterday = new SortedDictionary<int, LineDayStats>();
 
         public int Day { get; private set; } = int.MinValue;
+
+        // Stops and stations by stop key (#1519, #1533): today's and yesterday's counts, and each one's riders a day, smoothed.
+        readonly SortedDictionary<long, StopDayStats> m_StopsToday = new SortedDictionary<long, StopDayStats>();
+        SortedDictionary<long, StopDayStats> m_StopsYesterday = new SortedDictionary<long, StopDayStats>();
+        readonly SortedDictionary<long, long> m_StopAverage = new SortedDictionary<long, long>();
+
+        /// <summary>Days a stop's riders a day are smoothed over: a week, so a quiet Sunday does not send the staff home.</summary>
+        public const int StopAverageDays = 7;
+
+        public IReadOnlyDictionary<long, StopDayStats> StopsToday => m_StopsToday;
+        public IReadOnlyDictionary<long, StopDayStats> StopsYesterday => m_StopsYesterday;
+
+        /// <summary>
+        /// Riders a day at a stop or station, real people getting on and off, smoothed over about a week
+        /// (<see cref="StopAverageDays"/>); 0 until its first whole count, the turn of the day.
+        /// </summary>
+        public long StopRidersPerDay(long stop) => m_StopAverage.TryGetValue(stop, out long riders) ? riders * TripsPerRider : 0;
+
+        /// <summary>People getting on and off at a stop (#1519).</summary>
+        public void RecordStop(long stop, int people)
+        {
+            if (people > 0) StopToday(stop).Riders += people;
+        }
+
+        /// <summary>People turned away by a full platform (#1533), on the line they came for, its stop and the day's trips.</summary>
+        public void RecordTurnedAway(int line, long stop, int people)
+        {
+            if (people <= 0) return;
+            Line(line).TurnedAway += people;
+            StopToday(stop).TurnedAway += people;
+            Modes.TurnedAway += (long)people * TripsPerRider;
+        }
+
+        StopDayStats StopToday(long stop)
+        {
+            if (!m_StopsToday.TryGetValue(stop, out StopDayStats s)) m_StopsToday[stop] = s = new StopDayStats();
+            return s;
+        }
+
+        /// <summary>The day just over goes into each stop's riders a day; a stop nobody uses any more fades out.</summary>
+        void RollStops()
+        {
+            var keys = new SortedSet<long>(m_StopAverage.Keys);
+            keys.UnionWith(m_StopsToday.Keys);
+            foreach (long key in keys)
+            {
+                long day = m_StopsToday.TryGetValue(key, out StopDayStats s) ? s.Riders : 0;
+                if (m_StopAverage.TryGetValue(key, out long average))
+                {
+                    long step = (day - average) / StopAverageDays;
+                    average += step != 0 ? step : Math.Sign(day - average);
+                }
+                else
+                {
+                    average = day;
+                }
+
+                if (average > 0) m_StopAverage[key] = average;
+                else m_StopAverage.Remove(key);
+            }
+
+            m_StopsYesterday = new SortedDictionary<long, StopDayStats>(m_StopsToday);
+            m_StopsToday.Clear();
+        }
 
         /// <summary>Real trips each simulated rider stands for (see <see cref="TransitSampling"/>).</summary>
         public int TripsPerRider = 1;
@@ -298,6 +378,7 @@ namespace OpenSquare.Core.Transit
             ModesYesterday = Modes;
             m_Today.Clear();
             Modes = new ModeSplit();
+            RollStops();
             Day = day;
         }
 
@@ -363,11 +444,15 @@ namespace OpenSquare.Core.Transit
 
         // ---------------------------------------------------------------- saved games (#567)
 
-        /// <summary>The layout of <see cref="Write"/>: 2 adds each line's figures per leg (#674); 1 is still read.</summary>
-        public const byte SaveFormat = 2;
+        /// <summary>The layout of <see cref="Write"/>: 2 adds each line's figures per leg (#674); 3 the riders
+        /// turned away by a full platform and the stops' figures (#1533, #1519); older ones are still read.</summary>
+        public const byte SaveFormat = 3;
 
         /// <summary>Most lines a saved book may hold (a hostile save is refused, not believed).</summary>
         public const int MaxSavedLines = 100_000;
+
+        /// <summary>Most stops a saved book may hold.</summary>
+        public const int MaxSavedStops = 1_000_000;
 
         /// <summary>Back to a book that has seen no day (a new game, a save without one).</summary>
         public void Clear()
@@ -376,6 +461,9 @@ namespace OpenSquare.Core.Transit
             m_Yesterday = new SortedDictionary<int, LineDayStats>();
             Modes = new ModeSplit();
             ModesYesterday = new ModeSplit();
+            m_StopsToday.Clear();
+            m_StopsYesterday = new SortedDictionary<long, StopDayStats>();
+            m_StopAverage.Clear();
             Day = int.MinValue;
             TripsPerRider = 1;
         }
@@ -384,7 +472,8 @@ namespace OpenSquare.Core.Transit
         /// Today's and yesterday's statistics (issue #567, saved with the transit runs): the
         /// format, the day, trips per rider, the two mode splits (a count, then that many
         /// figures, so splits that gain modes stay readable), then today's and yesterday's lines
-        /// by number (number, then each hourly table and the day's totals).
+        /// by number (number, then each hourly table and the day's totals), then the stops' days
+        /// and riders a day by stop key.
         /// </summary>
         public void Write(System.IO.BinaryWriter w)
         {
@@ -395,6 +484,42 @@ namespace OpenSquare.Core.Transit
             WriteModes(w, ModesYesterday);
             WriteLines(w, m_Today);
             WriteLines(w, m_Yesterday);
+            WriteStops(w, m_StopsToday);
+            WriteStops(w, m_StopsYesterday);
+            w.Write(m_StopAverage.Count);
+            foreach (KeyValuePair<long, long> kv in m_StopAverage)
+            {
+                w.Write(kv.Key);
+                w.Write(kv.Value);
+            }
+        }
+
+        static void WriteStops(System.IO.BinaryWriter w, SortedDictionary<long, StopDayStats> stops)
+        {
+            w.Write(stops.Count);
+            foreach (KeyValuePair<long, StopDayStats> kv in stops)
+            {
+                w.Write(kv.Key);
+                w.Write(kv.Value.Riders);
+                w.Write(kv.Value.TurnedAway);
+            }
+        }
+
+        static int StopCount(System.IO.BinaryReader r)
+        {
+            int count = r.ReadInt32();
+            if (count < 0 || count > MaxSavedStops) throw new System.IO.InvalidDataException("Transit statistics with too many stops.");
+            return count;
+        }
+
+        static void ReadStops(System.IO.BinaryReader r, SortedDictionary<long, StopDayStats> into)
+        {
+            int count = StopCount(r);
+            for (int i = 0; i < count; i++)
+            {
+                long key = r.ReadInt64();
+                into[key] = new StopDayStats { Riders = Math.Max(0, r.ReadInt64()), TurnedAway = Math.Max(0, r.ReadInt64()) };
+            }
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote, in place of what the book held.</summary>
@@ -413,13 +538,22 @@ namespace OpenSquare.Core.Transit
             ModesYesterday = ReadModes(r);
             ReadLines(r, m_Today, format);
             ReadLines(r, m_Yesterday, format);
+            if (format < 3) return; // an older save counted nothing by stop: the figures fill from now on
+            ReadStops(r, m_StopsToday);
+            ReadStops(r, m_StopsYesterday);
+            int averages = StopCount(r);
+            for (int i = 0; i < averages; i++)
+            {
+                long key = r.ReadInt64();
+                m_StopAverage[key] = Math.Max(0, r.ReadInt64());
+            }
         }
 
         // The mode split's figures in their saved order; new ones go at the end.
         static long[] FiguresOf(ModeSplit m) => new[]
         {
             m.Walk, m.Bike, m.Car, m.PublicTransport, m.Taxi, m.TaxiGaveUp, m.SharedBike, m.ParkAndRide, m.BikeAndRide,
-            m.NoTransitJourney, m.GaveUp, m.RideHail, m.CarShare,
+            m.NoTransitJourney, m.GaveUp, m.RideHail, m.CarShare, m.TurnedAway,
         };
 
         static void WriteModes(System.IO.BinaryWriter w, ModeSplit m)
@@ -433,12 +567,13 @@ namespace OpenSquare.Core.Transit
         {
             int n = r.ReadInt32();
             if (n < 0 || n > 1_000) throw new System.IO.InvalidDataException("Transit statistics with a broken mode split.");
-            var f = new long[Math.Max(n, 13)];
+            var f = new long[Math.Max(n, 14)];
             for (int i = 0; i < n; i++) f[i] = r.ReadInt64();
             return new ModeSplit
             {
                 Walk = f[0], Bike = f[1], Car = f[2], PublicTransport = f[3], Taxi = f[4], TaxiGaveUp = f[5], SharedBike = f[6],
                 ParkAndRide = f[7], BikeAndRide = f[8], NoTransitJourney = f[9], GaveUp = f[10], RideHail = f[11], CarShare = f[12],
+                TurnedAway = f[13],
             };
         }
 
@@ -475,6 +610,8 @@ namespace OpenSquare.Core.Transit
                     w.Write(s.LegPeakLoad[leg]);
                     w.Write(s.LegPeakComfort[leg]);
                 }
+
+                w.Write(s.TurnedAway); // format 3 (#1533)
             }
         }
 
@@ -520,6 +657,7 @@ namespace OpenSquare.Core.Transit
                     }
                 }
 
+                if (format >= 3) s.TurnedAway = Math.Max(0, r.ReadInt64());
                 into[line] = s;
             }
         }

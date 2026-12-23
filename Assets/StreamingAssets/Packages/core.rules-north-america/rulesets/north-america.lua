@@ -511,6 +511,9 @@ return {
     work_charger_share = 0.25,       -- ... and a charger at work
   },
 
+  -- Station staff (#1519): 40 hours a week, less about four weeks of holidays, leave and sickness (estimates).
+  station_staff = { fte_hours = 1850, regions = { canada = { countries = { "CA" }, fte_hours = 1800 } } },
+
   -- Roads: what building, keeping and removing them costs, in euros. Left
   -- out: the game's European defaults (docs/RULESETS.md lists every field).
   -- Who owns each kind of road is the owner of its class in traffic.road_classes:

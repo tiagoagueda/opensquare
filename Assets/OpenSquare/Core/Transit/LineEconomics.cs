@@ -181,6 +181,9 @@ namespace OpenSquare.Core.Transit
         public int Boardings;
         public int LeftBehind;
 
+        /// <summary>Riders turned away by a full platform (#1533).</summary>
+        public long TurnedAway;
+
         /// <summary>Passenger-km over place-km, basis points.</summary>
         public int LoadFactorBp;
 
@@ -249,6 +252,7 @@ namespace OpenSquare.Core.Transit
 
             r.Boardings = day.TotalBoardings;
             r.LeftBehind = day.TotalDenied;
+            r.TurnedAway = day.TurnedAway;
             r.LoadFactorBp = day.LoadFactorBp;
             r.AverageWaitSeconds = day.AverageWaitSeconds;
             r.PeakHour = day.PeakHour;

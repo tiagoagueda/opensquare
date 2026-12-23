@@ -338,6 +338,9 @@ return {
     fares = { main_line = "validators", high_speed = "validators" },
   },
 
+  -- Station staff (#1519): 35 hours a week, 1,607 hours a year by law, less sickness and training (estimate).
+  station_staff = { fte_hours = 1550 },
+
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,
   -- 1.1 m/s² on rock under the 2010 zoning), quakes up to about 6.5 (as at
   -- Lambesc in 1909), and the codes: PS 69, PS 92, Eurocode 8 since 2011.

@@ -1132,10 +1132,11 @@ parts' `posts` are in `station_part_costs`):
 
 | Field | What it sets |
 |---|---|
-| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650; UK 1700, Germany 1600, France 1550, Japan 1900, China 2100, India 2300, US 1850) |
+| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650) |
+| `regions` | the same by country (#1519): `name = { countries = { "GB" }, fte_hours = 1700 }`; the railway's country picks its region, a country in none keeps the table's `fte_hours`, and a country in two is refused. `core.rules` sets, as estimates rounded to 50 hours: France 1550, Germany 1600, UK, Spain, Portugal and Australia 1700, Canada 1800, US and Switzerland 1850, Japan and Korea 1900, Latin America 2050, China 2100, India 2300 |
 | `skills` | the staff's skill mix in thousandths: `basic`, `skilled`, `professional`, `expert` (450/400/120/30; adds up to 1000) |
 | `open_before_first` | minutes a station opens before its first call (30) |
-| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep, no jobs) |
+| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep at the basic wage, no city jobs) |
 | `cleaning_m2_open`, `cleaning_m2_enclosed` | m² of open platform and of enclosed hall one cleaning post covers |
 | `manager_from_posts` | posts from which a station has a manager |
 | `passengers_per_counter`, `passengers_per_guard` | riders a day per extra counter post and per security post |

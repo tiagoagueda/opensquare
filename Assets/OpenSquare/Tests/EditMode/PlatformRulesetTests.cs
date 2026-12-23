@@ -271,6 +271,28 @@ namespace OpenSquare.Tests
             Assert.That(StationBox.For(PlatformKind.Metro, 100f, 4f, r.Platforms).Depth, Is.EqualTo(18f), "the box takes it");
         }
 
+        /// <summary>#1519: full-time hours a year by country, and the country rulesets' own.</summary>
+        [Test]
+        public void StationStaffHoursFollowTheRegion()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            Assert.That(core.StationStaff.ForCountry("GB").FteHours, Is.EqualTo(1700));
+            Assert.That(core.StationStaff.ForCountry("FR").FteHours, Is.EqualTo(1550));
+            Assert.That(core.StationStaff.ForCountry("BR").FteHours, Is.EqualTo(2050));
+            Assert.That(core.StationStaff.ForCountry("IT").FteHours, Is.EqualTo(1650), "in no region");
+            using Ruleset portugal = LoadShipped("core.rules-portugal");
+            Assert.That(portugal.StationStaff.ForCountry("PT").FteHours, Is.EqualTo(1700));
+            using Ruleset france = LoadShipped("core.rules-france");
+            Assert.That(france.StationStaff.ForCountry("FR").FteHours, Is.EqualTo(1550));
+            using Ruleset america = LoadShipped("core.rules-north-america");
+            Assert.That(america.StationStaff.ForCountry("US").FteHours, Is.EqualTo(1850));
+            Assert.That(america.StationStaff.ForCountry("CA").FteHours, Is.EqualTo(1800));
+        }
+
+        [TestCase("station_staff = { regions = { a = { fte_hours = 1700 } } }", "a staff region without countries")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' }, wages = 2 } } }", "an unknown staff region field")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' }, fte_hours = 5 } } }", "hours out of range")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' } }, b = { countries = { 'XA' } } } }", "a country in two staff regions")]
         [TestCase("platforms = { metro = { box_depth = 1 } }", "a box too shallow to hold a platform")]
         [TestCase("platforms = { metro = { box_extra_width = -1 } }", "a box narrower than its platform")]
         [TestCase("platforms = { wakway = 2 }", "an unknown field")]

@@ -746,6 +746,8 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output in the transport console commands. {0} is the no transit journey; {1} is the gave up; {2} is the transit demand system
                     sb.Append(Translations.T("{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now",
                         m.NoTransitJourney, m.GaveUp, World.GetExistingSystemManaged<TransitDemandSystem>()?.Riding ?? 0)).Append('\n');
+                    // TRANSLATORS: Console output in the transport console commands. {0} is a number of trips
+                    if (m.TurnedAway > 0) sb.Append(Translations.T("{0} trips turned away by a full platform", m.TurnedAway)).Append('\n');
                     TaxiFleet taxis = TaxiSystem.Of(World)?.Fleet;
                     if (taxis != null)
                     {

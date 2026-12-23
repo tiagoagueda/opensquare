@@ -669,7 +669,7 @@ service and acts only through commands:
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
 | Timetable | Presets; weekday, Saturday and Sunday; the day as 24 hours shaded by frequency; per period: earlier or later, more or less often, split, join; same as weekdays; no service |
 | Stops | In order, with the distance to the next: show it, call earlier or later, call next at the bus stop nearest the middle of the screen, stop calling there |
-| Yesterday (or today so far) | Riders, load, average wait, left behind, fares, costs, the share fares cover (amber under 25 %), busiest hour, and the load hour by hour (amber where vehicles ran crowded) |
+| Yesterday (or today so far) | Riders, load, average wait, left behind, turned away by a full platform (where any were), fares, costs, the share fares cover (amber under 25 %), busiest hour, and the load hour by hour (amber where vehicles ran crowded) |
 | Fares (the ticket button; again for the lines) | Single ticket, monthly pass and the price per extra zone, each cheaper or dearer; fare zones: fewer or more rings, narrower or wider, centred where the camera looks, and the stops in each zone; apply, or back to the ruleset's prices. Read-only, with the reason, where another level runs the buses (`UI/Hud/LinesPanel.Fares.cs`) |
 | Robotaxi areas (the area button; again for the lines; #592) | Each robotaxi service's service area: the whole municipality, or its area and the rides refused outside it; "Whole municipality" gives a service with an area of its own the whole municipality again (`SetServiceAreaCommand`). The areas are drawn with the robotaxi tools (`UI/Hud/LinesPanel.Robotaxi.cs`) |
 
@@ -2278,12 +2278,17 @@ the `jobs` of a station's type were never hired or paid.
 the station is open (`station_part_costs.<part>.posts`: a staff point 1, a
 control room 1, a gate 0.1, so one post for a line of ten gates). The
 station's jobs are its posts × the hours it is open in a year ÷ the region's
-full-time hours (`station_staff.fte_hours`, default 1650, D1), rounded, with
+full-time hours (`station_staff.fte_hours`, default 1650, by country in
+`station_staff.regions` for the railway's country, #1519, D1), rounded, with
 one more job for a manager from four posts (`StationStaffing.Plan`). Cleaning
 posts come from the area (one post for 6 000 m² of open platform, 2 000 m² of
-hall); riders a day, where counted, add a counter post per 20 000 and a guard
-per 30 000. Cleaners and guards are city jobs; `cleaning = "contract"` makes
-them upkeep instead (D4). Signalling has no jobs (S8).
+hall); riders a day add a counter post per 20 000 and a guard
+per 30 000. They are the people getting on and off at the station, averaged
+over about a week (`TransitStatsBook.StopRidersPerDay`, #1519), none before the
+first whole day. Cleaners and guards are city jobs; `cleaning = "contract"` makes
+them upkeep instead (D4): each contract post is paid the labour market's basic
+wage for the jobs its hours need (`StationStaffing.CleaningPostCentsPerYear`),
+booked with the station's upkeep. Signalling has no jobs (S8).
 
 **Hours** come from the lines calling at the station: from 30 minutes before
 the earliest first departure to the latest end of service, for weekdays,
@@ -2888,7 +2893,8 @@ the queues' contents are saved as before and the capacity is worked out again). 
 at one platform share it. `StopQueues.TryEnqueue` decides where a rider waits: on the platform
 while it has room; then in the station's concourse (its concourse parts' area at 0.93 m²
 a person; they still board when their train comes); with none, or when that is full too,
-they are not queued and go as people who gave up (`BusService.Strand`). The dwell of a
+they are not queued and go as people turned away by a full platform (`BusService.TurnAway`, #1533): counted
+by line, by station and in the day's trips, apart from those who gave up waiting. The dwell of a
 stop grows by the band's seconds for each boarding (`StopBoarding.CrowdingSecondsPerBoarding`,
 `BusService.BoardingAt`). An old station's legacy platform has no area and no limit, and stops
 that are not platforms are not touched: they behave as before. The station's stop card shows
@@ -3961,7 +3967,9 @@ departures, boardings, alightings, people left behind, place-km and
 passenger-km (their ratio is the load factor), the highest load leaving a
 stop, crowded calls (above comfort load), and waits. Per line it also keeps
 bus-km, bus-hours and fares. The day's mode split counts every trip by mode,
-trips that found no public transport journey and riders who gave up.
+trips that found no public transport journey, riders who gave up and, apart from
+them, riders turned away by a full platform (#1533). Each stop keeps its riders
+(on and off) and those turned away, today and yesterday, and its riders a day.
 `bus lines` and `transit` show them.
 
 ## Money

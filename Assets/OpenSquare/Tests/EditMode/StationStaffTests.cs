@@ -151,5 +151,19 @@ namespace OpenSquare.Tests
             StationStaffSystem.Refresh(Em, null);
             Assert.That(StationStaffBook.Revision, Is.Not.EqualTo(first));
         }
+
+        /// <summary>#1519: cleaning given to a contractor is paid with the upkeep, at the labour market's basic wage; without a labour market there is no wage to go by.</summary>
+        [Test]
+        public void ContractCleaningIsBookedWithTheUpkeep()
+        {
+            StationStaffRules.Current = new StationStaffRules { ContractCleaning = true, CleaningM2PerPostOpen = 10, CleaningM2PerPostEnclosed = 10 };
+            Entity station = MakeStation(Line(), staffPoint: true);
+            StationEditor.AddPart(Em, new StationPart { Kind = StationPartKind.Concourse, Station = station, Length = 40f, Width = 20f });
+            StationStaffSystem.Refresh(Em, null);
+            StationStaffEntry without = StationStaffBook.Of(station);
+            Assert.That(without.Plan.ContractPosts, Is.GreaterThan(0f));
+            Assert.That(without.MonthlyCents(null), Is.GreaterThanOrEqualTo(0));
+            Assert.That(without.RidersPerDay, Is.EqualTo(0), "nobody counted yet");
+        }
     }
 }
