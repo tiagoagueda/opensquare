@@ -1673,6 +1673,7 @@ offices like the player's, and `unlock` is not available
 | `walkability` | fraction | Share of everyday needs within a 15-minute walk of home, the residents' average, worked out on the first of the month (#659) |
 | `green_space` | fraction | Share of the ground within 100 m of home that is green, the residents' average, worked out on the first of the month (#659) |
 | `score` | points | The city's score as booked on the first of the month (#658, [design/GOALS.md](design/GOALS.md)) |
+| `rebuilt_share` | share | Repaired share of the calamity the recovery goal is about (#769, [design/DISASTERS.md](design/DISASTERS.md)) |
 
 The `served_` shares come from the services' monthly assignment: "served"
 means within reach of a building of that service with a place free, not a

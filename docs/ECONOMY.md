@@ -962,6 +962,9 @@ workers a new firm could hire. Saved with the economy (version 9).
 `clawback:<id>`, `backlog:<department>`, `tariff:electricity` and the other
 utility bills) and three years of history.
 
+The disaster relief fund (#768, [design/DISASTERS.md](design/DISASTERS.md) "The relief
+fund") adds `relief:set-aside` and `relief:payout`.
+
 **Taxes and the legal debt limit come from the ruleset** (see
 [RULESETS.md](RULESETS.md)); the rate the player sets lives in the game's
 rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the

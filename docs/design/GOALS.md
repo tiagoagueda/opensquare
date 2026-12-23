@@ -492,6 +492,9 @@ type waits behind a style.
 Both registries only read simulation state, so every machine shows and offers
 the same.
 
+The first feature to use them is the recovery goal (#769, [DISASTERS.md](DISASTERS.md)
+"The recovery goal"): a `ChallengeSources` provider with one urgent rule a calamity.
+
 ## Left out of these
 
 - **A table of scores**, online or on this machine. It needs a server or an
