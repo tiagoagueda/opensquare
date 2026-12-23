@@ -1661,6 +1661,7 @@ namespace OpenSquare.Scripting
                         Kind = o.Enum("kind", before?.Kind ?? Core.Transit.OperatorKind.Concession),
                         Contract = o.Enum("contract", before?.Contract ?? Core.Transit.ConcessionContract.GrossCost),
                         PricePerKmCents = o.Fixed("price_per_km", 100, before?.PricePerKmCents ?? 0, 0, MaxCents),
+                        ServiceMarginBp = (int)o.Fixed("service_margin", 10_000, before?.ServiceMarginBp ?? Core.Transit.TransitOperator.DefaultServiceMarginBp, 0, 10_000),
                     });
                 }
             }

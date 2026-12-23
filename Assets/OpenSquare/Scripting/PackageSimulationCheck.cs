@@ -290,6 +290,7 @@ namespace OpenSquare.Scripting
             Core.Territory.NeighbourSession.Clear();
             NationalAssets.Reset();
             CompanyAccounts.Reset();
+            CompanyTerms.Reset();
             UtilityStatus.Clear();
             PoliticsSession.Reset();
             GovernanceSession.EndGame();

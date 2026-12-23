@@ -666,7 +666,8 @@ transit = {
   },
   operators = {
     municipal = { name = "Municipal transport company", kind = "municipal" },
-    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20 },
+    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20,
+      service_margin = 0.3334 },  -- #1412: how far from the town's contract its own company may run a line
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
@@ -688,6 +689,10 @@ operator does) or `authority` (a regional or state operator: the municipality
 neither pays nor earns). `default_operator` names the operator new lines of a
 mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `commuter_rail`, `heavy_rail`, `high_speed_rail`, `ferry`, `cable_car`).
+`service_margin` (issue #1412) is how far a concession's company, while a
+player runs it, may move a line from the town's contract: the share each
+headway may be shorter or longer, and the share of the vehicles it may take
+off (0 to 1; 0 holds it to the contract; 0.3334, a third, by default).
 `track_access_per_km` is what a company (an organisation of the governance
 file) pays the railway's infrastructure manager for each train-km its
 commuter, intercity and high-speed trains run; it is booked in the company's
