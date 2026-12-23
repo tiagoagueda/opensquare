@@ -23,6 +23,8 @@ namespace OpenSquare.UI
             (CompanyMoney.Fares, IconKind.Ticket, Translations.Mark("Fares the company keeps, this month")),
             (CompanyMoney.Contract, IconKind.Handshake, Translations.Mark("What the town pays it under contract, this month")),
             (CompanyMoney.Billing, IconKind.Income, Translations.Mark("Its customers' bills, this month")),
+            // TRANSLATORS: a tooltip over an amount in a company's accounts: what other operators' trains paid to run through its own railway tunnel (issue #1414)
+            (CompanyMoney.TunnelAccess, IconKind.RoadTunnel, Translations.Mark("Track access other trains paid in its tunnels, this month")),
             (CompanyMoney.Sales, IconKind.Shop, Translations.Mark("Vehicles sold, this month")),
             (CompanyMoney.Compensation, IconKind.Grant, Translations.Mark("What the town paid to cover its loss")),
             (CompanyMoney.Capital, IconKind.Savings, Translations.Mark("Capital its owners put in")),

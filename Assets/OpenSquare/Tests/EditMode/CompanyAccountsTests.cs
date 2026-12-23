@@ -244,6 +244,88 @@ namespace OpenSquare.Tests
             Assert.That(b.Of(Buses).Of(March)[CompanyMoney.Contract], Is.EqualTo(0));
         }
 
+        // ---- track access in companies' tunnels (issue #1414) ----------------------
+
+        // Who owns which operator: "shuttle" and its sister "freight" are one company's, "rival" another's; the national operator and "loose" have none.
+        static string CompanyOf(string op) => op == "shuttle" || op == "freight" ? "tunnel" : op == "rival" ? "rival-co" : null;
+
+        static SortedDictionary<string, double> HalfInTheTunnel() =>
+            TrackAccess.Shares(new[] { ("shuttle", 300.0), ((string)null, 500.0), ("shuttle", 200.0), (null, 0.0) });
+
+        [Test]
+        public void TheShareOfAWayInEachTunnelIsByLength()
+        {
+            Assert.That(HalfInTheTunnel()["shuttle"], Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(TrackAccess.Shares(new[] { ((string)null, 500.0) }), Is.Empty);
+            Assert.That(TrackAccess.Shares(new (string, double)[0]), Is.Empty);
+            Assert.That(TrackAccess.Shares(new[] { ("shuttle", 10.0) })["shuttle"], Is.EqualTo(1.0));
+        }
+
+        [Test]
+        public void TrackAccessInATunnelIsDueToItsOwnerAndTheRestGoesWhereItWent()
+        {
+            foreach (string payer in new[] { "rival", TransitOperator.MunicipalId, TransitOperator.NationalId, "loose" })
+            {
+                // 30 km, 10 of them beyond the map, where there is no tunnel.
+                TrackAccess a = TrackAccess.Of(30, 20, HalfInTheTunnel(), payer, 300, CompanyOf);
+                Assert.That(a.Due, Is.EqualTo(new[] { ("shuttle", 3_000L) }), payer);
+                Assert.That(a.DueCents, Is.EqualTo(3_000), payer);
+                Assert.That(a.OpenKm, Is.EqualTo(20).Within(1e-9), payer);
+            }
+
+            TrackAccess none = TrackAccess.Of(30, 20, null, "rival", 300, CompanyOf);
+            Assert.That(none.Due, Is.Empty);
+            Assert.That(none.OpenKm, Is.EqualTo(30));
+        }
+
+        [Test]
+        public void ACompanyPaysNothingInItsOwnTunnel()
+        {
+            foreach (string payer in new[] { "shuttle", "freight" })
+            {
+                TrackAccess a = TrackAccess.Of(20, 20, HalfInTheTunnel(), payer, 300, CompanyOf);
+                Assert.That(a.Due, Is.Empty, payer);
+                Assert.That(a.OpenKm, Is.EqualTo(10).Within(1e-9), $"{payer}: it still pays on the way to it");
+            }
+        }
+
+        [Test]
+        public void ATunnelWhoseOwnerKeepsNoBooksIsChargedAsAnyMainLine()
+        {
+            TrackAccess a = TrackAccess.Of(20, 20, HalfInTheTunnel(), "rival", 300, op => op == "rival" ? "rival-co" : null);
+            Assert.That(a.Due, Is.Empty);
+            Assert.That(a.OpenKm, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ThePayersBooksAndTheOwnersShowTheSameCents()
+        {
+            var books = new CompanyAccounts();
+            var rival = new TransitOperator { Id = "rival", Kind = OperatorKind.Commercial };
+            long received = 0;
+            for (int i = 1; i <= 50; i++)
+            {
+                double km = i * 0.777;
+                TrackAccess a = TrackAccess.Of(km, km, TrackAccess.Shares(new[] { ("shuttle", 1.0) }), "rival", 300, CompanyOf);
+                CompanyRoutes.BookLeg(books, Org(), March, rival, Train, km, 0, 300, a);
+                foreach ((string _, long cents) in a.Due)
+                {
+                    books.Book("tunnel", Capital, March, CompanyMoney.TunnelAccess, cents);
+                    received += cents;
+                }
+            }
+
+            CompanyMonth owner = books.Of("tunnel").Of(March);
+            Assert.That(received, Is.GreaterThan(0));
+            Assert.That(books.Of(Buses).Of(March)[CompanyMoney.TrackAccess], Is.EqualTo(received));
+            Assert.That(owner[CompanyMoney.TunnelAccess], Is.EqualTo(received));
+            Assert.That(owner.IncomeCents, Is.EqualTo(received), "it comes in");
+            Assert.That(owner.CostCents, Is.Zero);
+            Assert.That(owner.OperatingCents, Is.EqualTo(received));
+            Assert.That(books.Of("tunnel").CashCents, Is.EqualTo(Capital + received));
+            Assert.That(RoundTrip(books).Of("tunnel").Of(March)[CompanyMoney.TunnelAccess], Is.EqualTo(received), "and survives a save");
+        }
+
         [Test]
         public void FaresAreTheCompanysOnANetCostConcessionAndShownForTheTownsOwn()
         {

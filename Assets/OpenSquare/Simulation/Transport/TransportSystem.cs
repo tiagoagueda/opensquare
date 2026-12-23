@@ -104,6 +104,7 @@ namespace OpenSquare.Simulation.Transport
             Buses.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1);
             KeepTraction();
             KeepServiceLevel(clock.CalendarMs);
+            Buses.TunnelLanes ??= () => InfrastructureOwners.TunnelLanes(EntityManager); // #1414
             Buses.Update(tick, clock.CalendarMs);
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);

@@ -58,9 +58,11 @@ namespace OpenSquare.Core.Politics
         /// for every operator, the town's own company's included: its charge
         /// is paid on the town's budget with its other running costs
         /// (BusService), and its books show it, so the town's compensation covers it.
+        /// <paramref name="access"/> splits the leg where it runs through companies' tunnels
+        /// (issue #1414); null charges all of it as on any main line.
         /// </summary>
         public static void BookLeg(CompanyAccounts accounts, OrganisationDefinition org, int month, TransitOperator op, TransitVehicleType type,
-            double km, double hours, long trackAccessPerKmCents)
+            double km, double hours, long trackAccessPerKmCents, TrackAccess access = null)
         {
             if (accounts == null || org == null || op == null || type == null || (km <= 0 && hours <= 0)) return;
             long capital = org.CapitalCents;
@@ -73,7 +75,8 @@ namespace OpenSquare.Core.Politics
 
             if (TransitRules.PaysTrackAccess(type.Mode))
             {
-                accounts.Book(org.Id, capital, month, CompanyMoney.TrackAccess, (long)Math.Round(trackAccessPerKmCents * Math.Max(0, km)));
+                accounts.Book(org.Id, capital, month, CompanyMoney.TrackAccess,
+                    (long)Math.Round(trackAccessPerKmCents * Math.Max(0, access?.OpenKm ?? km)) + (access?.DueCents ?? 0));
             }
         }
 

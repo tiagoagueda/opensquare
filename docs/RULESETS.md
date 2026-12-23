@@ -748,7 +748,9 @@ off (0 to 1; 0 holds it to the contract; 0.3334, a third, by default).
 file) pays the railway's infrastructure manager for each train-km its
 commuter, intercity and high-speed trains run; it is booked in the company's
 own accounts, and for the town's own company it is also paid on the town's
-budget with the lines' running costs (`transit:operations`). Without
+budget with the lines' running costs (`transit:operations`). In a tunnel
+that belongs to a company it is paid to that company, by the national
+operator's trains too, and the company's own trains pay none. Without
 governance organisations nobody pays it ([ECONOMY.md](ECONOMY.md#company-accounts)).
 People give up waiting after `max_wait_minutes`. `taxis` sets the taxi
 licences the municipality issues for its population and the meter (flag

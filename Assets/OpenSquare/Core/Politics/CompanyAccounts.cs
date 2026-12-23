@@ -43,6 +43,10 @@ namespace OpenSquare.Core.Politics
         Upkeep,
         /// <summary>A company the town owns: its month's surplus, handed to the town.</summary>
         TownShare,
+
+        // ---- in, added later: a save keeps money by place in this list, so a new kind goes last (CompanyMonth.IsIncome)
+        /// <summary>Track access other operators' trains pay in its own tunnels (issue #1414).</summary>
+        TunnelAccess,
     }
 
     /// <summary>Where a company stands with its money.</summary>
@@ -135,12 +139,15 @@ namespace OpenSquare.Core.Politics
 
         public long this[CompanyMoney m] => Money[(int)m];
 
+        /// <summary>Whether a kind of money comes in; else it goes out.</summary>
+        public static bool IsIncome(CompanyMoney money) => money <= CompanyMoney.Capital || money == CompanyMoney.TunnelAccess;
+
         public long IncomeCents
         {
             get
             {
                 long sum = 0;
-                for (int i = 0; i <= (int)CompanyMoney.Capital; i++) sum += Money[i];
+                for (int i = 0; i < MoneyKinds; i++) sum += IsIncome((CompanyMoney)i) ? Money[i] : 0;
                 return sum;
             }
         }
@@ -150,7 +157,7 @@ namespace OpenSquare.Core.Politics
             get
             {
                 long sum = 0;
-                for (int i = (int)CompanyMoney.Staff; i < MoneyKinds; i++) sum += Money[i];
+                for (int i = 0; i < MoneyKinds; i++) sum += IsIncome((CompanyMoney)i) ? 0 : Money[i];
                 return sum;
             }
         }
@@ -384,7 +391,7 @@ namespace OpenSquare.Core.Politics
         void Add(CompanyBook b, int month, CompanyMoney money, long cents)
         {
             b.At(month).Money[(int)money] += cents;
-            b.CashCents += (int)money <= (int)CompanyMoney.Capital ? cents : -cents;
+            b.CashCents += CompanyMonth.IsIncome(money) ? cents : -cents;
             Revision++;
         }
 

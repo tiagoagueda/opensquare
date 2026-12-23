@@ -1224,7 +1224,28 @@ same money.
 | Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
+| Tunnel access: the track access other operators' trains pay in its own railway tunnels (issue #1414) | |
 | Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); the upkeep of a railway company's own terminals and tunnels (Upkeep, issue #1414); its surplus handed to the town (the town's own company) |
+
+Track access outside companies' tunnels is paid to the railway's
+infrastructure manager, which keeps no books in the game. In a company's
+own tunnel it goes to that company (issue #1414; `Core/Politics/TrackAccess.cs`,
+`BusService.TrackAccess.cs`): when a leg ends, the way the line's trains take
+between the two stops gives the share of it in each company's tunnel, that share
+of the leg's kilometres on the map is charged in whole cents, and the payer is
+charged the same cents the owner gets. A company's trains pay nothing in its
+own tunnel, whichever of its operators runs them.
+
+| Who runs the train | Who pays the tunnel's company | Outside such tunnels |
+| --- | --- | --- |
+| A company with books | The company | The company |
+| The town's own company | The town's budget (`transit:operations`), shown in the company's books | The same |
+| The national operator | The state's ledger, as a running cost of the line | Nothing, on the state's own railways |
+| An operator no organisation owns | That operator, whose money the game does not follow | Nothing |
+
+Freight trains pay no track access. The run beyond the map is never in a tunnel.
+If no organisation of the governance file owns the tunnel's operator, trains
+in it are charged as on any main line.
 
 A car shuttle's fares keep step with its costs at every pace: a place on a
 train stands for as many vehicles as the train stands for trains (issue

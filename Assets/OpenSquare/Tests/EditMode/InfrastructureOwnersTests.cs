@@ -14,6 +14,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
@@ -43,16 +44,26 @@ namespace OpenSquare.Tests
 
         static IReadOnlyList<object> List(params object[] items) => items;
 
-        static GovernanceDefinition Town() => GovernanceReader.Read(new DataTable(Map(
+        static IReadOnlyDictionary<string, object> TunnelCo => Map(("id", "tunnel"), ("name", "Tunnel Co"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + Op)),
+            ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines", "transport.remove"))))));
+
+        /// <summary>The town's own transport company and a concessionaire, each with books.</summary>
+        static readonly object[] s_Others =
+        {
+            Map(("id", "buses"), ("name", "Town Transport"), ("kind", "public_company"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + TransitOperator.MunicipalId)),
+                ("offices", List(Map(("id", "director"), ("playable", true), ("permissions", List("transport.lines")))))),
+            Map(("id", "rival"), ("name", "Rival Trains"), ("capital", 1_000_000.0), ("owns", List("transit_operator:concession")),
+                ("offices", List(Map(("id", "head"), ("playable", true), ("permissions", List("transport.lines")))))),
+        };
+
+        static GovernanceDefinition Town(bool others = false) => GovernanceReader.Read(new DataTable(Map(
             ("id", "town"),
             ("levels", List(Map(("id", "nation"), ("kind", "state")), Map(("id", "town"), ("kind", "municipality"), ("parent", "nation")))),
             ("bodies", List(Map(("id", "council"), ("level", "town")))),
             ("offices", List(
                 Map(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"),
                     ("permissions", List("politics.*", "team.*", "transport.*", "roads.*"))))),
-            ("organisations", List(
-                Map(("id", "tunnel"), ("name", "Tunnel Co"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + Op)),
-                    ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines", "transport.remove"))))))))), "test"), "test");
+            ("organisations", List(others ? new[] { TunnelCo, s_Others[0], s_Others[1] } : new object[] { TunnelCo }))), "test"), "test");
 
         [SetUp]
         public void SetUp()
@@ -218,6 +229,125 @@ namespace OpenSquare.Tests
             Assert.That(CompanyAccounts.Current.Of("tunnel").Insolvencies, Is.EqualTo(1));
             Assert.That(InfrastructureOwners.OwnerOf(Em, terminal), Is.Null);
             Assert.That(tunnel.All(e => InfrastructureOwners.OwnerOf(Em, e) == null), Is.True);
+        }
+
+        /// <summary>A double-track commuter line of three pieces, 2 km in all; the middle one (key 2) is the tunnel.</summary>
+        static Core.Traffic.TrafficNetwork Railway()
+        {
+            string preset = RailPresets.DefaultId(RailKind.Commuter, 2, Electrification.Overhead, RailRules.Current);
+            var input = new NetworkInput();
+            float3[] at = { new float3(-1000, 0, 0), new float3(-300, 0, 0), new float3(300, 0, 0), new float3(1000, 0, 0) };
+            foreach (float3 p in at) input.Nodes.Add(new NetworkInput.Node { Position = p });
+            for (int i = 0; i < 3; i++)
+            {
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = i, End = i + 1, Curve = Bezier3.Line(at[i], at[i + 1]), Section = RoadPresets.Get(preset),
+                });
+            }
+
+            input.ShapeJunctions();
+            return TrafficNetworkAdapter.Build(LaneNetworkBuilder.Build(input)).Network;
+        }
+
+        /// <summary>Trains of <paramref name="operatorId"/> run a while through the tunnel, Tunnel Co's or nobody's: what the state and the town paid, the companies' money in <see cref="CompanyAccounts"/>.</summary>
+        (long state, long town) RunTrains(string operatorId, bool owned)
+        {
+            CompanyAccounts.Reset();
+            var tunnel = new Dictionary<long, string>();
+            for (int i = 0; owned && i < 8; i++)
+            {
+                ulong key = LaneNetworkBuilder.LaneKey(2, i);
+                tunnel[(long)key] = Op;
+                tunnel[(long)(key ^ TrafficNetworkAdapter.ReverseKeyBit)] = Op;
+            }
+
+            var sim = new TrafficSim(Railway());
+            var line = new BusLineInput
+            {
+                Number = 1, Shape = LineShape.Loop, Timetable = Timetable.Every(60), VehicleType = "commuter.emu4", Operator = operatorId,
+                Depot = (1, new float2(-980, 12)), Buses = 2, Powered = true,
+            };
+            line.Stops.Add((2, new float2(-700, 12)));
+            line.Stops.Add((3, new float2(600, 12)));
+            BusService trains = m_Transport.Buses;
+            trains.Clear();
+            trains.TunnelLanes = () => tunnel;
+            trains.Rebuild(sim, new[] { line }, 0);
+            ulong tick = 0;
+            for (int i = 0; i < 20 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(++tick);
+                trains.Update(tick, Start);
+            }
+
+            Assert.That(trains.Stats.StopCalls, Is.GreaterThanOrEqualTo(4), "the trains go round");
+            m_Transport.BookCompanyMoney();
+            var state = new List<(int line, long runningCents, long faresCents)>();
+            trains.TakeStateMoney(state);
+            var income = new List<(string budgetLine, long cents)>();
+            var costs = new List<(string budgetLine, long cents)>();
+            trains.TakeMoney(income, costs);
+            return (state.Sum(s => s.runningCents), costs.Where(c => c.budgetLine == BusService.OperatingCostLine).Sum(c => c.cents));
+        }
+
+        static long Booked(string company, CompanyMoney money) => CompanyAccounts.Current.Of(company)?.Of(April)?[money] ?? 0;
+
+        [Test]
+        public void OtherOperatorsTrainsPayTheTunnelsOwner()
+        {
+            GovernanceSession.Start(Town(others: true), VacancyPolicy.AppointerActs, Start);
+
+            // A concessionaire: the same charge, and what falls in the tunnel is the owner's.
+            RunTrains("concession", owned: false);
+            long before = Booked("rival", CompanyMoney.TrackAccess);
+            Assert.That(before, Is.GreaterThan(0));
+            Assert.That(Booked("tunnel", CompanyMoney.TunnelAccess), Is.Zero, "nobody's tunnel: as on any main line");
+            RunTrains("concession", owned: true);
+            long received = Booked("tunnel", CompanyMoney.TunnelAccess);
+            Assert.That(received, Is.InRange(before * 2 / 10, before * 7 / 10), "600 m of ways of 1,300 m and more");
+            Assert.That(Booked("rival", CompanyMoney.TrackAccess), Is.EqualTo(before).Within(50), "whole cents apart, the train pays what it paid");
+
+            // The town's own company: on the town's budget and in its books, once each. The budget is charged in whole euros, the rest carried on.
+            (long _, long townBefore) = RunTrains(TransitOperator.MunicipalId, owned: false);
+            long booksBefore = Booked("buses", CompanyMoney.TrackAccess);
+            (long _, long townAfter) = RunTrains(TransitOperator.MunicipalId, owned: true);
+            Assert.That(Booked("tunnel", CompanyMoney.TunnelAccess), Is.EqualTo(received), "the same trains");
+            Assert.That(Booked("buses", CompanyMoney.TrackAccess), Is.EqualTo(booksBefore).Within(50));
+            Assert.That(townAfter, Is.EqualTo(townBefore).Within(250));
+
+            // The national operator pays none on the state's own railways; in the tunnel the state pays exactly what the owner gets.
+            (long stateBefore, long _) = RunTrains(TransitOperator.NationalId, owned: false);
+            (long stateAfter, long townNone) = RunTrains(TransitOperator.NationalId, owned: true);
+            Assert.That(Booked("tunnel", CompanyMoney.TunnelAccess), Is.EqualTo(received));
+            Assert.That(stateAfter - stateBefore, Is.EqualTo(received));
+            Assert.That(townNone, Is.Zero);
+        }
+
+        [Test]
+        public void TheOwnersTrainsPayNothingInItsTunnel()
+        {
+            GovernanceSession.Start(Town(others: true), VacancyPolicy.AppointerActs, Start);
+            RunTrains(Op, owned: false);
+            long before = Booked("tunnel", CompanyMoney.TrackAccess);
+            RunTrains(Op, owned: true);
+            Assert.That(Booked("tunnel", CompanyMoney.TrackAccess), Is.InRange(before * 3 / 10, before * 8 / 10), "only on the way to it and from it");
+            Assert.That(Booked("tunnel", CompanyMoney.TunnelAccess), Is.Zero);
+        }
+
+        [Test]
+        public void AnOwnedTunnelsTracksAreFoundByTheirLanes()
+        {
+            Govern(played: false);
+            List<Entity> tunnel = Tunnel();
+            Assert.That(InfrastructureOwners.TunnelLanes(Em), Is.Empty);
+            Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 2_000f), true, Op));
+            Dictionary<long, string> lanes = InfrastructureOwners.TunnelLanes(Em);
+            foreach (Entity e in tunnel)
+            {
+                int count = SegmentCrossSection.Read(Em, e).Lanes.Count;
+                for (int i = 0; i < count; i++) Assert.That(lanes[(long)LaneNetworkBuilder.LaneKey(LaneNetworkSystem.SegmentKey(Em, e), i)], Is.EqualTo(Op));
+            }
         }
 
         [Test]

@@ -147,6 +147,27 @@ namespace OpenSquare.Simulation.Transport
             return cents;
         }
 
+        /// <summary>Each track lane of the companies' tunnels, both ways of a two-way track, by the traffic lanes' <see cref="Core.Traffic.Lane.RoadId"/>: the operator that owns it.</summary>
+        public static Dictionary<long, string> TunnelLanes(EntityManager em)
+        {
+            var lanes = new Dictionary<long, string>();
+            foreach (Entity e in All(em))
+            {
+                if (!em.HasComponent<RoadSegment>(e)) continue;
+                string id = OwnerOf(em, e);
+                ulong segment = LaneNetworkSystem.SegmentKey(em, e);
+                int count = SegmentCrossSection.Read(em, e)?.Lanes.Count ?? 0;
+                for (int i = 0; i < count; i++)
+                {
+                    ulong lane = LaneNetworkBuilder.LaneKey(segment, i);
+                    lanes[(long)lane] = id;
+                    lanes[(long)(lane ^ TrafficNetworkAdapter.ReverseKeyBit)] = id;
+                }
+            }
+
+            return lanes;
+        }
+
         static List<Entity> All(EntityManager em)
         {
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<InfrastructureOwner>());

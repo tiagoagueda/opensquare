@@ -22,7 +22,7 @@ namespace OpenSquare.Simulation.Transport
         readonly List<(string op, long riders, long waited, long scheduled)> m_CompanyRiders = new List<(string, long, long, long)>();
 
         /// <summary>Each tick, with the town's money: the legs, fares and riders of the companies' lines.</summary>
-        void BookCompanyMoney()
+        internal void BookCompanyMoney()
         {
             m_CompanyMoney.Clear();
             m_CompanyRiders.Clear();
@@ -35,9 +35,15 @@ namespace OpenSquare.Simulation.Transport
             long trackAccess = TransitRules.Current.TrackAccessPerKmCents;
             foreach (BusService.CompanyMoneyNote n in m_CompanyMoney)
             {
+                if (n.TunnelOwner != null)
+                {
+                    CompanyBooks.Book(CompanyRoutes.OfOperator(d, n.TunnelOwner), month, CompanyMoney.TunnelAccess, n.AccessCents); // #1414
+                    continue;
+                }
+
                 OrganisationDefinition org = CompanyRoutes.OfOperator(d, n.Operator.Id);
                 if (org == null) continue;
-                if (n.Type != null) CompanyRoutes.BookLeg(accounts, org, month, n.Operator, n.Type, n.Km, n.Hours, trackAccess);
+                if (n.Type != null) CompanyRoutes.BookLeg(accounts, org, month, n.Operator, n.Type, n.Km, n.Hours, trackAccess, n.Access);
                 else CompanyRoutes.BookFare(accounts, org, month, n.Operator, n.FareCents);
             }
 

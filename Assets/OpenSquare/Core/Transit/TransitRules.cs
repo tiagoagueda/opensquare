@@ -63,7 +63,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// What a company running trains on the main lines (commuter, intercity and high-speed rail) pays the railway's
         /// infrastructure manager per train-km, cents (issue #1411, <c>track_access_per_km</c>): booked in the company's
-        /// own accounts only; the town's budget never pays it. European charges run from about 1 to 8 euros a train-km.
+        /// own accounts, and paid by the town's budget for its own company's trains. In a company's own tunnel it goes to
+        /// that company (issue #1414, <see cref="Core.Politics.TrackAccess"/>). European charges run from about 1 to 8 euros a train-km.
         /// </summary>
         public long TrackAccessPerKmCents = 300;
 

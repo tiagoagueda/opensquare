@@ -15,14 +15,23 @@ namespace OpenSquare.Simulation.Transport
             public TransitVehicleType Type;
             public double Km, Hours;
             public long FareCents;
+
+            /// <summary>A leg's track access where it runs through companies' tunnels (issue #1414).</summary>
+            public Core.Politics.TrackAccess Access;
+
+            /// <summary>Set (alone, with <see cref="AccessCents"/>) for what a train owes a tunnel's owner: the owner's transit operator's id.</summary>
+            public string TunnelOwner;
+            public long AccessCents;
         }
 
         readonly List<CompanyMoneyNote> m_CompanyMoney = new List<CompanyMoneyNote>();
 
-        void NoteCompanyLeg(TransitOperator op, TransitVehicleType type, double km, double hours)
+        void NoteCompanyLeg(TransitOperator op, TransitVehicleType type, double km, double hours, Core.Politics.TrackAccess access)
         {
+            // Whoever runs the train, the tunnels' owners get what it was charged (#1414).
+            foreach ((string owner, long cents) in access.Due) m_CompanyMoney.Add(new CompanyMoneyNote { TunnelOwner = owner, AccessCents = cents });
             if (op == null || type == null || StateLinePlan.IsNational(op.Id) || op.Kind == OperatorKind.Authority) return;
-            m_CompanyMoney.Add(new CompanyMoneyNote { Operator = op, Type = type, Km = km, Hours = hours });
+            m_CompanyMoney.Add(new CompanyMoneyNote { Operator = op, Type = type, Km = km, Hours = hours, Access = access });
         }
 
         /// <summary>

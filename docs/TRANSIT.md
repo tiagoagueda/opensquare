@@ -5515,8 +5515,9 @@ does not pull the terminal down. A company's tunnel is not rebuilt or pulled
 down by anyone until it is handed back. When the company goes insolvent both
 go back to whoever the rules say, with its lines to the town's company.
 Another kind of terminal is allowed in `InfrastructureOwners.CanBeOwned`.
-A company still pays track access for its trains in its own tunnel, and gets
-none from others yet.
+A company's trains pay no track access in its own tunnel. Other operators'
+trains pay it there as on any main line, and the tunnel's company gets it
+([ECONOMY.md](ECONOMY.md#company-accounts)).
 
 **Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
 ([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,

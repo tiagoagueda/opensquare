@@ -668,6 +668,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (sameTraffic) NoteTailsOfMoving(); // the track under moving trains, before their old way is gone (#1311)
             m_Sim = sim;
+            m_TunnelLanesTick = ulong.MaxValue; // #1414
             m_Lines.Clear();
             m_ByAgent.Clear();
             m_Ended.Clear();
@@ -2797,9 +2798,11 @@ namespace OpenSquare.Simulation.Transport
 
             // Running costs by the operator's terms; the fleet's fixed costs are a monthly line (TransportSystem).
             LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours });
-            NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents, 0); // the national operator's: to the state's ledger (#893)
-            NoteCompanyLeg(line.Operator, line.TypeOf(run), km, hours); // the operator's company's books (#1411)
-            m_OperatingCarry += a.OperatingCostCents + TownTrackAccessCents(line.Operator, line.TypeOf(run), km); // the town's company's track access (#1411)
+            Core.Politics.TrackAccess access = TrackAccessOf(line, line.TypeOf(run), index, km, tick); // what tunnels' owners are due (#1414)
+            NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents + access.DueCents, 0); // the national operator's: to the state's ledger (#893)
+            NoteCompanyLeg(line.Operator, line.TypeOf(run), km, hours, access); // the operator's company's books (#1411)
+            m_OperatingCarry += a.OperatingCostCents + TownTrackAccessCents(line.Operator, line.TypeOf(run), access.OpenKm); // the town's company's track access (#1411)
+            if (Core.Politics.CompanyRoutes.TownPays(line.Operator)) m_OperatingCarry += access.DueCents;
             m_ConcessionCarry += a.ConcessionPaymentCents;
             Flush(ref m_OperatingCarry, OperatingCostLine);
             Flush(ref m_ConcessionCarry, ConcessionCostLine);
