@@ -323,5 +323,53 @@ namespace OpenSquare.Tests
             Assert.That(CallOf(loaded, 0).Pinned, Is.True);
             Assert.That(CallOf(loaded, 0).Stop, Is.EqualTo(Em.GetComponentData<Platform>(pinned).Station));
         }
+
+        /// <summary>#1511: the card greys a platform for the same reason the pin would be refused.</summary>
+        [Test]
+        public void TheCardsReasonIsThePinsOwn()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            Entity b = Draw(0f, Right, From, From + 60f);
+            Entity line = Line(1, LineShape.Loop, StationOf(a));
+            LinePlatforms.Refresh(Em, line);
+            Assert.That(LinePlatforms.PinRefusal(Em, line, 0, a), Is.Null);
+            Assert.That(CallOf(line, 0).Pinned, Is.False, "asking pins nothing");
+            string why = LinePlatforms.PinRefusal(Em, line, 0, b);
+            Assert.That(why, Is.EqualTo(LinePlatforms.Pin(Em, line, 0, b)));
+        }
+
+        /// <summary>#1576: a click on a drawn platform opens the station's card; a click beside it does not.</summary>
+        [Test]
+        public void AClickOnAPlatformPicksItsStation()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            float3 deck = PlatformBuilds.DeckMiddle(Em, a);
+            var inspector = new UI.TransitStopInspector();
+            var down = new UnityEngine.Ray(new UnityEngine.Vector3(deck.x, deck.y + 100f, deck.z), UnityEngine.Vector3.down);
+            Assert.That(inspector.TryPick(Em, down, 101f, out UI.InspectTarget target, out float distance), Is.True);
+            Assert.That(target.Entity, Is.EqualTo(StationOf(a)));
+            Assert.That(distance, Is.EqualTo(100f).Within(3f));
+            Assert.That(inspector.Exists(Em, target), Is.True);
+            var beside = new UnityEngine.Ray(new UnityEngine.Vector3(deck.x, deck.y + 100f, deck.z + 60f), UnityEngine.Vector3.down);
+            Assert.That(inspector.TryPick(Em, beside, 101f, out _, out _), Is.False);
+        }
+
+        /// <summary>#1511: the card shows a call each way, but one at the end of the line, and says which the player pinned.</summary>
+        [Test]
+        public void TheCardListsALinesCallsAtTheStation()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            Entity line = Line(1, LineShape.Loop, StationOf(a));
+            LinePlatforms.Refresh(Em, line);
+            List<UI.StationCard.CallAt> calls = UI.StationCard.CallsAt(Em, line, StationOf(a));
+            Assert.That(calls.Count, Is.EqualTo(1));
+            Assert.That(calls[0].Platform, Is.EqualTo(a));
+            Assert.That(calls[0].Pinned, Is.False);
+            Assert.That(LinePlatforms.Pin(Em, line, 0, a), Is.Null);
+            Assert.That(UI.StationCard.CallsAt(Em, line, StationOf(a))[0].Pinned, Is.True);
+        }
     }
 }

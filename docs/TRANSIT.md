@@ -2342,9 +2342,9 @@ walk reads the state (assisted boarding only while `Staffed`) and the lines do
 
 Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Fare
 evasion counts `GatesChecked` and `EvasionBonusBp` since #1512 and #1549 ("Fare
-checks per line" below). Not yet: riders a day are not counted per station;
-freight yards' posts (D8, #1363); regional full-time hours beyond the
-ruleset's one figure.
+checks per line" below). The station's card shows the state, the jobs filled, the
+cost a month and the riders a day ("The station's card" below). Not yet:
+freight yards' posts (D8, #1363).
 
 ### Fare checks per line (#1549, #1512)
 
@@ -2722,9 +2722,25 @@ station. For each call the line keeps the platform its trains stand at
   lines pick theirs when the lines are next built. Tested by
   `LineCallsTests` (.NET) and `LinePlatformTests` (Unity).
 
-Not yet: a panel to pin a platform with the mouse (the console and the
-command do it); trains calling at a drawn station on the way back of a
+Not yet: trains calling at a drawn station on the way back of a
 street line (the stops across the street are a street stop's, #1321).
+
+**The station's card** (#1576, #1511). A click on a drawn station's platform or on
+any of its parts opens the card a stop has (`TransitStopInspector`, with
+`StationCard` for what only a station has); so does a click on an old or converted
+station's platforms, whose card is its facility's. Underground platforms and parts
+answer a click only while the underground view is on; a monorail's station keeps its
+own card (`LineStationInspector`). The card shows, in pictures with the words on
+mouse-over: whether it is not open yet and why, its staff (staffed, unstaffed or closed,
+the jobs filled) and its cost a month, riders a day and those turned away, the
+accessibility mark, the crowding warning, each platform with its length (width,
+height and people waiting on mouse-over; amber or red when crowded), its parts
+with how many of each, the lines calling, departures and changes. Beside each
+line are the station's platforms as numbered buttons, once for each way
+(an arrow before each) on a there-and-back line: the lit one is where its trains stand, a click pins the line
+to a platform, and a click on the pinned one (a bookmark) lets the game choose
+again (`PinLinePlatformCommand`). A platform that does not take the line is greyed
+with the reason (`LinePlatforms.PinRefusal`). Tested by `LinePlatformTests` (Unity).
 
 **Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
 gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
@@ -2816,8 +2832,8 @@ the station; `StationWalks.RefreshMarks` at each rebuild): *step-free* when
 every platform has a step-free way from the street and level boarding for the
 vehicles calling there, *step-free, assisted* when some board assisted,
 *partly step-free* when some platforms do neither, *not step-free* when none
-does. A platform no line calls at yet counts its way only. The stop card shows
-the mark for an old station's facility (`StationAccessCard`). A part standing on
+does. A platform no line calls at yet counts its way only. The station's card shows
+the mark (`StationAccessCard`). A part standing on
 a platform reaches it only when it is a way off it (stairs, escalator, lift,
 ramp, a crossing, an end ramp), as the station's routes to the street count it
 (`StationPartPlacer.WalksFrom`); anything else reaches a platform by its links. Tested by
@@ -2826,9 +2842,7 @@ ramp, a crossing, an end ramp), as the station's routes to the street count it
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
 graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
 than refusing them; ticket gates' time on the way in; the wait for the ramp
-counted per door rather than added up; a card for a drawn station (clicking
-one shows nothing yet, so its mark is only on an old station's stop card:
-`StationAccessCard.Fill` is ready for it).
+counted per door rather than added up.
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional
@@ -2898,7 +2912,7 @@ by line, by station and in the day's trips, apart from those who gave up waiting
 stop grows by the band's seconds for each boarding (`StopBoarding.CrowdingSecondsPerBoarding`,
 `BusService.BoardingAt`). An old station's legacy platform has no area and no limit, and stops
 that are not platforms are not touched: they behave as before. The station's stop card shows
-"Crowded platform" or "Platform full" (`StationCrowdingCard`).
+"Crowded platform" or "Platform full" (`StationCrowdingCard`), and the riders turned away today, yesterday's on mouse-over.
 
 Not yet: crowding on the stairs and in the concourse itself (the concourse is a waiting room
 with a size, not a walk graph with flows); an island platform's two sides counted apart.

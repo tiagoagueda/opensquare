@@ -6,6 +6,7 @@ using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -17,7 +18,11 @@ namespace OpenSquare.UI
     /// <summary>
     /// Inspects a stop or station (issue #721): a click on it shows the lines
     /// calling there, each in its colour with its number and the name the
-    /// player gave it, and the next departures (issue #676).
+    /// player gave it, and the next departures (issue #676). A station drawn with
+    /// the station tool (#1576), or one rebuilt from its parts, opens the same
+    /// card by a click on any of its platforms or parts, with its staff,
+    /// platforms and parts (<see cref="StationCard"/>). The target is what the
+    /// lines call at: the facility, or the drawn station.
     /// </summary>
     public sealed class TransitStopInspector : IInspector
     {
@@ -56,35 +61,56 @@ namespace OpenSquare.UI
                 }
             }
 
+            // Before the road it stands beside, behind whatever stands in front of the ground.
+            if (found != Entity.Null) distance = groundDistance + 0.25f;
+            if (StationCard.TryPick(em, ray, groundDistance, out Entity station, out float at) && at < distance)
+            {
+                found = station;
+                distance = at;
+            }
+
             if (found == Entity.Null) return false;
             target = new InspectTarget(found);
-            // Before the road it stands beside, behind whatever stands in front of the ground.
-            distance = groundDistance + 0.25f;
             return true;
         }
 
         public bool Exists(EntityManager em, in InspectTarget target) =>
-            target.Entity != Entity.Null && em.Exists(target.Entity) && em.HasComponent<TransportFacility>(target.Entity);
+            target.Entity != Entity.Null && LinePlatforms.IsStop(em, target.Entity);
 
         public void Fill(EntityManager em, in InspectTarget target, InspectView view)
         {
             Entity stop = target.Entity;
-            TransportFacility facility = em.GetComponentData<TransportFacility>(stop);
-            TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
-            view.Title(IconKind.BusStop, type != null ? Translations.T(type.Name) : facility.Type.ToString());
-            view.GoTo(facility.Position);
+            Entity station = LinePlatforms.StationOfStop(em, stop); // its platforms and parts, for a station that has them
+            float3 position = LinePlatforms.PositionOf(em, stop);
+            view.GoTo(position);
             view.Lens("transit.lines");
-            NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
-            ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
-            StationAccessCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // step-free or not (#1391)
-            StationCrowdingCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // crowded platforms (#1399)
-            StationAccessCard.FillConvert(em, stop, view); // convert to preset (#1396)
+            if (em.HasComponent<TransportFacility>(stop))
+            {
+                TransportFacility facility = em.GetComponentData<TransportFacility>(stop);
+                TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
+                view.Title(IconKind.BusStop, type != null ? Translations.T(type.Name) : facility.Type.ToString());
+                NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
+                ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
+            }
+            else
+            {
+                view.Title(IconKind.Train, PlatformGuard.NameOf(em.GetComponentData<Station>(stop))); // drawn with the station tool (#1576)
+                view.Edit(StationHud.ToolId);
+            }
+
+            StationCard.FillState(em, stop, station, view); // staff, cost, riders, turned away (#1511, #1519, #1533)
+            StationAccessCard.Fill(em, station, view); // step-free or not (#1391)
+            StationCrowdingCard.Fill(em, station, view); // crowded platforms (#1399)
+            if (em.HasComponent<TransportFacility>(stop)) StationAccessCard.FillConvert(em, stop, view); // convert to preset (#1396)
             if (TransportEditor.IslandStepFreeNote(em, stop) is string notStepFree) // an island stop whose crossing is gone (#1559)
             {
                 // TRANSLATORS: Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
                 view.Row(IconKind.Warning, Translations.T("Not step-free"), Translations.T(notStepFree), FactTone.Warning);
             }
             WhoCalls(em, stop, view); // a tram island or cape: buses call too, or trams only (#1558)
+
+            StationCard.FillPlatforms(em, station, view); // its platforms and parts (#1576)
+            List<Entity> platforms = LinePlatforms.PlatformsAt(em, stop);
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);
@@ -107,6 +133,8 @@ namespace OpenSquare.UI
                 row.Add(chip);
                 VisualElement fare = StationFareCard.Mark(LineFares.AtStop(em, e, stop, oldStations)); // how its fares are checked here (#1549)
                 if (fare != null) row.Add(fare);
+                VisualElement picker = StationCard.Picker(em, e, stop, platforms); // which platform its trains stand at (#1511)
+                if (picker != null) row.Add(picker);
                 view.Add(row);
             }
 
@@ -119,7 +147,7 @@ namespace OpenSquare.UI
             }
 
             Departures(em, stop, lines, view);
-            Changes(em, stop, facility, lines, view);
+            Changes(em, stop, position, lines, view);
         }
 
         /// <summary>
@@ -151,7 +179,7 @@ namespace OpenSquare.UI
         const int ChangeRows = 6;
 
         /// <summary>Waits for the lines here and the walks to the lines at stops near it (issue #722, <see cref="StopTransfers"/>).</summary>
-        static void Changes(EntityManager em, Entity stop, TransportFacility facility, List<(Entity e, BusLine line)> lines, InspectView view)
+        static void Changes(EntityManager em, Entity stop, float3 position, List<(Entity e, BusLine line)> lines, InspectView view)
         {
             BusService service = TransportSystem.Of(em.World)?.Buses;
             var here = new List<StopLine>();
@@ -167,9 +195,8 @@ namespace OpenSquare.UI
                 bool calls = TransportEditor.CallsAt(em, e, line, stop); // either way (#1321)
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
-                    if (s.Stop != stop && !nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    if (s.Stop != stop && !nearby.ContainsKey(s.Stop) && LinePlatforms.PositionOf(em, s.Stop, out float3 at))
                     {
-                        float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
                         nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>() };
                     }
                 }
@@ -191,7 +218,7 @@ namespace OpenSquare.UI
 
             // A stop other lines call at only counts for lines that do not call here as well.
             var near = new List<NearbyStop>(nearby.Values);
-            List<TransferOption> options = StopTransfers.Options(facility.Position.x, facility.Position.z, here, near, StairSeconds(em, service, stop));
+            List<TransferOption> options = StopTransfers.Options(position.x, position.z, here, near, StairSeconds(em, service, stop));
             if (options.Count == 0)
             {
                 return;
@@ -230,10 +257,11 @@ namespace OpenSquare.UI
         /// <summary>Seconds from the street down to the platforms of an underground stop by its quickest way in (stairs, escalators, gates); 0 for a stop above ground (issue #722).</summary>
         static float StairSeconds(EntityManager em, BusService service, Entity stop)
         {
-            if (service == null || !em.Exists(stop) || !service.StopAccess.TryGetValue((long)PersistentIds.Of(em, stop), out List<TransitGraph.StopEntrance> ways) || ways.Count == 0)
-            {
-                return 0f;
-            }
+            if (service == null || !em.Exists(stop)) return 0f;
+            long key = (long)PersistentIds.Of(em, stop);
+            // A drawn station's own ways in (#1391), else an underground stop's stair heads.
+            List<TransitGraph.StopEntrance> ways = service.DrawnStations.TryGetValue(key, out StationWalk walk) ? walk.StreetEntrances() : null;
+            if (ways == null && !service.StopAccess.TryGetValue(key, out ways) || ways.Count == 0) return 0f;
 
             float best = float.PositiveInfinity;
             foreach (TransitGraph.StopEntrance w in ways)

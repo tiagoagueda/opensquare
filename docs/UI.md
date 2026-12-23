@@ -837,6 +837,12 @@ Issues #411, #412 and #435. Every piece of a network has a card:
   tripped or unable to drain, single-point warnings, the utility's lens and
   a Remove button (the remove tool's command; its refusal shows on the
   card). Lines that belong to a landmark have no Remove.
+- **A stop or station** (`TransitStopInspector`): the lines calling, departures
+  and changes. A drawn station (#1576), or any station with platforms, opens it
+  by a click on a platform or a part (`StationCard.TryPick`; underground ones only
+  with the underground view on) and adds its staff, cost, riders, platforms, parts
+  and a platform picker beside each line (#1511): see "The station's card" in
+  [TRANSIT.md](TRANSIT.md).
 
 Walls, quays and canals keep `WaterworksInspector`.
 
