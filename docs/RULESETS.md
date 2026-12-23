@@ -1455,6 +1455,96 @@ game (statistics, the date, what is unlocked), so a loaded game goes on as
 one played through. Plugins' calendar hooks run after a load too (every
 load loads the plugins, as a new game does), with the same caveat.
 
+A key the file format does not have stops the scenario loading, and the
+error names it: a misspelt key would otherwise be ignored in silence. This
+holds for the file's own table, `start` and the tables of the next section.
+
+### A scenario's own rules, towns and events
+
+A scenario can add a company to its ruleset, give the towns on its map rules
+of their own, seat the player in an office other than the mayor's and stop
+the ferries for a few days (issue #1414). Every key is optional; a scenario
+without them plays as before.
+
+```lua
+return {
+  id = "tunnel",
+  ruleset = "core.rules-uk/district",
+
+  rules = {                                        -- added to the ruleset, for this game only
+    transit = {
+      operators = {
+        shuttle = { name = "Shuttle company", kind = "commercial" },
+      },
+      car_shuttles = { car_fare = 95, crossing = { ferry_car_fare = 80 } },
+    },
+    governance = {
+      organisations = {
+        { id = "shuttle_company", name = "Shuttle company", kind = "company", icon = "car",
+          owns = { "transit_operator:shuttle" }, capital = 5000000, debt_limit = 2000000,
+          offices = {
+            { id = "shuttle_director", name = "Chief executive", icon = "briefcase", playable = true,
+              permissions = { "transport.lines", "transport.remove" } },
+          } },
+      },
+    },
+  },
+
+  neighbours = {                                   -- towns with rules of their own
+    { number = 16, name = "Coquelles", ruleset = "core.rules-france/france" },
+  },
+  seat = "shuttle_director",                       -- the office a single player starts in
+  lose_on_insolvency = "shuttle_company",          -- lost when this company goes insolvent
+  ferry_stoppages = {                              -- days on which no ferry sails
+    { from = { year = 2030, month = 3, day = 2 }, to = { year = 2030, month = 3, day = 4 }, reason = "storm" },
+    { from = { year = 2030, month = 9, day = 14 }, reason = "strike" },
+  },
+}
+```
+
+- **`rules`** adds to the ruleset the scenario names; the ruleset's own files
+  and other games are not changed. `transit.operators` takes new operators
+  only (an id the ruleset has is an error), with the keys of the ruleset's
+  `operators`; an id has at most 29 lower-case letters, digits, `_` or `-`.
+  `transit.car_shuttles` takes the keys of the ruleset's `car_shuttles`, its
+  `crossing` too; what it leaves out stays the ruleset's.
+  `governance.organisations` takes organisations as a governance file does
+  ([GOVERNANCE.md](GOVERNANCE.md) "Organisations"), after the ruleset's own:
+  their ids and what they own may not be taken already, and a transit
+  operator they own must exist. Nothing else of a ruleset can be changed here.
+- **`neighbours`** names the ruleset a neighbour town takes its offices,
+  elections, approvals and taxes from ([GOVERNANCE.md](GOVERNANCE.md)
+  "Institutions per town"). `number` is the town's on the map's territory
+  layer (2 to 254), `ruleset` a full id whose package the scenario's package
+  must depend on, `name` what the lobby calls it before the map is loaded.
+  The region a player can run is the main town's country's; there is one a
+  game.
+- **`seat`** is an office of the main town or of a company, one marked
+  playable: not one above the town, of a district, or held with another. The
+  game's own mayor then runs the town and the game acts in the offices nobody
+  holds. The town's elections do not move the player, unless they have since
+  taken the mayor's office or an opposition seat. Without `seat` the player is
+  the town's head. In multiplayer the lobby seats everyone and `seat` is not used.
+- **`lose_on_insolvency`** names an organisation, not a public company (its
+  government covers its losses). The scenario is lost the moment its books
+  show an insolvency ([GOVERNANCE.md](GOVERNANCE.md)); the player is asked
+  whether to keep playing, as after any loss. Without the key, a company
+  goes insolvent as in every other game: it starts again with its capital.
+- **`ferry_stoppages`** stops the ferry that competes with the car shuttles
+  ([TRANSIT.md](TRANSIT.md)) from the start of `from` to the end of `to` (the
+  same day when left out), because of a `"strike"` or a `"storm"`. Two may not
+  share a day. The dates are the scenario's, so every player's machine and every
+  replay stops it at the same tick; the change is a command
+  (`SetFerryStoppedCommand`) and is saved with the crossing. A notice says when
+  the ferries stop, until which day, and when they sail again.
+
+What depends on the ruleset (the seat, the company, the towns' rulesets) is
+checked as the scenario starts, before the running game is touched; the game
+does not start when it does not fit. A loaded game puts `rules` back over its
+ruleset (`Scenarios.Resume`); the towns' rulesets, the seats and the ferry are
+in the save. `ScenarioRules` (`Scripting/ScenarioRules.cs`) holds what `rules`
+adds, `Core/Rules/ScenarioEvents.cs` the towns, the seat and the stoppages.
+
 ### A scenario's map and city
 
 Without `map` the player picks the map on the new-game screen. With it,
@@ -1650,7 +1740,11 @@ reads a loaded scenario back into a draft, so opening the editor with a
 scenario chosen starts from that scenario; writing a draft and loading it
 gives the same draft. Lua functions (`when`, calendar hooks) cannot be
 shown: the draft flags them, the panel says so, and the written file has a
-comment where they were; an unlock or objective whose only condition was a
+comment where they were. The keys of "A scenario's own rules, towns and
+events" cannot be changed in the panel either, but they are data: the draft
+keeps them (`ScenarioDraft.Extra`) and the written file has them as they were.
+Editing such a scenario puts its `rules` in force, so its company can build in
+the city. An unlock or objective whose only condition was a
 function needs one the editor can show before it can be written. The
 draft is kept with the city in saves (`rules.scenario-draft`, see
 [SAVES.md](SAVES.md)). Exporting a package with the map and city

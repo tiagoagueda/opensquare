@@ -209,6 +209,24 @@ namespace OpenSquare.Core.Politics
             "id", "name", "icon", "kind", "owns", "offices", "capital", "debt_limit",
         };
 
+        static readonly HashSet<string> s_AddedKeys = new HashSet<string>(StringComparer.Ordinal) { "organisations" };
+
+        /// <summary>
+        /// A copy of <paramref name="definition"/> with the <c>organisations</c> of <paramref name="added"/> after its
+        /// own (issue #1414: a scenario's company), checked as a governance file's are: ids and owner keys may
+        /// not be taken already. <paramref name="definition"/>, which other games share, is left as it is.
+        /// </summary>
+        public static GovernanceDefinition WithOrganisations(GovernanceDefinition definition, DataTable added)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (added == null) throw new ArgumentNullException(nameof(added));
+            RejectUnknown(added, s_AddedKeys);
+            GovernanceDefinition d = definition.Copy();
+            ReadOrganisations(added, d);
+            CheckChains(d, added);
+            return d;
+        }
+
         /// <summary>Reads a definition. <paramref name="packageId"/> prefixes the id (<c>core.rules/generic</c>).</summary>
         public static GovernanceDefinition Read(DataTable root, string packageId = null)
         {
@@ -513,7 +531,7 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         static void ReadOrganisations(DataTable root, GovernanceDefinition d)
         {
-            var organisations = new List<OrganisationDefinition>();
+            var organisations = new List<OrganisationDefinition>(d.Organisations); // none but with WithOrganisations
             var offices = new List<OfficeDefinition>(d.Offices);
             var where = new List<(OfficeDefinition office, string where, List<OfficeDefinition> own)>();
             List<DataTable> tables = root.List("organisations");

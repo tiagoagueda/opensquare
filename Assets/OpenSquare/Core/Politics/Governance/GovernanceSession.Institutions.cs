@@ -69,9 +69,15 @@ namespace OpenSquare.Core.Politics
         /// The rulesets the next new game's neighbours take their institutions from, by
         /// neighbour number, or null (none names one). Applied by <see cref="Start"/> before
         /// <see cref="Started"/>, so the lobby seats people in the right offices. A loaded
-        /// game keeps its own.
+        /// game keeps its own (but see <see cref="NextRulesetsOverLoad"/>). A scenario's <c>neighbours</c> set it.
         /// </summary>
         public static IReadOnlyDictionary<byte, string> NextNeighbourRulesets { get; set; }
+
+        /// <summary>
+        /// Whether <see cref="NextNeighbourRulesets"/> applies to a government read from a save too: a new
+        /// scenario game's, whose starting city is a save. For the next <see cref="Start"/> only.
+        /// </summary>
+        public static bool NextRulesetsOverLoad { get; set; }
 
         /// <summary>The main municipality's institutions: which ruleset and country the region above it belongs to. Set with the ruleset, null before.</summary>
         public static TownInstitutions HomeInstitutions { get; set; }

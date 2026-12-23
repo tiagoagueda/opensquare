@@ -80,6 +80,11 @@ namespace OpenSquare.Core.Politics
                     ReadRegion(reader, definition);
                 }
 
+                if (NextRulesetsOverLoad)
+                {
+                    ApplyNextRulesets();   // a scenario's starting city (issue #1414): made without them
+                }
+
                 PendingLoad = null;
             }
             else
@@ -96,6 +101,7 @@ namespace OpenSquare.Core.Politics
 
             NextGodMode = null;
             NextNeighbourRulesets = null;
+            NextRulesetsOverLoad = false;
 
             Started?.Invoke(Current);
             return Current;
@@ -152,6 +158,7 @@ namespace OpenSquare.Core.Politics
             PendingLoad = null;
             NextGodMode = null;
             NextNeighbourRulesets = null;
+            NextRulesetsOverLoad = false;
             HomeInstitutions = null;
             LocalPlayer = GovernanceActors.LocalPlayer;
         }

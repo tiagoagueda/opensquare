@@ -240,6 +240,9 @@ namespace OpenSquare.Core.Politics
             return path;
         }
 
+        /// <summary>A copy to add to (<see cref="GovernanceReader.WithOrganisations"/>); what it lists is shared, never changed.</summary>
+        internal GovernanceDefinition Copy() => (GovernanceDefinition)MemberwiseClone();
+
         /// <summary>The permissions an office's grants cover (not counting delegation).</summary>
         public List<string> PermissionsOf(OfficeDefinition office) => Permissions.Expand(office.Grants, KnownPermissions);
     }

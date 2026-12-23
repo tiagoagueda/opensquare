@@ -171,7 +171,9 @@ namespace OpenSquare.Scripting
                 // Multiplayer: elections are about the lobby's head, the same person on every
                 // machine (the local player differs per machine); with an AI head they move no person.
                 int electionPlayer = LobbySession.ElectionPlayer(GovernanceSession.LocalPlayer);
-                if (GovernanceActors.IsHuman(electionPlayer))
+                // A single player a scenario seats in a company (issue #1414) keeps it, whoever the town elects.
+                bool follows = LobbySession.Plan != null || Core.Rules.ScenarioSeat.FollowsElections(m_State, electionPlayer, Scenarios.Current?.Seat);
+                if (GovernanceActors.IsHuman(electionPlayer) && follows)
                 {
                     m_State.SyncElection(electionPlayer, playerIsMayor);
                 }
@@ -458,8 +460,20 @@ namespace OpenSquare.Scripting
             GovernanceSession.NextGodMode = !loaded && Rules.GodMode ? LobbySession.GodModePlayer(GovernanceSession.LocalPlayer) : (int?)null;
             // The region above the towns is the main municipality's country's (issue #1414).
             GovernanceSession.HomeInstitutions = new TownInstitutions(rules.FullId, rules.Country);
+            // A scenario's towns and seat (issue #1414), as its new game starts: its starting city is a save made without them.
+            Scenario scenario = Scenarios.TakeStarting();
+            if (scenario != null && scenario.Neighbours.Count > 0)
+            {
+                GovernanceSession.NextNeighbourRulesets = scenario.Neighbours.ToDictionary(n => n.Number, n => n.RulesetId);
+                GovernanceSession.NextRulesetsOverLoad = loaded;
+            }
+
             m_State = GovernanceSession.Start(rules.Governance, GovernanceSession.NextVacancies, m_NowMs);
             m_State.NowMs = m_NowMs;
+            if (scenario?.Seat != null && LobbySession.Plan == null)
+            {
+                Core.Rules.ScenarioSeat.Take(m_State, GovernanceSession.LocalPlayer, scenario.Seat);
+            }
 
             if (startingFromLobby && LobbySession.Plan != null)
             {

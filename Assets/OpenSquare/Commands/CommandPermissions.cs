@@ -463,6 +463,8 @@ namespace OpenSquare.Commands
             "PlaceMapPinCommand", "RemoveMapPinCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
+            // A scenario's ferry strikes and storms, and its loss when its company fails (issue #1414): the rules' only.
+            "SetFerryStoppedCommand", "LoseScenarioCommand",
         };
 
         /// <summary>
@@ -501,6 +503,8 @@ namespace OpenSquare.Commands
             { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
+            // A scenario's events (issue #1414), the same.
+            { "SetFerryStoppedCommand", Core.Setup.Cheats.None }, { "LoseScenarioCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -512,6 +516,7 @@ namespace OpenSquare.Commands
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
+            "SetFerryStoppedCommand", "LoseScenarioCommand",
         };
 
         /// <summary>

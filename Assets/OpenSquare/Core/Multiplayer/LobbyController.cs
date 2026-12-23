@@ -396,11 +396,11 @@ namespace OpenSquare.Core.Multiplayer
         /// (<see cref="LobbyState.StartProblems"/>), freezes it and sends it to
         /// everyone, who all raise <see cref="GameStarting"/>. Returns why not, or null.
         /// </summary>
-        public string StartGame(Politics.GovernanceDefinition definition = null, bool godMode = false)
+        public string StartGame(Politics.GovernanceDefinition definition = null, bool godMode = false, Func<byte, Politics.GovernanceDefinition> neighbours = null)
         {
             if (!IsCoordinator) return LastError = Translations.Mark("Only the coordinator starts the game.");
             if (State == null) return LastError = Translations.Mark("Waiting for the lobby.");
-            List<string> problems = State.StartProblems(definition, godMode);
+            List<string> problems = State.StartProblems(definition, godMode, neighbours);
             if (problems.Count > 0) return LastError = problems[0];
             Started = true;
             LastError = null;
@@ -441,7 +441,7 @@ namespace OpenSquare.Core.Multiplayer
         }
 
         static bool IsAssignment(LobbyChangeKind kind) =>
-            kind == LobbyChangeKind.Seat || kind == LobbyChangeKind.Unseat || kind == LobbyChangeKind.SetFallback || kind == LobbyChangeKind.ListMunicipality || kind == LobbyChangeKind.Ready || kind == LobbyChangeKind.Remove;
+            kind == LobbyChangeKind.Seat || kind == LobbyChangeKind.Unseat || kind == LobbyChangeKind.SetFallback || kind == LobbyChangeKind.ListMunicipality || kind == LobbyChangeKind.SetScenario || kind == LobbyChangeKind.Ready || kind == LobbyChangeKind.Remove;
 
         void Broadcast(byte[] data) => m_Link.Send(data);
 
@@ -463,6 +463,9 @@ namespace OpenSquare.Core.Multiplayer
 
         /// <summary>The ruleset's hierarchy, to name lobby seats in the chat; the screen sets it.</summary>
         public Politics.GovernanceDefinition RoleDefinition { get; set; }
+
+        /// <summary>The hierarchy of a neighbour with institutions of its own (issue #1414), or null, for the same; the screen sets it.</summary>
+        public Func<byte, Politics.GovernanceDefinition> NeighbourRoles { get; set; }
 
         /// <summary>The local player says <paramref name="text"/> to everyone. Returns why not, in English (translate before showing), or null.</summary>
         public string Say(string text)
@@ -532,13 +535,21 @@ namespace OpenSquare.Core.Multiplayer
             if (clean != null) AddChat(from, player?.Name ?? member.Name, clean, false);
         }
 
+        /// <summary>The hierarchy that names the seat <paramref name="player"/> holds in the lobby.</summary>
+        Politics.GovernanceDefinition SeatDefinition(int player)
+        {
+            LobbySeat seat = State?.SeatOf(player);
+            Politics.GovernanceDefinition own = seat == null || seat.Municipality == LobbyState.GovernedMunicipality ? null : NeighbourRoles?.Invoke(seat.Municipality);
+            return own ?? RoleDefinition;
+        }
+
         void AddChat(int from, string name, string text, bool own, int to = ChatMessage.Everyone, string toName = null)
         {
             Politics.GovernanceState government = Started && Politics.GovernanceSession.Current != null ? Politics.GovernanceSession.GovernmentOf(from) : null;
             Chat.Add(new ChatMessage(from,
                 // TRANSLATORS: A text in the lobby controller. {0} is the from
                 ChatText.Clean(name, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", from + 1),
-                ChatRoles.Of(from, State, government, RoleDefinition),
+                ChatRoles.Of(from, State, government, SeatDefinition(from)),
                 // TRANSLATORS: A text in the lobby controller. {0} is a value
                 text, own, to, to == ChatMessage.Everyone ? null : ChatText.Clean(toName, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", to + 1)));
         }

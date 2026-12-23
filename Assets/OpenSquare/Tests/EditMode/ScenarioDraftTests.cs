@@ -214,18 +214,58 @@ namespace OpenSquare.Tests
                 Assert.That(ScenarioLuaWriter.Write(ScenarioDraft.Read(r, ScenarioDraft.SaveVersion)), Is.EqualTo(lua));
             }
 
-            // A layout from before them (version 1: without the two bytes and the city's empty name) leaves the player's choice.
+            // A layout from before them (version 1: without the two bytes, the city's empty name and the empty text of #1414) leaves the player's choice.
             stream.Position = 0;
             using (var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true))
             {
                 ScenarioDraft old = ScenarioDraft.Read(r, 1);
                 Assert.That(old.Pace, Is.Null);
                 Assert.That(old.ConstructionSpeed, Is.Null);
-                Assert.That(stream.Position, Is.EqualTo(stream.Length - 3));
+                Assert.That(stream.Position, Is.EqualTo(stream.Length - 4));
             }
 
             Assert.That(ScenarioTimes.ParsePace("year"), Is.Null);
             Assert.That(ScenarioTimes.ParseSpeed("instant"), Is.Null);
+        }
+
+        [Test]
+        public void ADraftKeepsWhatTheEditorCannotShow()
+        {
+            // Issue #1414: a scenario's own company, towns and events go through the editor as they came.
+            ScenarioDraft draft = RiverTown();
+            draft.Extra = ScenarioLuaWriter.Fields(new (string, object)[]
+            {
+                ("rules", new Dictionary<string, object>
+                {
+                    ["transit"] = new Dictionary<string, object>
+                    {
+                        ["operators"] = new Dictionary<string, object> { ["my-line"] = new Dictionary<string, object> { ["name"] = "A \"line\"", ["price_per_km"] = 1.25 } },
+                    },
+                }),
+                ("neighbours", new List<object> { new Dictionary<string, object> { ["ruleset"] = "a.b/c", ["number"] = 16.0 } }),
+                ("seat", "director"),
+            });
+            string lua = ScenarioLuaWriter.Write(draft);
+            StringAssert.Contains("  neighbours = {\n    { number = 16, ruleset = \"a.b/c\" },\n  },\n", lua);
+            StringAssert.Contains("[\"my-line\"] = { name = ", lua);
+            LuaTable read = Run(lua);
+            Assert.That(read["seat"].Read<string>(), Is.EqualTo("director"));
+            Assert.That(ScenarioLuaWriter.Write(draft.Clone()), Is.EqualTo(lua));
+
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) draft.Write(w);
+            stream.Position = 0;
+            using (var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true))
+            {
+                Assert.That(ScenarioLuaWriter.Write(ScenarioDraft.Read(r, ScenarioDraft.SaveVersion)), Is.EqualTo(lua));
+            }
+
+            // Layout 3 ends before it.
+            stream.Position = 0;
+            using (var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true))
+            {
+                Assert.That(ScenarioDraft.Read(r, 3).Extra, Is.Empty);
+            }
         }
 
         [Test]

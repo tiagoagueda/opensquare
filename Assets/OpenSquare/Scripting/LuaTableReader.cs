@@ -290,6 +290,18 @@ namespace OpenSquare.Scripting
             return keys.Select(k => (k, m_Table[k])).ToList();
         }
 
+        /// <summary>Refuses a key that is not among <paramref name="known"/>: a misspelt one would otherwise be ignored in silence.</summary>
+        public void RejectUnknown(params string[] known)
+        {
+            foreach ((string key, LuaValue _) in Entries())
+            {
+                if (Array.IndexOf(known, key) < 0)
+                {
+                    throw Error($"unknown key '{LuaData.Clip(key)}' (expected one of {string.Join(", ", known)})");
+                }
+            }
+        }
+
         /// <summary>A table read from an entry: its key, which comes from the script, is cut short in messages.</summary>
         public LuaTableReader Child(LuaValue value, string key) =>
             value.TryRead(out LuaTable t) ? Make(t, $"{Where}: {LuaData.Clip(key)}") : throw Error($"'{LuaData.Clip(key)}' must be a table");

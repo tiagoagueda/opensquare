@@ -1428,6 +1428,14 @@ mayor's, or left static.
   screen shows it under the title, or the governed municipality's name when
   the city has none (`CityLabel`). A joiner gets it in the lobby's bytes
   (wire version 3, which added it).
+- **The scenario** (#1414): the full id of the scenario to be played
+  (`LobbyState.ScenarioId`, at most 128 characters), or empty for any game. The
+  coordinator sets it (`LobbyChange.SetScenario`, which clears the ready flags).
+  The lobby then offers that scenario's offices: the main town's with the
+  companies the scenario adds, and in each neighbour the scenario gives a
+  ruleset of its own, that ruleset's (`Scripting/ScenarioOffices.cs`;
+  `LobbyRoles.List` and `StartProblems` take a neighbour's hierarchy as a
+  function). In the lobby's bytes since wire version 4.
 - **The municipalities**: the governed one (number 1 on the territory
   layer) and the neighbours that could be governed (2 to 254, with their
   names), and who runs each one nobody is seated in: `Static` (summed, as in
@@ -1481,7 +1489,7 @@ is no player and holds no municipality or role.
 **Changes are broadcast, not private.** Every peer keeps a copy of the
 lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,
 `Remove`, `Rename`, `Ready`, `Seat`, `Unseat`, `SetFallback`,
-`ListMunicipality`) in the same order:
+`ListMunicipality`, `SetScenario`) in the same order:
 
 1. A player sends their request to the coordinator. The network layer sets
    its `Issuer` from the connection it came from, never from the bytes.
@@ -1595,7 +1603,9 @@ the session; by default it only closes the lobby), and `LobbySession.End()`
 goes back to single player when the session ends (local player 0, vacancy
 rule and player names back to their defaults).
 
-**The screen.** The players, each with their badges (coordinator, away,
+**The screen.** The scenario, or "Any game" (a list for the coordinator;
+picking one also lists the neighbours it gives rules of their own, and the New
+game page then opens on it); the players, each with their badges (coordinator, away,
 ready) and role: watching, the mayor, or one of the ruleset's playable
 offices of the municipality's level (the coordinator picks from a list),
 a territorial office in one district, or the head or a role of a listed

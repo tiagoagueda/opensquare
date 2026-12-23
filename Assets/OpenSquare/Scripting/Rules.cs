@@ -122,6 +122,17 @@ namespace OpenSquare.Scripting
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
         }
 
+        /// <summary>
+        /// Puts a scenario's additions (its <c>rules</c>, issue #1414) over the ruleset in force, for this game only;
+        /// null takes them away. Throws <see cref="ScriptException"/>, changing nothing, when they do not fit.
+        /// </summary>
+        public static void ApplyScenario(ScenarioRules extra)
+        {
+            if (Current == null) return;
+            Current.ApplyScenario(extra);
+            Core.Transit.TransitRules.Current = Current.Transit;
+        }
+
         /// <summary>Who goes first in traffic, from the ruleset's <c>traffic</c> table.</summary>
         public static Core.Traffic.TrafficPriorityRules TrafficPriorityRulesOf(Ruleset ruleset)
         {
@@ -495,12 +506,14 @@ namespace OpenSquare.Scripting
         {
             Scenario scenario = Scenarios.Current;
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            EntityManager em = EntityManager;
+            FollowFerries(scenario, clock);
+            FollowCompany(scenario, em);
             if (scenario == null || !clock.StartedNewDay)
             {
                 return;
             }
 
-            EntityManager em = EntityManager;
             if (!RulesStateAccess.TryGet(em, out _) || ScenarioEnd.ShouldAsk(RulesStateAccess.State(em).Outcome, RulesStateAccess.State(em).PlayingOn))
             {
                 // Not begun yet (the begin command is still queued), or won or lost and the
@@ -521,6 +534,28 @@ namespace OpenSquare.Scripting
             {
                 UnityEngine.Debug.LogError(e.Message);
             }
+        }
+
+        /// <summary>
+        /// The scenario's strikes and storms stop the ferry on their dates and end again (issue #1414), won or
+        /// lost or not. It compares what the dates say with what the save says, so a loaded or joined game, or one
+        /// whose scenario is gone, comes right by itself.
+        /// </summary>
+        void FollowFerries(Scenario scenario, in SimClock clock)
+        {
+            Core.Transit.CrossingDemand crossings = World.GetExistingSystemManaged<Simulation.Transport.CarShuttleSystem>()?.Crossings;
+            if (crossings == null) return;
+            FerryStoppage? now = FerryStoppage.At(scenario?.FerryStoppages, clock.CalendarMs);
+            if (now.HasValue == crossings.FerryStopped) return;
+            CommandQueue.EnqueueFromRules(now is FerryStoppage s ? new SetFerryStoppedCommand(true, s.Reason, s.To.ToMilliseconds()) : new SetFerryStoppedCommand(false));
+        }
+
+        /// <summary>The scenario is lost once the company it names has been insolvent (<c>lose_on_insolvency</c>, issue #1414).</summary>
+        static void FollowCompany(Scenario scenario, EntityManager em)
+        {
+            string company = scenario?.LoseOnInsolvency;
+            if (company == null || !(Core.Politics.CompanyAccounts.Current.Of(company)?.Insolvencies > 0) || !RulesStateAccess.TryGet(em, out _)) return;
+            if (RulesStateAccess.State(em).Outcome == ScenarioOutcome.Running) CommandQueue.EnqueueFromRules(new LoseScenarioCommand(company));
         }
     }
 }

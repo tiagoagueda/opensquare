@@ -229,7 +229,8 @@ refused by the command itself. Looking is never restricted.
   times for everyone (issue #1044);
 - the calendar jumping ahead, and construction finished at once;
 - the scenario's own bookkeeping: `BeginRulesCommand`, `UnlockFeatureCommand`,
-  `ObjectiveResultCommand`, `PlayOnAfterScenarioCommand`, scripted
+  `ObjectiveResultCommand`, `PlayOnAfterScenarioCommand`,
+  `SetFerryStoppedCommand`, `LoseScenarioCommand`, scripted
   notifications and asset date overrides;
 - the scenario editor's brushes: geology, territory, protected areas,
   contamination, census and building imports;
@@ -983,8 +984,9 @@ above.
 - **Naming it.** `GovernanceSession.NextNeighbourRulesets` (neighbour number
   to ruleset id) is taken up when the next new game's government starts,
   before the lobby seats anyone; `SetNeighbourRuleset` does the same for one
-  neighbour until it has a government. No scenario key or menu sets it yet:
-  the Channel Tunnel scenario will.
+  neighbour until it has a government. A scenario's `neighbours` sets it
+  ([RULESETS.md](RULESETS.md) "A scenario's own rules, towns and events"), over
+  its starting city too (`NextRulesetsOverLoad`); no menu does.
 - **What it changes.** The neighbour's government is made under that
   ruleset's hierarchy, its politics under its elected bodies, elections and
   approvals, and its budget under its taxes, fees, state transfers, starting

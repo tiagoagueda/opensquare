@@ -38,6 +38,9 @@ namespace OpenSquare.Core.Multiplayer
         /// <see cref="LobbyState.NeighbourFallback"/> as its runner.
         /// </summary>
         ListMunicipality = 9,
+
+        /// <summary>The coordinator says which scenario the game will be (issue #1414), or none: its offices are the ones the lobby lists.</summary>
+        SetScenario = 10,
     }
 
     /// <summary>
@@ -66,7 +69,7 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>The player it is about.</summary>
         public int Player;
 
-        /// <summary><see cref="LobbyChangeKind.Join"/>, <see cref="LobbyChangeKind.Rename"/>: the name. <see cref="LobbyChangeKind.ListMunicipality"/>: the municipality's.</summary>
+        /// <summary><see cref="LobbyChangeKind.Join"/>, <see cref="LobbyChangeKind.Rename"/>: the name. <see cref="LobbyChangeKind.ListMunicipality"/>: the municipality's. <see cref="LobbyChangeKind.SetScenario"/>: the scenario's full id, empty for none.</summary>
         public string Name = string.Empty;
 
         /// <summary><see cref="LobbyChangeKind.Ready"/>: ready or not.</summary>
@@ -101,6 +104,9 @@ namespace OpenSquare.Core.Multiplayer
         public static LobbyChange ListMunicipality(int by, byte municipality, string name) =>
             new LobbyChange { Kind = LobbyChangeKind.ListMunicipality, Issuer = by, Municipality = municipality, Name = name ?? string.Empty };
 
+        public static LobbyChange SetScenario(int by, string scenarioId) =>
+            new LobbyChange { Kind = LobbyChangeKind.SetScenario, Issuer = by, Name = scenarioId ?? string.Empty };
+
         // ---- wire ----------------------------------------------------------------
 
         public void Write(BinaryWriter o)
@@ -126,7 +132,7 @@ namespace OpenSquare.Core.Multiplayer
                 int version = i.ReadByte();
                 if (version < 1 || version > WireVersion) throw new InvalidDataException($"lobby change version {version} is not known");
                 var c = new LobbyChange { Kind = (LobbyChangeKind)i.ReadByte() };
-                if (c.Kind < LobbyChangeKind.Join || c.Kind > LobbyChangeKind.ListMunicipality) throw new InvalidDataException("unknown lobby change");
+                if (c.Kind < LobbyChangeKind.Join || c.Kind > LobbyChangeKind.SetScenario) throw new InvalidDataException("unknown lobby change");
                 c.Issuer = i.ReadInt32();
                 c.Revision = i.ReadUInt32();
                 c.Player = i.ReadInt32();
@@ -241,6 +247,13 @@ namespace OpenSquare.Core.Multiplayer
                         return Translations.Mark("A municipality's name has at most 100 letters, without control characters.");
                     return null;
 
+                case LobbyChangeKind.SetScenario:
+                    // TRANSLATORS: Why a change in the multiplayer lobby is refused: only the coordinator picks the scenario to play (issue #1414)
+                    if (!byCoordinator) return Translations.Mark("Only the coordinator chooses the scenario.");
+                    // TRANSLATORS: Why a change in the multiplayer lobby is refused: the scenario asked for cannot exist (issue #1414)
+                    if (CleanScenario(c.Name) == null) return Translations.Mark("There is no such scenario.");
+                    return null;
+
                 default:
                     return Translations.Mark("That is not a lobby change.");
             }
@@ -335,6 +348,16 @@ namespace OpenSquare.Core.Multiplayer
                     else
                     {
                         listed.Name = (c.Name ?? string.Empty).Trim();
+                    }
+
+                    break;
+
+                case LobbyChangeKind.SetScenario:
+                    string scenario = CleanScenario(c.Name);
+                    if (ScenarioId != scenario)
+                    {
+                        ScenarioId = scenario;
+                        ResetReady();
                     }
 
                     break;

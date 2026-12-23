@@ -630,6 +630,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LanguageShareTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DistrictComparisonTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDraftTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ScenarioEventsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrafficFlowMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteTraceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IdmMathTests.cs" />

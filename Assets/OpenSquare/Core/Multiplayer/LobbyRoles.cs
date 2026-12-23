@@ -82,9 +82,13 @@ namespace OpenSquare.Core.Multiplayer
         /// is loaded. A territorial office is offered in each of them, in each
         /// district someone is already seated in, and in the lowest-numbered
         /// district not yet known: districts are drawn in the game, so the
-        /// next number is the next district drawn.
+        /// next number is the next district drawn. <paramref name="neighbours"/>
+        /// gives the hierarchy of a neighbour with institutions of its own
+        /// (issue #1414: a scenario's), whose co-op offices are then its own; null
+        /// from it, or none given: the main municipality's.
         /// </summary>
-        public static List<LobbyRole> List(LobbyState lobby, GovernanceDefinition definition, IEnumerable<(byte id, string name)> districts = null, bool godMode = false)
+        public static List<LobbyRole> List(LobbyState lobby, GovernanceDefinition definition, IEnumerable<(byte id, string name)> districts = null, bool godMode = false,
+            System.Func<byte, GovernanceDefinition> neighbours = null)
         {
             const byte home = LobbyState.GovernedMunicipality;
             var list = new List<LobbyRole> { new LobbyRole(home, null), new LobbyRole(home, string.Empty) };
@@ -135,7 +139,8 @@ namespace OpenSquare.Core.Multiplayer
                 {
                     if (m.IsGovernedOne) continue;
                     list.Add(new LobbyRole(m.Number, string.Empty));
-                    foreach (OfficeDefinition o in coop)
+                    GovernanceDefinition own = neighbours?.Invoke(m.Number);
+                    foreach (OfficeDefinition o in own == null ? coop : Coop(own))
                     {
                         list.Add(new LobbyRole(m.Number, o.Id));
                     }

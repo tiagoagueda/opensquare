@@ -271,17 +271,77 @@ namespace OpenSquare.Scripting
                 return false;
             }
 
-            if (!StartGame(resolution.LoadOrder.Select(p => new ModRequest(p.Id)), chosen.RulesetId, null, errors))
+            // Its own rules, seat and towns (issue #1414) are checked before anything of the running game is touched.
+            if (!Fits(chosen, resolution.LoadOrder, clock, errors) ||
+                !StartGame(resolution.LoadOrder.Select(p => new ModRequest(p.Id)), chosen.RulesetId, null, errors))
             {
                 chosen.Dispose();
                 return false;
             }
 
+            Rules.ApplyScenario(chosen.ExtraRules);
             Scenarios.Activate(chosen);
+            Scenarios.MarkStarting();
             // The scenario's asset_dates, in force from the first day (saved with the game from then on).
             Core.Assets.AssetDateOverrides.Game.Set(Core.Assets.AssetDateSource.Scenario, chosen.FullId, chosen.AssetDates);
             OpenSquare.Commands.CommandQueue.EnqueueFromRules(chosen.BeginCommand());
             return true;
+        }
+
+        /// <summary>Whether a scenario's own keys fit its ruleset (<see cref="Scenario.ApplyTo"/>), tried on a copy of the ruleset nobody plays with.</summary>
+        static bool Fits(Scenario scenario, IReadOnlyList<ModPackage> packages, in SimClock clock, List<string> errors)
+        {
+            if (!scenario.HasOwnRules) return true;
+            Ruleset trial = null;
+            try
+            {
+                trial = NeighbourRules.Load(packages, scenario.RulesetId, clock);
+                if (trial != null) scenario.ApplyTo(trial, packages, clock); // a ruleset that is not there is StartGame's error
+                return true;
+            }
+            catch (System.Exception e) when (e is ScriptException || e is ModException)
+            {
+                errors.Add(e.Message);
+                return false;
+            }
+            finally
+            {
+                trial?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Puts a scenario's own rules (issue #1414) over the ruleset in force without starting the scenario: for the
+        /// scenario editor, whose city may hold the scenario's company. False, with the reason in
+        /// <paramref name="errors"/>, when they do not fit. A scenario that is not among the game's packages adds nothing.
+        /// </summary>
+        public static bool ApplyScenarioRules(string scenarioId, List<string> errors)
+        {
+            if (Loaded == null) return true;
+            var unread = new List<string>();
+            SimClock clock = SimClock.Create(SimClockSystem.DefaultWorldSeed, GameCalendar.DefaultStartMs);
+            List<Scenario> scenarios = Scenario.LoadAll(Loaded.LoadOrder, clock, unread);
+            try
+            {
+                Scenario chosen = scenarios.FirstOrDefault(s => s.FullId == scenarioId);
+                if (chosen == null)
+                {
+                    Debug.LogWarning($"OpenSquare: scenario '{scenarioId}' is not loaded, so its own rules are not in force. {string.Join(" ", unread)}");
+                    return true;
+                }
+
+                Rules.ApplyScenario(chosen.ExtraRules);
+                return true;
+            }
+            catch (ScriptException e)
+            {
+                errors.Add(e.Message);
+                return false;
+            }
+            finally
+            {
+                scenarios.ForEach(s => s.Dispose());
+            }
         }
 
         /// <summary>

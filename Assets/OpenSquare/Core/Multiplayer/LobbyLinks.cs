@@ -121,12 +121,21 @@ namespace OpenSquare.Core.Multiplayer
             LobbyState initial = null;
             if (created)
             {
+                // The scenario already running, and the towns it gave rules of their own, so people can be seated in them (issue #1414).
+                OpenSquare.Core.Setup.GameSetup setup = OpenSquare.Core.Setup.GameSetup.Current;
+                string scenario = GovernanceSession.Current != null && setup != null && setup.Mode == OpenSquare.Core.Setup.GameMode.Scenario ? setup.ScenarioId : null;
+                var towns = new List<(byte, string)> { (LobbyState.GovernedMunicipality, string.Empty) };
+                if (!string.IsNullOrEmpty(scenario))
+                {
+                    foreach (byte n in GovernanceSession.NeighbourRulesets.Keys) towns.Add((n, string.Empty));
+                }
+
                 initial = link.Dedicated
-                    ? LobbyState.Create(LobbySessionKind.Server, null, new[] { (LobbyState.GovernedMunicipality, string.Empty) }, dedicated: true,
-                        cityName: OpenSquare.Core.Setup.GameSetup.Current?.CityName)
+                    ? LobbyState.Create(LobbySessionKind.Server, null, towns, dedicated: true,
+                        cityName: setup?.CityName, scenarioId: scenario)
                     // TRANSLATORS: A text in the lobby session. {0} is a value
-                    : LobbyState.Create(link.Kind, LobbyState.CleanName(localName) ?? Localization.Translations.T("Player {0}", Math.Max(0, link.LocalPlayer) + 1), new[] { (LobbyState.GovernedMunicipality, string.Empty) },
-                        creatorNumber: Math.Max(0, link.LocalPlayer), cityName: OpenSquare.Core.Setup.GameSetup.Current?.CityName);
+                    : LobbyState.Create(link.Kind, LobbyState.CleanName(localName) ?? Localization.Translations.T("Player {0}", Math.Max(0, link.LocalPlayer) + 1), towns,
+                        creatorNumber: Math.Max(0, link.LocalPlayer), cityName: setup?.CityName, scenarioId: scenario);
             }
 
             LobbyController c = Open(link, initial);

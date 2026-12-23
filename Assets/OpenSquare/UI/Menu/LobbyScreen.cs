@@ -34,6 +34,9 @@ namespace OpenSquare.UI
         bool m_Dirty = true;
         string m_Error;
         GovernanceDefinition m_Definition;
+        ScenarioOffices m_Offices;                      // of the scenario the lobby names (issue #1414)
+        string m_OfficesFor = string.Empty;
+        List<(string id, string name)> m_Scenarios;     // the installed ones, read when the lobby is first drawn
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -78,7 +81,7 @@ namespace OpenSquare.UI
             if (m_Controller != null) m_Controller.Changed -= MarkDirty;
             m_Controller = c;
             m_Chat = null;
-            if (m_Controller != null) m_Controller.RoleDefinition = Definition;   // names the seats in the chat
+            NameChatRoles();
             if (m_Controller != null) m_Controller.Changed += MarkDirty;
             m_Dirty = true;
         }
@@ -103,8 +106,48 @@ namespace OpenSquare.UI
             }
         }
 
-        GovernanceDefinition Definition =>
+        /// <summary>The main town's government: the scenario's when the lobby names one (issue #1414), else the generic one, as the game is chosen later.</summary>
+        GovernanceDefinition Definition => Offices?.Main ?? Generic;
+
+        GovernanceDefinition Generic =>
             m_Definition ?? (m_Definition = GovernanceCatalog.Find(GovernanceDefaults.GenericId) ?? GovernanceDefaults.Minimal());
+
+        /// <summary>The offices of the scenario the lobby names, or null: none, or one not installed here.</summary>
+        ScenarioOffices Offices
+        {
+            get
+            {
+                string id = m_Controller?.State?.ScenarioId ?? string.Empty;
+                if (id != m_OfficesFor)
+                {
+                    m_OfficesFor = id;
+                    m_Offices = id.Length == 0 ? null : ScenarioOffices.Load(id);
+                }
+
+                return m_Offices;
+            }
+        }
+
+        /// <summary>The government of a neighbour the scenario gives rules of its own, or null.</summary>
+        GovernanceDefinition OwnDefinition(byte municipality) => Offices?.Of(municipality);
+
+        /// <summary>The names of the seats in the chat.</summary>
+        void NameChatRoles()
+        {
+            if (m_Controller == null) return;
+            m_Controller.RoleDefinition = Definition;
+            m_Controller.NeighbourRoles = OwnDefinition;
+        }
+
+        /// <summary>The scenario of a lobby whose coordinator (this player) now chooses the game, or null: the new-game page opens on it.</summary>
+        public static string StartedScenario
+        {
+            get
+            {
+                LobbyController c = LobbySession.Controller;
+                return c != null && c.IsCoordinator && c.Started && !string.IsNullOrEmpty(c.State?.ScenarioId) ? c.State.ScenarioId : null;
+            }
+        }
 
         /// <summary>
         /// Whether the game the lobby leads to is in god mode, so the state's
@@ -140,6 +183,7 @@ namespace OpenSquare.UI
             }
 
             LobbyState s = c.State;
+            NameChatRoles();
             if (s != null && c.Started)
             {
                 m_Body.Add(StartedBanner(c, s));
@@ -177,6 +221,9 @@ namespace OpenSquare.UI
                 panel.Add(city);
             }
 
+            VisualElement scenario = ScenarioChoice(c, s);
+            if (scenario != null) panel.Add(scenario);
+
             // TRANSLATORS: A label in the lobby screen (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("Players", "os-h3"));
             foreach (LobbyPlayer p in s.Players)
@@ -196,7 +243,7 @@ namespace OpenSquare.UI
             panel.Add(Ui.Text("Chat", "os-h3"));
             panel.Add(Chat(c));
 
-            List<string> problems = s.StartProblems(Definition, GodMode);
+            List<string> problems = s.StartProblems(Definition, GodMode, OwnDefinition);
             var footer = Ui.Box("os-col");
             if (!string.IsNullOrEmpty(m_Error))
             {
@@ -217,7 +264,7 @@ namespace OpenSquare.UI
             buttons.Add(Ui.Box("os-grow"));
             if (c.IsCoordinator)
             {
-                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition, GodMode)));
+                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition, GodMode, OwnDefinition)));
                 start.SetEnabled(problems.Count == 0);
                 start.tooltip = Translations.T("Then choose a new game or a saved one on the menu. The others join from your game once it starts.");
                 buttons.Add(start);
@@ -291,7 +338,7 @@ namespace OpenSquare.UI
         /// town (issue #1408), then the head and roles of each neighbour the
         /// lobby lists (issue #442).
         /// </summary>
-        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts(), GodMode);
+        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts(), GodMode, OwnDefinition);
 
         /// <summary>The loaded map's districts, by number and name; none before a map is loaded.</summary>
         static IEnumerable<(byte, string)> Districts()
@@ -303,7 +350,7 @@ namespace OpenSquare.UI
         /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town", "District manager, district 2" or "CEO, Concessionaire".</summary>
         string RoleLabel(LobbyState s, LobbyRole r)
         {
-            GovernanceDefinition d = Definition;
+            GovernanceDefinition d = (r.Municipality == LobbyState.GovernedMunicipality ? null : OwnDefinition(r.Municipality)) ?? Definition;
             // TRANSLATORS: A text in the lobby screen. Short text: keep the translation short too
             if (r.IsWatching) return Translations.T("Watching");
             string office = r.IsHead
@@ -332,9 +379,63 @@ namespace OpenSquare.UI
             return m == null || m.IsGovernedOne ? office : Translations.T("{0}, {1}", office, NeighbourName(m));
         }
 
-        static string NeighbourName(LobbyMunicipality m) =>
+        string NeighbourName(LobbyMunicipality m)
+        {
+            string name = string.IsNullOrEmpty(m.Name) ? Offices?.Towns.FirstOrDefault(t => t.Number == m.Number)?.Name : m.Name;
             // TRANSLATORS: A text in the lobby screen. {0} is the number
-            string.IsNullOrEmpty(m.Name) ? Translations.T("Neighbour {0}", m.Number - 1) : m.Name;
+            return string.IsNullOrEmpty(name) ? Translations.T("Neighbour {0}", m.Number - 1) : name;
+        }
+
+        /// <summary>
+        /// Which scenario the game will be (issue #1414): the coordinator's choice, its name for the others; null when there
+        /// is nothing to show. Picking one lists the towns it gives rules of their own, so people can be seated in them.
+        /// </summary>
+        VisualElement ScenarioChoice(LobbyController c, LobbyState s)
+        {
+            var row = Ui.Box("os-row");
+            // TRANSLATORS: A label in the multiplayer lobby, before the name of the scenario to be played (issue #1414). Short text: keep the translation short too
+            row.Add(Ui.Text("Scenario", "os-h3", "os-grow"));
+            if (!c.IsCoordinator)
+            {
+                if (s.ScenarioId.Length == 0) return null;
+                row.Add(Ui.Raw(Offices?.Name ?? s.ScenarioId, "os-tiny"));
+                return row;
+            }
+
+            m_Scenarios ??= ScenarioOffices.Choices();
+            var ids = new List<string> { string.Empty };
+            // TRANSLATORS: The first choice of the scenario list in the multiplayer lobby: no scenario, the game is chosen later (issue #1414). Short text: keep the translation short too
+            var labels = new List<string> { Translations.T("Any game") };
+            foreach ((string id, string name) in m_Scenarios)
+            {
+                ids.Add(id);
+                labels.Add(labels.Contains(name) ? $"{name} ({id})" : name);
+            }
+
+            if (s.ScenarioId.Length > 0 && !ids.Contains(s.ScenarioId))
+            {
+                ids.Add(s.ScenarioId);
+                labels.Add(s.ScenarioId);
+            }
+
+            var dropdown = Ui.PlainChoices(new DropdownField(labels, ids.IndexOf(s.ScenarioId)));
+            // TRANSLATORS: A tooltip on the scenario list in the multiplayer lobby (issue #1414)
+            dropdown.tooltip = Translations.T("The roles below are the scenario's: its companies, and its neighbouring towns with their own offices.");
+            dropdown.RegisterValueChangedCallback(e =>
+            {
+                int index = labels.IndexOf(e.newValue);
+                if (index < 0) return;
+                string error = c.Request(LobbyChange.SetScenario(c.LocalPlayer, ids[index]));
+                foreach (Core.Rules.ScenarioTown town in error == null && Offices != null ? Offices.Towns : Array.Empty<Core.Rules.ScenarioTown>())
+                {
+                    error ??= c.Request(LobbyChange.ListMunicipality(c.LocalPlayer, town.Number, town.Name));
+                }
+
+                Report(error);
+            });
+            row.Add(dropdown);
+            return row;
+        }
 
         /// <summary>The next neighbour to list: the loaded map's first one the lobby does not list yet, else the next number; 0 when none is left.</summary>
         static (byte number, string name) NextNeighbour(LobbyState s)

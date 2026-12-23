@@ -291,6 +291,35 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyList<Core.Assets.AssetDateOverride> AssetDates { get; private set; } = Array.Empty<Core.Assets.AssetDateOverride>();
 
+        /// <summary>What it adds to its ruleset (<c>rules</c>, issue #1414): a company of its own, the shuttles' figures; or null.</summary>
+        public ScenarioRules ExtraRules { get; private set; }
+
+        /// <summary>The neighbour towns it gives institutions of their own (<c>neighbours</c>, issue #1414).</summary>
+        public IReadOnlyList<ScenarioTown> Neighbours { get; private set; } = Array.Empty<ScenarioTown>();
+
+        /// <summary>The office a single player starts in (<c>seat</c>, issue #1414), or null for the town's head.</summary>
+        public string Seat { get; private set; }
+
+        /// <summary>The company whose insolvency loses the scenario (<c>lose_on_insolvency</c>, issue #1414), or null: none does.</summary>
+        public string LoseOnInsolvency { get; private set; }
+
+        /// <summary>When no ferry sails (<c>ferry_stoppages</c>, issue #1414), in date order.</summary>
+        public IReadOnlyList<FerryStoppage> FerryStoppages { get; private set; } = Array.Empty<FerryStoppage>();
+
+        /// <summary>The keys of <see cref="ExtraRules"/> to <see cref="FerryStoppages"/> as Lua text: the editor cannot show them, and writes them back as they were.</summary>
+        string m_Extra = string.Empty;
+
+        /// <summary>Every key a scenario file may have.</summary>
+        static readonly string[] s_Keys =
+        {
+            "id", "name", "description", "ruleset", "continue_with", "map", "city", "picture", "region", "challenges", "start", "pace",
+            "construction_speed", "unlocks", "objectives", Core.Assets.AssetDateOverrides.ManifestTable, "on_new_day", "on_new_month", "on_new_year",
+            "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages",
+        };
+
+        /// <summary>Those the scenario editor cannot show (<see cref="m_Extra"/>), as it writes them.</summary>
+        static readonly string[] s_ExtraKeys = { "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages" };
+
         /// <summary>Features locked when the scenario starts.</summary>
         public IReadOnlyList<string> LockedFeatures => Unlocks.Select(u => u.Feature).ToList();
 
@@ -340,9 +369,19 @@ namespace OpenSquare.Scripting
             return result;
         }
 
-        /// <summary>What a scenario's <c>map</c> or <c>city</c> names that the packages do not have, or null.</summary>
+        /// <summary>What a scenario's <c>map</c>, <c>city</c> or <c>neighbours</c> name that the packages do not have, or null.</summary>
         static string MissingContent(Scenario s, List<ModPackage> packages)
         {
+            foreach (ScenarioTown town in s.Neighbours)
+            {
+                string packageId = town.RulesetId.Substring(0, town.RulesetId.IndexOf('/'));
+                ModPackage rules = packages.FirstOrDefault(p => p.Id == packageId);
+                if (rules == null || !rules.Manifest.Rulesets.Any())
+                {
+                    return $"'neighbours' names ruleset '{town.RulesetId}', but package '{packageId}' {(rules == null ? "is not loaded (add it to the dependencies)" : "has no rulesets")}";
+                }
+            }
+
             if (s.MapPath == null) return null;
             ModPackage mapPackage = packages.FirstOrDefault(p => p.Id == s.MapPackageId);
             if (mapPackage == null)
@@ -379,6 +418,7 @@ namespace OpenSquare.Scripting
                 }
 
                 var reader = new LuaTableReader(table, $"{packageId}: {chunkName}");
+                reader.RejectUnknown(s_Keys);
                 var s = new Scenario(sandbox) { PackageId = packageId };
                 s.Id = reader.String("id");
                 s.FullId = packageId + "/" + s.Id;
@@ -440,6 +480,7 @@ namespace OpenSquare.Scripting
                 LuaTableReader start = reader.Table("start");
                 if (start != null)
                 {
+                    start.RejectUnknown("year", "month", "day", "money", "city_name");
                     if (start.Has("year"))
                     {
                         s.StartCalendarMs = ReadDate(start) + GameCalendar.NewGameStartHour * GameCalendar.MsPerHour;
@@ -532,6 +573,7 @@ namespace OpenSquare.Scripting
                     throw reader.Error(dateErrors[0]);
                 }
 
+                ReadTownsAndEvents(s, reader);
                 s.Unlocks = unlocks;
                 s.Objectives = objectives;
                 s.m_Hooks = new CalendarHooks(reader);
@@ -544,6 +586,87 @@ namespace OpenSquare.Scripting
                 throw;
             }
         }
+
+        /// <summary>The keys of issue #1414: the scenario's own rules, the towns' rulesets, the seat and the events.</summary>
+        static void ReadTownsAndEvents(Scenario s, LuaTableReader reader)
+        {
+            LuaTableReader rules = reader.Table("rules");
+            if (rules != null) s.ExtraRules = ScenarioRules.Read(rules);
+
+            var towns = new List<ScenarioTown>();
+            foreach (LuaTableReader t in reader.List("neighbours"))
+            {
+                t.RejectUnknown("number", "name", "ruleset");
+                var number = (byte)t.Integer("number", 0, 2, 254);
+                string name = t.String("name", string.Empty).Trim();
+                if (name.Length > MaxTownName) throw t.Error($"'name' has at most {MaxTownName} characters");
+                string ruleset = t.String("ruleset");
+                if (ruleset.Length > Core.Politics.GovernanceSession.MaxRulesetId || !ScenarioDraft.IsRulesetId(ruleset))
+                {
+                    throw t.Error($"'ruleset' must be a full id such as \"core.rules-france/france\", not '{LuaData.Clip(ruleset)}'");
+                }
+
+                towns.Add(new ScenarioTown(number, name, ruleset));
+            }
+
+            Dup(towns.Select(t => t.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)), "neighbour", reader.Where);
+            s.Neighbours = towns;
+            s.Seat = reader.String("seat", null);
+            s.LoseOnInsolvency = reader.String("lose_on_insolvency", null);
+
+            var stoppages = new List<FerryStoppage>();
+            foreach (LuaTableReader t in reader.List("ferry_stoppages"))
+            {
+                t.RejectUnknown("from", "to", "reason");
+                LuaTableReader from = t.Table("from") ?? throw t.Error("'from' must be a date: { year = 2030, month = 7, day = 14 }");
+                LuaTableReader to = t.Table("to") ?? from;
+                from.RejectUnknown("year", "month", "day");
+                to.RejectUnknown("year", "month", "day");
+                stoppages.Add(new FerryStoppage(ScenarioDay.FromMilliseconds(ReadDate(from)), ScenarioDay.FromMilliseconds(ReadDate(to)), t.Enum<FerryStopReason>("reason")));
+            }
+
+            string problem = FerryStoppage.Problem(stoppages);
+            if (problem != null) throw reader.Error($"ferry_stoppages: {problem}");
+            stoppages.Sort((a, b) => a.FromMs.CompareTo(b.FromMs));
+            s.FerryStoppages = stoppages;
+
+            s.m_Extra = ScenarioLuaWriter.Fields(s_ExtraKeys.Where(reader.Has).Select(k => (k, LuaData.ToTree(reader.Raw(k), $"{reader.Where}: {k}"))));
+        }
+
+        /// <summary>
+        /// Checks what the scenario's keys say against its ruleset, <paramref name="ruleset"/>, putting its own rules
+        /// in force there: its company fits, the seat is a playable office, the company that must not fail
+        /// exists and is not the town's, and every neighbour's ruleset can be read. Throws <see cref="ScriptException"/>.
+        /// </summary>
+        public void ApplyTo(Ruleset ruleset, IEnumerable<ModPackage> packages, in SimClock clock)
+        {
+            ruleset.ApplyScenario(ExtraRules);
+            string where = $"{PackageId}: scenario '{Id}'";
+            string problem = Seat == null ? null : ScenarioSeat.Problem(ruleset.Governance, Seat);
+            if (problem != null) throw new ScriptException($"{where}: 'seat': {problem}");
+            if (LoseOnInsolvency != null)
+            {
+                Core.Politics.OrganisationDefinition company = ruleset.Governance.Organisations.FirstOrDefault(o => o.Id == LoseOnInsolvency)
+                    ?? throw new ScriptException($"{where}: 'lose_on_insolvency' names '{LoseOnInsolvency}', which is no organisation of its government");
+                if (company.Kind == Core.Politics.OrganisationKind.PublicCompany)
+                {
+                    throw new ScriptException($"{where}: 'lose_on_insolvency' names '{LoseOnInsolvency}', a public company: its government covers its losses, so it never fails");
+                }
+            }
+
+            foreach (string id in Neighbours.Select(n => n.RulesetId).Distinct())
+            {
+                Ruleset own = NeighbourRules.Load(packages, id, clock)
+                    ?? throw new ScriptException($"{where}: 'neighbours' names ruleset '{id}', which its package does not have");
+                own.Dispose();
+            }
+        }
+
+        /// <summary>Whether <see cref="ApplyTo"/> has anything to do or check.</summary>
+        internal bool HasOwnRules => ExtraRules != null || Seat != null || LoseOnInsolvency != null || Neighbours.Count > 0;
+
+        /// <summary>The longest name <c>neighbours</c> gives a town.</summary>
+        public const int MaxTownName = 100;
 
         /// <summary>The longest <c>region</c> a card shows.</summary>
         public const int MaxRegionLength = 40;
@@ -594,6 +717,7 @@ namespace OpenSquare.Scripting
                 Condition = o.Condition.ToDraft(),
             }).ToList(),
             CityName = CityName,
+            Extra = m_Extra,
         };
 
         /// <summary>The command that starts this scenario's rule state: its features locked.</summary>
@@ -683,8 +807,51 @@ namespace OpenSquare.Scripting
     {
         public static Scenario Current { get; private set; }
 
+        static bool s_Starting;
+
+        /// <summary>The scenario just put in force starts a new game (not a loaded one): the government seats the player and the towns by it.</summary>
+        internal static void MarkStarting() => s_Starting = Current != null;
+
+        /// <summary>The scenario a new game starts with, once: null for a loaded game, a sandbox, and after the first call.</summary>
+        public static Scenario TakeStarting()
+        {
+            Scenario starting = s_Starting ? Current : null;
+            s_Starting = false;
+            return starting;
+        }
+
+        /// <summary>Puts the running scenario's own rules (issue #1414) over the ruleset of a loaded game. One that no longer fits is a warning: the game goes on without them.</summary>
+        static void ApplyRules(ScenarioRules rules, string fullId, List<string> warnings)
+        {
+            try
+            {
+                Rules.ApplyScenario(rules);
+            }
+            catch (ScriptException e)
+            {
+                warnings?.Add($"The scenario '{fullId}' could not add its own rules: {e.Message}");
+            }
+        }
+
+        /// <summary>
+        /// A save of the scenario editor names no scenario to run, but the one being edited may add rules
+        /// the city was built with (its company, issue #1414): puts them back when the game's start did not.
+        /// </summary>
+        internal static void ResumeEditedRules(List<string> warnings)
+        {
+            Core.Setup.GameSetup setup = Core.Setup.GameSetup.Current;
+            if (Current != null || !GameSession.IsScenarioEditor || Rules.Current == null || Rules.Current.HasScenarioRules ||
+                setup == null || setup.Mode != Core.Setup.GameMode.Scenario || string.IsNullOrEmpty(setup.ScenarioId))
+            {
+                return;
+            }
+
+            GameContent.ApplyScenarioRules(setup.ScenarioId, warnings ?? new List<string>());
+        }
+
         public static void Activate(Scenario scenario)
         {
+            s_Starting = false;
             if (Current != null && Current != scenario)
             {
                 Current.Dispose();
@@ -697,6 +864,7 @@ namespace OpenSquare.Scripting
         {
             Current?.Dispose();
             Current = null;
+            s_Starting = false;
         }
 
         /// <summary>
@@ -735,6 +903,7 @@ namespace OpenSquare.Scripting
                 if (found != null)
                 {
                     Activate(found);
+                    ApplyRules(found.ExtraRules, fullId, warnings);
                     return true;
                 }
             }
@@ -759,6 +928,7 @@ namespace OpenSquare.Scripting
             }
 
             Activate(chosen);
+            ApplyRules(chosen.ExtraRules, fullId, warnings);
             return true;
         }
 
@@ -819,8 +989,12 @@ namespace OpenSquare.Scripting
 
         public override void Write(Core.Saving.SaveWriter w) => w.Out.Write(Scenarios.Current?.FullId ?? string.Empty);
 
-        public override void Read(Core.Saving.SaveReader r) =>
-            Scenarios.Resume(Core.Saving.BoundedRead.String(r.In, 1024), r.Warnings);
+        public override void Read(Core.Saving.SaveReader r)
+        {
+            string id = Core.Saving.BoundedRead.String(r.In, 1024);
+            Scenarios.Resume(id, r.Warnings);
+            if (string.IsNullOrEmpty(id)) Scenarios.ResumeEditedRules(r.Warnings);
+        }
 
         public override void ReadMissing(Core.Saving.SaveReader r)
         {
@@ -828,6 +1002,7 @@ namespace OpenSquare.Scripting
             bool scenario = setup != null && setup.Mode == Core.Setup.GameMode.Scenario && !string.IsNullOrEmpty(setup.ScenarioId) &&
                             !Core.GameSession.IsScenarioEditor;
             Scenarios.Resume(scenario ? setup.ScenarioId : null, r.Warnings);
+            if (!scenario) Scenarios.ResumeEditedRules(r.Warnings);
         }
     }
 }

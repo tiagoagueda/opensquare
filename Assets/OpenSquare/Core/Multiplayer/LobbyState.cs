@@ -106,6 +106,9 @@ namespace OpenSquare.Core.Multiplayer
         public const int MaxCityNameChars = 100;
         public const int MaxOfficeChars = 64;
 
+        /// <summary>The longest scenario id (<see cref="ScenarioId"/>).</summary>
+        public const int MaxScenarioChars = 128;
+
         /// <summary>The governed municipality's number (<c>TerritorySet.Governed</c>).</summary>
         public const byte GovernedMunicipality = 1;
 
@@ -139,8 +142,9 @@ namespace OpenSquare.Core.Multiplayer
         /// listed: those that are not follow <see cref="NeighbourFallback"/>.
         /// <paramref name="cityName"/> is the city's own name (issue #626), shown
         /// in the lobby; empty when the city goes by its map's name.
+        /// <paramref name="scenarioId"/> is the scenario the game is, when it is one (issue #1414).
         /// </summary>
-        public static LobbyState Create(LobbySessionKind kind, string creatorName, IEnumerable<(byte number, string name)> municipalities, bool dedicated = false, int creatorNumber = 0, string cityName = null)
+        public static LobbyState Create(LobbySessionKind kind, string creatorName, IEnumerable<(byte number, string name)> municipalities, bool dedicated = false, int creatorNumber = 0, string cityName = null, string scenarioId = null)
         {
             if (dedicated && kind != LobbySessionKind.Server)
             {
@@ -154,6 +158,7 @@ namespace OpenSquare.Core.Multiplayer
 
             var s = new LobbyState { Kind = kind, ServerPlayer = kind == LobbySessionKind.Server ? (dedicated ? DedicatedServer : creatorNumber) : NoCoordinator };
             s.CityName = CleanCityName(cityName) ?? string.Empty;
+            s.ScenarioId = CleanScenario(scenarioId) ?? string.Empty;
             foreach ((byte number, string name) in municipalities ?? Array.Empty<(byte, string)>())
             {
                 if (number < GovernedMunicipality || number > LastNeighbour || s.m_Municipalities.ContainsKey(number))
@@ -204,6 +209,12 @@ namespace OpenSquare.Core.Multiplayer
 
         /// <summary>The city's own name (issue #626), as the new game set it; empty when the city goes by its map's name.</summary>
         public string CityName { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// The full id of the scenario to be played (issue #1414), or empty: any game. Its offices, the
+        /// neighbours' own among them, are those the lobby offers; the game itself is still chosen on the menu.
+        /// </summary>
+        public string ScenarioId { get; private set; } = string.Empty;
 
         /// <summary>The lobby's name for the city: its own name, else the governed municipality's (the map's).</summary>
         public string CityLabel => CityName.Length > 0 ? CityName : Municipality(GovernedMunicipality)?.Name ?? string.Empty;
@@ -296,9 +307,10 @@ namespace OpenSquare.Core.Multiplayer
         /// (<see cref="LobbyChangeKind.ListMunicipality"/>): each such neighbour
         /// gets a government of its own when the game starts (issue #442).
         /// With <paramref name="godMode"/> the god-mode offices (the ministers,
-        /// issue #1413) may be seated too.
+        /// issue #1413) may be seated too. <paramref name="neighbours"/> gives the
+        /// hierarchy of a neighbour with institutions of its own (issue #1414), or null.
         /// </summary>
-        public List<string> StartProblems(Politics.GovernanceDefinition definition = null, bool godMode = false)
+        public List<string> StartProblems(Politics.GovernanceDefinition definition = null, bool godMode = false, Func<byte, Politics.GovernanceDefinition> neighbours = null)
         {
             var problems = new List<string>();
             int coordinator = Coordinator;
@@ -333,7 +345,8 @@ namespace OpenSquare.Core.Multiplayer
             {
                 foreach (LobbySeat s in m_Seats)
                 {
-                    string why = SeatProblem(definition, s.Municipality, s.Office, s.Territory, s.Player, godMode);
+                    Politics.GovernanceDefinition own = s.Municipality == GovernedMunicipality ? null : neighbours?.Invoke(s.Municipality);
+                    string why = SeatProblem(own ?? definition, s.Municipality, s.Office, s.Territory, s.Player, godMode);
                     if (why != null)
                     {
                         problems.Add(why);
@@ -345,7 +358,8 @@ namespace OpenSquare.Core.Multiplayer
             return problems;
         }
 
-        public bool CanStart(Politics.GovernanceDefinition definition = null, bool godMode = false) => StartProblems(definition, godMode).Count == 0;
+        public bool CanStart(Politics.GovernanceDefinition definition = null, bool godMode = false, Func<byte, Politics.GovernanceDefinition> neighbours = null) =>
+            StartProblems(definition, godMode, neighbours).Count == 0;
 
         /// <summary>
         /// Why a seat is not valid in the ruleset's hierarchy, or null: the
@@ -420,7 +434,7 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>A deep copy (a peer can try changes on it).</summary>
         public LobbyState Clone()
         {
-            var c = new LobbyState { Kind = Kind, ServerPlayer = ServerPlayer, Revision = Revision, NeighbourFallback = NeighbourFallback, CityName = CityName };
+            var c = new LobbyState { Kind = Kind, ServerPlayer = ServerPlayer, Revision = Revision, NeighbourFallback = NeighbourFallback, CityName = CityName, ScenarioId = ScenarioId };
             foreach (LobbyPlayer p in m_Players.Values) c.m_Players[p.Number] = p.Copy();
             foreach (LobbyMunicipality m in m_Municipalities.Values) c.m_Municipalities[m.Number] = m.Copy();
             foreach (LobbySeat s in m_Seats) c.m_Seats.Add(s.Copy());
@@ -511,6 +525,15 @@ namespace OpenSquare.Core.Multiplayer
             if (string.IsNullOrEmpty(name)) return string.Empty;
             name = name.Trim();
             return name.Length > MaxCityNameChars || name.Any(char.IsControl) ? null : name;
+        }
+
+        /// <summary>A scenario's full id as it is ("package/id": letters, digits, '.', '-' and '_' around one '/'), empty for none; null when it cannot be one.</summary>
+        internal static string CleanScenario(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return string.Empty;
+            int slash = id.IndexOf('/');
+            if (id.Length > MaxScenarioChars || slash <= 0 || slash == id.Length - 1 || id.IndexOf('/', slash + 1) >= 0) return null;
+            return id.All(c => c == '/' || c == '.' || c == '-' || c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ? id : null;
         }
 
         static string Clip(string s, int max) => s.Length <= max ? s : s.Substring(0, max);

@@ -1568,50 +1568,7 @@ namespace OpenSquare.Scripting
 
             // Car shuttles (issue #1197): fares a vehicle, check-in and boarding; each terminal's booths and lanes are its building's.
             LuaTableReader shuttles = t.Table("car_shuttles");
-            if (shuttles != null)
-            {
-                Core.Transit.ShuttleRules d = rules.CarShuttles;
-                rules.CarShuttles = new Core.Transit.ShuttleRules
-                {
-                    CheckInBooths = d.CheckInBooths,
-                    CheckInSeconds = (int)shuttles.Integer("check_in_seconds", d.CheckInSeconds, 1, 3_600),
-                    QueueMetres = d.QueueMetres,
-                    CarMetres = d.CarMetres,
-                    CoachMetres = d.CoachMetres,
-                    LorryMetres = d.LorryMetres,
-                    LoadingLanes = d.LoadingLanes,
-                    DriveOnSeconds = (int)shuttles.Integer("drive_on_seconds", d.DriveOnSeconds, 1, 600),
-                    DriveOffSeconds = (int)shuttles.Integer("drive_off_seconds", d.DriveOffSeconds, 1, 600),
-                    BoardingClosesSeconds = (int)shuttles.Integer("boarding_closes_seconds", d.BoardingClosesSeconds, 0, 7_200),
-                    CarFareCents = shuttles.Fixed("car_fare", 100, d.CarFareCents, 0, MaxCents),
-                    CoachFareCents = shuttles.Fixed("coach_fare", 100, d.CoachFareCents, 0, MaxCents),
-                    LorryFareCents = shuttles.Fixed("lorry_fare", 100, d.LorryFareCents, 0, MaxCents),
-                    Crossing = d.Crossing,
-                };
-
-                // The through traffic over the crossing, and the ferry it may take instead (issue #1414).
-                LuaTableReader crossing = shuttles.Table("crossing");
-                if (crossing != null)
-                {
-                    Core.Transit.CrossingRules c = d.Crossing;
-                    const int most = Core.Transit.CrossingRules.MaxAYear;
-                    rules.CarShuttles.Crossing = new Core.Transit.CrossingRules
-                    {
-                        CarsAYear = (int)crossing.Integer("cars_per_year", c.CarsAYear, 0, most),
-                        CoachesAYear = (int)crossing.Integer("coaches_per_year", c.CoachesAYear, 0, most),
-                        LorriesAYear = (int)crossing.Integer("lorries_per_year", c.LorriesAYear, 0, most),
-                        FerryMinutes = (int)crossing.Integer("ferry_minutes", c.FerryMinutes, 1, 7 * 24 * 60),
-                        FerryCarCents = crossing.Fixed("ferry_car_fare", 100, c.FerryCarCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        FerryCoachCents = crossing.Fixed("ferry_coach_fare", 100, c.FerryCoachCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        FerryLorryCents = crossing.Fixed("ferry_lorry_fare", 100, c.FerryLorryCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        FerryPeakPercent = (int)crossing.Fixed("ferry_peak", 100, c.FerryPeakPercent, 0, 1_000),
-                        CarHourCents = crossing.Fixed("car_hour", 100, c.CarHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        CoachHourCents = crossing.Fixed("coach_hour", 100, c.CoachHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        LorryHourCents = crossing.Fixed("lorry_hour", 100, c.LorryHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
-                        HomePercent = (int)crossing.Fixed("stay_home", 100, c.HomePercent, 1, 10_000),
-                    };
-                }
-            }
+            if (shuttles != null) rules.CarShuttles = ReadCarShuttles(shuttles, rules.CarShuttles);
 
             LuaTableReader share = t.Table("bike_share");
             if (share != null)
@@ -1680,17 +1637,7 @@ namespace OpenSquare.Scripting
             {
                 foreach ((string id, LuaValue value) in ops.Entries())
                 {
-                    LuaTableReader o = ops.Child(value, id);
-                    Core.Transit.TransitOperator before = rules.Operator(id);
-                    rules.SetOperator(new Core.Transit.TransitOperator
-                    {
-                        Id = id,
-                        Name = o.String("name", before?.Name ?? id),
-                        Kind = o.Enum("kind", before?.Kind ?? Core.Transit.OperatorKind.Concession),
-                        Contract = o.Enum("contract", before?.Contract ?? Core.Transit.ConcessionContract.GrossCost),
-                        PricePerKmCents = o.Fixed("price_per_km", 100, before?.PricePerKmCents ?? 0, 0, MaxCents),
-                        ServiceMarginBp = (int)o.Fixed("service_margin", 10_000, before?.ServiceMarginBp ?? Core.Transit.TransitOperator.DefaultServiceMarginBp, 0, 10_000),
-                    });
+                    rules.SetOperator(ReadOperator(ops.Child(value, id), id, rules.Operator(id)));
                 }
             }
 
@@ -1712,6 +1659,91 @@ namespace OpenSquare.Scripting
 
             return rules;
         }
+
+        /// <summary>The most money an amount of the <c>transit</c> table may be, cents: one million.</summary>
+        const long MaxTransitCents = 100_000_000;
+
+        /// <summary>The <c>car_shuttles</c> table over <paramref name="d"/>: what it leaves out stays as it is there (issues #1197, #1414).</summary>
+        internal static Core.Transit.ShuttleRules ReadCarShuttles(LuaTableReader shuttles, Core.Transit.ShuttleRules d)
+        {
+            var rules = new Core.Transit.ShuttleRules
+            {
+                CheckInBooths = d.CheckInBooths,
+                CheckInSeconds = (int)shuttles.Integer("check_in_seconds", d.CheckInSeconds, 1, 3_600),
+                QueueMetres = d.QueueMetres,
+                CarMetres = d.CarMetres,
+                CoachMetres = d.CoachMetres,
+                LorryMetres = d.LorryMetres,
+                LoadingLanes = d.LoadingLanes,
+                DriveOnSeconds = (int)shuttles.Integer("drive_on_seconds", d.DriveOnSeconds, 1, 600),
+                DriveOffSeconds = (int)shuttles.Integer("drive_off_seconds", d.DriveOffSeconds, 1, 600),
+                BoardingClosesSeconds = (int)shuttles.Integer("boarding_closes_seconds", d.BoardingClosesSeconds, 0, 7_200),
+                CarFareCents = shuttles.Fixed("car_fare", 100, d.CarFareCents, 0, MaxTransitCents),
+                CoachFareCents = shuttles.Fixed("coach_fare", 100, d.CoachFareCents, 0, MaxTransitCents),
+                LorryFareCents = shuttles.Fixed("lorry_fare", 100, d.LorryFareCents, 0, MaxTransitCents),
+                Crossing = d.Crossing,
+            };
+
+            // The through traffic over the crossing, and the ferry it may take instead (issue #1414).
+            LuaTableReader crossing = shuttles.Table("crossing");
+            if (crossing != null)
+            {
+                Core.Transit.CrossingRules c = d.Crossing;
+                const int most = Core.Transit.CrossingRules.MaxAYear;
+                rules.Crossing = new Core.Transit.CrossingRules
+                {
+                    CarsAYear = (int)crossing.Integer("cars_per_year", c.CarsAYear, 0, most),
+                    CoachesAYear = (int)crossing.Integer("coaches_per_year", c.CoachesAYear, 0, most),
+                    LorriesAYear = (int)crossing.Integer("lorries_per_year", c.LorriesAYear, 0, most),
+                    FerryMinutes = (int)crossing.Integer("ferry_minutes", c.FerryMinutes, 1, 7 * 24 * 60),
+                    FerryCarCents = crossing.Fixed("ferry_car_fare", 100, c.FerryCarCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    FerryCoachCents = crossing.Fixed("ferry_coach_fare", 100, c.FerryCoachCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    FerryLorryCents = crossing.Fixed("ferry_lorry_fare", 100, c.FerryLorryCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    FerryPeakPercent = (int)crossing.Fixed("ferry_peak", 100, c.FerryPeakPercent, 0, 1_000),
+                    CarHourCents = crossing.Fixed("car_hour", 100, c.CarHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    CoachHourCents = crossing.Fixed("coach_hour", 100, c.CoachHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    LorryHourCents = crossing.Fixed("lorry_hour", 100, c.LorryHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                    HomePercent = (int)crossing.Fixed("stay_home", 100, c.HomePercent, 1, 10_000),
+                };
+            }
+
+            return rules;
+        }
+
+        /// <summary>One of the <c>operators</c>, over the one of that id there already is (<paramref name="before"/>, or null).</summary>
+        internal static Core.Transit.TransitOperator ReadOperator(LuaTableReader o, string id, Core.Transit.TransitOperator before) =>
+            new Core.Transit.TransitOperator
+            {
+                Id = id,
+                Name = o.String("name", before?.Name ?? id),
+                Kind = o.Enum("kind", before?.Kind ?? Core.Transit.OperatorKind.Concession),
+                Contract = o.Enum("contract", before?.Contract ?? Core.Transit.ConcessionContract.GrossCost),
+                PricePerKmCents = o.Fixed("price_per_km", 100, before?.PricePerKmCents ?? 0, 0, MaxTransitCents),
+                ServiceMarginBp = (int)o.Fixed("service_margin", 10_000, before?.ServiceMarginBp ?? Core.Transit.TransitOperator.DefaultServiceMarginBp, 0, 10_000),
+            };
+
+        Core.Transit.TransitRules m_OwnTransit;
+        Core.Politics.GovernanceDefinition m_OwnGovernance;
+
+        /// <summary>Whether a scenario's additions are in force (<see cref="ApplyScenario"/>).</summary>
+        public bool HasScenarioRules { get; private set; }
+
+        /// <summary>
+        /// Puts a scenario's additions (its <c>rules</c>, issue #1414) over this ruleset's own transit rules and
+        /// government, in place of any other scenario's; null takes them away. Throws <see cref="ScriptException"/>,
+        /// changing nothing, when they do not fit. The shipped tables themselves are never changed.
+        /// </summary>
+        public void ApplyScenario(ScenarioRules extra)
+        {
+            m_OwnTransit ??= Transit;
+            m_OwnGovernance ??= Governance;
+            Core.Transit.TransitRules transit = extra == null ? m_OwnTransit : extra.Over(m_OwnTransit);
+            Core.Politics.GovernanceDefinition governance = extra == null ? m_OwnGovernance : extra.Over(m_OwnGovernance, transit);
+            Transit = transit;
+            Governance = governance;
+            HasScenarioRules = extra != null;
+        }
+
         /// <summary>
         /// The <c>disasters</c> table (issue #342, docs/RULESETS.md
         /// "Disasters"): <c>frequency</c>, a factor on the new-game frequency

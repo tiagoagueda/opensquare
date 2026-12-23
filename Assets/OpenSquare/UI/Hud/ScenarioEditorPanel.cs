@@ -298,6 +298,12 @@ namespace OpenSquare.UI
             {
                 m_Body.Add(Ui.Text("This scenario has calendar hooks in Lua, which the editor cannot show. The written file says where to put them back.", "os-note"));
             }
+
+            if (!string.IsNullOrEmpty(d.Extra))
+            {
+                // TRANSLATORS: A note in the scenario editor: the scenario's file has parts (its own companies, the towns' rules, the player's office, ferry strikes) that can only be changed in the file (issue #1414)
+                m_Body.Add(Ui.Text("This scenario has companies, towns or events of its own, which the editor cannot show. They are kept as they are.", "os-note"));
+            }
         }
 
         void BuildObjectives(ScenarioDraft d)

@@ -208,7 +208,7 @@ namespace OpenSquare.Core.Rules
     public sealed class ScenarioDraft
     {
         /// <summary>Layout of <see cref="Write"/>; bump with any change and keep reading the old ones.</summary>
-        public const int SaveVersion = 3;
+        public const int SaveVersion = 4;
 
         /// <summary>The city's name the scenario sets (<c>start.city_name</c>, #626), or empty to keep the new-game screen's or the map's.</summary>
         public string CityName = string.Empty;
@@ -244,6 +244,12 @@ namespace OpenSquare.Core.Rules
         /// </summary>
         public bool HadHooks;
 
+        /// <summary>
+        /// The keys the editor cannot show (<c>rules</c>, <c>neighbours</c>, <c>seat</c>, <c>lose_on_insolvency</c>,
+        /// <c>ferry_stoppages</c>, issue #1414) as Lua text (<see cref="ScenarioLuaWriter.Fields"/>), written back as they were; empty for none.
+        /// </summary>
+        public string Extra = string.Empty;
+
         /// <summary>The draft the scenario editor is working on, or null (not in the editor, or nothing started yet).</summary>
         public static ScenarioDraft Current;
 
@@ -263,6 +269,9 @@ namespace OpenSquare.Core.Rules
         /// <summary>Whether <paramref name="id"/> can be a scenario or objective id (lower case, digits, '-' and '_').</summary>
         public static bool IsValidId(string id) => id != null && s_Id.IsMatch(id);
 
+        /// <summary>Whether <paramref name="id"/> has the form of a ruleset's full id ("core.rules-portugal/portugal").</summary>
+        public static bool IsRulesetId(string id) => id != null && s_Ruleset.IsMatch(id);
+
         /// <summary>Whether <paramref name="feature"/> looks like a feature id ("service.fire", "zone.industria_pesada").</summary>
         public static bool IsValidFeature(string feature) => feature != null && s_Feature.IsMatch(feature);
 
@@ -270,7 +279,7 @@ namespace OpenSquare.Core.Rules
         {
             Id = Id, Name = Name, Description = Description, RulesetId = RulesetId, ContinueWith = ContinueWith,
             StartDate = StartDate, StartMoneyCents = StartMoneyCents, HadHooks = HadHooks,
-            Pace = Pace, ConstructionSpeed = ConstructionSpeed, CityName = CityName,
+            Pace = Pace, ConstructionSpeed = ConstructionSpeed, CityName = CityName, Extra = Extra,
             Unlocks = Unlocks.Select(u => u.Clone()).ToList(),
             Objectives = Objectives.Select(o => o.Clone()).ToList(),
         };
@@ -510,6 +519,9 @@ namespace OpenSquare.Core.Rules
 
             // Version 3: the city's name (#626); empty for none.
             o.Write(CityName ?? string.Empty);
+
+            // Version 4: what the editor cannot show (#1414), as Lua text; empty for none.
+            o.Write(Extra ?? string.Empty);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote with layout <paramref name="version"/>.</summary>
@@ -557,6 +569,11 @@ namespace OpenSquare.Core.Rules
             if (version >= 3)
             {
                 d.CityName = Naming.CityNameCatalog.Clean(i.ReadString());
+            }
+
+            if (version >= 4)
+            {
+                d.Extra = i.ReadString();
             }
 
             return d;
@@ -663,8 +680,66 @@ namespace OpenSquare.Core.Rules
                 sb.Append("  -- the editor cannot show; add them back here by hand.\n");
             }
 
+            if (!string.IsNullOrEmpty(d.Extra)) sb.Append('\n').Append(d.Extra);
+
             sb.Append("}\n");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Plain values (text, numbers, true and false, lists and tables by name) as fields of the scenario's table, one
+        /// after the other: what the editor keeps of the keys it cannot show. The names in a table come sorted.
+        /// </summary>
+        public static string Fields(IEnumerable<(string key, object value)> fields)
+        {
+            var sb = new StringBuilder();
+            foreach ((string key, object value) in fields)
+            {
+                sb.Append("  ").Append(AnyKey(key)).Append(" = ");
+                Value(sb, value, 1);
+                sb.Append(",\n");
+            }
+
+            return sb.ToString();
+        }
+
+        static readonly Regex s_BareKey = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+
+        static string AnyKey(string name) => s_BareKey.IsMatch(name) ? Key(name) : "[" + Quote(name) + "]";
+
+        static bool IsTable(object value) => value is Dictionary<string, object> || value is List<object>;
+
+        static void Value(StringBuilder sb, object value, int indent)
+        {
+            var items = new List<(string before, object value)>();
+            switch (value)
+            {
+                case null: sb.Append("nil"); return;
+                case bool b: sb.Append(b ? "true" : "false"); return;
+                case double d: sb.Append(Number(d)); return;
+                case string s: sb.Append(Quote(s)); return;
+                case List<object> list:
+                    items.AddRange(list.Select(v => (string.Empty, v)));
+                    break;
+                case Dictionary<string, object> table:
+                    items.AddRange(table.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => (AnyKey(p.Key) + " = ", p.Value)));
+                    break;
+                default: throw new ArgumentException($"a scenario file cannot hold a {value.GetType().Name}");
+            }
+
+            // A table of plain values goes on one line; one that holds tables gets a line for each entry.
+            bool lines = items.Any(i => IsTable(i.value));
+            sb.Append(items.Count == 0 ? "{" : lines ? "{\n" : "{ ");
+            for (int k = 0; k < items.Count; k++)
+            {
+                if (lines) sb.Append(' ', (indent + 1) * 2);
+                sb.Append(items[k].before);
+                Value(sb, items[k].value, indent + 1);
+                sb.Append(lines ? ",\n" : k + 1 < items.Count ? ", " : " ");
+            }
+
+            if (lines) sb.Append(' ', indent * 2);
+            sb.Append('}');
         }
 
         static void Field(StringBuilder sb, int indent, string key, string value) =>

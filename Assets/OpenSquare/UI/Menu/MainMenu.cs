@@ -324,7 +324,7 @@ namespace OpenSquare.UI
             switch (page)
             {
                 case Page.NewGame:
-                    m_NewGamePage = new NewGamePage(() => m_Root, m_NewGameSource, m_PendingScenario, tutorialId: m_PendingTutorial);
+                    m_NewGamePage = new NewGamePage(() => m_Root, m_NewGameSource, m_PendingScenario ?? LobbyScreen.StartedScenario, tutorialId: m_PendingTutorial);
                     m_PendingScenario = null;
                     m_PendingTutorial = null;
                     m_Content.Add(m_NewGamePage.Root);

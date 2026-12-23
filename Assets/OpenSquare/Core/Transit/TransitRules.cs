@@ -40,8 +40,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>Car shuttles' check-in, boarding and fares (issue #1197), from <c>transit.car_shuttles</c>.</summary>
         public ShuttleRules CarShuttles = new ShuttleRules();
 
-        readonly List<TransitOperator> m_Operators = new List<TransitOperator>();
-        readonly Dictionary<TransitMode, string> m_DefaultOperator = new Dictionary<TransitMode, string>();
+        List<TransitOperator> m_Operators = new List<TransitOperator>();
+        Dictionary<TransitMode, string> m_DefaultOperator = new Dictionary<TransitMode, string>();
 
         /// <summary>Longest people wait at a stop before giving up and going another way, seconds of the movement clock.</summary>
         public int MaxWaitSeconds = 30 * 60;
@@ -96,6 +96,15 @@ namespace OpenSquare.Core.Transit
 
             m_Operators.RemoveAll(o => o.Id == op.Id);
             m_Operators.Add(op);
+        }
+
+        /// <summary>A copy whose operators and tables can be replaced without changing these (issue #1414: a scenario's additions).</summary>
+        public TransitRules Clone()
+        {
+            var copy = (TransitRules)MemberwiseClone();
+            copy.m_Operators = new List<TransitOperator>(m_Operators);
+            copy.m_DefaultOperator = new Dictionary<TransitMode, string>(m_DefaultOperator);
+            return copy;
         }
 
         /// <summary>The operator a new line of a mode gets; the municipal company when the rules name none.</summary>

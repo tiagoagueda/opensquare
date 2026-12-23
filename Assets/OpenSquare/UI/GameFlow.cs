@@ -211,6 +211,8 @@ namespace OpenSquare.UI
                 : scenario // editing a scenario: its ruleset is imposed, nothing locked
                     ? GameContent.StartGame(requests.ToList(), ruleset, null, errors)
                     : GameContent.StartGame(requests.ToList(), null, ruleset, errors);
+            // Its own rules too (issue #1414): the city being edited may hold the scenario's company.
+            if (started && scenario && editor) started = GameContent.ApplyScenarioRules(setup.ScenarioId, errors);
             if (!started)
             {
                 map?.Dispose();

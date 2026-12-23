@@ -5464,9 +5464,10 @@ none. Code: `Core/Transit/CrossingDemand.cs` (`CrossingDemandTests`),
 
 The terminal's card shows a bar for each kind of vehicle, how much of what
 crossed this month went by shuttle, with the numbers on mouse-over; console
-`shuttle` lists them. Saved in `transport.crossings`, with the record below. Not yet: stopping the
-ferry for a strike or a storm (the state is saved, `CrossingDemand.FerryStopped`,
-but nothing sets it).
+`shuttle` lists them. Saved in `transport.crossings`, with the record below. A scenario
+can stop the ferry for a strike or a storm on dates it names
+(`ferry_stoppages`, [RULESETS.md](RULESETS.md) "A scenario's own rules, towns and
+events"; `CrossingDemand.FerryStopped`, saved with the crossing).
 
 **The record (#1414).** The shuttles keep a year's figures, month by month
 (`Core/Transit/ShuttleRecords.cs`, `ShuttleRecordsTests`,

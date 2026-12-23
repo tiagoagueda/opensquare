@@ -378,6 +378,7 @@ namespace OpenSquare.Tests
                 w.Write(0u);
                 w.Write((byte)0);
                 w.Write((ushort)0);   // the city's name (version 3): none
+                w.Write((ushort)0);   // the scenario (version 4): none
                 w.Write((byte)200);
                 Assert.That(LobbyState.TryRead(ms.ToArray(), out string error), Is.Null);
                 Assert.That(error, Does.Contain("too many"));
@@ -394,6 +395,7 @@ namespace OpenSquare.Tests
                 w.Write(0u);
                 w.Write((byte)0);
                 w.Write((ushort)0);   // the city's name (version 3): none
+                w.Write((ushort)0);   // the scenario (version 4): none
                 w.Write((byte)1);
                 w.Write((byte)0);
                 w.Write((ushort)60000);
