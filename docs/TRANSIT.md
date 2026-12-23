@@ -4033,7 +4033,7 @@ Where railway track meets at a node, the lane network
   the diverging road (`NetTurn.Diverging`).
 
 **Station and yard tracks** (#1116): `RailRules.IsServiceTrack` (OSM
-`service=yard|siding|spur|crossover`), `RailRules.ServiceMinRadius` (90 m for
+`service=yard|siding|spur|crossover`), `RailRules.ServiceMinRadius` (100 m for
 main lines, 60 m metro, 18 m light rail) and `RailRules.TrackSpeed` (OSM
 `maxspeed`, else 30 km/h on service track) are there for the import;
 `RailBends.AverageRadius` judges a short turnout piece by its mean radius.
