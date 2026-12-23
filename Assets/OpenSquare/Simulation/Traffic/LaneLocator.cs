@@ -66,6 +66,9 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
+        /// <summary>Tram track past an island's crossing, which buses use only to leave it (#1567): none stops, starts or ends there.</summary>
+        static bool OnlyLeft(Lane lane, TravelMode mode) => mode == TravelMode.Bus && lane.BusesLeaveOnly;
+
         /// <summary>
         /// Every lane <paramref name="mode"/> may use within <paramref name="maxMetres"/>
         /// of a point, nearest first (ties by lane id), with the distance along it of
@@ -88,7 +91,7 @@ namespace OpenSquare.Simulation.Traffic
 
                     foreach (int id in lanes)
                     {
-                        if (!seen.Add(id) || !TrafficNetwork.Allows(m_Network.Lanes[id], mode))
+                        if (!seen.Add(id) || !TrafficNetwork.Allows(m_Network.Lanes[id], mode) || OnlyLeft(m_Network.Lanes[id], mode))
                         {
                             continue;
                         }
@@ -132,7 +135,7 @@ namespace OpenSquare.Simulation.Traffic
                         foreach (int id in lanes)
                         {
                             Lane candidate = m_Network.Lanes[id];
-                            if (!TrafficNetwork.Allows(candidate, mode))
+                            if (!TrafficNetwork.Allows(candidate, mode) || OnlyLeft(candidate, mode))
                             {
                                 continue;
                             }

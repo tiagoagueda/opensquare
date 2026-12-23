@@ -206,6 +206,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The tram tracks buses use along island stops on each input segment (#1558, <see cref="Transit.StreetStopBuses"/>), null for one without.</summary>
         public Transit.BusTrack[][] BusTracks;
 
+        /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
+        public bool[] TramStopsIn;
+
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 
         public int LaneCount => Lanes.Length;

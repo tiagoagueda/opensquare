@@ -186,5 +186,44 @@ namespace OpenSquare.Core.Transit
 
             return result == null || result.Count == 0 ? null : result;
         }
+
+        /// <summary>With at least this much track open past the boarding, metres, a bus gets clear of the island and changes out before the street's end: an 18 m bus and room to find a gap.</summary>
+        public const float RoomToLeaveMetres = 30f;
+
+        /// <summary>The shortest track past the island's crossing buses run on along to change out of it there, metres.</summary>
+        public const float LeaveBeyondMetres = 60f;
+
+        /// <summary>
+        /// The track lanes past the crossing at the end of an island's street that buses run on along only to leave the track
+        /// (#1567), by lane index: where a track of <paramref name="tracks"/> (<see cref="Lanes"/>) has less than
+        /// <see cref="RoomToLeaveMetres"/> open past the boarding and ends at a crossing or joint of two streets, not a
+        /// junction, the track straight on from it. Not when that runs both ways, is shorter than
+        /// <see cref="LeaveBeyondMetres"/>, lies in a tunnel, has a tram stop in its street or already takes buses. Whether a
+        /// lane lies beside it to change into is the traffic network's to say. Null when there are none.
+        /// </summary>
+        public static HashSet<int> Beyond(LaneNetwork network, Dictionary<int, (float from, float to)> tracks)
+        {
+            if (tracks == null) return null;
+            HashSet<int> result = null;
+            foreach (KeyValuePair<int, (float from, float to)> t in tracks)
+            {
+                NetLane track = network.Lanes[t.Key];
+                if (track.Length - t.Value.to >= RoomToLeaveMetres) continue;
+                if (track.ToJunction < 0 || track.ToJunction >= network.Junctions.Length || network.Junctions[track.ToJunction].ArmCount != 2) continue;
+                foreach (int id in network.TurnsFrom(t.Key))
+                {
+                    NetTurn turn = network.Turns[id];
+                    if (turn.Type != TurnType.Straight || turn.Junction != track.ToJunction || tracks.ContainsKey(turn.To)) continue;
+                    NetLane next = network.Lanes[turn.To];
+                    if (next.Type != LaneType.LightRail || next.Pocket || next.Direction == LaneDirection.Both || next.Tunnel || next.Segment == track.Segment ||
+                        next.FromJunction != track.ToJunction || next.Length < LeaveBeyondMetres) continue;
+                    if (network.TramStopsIn != null && next.Segment < network.TramStopsIn.Length && network.TramStopsIn[next.Segment]) continue;
+                    result ??= new HashSet<int>();
+                    result.Add(turn.To);
+                }
+            }
+
+            return result;
+        }
     }
 }

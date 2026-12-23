@@ -3090,6 +3090,12 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   runs on for more than the bus's length after the stretch, as it then changes clear of it), a vehicle that has
   asked for its turn but not got it lets it in, and after 3 s the lane need not have room promised for it
   (`PushesOffTrack`; away from the views too), so it never waits for a gap that cannot come.
+- **Off past the crossing** (#1567, `StreetStopBuses.Beyond`): where the street's end is that crossing, not a junction,
+  a bus with under 30 m of track past the boarding drives on over it in the track lane and changes out on the far side
+  as soon as its tail is clear of the crossing, so it is not drawn over the island's end. The track there takes buses only
+  to leave it (`Lane.BusesLeaveOnly`: none changes onto it or stops on it). Not where the next junction is under 60 m
+  away, a tram stop stands on that piece, the track there runs both ways or a solid line lies beside it: then it comes
+  off before the crossing, as above.
 - **Too little room**: a junction built on the new crossing cuts the street back over the island's end. With less than
   2 m of track open past the boarding (`StreetStopBuses.LeaveMetres`) buses no longer use the track: they call from the
   lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
@@ -3105,8 +3111,8 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   again from the street).
 
 Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
-(a lower stretch at the bus kerb height); a bus steering clear of the island's end before the new crossing (it is drawn
-sliding over it); the bus box is not painted on the track.
+(a lower stretch at the bus kerb height); a bus steering clear of the island's end where it comes off before the crossing
+(it is drawn sliding over it); the bus box is not painted on the track.
 
 ## Station presets (#1381)
 
