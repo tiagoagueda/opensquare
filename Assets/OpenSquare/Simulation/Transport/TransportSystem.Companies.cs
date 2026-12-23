@@ -12,9 +12,10 @@ namespace OpenSquare.Simulation.Transport
 {
     // Companies' own books (issue #1411, CompanyAccounts): what each transit operator's company earns and spends, booked
     // as it happens — legs (crews, energy, the town's price per km, track access), fares it keeps, vehicles bought, sold
-    // and repaired, and each month its fleet's maintenance and insurance — then each month settled, and a played company
-    // that stays overdrawn wound up: its lines and vehicles go to the town's own company, its conceded utility layers
-    // back to the town. The town's budget is paid exactly as before; the town's own company's books mirror it.
+    // and repaired, and each month its fleet's maintenance and insurance — then each month settled, and a private company
+    // that stays overdrawn, or goes past its debt limit, wound up: its lines and vehicles go to the town's own company, its conceded utility layers
+    // back to the town. The town's budget is paid as before, but for its own company's track access (BusService); the
+    // town's own company's books mirror it.
     public sealed partial class TransportSystem
     {
         readonly List<BusService.CompanyMoneyNote> m_CompanyMoney = new List<BusService.CompanyMoneyNote>();
@@ -55,7 +56,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Whether the company of operator <paramref name="operatorId"/> buys a vehicle at <paramref name="cents"/>, and books
-        /// it: a company the town does not pay for buys out of its own cash while a person plays it; the town's own
+        /// it: a company the town does not pay for buys out of its own cash, played or not; the town's own
         /// company's purchase (<paramref name="townPaid"/>, already paid on the budget) is only mirrored.
         /// </summary>
         bool CompanyBuys(string operatorId, long cents, bool townPaid)
@@ -128,7 +129,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             GovernanceState state = GovernanceSession.Current;
-            foreach (CompanySettlement s in accounts.Settle(ended, id => CompanyRoutes.CoverOf(state, d.Organisation(id))))
+            foreach (CompanySettlement s in accounts.Settle(ended, id => CompanyRoutes.CoverOf(state, d.Organisation(id)),
+                         id => d.Organisation(id)?.DebtLimitCents ?? long.MaxValue))
             {
                 OrganisationDefinition org = d.Organisation(s.Organisation);
                 if (org == null) continue;
@@ -138,7 +140,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
-        /// A played company gone insolvent: the town takes over what it ran. Its lines and vehicles go to the town's own
+        /// A private company gone insolvent, played or not: the town takes over what it ran. Its lines and vehicles go to the town's own
         /// company, the layers and projects it held in concession back to the town. Its books start again from its capital,
         /// and the town may hand it lines again.
         /// </summary>
@@ -183,12 +185,14 @@ namespace OpenSquare.Simulation.Transport
                 case CompanyEvent.Overdrawn:
                 case CompanyEvent.StillOverdrawn:
                     int left = System.Math.Max(0, CompanyAccounts.GraceMonths - s.OverdrawnMonths);
-                    importance = left == 0 ? Importance.Critical : Importance.Warning;
+                    importance = left == 0 || NearDebtLimit(-s.CashCents, s.DebtLimitCents) ? Importance.Critical : Importance.Warning;
                     title = left == 0
-                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
-                        ? new LocalText("{0} is still overdrawn: if it is at the end of this month, it is insolvent.", org.Name)
-                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of months, 2 or more
-                        : new LocalText("{0} is overdrawn: {1} months to get back in credit, or it is insolvent.", org.Name, left + 1);
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} and {2} are amounts of money
+                        ? new LocalText("{0} is still overdrawn by {1}: if it is at the end of this month, or owes more than {2}, it is insolvent.",
+                            org.Name, LocalText.Money(-s.CashCents), LocalText.Money(s.DebtLimitCents))
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} and {3} are amounts of money; {2} is a count of months, 2 or more
+                        : new LocalText("{0} is overdrawn by {1}: {2} months to get back in credit, and owing more than {3} at a month's end, it is insolvent at once.",
+                            org.Name, LocalText.Money(-s.CashCents), left + 1, LocalText.Money(s.DebtLimitCents));
                     break;
                 case CompanyEvent.Recovered:
                     importance = Importance.Info;
@@ -197,8 +201,12 @@ namespace OpenSquare.Simulation.Transport
                     break;
                 case CompanyEvent.Insolvent:
                     importance = Importance.Critical;
-                    // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
-                    title = new LocalText("{0} is insolvent: the town takes over its lines and networks, and its owners start it again.", org.Name);
+                    title = s.PastDebtLimit
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+                        ? new LocalText("{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again.",
+                            org.Name, LocalText.Money(s.DebtLimitCents))
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+                        : new LocalText("{0} is insolvent: the town takes over its lines and networks, and its owners start it again.", org.Name);
                     break;
                 default:
                     return;
@@ -206,5 +214,8 @@ namespace OpenSquare.Simulation.Transport
 
             NotificationFeed.Post(calendarMs, NotificationArea.Finance, importance, title, source: "companies");
         }
+
+        /// <summary>Whether an overdraft of <paramref name="owedCents"/> is three quarters or more of the debt limit.</summary>
+        static bool NearDebtLimit(long owedCents, long limitCents) => owedCents > 0 && owedCents >= limitCents - limitCents / 4;
     }
 }

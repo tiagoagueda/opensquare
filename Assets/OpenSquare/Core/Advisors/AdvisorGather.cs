@@ -273,7 +273,7 @@ namespace OpenSquare.Core.Advisors
         {
             r.CompanyName = null;
             r.CompanyTownCovers = r.CompanyHasMonth = false;
-            r.CompanyCashCents = r.CompanyLastMonthCents = 0;
+            r.CompanyCashCents = r.CompanyLastMonthCents = r.CompanyDebtLimitCents = 0;
             r.CompanyOverdrawnMonths = r.CompanyMonthsToInsolvency = 0;
             r.CompanyPunctualityBp = r.CompanyShareBp = r.CompanyShareBeforeBp = -1;
             OrganisationDefinition org = null;
@@ -293,6 +293,7 @@ namespace OpenSquare.Core.Advisors
             r.CompanyCashCents = book.CashCents;
             r.CompanyOverdrawnMonths = book.OverdrawnMonths;
             r.CompanyMonthsToInsolvency = book.MonthsToInsolvency;
+            r.CompanyDebtLimitCents = org.DebtLimitCents;
             // A month with nothing booked (a company with no lines yet) is an empty one, once any month it kept books for is settled.
             bool settled = false;
             foreach (CompanyMonth m in book.Months) settled |= m.Month <= book.SettledMonth;

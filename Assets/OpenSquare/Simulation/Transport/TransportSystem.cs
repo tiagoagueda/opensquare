@@ -997,7 +997,7 @@ namespace OpenSquare.Simulation.Transport
 
                 if (!PaidByCity(op))
                 {
-                    // Its company buys it: out of its own cash while a person plays it (#1411).
+                    // Its company buys it: out of its own cash, played or not (#1411).
                     return CompanyBuys(op, type.PurchaseCents, townPaid: false);
                 }
 
@@ -1263,7 +1263,7 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("The city cannot afford it.");
             }
 
-            // Another operator's company pays for its own: out of its cash while a person plays it (#1411).
+            // Another operator's company pays for its own: out of its cash, played or not (#1411).
             Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
             if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
             {

@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Economy
     /// The simulation's way into companies' books (issue #1411,
     /// <see cref="CompanyAccounts"/>): the company that owns a transit
     /// operator or holds a utility layer's concession, the month to book to,
-    /// and whether a company a person plays can pay for something. Nothing is
+    /// and whether a private company can pay for something. Nothing is
     /// booked without a governance file with organisations, nor in the
     /// scenario editor.
     /// </summary>
@@ -56,8 +56,8 @@ namespace OpenSquare.Simulation.Economy
 
         /// <summary>
         /// Whether <paramref name="org"/> may spend <paramref name="cents"/>
-        /// now: true when it is nobody's, or someone covers it; while a
-        /// person plays it, only out of its cash.
+        /// now: true when it is nobody's, or the town covers it; a private
+        /// company, played or not, only out of its cash.
         /// </summary>
         public static bool CanAfford(OrganisationDefinition org, long cents) =>
             org == null || CompanyAccounts.Current.CanAfford(org.Id, org.CapitalCents, CoverOf(org), cents);
@@ -82,7 +82,7 @@ namespace OpenSquare.Simulation.Economy
             return list;
         }
 
-        /// <summary>Why a company a person plays cannot pay this now, or null.</summary>
+        /// <summary>Why a private company cannot pay this now, or null.</summary>
         public static string CannotAfford(OrganisationDefinition org, long cents) =>
             CanAfford(org, cents) ? null : Core.Localization.Translations.Mark("The company cannot afford it.");
     }

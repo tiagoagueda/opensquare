@@ -49,6 +49,20 @@ namespace OpenSquare.Core.Politics
         /// <summary>A company's capital when its file names none: 2 000 000 in money units.</summary>
         public const long DefaultCapitalCents = 200_000_000;
 
+        /// <summary>
+        /// How deep its overdraft may go, cents (issue #1411, <c>debt_limit</c>
+        /// in whole money units): a private company overdrawn by more than this
+        /// when a month is settled is insolvent at once, grace or not. Its
+        /// <see cref="CapitalCents"/> when the file names none.
+        /// </summary>
+        public long DebtLimitCents
+        {
+            get => m_DebtLimitCents >= 0 ? m_DebtLimitCents : CapitalCents;
+            internal set => m_DebtLimitCents = value;
+        }
+
+        long m_DebtLimitCents = -1;
+
         /// <summary>True when <paramref name="owner"/> (an owner key, <see cref="Owners"/>) is this organisation's.</summary>
         public bool OwnsKey(string owner) => owner != null && Owns.Any(p => Owners.Matches(p, owner));
     }

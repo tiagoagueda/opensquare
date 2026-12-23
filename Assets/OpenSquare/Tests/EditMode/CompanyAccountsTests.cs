@@ -9,8 +9,9 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// Companies' own accounts (issue #1411): booking money and the cash it
-    /// moves, the monthly settlement (owners, the town or nobody covering),
-    /// insolvency after three months overdrawn and the new start after it,
+    /// moves, the monthly settlement (the town covering its own company,
+    /// nobody a private one), insolvency after three months overdrawn or past
+    /// the debt limit, and the new start after it,
     /// what a leg and a fare book by the operator's terms, who covers whom
     /// from the governance, and saves. Plain C#; runs in Unity and with
     /// <c>dotnet test DotNet/OpenSquare.Pure.sln</c>.
@@ -97,7 +98,7 @@ namespace OpenSquare.Tests
         // ---- settlement and insolvency -----------------------------------------
 
         [Test]
-        public void WhileNobodyPlaysItItsOwnersCoverItsOverdraft()
+        public void OwnersCoverTheOverdraftOfABookTheyCover()
         {
             CompanyAccounts a = Played(out CompanyBook b);
             a.Book(Buses, Capital, March, CompanyMoney.Staff, Capital + 2_000);
@@ -129,7 +130,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void APlayedCompanyThreeMonthsOverdrawnIsInsolventAtTheFourth()
+        public void APrivateCompanyThreeMonthsOverdrawnIsInsolventAtTheFourth()
         {
             CompanyAccounts a = Played(out CompanyBook b);
             a.Book(Buses, Capital, March, CompanyMoney.Vehicles, Capital + 5_000);
@@ -155,6 +156,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnOverdraftPastTheDebtLimitIsInsolventAtOnce()
+        {
+            CompanyAccounts a = Played(out CompanyBook b);
+            a.Book(Buses, Capital, March, CompanyMoney.Staff, Capital + 10_000);
+            CompanySettlement s = a.Settle(March, Nobody, _ => 10_000).Single();
+            Assert.That(s.Event, Is.EqualTo(CompanyEvent.Overdrawn), "owing just its limit is not past it");
+            Assert.That(s.DebtLimitCents, Is.EqualTo(10_000));
+            Assert.That(s.PastDebtLimit, Is.False);
+
+            a.Book(Buses, Capital, March + 1, CompanyMoney.Staff, 1);
+            s = a.Settle(March + 1, Nobody, _ => 10_000).Single();
+            Assert.That(s.Event, Is.EqualTo(CompanyEvent.Insolvent), "a month's grace left, but too deep");
+            Assert.That(s.PastDebtLimit, Is.True);
+            Assert.That(s.OverdrawnMonths, Is.EqualTo(2));
+            Assert.That(b.CashCents, Is.EqualTo(Capital));
+            Assert.That(b.Insolvencies, Is.EqualTo(1));
+
+            // With no limit given, its capital is the limit: overdrawn deeper than that in its first month ends it.
+            CompanyAccounts c = Played(out CompanyBook _);
+            c.Book(Buses, Capital, March, CompanyMoney.Vehicles, 2 * Capital + 1);
+            s = c.Settle(March, Nobody).Single();
+            Assert.That(s.Event, Is.EqualTo(CompanyEvent.Insolvent));
+            Assert.That(s.PastDebtLimit, Is.True);
+            Assert.That(s.DebtLimitCents, Is.EqualTo(Capital));
+        }
+
+        [Test]
         public void BackInCreditItRecovers()
         {
             CompanyAccounts a = Played(out CompanyBook b);
@@ -176,12 +204,12 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void APlayedCompanySpendsOnlyTheCashItHas()
+        public void APrivateCompanySpendsOnlyTheCashItHas()
         {
             CompanyAccounts a = Played(out CompanyBook _, 1_000);
             Assert.That(a.CanAfford(Buses, 1_000, CompanyCover.None, 1_000), Is.True);
             Assert.That(a.CanAfford(Buses, 1_000, CompanyCover.None, 1_001), Is.False);
-            Assert.That(a.CanAfford(Buses, 1_000, CompanyCover.Owners, 1_000_000), Is.True, "its owners pay while nobody plays it");
+            Assert.That(a.CanAfford(Buses, 1_000, CompanyCover.Owners, 1_000_000), Is.True, "owners who cover it pay");
             Assert.That(a.CanAfford(Buses, 1_000, CompanyCover.Town, 1_000_000), Is.True, "the town pays its own company's");
             Assert.That(a.CanAfford("new", 500, CompanyCover.None, 500), Is.True, "a company without books has its capital");
         }
@@ -242,25 +270,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheCompanyIsCoveredByItsOwnersUntilAPersonPlaysIt()
+        public void NobodyCoversAPrivateCompanyPlayedOrNot()
         {
             var s = new GovernanceState(Town(), VacancyPolicy.AppointerActs);
             s.SyncElection(0, true);
             OrganisationDefinition buses = s.Definition.Organisation(Buses);
-            Assert.That(CompanyRoutes.CoverOf(s, buses), Is.EqualTo(CompanyCover.Owners));
+            Assert.That(CompanyRoutes.CoverOf(s, buses), Is.EqualTo(CompanyCover.None), "nobody plays it");
             s.TakeOffice(1, "ceo");
             Assert.That(CompanyRoutes.CoverOf(s, buses), Is.EqualTo(CompanyCover.None));
             Assert.That(s.Drop(1), Is.True);
-            Assert.That(CompanyRoutes.CoverOf(s, buses), Is.EqualTo(CompanyCover.Owners), "AI cover while its player is away");
+            Assert.That(CompanyRoutes.CoverOf(s, buses), Is.EqualTo(CompanyCover.None), "its player is away");
             Assert.That(CompanyRoutes.CoverOf(s, Org(OrganisationKind.PublicCompany)), Is.EqualTo(CompanyCover.Town));
         }
 
         [Test]
-        public void TheGovernanceFileGivesTheCapital()
+        public void TheGovernanceFileGivesTheCapitalAndTheDebtLimit()
         {
             GovernanceDefinition d = Town();
             Assert.That(d.Organisation(Buses).CapitalCents, Is.EqualTo(300_000_000L));
+            Assert.That(d.Organisation(Buses).DebtLimitCents, Is.EqualTo(50_000_000L));
             Assert.That(d.Organisation("water").CapitalCents, Is.EqualTo(OrganisationDefinition.DefaultCapitalCents));
+            Assert.That(d.Organisation("water").DebtLimitCents, Is.EqualTo(OrganisationDefinition.DefaultCapitalCents), "its capital when unnamed");
+            Assert.That(Org().DebtLimitCents, Is.EqualTo(Capital), "made in code: its capital");
         }
 
         static IReadOnlyDictionary<string, object> Map(params (string key, object value)[] entries) => entries.ToDictionary(e => e.key, e => e.value);
@@ -275,7 +306,7 @@ namespace OpenSquare.Tests
                 Map(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"), ("permissions", List("politics.*", "team.*"))),
                 Map(("id", "transport"), ("level", "town"), ("appointed_by", "mayor"), ("playable", true), ("permissions", List("transport.*"))))),
             ("organisations", List(
-                Map(("id", Buses), ("capital", 3_000_000.0), ("owns", List("transit_operator:concession")),
+                Map(("id", Buses), ("capital", 3_000_000.0), ("debt_limit", 500_000.0), ("owns", List("transit_operator:concession")),
                     ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines")))))),
                 Map(("id", "water"), ("owns", List("utility_concession:*")),
                     ("offices", List(Map(("id", "water_ceo"), ("playable", true), ("permissions", List("utilities.build")))))))))

@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Politics
         Sales,
         /// <summary>A company the town owns: what the town paid to cover the month's loss.</summary>
         Compensation,
-        /// <summary>Capital put in by its owners: an overdraft covered while nobody plays it, a new start after insolvency.</summary>
+        /// <summary>Capital put in by its owners: a new start after insolvency (or an overdraft covered, for a book its owners cover).</summary>
         Capital,
 
         // ---- out
@@ -51,20 +51,20 @@ namespace OpenSquare.Core.Politics
         /// <summary>Cash in hand at the last month's end.</summary>
         Sound,
 
-        /// <summary>Overdrawn at the end of one or more months in a row; after <see cref="CompanyAccounts.GraceMonths"/> it is insolvent.</summary>
+        /// <summary>Overdrawn at the end of one or more months in a row; after <see cref="CompanyAccounts.GraceMonths"/>, or past its debt limit, it is insolvent.</summary>
         Overdrawn,
     }
 
     /// <summary>Who covers a company's loss when its month is settled.</summary>
     public enum CompanyCover : byte
     {
-        /// <summary>Nobody plays it: its owners put in what it is overdrawn by, so it runs as before roles.</summary>
+        /// <summary>Its owners put in what it is overdrawn by: a book with no organisation behind it. Private companies are not covered (<see cref="None"/>).</summary>
         Owners,
 
         /// <summary>A company the town owns: the town pays its loss and takes its surplus, so its cash stays where it was.</summary>
         Town,
 
-        /// <summary>A person plays it: nobody covers it, and three months overdrawn in a row make it insolvent.</summary>
+        /// <summary>A private company, played or not: nobody covers it; still overdrawn after three months, or overdrawn past its debt limit, it is insolvent.</summary>
         None,
     }
 
@@ -96,13 +96,21 @@ namespace OpenSquare.Core.Politics
         /// <summary>Overdrawn months in a row, this one included (0 when in credit).</summary>
         public readonly int OverdrawnMonths;
 
-        public CompanySettlement(string organisation, int month, CompanyEvent e, long cashCents, int overdrawnMonths)
+        /// <summary>How deep its overdraft may go, cents: past it, it is insolvent at once.</summary>
+        public readonly long DebtLimitCents;
+
+        /// <summary>For <see cref="CompanyEvent.Insolvent"/>: overdrawn past its debt limit, not only too long.</summary>
+        public readonly bool PastDebtLimit;
+
+        public CompanySettlement(string organisation, int month, CompanyEvent e, long cashCents, int overdrawnMonths, long debtLimitCents = 0, bool pastDebtLimit = false)
         {
             Organisation = organisation;
             Month = month;
             Event = e;
             CashCents = cashCents;
             OverdrawnMonths = overdrawnMonths;
+            DebtLimitCents = debtLimitCents;
+            PastDebtLimit = pastDebtLimit;
         }
     }
 
@@ -263,11 +271,10 @@ namespace OpenSquare.Core.Politics
     /// track access for a transit operator; bills against rent, works and
     /// upkeep for a utility concessionaire. Money is booked as it is earned
     /// and spent, and the cash moves with it. Each month is settled once it
-    /// is over (<see cref="Settle"/>): while nobody plays a company its owners
-    /// cover what it is overdrawn by, so it runs as before roles; the town
-    /// covers its own company's loss and takes its surplus; a company a person
-    /// plays is covered by nobody, and after <see cref="GraceMonths"/> months
-    /// overdrawn in a row it is insolvent. Integer cents, books in id order:
+    /// is over (<see cref="Settle"/>): the town covers its own company's loss
+    /// and takes its surplus; a private company, played or not, is covered by
+    /// nobody, and after <see cref="GraceMonths"/> months overdrawn in a row,
+    /// or overdrawn past its debt limit, it is insolvent. Integer cents, books in id order:
     /// every machine books the same. Saved in its own section
     /// (<c>politics.company-accounts</c>), not with politics.
     /// </summary>
@@ -276,7 +283,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>Months each company's books keep, the newest last: three years.</summary>
         public const int KeptMonths = 36;
 
-        /// <summary>Months in a row a played company may end overdrawn; at the end of the next it is insolvent.</summary>
+        /// <summary>Months in a row a private company may end overdrawn; at the end of the next it is insolvent.</summary>
         public const int GraceMonths = 3;
 
         /// <summary>The layout <see cref="Write"/> writes.</summary>
@@ -368,26 +375,28 @@ namespace OpenSquare.Core.Politics
         /// Settles every company's months up to <paramref name="month"/> that
         /// are not yet settled (call once a month is over; again is harmless).
         /// <paramref name="coverOf"/> says who covers each company now
-        /// (<see cref="CompanyCover"/>). Returns what happened worth telling,
+        /// (<see cref="CompanyCover"/>), and <paramref name="debtLimitOf"/> how deep
+        /// each one's overdraft may go (null, or for none: its capital). Returns what happened worth telling,
         /// in id order; an <see cref="CompanyEvent.Insolvent"/> company's
         /// books start again from its capital, and the caller hands what it ran
         /// back to the town.
         /// </summary>
-        public List<CompanySettlement> Settle(int month, Func<string, CompanyCover> coverOf)
+        public List<CompanySettlement> Settle(int month, Func<string, CompanyCover> coverOf, Func<string, long> debtLimitOf = null)
         {
             var events = new List<CompanySettlement>();
             foreach (CompanyBook b in m_Books.Values)
             {
                 if (b.SettledMonth >= month) continue;
                 CompanyCover cover = coverOf?.Invoke(b.Organisation) ?? CompanyCover.Owners;
-                CompanySettlement s = SettleOne(b, month, cover);
+                long limit = Math.Max(0, debtLimitOf?.Invoke(b.Organisation) ?? b.CapitalCents);
+                CompanySettlement s = SettleOne(b, month, cover, limit);
                 if (s.Event != CompanyEvent.None) events.Add(s);
             }
 
             return events;
         }
 
-        CompanySettlement SettleOne(CompanyBook b, int month, CompanyCover cover)
+        CompanySettlement SettleOne(CompanyBook b, int month, CompanyCover cover, long debtLimitCents)
         {
             b.SettledMonth = month;
             Revision++;
@@ -412,19 +421,21 @@ namespace OpenSquare.Core.Politics
                     if (b.CashCents >= 0) return Back(b, month, cash);
                     b.OverdrawnMonths++;
                     b.Standing = CompanyStanding.Overdrawn;
-                    if (b.OverdrawnMonths <= GraceMonths)
+                    bool past = -cash > debtLimitCents;
+                    if (!past && b.OverdrawnMonths <= GraceMonths)
                     {
-                        return new CompanySettlement(b.Organisation, month, b.OverdrawnMonths == 1 ? CompanyEvent.Overdrawn : CompanyEvent.StillOverdrawn, cash, b.OverdrawnMonths);
+                        return new CompanySettlement(b.Organisation, month, b.OverdrawnMonths == 1 ? CompanyEvent.Overdrawn : CompanyEvent.StillOverdrawn, cash, b.OverdrawnMonths,
+                            debtLimitCents);
                     }
 
-                    // Insolvent: the debts are written off and the owners start it again with its capital.
+                    // Insolvent, too long or too deep overdrawn: the debts are written off and the owners start it again with its capital.
                     int months = b.OverdrawnMonths;
                     Add(b, month, CompanyMoney.Capital, b.CapitalCents - b.CashCents);
                     b.Insolvencies++;
                     b.LastInsolventMonth = month;
                     b.OverdrawnMonths = 0;
                     b.Standing = CompanyStanding.Sound;
-                    return new CompanySettlement(b.Organisation, month, CompanyEvent.Insolvent, cash, months);
+                    return new CompanySettlement(b.Organisation, month, CompanyEvent.Insolvent, cash, months, debtLimitCents, past);
             }
         }
 

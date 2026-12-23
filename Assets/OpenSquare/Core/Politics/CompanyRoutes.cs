@@ -29,15 +29,15 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Who covers <paramref name="org"/>'s loss now: the town for a company
-        /// it owns (<see cref="OrganisationKind.PublicCompany"/>); nobody while a
-        /// person plays it (holds one of its offices, or runs a vacant one as
-        /// its appointer, and is in the game); its owners otherwise.
+        /// it owns (<see cref="OrganisationKind.PublicCompany"/>); nobody for a
+        /// private company, whether a person plays it or not, so any private
+        /// company can go insolvent. <paramref name="state"/> is not needed for
+        /// that, and kept for the callers.
         /// </summary>
         public static CompanyCover CoverOf(GovernanceState state, OrganisationDefinition org)
         {
             if (org == null) return CompanyCover.Owners;
-            if (org.Kind == OrganisationKind.PublicCompany) return CompanyCover.Town;
-            return state != null && state.IsPlayed(org.Id) ? CompanyCover.None : CompanyCover.Owners;
+            return org.Kind == OrganisationKind.PublicCompany ? CompanyCover.Town : CompanyCover.None;
         }
 
         /// <summary>

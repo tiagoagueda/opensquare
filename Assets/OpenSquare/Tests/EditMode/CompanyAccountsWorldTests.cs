@@ -14,10 +14,11 @@ using Unity.Entities;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// Companies' own accounts on a real ECS world (issue #1411): a company a
-    /// person plays buys vehicles only out of its cash, what its fleet does is
-    /// booked to its books, its month is settled each month, and once
-    /// insolvent its lines and vehicles go to the town's own company.
+    /// Companies' own accounts on a real ECS world (issue #1411): a private
+    /// company, played or not, buys vehicles only out of its cash, what its
+    /// fleet does is booked to its books, its month is settled each month, and
+    /// once insolvent (after its grace, or past its debt limit) its lines and
+    /// vehicles go to the town's own company.
     /// </summary>
     public class CompanyAccountsWorldTests
     {
@@ -30,7 +31,7 @@ namespace OpenSquare.Tests
 
         static IReadOnlyList<object> List(params object[] items) => items;
 
-        static GovernanceDefinition Town(double capital) => GovernanceReader.Read(new DataTable(Map(
+        static GovernanceDefinition Town(double capital, double debtLimit) => GovernanceReader.Read(new DataTable(Map(
             ("id", "town"),
             ("levels", List(Map(("id", "nation"), ("kind", "state")), Map(("id", "town"), ("kind", "municipality"), ("parent", "nation")))),
             ("bodies", List(Map(("id", "council"), ("level", "town")))),
@@ -38,7 +39,7 @@ namespace OpenSquare.Tests
                 Map(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"), ("permissions", List("politics.*", "team.*"))),
                 Map(("id", "transport"), ("level", "town"), ("appointed_by", "mayor"), ("playable", true), ("permissions", List("transport.*"))))),
             ("organisations", List(
-                Map(("id", "buses"), ("name", "Bus Co"), ("capital", capital), ("owns", List("transit_operator:concession")),
+                Map(("id", "buses"), ("name", "Bus Co"), ("capital", capital), ("debt_limit", debtLimit >= 0 ? debtLimit : capital), ("owns", List("transit_operator:concession")),
                     ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines"))))))))), "test"), "test");
 
         [SetUp]
@@ -61,16 +62,16 @@ namespace OpenSquare.Tests
             m_World.Dispose();
         }
 
-        GovernanceState Govern(double capital, bool played)
+        GovernanceState Govern(double capital, bool played, double debtLimit = -1)
         {
-            GovernanceState s = GovernanceSession.Start(Town(capital), VacancyPolicy.AppointerActs, Start);
+            GovernanceState s = GovernanceSession.Start(Town(capital, debtLimit), VacancyPolicy.AppointerActs, Start);
             s.SyncElection(0, true);
             if (played) s.TakeOffice(1, "ceo");
             return s;
         }
 
         [Test]
-        public void APlayedCompanyBuysOnlyWhatItsCashPaysAndBooksIt()
+        public void APrivateCompanyBuysOnlyWhatItsCashPaysAndBooksIt()
         {
             Govern(1_000, played: true);
             TransitVehicleType bus = TransitVehicleCatalog.Type("bus.city");
@@ -84,16 +85,23 @@ namespace OpenSquare.Tests
             Govern(1_000, played: false);
             buy = new BuyTransitVehiclesCommand("bus.city", 1, "concession");
             buy.Apply(Em, 0);
-            Assert.That(buy.Reason, Is.Null, "while nobody plays it its owners pay");
+            Assert.That(buy.Reason, Is.EqualTo("The company cannot afford it."), "nobody playing it, its owners pay no more");
+
+            GovernanceSession.EndGame();
+            CompanyAccounts.Reset();
+            Govern(10_000_000, played: false);
+            buy = new BuyTransitVehiclesCommand("bus.city", 1, "concession");
+            buy.Apply(Em, 0);
+            Assert.That(buy.Reason, Is.Null);
             CompanyBook book = CompanyAccounts.Current.Of("buses");
             Assert.That(book.Of(CompanyBooks.MonthOf(Start))[CompanyMoney.Vehicles], Is.EqualTo(bus.PurchaseCents));
-            Assert.That(book.CashCents, Is.EqualTo(100_000 - bus.PurchaseCents));
+            Assert.That(book.CashCents, Is.EqualTo(1_000_000_000L - bus.PurchaseCents));
         }
 
         [Test]
         public void ThePlayedCompanyOverdrawnFourMonthsEndsInsolventAndTheTownTakesItsLinesAndVehicles()
         {
-            Govern(0, played: true);
+            Govern(0, played: true, debtLimit: 10_000_000); // deep enough for its fleet's months
             Entity line = Em.CreateEntity(typeof(BusLine));
             Em.SetComponentData(line, new BusLine { Number = 4, Buses = 1, Operator = new FixedString32Bytes("concession") });
             long day = GameCalendar.DayNumber(Start);
@@ -119,24 +127,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void WhileNobodyPlaysItTheOwnersCoverItAndNothingChangesHands()
+        public void ACompanyNobodyPlaysGoesInsolventTooAfterItsGrace()
         {
-            Govern(0, played: false);
+            Govern(0, played: false, debtLimit: 10_000_000);
             Entity line = Em.CreateEntity(typeof(BusLine));
             Em.SetComponentData(line, new BusLine { Number = 4, Buses = 1, Operator = new FixedString32Bytes("concession") });
             int april = CompanyBooks.MonthOf(Start);
             CompanyAccounts.Current.Book("buses", 0, april, CompanyMoney.Staff, 500);
             long day = GameCalendar.DayNumber(Start);
-            for (int m = 1; m <= 5; m++)
+            for (int m = 1; m <= 3; m++)
             {
                 m_Transport.KeepCompanies(day, GameCalendar.ToMilliseconds(2027, 4 + m, 1, 1), new List<FleetEvent>());
+                Assert.That(CompanyAccounts.Current.Of("buses").Standing, Is.EqualTo(CompanyStanding.Overdrawn), "its owners cover nothing");
             }
 
-            CompanyBook b = CompanyAccounts.Current.Of("buses");
-            Assert.That(b.Insolvencies, Is.EqualTo(0));
-            Assert.That(b.CashCents, Is.EqualTo(0));
-            Assert.That(b.Of(april)[CompanyMoney.Capital], Is.EqualTo(500));
             Assert.That(Em.GetComponentData<BusLine>(line).OperatorId, Is.EqualTo("concession"));
+            m_Transport.KeepCompanies(day, GameCalendar.ToMilliseconds(2027, 8, 1, 1), new List<FleetEvent>());
+            Assert.That(CompanyAccounts.Current.Of("buses").Insolvencies, Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<BusLine>(line).OperatorId, Is.EqualTo(TransitOperator.MunicipalId));
+        }
+
+        [Test]
+        public void OverdrawnPastItsDebtLimitItIsInsolventAtTheMonthsEnd()
+        {
+            Govern(0, played: false); // no debt_limit: its capital, nothing
+            Entity line = Em.CreateEntity(typeof(BusLine));
+            Em.SetComponentData(line, new BusLine { Number = 4, Buses = 1, Operator = new FixedString32Bytes("concession") });
+            int april = CompanyBooks.MonthOf(Start);
+            CompanyAccounts.Current.Book("buses", 0, april, CompanyMoney.Staff, 500);
+            m_Transport.KeepCompanies(GameCalendar.DayNumber(Start), GameCalendar.ToMilliseconds(2027, 5, 1, 1), new List<FleetEvent>());
+            CompanyBook b = CompanyAccounts.Current.Of("buses");
+            Assert.That(b.Insolvencies, Is.EqualTo(1), "no grace past the limit");
+            Assert.That(b.LastInsolventMonth, Is.EqualTo(april));
+            Assert.That(Em.GetComponentData<BusLine>(line).OperatorId, Is.EqualTo(TransitOperator.MunicipalId));
         }
 
         [Test]

@@ -9,9 +9,13 @@ namespace OpenSquare.Core.Advisors
     // and its share of the town's riders. The readings are the local player's company's (AdvisorGather.Company), so they
     // are empty, and nothing is said, for someone who plays no company; CoopRoles.Hears gives them to whoever plays one.
 
-    /// <summary>The company lost money last month, or is overdrawn and heading for insolvency.</summary>
+    /// <summary>The company lost money last month, or is overdrawn and heading for insolvency: by the months left, or by how near its debt limit it is.</summary>
     public sealed class CompanyProfitCheck : AdvisorCheck
     {
+        /// <summary>Whether the company owes three quarters or more of its debt limit: past it, it is insolvent at once.</summary>
+        public static bool NearDebtLimit(AdvisorReadings r) =>
+            r.CompanyCashCents < 0 && -r.CompanyCashCents >= r.CompanyDebtLimitCents - r.CompanyDebtLimitCents / 4;
+
         public override string Id => "finance.company_profit";
         public override NotificationArea Area => NotificationArea.Finance;
         public override AdvisorCadence Cadence => AdvisorCadence.Monthly;
@@ -25,19 +29,23 @@ namespace OpenSquare.Core.Advisors
                 return false;
             }
 
-            if (r.CompanyOverdrawnMonths > 0)
+            bool near = !r.CompanyTownCovers && NearDebtLimit(r);
+            if (r.CompanyOverdrawnMonths > 0 || near)
             {
-                bool last = r.CompanyMonthsToInsolvency <= 0;
-                advice = new Advice(last ? 3 : 2, last ? Importance.Critical : Importance.Warning,
+                // Overdrawn at a month's end (months counting), or deep in debt already this month (the limit nearing).
+                bool last = r.CompanyOverdrawnMonths > 0 && r.CompanyMonthsToInsolvency <= 0;
+                int months = r.CompanyOverdrawnMonths > 0 ? r.CompanyMonthsToInsolvency + 1 : Core.Politics.CompanyAccounts.GraceMonths + 1;
+                advice = new Advice(last || near ? 3 : 2, last || near ? Importance.Critical : Importance.Warning,
                     // TRANSLATORS: An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
                     Translations.T("{0} is overdrawn", r.CompanyName),
                     last
-                        // TRANSLATORS: An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money
-                        ? Translations.T("The company owes {0}. If it is still overdrawn at the end of this month it is insolvent, and the town takes over its lines and networks.",
-                            MunicipalBudget.Money(-r.CompanyCashCents))
-                        // TRANSLATORS: An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money; {1} is a count of months
-                        : Translations.T("The company owes {0}. It has {1} months to get back in credit before it is insolvent.",
-                            MunicipalBudget.Money(-r.CompanyCashCents), DisplayUnits.Count(r.CompanyMonthsToInsolvency + 1)),
+                        // TRANSLATORS: An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money
+                        ? Translations.T("The company owes {0} of the {1} it may owe. If it is still overdrawn at the end of this month, or owes more than {1}, it is insolvent, and the town takes over its lines and networks.",
+                            MunicipalBudget.Money(-r.CompanyCashCents), MunicipalBudget.Money(r.CompanyDebtLimitCents))
+                        // TRANSLATORS: An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money; {2} is a count of months
+                        : Translations.T("The company owes {0} of the {1} it may owe. It has {2} months to get back in credit, and owing more than {1} at a month's end makes it insolvent at once.",
+                            MunicipalBudget.Money(-r.CompanyCashCents), MunicipalBudget.Money(r.CompanyDebtLimitCents),
+                            DisplayUnits.Count(months)),
                     // TRANSLATORS: An advisor's fix for a company's chief executive (issue #1411)
                     Translations.T("Run fewer vehicles on the emptiest lines, keep the old fleet a while longer and buy nothing until the cash is back."));
                 return true;

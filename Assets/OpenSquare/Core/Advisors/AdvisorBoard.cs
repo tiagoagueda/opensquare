@@ -168,6 +168,9 @@ namespace OpenSquare.Core.Advisors
         public int CompanyOverdrawnMonths;
         public int CompanyMonthsToInsolvency;
 
+        /// <summary>How deep its overdraft may go before it is insolvent at once, cents.</summary>
+        public long CompanyDebtLimitCents;
+
         /// <summary>The last settled month's punctuality and share of the town's riders, and the month before's share, basis points; -1 when not known.</summary>
         public int CompanyPunctualityBp = -1;
         public int CompanyShareBp = -1, CompanyShareBeforeBp = -1;

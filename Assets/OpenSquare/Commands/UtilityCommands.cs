@@ -229,7 +229,7 @@ namespace OpenSquare.Commands
 
             if (UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession)
             {
-                // Its concessionaire pays: out of its own cash while a person plays it (issue #1411).
+                // Its concessionaire pays: out of its own cash, played or not (issue #1411).
                 return Simulation.Economy.CompanyBooks.CannotAfford(Simulation.Economy.CompanyBooks.OfLayer(layer), cents);
             }
 

@@ -55,7 +55,8 @@ namespace OpenSquare.UI
                 CompanyCard(into, org, CompanyAccounts.Current.Of(org.Id), month, mine.Contains(org.Id), state.IsPlayed(org.Id), transport, w.Day);
             }
 
-            into.Add(Ui.Text("While nobody plays a company its owners cover its losses; a company a person plays that ends three months in a row overdrawn is insolvent, and the town takes over what it ran.",
+            // TRANSLATORS: A note under the companies tab (issue #1411)
+            into.Add(Ui.Text("The town covers its own company's losses. Any other company that ends four months in a row overdrawn, or owes more than its debt limit at a month's end, is insolvent, and the town takes over what it ran.",
                 "os-small", "os-dim"));
         }
 
@@ -72,7 +73,13 @@ namespace OpenSquare.UI
             }
             else
             {
-                head.tooltip = played ? Translations.T("Another player runs it") : Translations.T("Nobody plays it: it runs as before, and its owners cover its losses");
+                head.tooltip = played
+                    ? Translations.T("Another player runs it")
+                    : org.Kind == OrganisationKind.PublicCompany
+                        // TRANSLATORS: A tooltip in the companies tab (issue #1411), on the town's own company when nobody plays it
+                        ? Translations.T("Nobody plays it: it runs on its own, and the town covers its losses")
+                        // TRANSLATORS: A tooltip in the companies tab (issue #1411), on a private company nobody plays
+                        : Translations.T("Nobody plays it: it runs on its own, and it can go insolvent like any company");
             }
 
             if (book != null)
@@ -80,11 +87,15 @@ namespace OpenSquare.UI
                 head.Add(CompanyStat(IconKind.Savings, Euros(book.CashCents), Translations.T("Cash in hand")));
                 if (book.Standing == CompanyStanding.Overdrawn)
                 {
-                    var warn = new Icon(book.MonthsToInsolvency == 0 ? IconKind.Critical : IconKind.Warning);
+                    long limit = org.DebtLimitCents;
+                    bool near = -book.CashCents >= limit - limit / 4;
+                    var warn = new Icon(book.MonthsToInsolvency == 0 || near ? IconKind.Critical : IconKind.Warning);
                     warn.tooltip = book.MonthsToInsolvency == 0
-                        ? Translations.T("Overdrawn: if it still is at the end of this month, it is insolvent")
-                        // TRANSLATORS: A tooltip in the companies tab (issue #1411). {0} is a count of months, 2 or more
-                        : Translations.T("Overdrawn: {0} months to get back in credit", DisplayUnits.Count(book.MonthsToInsolvency + 1));
+                        // TRANSLATORS: A tooltip in the companies tab (issue #1411). {0} is an amount of money
+                        ? Translations.T("Overdrawn: if it still is at the end of this month, or owes more than {0}, it is insolvent", Euros(limit))
+                        // TRANSLATORS: A tooltip in the companies tab (issue #1411). {0} is a count of months, 2 or more; {1} is an amount of money
+                        : Translations.T("Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once",
+                            DisplayUnits.Count(book.MonthsToInsolvency + 1), Euros(limit));
                     head.Add(warn);
                 }
 

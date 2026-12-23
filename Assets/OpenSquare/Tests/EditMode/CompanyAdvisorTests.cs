@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
 
         static IReadOnlyList<object> List(params object[] items) => items;
 
-        static GovernanceState Played(bool publicCompany = false)
+        static GovernanceState Played(bool publicCompany = false, double debtLimit = 0)
         {
             GovernanceDefinition d = GovernanceReader.Read(new DataTable(Map(
                 ("id", "town"),
@@ -33,6 +33,7 @@ namespace OpenSquare.Tests
                     Map(("id", "transport"), ("level", "town"), ("appointed_by", "mayor"), ("playable", true), ("permissions", List("transport.*"))))),
                 ("organisations", List(
                     Map(("id", "buses"), ("name", "Bus Co"), ("kind", publicCompany ? "public_company" : "company"), ("owns", List("transit_operator:concession")),
+                        ("debt_limit", debtLimit > 0 ? debtLimit : 2_000_000.0),
                         ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines"))))))))), "test"), "test");
             var s = new GovernanceState(d, VacancyPolicy.Ai);
             s.SyncElection(Mayor, true);
@@ -75,14 +76,39 @@ namespace OpenSquare.Tests
             var a = new CompanyAccounts();
             a.Book("buses", 0, March, CompanyMoney.Staff, 400);
             var check = new CompanyProfitCheck();
-            a.Settle(March, _ => CompanyCover.None);
+            a.Settle(March, _ => CompanyCover.None, _ => 1_000_000);
             Assert.That(check.Evaluate(Read(a, s, Ceo), out Advice first), Is.True);
             Assert.That(first.Severity, Is.EqualTo(2));
-            a.Settle(March + 1, _ => CompanyCover.None);
-            a.Settle(March + 2, _ => CompanyCover.None);
+            a.Settle(March + 1, _ => CompanyCover.None, _ => 1_000_000);
+            a.Settle(March + 2, _ => CompanyCover.None, _ => 1_000_000);
             Assert.That(check.Evaluate(Read(a, s, Ceo), out Advice last), Is.True);
             Assert.That(last.Severity, Is.EqualTo(3), "the last month before insolvency");
             Assert.That(last.Importance, Is.EqualTo(Importance.Critical));
+        }
+
+        [Test]
+        public void NearItsDebtLimitItIsWarnedAtOnce()
+        {
+            GovernanceState s = Played(debtLimit: 10.0); // 1 000 cents
+            var a = new CompanyAccounts();
+            a.Book("buses", 1_000, March, CompanyMoney.Staff, 1_800);
+            CompanySettlement settled = a.Settle(March, _ => CompanyCover.None, _ => 1_000).Single();
+            Assert.That(settled.Event, Is.EqualTo(CompanyEvent.Overdrawn), "owing 800 of the 1 000 it may");
+            AdvisorReadings r = Read(a, s, Ceo);
+            Assert.That(r.CompanyDebtLimitCents, Is.EqualTo(1_000));
+            Assert.That(new CompanyProfitCheck().Evaluate(r, out Advice advice), Is.True);
+            Assert.That(advice.Severity, Is.EqualTo(3), "three months' grace left, but near the limit");
+            Assert.That(advice.Importance, Is.EqualTo(Importance.Critical));
+
+            // A month's books deep in debt before it is settled: warned already.
+            var b = new CompanyAccounts();
+            b.Book("buses", 1_000, March, CompanyMoney.Staff, 100);
+            b.Settle(March, _ => CompanyCover.None, _ => 1_000);
+            b.Book("buses", 1_000, March + 1, CompanyMoney.Staff, 1_700);
+            r = Read(b, s, Ceo);
+            Assert.That(r.CompanyOverdrawnMonths, Is.EqualTo(0));
+            Assert.That(new CompanyProfitCheck().Evaluate(r, out advice), Is.True);
+            Assert.That(advice.Severity, Is.EqualTo(3));
         }
 
         [Test]
