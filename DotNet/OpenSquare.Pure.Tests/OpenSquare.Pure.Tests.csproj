@@ -534,6 +534,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportNoiseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportFuelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaplaneBaseTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeaplaneWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunwaysTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailJunctionTests.cs" />

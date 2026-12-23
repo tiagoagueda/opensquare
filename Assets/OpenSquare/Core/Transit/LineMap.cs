@@ -92,6 +92,8 @@ namespace OpenSquare.Core.Transit
         CableCar,
         Funicular,
         Helicopter,
+        /// <summary>Seaplane lines between two water aerodromes (issue #1437).</summary>
+        Seaplane,
     }
 
     /// <summary>
