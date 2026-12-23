@@ -136,6 +136,18 @@ namespace OpenSquare.Simulation.Transport
             };
         }
 
+        /// <summary>What stops a base's design seaplane there now, with the waves and current and its air traffic control, for the base's card.</summary>
+        public static SeaplaneShut WaterNow(EntityManager em, SeaplaneBase b, out SeaplaneSea sea, out AtcStatus control)
+        {
+            long today = Today(em, out long ms);
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<WeatherNow>());
+            WeatherState weather = q.TryGetSingleton(out WeatherNow now) && now.State.Visibility > 0f ? now.State : default;
+            sea = SeaAt(b, weather, Math.Max(0, ms));
+            control = SeaplaneAirspace.Control(b, today);
+            bool flyable = weather.Visibility <= 0f || SeaplaneAirspace.Flyable(control, AtcWeather.From(weather));
+            return SeaplaneWater.Now(b, NeedsOfAsset(b.DesignAircraft), today, DepthNow(Math.Max(0, ms)), sea, flyable);
+        }
+
         // ---------------------------------------------------------------- airports and airspace
 
         /// <summary>The airport a base lies in (one of its parts within the airport's boundary), or null.</summary>
