@@ -89,7 +89,8 @@ later as the assets' own translations (#821).
   16.6 m since the restoration, is ancient-history-sites.com's. Estimated: the arch's size (as wide as high), the upper floor's plan and
   its roof's (27.2 by 15.2 m), the hours and visitors. The stretches of city wall beside it are not built.
 - Tsing Ma Bridge, Hong Kong (1997). Wikidata Q16396: towers 206 m, 2 160 m long, main span 1 377 m, opened 22 May 1997. OSM way
-  635348630 (the outline, 2 179 m along its axis, about 34.3 m wide along the main span; en.wikipedia gives 41 m), ways 916956799 and
+  635348630 (the outline, 2 179 m along its axis, about 34.3 m wide along the main span; the deck is drawn 41 m wide, as
+  en.wikipedia and Structurae give it, and narrower between the towers' legs and at the Tsing Yi anchorage), ways 916956799 and
   916956800 (the pylons, 53.8 by 16 m, height 206, 1 378 m apart). The upper deck: ways 1184210809, 1184210810, 384528534, 1184210808 and
   517711052, highway=motorway, three lanes each way, maxspeed 80, foot=no. The covered lower deck: the Lantau and Airport
   Railway, ways 517711049 and 517711050, railway=subway, one track each, 4.6 m apart, gauge 1432, contact_line 1 500 V DC; and two
@@ -1262,13 +1263,15 @@ TM_H = 206.0                                       # Wikidata, OSM and the Highw
 # The spans beside the towers (the Highways Department's drawing): 355.5 and 76.5 m to piers on Ma Wan, four of 72 m on Tsing Yi.
 TM_PIER_MW = [TM_P0 - 355.5 - 76.5, TM_P0 - 355.5]
 TM_PIER_TY = [TM_P1 + 72.0 * k for k in (1, 2, 3)]
-TM_HALF = 17.15                                    # the outline along the main span, 34.3 m wide
+TM_HALF = 20.5                                     # half the deck's width, 41 m over its noses (Wikipedia, Structurae; OSM's outline has 34.3 m)
+TM_NARROW = 17.4                                   # the same between the towers' legs and at the Tsing Yi anchorage (estimate)
+TM_EDGE = 17.2                                     # half the upper road between its edges (estimate)
 TM_DEPTH = 7.7                                     # the road to the deck's underside (estimate)
 TM_MID_Y, TM_DROP = 69.7, 6.0                      # the road at mid-span, 62 m of clearance under it, and its fall to the towers (estimate)
 TM_RAIL, TM_LOW = 6.2, 6.4                         # the rails and the lower roads under the upper road (estimates)
 TM_TRACKS = (-2.3, 2.3)                            # the tracks 4.6 m apart (OSM)
 TM_LOW_X = 7.3                                     # the lower roads either side of them (OSM)
-TM_CABLE_X = 17.9                                  # the cables' planes, just outside the deck (estimate)
+TM_CABLE_X = 17.9                                  # the cables' planes, through the deck's edges, just outside the road (estimate)
 TM_ANCH = (TM_LEN - 81.0, TM_LEN)                  # the Tsing Yi anchorage: where the outline widens, to its end
 TM_LANE = 3.5
 
@@ -1310,20 +1313,22 @@ def tm_band(m, mat, section, a, b, tm):
 
 
 def tm_deck(m, tm):
-    ts = sorted(set(nj_steps(0.0, TM_P0, 40.0) + nj_steps(TM_P0, TM_P1, 40.0) + nj_steps(TM_P1, TM_LEN, 40.0)))
+    narrow = [(TM_P0 - 9.0, TM_P0 + 9.0), (TM_P1 - 9.0, TM_P1 + 9.0), (TM_LEN - 47.0, TM_LEN)]
+    ts = sorted(set(nj_steps(0.0, TM_P0, 40.0) + nj_steps(TM_P0, TM_P1, 40.0) + nj_steps(TM_P1, TM_LEN, 40.0) + [t for n in narrow for t in n]))
     for a, b in zip(ts, ts[1:]):
+        half = TM_NARROW if any(n0 - 0.1 < a and b < n1 + 0.1 for n0, n1 in narrow) else TM_HALF
         def slab(mat, x0, x1, d0, d1):
             deckbox(m, mat, x0, x1, a - tm, tm_road(a) - d0, tm_road(a) - d1, b - tm, tm_road(b) - d0, tm_road(b) - d1)
-        slab("asphalt", -15.9, 15.9, 0.35, 0.0)
-        slab("paint_grey", -15.9, 15.9, 0.9, 0.35)
+        slab("asphalt", -TM_EDGE, TM_EDGE, 0.35, 0.0)
+        slab("paint_grey", -TM_EDGE, TM_EDGE, 0.9, 0.35)
         slab("concrete_light", -0.5, 0.5, 0.0, -0.9)                                 # the median's barrier
         for s in (-1, 1):
-            slab("steel", *sorted((s * 15.6, s * 15.8)), 0.0, -1.1)                  # the parapets
+            slab("steel", *sorted((s * (TM_EDGE - 0.3), s * (TM_EDGE - 0.1))), 0.0, -1.1)                  # the parapets
             slab("asphalt", *sorted((s * (TM_LOW_X - 2.4), s * (TM_LOW_X + 2.4))), TM_LOW + 0.3, TM_LOW)
         # The steel cladding, brought to a blunt nose for the wind, with the slot along it that lights the lower deck.
-        tm_band(m, "aluminium", [(15.9, 0.0), (TM_HALF, 1.3), (TM_HALF, 1.7), (15.9, 2.4)], a, b, tm)
-        tm_band(m, "aluminium", [(15.4, 5.2), (TM_HALF, 5.9), (TM_HALF, 6.3), (15.4, TM_DEPTH)], a, b, tm)
-        slab("paint_grey", -15.4, 15.4, TM_DEPTH, 6.9)                               # the lower floor
+        tm_band(m, "aluminium", [(TM_EDGE, 0.0), (half, 1.7), (half, 2.1), (TM_EDGE, 2.4)], a, b, tm)
+        tm_band(m, "aluminium", [(TM_EDGE - 0.5, 5.2), (half, 5.6), (half, 6.0), (TM_EDGE - 0.5, TM_DEPTH)], a, b, tm)
+        slab("paint_grey", 0.5 - TM_EDGE, TM_EDGE - 0.5, TM_DEPTH, 6.9)                               # the lower floor
         slab("gravel", -4.5, 4.5, 6.9, TM_RAIL + 0.2)                                # the ballast, the rails
         for x in TM_TRACKS:
             for r in (-0.751, 0.751):
@@ -1340,7 +1345,7 @@ def tm_deck(m, tm):
         t = TM_LEN * k / n
         y = tm_road(t)
         for s in (-1, 1):
-            m.cbox("paint_grey", s * 15.6, t - tm, 0.45, 0.6, y - 5.5, y - 2.2)
+            m.cbox("paint_grey", s * (TM_EDGE - 0.3), t - tm, 0.45, 0.6, y - 5.5, y - 2.2)
             m.cbox("paint_grey", s * 4.75, t - tm, 0.35, 0.5, y - 6.95, y - 0.85)
 
 
@@ -1355,7 +1360,7 @@ def tm_cables(m, tm):
             for k in range(1, count):
                 t = t0 + (t1 - t0) * k / count
                 if tm_cable(t) - tm_road(t) > 0.8:
-                    m.beam("steel", (s * TM_CABLE_X, tm_cable(t), t - tm), (s * (TM_HALF - 0.05), tm_road(t) - 1.5, t - tm), 0.2)
+                    m.beam("steel", (s * TM_CABLE_X, tm_cable(t), t - tm), (s * TM_CABLE_X, tm_road(t) - 0.6, t - tm), 0.2)
 
 
 def tm_tower(m, tp, tm):
@@ -1396,7 +1401,7 @@ def tm_anchorages(m, tm):
     a, b = TM_ANCH
     m.box("concrete", -15.0, 15.0, -8.0, tm_road(b) - TM_DEPTH - 0.1, b - 24.0 - tm, b - tm)
     for s in (-1, 1):
-        x0, x1 = sorted((s * (TM_HALF + 0.25), s * 24.0))
+        x0, x1 = sorted((s * TM_NARROW, s * 24.0))
         m.taper("concrete", 6.6, 6.6, -8.0, tm_road(b) + 4.5, b - 46.0 - tm, b - tm, b - 26.0 - tm, b - tm, cx=(x0 + x1) / 2)
         x0, x1 = sorted((s * 11.0, s * 33.0))      # the wide cross wall at the outline's shoulders
         m.box("concrete_light", x0, x1, -8.0, tm_road(a) - TM_DEPTH - 0.1, a - tm, a + 9.0 - tm)
@@ -1416,9 +1421,9 @@ def tm_real(m):
         t = TM_LEN * (k + 0.5) / n
         y = tm_road(t)
         for s in (-1, 1):
-            m.box("steel", s * 15.35 - 0.1, s * 15.35 + 0.1, y, y + 10.0, t - tm - 0.1, t - tm + 0.1)
-            m.box("light_warm", s * 14.6 - 0.75, s * 14.6 + 0.75, y + 10.0, y + 10.25, t - tm - 0.25, t - tm + 0.25)
-            lamp_light(TM_ID, s * 14.4, y + 10.0, t - tm)
+            m.box("steel", s * 16.65 - 0.1, s * 16.65 + 0.1, y, y + 10.0, t - tm - 0.1, t - tm + 0.1)
+            m.box("light_warm", s * 15.9 - 0.75, s * 15.9 + 0.75, y + 10.0, y + 10.25, t - tm - 0.25, t - tm + 0.25)
+            lamp_light(TM_ID, s * 15.7, y + 10.0, t - tm)
 
 
 def tm_tables(at):

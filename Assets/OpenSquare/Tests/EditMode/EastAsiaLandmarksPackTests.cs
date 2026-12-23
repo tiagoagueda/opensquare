@@ -101,6 +101,7 @@ namespace OpenSquare.Tests
             Assert.That(a[TsingMa].HeightMetres, Is.EqualTo(206).Within(0.1));
             Assert.That(a[TsingMa].DepthMetres, Is.EqualTo(2179.2).Within(2));
             Assert.That(a[TsingMa].WidthMetres, Is.EqualTo(66).Within(1));
+            Assert.That(a[TsingMa].Clearance.DeckHalfWidthM * 2, Is.EqualTo(41).Within(0.1), "the deck, as published (OSM's outline has 34.3 m)");
             // The Hall of Prayer: 38 m (OSM), its terrace 91 m across and the steps beyond it.
             Assert.That(a[Hall].HeightMetres, Is.EqualTo(38).Within(0.1));
             Assert.That(a[Hall].WidthMetres, Is.EqualTo(97.8).Within(1));

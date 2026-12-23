@@ -43,7 +43,8 @@ would more than double. Once an entry is agreed and built, it is marked
   firm or not recorded and it is less than 70 years old, or its owner
   claims its name or image. The reason for each † is listed under
   "Rights" at the end. As in LANDMARKS.md, a † entry is not ruled out: its
-  model stays stylised and it is checked before release.
+  model stays stylised and it is checked before release; those built by
+  23 December 2026 ship ("Rights").
 - **CC**: the ISO 3166 country code, as Wikidata gives it.
 - **Size**: height for towers and buildings, length (and main span and
   tower height) for bridges, in metres. "?" means no source gave it;
@@ -109,7 +110,7 @@ Every figure was read on 8 December 2026:
 | 127 | Torre Latinoamericana † | Mexico City | MX | 182 m | modern | 1956 | — |
 | 128 | El Castillo (Temple of Kukulcan), Chichén Itzá ★ (done, `core.landmarks-north-america`) | Tinúm | MX | 24 m (OSM 30 m) | historic | ? | — |
 | 129 | Mexico City Metropolitan Cathedral ★ (done, `core.landmarks-north-america`) | Mexico City | MX | 67 m, 128 m long | church | 1570 (begun) | — |
-| 130 | Bridge of the Americas ★ (done, `core.landmarks-north-america`; the main span and one span either side; the approaches are left for #925) | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
+| 130 | Bridge of the Americas ★ † (done, `core.landmarks-north-america`; the main span and one span either side; the approaches are left for #925) | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
 | 131 | El Capitolio † | Havana | CU | ? (OSM 30 m for the body, the dome not tagged) | historic | 1927 | — |
 | 132 | Morro Castle ★ (done, `core.landmarks-caribbean`) | Havana | CU | 15 m (OSM), the lighthouse on it 25 m (OSM) | historic | ? | — |
 | 270 | Castillo San Felipe del Morro ★ (done, `core.landmarks-caribbean`) | San Juan | PR (Wikidata: US) | ? | historic | 1539 (begun) | — |
@@ -157,7 +158,7 @@ Every figure was read on 8 December 2026:
 | 154 | Tokyo Tower ★ † (done, `core.landmarks-jp`) | Tokyo | JP | 332.6 m | lattice_tower | 1958 | — |
 | 155 | Akashi Kaikyō Bridge (suspension) ★ (done, `core.landmarks-jp`; three pieces; the approach viaducts are left for #925) | Kobe–Awaji | JP | 3 911 m, main span 1 991 m, towers 282.8 m | bridge | 1998 | road: Kobe-Awaji-Naruto Expressway, motorway 3 + 3 lanes |
 | 156 | Rainbow Bridge (two decks) † | Tokyo | JP | 798 m, main span 570 m, towers 127 m | bridge | 1993 | upper deck: Shuto Expressway 11, 2 + 2 lanes; lower deck: road 2 + 2 lanes, the Yurikamome, 2 tracks tagged light rail, electrified by a rail at 600 V 50 Hz; a footway each side |
-| 157 | Great Seto Bridge (a chain of bridges and viaducts) ★ (done, `core.landmarks-jp`; nine pieces: six bridges and the three viaducts on the islands between them; the approach viaducts at the coasts are left for #925) | Kurashiki–Sakaide | JP | 13 100 m, 9 398 m of it built (OSM); towers up to 194 m | bridge | 1988 | upper deck, road: Seto-Chuo Expressway (E30), motorway 2 + 2 lanes, 80 km/h; lower deck, rail: Honshi-Bisan line, 2 tracks, 1067 mm, 1.5 kV DC overhead, 130 km/h |
+| 157 | Great Seto Bridge (a chain of bridges and viaducts) ★ † (done, `core.landmarks-jp`; nine pieces: six bridges and the three viaducts on the islands between them; the approach viaducts at the coasts are left for #925) | Kurashiki–Sakaide | JP | 13 100 m, 9 398 m of it built (OSM); towers up to 194 m | bridge | 1988 | upper deck, road: Seto-Chuo Expressway (E30), motorway 2 + 2 lanes, 80 km/h; lower deck, rail: Honshi-Bisan line, 2 tracks, 1067 mm, 1.5 kV DC overhead, 130 km/h |
 | 158 | Himeji Castle ★ (done, `core.landmarks-jp`; the main keep) | Himeji | JP | 46.4 m (OSM) | historic | 1347 (founded) | — |
 | 159 | Tōdai-ji, the Great Buddha Hall ★ (done, `core.landmarks-jp`) | Nara | JP | 48.7 m | church | 752 (the hall of 1709) | — |
 | 160 | Tō-ji, the five-storey pagoda ★ (done, `core.landmarks-jp`) | Kyoto | JP | 55 m | church | 1644 | — |
@@ -166,7 +167,7 @@ Every figure was read on 8 December 2026:
 | 163 | Canton Tower † | Guangzhou | CN | 600 m | transmitter_tower | 2010 | — |
 | 164 | Shanghai Tower † | Shanghai | CN | 632 m | modern | 2014 | — |
 | 165 | Nanjing Yangtze River Bridge (two decks) ★ (done, `core.landmarks-east-asia`; the double-deck river crossing only; the rail and road approach viaducts are left for #925) | Nanjing | CN | 6 772 m, main spans 160 m | bridge | 1968 | upper deck: road 2 + 2 lanes (trunk); lower deck: rail, the Beijing–Shanghai line (京沪线), 2 tracks, 1435 mm, 25 kV 50 Hz overhead |
-| 166 | Tsing Ma Bridge (suspension, two decks) ★ (done, `core.landmarks-east-asia`) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
+| 166 | Tsing Ma Bridge (suspension, two decks) ★ † (done, `core.landmarks-east-asia`) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
 | 167 | Bank of China Tower † | Hong Kong | HK (Wikidata: CN) | 367.4 m | modern | 1990 | — |
 | 168 | Temple of Heaven, the Hall of Prayer for Good Harvests ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 38 m (OSM) | church | ? | — |
 | 169 | Tiananmen ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 32 m high, 66 m long | historic | ? | — |
@@ -184,7 +185,7 @@ Every figure was read on 8 December 2026:
 |---|---|---|---|---|---|---|---|
 | 177 | Petronas Towers ★ † (done, `core.landmarks-south-east-asia`) | Kuala Lumpur | MY | 452 m (1 483 ft) | modern | 1999 | — |
 | 178 | Kuala Lumpur Tower † | Kuala Lumpur | MY | 421 m | transmitter_tower | 1996 | — |
-| 179 | Penang Bridge ★ (done, `core.landmarks-south-east-asia`; the 8 km that OSM maps as bridge, in eight pieces) | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, a 3-lane one-way carriageway each way, and a 1-lane one-way motorcycle lane outside each |
+| 179 | Penang Bridge ★ † (done, `core.landmarks-south-east-asia`; the 8 km that OSM maps as bridge, in eight pieces) | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, a 3-lane one-way carriageway each way, and a 1-lane one-way motorcycle lane outside each |
 | 180 | Marina Bay Sands † | Singapore | SG | ? | modern | 2010 | — |
 | 181 | Shwedagon Pagoda ★ (done, `core.landmarks-south-east-asia`) | Yangon | MM | 112 m | church | ? | — |
 | 182 | Angkor Wat ★ (done, `core.landmarks-south-east-asia`; the temple, not its moat and outer enclosure) | Siem Reap | KH | ? | church | 12th century (Wikidata: 1200) | — |
@@ -512,8 +513,9 @@ Muhammad Ali Mosque's dome (52 m), Bab Mansour (16 m, a travel guide), the
 Red Castle (21 m, The Libya Observer) and the Chinguetti Mosque (12 m,
 plizio.com).
 
-The Tsing Ma Bridge's width differs too: about 34.3 m on OSM's outline
-(used), 41 m on en.wikipedia.
+The Tsing Ma Bridge's width differs too: about 34.3 m on OSM's outline,
+41 m on en.wikipedia and Structurae (used; narrower between the towers'
+legs and at the Tsing Yi anchorage).
 
 ### Broadcasting
 
@@ -591,6 +593,13 @@ or designer; the structure is younger than 70 years, so its designer's
 rights may run. "Firm" means Wikidata names only a company. The
 death dates are Wikidata's.
 
+**They ship.** Tiago decided on 23 December 2026 (#1586) that the † landmarks
+of this file built by then are released with the game, the mark kept as the
+record: 111, 130, 133, 143, 154, 157, 162, 166, 171, 177, 179, 186, 196, 205,
+207, 212, 213, 225, 228, 235, 239, 255, 264, 293 and 319. None of them is in
+`Tools/assets/release_hold.py`. A † landmark built later is decided when it
+is built.
+
 | # | Structure | Why |
 |---|---|---|
 | 111 | CN Tower | architect John Andrews died 2022 |
@@ -600,6 +609,7 @@ death dates are Wikidata's.
 | 123 | Willis Tower | Bruce Graham died 2010, Fazlur Khan 1982 |
 | 126 | Olympic Stadium, Montreal | Roger Taillibert died 2019 |
 | 127 | Torre Latinoamericana | Augusto H. Álvarez died 1995 |
+| 130 | Bridge of the Americas | firm (Sverdrup & Parcel), 1962 |
 | 131 | El Capitolio | Eugenio Rayneri Piedra died 1960 |
 | 133 | Cristo Redentor | Paul Landowski died 1961; the Archdiocese of Rio de Janeiro licenses its image (check) |
 | 136 | Ponte Octávio Frias de Oliveira | not recorded, 2008 |
@@ -614,9 +624,11 @@ death dates are Wikidata's.
 | 153 | Tokyo Skytree | firm (Nikken Sekkei), 2012; name and image may be trademarks (check) |
 | 154 | Tokyo Tower | Tachū Naitō died 1970 |
 | 156 | Rainbow Bridge | firm, 1993 |
+| 157 | Great Seto Bridge | not recorded, 1988 |
 | 162 | Oriental Pearl Tower | firm (East China Architectural Design & Research Institute) |
 | 163 | Canton Tower | firm (Information Based Architecture), 2010 |
 | 164 | Shanghai Tower | firm (Gensler), 2014 |
+| 166 | Tsing Ma Bridge | firm (Mott MacDonald), 1997 |
 | 167 | Bank of China Tower | I. M. Pei died 2019 |
 | 170 | Beijing National Stadium | Herzog & de Meuron; Ai Weiwei, alive |
 | 171 | N Seoul Tower | not recorded, 1980 |
@@ -626,6 +638,7 @@ death dates are Wikidata's.
 | 176 | Genghis Khan Equestrian Statue | not recorded, 2008 |
 | 177 | Petronas Towers | César Pelli died 2019 |
 | 178 | Kuala Lumpur Tower | not recorded, 1996 |
+| 179 | Penang Bridge | not recorded, 1985 |
 | 180 | Marina Bay Sands | Moshe Safdie, alive |
 | 184 | Rama VIII Bridge | not recorded, 2002 |
 | 186 | Monas | not recorded, 1975 |
