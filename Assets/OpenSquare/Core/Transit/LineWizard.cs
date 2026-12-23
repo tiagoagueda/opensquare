@@ -42,16 +42,18 @@ namespace OpenSquare.Core.Transit
         public readonly List<WizardStop> Out = new List<WizardStop>();
         public readonly List<WizardStop> Back = new List<WizardStop>();
 
-        /// <summary>Where the player dropped a stop: none is proposed within <see cref="LineWizard.DropMetres"/>.</summary>
+        /// <summary>Where the player dropped a stop: the one there is not used (<see cref="LineWizard.DropMetres"/>), and none takes its place.</summary>
         public readonly List<float2> Dropped = new List<float2>();
 
-        public bool Any => Out.Count > 0 || Back.Count > 0 || Dropped.Count > 0;
+        /// <summary>The same for the way back alone. A stop dropped on the way out takes the one across the street with it.</summary>
+        public readonly List<float2> DroppedBack = new List<float2>();
 
         public void Clear()
         {
             Out.Clear();
             Back.Clear();
             Dropped.Clear();
+            DroppedBack.Clear();
         }
     }
 
@@ -155,7 +157,7 @@ namespace OpenSquare.Core.Transit
             var near = new List<(WizardStop stop, float away)>();
             foreach (WizardPlace place in places)
             {
-                if (IsDropped(edits, place.At.xz)) continue;
+                if (IsDropped(edits?.Dropped, place.At.xz)) continue;
                 float along = path.Project(place.At.xz, out float away, out float side);
                 if (away > (reuseOnly ? OnWayMetres * 2f : NearWayMetres)) continue;
                 var stop = new WizardStop { Key = place.Key, At = place.At, Cursor = place.At, Along = along };
@@ -185,15 +187,15 @@ namespace OpenSquare.Core.Transit
             }
 
             // A stop at each end, then the gaps.
-            if (!row.Exists(s => s.Along <= end)) Fill(row, path, 0f, near, places, spacing, stands, edits);
-            if (!row.Exists(s => s.Along >= path.Length - end)) Fill(row, path, path.Length, near, places, spacing, stands, edits);
+            if (!row.Exists(s => s.Along <= end)) Fill(row, path, 0f, near, spacing, stands, edits?.Dropped);
+            if (!row.Exists(s => s.Along >= path.Length - end)) Fill(row, path, path.Length, near, spacing, stands, edits?.Dropped);
             row.Sort(ByAlong);
             var held = new List<WizardStop>(row);
             for (int i = 0; i + 1 < held.Count; i++)
             {
                 float gap = held[i + 1].Along - held[i].Along;
                 int more = (int)math.round(gap / spacing) - 1;
-                for (int k = 1; k <= more && row.Count < MaxStops; k++) Fill(row, path, held[i].Along + gap * k / (more + 1), near, places, spacing, stands, edits);
+                for (int k = 1; k <= more && row.Count < MaxStops; k++) Fill(row, path, held[i].Along + gap * k / (more + 1), near, spacing, stands, edits?.Dropped);
             }
 
             row.Sort(ByAlong);
@@ -209,7 +211,7 @@ namespace OpenSquare.Core.Transit
             var on = new List<WizardStop>();
             foreach (WizardPlace place in places)
             {
-                if (IsDropped(edits, place.At.xz)) continue;
+                if (IsDropped(edits?.DroppedBack, place.At.xz)) continue;
                 float along = back.Project(place.At.xz, out float away, out float side);
                 if (away <= OnWayMetres && (place.EitherSide || RightSide(side, leftHand))) on.Add(new WizardStop { Key = place.Key, At = place.At, Cursor = place.At, Along = along });
             }
@@ -230,7 +232,7 @@ namespace OpenSquare.Core.Transit
                 }
 
                 if (best >= 0) Offer(result, on[best], closest * 0.5f);
-                else Fill(result, back, along, none, places, spacing, stands, edits);
+                else Fill(result, back, along, none, spacing, stands, edits?.DroppedBack);
             }
 
             // Where the way back is longer (one-way streets), stops of its own.
@@ -247,7 +249,7 @@ namespace OpenSquare.Core.Transit
                     float along = held[i].Along + gap * k / (more + 1);
                     WizardStop there = Nearest(on, along, SlideMetres);
                     if (there.Key > 0 && !Has(result, there)) Offer(result, there, closest);
-                    else Fill(result, back, along, none, places, spacing, stands, edits);
+                    else Fill(result, back, along, none, spacing, stands, edits?.DroppedBack);
                 }
             }
 
@@ -256,9 +258,11 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>Puts a stop about <paramref name="along"/> the way: one standing near by, else a new one where it may stand; none when neither.</summary>
-        static void Fill(List<WizardStop> row, WayMeasure path, float along, List<(WizardStop stop, float away)> near, IReadOnlyList<WizardPlace> places, float spacing, StandsAt stands, WizardEdits edits)
+        static void Fill(List<WizardStop> row, WayMeasure path, float along, List<(WizardStop stop, float away)> near, float spacing, StandsAt stands, List<float2> dropped)
         {
             float closest = spacing * ClosestShare;
+            // The player took the stop due here away: no other takes its place.
+            if (dropped != null && dropped.Exists(d => math.distance(d, path.At(along).xz) < spacing * 0.5f)) return;
             foreach ((WizardStop stop, float _) in near)
             {
                 if (math.abs(stop.Along - along) > SlideMetres || Has(row, stop) || row.Exists(s => math.abs(s.Along - stop.Along) < closest)) continue;
@@ -274,10 +278,10 @@ namespace OpenSquare.Core.Transit
                 {
                     float at = along + d * sign;
                     if (at < 0f || at > path.Length || (d == 0f && sign < 0)) continue;
-                    if (IsDropped(edits, path.At(at).xz)) continue;
+                    if (IsDropped(dropped, path.At(at).xz)) continue;
                     if (!stands(path.At(at), path.Direction(at), out float3 place, out float3 cursor)) continue;
                     // Never doubled up with one of the row, nor right beside a stop that stands.
-                    if (IsDropped(edits, place.xz) || row.Exists(s => math.distance(s.At.xz, place.xz) < 10f)) continue;
+                    if (IsDropped(dropped, place.xz) || row.Exists(s => math.distance(s.At.xz, place.xz) < 10f)) continue;
                     row.Add(new WizardStop { At = place, Cursor = cursor, Along = at });
                     return;
                 }
@@ -334,10 +338,10 @@ namespace OpenSquare.Core.Transit
 
         static int ByAlong(WizardStop a, WizardStop b) => a.Along != b.Along ? a.Along.CompareTo(b.Along) : a.Key.CompareTo(b.Key);
 
-        static bool IsDropped(WizardEdits edits, float2 at)
+        static bool IsDropped(List<float2> dropped, float2 at)
         {
-            if (edits == null) return false;
-            foreach (float2 d in edits.Dropped) if (math.distance(d, at) < DropMetres) return true;
+            if (dropped == null) return false;
+            foreach (float2 d in dropped) if (math.distance(d, at) < DropMetres) return true;
             return false;
         }
 

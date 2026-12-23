@@ -61,6 +61,23 @@ namespace OpenSquare.Simulation.Transport
         public bool Ready => Reason == null && Figures != null;
     }
 
+    /// <summary>A line suggested where many commuters have none (issue #716): its corridor, the line the wizard proposes along it and what it would do.</summary>
+    public sealed class SuggestedLine
+    {
+        public SuggestedCorridor Corridor;
+        public float3 Start, End;
+        public WizardPlan Plan;
+
+        /// <summary>Riders a weekday, of the corridor's commuters.</summary>
+        public int Riders;
+
+        /// <summary>Households in reach of its stops and of no open line's; filled in by who shows it.</summary>
+        public int NewHouseholds;
+
+        /// <summary>The share of its running costs its riders' fares would cover, thousandths.</summary>
+        public int CoverPermille => Plan?.Figures == null || Plan.Figures.BreakEvenRiders <= 0 ? 0 : (int)(1000L * Riders / Plan.Figures.BreakEvenRiders);
+    }
+
     /// <summary>What the wizard keeps between two looks at the same network (issue #715): the player drags, and most places were asked before.</summary>
     public sealed class WizardCache
     {
@@ -125,6 +142,56 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return plan ?? new WizardPlan { DepotFails = true, Reason = Translations.Mark("No depot with room for it.") };
+        }
+
+        /// <summary>How far from a corridor's end a suggested line's end looks for a street, metres.</summary>
+        const float SuggestedEndReach = 800f;
+
+        /// <summary>The bus line suggested along a corridor (issue #716), from the nearest connected depot with room; null when none can run there.</summary>
+        public static SuggestedLine Suggest(EntityManager em, SuggestedCorridor corridor, bool editor, WizardCache cache)
+        {
+            Traffic.TrafficSystem traffic = em.World?.GetExistingSystemManaged<Traffic.TrafficSystem>();
+            if (traffic == null || !traffic.FollowsRoads) return null;
+            cache.For(traffic.Sim, Version(em), (int)TransitMode.Bus);
+            if (!OnStreet(cache.Locator, corridor.From, out float3 from) || !OnStreet(cache.Locator, corridor.To, out float3 to)) return null;
+            var request = new WizardRequest { Kind = TransitMode.Bus, Start = from, End = to, Editor = editor };
+            WizardPlan plan = PlanLine(em, request, cache);
+            if (!plan.Ready) return null;
+            var suggested = new SuggestedLine { Corridor = corridor, Start = from, End = to, Plan = plan };
+            double speed = plan.Figures.RoundKm * 1000.0 / Math.Max(1.0, plan.Figures.RoundSeconds);
+            suggested.Riders = (int)Math.Round(LineSuggestions.RidersPerDay(corridor.Flows, plan.Stops.Out, TransitModes.WalkReachMetres(plan.Mode), speed,
+                (LineKinds.DefaultTimetable(plan.Mode) ?? Timetable.UrbanDefault()).PeakHeadwaySeconds, TransitRules.Current.Fares, TransitRules.Current.ModeChoice));
+            return suggested.Riders > 0 ? suggested : null;
+        }
+
+        static bool OnStreet(LaneLocator locator, float2 at, out float3 on)
+        {
+            on = default;
+            if (!locator.TryNearest(at, TravelMode.Bus, SuggestedEndReach, out int lane, out float along, out float _)) return false;
+            on = locator.Network.Lanes[lane].Path.PointAt(along);
+            return true;
+        }
+
+        /// <summary>The stops of the lines open now, both ways, with how far people walk to each (issue #716); freight takes nobody.</summary>
+        public static List<ServedStop> ServedStops(EntityManager em)
+        {
+            var served = new List<ServedStop>();
+            void Take(int number, float reach, Entity stop)
+            {
+                if (em.Exists(stop) && em.HasComponent<TransportFacility>(stop))
+                    served.Add(new ServedStop { Line = number, At = em.GetComponentData<TransportFacility>(stop).Position.xz, Reach = reach });
+            }
+
+            foreach ((Entity e, BusLine line) in Lines(em))
+            {
+                if (TransitSystems.Of(line.Mode).Freight) continue;
+                float reach = TransitModes.WalkReachMetres(line.Mode);
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) Take(line.Number, reach, s.Stop);
+                if (!em.HasBuffer<BusLineReturnStop>(e)) continue;
+                foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) Take(line.Number, reach, s.Stop);
+            }
+
+            return served;
         }
 
         static WizardPlan PlanFrom(EntityManager em, WizardRequest request, Entity depot, WizardCache cache)
@@ -229,6 +296,28 @@ namespace OpenSquare.Simulation.Transport
             places.AddRange(request.Via);
             places.Add(request.End);
             return true;
+        }
+
+        /// <summary>
+        /// The stop a player puts at <paramref name="cursor"/> on a proposed line (issue #715): the one that stands there, else a new
+        /// one beside the street. Returns null, or why not.
+        /// </summary>
+        public static string WizardStopAt(EntityManager em, WizardPlan plan, bool editor, float3 cursor, out WizardStop stop)
+        {
+            stop = new WizardStop { At = cursor, Cursor = cursor, Pinned = true };
+            Entity there = FindFacility(em, cursor, 12f, (e, t) => WizardMayCall(em, e, t, plan.Mode, plan.Vehicle));
+            if (there != Entity.Null)
+            {
+                stop.Key = (long)PersistentIds.Of(em, there);
+                stop.At = stop.Cursor = em.GetComponentData<TransportFacility>(there).Position;
+                return null;
+            }
+
+            if (ReusesOnly(plan.Mode)) return Translations.Mark("This kind of line calls only at stations that stand.");
+            TransportFacilityType type = TransportCatalog.Type(plan.StopType);
+            if (!SnapStop(em, type, cursor, out float3 at, out float yaw, TransitSystems.Of(plan.Mode).StreetTrack)) return Translations.Mark("A stop stands beside a road.");
+            stop.At = at;
+            return Check(em, type, at, yaw, editor);
         }
 
         /// <summary>Kinds the wizard builds no stop for: trains call at stations, coaches at terminals and interchanges.</summary>
