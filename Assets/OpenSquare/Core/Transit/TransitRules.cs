@@ -60,6 +60,17 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public int OwnSideDetourSeconds = 120;
 
+        /// <summary>
+        /// What a company running trains on the main lines (commuter, intercity and high-speed rail) pays the railway's
+        /// infrastructure manager per train-km, cents (issue #1411, <c>track_access_per_km</c>): booked in the company's
+        /// own accounts only; the town's budget never pays it. European charges run from about 1 to 8 euros a train-km.
+        /// </summary>
+        public long TrackAccessPerKmCents = 300;
+
+        /// <summary>Whether a mode's trains run on the main lines, where track access is charged.</summary>
+        public static bool PaysTrackAccess(TransitMode mode) =>
+            mode == TransitMode.CommuterRail || mode == TransitMode.HeavyRail || mode == TransitMode.HighSpeedRail;
+
         public IReadOnlyList<TransitOperator> Operators => m_Operators;
 
         public TransitOperator Operator(string id)

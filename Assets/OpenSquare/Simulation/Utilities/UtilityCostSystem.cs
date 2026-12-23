@@ -40,6 +40,12 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The month as booked at the last recompute, for panels and the console.</summary>
         public static UtilityMonthlyCosts Last { get; private set; }
 
+        /// <summary>
+        /// What each layer a concessionaire runs cost it a month at the last recompute (issue #1411): upkeep, its works'
+        /// staff, energy and fuel, and the bulk supply it buys, cents; for the company's books. Empty when none is conceded.
+        /// </summary>
+        public static IReadOnlyDictionary<UtilityLayer, long> LastConceded { get; private set; } = new Dictionary<UtilityLayer, long>();
+
         EntityQuery m_Lines;
         EntityQuery m_Facilities;
         MunicipalBudget m_Budget;
@@ -75,6 +81,7 @@ namespace OpenSquare.Simulation.Utilities
             m_TradeRevision = tradeRevision;
             Last = Compute(EntityManager, m_Lines, m_Facilities, out UtilityTradeMonth trade);
             LastTrade = trade;
+            LastConceded = ComputeConceded(EntityManager, m_Lines, m_Facilities);
             budget.SetRecurring(UpkeepId, Translations.Mark("Utility networks: upkeep"), Last.UpkeepCents);
             budget.SetRecurring(RunningId, Translations.Mark("Utility works: staff, energy and fuel"), Last.RunningCents);
             budget.SetRecurring(BoughtId, Translations.Mark("Utilities bought in: electricity, water and gas"), Last.BoughtCents);
@@ -92,7 +99,55 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         public static UtilityMonthlyCosts Compute(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out UtilityTradeMonth trade)
         {
-            var lines = new List<(LineType, double)>();
+            Gather(em, linesQuery, facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs, out List<Unity.Mathematics.float3> positions,
+                out Dictionary<int, long> capacities);
+            UtilityNetworks networks = NetworksOf(em);
+            UtilityRules rules = UtilityRules.Current;
+            UtilityOperator OperatorOf(UtilityLayer layer) => networks.Operator(layer, rules);
+            UtilityMonthlyCosts month = UtilityCosts.Month(lines, runs, rules, RoadCostRules.Current, OperatorOf);
+            trade = Trade(runs, positions, capacities, rules, OperatorOf);
+            month.PowerBoughtCents = System.Math.Max(0, month.PowerBoughtCents - trade.DisplacedPowerCents);
+            month.WaterBoughtCents = System.Math.Max(0, month.WaterBoughtCents - trade.DisplacedWaterCents);
+            return month;
+        }
+
+        /// <summary>
+        /// A month of each conceded layer (issue #1411): what the town would pay for it if it ran the layer itself, the
+        /// layer run directly against every layer conceded, so what the rules share with other levels cancels out.
+        /// </summary>
+        public static Dictionary<UtilityLayer, long> ComputeConceded(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery)
+        {
+            var result = new Dictionary<UtilityLayer, long>();
+            UtilityNetworks networks = NetworksOf(em);
+            UtilityRules rules = UtilityRules.Current;
+            var conceded = new List<UtilityLayer>();
+            foreach (UtilityLayerRule rule in rules.Layers)
+            {
+                if (rule.Owner == UtilityOwner.Municipal && networks.Operator(rule.Layer, rules) == UtilityOperator.Concession) conceded.Add(rule.Layer);
+            }
+
+            if (conceded.Count == 0) return result;
+            Gather(em, linesQuery, facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs, out _, out _);
+            UtilityMonthlyCosts none = UtilityCosts.Month(lines, runs, rules, RoadCostRules.Current, _ => UtilityOperator.Concession);
+            foreach (UtilityLayer layer in conceded)
+            {
+                UtilityMonthlyCosts one = UtilityCosts.Month(lines, runs, rules, RoadCostRules.Current, l => l == layer ? UtilityOperator.Direct : UtilityOperator.Concession);
+                result[layer] = System.Math.Max(0, one.TotalCents - none.TotalCents);
+            }
+
+            return result;
+        }
+
+        static UtilityNetworks NetworksOf(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(typeof(UtilityNetworks));
+            return q.CalculateEntityCount() > 0 ? q.GetSingleton<UtilityNetworks>() : default;
+        }
+
+        static void Gather(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs,
+            out List<Unity.Mathematics.float3> positions, out Dictionary<int, long> capacities)
+        {
+            lines = new List<(LineType, double)>();
             using (NativeArray<UtilityLine> all = linesQuery.ToComponentDataArray<UtilityLine>(Allocator.Temp))
             {
                 foreach (UtilityLine l in all)
@@ -101,9 +156,9 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
-            var runs = new List<FacilityRun>();
-            var positions = new List<Unity.Mathematics.float3>();
-            var capacities = new Dictionary<int, long>();
+            runs = new List<FacilityRun>();
+            positions = new List<Unity.Mathematics.float3>();
+            capacities = new Dictionary<int, long>();
             HashSet<ulong> conceded = ConcessionContracts.ProjectFacilities(em);   // M13 decision 6
             using (NativeArray<Entity> entities = facilitiesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityFacility> all = facilitiesQuery.ToComponentDataArray<UtilityFacility>(Allocator.Temp))
@@ -128,20 +183,6 @@ namespace OpenSquare.Simulation.Utilities
                     if (all[i].CapacityOverride > 0) capacities[i] = all[i].CapacityOverride;
                 }
             }
-
-            UtilityNetworks networks = default;
-            using (EntityQuery q = em.CreateEntityQuery(typeof(UtilityNetworks)))
-            {
-                if (q.CalculateEntityCount() > 0) networks = q.GetSingleton<UtilityNetworks>();
-            }
-
-            UtilityRules rules = UtilityRules.Current;
-            UtilityOperator OperatorOf(UtilityLayer layer) => networks.Operator(layer, rules);
-            UtilityMonthlyCosts month = UtilityCosts.Month(lines, runs, rules, RoadCostRules.Current, OperatorOf);
-            trade = Trade(runs, positions, capacities, rules, OperatorOf);
-            month.PowerBoughtCents = System.Math.Max(0, month.PowerBoughtCents - trade.DisplacedPowerCents);
-            month.WaterBoughtCents = System.Math.Max(0, month.WaterBoughtCents - trade.DisplacedWaterCents);
-            return month;
         }
 
         /// <summary>

@@ -3357,6 +3357,85 @@ msgstr ""
 msgid "Do what it asks before then: a broken promise costs the party trust at the next election."
 msgstr ""
 
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} is overdrawn"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The company owes {0}. If it is still overdrawn at the end of this month it is insolvent, and the town takes over its lines and networks."
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money; {1} is a count of months
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The company owes {0}. It has {1} months to get back in credit before it is insolvent."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Run fewer vehicles on the emptiest lines, keep the old fleet a while longer and buy nothing until the cash is back."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} lost money last month"
+msgstr ""
+
+#. An advisor's text for the head of the town's own company (issue #1411). {0} is an amount of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "The town paid {0} to cover the company's loss."
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money; {1} is an amount of money
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "It spent {0} more than it earned; {1} is left in hand."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Open the company's books in the politics panel: see which costs grew, and run the lines that pay their way more often."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Riders wait longer than the timetable says"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is the company's name (a proper name); {1} is a percentage
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "Last month {0}'s vehicles kept {1} of the headways they promise."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Turn on headway holding, give the lines spare vehicles, or move stops off the jammed streets."
+msgstr ""
+
+#. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "{0} is losing riders"
+msgstr ""
+
+#. An advisor's text for a company's chief executive (issue #1411). {0} is a percentage; {1} is a percentage
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+#, csharp-format
+msgid "Its lines carried {0} of the town's riders last month, against {1} the month before."
+msgstr ""
+
+#. An advisor's fix for a company's chief executive (issue #1411)
+#: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
+msgid "Run its lines more often where people wait longest, and look at the lines panel for the ones left behind full."
+msgstr ""
+
 #. An asset check message in the budget deficit check. {0} is an amount of money
 #: Assets/OpenSquare/Core/Advisors/FirstChecks.cs
 #, csharp-format
@@ -21022,6 +21101,10 @@ msgstr ""
 msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company cannot afford it."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 msgid "Desync at turn "
 msgstr ""
@@ -21930,6 +22013,30 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Batteries.cs
 #, csharp-format
 msgid "Bus {0} ran low on charge and went back to the depot; a spare takes its runs if the line has one. A fast charger at a terminus keeps battery buses on the road."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is still overdrawn: if it is at the end of this month, it is insolvent."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of months, 2 or more
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is overdrawn: {1} months to get back in credit, or it is insolvent."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in credit."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
 msgstr ""
 
 #. Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
@@ -50153,6 +50260,143 @@ msgstr ""
 msgid "Propose"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Fares the company keeps, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "What the town pays it under contract, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Its customers' bills, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Vehicles sold, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "What the town paid to cover its loss"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Capital its owners put in"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Crews and their overheads, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Energy and wear on the way, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "The fleet's maintenance and insurance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Vehicles bought, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Repairs after breakdowns, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Track access on the main lines, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Concession rent and penalties to the town, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Networks it built, this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Running and keeping up its networks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Its surplus, handed to the town"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "This town's rules have no companies."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "While nobody plays a company its owners cover its losses; a company a person plays that ends three months in a row overdrawn is insolvent, and the town takes over what it ran."
+msgstr ""
+
+#. A tooltip on the card of the company the player runs, in the companies tab (issue #1411)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Your company"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Another player runs it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Nobody plays it: it runs as before, and its owners cover its losses"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Cash in hand"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Overdrawn: if it still is at the end of this month, it is insolvent"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a count of months, 2 or more
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Overdrawn: {0} months to get back in credit"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Times it went insolvent: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "No books yet: they open with its first money."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: what it earned less what it spent"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: the headways its vehicles kept"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Last month: its share of the riders on the town's lines"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "This year: what it earned less what it spent"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is a vehicle's name; {1} is a count; {2} is a number of years; {3} is a count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "{0}: {1} vehicles, {2} years old on average, {3} in the workshop"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1411). {0} is the line; {1} is a count of riders; {2} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Line {0} yesterday: {1} riders, fares covered {2} of its cost"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Across the town"
 msgstr ""
@@ -50434,6 +50678,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Permits and heritage"
+msgstr ""
+
+#. A name or label in the politics hud: companies' books (issue #1411). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Companies"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs

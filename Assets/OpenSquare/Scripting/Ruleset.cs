@@ -1479,7 +1479,8 @@ namespace OpenSquare.Scripting
         /// (<c>mode_choice</c>), taxi licences and the meter (<c>taxis</c>, issue #184), bike and
         /// scooter sharing (<c>bike_share</c>, issue #175), the <c>operators</c> lines can have and the
         /// <c>default_operator</c> of each mode, <c>max_wait_minutes</c>, and where lines call on their way back
-        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321).
+        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321), and what companies pay for main-line
+        /// track (<c>track_access_per_km</c>, #1411).
         /// Money in euros, discounts as fractions (0.5 is half price). Every
         /// entry is optional; what is left out keeps the defaults of
         /// <see cref="Core.Transit.TransitRules.Default"/>.
@@ -1497,6 +1498,7 @@ namespace OpenSquare.Scripting
             rules.MaxWaitSeconds = (int)t.Integer("max_wait_minutes", rules.MaxWaitSeconds / 60, 1, 240) * 60;
             rules.WayBackStopMetres = t.Integer("way_back_stop_m", (long)rules.WayBackStopMetres, 0, 400); // #1321
             rules.OwnSideDetourSeconds = (int)t.Integer("own_side_detour_seconds", rules.OwnSideDetourSeconds, 0, 3600);
+            rules.TrackAccessPerKmCents = t.Fixed("track_access_per_km", 100, rules.TrackAccessPerKmCents, 0, MaxCents); // #1411: companies' main-line trains
 
             LuaTableReader f = t.Table("fares");
             if (f != null)

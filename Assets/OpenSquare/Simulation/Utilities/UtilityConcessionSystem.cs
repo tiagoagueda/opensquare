@@ -320,6 +320,16 @@ namespace OpenSquare.Simulation.Utilities
                     budget.Pay(FeeLine, month.FeeCents);
                 }
 
+                // The concessionaire's side, in its company's own books (issue #1411): its bills, the rent and penalties it paid, a project's fee.
+                Core.Politics.OrganisationDefinition company = Economy.CompanyBooks.OfLayer(c.Layer);
+                if (company != null)
+                {
+                    int booked = Economy.CompanyBooks.MonthOf(nowMs);
+                    Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Billing, month.BillingCents);
+                    Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Rent, month.RentCents + month.PenaltyCents);
+                    Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Contract, month.FeeCents);
+                }
+
                 if (month.Expired)
                 {
                     ConcessionContracts.End(em, c.Layer, c.Facility);

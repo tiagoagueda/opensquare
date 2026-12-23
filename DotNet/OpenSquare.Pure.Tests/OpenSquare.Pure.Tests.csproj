@@ -586,6 +586,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\CameraPreferencesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceScriptTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OrganisationTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CompanyAccountsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CompanyAdvisorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyStateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourGovernmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionGovernmentTests.cs" />
