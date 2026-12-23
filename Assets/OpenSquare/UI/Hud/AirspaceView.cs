@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -29,6 +30,9 @@ namespace OpenSquare.UI
         internal const float PairHalfWidth = 6f;
 
         const float CrossingRingM = 80f;
+
+        /// <summary>About the most pieces of ribbon the zones' edges are drawn in.</summary>
+        const int EdgePieces = 40_000;
 
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Tones.Length);
         Mesh m_Mesh;
@@ -75,11 +79,21 @@ namespace OpenSquare.UI
         void Build()
         {
             m_Builder.Clear();
+            // A few airports' terminal areas are thousands of kilometres of edge: drawn in pieces as long as that asks.
+            var edges = new List<(int bucket, List<PlacingLine> lines)>();
+            double total = 0;
             foreach (AirspaceShape s in AirspaceOverlay.Shapes)
             {
-                int bucket = BucketOf(s);
+                List<PlacingLine> lines = AirspaceLines.EdgeOf(s);
+                foreach (PlacingLine l in lines) total += l.Length;
+                edges.Add((BucketOf(s), lines));
+            }
+
+            float step = AirspaceLines.StepFor(total, EdgePieces), lift = AirspaceLines.LiftFor(step);
+            foreach ((int bucket, List<PlacingLine> lines) in edges)
+            {
                 float half = bucket == TerminalBucket ? TerminalHalfWidth : EdgeHalfWidth;
-                foreach (PlacingLine l in AirspaceLines.EdgeOf(s)) m_Builder.AddRibbon(bucket, new float3(l.X0, 0f, l.Z0), new float3(l.X1, 0f, l.Z1), half, 1f + bucket * 0.1f);
+                foreach (PlacingLine l in lines) m_Builder.AddRibbon(bucket, new float3(l.X0, 0f, l.Z0), new float3(l.X1, 0f, l.Z1), half, 1f + bucket * 0.1f + lift, step);
             }
 
             foreach (RunwayPairMark p in AirspaceOverlay.Pairs)

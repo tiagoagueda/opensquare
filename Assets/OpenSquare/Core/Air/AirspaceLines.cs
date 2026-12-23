@@ -45,6 +45,19 @@ namespace OpenSquare.Core.Air
             return lines;
         }
 
+        /// <summary>The length of a ribbon's pieces that follow the ground, metres, when there is little to draw.</summary>
+        public const float FinestStepM = 8f;
+
+        /// <summary>
+        /// How long the pieces of lines drawn over the ground are, metres: <see cref="FinestStepM"/>, or longer so that
+        /// lines of <paramref name="totalM"/> together take about <paramref name="pieces"/> at most. Zones tens of kilometres
+        /// across would else be hundreds of thousands of pieces.
+        /// </summary>
+        public static float StepFor(double totalM, int pieces) => (float)Math.Max(FinestStepM, totalM / Math.Max(1, pieces));
+
+        /// <summary>How much higher lines in pieces of that length are drawn, metres, so the ground between their ends hides less of them.</summary>
+        public static float LiftFor(float stepM) => Math.Min(10f, Math.Max(0f, stepM - FinestStepM) * 0.05f);
+
         static void Add(List<PlacingLine> into, (float x, float z) a, (float x, float z) b) => into.Add(new PlacingLine(a.x, a.z, b.x, b.z));
 
         /// <summary>Whether a shape holds the air over a point.</summary>

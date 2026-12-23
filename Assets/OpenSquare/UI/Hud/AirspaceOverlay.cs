@@ -82,7 +82,7 @@ namespace OpenSquare.UI
         static AirspaceView s_View;
         static readonly List<AirspaceShape> s_Shapes = new List<AirspaceShape>();
         static readonly List<RunwayPairMark> s_Pairs = new List<RunwayPairMark>();
-        static (uint airports, int areas, int paths) s_For = (uint.MaxValue, -1, -1);
+        static (AirportSystem system, uint airports, int areas, int builds) s_For;
         static ColourPalette s_EntriesFor;
         static string s_EntriesLanguage;
 
@@ -147,13 +147,14 @@ namespace OpenSquare.UI
                 if (s_Shapes.Count + s_Pairs.Count == 0) return;
                 s_Shapes.Clear();
                 s_Pairs.Clear();
-                s_For = (uint.MaxValue, -1, -1);
+                s_For = default;
                 Revision++;
                 return;
             }
 
             AirspaceBook book = AirTrafficSession.AirspaceIn(world);
-            (uint, int, int) now = (system.Book.Revision, system.Restricted.Revision, book?.Paths.Count ?? 0);
+            // The builds, not the paths' count: a runway turned or a route moved leaves as many.
+            (AirportSystem, uint, int, int) now = (system, system.Book.Revision, system.Restricted.Revision, book?.Builds ?? -1);
             if (now == s_For) return;
             s_For = now;
             s_Shapes.Clear();
@@ -238,7 +239,7 @@ namespace OpenSquare.UI
             s_View = null;
             s_Shapes.Clear();
             s_Pairs.Clear();
-            s_For = (uint.MaxValue, -1, -1);
+            s_For = default;
             s_EntriesLanguage = null;
             Revision = 0;
         }

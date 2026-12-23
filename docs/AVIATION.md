@@ -742,7 +742,7 @@ multilateration, surface radar, weather station, AFIS unit and remote
 tower. One for a runway end goes to the end nearest the click; the others
 stand where clicked, up to 30 km from the airport. The zones each keeps
 clear are drawn on the ground from the first hover. A second one of the
-same at one end is refused, and one the end's declared approach would not
+same at one end is refused by the tool (RVR sensors add up, to three), and one the end's declared approach would not
 use is warned of. "Draw a restricted area" takes the middle and the edge;
 the submenu sets its kind and its ceiling.
 
@@ -1005,14 +1005,13 @@ cat3 and radar.
 ### Airspace (issue #1418)
 
 The overlay (`AtcAirspace.Overlay`, decision AX3): each airport's control
-zone (a circle of `control_zone_m` round its runway, with a 15 km by 4 km
-stub along each final, to `control_zone_top_m`), the terminal area (a
+zone (a circle of `control_zone_m` round its first runway, with a 15 km by
+4 km stub along each final of every runway, to `control_zone_top_m`), the terminal area (a
 ribbon `terminal_area_half_m` either side of each approach and climb path of
 the airspace book), and the restricted areas. The "airspace" view draws
 them on the ground (`AirspaceOverlay`, `AirspaceView`; issue #1447) with the
 runways' pairs; the name and the heights are on mouse-over
-(`AirspaceLines.At`). The zone is round each airport's first runway only
-(`AirportSystem.AirspaceSites`); a second runway has none of its own yet.
+(`AirspaceLines.At`).
 
 **Restricted areas** are drawn by the player or a scenario
 (`AddRestrictedAreaCommand`, `airspace add`): prohibited, restricted or

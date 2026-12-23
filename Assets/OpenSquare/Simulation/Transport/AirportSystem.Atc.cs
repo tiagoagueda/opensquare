@@ -147,13 +147,8 @@ namespace OpenSquare.Simulation.Transport
             return list;
         }
 
-        /// <summary>Every airport as a site for the airspace checks and the overlay (its first runway).</summary>
-        public List<AtcAirspace.Site> AirspaceSites()
-        {
-            var sites = new List<AtcAirspace.Site>();
-            foreach (Airport a in Book.All) sites.Add(new AtcAirspace.Site(a.Number, a.Runway));
-            return sites;
-        }
+        /// <summary>Every runway of the airports as a site for the airspace overlay.</summary>
+        public List<AtcAirspace.Site> AirspaceSites() => AtcAirspace.SitesOf(Book.All);
 
         /// <summary>Forgets the survey and the gate (a new or loaded game).</summary>
         void ResetAtc()

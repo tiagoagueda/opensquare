@@ -11,11 +11,18 @@ namespace OpenSquare.Core.Air
         public readonly PlacingLine Line;
         public readonly float WidthM;
 
-        public RunwayStroke(int runway, in PlacingLine line, float widthM)
+        /// <summary>
+        /// The height of the runway's piece it is painted on, metres above sea level: the pieces are laid flat,
+        /// each at its middle's height, so on a sloping runway the grade itself runs through them.
+        /// </summary>
+        public readonly float Elevation;
+
+        public RunwayStroke(int runway, in PlacingLine line, float widthM, float elevation)
         {
             Runway = runway;
             Line = line;
             WidthM = widthM;
+            Elevation = elevation;
         }
     }
 
@@ -92,9 +99,9 @@ namespace OpenSquare.Core.Air
                         foreach ((float u0, float v0, float u1, float v1) in Strokes(line[i]))
                         {
                             double a0 = left + u0 * WidthM, t0 = from + v0 * HeightM, a1 = left + u1 * WidthM, t1 = from + v1 * HeightM;
-                            list.Add(new RunwayStroke(index, new PlacingLine(
-                                (float)(x + fx * t0 + fz * a0), (float)(z + fz * t0 - fx * a0),
-                                (float)(x + fx * t1 + fz * a1), (float)(z + fz * t1 - fx * a1)), StrokeM));
+                            var stroke = new PlacingLine((float)(x + fx * t0 + fz * a0), (float)(z + fz * t0 - fx * a0),
+                                (float)(x + fx * t1 + fz * a1), (float)(z + fz * t1 - fx * a1));
+                            list.Add(new RunwayStroke(index, stroke, StrokeM, PieceHeight(layout.Runways[index], stroke)));
                         }
                     }
 
@@ -103,6 +110,20 @@ namespace OpenSquare.Core.Air
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// The height of the runway piece under a stroke's middle, as <see cref="AirportLayout"/> lays them:
+        /// whole pieces over a part's length, an old airport's 60 m each from its end A.
+        /// </summary>
+        static float PieceHeight(LaidRunway runway, in PlacingLine s)
+        {
+            AirportRunway g = runway.Geometry;
+            int n = Math.Max(2, (int)Math.Round(g.LengthM / AirportLayout.RunwayPieceM));
+            float piece = runway.Part != null ? g.LengthM / n : AirportLayout.RunwayPieceM, half = g.LengthM * 0.5f;
+            g.ToLocal((s.X0 + s.X1) * 0.5f, (s.Z0 + s.Z1) * 0.5f, out float along, out float _);
+            int i = Math.Max(0, Math.Min(n - 1, (int)Math.Floor((along + half) / piece)));
+            return g.HeightAt(-half + piece * (i + 0.5f));
         }
 
         /// <summary>A character's strokes in a box of 1 by 1, from the bottom left; none for one it has not.</summary>

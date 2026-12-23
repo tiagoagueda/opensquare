@@ -169,9 +169,8 @@ namespace OpenSquare.Presentation.Transport
                 if (!AirportWorks.Shows(at, AirportPieceKind.RunwaySection)) continue;
                 var from = new float2(s.Line.X0, s.Line.Z0);
                 float2 d = new float2(s.Line.X1, s.Line.Z1) - from, middle = from + d * 0.5f;
-                r.Geometry.ToLocal(middle.x, middle.y, out float along, out float _);
                 // Each stroke half its width longer at both ends, so corners close.
-                m_Paint.Add(Matrix4x4.TRS(new Vector3(middle.x, r.Geometry.HeightAt(along) + above, middle.y), Quaternion.Euler(0f, math.degrees(math.atan2(d.x, d.y)), 0f),
+                m_Paint.Add(Matrix4x4.TRS(new Vector3(middle.x, s.Elevation + above, middle.y), Quaternion.Euler(0f, math.degrees(math.atan2(d.x, d.y)), 0f),
                     new Vector3(s.WidthM, thick, math.length(d) + s.WidthM)));
             }
         }
