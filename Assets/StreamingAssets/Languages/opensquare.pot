@@ -1729,6 +1729,24 @@ msgstr ""
 msgid "It is in no hub."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no main-line railway tunnel there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no terminal there that a company can own."
+msgstr ""
+
+#. why a terminal or a tunnel is not taken from a company. {0} is the company's name
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+#, csharp-format
+msgid "This belongs to {0}, and its team runs it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no such company to own it."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/IrrigationCommands.cs
 msgid "No irrigation scheme there."
 msgstr ""
@@ -2364,11 +2382,16 @@ msgstr ""
 
 #. Tool hint of the speed restriction brush: why some railways under it are left alone.
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
-msgid "The state's railways keep their own speed restrictions."
+msgid "Railways that are not the town's keep their own speed restrictions."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs
 msgid "There is no railway there."
+msgstr ""
+
+#. Why the region's grant to a town could not be set, or its say given there (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "That town is not one of the region's in this game."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
@@ -2415,11 +2438,6 @@ msgstr ""
 #. Why the region's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "There is no region to play in this game."
-msgstr ""
-
-#. Why the region's grant to a town could not be set (issue #1409)
-#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
-msgid "That town is not one of the region's in this game."
 msgstr ""
 
 #. A notification title: the regional president's grant to a town could not be set (issue #1409)
@@ -2845,6 +2863,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/TransportCommands.cs
 msgid "The approved transit line could not open"
+msgstr ""
+
+#. why a railway line is not handed to another operator. {0} is the name of the company that runs it on its own account
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+#, csharp-format
+msgid "This line is {0}'s own."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -11945,6 +11969,11 @@ msgstr ""
 msgid "The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals."
 msgstr ""
 
+#. Why a regional president's command was refused (issue #1414): the place is in a town of another country
+#: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
+msgid "That land is in another country's town, outside your region."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
 msgid "This acts on the main municipality's whole town; in yours, act on your own land, your budget and your assembly."
 msgstr ""
@@ -20393,6 +20422,17 @@ msgstr ""
 msgid "Content is being installed or updated from git; start the game when it is done."
 msgstr ""
 
+#. A notification title: the rules a neighbouring town's offices and taxes come from are not installed (issue #1414)
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+msgid "A town's rules are missing"
+msgstr ""
+
+#. A notification. {0} is the id of the missing ruleset, like core.rules-uk/district
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+#, csharp-format
+msgid "'{0}' is not installed or cannot be read. The town follows the main municipality's rules until it is back."
+msgstr ""
+
 #. A notification title: the region's voters re-elected its head (issue #1409). {0} is the office's name
 #: Assets/OpenSquare/Scripting/GovernanceSystem.cs
 #, csharp-format
@@ -21769,6 +21809,12 @@ msgstr ""
 msgid "There are as many heliports as a city can run."
 msgstr ""
 
+#. why a railway tunnel is not removed or rebuilt. {0} is the name of the company that owns it
+#: Assets/OpenSquare/Simulation/Transport/InfrastructureOwners.cs
+#, csharp-format
+msgid "The tunnel belongs to {0}."
+msgstr ""
+
 #. refusal when taking down a monorail line that a depot's access beam leaves from.
 #: Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
 msgid "A depot is reached from this line's beams: take the depot down first."
@@ -22056,6 +22102,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "This line's vehicle is no longer made: choose another before ordering more."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "A private railway company runs main-line trains only."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "There is no such company in this town's rules."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -27589,7 +27643,7 @@ msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passenger
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
-msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares."
+msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares, or hands the terminal or railway tunnel at a point to a company."
 msgstr ""
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
@@ -27644,6 +27698,15 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 #, csharp-format
 msgid "Line {0}: {1} a vehicle, {2} in the peak season."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Use: shuttle own <terminal|tunnel> <x> <z> <operator|none>."
+msgstr ""
+
+#. Console output of the shuttle command: a terminal or a tunnel at a point is being handed over
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Handing it over."
 msgstr ""
 
 #. Console output in the sky console commands. {0} is the day; {1} is a time; {2} is a number; {3} is the rise text; {4} is the set text; {5} is a number; {6} is the waxing; {7} is the season name
@@ -44055,6 +44118,22 @@ msgstr ""
 msgid "someone who left"
 msgstr ""
 
+#. mouse-over on a company's name on the card of a terminal or a railway tunnel it owns. {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+#, csharp-format
+msgid "Its owner, which pays its upkeep: {0} a year for what is shown here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+msgid "Take it back: its upkeep is then paid as before"
+msgstr ""
+
+#. mouse-over on a button on the card of a terminal or a railway tunnel. {0} is a company's name
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+#, csharp-format
+msgid "Hand it to {0}, which then pays its upkeep"
+msgstr ""
+
 #. A text in the inspect panel, beside the follow icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/InspectPanel.cs
 msgid "Stop following"
@@ -50556,7 +50635,7 @@ msgid "Networks it built, this month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
-msgid "Running and keeping up its networks"
+msgid "Running and keeping up its networks, terminals and tunnels"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
