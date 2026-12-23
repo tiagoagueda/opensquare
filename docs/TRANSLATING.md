@@ -51,7 +51,18 @@ stays the same (#1030); a file you change while the game runs is parsed
 again the next time it is read.
 
 Choose the language in **Settings > General**, or in the console
-(Ctrl+Shift+C) with `language pt-PT`. `language` alone lists what is installed.
+(Ctrl+Shift+C) with `language pt-PT`. `language` alone lists what can be chosen.
+
+The settings list every language that has a file, but one can be chosen only
+once at least half its texts are translated (#1509, `Translations.MinimumShare`):
+translated entries (a `msgstr` in every plural form, not `#, fuzzy`) over the
+entries of `opensquare.pot`, or over the file's own entries where there is no
+template. A language below that is greyed, its share on hover; a regional file
+(`pt-BR.po`) counts with its base language's (`pt.po`). English and the made-up
+test language can always be chosen, and so can the language in use, whatever
+its share. The console's `language <code>` switches to any language that has a
+file, so you can try yours from the first text. Each file is counted once while
+its size and time written stay the same.
 
 ## Start a language
 

@@ -37,6 +37,24 @@ namespace OpenSquare.Core.Localization
         /// </summary>
         public virtual bool MayOverride => false;
 
+        /// <summary>
+        /// A cheap mark that changes when the file for <paramref name="language"/>
+        /// changes (a folder's: its path, size and time written), so the share
+        /// translated (#1509) is counted once per file; an empty string when there
+        /// is no file. Null when the source cannot tell without reading the text:
+        /// then the text is read and compared.
+        /// </summary>
+        public virtual string Version(string language) => null;
+
+        /// <summary>The template's text (<c>opensquare.pot</c>, every text of the game) when this source has one, or null.</summary>
+        public virtual string ReadTemplate() => null;
+
+        /// <summary>As <see cref="Version"/>, for the template.</summary>
+        public virtual string TemplateVersion() => null;
+
+        /// <summary>The template's file name in the game's own language folder.</summary>
+        public const string TemplateFile = "opensquare.pot";
+
         /// <summary>A folder of <c>&lt;code&gt;.po</c> files. A missing folder has no languages.</summary>
         public static TranslationSource Folder(string path) => new FolderSource(path);
 
@@ -74,6 +92,22 @@ namespace OpenSquare.Core.Localization
 
             public override string Read(string language)
             {
+                string file = Find(language);
+                return file == null ? null : StripBom(File.ReadAllText(file, Encoding.UTF8));
+            }
+
+            public override string Version(string language) => VersionOf(Find(language));
+
+            public override string ReadTemplate()
+            {
+                string file = Template();
+                return file == null ? null : StripBom(File.ReadAllText(file, Encoding.UTF8));
+            }
+
+            public override string TemplateVersion() => VersionOf(Template());
+
+            string Find(string language)
+            {
                 if (m_Path.Length == 0 || !Directory.Exists(m_Path))
                 {
                     return null;
@@ -84,11 +118,28 @@ namespace OpenSquare.Core.Localization
                 {
                     if (LanguageCode.Normalise(Path.GetFileNameWithoutExtension(file)) == wanted)
                     {
-                        return StripBom(File.ReadAllText(file, Encoding.UTF8));
+                        return file;
                     }
                 }
 
                 return null;
+            }
+
+            string Template()
+            {
+                string file = m_Path.Length == 0 ? null : Path.Combine(m_Path, TemplateFile);
+                return file != null && File.Exists(file) ? file : null;
+            }
+
+            static string VersionOf(string file)
+            {
+                if (file == null)
+                {
+                    return string.Empty;
+                }
+
+                var info = new FileInfo(file);
+                return info.Exists ? file + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks : string.Empty;
             }
         }
 

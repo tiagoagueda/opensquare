@@ -49347,6 +49347,12 @@ msgstr ""
 msgid "LANGUAGE"
 msgstr ""
 
+#. A language's tooltip in the settings' language menu. {0} is a whole number from 0 to 100. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+#, csharp-format
+msgid "{0} % translated"
+msgstr ""
+
 #. A text in the settings page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "Language"
