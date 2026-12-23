@@ -80,6 +80,8 @@ A command that changes the game (`time` forward, `people settle`, `people stub`,
 | `transit freight` | Vans and lorries on the road, vehicles sent by size, loadings and unloadings at the kerb, in yards and at docks, kerbside ones at a loading zone and with none near, vehicles that double-parked, time queuing for bays, and shipments delivered | Read only |
 | `transit flows` | The heaviest flows of goods on their way (#723): tonnes from one 500 m square to another by lorry, train, ship, plane or pipeline, with shipments, and tonnes by carrier | Read only |
 | `transit import` | Opens the map's real lines and stops: GTFS feeds (zip) in its `gtfs` folder, else the OpenStreetMap routes downloaded with its streets; posts how many opened and why others could not run (see TRANSIT.md) | Simulation, through the command queue (`ImportTransitLinesCommand`) |
+| `transit journey <x> <z> <x> <z> [no-car] [no-bike]` | How a resident would go from the first point to the second now, as the journey planner shows it (#717): each way with its minutes, its cost and the share of residents who would choose it, or why it is not to be had, and the lines public transport rides | Read only |
+| `transit diagram` | Opens the network diagram, the lines as a metro map (#675) | This computer (HUD) |
 | `follow [vehicle\|citizen\|building\|stop]` | Follows something of that kind near the view, or stops; without an argument, says what the camera follows | This computer (camera) |
 | `view orbit\|chase\|eyes` | How the camera follows: around the target, behind it, or through its eyes | This computer (camera) |
 | `citizencam` | Looks through the eyes of a resident near the view; again for another one | This computer (camera) |
