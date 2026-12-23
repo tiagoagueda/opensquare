@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Modding;
 
 namespace OpenSquare.Tests
@@ -50,6 +51,15 @@ namespace OpenSquare.Tests
             Assert.That(assets.Where(a => a.Type == BuildingType.Landmark).Select(a => a.Id),
                 Is.EquivalentTo(new[] { "interchange-hall", "great-glasshouse", "lookout-spiral" }));
             Assert.That(assets.Count(a => a.Type == BuildingType.Prop), Is.EqualTo(9));
+        }
+
+        [Test]
+        public void TheirMenuPicturesAndTheModifiersShipWithTheGame()
+        {
+            string glyphs = Path.Combine(PackageFolder("core.pictures"), "pictures", "glyph", "16");
+            using ModPackage package = ModPackage.Open(PackageFolder(Pack));
+            IEnumerable<string> icons = AssetDefinition.ReadAll(package, new List<string>()).Select(a => a.Icon).Concat(GoalModifiers.BuiltIn.Select(m => m.Picture));
+            Assert.That(icons.Distinct().Where(i => !File.Exists(Path.Combine(glyphs, i + ".png"))), Is.Empty);
         }
 
         [Test]

@@ -11,7 +11,7 @@ width_m = 7.6
 depth_m = 7.0
 height_m = 2.12
 storeys = 1
-icon = "flower"
+icon = "flower-2"
 available = "1903"
 
 [capacity]

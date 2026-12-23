@@ -301,7 +301,7 @@ def great_glasshouse(m):
 
 @asset("flower-clock", "Flower clock",
        "A clock laid out in flowers on a gentle slope, 6 m across, its two hands over beds of red, yellow and violet.",
-       icon="flower", depth_m=0.5)
+       icon="flower-2", depth_m=0.5)
 def flower_clock(m):
     # A wedge of lawn tilted to the front, the dial on it.
     d, w, low, high = 7.0, 7.6, 0.25, 2.0
@@ -334,7 +334,7 @@ def flower_clock(m):
 
 @asset("insect-hotel", "Insect hotel",
        "A timber frame of bored logs, bamboo, bricks and straw under a planted roof, where solitary bees and ladybirds nest.",
-       icon="flower", depth_m=0.4)
+       icon="flower-2", depth_m=0.4)
 def insect_hotel(m):
     for x in (-1.0, 0.0, 1.0):
         m.cbox("timber_dark", x, 0.0, 0.10, 0.42, 0.0, 2.1)
