@@ -291,6 +291,7 @@ namespace OpenSquare.Scripting
             NationalAssets.Reset();
             CompanyAccounts.Reset();
             CompanyTerms.Reset();
+            Core.Utilities.TelecomOperators.Reset();
             UtilityStatus.Clear();
             PoliticsSession.Reset();
             GovernanceSession.EndGame();

@@ -52,6 +52,12 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A copy or a saved blueprint put down: its roads, lines, buildings and props together (issue #688).</summary>
         Blueprint = 18,
+
+        /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
+        TelecomMast = 45,
+
+        /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
+        TelecomCable = 46,
     }
 
     /// <summary>
@@ -217,6 +223,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+                case UndoKind.TelecomMast: return Translations.T("the phone mast");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+                case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -242,6 +252,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearCanals: return "waves";
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
+                case UndoKind.TelecomMast: return "radio-tower";
+                case UndoKind.TelecomCable: return "cable";
                 default: return "undo-2";
             }
         }

@@ -98,6 +98,18 @@ namespace OpenSquare.Core.Utilities
     }
 
     /// <summary>
+    /// On a mast (<see cref="UtilityFacility"/>) or fibre cable
+    /// (<see cref="UtilityLine"/>) a private telecom operator built and owns
+    /// (issue #1412). What has none belongs to whoever the ruleset gives its
+    /// layer. Saved in its own section (<c>utilities.telecom-operators</c>).
+    /// </summary>
+    public struct TelecomOwned : IComponentData
+    {
+        /// <summary>The operator's id, as after <c>telecom_operator:</c> in an owner key.</summary>
+        public FixedString64Bytes Operator;
+    }
+
+    /// <summary>
     /// Anything that uses power and water: buildings (when zoning arrives) and,
     /// until then, the stand-in demand blocks. The utility system connects it to
     /// the nearest low-voltage line and water main within reach and writes what

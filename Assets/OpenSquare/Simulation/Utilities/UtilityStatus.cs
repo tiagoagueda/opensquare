@@ -168,6 +168,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>What buildings get from the telecommunications network as a whole: by technology, speed and television.</summary>
         public static TelecomTotals Telecom;
 
+        /// <summary>Buildings private telecom operators serve, with what (issue #1412); empty while none owns anything.</summary>
+        public static readonly Dictionary<Entity, TelecomCustomer> TelecomCustomers = new Dictionary<Entity, TelecomCustomer>();
+
         /// <summary>Mobile coverage and capacity anywhere as the last solve left the cells, for the street coverage map mode (#578); null before the first.</summary>
         public static TelecomCoverage PhoneCoverage;
 
@@ -248,6 +251,7 @@ namespace OpenSquare.Simulation.Utilities
             Storm = default;
             Gas = Heat = Fibre = Copper = Coax = default;
             Telecom = default;
+            TelecomCustomers.Clear();
             PhoneCoverage = null;
             HeatCut = 0;
             HeatLoss = 0;

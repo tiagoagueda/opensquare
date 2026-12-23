@@ -295,6 +295,16 @@ return {
     satellite_tv = 1989, satellite_broadband = 2011, leo_broadband = 2021,   -- Astra, KA-SAT, low-orbit constellations
   },
 
+  -- A private telecom operator (the governance file's telecom_operator:private,
+  -- docs/RULESETS.md): what customers are used to paying a month and how many
+  -- subscribe at that price, and what each subscriber costs it a month.
+  telecom_operator = {
+    fibre_price = 30, mobile_price = 12, max_price = 3,        -- it may charge up to three times as much
+    fibre_take_up = 0.6, mobile_take_up = 0.9, price_sensitivity = 0.8,
+    phones_per_home = 2, mobile_speed = 0.1, slow_take_up = 0.4,
+    backbone_per_line = 4, backbone_per_mobile = 1, staff_per_subscriber = 3,
+  },
+
   rail = {
     -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
     -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).

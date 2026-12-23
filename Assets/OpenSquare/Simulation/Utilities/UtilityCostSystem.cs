@@ -157,12 +157,15 @@ namespace OpenSquare.Simulation.Utilities
         static void Gather(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs,
             out List<Unity.Mathematics.float3> positions, out Dictionary<int, long> capacities)
         {
+            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies).
             lines = new List<(LineType, double)>();
+            using (NativeArray<Entity> entities = linesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityLine> all = linesQuery.ToComponentDataArray<UtilityLine>(Allocator.Temp))
             {
-                foreach (UtilityLine l in all)
+                for (int i = 0; i < all.Length; i++)
                 {
-                    lines.Add((UtilityCatalog.Line(l.Type.ToString()), l.Length));
+                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    lines.Add((UtilityCatalog.Line(all[i].Type.ToString()), all[i].Length));
                 }
             }
 
@@ -175,6 +178,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 for (int i = 0; i < all.Length; i++)
                 {
+                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
                     UtilityStatus.Facilities.TryGetValue(entities[i], out FacilityStatus status);
                     FacilityType runType = UtilityCatalog.Facility(all[i].Type.ToString());
                     runs.Add(new FacilityRun
@@ -190,7 +194,7 @@ namespace OpenSquare.Simulation.Utilities
                     });
                     positions.Add(all[i].Position);
                     // An interconnector carries what was agreed with the operator, else the catalogue's.
-                    if (all[i].CapacityOverride > 0) capacities[i] = all[i].CapacityOverride;
+                    if (all[i].CapacityOverride > 0) capacities[runs.Count - 1] = all[i].CapacityOverride;
                 }
             }
         }
