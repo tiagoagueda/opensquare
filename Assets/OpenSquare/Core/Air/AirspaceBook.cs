@@ -468,7 +468,7 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-           m_Paths.Sort((a, b) => a.Key.CompareTo(b.Key));
+            m_Paths.Sort((a, b) => a.Key.CompareTo(b.Key));
             for (int i = 0; i < m_Paths.Count; i++) m_Index[m_Paths[i].Key] = i;
             FindCrossings();
             Separate();
