@@ -248,7 +248,7 @@ A command that changes the game (`time` forward, `people settle`, `people stub`,
 | `nationalassets buy <asset> [euros]` | God mode: the state buys an asset back, or takes over one the municipality, a region or a company holds | Simulation, through the command queue (`TransferNationalAssetCommand`) |
 | `zones` | Lists the zone types of the ruleset in force with their height, floor area ratio, coverage and uses | Read only |
 | `zone <zone\|none> <x> <z> [radius]` | Paints a zone (or removes zoning) around a map point, where the land-use plan allows | Simulation, through the command queue (`PaintZoneCommand`) |
-| `build <x> <z>` | Starts a building on the free plot at a map point | Simulation, through the command queue (`PlaceBuildingCommand`) |
+| `build <x> <z> [model]` | Starts a building on the free plot at a map point: what the zone grows, or the package model named (issue #707) | Simulation, through the command queue (`PlaceBuildingCommand`) |
 | `growth [on\|off]` | Turns developers building on zoned plots on or off; refused in a shared game (#1016) | This computer |
 | `demand` | Shows what developers are asked to build, by use, and the single biggest reason (design/LAND.md, "Who builds: demand") | Read only |
 | `buildings` | Counts buildings, building sites, homes, jobs and free plots | Read only |

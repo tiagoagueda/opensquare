@@ -691,18 +691,42 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Starts a building on the free plot under a point: generated from the
     /// zone's rules, placed at once, finished after its build time. Addressed
-    /// by position so replays do not depend on entity ids.
+    /// by position so replays do not depend on entity ids. With
+    /// <see cref="AssetId"/> it is that package model and no other (issue
+    /// #707): it goes only where it could have grown, and from then on it is a
+    /// grown building like any (<see cref="BuildingPlacement.PlaceChosen"/>).
     /// </summary>
-    public sealed class PlaceBuildingCommand : ISimCommand
+    public sealed class PlaceBuildingCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>The longest asset id taken, characters.</summary>
+        public const int MaxIdLength = 256;
+
         public readonly float2 Point;
+
+        /// <summary>Full id of the model to build, or null for whatever the zone grows there.</summary>
+        public readonly string AssetId;
+
+        /// <summary>Who issued it (set by ApplyCommandsSystem): only they are told why a chosen building did not go there.</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         public Entity Placed { get; private set; }
 
         /// <summary>Why nothing was started (translatable), or null.</summary>
         public string Reason { get; private set; }
 
-        public PlaceBuildingCommand(float2 point) => Point = point;
+        public PlaceBuildingCommand(float2 point, string assetId = null)
+        {
+            Point = point;
+            AssetId = string.IsNullOrEmpty(assetId) ? null : assetId;
+        }
+
+        public string Validate()
+        {
+            const float Edge = 1_000_000f; // any map; where there is no plot it does nothing
+            return CommandLimits.First(
+                CommandLimits.Range("Point.x", Point.x, -Edge, Edge), CommandLimits.Range("Point.y", Point.y, -Edge, Edge),
+                AssetId != null && AssetId.Length > MaxIdLength ? $"AssetId is longer than {MaxIdLength} characters" : null);
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -717,12 +741,27 @@ namespace OpenSquare.Commands
             if (index < PlotService.OccupiedCount)
             {
                 Reason = Translations.Mark("There is no free plot there.");
+                if (AssetId != null) Tell(entityManager);
                 return;
             }
 
             using EntityQuery query = entityManager.CreateEntityQuery(typeof(SimClock));
             SimClock clock = query.GetSingleton<SimClock>();
-            Placed = BuildingPlacement.Place(entityManager, layout.Plots[index], clock, map);
+            if (AssetId == null)
+            {
+                Placed = BuildingPlacement.Place(entityManager, layout.Plots[index], clock, map);
+                return;
+            }
+
+            Placed = BuildingPlacement.PlaceChosen(entityManager, layout.Plots[index], clock, map, Core.Assets.AssetCatalog.Current.Find(AssetId), out GrowableRefusal refusal);
+            Reason = GrowableFit.Text(refusal);
+            Tell(entityManager);
+        }
+
+        // The player picked the building, so the player hears why it is not there.
+        void Tell(EntityManager em)
+        {
+            if (Issuer == GovernanceSession.LocalPlayer) ExpropriationOps.Tell(em, Reason);
         }
     }
 

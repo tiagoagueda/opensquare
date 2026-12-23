@@ -224,16 +224,55 @@ namespace OpenSquare.Simulation.Zoning
         /// choosing freely, <see cref="DevelopmentSystem"/>) dear ground may also
         /// put them off: Entity.Null then too (issue #232).
         /// </summary>
-        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false)
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false) =>
+            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _);
+
+        /// <summary>
+        /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
+        /// there keeps (<see cref="PackBuildings.Choose"/>, the calendar and the regions, height limits, slopes, what lies
+        /// above and below), and from then on is one: a developer pays, the city takes the permit fee. Entity.Null, with
+        /// <paramref name="refusal"/>, when it does not go there.
+        /// </summary>
+        public static Entity PlaceChosen(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+        {
+            refusal = GrowableRefusal.NotGrowable;
+            return chosen == null ? Entity.Null : Place(em, plot, clock, map, 0f, false, chosen, out refusal);
+        }
+
+        /// <summary>
+        /// Whether <see cref="PlaceChosen"/> would find the model to fit the plot, by the zone's rules alone, for lighting
+        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed.
+        /// </summary>
+        public static GrowableRefusal FitsPlot(in Plot plot, long calendarMs, TerrainMap map, Core.Assets.CatalogAsset chosen)
+        {
+            if (chosen == null) return GrowableRefusal.NotGrowable;
+            if (!Core.Assets.AssetAvailability.IsAvailable(chosen, calendarMs)) return GrowableRefusal.NotOffered;
+            ZoneRules zone = QuietZone(plot, map, out bool loud);
+            if (zone == null) return loud ? GrowableRefusal.TooLoud : GrowableRefusal.NotGrowable;
+            var random = new Random(1u); // where across the plot does not matter here
+            GrowableRefusal fit = PackBuildings.Choose(plot, zone, ZoneCatalog.Construction, chosen, ref random, out _);
+            return loud && fit == GrowableRefusal.WrongUses ? GrowableRefusal.TooLoud : fit;
+        }
+
+        // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
+        // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing (null).
+        static ZoneRules QuietZone(in Plot plot, TerrainMap map, out bool loud)
         {
             ZoneRules zone = ZoneCatalog.FromValue(plot.Zone);
-            // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
-            // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing.
-            if (zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
-                Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow))
+            loud = zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
+                   Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow);
+            return loud ? zone.WithoutHousing() : zone;
+        }
+
+        static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
+            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+        {
+            refusal = GrowableRefusal.NoRoom; // unless told otherwise below
+            ZoneRules zone = QuietZone(plot, map, out bool loud);
+            if (loud && zone == null)
             {
-                zone = zone.WithoutHousing();
-                if (zone == null) return Entity.Null;
+                refusal = GrowableRefusal.TooLoud;
+                return Entity.Null;
             }
 
             Random random = SimRandom.ForEntity(clock.WorldSeed, GenerateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
@@ -253,8 +292,17 @@ namespace OpenSquare.Simulation.Zoning
             // Only models the calendar offers today grow (docs/ASSETS.md "Dates"); what stands already stays.
             IReadOnlyList<Core.Assets.CatalogAsset> growables = Core.Assets.AssetAvailability.FilterCached(Core.Assets.AssetCatalog.Current.Growables, clock.CalendarMs);
             // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger.
-            Building building;
-            if (replacesFloorArea > 0f
+            Building building = default;
+            if (chosen != null)
+            {
+                refusal = Core.Assets.AssetAvailability.IsAvailable(chosen, clock.CalendarMs)
+                    ? PackBuildings.Choose(plot, zone, ZoneCatalog.Construction, chosen, ref random, out building)
+                    : GrowableRefusal.NotOffered;
+                if (loud && refusal == GrowableRefusal.WrongUses) refusal = GrowableRefusal.TooLoud;
+                if (refusal != GrowableRefusal.None) return Entity.Null;
+                refusal = GrowableRefusal.NoRoom; // it fits the plot: only the ground, or what is above and below, can stop it now
+            }
+            else if (replacesFloorArea > 0f
                     ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building)
                     : !PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out building) &&
                       !BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out building))
@@ -361,6 +409,7 @@ namespace OpenSquare.Simulation.Zoning
                 em.AddComponentData(e, new FirmSiteSlot { Id = siteId, FirmId = -1 });
             }
 
+            refusal = GrowableRefusal.None;
             return e;
         }
 
