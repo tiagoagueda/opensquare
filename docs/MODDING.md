@@ -1358,6 +1358,7 @@ packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the
 region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
+calendar = "core.festive/north-america"   # optional (#761, #785): its festive lights and city events, "Region calendars" below
 
 [signs]                          # speed limit signs (SpeedSignStyle)
 id = "us"                        # left out: the kit's id
@@ -1434,6 +1435,74 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   names no countries.
 - **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
+
+### Region calendars
+
+A region's festive lights (issue #785) and the events its cities hold (issue #761) are a file
+`calendars/<id>.toml` of a package; a kit names it with `calendar = "package/id"`. Rest days and
+public holidays are not in it: they are the ruleset's ([RULESETS.md](RULESETS.md)). The game's own
+are in `core.festive`, written by hand.
+
+```toml
+id = "somewhere"
+countries = ["KW"]               # optional: countries with no region kit of their own
+
+[[festive]]                      # the first that covers a day is hung
+name = "Christmas lights"        # English, translated when shown
+from = "12-01"
+to = "01-06"
+motifs = ["core.festive/motif-star", "core.festive/motif-bell"]   # up to 6, in turn on the lamp columns
+strings = "core.festive/string-warm-"   # over the street: this and 10, 16, 22 or 30, metres between its posts
+
+[[event]]
+id = "market"                    # saves name it
+name = "Weekly market"
+kind = "market"                  # "festival", "market", "concert" or "race"
+day = "main_rest"
+start = "08:00"
+hours = 6                        # it must end by 02:00
+stay = 60                        # minutes one person stays; a concert's or run's whole length when left out
+draw = 40                        # thousandths of the residents in reach
+visitors = 5                     # from outside, per cent of the residents who come
+capacity = 4000
+catchment = 3000                 # metres; left out, the whole city
+population = 1000                # held from this many residents on
+places = ["square", "park"]      # the kinds of place that may hold it, the best first
+closes = 80                      # metres round the place shut to vehicles; left out, none
+# route = 10000                  # a race's length, metres; only a race has one
+needs = ["police", "health"]     # service categories; without one near, half the people come
+cost = 300                       # the simulation's money, each day
+cost_per_head = 0.3
+income_per_head = 0.5
+```
+
+**When** is one of these, in either table:
+
+| Keys | Days |
+| --- | --- |
+| `date = "MM-DD"`, or `from` and `to` | A date, or a stretch, which may run over the new year |
+| `easter`, `chinese_new_year` or `diwali` = days | So many days from it (negative before) |
+| `islamic = "MM-DD"` | A date of the Islamic calendar |
+| `month`, `weekday` and `week` | The nth such weekday of a month, -1 the last |
+| `on = "festivals"`, with `before` | Every holiday of the ruleset with `festival = true`, and so many days before |
+| `day`, with `every_weeks`, `season` and `week_of_season` | A day of the week by its part: `main_rest`, `other_rest`, `rest`, `eve` (the last working day), `workday` or `any`. Seasons turn round south of the equator |
+
+`days` makes any of the dates (not a weekly day) a stretch of up to 120.
+
+- **Which one is in force:** the kit's of the place's country, else the one that lists the country,
+  else the region's, else `core.festive/world`. The world's events are held everywhere; one with
+  the same id in the region's calendar takes its place. Festive periods are the region's alone, or the
+  world's when it lists none.
+- **Where events are held:** a service type says so with `holds = "square"` or `holds = "park"`
+  ([design/SERVICES.md](design/SERVICES.md)).
+- **Your own motifs.** A motif is a prop as `Tools/assets/festive_lights.py` makes them: a figure
+  1.4 m deep in all, its brackets towards -Z, its bottom at 0, with `light_*` materials, which glow
+  at night in their own colour. A string runs along X between two posts of its own.
+- **Checked when loaded.** An unknown key, a value out of its range or an id used twice leaves the
+  file out, and the reason is logged. At most 40 periods and 40 events.
+
+Not yet: dates of the Hebrew calendar, of Holi and of Vesak, and a stretch that begins or ends
+relative to another holiday.
 
 ### Names per culture
 

@@ -345,8 +345,8 @@ way: the evening of the new moon day of Kartika in Indian Standard Time.
 Not yet: other Hindu holidays, Hebrew, Buddhist and Orthodox Easter
 holidays, and Chinese festivals other than those a fixed number of days from
 the New Year (the Mid-Autumn Festival); a city choosing its own region or a
-municipal day in the game; and no holiday brings parades or other events of
-its own.
+municipal day in the game. What the city itself does on its holidays is under
+"City events" below.
 
 **Rest days** (issue #773). The ruleset's `rest_days` say which days of the week
 are off ([RULESETS.md](RULESETS.md), "Rest days"; `RestDays.Current`,
@@ -641,6 +641,45 @@ Not yet: rail commuters appear at the station rather than riding the train in
 (the trains carry their summed outside riders, `OutsideLinks`, besides);
 the summed in-commuters of the economy's labour
 market are not checked against how long the trip in takes.
+
+### City events (#761)
+
+The city holds markets, festivals, concerts and runs of its own. Which, when and
+how large is the region's calendar (`calendars/*.toml` of a package,
+[MODDING.md](MODDING.md), "Region calendars"); the rules are in
+`Core/Festivities/CityEvents.cs` (pure), the day in
+`Simulation/Services/CityEventSystem.cs`. Each new day, after `SportsEventSystem`
+and before `OutsideVisitorSystem`:
+
+- **Where.** A service type with `holds = "square"` or `"park"` (the town
+  square and the parks of `core.europe-parks`) may hold events. The game picks
+  the largest of the first kind the event asks for that is not taken that day.
+  A city with neither holds none.
+- **Who.** A share (`draw`) of the residents in reach aged 12 and over, fewer in
+  bad weather, half without the services the event `needs` near (police and
+  health for the big ones). They go as leisure trips there and back in the day's
+  schedule, by the ordinary mode choice, when they are not at work or already
+  going somewhere. To a market or a festival they come spread over its hours; to a
+  concert or a run in the half hour before it starts. Visitors come from outside
+  through `OutsideVisitorSystem`, as match fans do.
+- **Streets.** The streets within `closes` metres of the place, or along a run's
+  route (`RaceRoute`, a loop from the nearest corner), are shut to vehicles from an
+  hour before until half an hour after (`RoadWorksSystem.Closures`): routes
+  and bus lines go round, people walk and cycle through, and parked cars stay.
+  Motorways, trunk roads, tunnels and streets with tram or railway track stay
+  open, and arterials shut for a run only.
+- **Money.** `cost` and `cost_per_head` go out, `income_per_head` (stalls,
+  licences, entries) comes in, on the budget line `events:city`.
+- **The player** switches a kind of event off or picks another place for it in the
+  Calendar panel ([UI.md](UI.md), "Calendar"), through `SetCityEventCommand` and
+  `SetCityEventHostCommand` (permission `services.level`).
+
+The event log is saved in `events.city` ([SAVES.md](SAVES.md)). Tests:
+`CityEventsTests` and `RegionCalendarTests` (plain .NET), `CityEventSystemTests`.
+
+Not yet: events the player plans; stalls, stages and crowds drawn in the square;
+extra services on transit lines; noise for the neighbours; police and
+health staff drawn away from their work by an event.
 
 ## Homes, jobs and services (for zoning, economy and services)
 

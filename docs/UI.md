@@ -1616,7 +1616,7 @@ clusters, left to right:
    The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
    saved days for money). In a game with neighbours' governments the bar follows the local player's own
    municipality (#442); the money trend is the home city's only.
-3. **Clock**: the date and time (a click steps the calendar pace, like the pace button), the **four speed
+3. **Clock**: the date and time (a click opens the calendar, below), the **four speed
    buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
    figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
    the forecast), the music mini player and the notifications bell.
@@ -1626,6 +1626,16 @@ pace. In a multiplayer game the buttons are requests (`GameSpeed.RequestPace`, `
 are greyed for a player whose office does not allow it. The command carries who asked (`Issuer`), kept as
 `GameSpeed.SharedRequester` where it applies, so it is the same on every machine; the bar shows a small
 person chip with that player's name while the game is paused, or when another player set the speed.
+
+### Calendar
+
+A click on the date opens it (`UI/Hud/CalendarPanel.cs`, panel `calendar`, issues #761, #773, #785):
+a month as a grid, the region's rest days shaded and public holidays marked, with a picture for each city
+event and for festive lights. Names are on mouse-over. A click on an event shows its
+last crowd and money below, with a switch (whether the city holds it) and the squares and parks that
+can hold it; both are greyed for a player whose office does not run the services. The pace keeps its
+own button. Its controls are `calendar.previous`, `calendar.next`, `calendar.day.<n>`,
+`calendar.event.<id>`, `calendar.on` and `calendar.place`.
 
 ### Weather forecast
 

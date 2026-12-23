@@ -25,6 +25,7 @@ by default.
 | Console commands `time`, `weather`, `climate` | `UI/Console/SkyConsoleCommands.cs` |
 | Light, sky, fog, lightning, shader globals | `Presentation/Sky/SkyPresenter.cs` |
 | Street lamps | `Presentation/Sky/StreetLampPresenter.cs`, `Resources/Shaders/LampGlow.shader` |
+| Festive lights | `Core/Festivities/FestiveLighting.cs`, `Presentation/Sky/FestiveLightPresenter.cs` |
 | Building at night: the ambient lift and the cursor spotlight | `Presentation/Sky/NightWork.cs`, `CursorSpotlight.cs`, `Resources/Shaders/LampPool.shader` |
 | Rain and snow | `Presentation/Sky/WeatherParticles.cs`, `Resources/Shaders/Precipitation.shader` |
 | Star sphere, star field, the moon's lit side; the cloud layer | `Core/Sky/NightSky.cs`, `Core/Sky/CloudLayer.cs` |
@@ -438,6 +439,26 @@ Shader globals: `_OsSkyActive`, `_OsGrassTint`, `_OsSnowLine`,
 
 The top bar shows a weather pictogram and the temperature; the tooltip has
 the details.
+
+### Festive lights (#785)
+
+In the festive periods of the region's calendar ([MODDING.md](MODDING.md),
+"Region calendars") the streets of the centre are decorated: a motif on every
+lamp column, the period's motifs in turn, and strings of lights, lanterns or
+bunting over the street every 32 m. Decorated are streets with shops or mixed
+buildings along them (zones of the groups `commercial` and `mixed`) and every
+street within 90 m of the middle of a town square. A string has posts of its own
+on the pavement and comes in four spans; a street with no pavement to stand on,
+or wider than 30 m, gets motifs only, and so does one with tram or trolleybus wires or
+track. A street whose lamps the player turned off has no motifs. They glow after dark in
+their own colours (`light_*` materials).
+
+They are only drawn: nothing of them is simulated or saved, and the console's
+`festive on`, `off` and `auto` is each player's own. The models are
+`core.festive`'s ([ASSETS.md](ASSETS.md)).
+
+Not yet: lights on facades and trees, a tree in the square, and what they
+cost to hang and to run.
 
 ## Building at night
 
