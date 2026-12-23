@@ -100,11 +100,23 @@ namespace OpenSquare.Tests
                 @"CropKind.Grass => new Color(0.52f, 0.60f, 0.30f),",
                 @"_ => new Color(0.32f, 0.55f, 0.24f),",
             }),
+            ["Buildings/HomeImprovementsView.cs"] = ("the leaves, flowers, wood, stone and railings of improved homes (#660)", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.24f, 0.40f, 0.18f)), // leaves",
+                @"CityMaterials.Lit(new Color(0.80f, 0.30f, 0.34f)), // flowers",
+                @"CityMaterials.Lit(new Color(0.42f, 0.32f, 0.24f)), // wood",
+                @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)), // stone",
+                @"CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f), 0.4f), // railings",
+            }),
             ["Debugging/CameraDemoTargets.cs"] = ("a debug scene's paint", new[]
             {
                 @"Color[] paint = { new Color(0.75f, 0.12f, 0.1f), new Color(0.1f, 0.3f, 0.7f), new Color(0.9f, 0.85f, 0.8f) };",
                 @"Color[] clothes = { new Color(0.85f, 0.55f, 0.2f), new Color(0.3f, 0.6f, 0.35f), new Color(0.55f, 0.35f, 0.6f), new Color(0.2f, 0.2f, 0.25f) };",
                 @"Paint(tower, new Color(0.7f, 0.68f, 0.62f));",
+            }),
+            ["Districts/DistrictBannersView.cs"] = ("the pale emblems of a focus district's banners (#751)", new[]
+            {
+                @"void Awake() => m_Pale = CityMaterials.Lit(new Color(0.94f, 0.93f, 0.89f));",
             }),
             ["Rendering/ViewColours.cs"] = ("the one place in the views that builds a Unity colour from a palette colour", new[]
             {
