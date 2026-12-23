@@ -4760,7 +4760,7 @@ with these differences. Old yards keep everything above.
   for that class work together, loading and unloading each at their own rate.
   The wagons drawn being worked follow the same times (`FreightWork`).
 - **A ground frame** (`GroundFrame`) holds the running line 4 minutes
-  (`signalling_costs`, `ground_frame_hold_s`) for each train in, before it goes
+  (`signalling_costs`, `ground_frame_hold`) for each train in, before it goes
   into the terminal's tracks, and for each train out, once it has claimed its
   way. A signalled terminal holds nothing.
 - **Trailers**: a lorry with goods that ride in their trailer stands 10 minutes
