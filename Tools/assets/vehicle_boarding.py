@@ -206,6 +206,27 @@ BOARDING = {
     "af-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
     "af-matatu": b(400, 700, 1800),                     # Isuzu NQR 33-seater: first step ~400, floor ~900 [E]
     "af-minibus-taxi": b(550, 1000, 1300),              # Toyota Quantum sliding door [E]
+    # --- South Asia (region_south_asia.py); Indian high-level platforms 760-840 [P IRSOD] ---
+    "in-bullet-*": b(1300, 975, 1900),                  # E5 Shinkansen for Mumbai-Ahmedabad, as jp-shinkansen [S]
+    "in-semi-hs-*": b(1320, 1000, 1900, "sliding_step"),  # Vande Bharat 1,320 [S], retractable footsteps [S]; ~1,000 [E]
+    "in-suburban-emu": b(1225, 1400, 1900),             # Mumbai Siemens 1,220, Bombardier 1,230 [S]; doors >= 1,400 [S]
+    "in-memu": b(1120, 1000, 1900),                     # MEMU ~1,100-1,150 [E], doors >= 800 [S]
+    "in-demu": b(1150, 900, 1900),                      # DEMU [E]
+    "in-express-coach": b(1320, 750, 1850),             # LHB 1,320 [S]; ~750 doors [E]
+    "in-hill-coach": b(800, 650, 1750),                 # 762 mm hill coach [E]; the model's floor
+    "in-metro-car": b(1130, 1400, 1900),                # Delhi Metro 1,130 [S]; doors [E]
+    "bd-metro-car": b(1100, 1300, 1850),                # Dhaka MRT-6 (1,500 V overhead) not found [E]
+    "in-light-rail": b(920, 1500, 1900),                # high-floor LRV after Manila LRT-1 Rotem: 920, 1,500 x 1,900 [S]
+    "in-low-floor-tram": b(330, 1300, 2000),            # Citadis X05-class 325-342 [S]; doors [E]
+    "in-classic-tram": b(850, 750, 1850),               # Kolkata car with two steps [E]
+    "in-ac-low-floor-bus": b(400, 1200, 1900, "ramp", 50),  # Starbus EV 400 [P]; doors, kneel [E]
+    "in-brt-bus": b(900, 1200, 1900),                   # Janmarg BRT bus 900-940, level with its stations [S]; doors [E]
+    "in-city-bus": b(400, 900, 1800),                   # standard floor: saloon 900 [P], first step ~400 [E]
+    "in-midibus": b(400, 800, 1800),                    # Starbus 9 m [E]
+    "in-school-bus": b(400, 700, 1800),                 # [E], saloon ~950-1,000
+    "in-double-decker": b(450, 1000, 1800),             # open rear platform ~450 [E]
+    "in-shared-minibus": b(495, 800, 1700),             # Winger floor 495 [S]; door [E]
+    "in-sleeper-coach": b(380, 700, 1800),              # first step ~380, saloon 1,200-1,400 [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
