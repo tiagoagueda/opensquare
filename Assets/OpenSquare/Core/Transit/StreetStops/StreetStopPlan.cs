@@ -147,6 +147,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Where the first vehicle's front stands, metres along: the stop's far end the way vehicles run (its middle for track used both ways).</summary>
         public float Front => Runs > 0 ? To : Runs < 0 ? From : (From + To) * 0.5f;
 
+        /// <summary>An island or median stop's way on: its crossing, ramps and signal times (#1402, <see cref="IslandAccesses.Refine"/>); null for other layouts or before it is worked out.</summary>
+        public IslandAccess Island;
+
         public readonly List<StreetStopMarking> Markings = new List<StreetStopMarking>();
 
         /// <summary>Its parts and what each costs, cents (keys of <c>street_stop_costs</c>).</summary>

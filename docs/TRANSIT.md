@@ -2922,8 +2922,8 @@ before (#1262, #1322), keeps working and is **not step-free**: a rider who needs
 interchanges and busway stations with level boarding are as they were). Drawing over one draws it again: it moves to the
 drawn place and keeps its lines. A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
 #1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
-height: a bus by its ramp, a tram level; kerbside stops and capes below, #1403). Not yet: crossings, zebras and signals
-at islands (T2), buses at tram islands and capes (C2, T2), reshaping a drawn stop.
+height: a bus by its ramp, a tram level; kerbside stops and capes, #1403, and island and median stops, #1402, below).
+Not yet: buses at tram islands and capes (C2), reshaping a drawn stop.
 
 **Kerbside stops and capes** (#1403, T3; C1, C9; `Core/Transit/StreetStops/StreetStopKerbside.cs`, tested by
 `StreetStopKerbsideTests` in .NET). The street stop tool's options row picks **step-free boarding** (the default) or **a
@@ -2952,6 +2952,45 @@ plain kerb**:
 What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
 parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
 are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
+
+**Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
+platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,
+`Core/Transit/StreetStops/IslandAccess.cs`, tested by `IslandAccessTests` in .NET) and shown on the tool's card (the
+crossing, and "step-free") with the new crossing drawn across the street in the preview:
+
+- **Ramps** at both ends of the island, beyond the boarding length (as C9 for kerbside stops), each as long as the
+  kind's default height needs at the ramp rules' steepest grade (`platforms.ramp`: a 300 mm tram island 3.6 m, a
+  180 mm bus kerb 2.2 m). A stop drawn up to a junction is shortened to leave room for them; where they still do not
+  fit it warns and the stop is not step-free.
+- **The crossing** (C3): the junction at either end of the street gives it when it has signals in force (the player's
+  or the game's; a light-controlled crossing counts) and a crossing over this street, within
+  `platforms.street_stops.junction_crossing_distance` (30 m) of the foot of the island's ramp. Otherwise the tool adds
+  a crossing over the whole street, kerb to kerb, just beyond the ramp at the end the vehicles leave by (people cross
+  right after the vehicle goes; the other end where that has no room, never splitting another drawn stop or a drawn
+  platform, and keeping 8 m from the junctions): the road is split there (`RoadNetworkEditor.NodeAt`, the stop's
+  stretch going onto its piece) and the new in-line node gets one crossing, on the island's side (the other side's set
+  to none). It is a **signalled crossing** (C4: lights by default) unless the region allows zebras
+  (`street_stops.zebras`) or the street is no faster than `zebra_max_speed` (30 km/h), where it is a **plain zebra**
+  (the arm's crossing marked). No crossing may go over a motorway or trunk road: an island there is refused, as it is
+  where no crossing fits.
+- **Its signals** (C3, C6): the node is set to signals, actuated (`SignalMode.Actuated`), with two stages of its own —
+  the traffic and the trams both ways, then the people — so the trams' and the cars' heads stand over every strip the
+  crossing goes over. People get green as soon as the vehicles' stage gaps out, that is right after the vehicle at the
+  stop leaves; the vehicles' green is planned at half what leaves nobody waiting longer than
+  `pedestrian_max_wait` (60 s: actuated signals stretch a green to twice its plan, amber and all-red of both stages
+  counted), and the people's green is `pedestrian_min_green` (7 s) plus the crossing's length at
+  `clearance_walk_speed` (1.2 m/s; the US 1.07, Japan 1.0). The player may change them in the junction panel as at
+  any signals.
+- **Price** (`street_stop_costs`): two `ramp`s, and for a new crossing the `signalled_crossing` or the `zebra` and a
+  `dropped_kerb` on each pavement it lands on; a junction's crossing costs nothing more. Built, the stop has step-free
+  boarding (`StreetStopFlags.StepFreeBoarding`) at the kind's height (`StreetStop.HeightMm`) when its ramps fit; a
+  crossing that could not be built (the road would not split there) leaves it not step-free and its price unpaid.
+- Saved in block `street-stops.island` of the street stop's record (`StreetStopIsland`: the crossing's kind, end, node
+  and ramp length); the crossing's signals, crossings and stages are the junction's, saved with the junctions.
+  Undoing the drawing gives the new crossing's node back to the game (an in-line node without signals or markings has no
+  crossing; the split stays), with what was paid. Not yet: a two-stage crossing on wide roads (pavement to island,
+  island across the track), the junction's own stages tuned when its crossing serves an island, and the stop losing
+  step-free when the player later takes its crossing away.
 
 ## Station presets (#1381)
 

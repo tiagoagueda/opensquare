@@ -574,7 +574,7 @@ return {
     -- cavern_below metres, a mined cavern deeper; in a cutting the slope is cut back for it, refused past max_cut
     -- metres of ground above the rails. Estimates.
     structures = { cavern_below = 30, max_cut = 20 },
-    street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, zebras = false,
+    street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, pedestrian_min_green = 7, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3,
                      -- #1403: a stop keeps 15 m from a junction's stop line (C7); a kerbside ramp 1.5 m wide, the clear footway beside it (C9).
                      stop_line_distance = 15, ramp_width = 1.5 },

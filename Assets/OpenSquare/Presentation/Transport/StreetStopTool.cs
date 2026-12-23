@@ -3,6 +3,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Rendering;
@@ -266,11 +267,56 @@ namespace OpenSquare.Presentation.Transport
                 if (m_Plan.StepFree) note += "\n" + Translations.T("Step-free, raised to {0}", Core.Setup.DisplayUnits.Millimetres(m_Plan.HeightMm));
                 // TRANSLATORS: By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
                 if (m_Plan.HoldSignal) note += "\n" + Translations.T("A signal holds the traffic while doors are open.");
+                if (IslandNote(m_Plan.Island) is string island) note += "\n" + island; // #1402
                 string warning = m_Plan.Worst.Reason;
                 quote.Note = string.IsNullOrEmpty(warning) || m_Plan.Worst.IsOk ? note : note + "\n" + Translations.T(warning);
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
+        /// <summary>An island's new crossing (#1402) in the preview: a band over the whole street where it goes, kerb to kerb.</summary>
+        void AddCrossing(Bezier3 curve, ArcLength arc, CrossSection section, float along, int bucket)
+        {
+            int n = section.Lanes.Count;
+            if (n == 0) return;
+            float left = section.LaneEdges(0).x, right = section.LaneEdges(n - 1).y;
+            m_Edge.Clear();
+            m_Back.Clear();
+            foreach (float across in new[] { left, right })
+            {
+                foreach (float shift in new[] { -1.5f, 1.5f })
+                {
+                    float t = arc.TAt(math.clamp(along + shift, 0f, arc.Length));
+                    float3 p = curve.Position(t);
+                    float2 dir = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f));
+                    float3 at = p + new float3(dir.y, 0f, -dir.x) * across;
+                    at.y = math.max(p.y, MapSession.GroundHeight(at.x, at.z)) + 0.14f;
+                    (shift < 0f ? m_Edge : m_Back).Add(at);
+                }
+            }
+
+            m_Sweep.Add(m_Edge, m_Back, 0.05f, _ => bucket);
+        }
+
+        /// <summary>What the way onto an island stop is, for the card (#1402): its crossing, and whether it is step-free.</summary>
+        static string IslandNote(IslandAccess island)
+        {
+            if (island == null) return null;
+            string crossing = island.Crossing switch
+            {
+                // TRANSLATORS: On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
+                IslandCrossingKind.Junction => Translations.T("Crossing at the junction's lights"),
+                // TRANSLATORS: On the card while drawing an island stop (#1402): a new crossing with traffic lights (and tram signals) is built with it.
+                IslandCrossingKind.Signals => Translations.T("New crossing with lights"),
+                // TRANSLATORS: On the card while drawing an island stop (#1402): a new zebra crossing without lights is built with it.
+                IslandCrossingKind.Zebra => Translations.T("New zebra crossing"),
+                _ => null,
+            };
+            // TRANSLATORS: On the card while drawing an island stop (#1402): it has ramps and a crossing, so wheelchair users can use it.
+            string access = island.StepFree ? Translations.T("Step-free") : null;
+            if (crossing == null) return access;
+            return access == null ? crossing : crossing + " · " + access;
         }
 
         /// <summary>One line for the HUD while the tool is in hand, translated.</summary>
@@ -317,6 +363,7 @@ namespace OpenSquare.Presentation.Transport
 
             m_Sweep.Clear();
             m_Sweep.Add(m_Edge, m_Back, 0.05f, _ => bucket);
+            if (m_Plan.Island != null && m_Plan.Island.NewCrossing) AddCrossing(curve, arc, section, m_Plan.Island.CrossingAt, bucket); // #1402
             if (m_Sweep.Vertices.Count == 0) return;
             m_Vertices.Clear();
             m_Normals.Clear();

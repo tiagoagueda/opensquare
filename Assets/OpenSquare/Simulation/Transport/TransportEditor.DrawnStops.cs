@@ -146,7 +146,7 @@ namespace OpenSquare.Simulation.Transport
         public static StreetStopPlan PlanStreetStop(EntityManager em, Entity segment, StreetStopRequest request, out Entity redraws)
         {
             redraws = Entity.Null;
-            StreetStopPlan plan = StreetStopPlan.Check(StreetStopSiteOf(em, segment, request.From, request.To), request);
+            StreetStopPlan plan = PlanWithIsland(em, segment, request); // #1402: an island's crossing and ramps
             if (!plan.Allowed) return plan;
             StreetStopPose(em, segment, plan, out float3 _, out float _, out float poleAcross);
             redraws = OldStopIn(em, segment, plan.From, plan.To, poleAcross);
@@ -154,7 +154,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 request.LongestVehicle = longest;
                 request.VehicleFloorsMm ??= VehicleFloorsAt(em, redraws); // its raised kerb nearest their floors (#1403)
-                plan = StreetStopPlan.Check(StreetStopSiteOf(em, segment, request.From, request.To), request);
+                plan = PlanWithIsland(em, segment, request);
                 if (!plan.Allowed) return plan;
             }
 
@@ -257,6 +257,7 @@ namespace OpenSquare.Simulation.Transport
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
             em.RemoveComponent<StreetStop>(stop);
             if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
+            if (em.HasComponent<StreetStopIsland>(stop)) em.RemoveComponent<StreetStopIsland>(stop); // #1402
             Bump(em);
         }
 
