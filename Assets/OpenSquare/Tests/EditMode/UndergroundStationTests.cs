@@ -190,6 +190,17 @@ namespace OpenSquare.Tests
             Assert.That(merged.StopOf(2).Entrances.Count, Is.EqualTo(0));
         }
 
+        [Test]
+        public void MergedGraphsKeepTheHeightOfADeckStop()
+        {
+            var g = new TransitGraph();
+            g.AddStop(1, 0f, 0f, 12f);
+            g.AddStop(2, 500f, 0f);
+            TransitGraph merged = PeopleMovers.Merge(g, new TransitGraph[0]);
+            Assert.That(merged.StopOf(1).Height, Is.EqualTo(12f));
+            Assert.That(merged.StopOf(2).Height, Is.NaN);
+        }
+
         // A box for two tracks (4 m each side of the middle) with the rails 20 m down, along x.
         static UndergroundVolume ThroughBox => UndergroundStations.Volume(3, 0f, 0f, new Vector2(1f, 0f), 150f, UndergroundStations.BoxWidth(4f), 30f, 50f);
 
