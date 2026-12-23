@@ -344,6 +344,7 @@ namespace OpenSquare.UI
             TrafficConsoleCommands.Register();
             TransportConsoleCommands.Register();
             StationConsoleCommands.Register();
+            FreightConsoleCommands.Register();
             UndergroundConsoleCommands.Register();
             TunnelConsoleCommands.Register();
             MallConsoleCommands.Register();

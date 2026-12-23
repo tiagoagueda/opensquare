@@ -96,6 +96,9 @@ namespace OpenSquare.Presentation
             AddIfMissing<TransportTool>(city);
             AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
             AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
+            AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
+            AddIfMissing<FreightPlaceView>(city);
+            AddIfMissing<FreightRoleOverlay>(city);
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)
