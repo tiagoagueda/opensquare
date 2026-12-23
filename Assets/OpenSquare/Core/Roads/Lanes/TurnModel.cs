@@ -193,6 +193,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
         public bool OnSurface;
 
+        /// <summary>A flight of stairs (#701): the pace on it, m/s, from its climb (<see cref="StairRules.PaceOn"/>); 0 for any other lane.</summary>
+        public float StairPace;
+
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;
 

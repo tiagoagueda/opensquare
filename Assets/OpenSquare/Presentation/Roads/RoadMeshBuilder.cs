@@ -169,6 +169,12 @@ namespace OpenSquare.Presentation.Roads
         void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section, bool trackBed = true)
         {
             PatternAlong(centre.D - centre.A);
+            if (section.IsStairs)
+            {
+                AddStairs(centre, length, section); // #701, RoadMeshBuilder.Stairs.cs
+                return;
+            }
+
             int lanes = section.Lanes.Count;
             var edges = new float2[lanes];
             var raised = new bool[lanes];

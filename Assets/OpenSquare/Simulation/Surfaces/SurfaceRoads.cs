@@ -15,7 +15,7 @@ namespace OpenSquare.Simulation.Surfaces
     /// The roads and junctions of the world as the surface layer sees them
     /// (<see cref="SurfaceFrame"/>). Filled again only when the roads changed, as the paint
     /// tool asks for it every frame. Tracks are left out: what is painted there lies on the
-    /// ground. So are roads in tunnels, which are not under the pointer.
+    /// ground. So are stairs, whose steps no paint follows, and roads in tunnels, which are not under the pointer.
     /// </summary>
     public static class SurfaceRoads
     {
@@ -56,7 +56,7 @@ namespace OpenSquare.Simulation.Surfaces
                 for (int i = 0; i < entities.Length; i++)
                 {
                     CrossSection section = SegmentCrossSection.Read(em, entities[i]);
-                    if (section == null || section.Network != TrackNetwork.Road || InTunnel(em, entities[i], segments[i])) continue;
+                    if (section == null || section.Network != TrackNetwork.Road || section.IsStairs || InTunnel(em, entities[i], segments[i])) continue;
                     ulong id = PersistentIds.Of(em, entities[i]);
                     if (id == 0) continue;
                     frame.AddSegment(id, segments[i].Curve, section.HalfWidth, !segments[i].Vertical.Elevates(), Bias(section), section.CarriagewayEdges());

@@ -553,7 +553,7 @@ namespace OpenSquare.Simulation.Traffic
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
                 rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap(),
-                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable(), OpenSquare.Core.Terrain.MapSession.GroundHeight);
+                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable()); // #701
             m_PlazaVersion = PlazaVersion();
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;

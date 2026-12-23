@@ -847,6 +847,9 @@
     <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />
     <!-- The surface layer, plazas, stairs and free paths (#701, #702). -->
     <Compile Include="$(OsDir)Tests\EditMode\SurfaceLayerTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StairTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlazaLinkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreePathTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

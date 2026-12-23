@@ -39,10 +39,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// Adds the plazas to a traffic network being built from <paramref name="lanes"/>, whose
         /// intersection ids are junction indices; <paramref name="trafficLane"/> is the traffic lane
-        /// of each lane-network lane (-1 for none), <paramref name="ground"/> the height of the ground
-        /// (null: level with the corners). Returns the walkways added.
+        /// of each lane-network lane (-1 for none). A walkway runs level between its corners' heights and is
+        /// drawn on the ground (<see cref="Lane.OnSurface"/>), so its length, and the time across, never depend
+        /// on ground shaped since. Returns the walkways added.
         /// </summary>
-        public static int Add(TrafficNetworkBuilder builder, LaneNetwork lanes, int[] trafficLane, IReadOnlyList<SurfaceItem> plazas, Func<float, float, float> ground = null)
+        public static int Add(TrafficNetworkBuilder builder, LaneNetwork lanes, int[] trafficLane, IReadOnlyList<SurfaceItem> plazas)
         {
             if (builder == null || lanes?.Junctions == null || lanes.Lanes == null || plazas == null || plazas.Count == 0) return 0;
 
@@ -68,7 +69,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     for (int b = a + 1; b < entrances.Count; b++)
                     {
-                        if (Link(builder, lanes, walkways, plaza, entrances[a], entrances[b], driven, ground, keys)) added++;
+                        if (Link(builder, lanes, walkways, plaza, entrances[a], entrances[b], driven, keys)) added++;
                     }
                 }
             }
@@ -125,7 +126,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static bool Link(TrafficNetworkBuilder builder, LaneNetwork lanes, List<int>[] walkways, SurfaceItem plaza, Entrance a, Entrance b,
-            List<float2[]> driven, Func<float, float, float> ground, HashSet<long> keys)
+            List<float2[]> driven, HashSet<long> keys)
         {
             if (math.distance(a.Rim, b.Rim) < 1f) return false; // both at one spot of its rim: nothing of it to cross
             List<float2> across = SurfaceGeometry.PathInside(plaza.World, a.Rim, b.Rim);
@@ -148,7 +149,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 if (i > 0) gone += math.distance(across[i - 1], across[i]);
                 float2 p = across[i];
-                float y = ground != null ? ground(p.x, p.y) : math.lerp(from.y, to.y, gone / whole);
+                float y = math.lerp(from.y, to.y, gone / whole);
                 if (math.distance(path[path.Count - 1].xz, p) > 0.05f) path.Add(new float3(p.x, y, p.y));
             }
 
@@ -158,6 +159,7 @@ namespace OpenSquare.Core.Roads.Lanes
             long key = KeyOf(plaza.Id, a.Corner, b.Corner);
             while (!keys.Add(key)) key = unchecked((long)(KeyTag | (((ulong)key + 1UL) & 0xFFFF_FFFFUL)));
             int lane = builder.AddLane(LaneKind.Sidewalk, a.Junction, b.Junction, new Polyline(path.ToArray()), TrafficNetworkBuilder.WalkSpeedLimit, key);
+            builder.SetOnSurface(lane);
             foreach (int w in walkways[a.Junction]) builder.AddWalkingTurn(a.Junction, lane, w, TurnKind.SidewalkCorner);
             foreach (int w in walkways[b.Junction]) builder.AddWalkingTurn(b.Junction, lane, w, TurnKind.SidewalkCorner);
             return true;

@@ -66,6 +66,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A two-way cycle route in gravel, 3 m, 25 km/h (#1138).</summary>
         public const string GravelRoute = "core.gravel-route";
 
+        /// <summary>Outdoor stairs (#701): 2.4 m of stone steps for walking, up to 60 % steep (<see cref="StairRules"/>).</summary>
+        public const string Stairs = "core.stairs";
+
         /// <summary>An airport's apron service road (issue #1417 follow-up, AG3): two 3.5 m concrete lanes at 25 km/h, the ground vehicles' way to the stands.</summary>
         public const string ApronServiceRoad = "core.apron-service-road";
 
@@ -497,6 +500,13 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 L(LaneType.Driving, B, 3.5f, Surface.Concrete), L(LaneType.Driving, F, 3.5f, Surface.Concrete),
             });
+
+            // Outdoor stairs of stone, 2.4 m, for walking only (#701): they climb where no street can.
+            // TRANSLATORS: The name of a road preset: a flight of outdoor steps for walkers (#701). Short text: keep the translation short too
+            yield return new CrossSection(Stairs, Translations.Mark("Stairs"), RoadClass.Footway, 5f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 1.2f, Surface.Setts), L(LaneType.Sidewalk, Both, 1.2f, Surface.Setts),
+            }) { Steps = true };
         }
     }
 }

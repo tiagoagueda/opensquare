@@ -79,6 +79,8 @@
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
+    <Compile Include="$(OsDir)Core\Roads\StairRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\FreePaths.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
     <Compile Include="$(OsDir)Core\Roads\GradeRun.cs" />
