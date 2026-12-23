@@ -364,5 +364,119 @@ namespace OpenSquare.Tests
             Assert.AreEqual(book.Relations(7), read.Relations(7));
             Assert.Throws<InvalidDataException>(() => AgreementBook.Read(new BinaryReader(new MemoryStream()), AgreementBook.SaveVersion + 1));
         }
+
+        // ---------- The region's president (issue #1408) ----------
+
+        static AgreementTerms RegionRoads(int sharePermille = 300, long ceilingCents = 10_000_00) =>
+            Funding(AgreementKind.RegionalFunding, AgreementBook.Region, "roads", sharePermille, ceilingCents);
+
+        [Test]
+        public void WhileAPlayerHoldsTheRegionARequestWaitsForTheirAnswer()
+        {
+            var book = new AgreementBook(3);
+            AgreementTerms ask = RegionRoads();
+            Assert.That(book.WouldSign(ask, Region, City, 10), Is.True, "the formula would sign it");
+
+            NegotiationReply reply = book.Negotiate(ask, Region, City, 10, regionPlayed: true);
+            Assert.That(reply.Outcome, Is.EqualTo(NegotiationOutcome.Asked));
+            Assert.That(book.RegionAsks.Count, Is.EqualTo(1));
+            Assert.That(book.Negotiate(ask, Region, City, 10, regionPlayed: true).Outcome, Is.EqualTo(NegotiationOutcome.Asked));
+            Assert.That(book.RegionAsks.Count, Is.EqualTo(1), "the same terms asked again are the same request");
+            Assert.That(book.Sign(ask, Region, City, 10, out string why, regionPlayed: true), Is.Null, "nothing is signed before the president answers");
+            Assert.That(why, Is.Not.Null);
+            Assert.That(book.AnswerForRegion(11, true, Region, City), Is.Empty, "the president has time to answer");
+
+            // Granted, the terms are the region's offer; the town signs them by proposing them again.
+            int id = book.RegionAsks[0].Id;
+            Assert.That(book.AnswerRegionAsk(id, true, Region, City, 11, out RegionOffer offer, out string reason), Is.True, reason);
+            Assert.That(offer.Terms.SameAs(ask), Is.True);
+            Assert.That(book.RegionAsks, Is.Empty);
+            Assert.That(book.FindRegionOffer(offer.Id), Is.SameAs(offer));
+            Assert.That(offer.UntilMonth, Is.EqualTo(11 + AgreementBook.RegionOfferMonths));
+            Assert.That(book.Negotiate(ask, Region, City, 12, regionPlayed: true).Outcome, Is.EqualTo(NegotiationOutcome.Accepted));
+            Assert.That(book.Sign(ask, Region, City, 12, out _, regionPlayed: true), Is.Not.Null);
+            Assert.That(book.RegionOffers, Is.Empty, "the offer is used up");
+
+            // Refused, the request is gone.
+            AgreementTerms transport = Funding(AgreementKind.RegionalFunding, AgreementBook.Region, "transport", 300, 10_000_00);
+            book.Negotiate(transport, Region, City, 12, regionPlayed: true);
+            Assert.That(book.AnswerRegionAsk(book.RegionAsks[0].Id, false, Region, City, 12, out RegionOffer none, out _), Is.True);
+            Assert.That(none, Is.Null);
+            Assert.That(book.RegionAsks, Is.Empty);
+            Assert.That(book.AnswerRegionAsk(999, true, Region, City, 12, out _, out string missing), Is.False);
+            Assert.That(missing, Is.Not.Null);
+        }
+
+        [Test]
+        public void TheFormulaAnswersWhatThePresidentLeavesAndAnswersAtOnceWhenNobodyHoldsTheRegion()
+        {
+            var book = new AgreementBook(5);
+            AgreementTerms greedy = RegionRoads(sharePermille: 600);
+            Assert.That(book.Negotiate(greedy, Region, City, 10, regionPlayed: true).Outcome, Is.EqualTo(NegotiationOutcome.Asked));
+            Assert.That(book.AnswerForRegion(10 + AgreementBook.RegionAnswerMonths - 1, true, Region, City), Is.Empty);
+
+            List<(RegionAsk ask, RegionOffer offer)> answered = book.AnswerForRegion(10 + AgreementBook.RegionAnswerMonths, true, Region, City);
+            Assert.That(answered.Count, Is.EqualTo(1));
+            Assert.That(answered[0].offer, Is.Not.Null);
+            Assert.That(answered[0].offer.Terms.SharePermille, Is.LessThanOrEqualTo(book.Limit(greedy, Region, City)), "the most the formula would give");
+            Assert.That(book.RegionAsks, Is.Empty);
+
+            // Nobody holds the region: the formula answers at once, as before.
+            var vacant = new AgreementBook(5);
+            Assert.That(vacant.Negotiate(RegionRoads(), Region, City, 10).Outcome, Is.EqualTo(NegotiationOutcome.Accepted));
+            Assert.That(vacant.RegionAsks, Is.Empty);
+        }
+
+        [Test]
+        public void ThePresidentsOffersKeepToTheRegionsLimitsAndLapse()
+        {
+            var book = new AgreementBook(9);
+            Assert.That(book.OfferFromRegion(RegionRoads(sharePermille: 700), Region, City, 4, out string tooMuch), Is.Null);
+            Assert.That(tooMuch, Is.Not.Null, "at most 60 %");
+            long all = book.MaxQuantity(AgreementKind.RegionalFunding, AgreementSide.CityProvides, Region, City, 4);
+            Assert.That(book.OfferFromRegion(RegionRoads(ceilingCents: all + 1), Region, City, 4, out string over), Is.Null);
+            Assert.That(over, Is.Not.Null, "no more than the region has left for the town");
+            Assert.That(book.OfferFromRegion(Waste(AgreementBook.Region, AgreementSide.CityProvides, 10, 0), Region, City, 4, out _), Is.Null, "only co-funding");
+
+            RegionOffer first = book.OfferFromRegion(RegionRoads(sharePermille: 500), Region, City, 4, out string reason);
+            Assert.That(first, Is.Not.Null, reason);
+            Assert.That(book.WouldSign(RegionRoads(sharePermille: 500), Region, City, 5, regionPlayed: true), Is.True, "the region signs what it offered");
+            Assert.That(book.WouldSign(RegionRoads(sharePermille: 450), Region, City, 5, regionPlayed: true), Is.False, "and nothing else while a player holds it");
+            RegionOffer second = book.OfferFromRegion(RegionRoads(sharePermille: 550), Region, City, 5, out _);
+            Assert.That(book.RegionOffers, Is.EqualTo(new[] { second }), "a new offer for the same kind replaces the old");
+            Assert.That(book.AnswerForRegion(5 + AgreementBook.RegionOfferMonths, true, Region, City), Is.Empty);
+            Assert.That(book.RegionOffers, Is.Empty, "it lapsed");
+        }
+
+        [Test]
+        public void TheRegionsRequestsAndOffersSurviveSaveAndLoadAndOlderSavesHaveNone()
+        {
+            var book = new AgreementBook(42);
+            book.Negotiate(RegionRoads(), Region, City, 3, regionPlayed: true);
+            book.OfferFromRegion(Funding(AgreementKind.RegionalFunding, AgreementBook.Region, "services", 200, 5_000_00), Region, City, 3, out _);
+
+            var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) book.Write(w);
+            byte[] bytes = stream.ToArray();
+            AgreementBook read;
+            using (var r = new BinaryReader(new MemoryStream(bytes))) read = AgreementBook.Read(r);
+            Assert.That(read.NextRegionId, Is.EqualTo(book.NextRegionId));
+            Assert.That(read.RegionAsks.Count, Is.EqualTo(1));
+            Assert.That(read.RegionAsks[0].Terms.SameAs(book.RegionAsks[0].Terms), Is.True);
+            Assert.That(read.RegionAsks[0].Month, Is.EqualTo(3));
+            Assert.That(read.RegionOffers.Count, Is.EqualTo(1));
+            Assert.That(read.RegionOffers[0].Terms.Tag, Is.EqualTo("services"));
+            Assert.That(read.RegionOffers[0].UntilMonth, Is.EqualTo(book.RegionOffers[0].UntilMonth));
+
+            // Layout 1 ends before the region's section.
+            var empty = new AgreementBook(8);
+            var old = new MemoryStream();
+            using (var w = new BinaryWriter(old, System.Text.Encoding.UTF8, leaveOpen: true)) empty.Write(w);
+            byte[] v1 = old.ToArray().Take((int)old.Length - 12).ToArray();
+            using (var r = new BinaryReader(new MemoryStream(v1))) read = AgreementBook.Read(r, 1);
+            Assert.That(read.Seed, Is.EqualTo(8u));
+            Assert.That(read.RegionAsks, Is.Empty);
+            Assert.That(read.NextRegionId, Is.EqualTo(1));
+        }
     }
 }

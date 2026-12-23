@@ -189,6 +189,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\IndiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthAsiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthEastAsiaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionSouthEastAsiaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IranLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MiddleEastLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EgyptLandmarksPackTests.cs" />
@@ -248,6 +249,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EuropeStarterPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeVehiclesPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CountryVehiclesPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EuropeExtraPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportVehiclesPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TiltingUnitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DoubleDeckUnitTests.cs" />
@@ -440,6 +442,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SurfaceFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArticulatedVehiclePackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NorthAmericaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MayorPlannerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContestedProjectsTests.cs" />
@@ -585,6 +588,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ThunderRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CameraPreferencesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceScriptTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OrganisationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyStateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourGovernmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourWorldTests.cs" />
@@ -618,6 +622,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ScriptedLaunchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleInstanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KnownLanguagesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LanguageShareTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DistrictComparisonTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrafficFlowMapTests.cs" />
@@ -800,6 +805,8 @@
     <Compile Include="$(OsDir)Scripting\LuaConcatGuard.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LuaLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LuaDataLimitsTests.cs" />
+    <!-- Sector ministers in god mode (#1413): the shipped hierarchies, acting as the state per player, the lobby, telecoms. -->
+    <Compile Include="$(OsDir)Tests\EditMode\StateMinistersTests.cs" />
     <!-- Plugin API level 2 (#587): place queries' limits and order, panel inputs. -->
     <Compile Include="$(OsDir)Scripting\PluginPlaceRules.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />

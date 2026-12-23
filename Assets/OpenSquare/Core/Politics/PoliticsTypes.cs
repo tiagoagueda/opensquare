@@ -310,6 +310,9 @@ namespace OpenSquare.Core.Politics
         Body,
         Referendum,
         State,
+
+        /// <summary>The region decides (issue #1408): its president when a player holds the office, else the game.</summary>
+        Region,
     }
 
     public enum VoteMajority : byte
@@ -332,6 +335,9 @@ namespace OpenSquare.Core.Politics
         public VoteMajority Majority;
         public int ConsultationDays;
         public bool StateOpinion;
+
+        /// <summary>The region gives its opinion first (issue #1408, <c>region_opinion</c>), before the state's when both are asked.</summary>
+        public bool RegionOpinion;
         public bool ReferendumAllowed;
 
         public static ApprovalRule MayorAlone => new ApprovalRule { By = Approver.Mayor };

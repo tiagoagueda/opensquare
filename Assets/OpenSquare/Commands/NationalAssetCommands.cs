@@ -58,9 +58,9 @@ namespace OpenSquare.Commands
             PriceCents = priceCents;
         }
 
-        /// <summary>The state's permission for the asset's kind: roads, rail, the grid or services.</summary>
+        /// <summary>The state's permission for the asset's kind: roads, rail, the grid, telecoms (issue #1413) or services.</summary>
         public string Permission =>
-            NationalAssets.TryParse(Asset, out _, out NationalAssetGroup group, out _) ? NationalAssets.PermissionOf(group) : Permissions.StateOversight;
+            NationalAssets.TryParse(Asset, out string key, out NationalAssetGroup group, out _) ? NationalAssets.PermissionOf(group, key) : Permissions.StateOversight;
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
