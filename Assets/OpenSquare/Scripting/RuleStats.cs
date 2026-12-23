@@ -80,6 +80,8 @@ namespace OpenSquare.Scripting
                 ["green_space"] = (StatUnit.ShareBp, "green ground within 100 m of home, the residents' average share, worked out each month"),
                 // Issue #658: docs/design/GOALS.md "The score".
                 ["score"] = (StatUnit.Count, "the city's score, worked out on the first day of each month"),
+                // Issue #769: what the recovery goal reads.
+                ["rebuilt_share"] = (StatUnit.ShareBp, "share repaired of what the calamity of the recovery goal damaged"),
             };
 
         static readonly Dictionary<string, (StatUnit unit, Func<long> read)> s_Providers =
