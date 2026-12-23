@@ -143,6 +143,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What each drawn station the line calls at offers its fare check, by stop key (#1549); stops not here are taken as fitted.</summary>
         public readonly Dictionary<long, StopFareEquipment> FareStops = new Dictionary<long, StopFareEquipment>();
+
+        /// <summary>The drawn street stops, by key, and whether each has validators (#1557); shared by the lines, and it covers their way back's stops too.</summary>
+        public Dictionary<long, bool> StreetValidators;
     }
 
     /// <summary>

@@ -808,6 +808,7 @@ return {
     tram_stop_signal = { cost = 40000, equipment = 0.6, upkeep = 0.03 },                        -- holds the traffic lanes while doors are open (T1)
     bus_bay = { cost = 150000, upkeep = 0.02 }, bay_paving = { per_m2 = 150, upkeep = 0.02 }, canopy = { per_m2 = 800, upkeep = 0.015, obstacle = "small" },
     markings = { per_m = 20, upkeep = 0.1 },
+    validator = { cost = 4000, equipment = 1, upkeep = 0.08, length = 0.3, width = 0.3, obstacle = "small" }, -- one a berth, as a station's (#1557)
   },
 
   -- Signalling and line connections (#1378), on station and yard track only; estimates (about 50 % either

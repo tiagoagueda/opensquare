@@ -13,13 +13,19 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>What each drawn station it calls at offers its check (by stop key, <see cref="BusLineInput.FareStops"/>); other stops are unknown (taken as fitted).</summary>
             public Dictionary<long, StopFareEquipment> FareStops;
 
+            /// <summary>The drawn street stops and whether each has validators (#1557, <see cref="BusLineInput.StreetValidators"/>).</summary>
+            public Dictionary<long, bool> StreetValidators;
+
             int m_EvasionBp = -1;
 
             /// <summary>How its riders are checked at place <paramref name="index"/> of its round, by the stop's own boarding there.</summary>
             public FareCheckAt FareAt(int index, bool stopOffBoard)
             {
                 if (!Fare.IsSet || index < 0 || index >= Round.Count) return FareCheckAt.Legacy;
-                StopFareEquipment stop = FareStops != null && FareStops.TryGetValue(Round[index].Key, out StopFareEquipment e) ? e : StopFareEquipment.Unknown;
+                long key = Round[index].Key;
+                StopFareEquipment stop = FareStops != null && FareStops.TryGetValue(key, out StopFareEquipment e) ? e
+                    : StreetValidators != null && StreetValidators.TryGetValue(key, out bool validators) ? StopFareEquipment.AtStreetStop(Fare, validators)
+                    : StopFareEquipment.Unknown;
                 return FareChecks.At(Fare, stop, stopOffBoard);
             }
 
@@ -58,6 +64,7 @@ namespace OpenSquare.Simulation.Transport
         {
             line.Fare = input.Fare;
             line.FareStops = input.FareStops.Count > 0 ? new Dictionary<long, StopFareEquipment>(input.FareStops) : null;
+            line.StreetValidators = input.StreetValidators;
         }
 
         /// <summary>

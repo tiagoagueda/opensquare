@@ -82,11 +82,18 @@ namespace OpenSquare.Core.Transit
             Override = overrideMode > StationFare.OnBoard ? StationFare.Unset : overrideMode;
         }
 
-        /// <summary>A stop the game has no parts for: an old station or a street stop (taken as fitted).</summary>
+        /// <summary>A stop the game has no parts for: an old station or an old street stop (taken as fitted).</summary>
         public static readonly StopFareEquipment Unknown = default;
 
         /// <summary>The same stop with the line's mode set at this station (B4).</summary>
         public StopFareEquipment WithOverride(StationFare mode) => new StopFareEquipment(Known, Gates, Validators, GatesChecked, mode);
+
+        /// <summary>
+        /// A drawn street stop (#1557) for a line with this check: it has validators or none, and never gates, so a line
+        /// checked at gates elsewhere is checked at the stop's validators, as closed systems do at their open stops.
+        /// </summary>
+        public static StopFareEquipment AtStreetStop(in LineFareCheck line, bool validators) =>
+            new StopFareEquipment(false, validators, true, line.Mode == StationFare.Gates ? StationFare.Validators : StationFare.Unset);
     }
 
     /// <summary>How a line's riders are checked at one stop (#1549). Append only (the station card shows a picture per value).</summary>

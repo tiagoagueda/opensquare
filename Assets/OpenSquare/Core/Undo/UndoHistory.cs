@@ -71,6 +71,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
         TelecomCable = 46,
+
+        /// <summary>Ticket validators put on a drawn street stop (#1557).</summary>
+        StreetStopValidators = 58,
     }
 
     /// <summary>
@@ -247,6 +250,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
+                case UndoKind.StreetStopValidators: return Translations.T("the stop's ticket validators");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -278,6 +283,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.StreetStop: return "bus";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.StreetStopValidators: return "nfc";
                 default: return "undo-2";
             }
         }

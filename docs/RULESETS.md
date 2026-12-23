@@ -1102,7 +1102,8 @@ signalling (X6): that is in `signalling_costs`.
 street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 `tram_platform`, `island_extra`, `signalled_crossing`, `zebra`, `ramp`,
 `dropped_kerb`, `raised_road`, `tram_stop_signal`, `bus_bay`, `bay_paving`,
-`canopy` and `markings`.
+`canopy`, `markings` and `validator` (#1557: a stop's ticket validators, one
+a berth).
 
 ### Signalling costs
 

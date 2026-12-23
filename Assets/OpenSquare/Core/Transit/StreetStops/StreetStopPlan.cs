@@ -57,6 +57,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>A shelter instead of a plain pole.</summary>
         public bool Shelter;
 
+        /// <summary>Ticket validators on the stop, one a berth (#1557).</summary>
+        public bool Validators;
+
         /// <summary>
         /// Step-free boarding at a kerbside stop or a cape (#1403, C1, C9): a raised kerb or platform with a ramp beyond each
         /// end of the boarding, and at a kerbside tram stop with traffic lanes before the track the road raised to it.
@@ -287,6 +290,7 @@ namespace OpenSquare.Core.Transit
 
             plan.AddMarkings(section);
             plan.Price(request.Shelter, costs, factors);
+            plan.FitValidators(request.Validators, costs, factors); // #1557
             return plan;
         }
 

@@ -2370,11 +2370,25 @@ calling there at them, whatever the line's own check (they stand open while
 the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
 counts as gated; a line checking at the stop where a drawn station lacks the
 part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
-lines panel's evasion warns and names those stations on mouse-over
-(`LineFares.UncheckedStops`), and an old station rebuilt from parts warns on
-its card too (a drawn station has no card yet). Old stations not rebuilt from parts and street stops
-have no parts known: they count as fitted, as before. A station's own fare
-mode for a line (B4) wins over the line's.
+lines panel's evasion warns and names those stops on mouse-over
+(`LineFares.UncheckedStops`), and an old station rebuilt from parts and a
+drawn street stop warn on their card too (a drawn station has no card yet).
+Old stations not rebuilt from parts and old street stops have no parts known:
+they count as fitted, as before. A station's own fare mode for a line (B4)
+wins over the line's.
+
+A **drawn street stop** (#1557) has ticket validators or none
+(`StreetStopFlags.Validators`), one a berth at `street_stop_costs.validator`.
+The street stop tool's options row chooses (validators where the region's new
+bus or tram lines check at the stop, until the player picks), and the stop's
+card adds or removes them later, the price on mouse-over
+(`SetStreetStopValidatorsCommand`; adding is one undo, removing pays nothing
+back). A street stop never has gates: a line checked at gates is checked at
+its validators there (`StopFareEquipment.AtStreetStop`). Without them a line
+that checks at the stop goes unchecked there and warns. Tested by
+`StreetStopPlanTests`, `FareChecksTests` (.NET) and `StreetStopValidatorsTests`
+(Unity). `StreetStopValidatorsView` draws the station part's model by each
+berth's front.
 
 - **Boarding** (`FareChecks.Boarding`, `StopBoarding.FareCheck`): off board,
   every door at `DwellModel.OffBoardFareFactor` (0.75) of a bus's boarding
@@ -2409,8 +2423,7 @@ The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
 `TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
 monorail, ferry, cable-car and funicular lines have no fare check (they are
-not bus/rail lines in the code); drawn street stops (phase 4,
-base lane) are taken as fitted until they report their validators.
+not bus/rail lines in the code).
 
 ## The station tool draws platforms (#1389)
 

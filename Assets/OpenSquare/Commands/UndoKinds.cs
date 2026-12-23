@@ -75,6 +75,7 @@ namespace OpenSquare.Commands
             new PlatformUndo(), // the station tool's platforms (#1389)
             new StationPartUndo(),
             new StreetStopUndo(), // the street stop tool's stops (#1401)
+            new StreetStopValidatorsUndo(), // validators put on them (#1557)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
         };

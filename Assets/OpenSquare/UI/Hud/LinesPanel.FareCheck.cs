@@ -33,7 +33,7 @@ namespace OpenSquare.UI
         (int evasionBp, int uncheckedCalls) FareCheckOf(BusService service) =>
             service == null ? default : (service.EvasionBpOf(m_Selected), service.UncheckedCallsOf(m_Selected));
 
-        /// <summary>The line's stops without the gates or validators it needs, numbered as in the panel's list of stops, with their stations' names; null for none.</summary>
+        /// <summary>The line's stops without the gates or validators it needs, numbered as in the panel's list of stops, with their stations' names (a drawn street stop's kind, #1557); null for none.</summary>
         static string UncheckedStations(EntityManager em, Entity line)
         {
             var names = new List<string>();
@@ -45,10 +45,17 @@ namespace OpenSquare.UI
                     break;
                 }
 
-                names.Add((index + 1).ToString(Translations.Culture) + ". " + PlatformGuard.NameOf(em.GetComponentData<Station>(station)));
+                names.Add((index + 1).ToString(Translations.Culture) + ". " + NameOfUnchecked(em, station));
             }
 
             return names.Count == 0 ? null : string.Join(", ", names);
+        }
+
+        static string NameOfUnchecked(EntityManager em, Entity place)
+        {
+            if (em.HasComponent<Station>(place)) return PlatformGuard.NameOf(em.GetComponentData<Station>(place));
+            string id = em.GetComponentData<TransportFacility>(place).Type.ToString();
+            return Translations.T(Core.Transport.TransportCatalog.Type(id)?.Name ?? id);
         }
 
         void BuildFareCheck(int number, LineInfo info)
@@ -99,10 +106,10 @@ namespace OpenSquare.UI
                 string where = missing ? UncheckedStations(em, info.Entity) : null;
                 evaded.tooltip = where != null
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
-                    ? Translations.T("Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}", where)
+                    ? Translations.T("Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}", where)
                     : missing
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high
-                    ? Translations.T("Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there")
+                    ? Translations.T("Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there")
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay
                     : Translations.T("Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)");
                 row.Add(evaded);

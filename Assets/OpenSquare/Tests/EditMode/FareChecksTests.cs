@@ -129,6 +129,21 @@ namespace OpenSquare.Tests
             Assert.That(FareChecks.At(LineFareCheck.Validators, StopFareEquipment.Unknown), Is.EqualTo(FareCheckAt.Validators));
         }
 
+        /// <summary>#1557: a drawn street stop checks at its validators, and only there.</summary>
+        [Test]
+        public void ADrawnStreetStopChecksAtItsValidators()
+        {
+            foreach (LineFareCheck line in new[] { LineFareCheck.Validators, LineFareCheck.Gates })
+            {
+                Assert.That(FareChecks.At(line, StopFareEquipment.AtStreetStop(line, true)), Is.EqualTo(FareCheckAt.Validators));
+                Assert.That(FareChecks.At(line, StopFareEquipment.AtStreetStop(line, false)), Is.EqualTo(FareCheckAt.Unchecked));
+                Assert.That(FareChecks.ModeAt(line, StopFareEquipment.AtStreetStop(line, false)), Is.EqualTo(StationFare.Validators), "a street stop never needs gates");
+            }
+
+            Assert.That(FareChecks.At(LineFareCheck.FrontDoor, StopFareEquipment.AtStreetStop(LineFareCheck.FrontDoor, false)), Is.EqualTo(FareCheckAt.OnBoardFront), "checked on board: nothing missing");
+            Assert.That(FareChecks.At(LineFareCheck.Legacy, StopFareEquipment.AtStreetStop(LineFareCheck.Legacy, false)), Is.EqualTo(FareCheckAt.Legacy));
+        }
+
         [Test]
         public void AStationsOwnSettingForALineWins()
         {
