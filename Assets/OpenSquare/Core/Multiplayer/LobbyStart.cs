@@ -194,7 +194,7 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>
         /// Gives each neighbour the lobby seated players in a government of its
         /// own (issue #442, <see cref="GovernanceSession.StartNeighbour"/>)
-        /// under <paramref name="definition"/>, seats its head (a player, or the
+        /// under <paramref name="definition"/> (or its own institutions' offices, issue #1414), seats its head (a player, or the
         /// AI) and roles as <see cref="ApplyToGovernance"/> does for the
         /// governed municipality (the AI runs offices nobody holds when it is
         /// shared), and makes its players belong to it
@@ -224,9 +224,10 @@ namespace OpenSquare.Core.Multiplayer
                 VacancyPolicy vacancies = seats.Count() > 1 || roles.Count > 0 ? VacancyPolicy.Ai : VacancyPolicy.AppointerActs;
                 GovernanceState state = GovernanceSession.StartNeighbour(n, definition, vacancies);
                 state.Vacancies = vacancies;
-                if (definition.HeadOffice != null && definition.Office(definition.HeadOffice) != null)
+                GovernanceDefinition own = state.Definition;
+                if (own.HeadOffice != null && own.Office(own.HeadOffice) != null)
                 {
-                    state.SetElected(definition.HeadOffice, head);
+                    state.SetElected(own.HeadOffice, head);
                 }
 
                 GovernanceSession.SetElectionPlayer(n, head);   // its own elections are about its head

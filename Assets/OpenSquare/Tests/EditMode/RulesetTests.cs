@@ -310,6 +310,115 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnEnglishDistrictKeepsASmallPartOfTheCouncilTax()
+        {
+            // Issue #1414: Folkestone & Hythe under Kent, 2026-27.
+            using Ruleset uk = LoadShipped("core.rules-uk");
+            Assert.That(uk.FullId, Is.EqualTo("core.rules-uk/district"), "the two-tier case comes first");
+            Assert.That((uk.Country, uk.Currency.Code), Is.EqualTo(("GB", "GBP")));
+            Assert.That((uk.Elections.TermYears, uk.Elections.CycleYear, uk.Elections.Weekday), Is.EqualTo((4, 2023, (DayOfWeek?)DayOfWeek.Thursday)));
+            Assert.That(uk.Elections.ElectionDay(2027), Is.EqualTo(new CalendarDate(2027, 5, 6)), "the first Thursday in May");
+
+            TaxRule own = uk.Tax("council_tax_homes"), others = uk.Tax("council_tax_precepts_homes"), firms = uk.Tax("business_rates");
+            Assert.That(own.MunicipalitySetsRate && own.MunicipalShareBp == 10_000, Is.True, "the district sets its part and keeps it");
+            Assert.That(!others.MunicipalitySetsRate && others.MunicipalShareBp == 0, Is.True, "county, police and fire");
+            Assert.That(own.DefaultRateBp * 100 / (own.DefaultRateBp + others.DefaultRateBp), Is.EqualTo(12), "13 % of the bill, whole basis points");
+            Assert.That((firms.MunicipalitySetsRate, firms.MunicipalShareBp), Is.EqualTo((false, 4_000)));
+            Assert.That(uk.ApprovalFor(PoliticalActions.TaxRate, 0).BodyId, Is.EqualTo("district_council"), "the full council");
+        }
+
+        [Test]
+        public void AnEnglishDistrictNeitherPaysForNorOrdersTheCountysServices()
+        {
+            // Issue #1414: the county pays for all of what it runs, so the district asks for it and cannot build it.
+            using Ruleset uk = LoadShipped("core.rules-uk");
+            Core.Services.ServiceOwnership before = Core.Services.ServiceOwnership.Current;
+            bool god = Core.Services.ServiceOwnership.GodMode;
+            try
+            {
+                Core.Services.ServiceOwnership.Current = Rules.ServiceOwnershipOf(uk);
+                Core.Services.ServiceOwnership.GodMode = false;
+                foreach (string id in new[] { "education.primary", "education.secondary", "fire", "social_care" })
+                {
+                    Assert.That(Core.Services.ServiceOwnership.CityCost(id, 1_000_000), Is.EqualTo(0), id + ": the county pays");
+                    Assert.That(Core.Services.ServiceOwnership.PlayerRuns(id), Is.False, id + ": not the district's to build");
+                    Assert.That(Core.Services.ServiceOwnership.StateRun(id), Is.True, id + ": asked for from above");
+                }
+
+                foreach (string id in new[] { "garbage", "parks", "deathcare" })
+                {
+                    Assert.That(Core.Services.ServiceOwnership.PlayerRuns(id), Is.True, id);
+                    Assert.That(Core.Services.ServiceOwnership.CityCost(id, 1_000_000), Is.GreaterThan(0), id);
+                }
+            }
+            finally
+            {
+                Core.Services.ServiceOwnership.Current = before;
+                Core.Services.ServiceOwnership.GodMode = god;
+            }
+
+            Assert.That(uk.ApprovalFor(PoliticalActions.ContestedProject).By, Is.EqualTo(ApproverKind.Region), "waste plants are the county's to approve");
+        }
+
+        [Test]
+        public void EveryServiceTheEnglishRulesetsNameIsOneTheGameHas()
+        {
+            // An id no category has does nothing, and the service stays the town's.
+            var packages = new List<ModPackage>();
+            try
+            {
+                foreach (string id in new[] { "core.europe-services", "core.europe-parks", "core.europe-waste" })
+                {
+                    packages.Add(ModPackage.Open(Path.Combine(PackagesFolder, id)));
+                }
+
+                Core.Services.ServiceRegistry registry = ServiceContent.LoadRegistry(packages, Clock(), new List<string>());
+                using ModPackage uk = ModPackage.Open(Path.Combine(PackagesFolder, "core.rules-uk"));
+                foreach (string path in uk.Manifest.Rulesets)
+                {
+                    using Ruleset r = Ruleset.Load(uk, path, Clock());
+                    foreach (ServiceRule s in r.Services.Where(s => s.Id != "social_housing"))   // not a building's category: Rules.SocialHousingRulesOf reads it
+                    {
+                        Assert.That(registry.FindCategory(s.Id), Is.Not.Null, $"{path}: {s.Id}");
+                    }
+                }
+            }
+            finally
+            {
+                foreach (ModPackage p in packages) p.Dispose();
+            }
+        }
+
+        [Test]
+        public void AnEnglishHomeBuyerPaysStampDutyByBrackets()
+        {
+            using Ruleset uk = LoadShipped("core.rules-uk");
+            long Due(long cents, bool own) => uk.TaxDue("sdlt_transfer", cents, uk.Tax("sdlt_transfer").DefaultRateBp, Clock(),
+                new Dictionary<string, object> { ["own_home"] = own });
+
+            // 400,000 euros are 332,000 pounds: 2 % of 125,000 and 5 % of 82,000 are 6,600 pounds, 7,951.81 euros.
+            Assert.That(Due(40_000_000, true), Is.EqualTo(795_181).Within(1));
+            Assert.That(Due(40_000_000, false), Is.EqualTo(795_181 + 2_000_000).Within(1), "5 % more on a second home");
+            Assert.That(Due(15_000_000, true), Is.EqualTo(0), "124,500 pounds: under the first threshold");
+            Assert.That(uk.TaxDue("council_tax_homes", 1_000_000, 10, Clock()), Is.EqualTo(1_000), "other taxes are the rate alone");
+        }
+
+        [Test]
+        public void ANeighbourTownFindsEachEnglishRuleset()
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder, "core.rules-uk"));
+            foreach (string id in new[] { "district", "unitary", "mayor" })
+            {
+                using Ruleset r = NeighbourRules.Load(new[] { package }, "core.rules-uk/" + id, Clock());
+                Assert.That(r?.FullId, Is.EqualTo("core.rules-uk/" + id));
+                Assert.That(r.Country, Is.EqualTo("GB"));
+                Assert.That(r.LandUseClasses, Is.Not.Empty, id + " can be the game's own ruleset too");
+            }
+
+            Assert.That(NeighbourRules.Load(new[] { package }, "core.rules-uk/parish", Clock()), Is.Null);
+        }
+
+        [Test]
         public void NorthAmericaZonesByUseAndWiresItsCorridorAt60Hz()
         {
             // Issue #965: Euclidean zoning (single-family to towers, a highway commercial strip),

@@ -154,7 +154,7 @@ namespace OpenSquare.Tests
         /// <summary>Every grant of every shipped fiscal profile, with the package it comes from.</summary>
         static System.Collections.Generic.IEnumerable<GrantRule> ShippedGrants()
         {
-            foreach (string package in new[] { "core.economy", "core.rules-france" })
+            foreach (string package in new[] { "core.economy", "core.rules-france", "core.rules-uk" })
             {
                 string source = File.ReadAllText(Path.Combine(Packages, package, "economy", "fiscal.lua"));
                 foreach (FiscalProfile p in EconomyContent.FiscalFromSource(package, source, "economy/fiscal.lua", Clock))

@@ -34,14 +34,16 @@ namespace OpenSquare.Core.Politics
         /// person its elections are about, its budget, its politics and its
         /// census (GovernanceSession.Worlds.cs); 7 follows them with the region's
         /// own government and who is seated above the town (issue #1409,
-        /// GovernanceSession.Region.cs).
+        /// GovernanceSession.Region.cs); 8 puts before the neighbours' governments the
+        /// ruleset each neighbour takes its institutions from (issue #1414,
+        /// GovernanceSession.Institutions.cs).
         /// </summary>
-        public const int SaveVersion = 7;
+        public const int SaveVersion = 8;
 
         /// <summary>At most this many players are seated in neighbours (a save holding more is refused).</summary>
         public const int MaxSeated = 1024;
 
-        const byte MunicipalitiesLayout = 2;
+        const byte MunicipalitiesLayout = 3;
 
         static readonly SortedDictionary<byte, GovernanceState> s_Neighbours = new SortedDictionary<byte, GovernanceState>();
         static readonly SortedDictionary<int, byte> s_Seated = new SortedDictionary<int, byte>();
@@ -93,7 +95,8 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Starts a government of its own for neighbour <paramref name="number"/>
-        /// (2 to 254) under <paramref name="definition"/>, or returns the one it
+        /// (2 to 254) under <paramref name="definition"/>, or under its own
+        /// institutions' offices when it has some (issue #1414), or returns the one it
         /// has. Its host is the governed municipality's (the game's pace and
         /// weather stay the host's wherever they play). Main thread, at a
         /// tick boundary or before the game's first tick, the same on every machine.
@@ -115,7 +118,7 @@ namespace OpenSquare.Core.Politics
                 return existing;
             }
 
-            var state = new GovernanceState(definition, vacancies) { Host = Current?.Host ?? GovernanceActors.LocalPlayer };
+            var state = new GovernanceState(DefinitionFor(number, definition), vacancies) { Host = Current?.Host ?? GovernanceActors.LocalPlayer };
             if (Current != null)
             {
                 state.NowMs = Current.NowMs;
@@ -187,12 +190,14 @@ namespace OpenSquare.Core.Politics
             s_Seated.Clear();
             ClearWorlds();
             ClearRegion();
+            ClearInstitutions();
         }
 
         /// <summary>Writes the neighbours' governments and who sits in them (after the governed municipality's government, layout 5).</summary>
         public static void WriteMunicipalities(BinaryWriter o)
         {
             o.Write(MunicipalitiesLayout);
+            WriteRulesets(o);   // layout 3 (issue #1414), first: each government is read under its own
             o.Write(s_Neighbours.Count);
             foreach (KeyValuePair<byte, GovernanceState> pair in s_Neighbours)
             {
@@ -230,6 +235,11 @@ namespace OpenSquare.Core.Politics
                 throw new InvalidDataException($"governance municipalities layout {layout} is not supported");
             }
 
+            if (layout >= 3)
+            {
+                ReadRulesets(i);   // before: every neighbour under the main municipality's rules
+            }
+
             int count = i.ReadInt32();
             if (count < 0 || count > LastNeighbour - HomeMunicipality)
             {
@@ -244,10 +254,16 @@ namespace OpenSquare.Core.Politics
                     throw new InvalidDataException($"governance save has a bad or repeated neighbour {number}");
                 }
 
-                s_Neighbours[number] = GovernanceState.Read(i, definition);
+                GovernanceState state = GovernanceState.Read(i, DefinitionFor(number, definition));
+                s_Neighbours[number] = state;
                 if (layout >= 2)
                 {
                     ReadWorld(i, number);   // layout 1: no budget, politics or census yet (made at the next tick)
+                }
+
+                if (s_Rulesets.ContainsKey(number) && state.SavedUnder != state.Definition.Id)
+                {
+                    OtherInstitutions(number, state);   // its ruleset's package went away, or came back (issue #1414)
                 }
             }
 

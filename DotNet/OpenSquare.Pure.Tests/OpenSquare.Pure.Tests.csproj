@@ -594,6 +594,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourGovernmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionGovernmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourWorldTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NeighbourInstitutionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityActionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundaryAndStateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProposalRetentionTests.cs" />

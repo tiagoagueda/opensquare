@@ -1,3 +1,5 @@
+using System;
+
 namespace OpenSquare.Core.Economy
 {
     /// <summary>
@@ -11,5 +13,13 @@ namespace OpenSquare.Core.Economy
     public static class BudgetScope
     {
         public static MunicipalBudget Override { get; internal set; }
+
+        /// <summary>
+        /// Asked once at each month's close (issue #1414): null when every home and firm pays the
+        /// main municipality's taxes (as always, without a neighbour under institutions of its
+        /// own), or whose budget the property and business taxes at a place are charged under and
+        /// paid to, null there for the main municipality's. Set by the government system.
+        /// </summary>
+        public static Func<Func<MapPoint, MunicipalBudget>> TaxedBy;
     }
 }

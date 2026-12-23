@@ -163,6 +163,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>The player who hosts the game: they alone set the game's pace and weather.</summary>
         public int Host { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The id of the hierarchy a loaded government was saved under (<see cref="Read"/>), or null for a new one. Not saved again.</summary>
+        public string SavedUnder { get; private set; }
+
         /// <summary>The player who holds the state's head office in god mode (the head of government), or <see cref="GovernanceActors.Ai"/>.</summary>
         public int GodModePlayer { get; private set; } = GovernanceActors.Ai;
 
@@ -1050,10 +1053,11 @@ namespace OpenSquare.Core.Politics
                 throw new InvalidDataException($"governance save version {version} is not supported");
             }
 
-            i.ReadString();   // the definition it was saved under; offices are matched by id below
+            string savedUnder = i.ReadString();   // the definition it was saved under; offices are matched by id below
             var s = new GovernanceState(definition, (VacancyPolicy)i.ReadByte())
             {
                 Host = i.ReadInt32(),
+                SavedUnder = savedUnder,
             };
             s.GodModePlayer = i.ReadInt32();
             s.NowMs = i.ReadInt64();

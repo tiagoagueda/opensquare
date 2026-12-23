@@ -9,7 +9,7 @@ using OpenSquare.Scripting;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The shipped governance scripts (generic, Portugal, France) load and
+    /// The shipped governance scripts (generic, Portugal, France, England) load and
     /// say what their laws say. Needs only the interpreter, so it runs in
     /// Unity and with <c>dotnet test DotNet/OpenSquare.Pure.sln</c>.
     /// </summary>
@@ -149,6 +149,56 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnEnglishDistrictHasALeaderUnderACounty()
+        {
+            // Issue #1414: the two-tier case, as Folkestone & Hythe under Kent.
+            GovernanceDefinition d = Load("core.rules-uk", "governance/district.lua");
+            Assert.That(d.Id, Is.EqualTo("core.rules-uk/district"));
+            Assert.That(d.Country, Is.EqualTo("GB"));
+            Assert.That(d.Levels.Select(l => l.Kind),
+                Is.EqualTo(new[] { LevelKind.State, LevelKind.Region, LevelKind.Municipality, LevelKind.SubMunicipal }));
+            Assert.That(d.HeadOffice, Is.EqualTo("council_leader"));
+            Assert.That(d.OppositionOffice, Is.EqualTo("councillor"));
+            Assert.That(d.StateOffice, Is.EqualTo("prime_minister"));
+            Assert.That(RegionGovernment.HeadOf(d)?.Id, Is.EqualTo("county_leader"), "the county council takes the region's place");
+
+            // The leader chooses the cabinet, without a vote, and hands out portfolios.
+            var s = new GovernanceState(d, VacancyPolicy.Ai);
+            s.SyncElection(Me, true);
+            Assert.That(s.Appoint(Me, "cabinet_member", Friend, new[] { "planning.*" }).IsDone, Is.True);
+            Assert.That(s.Allows(Friend, Permissions.PlanningZone), Is.True);
+            Assert.That(s.Allows(Friend, Permissions.FinanceTaxes), Is.False);
+            Assert.That(s.Dismiss(Me, "cabinet_member", Friend).IsDone, Is.True);
+        }
+
+        [TestCase("unitary", "council_leader", "council")]
+        [TestCase("mayor", "elected_mayor", null)]
+        public void AnEnglishCouncilWithoutACountyHasALeaderOrAnElectedMayor(string id, string head, string electedBy)
+        {
+            GovernanceDefinition d = Load("core.rules-uk", $"governance/{id}.lua");
+            Assert.That(d.Id, Is.EqualTo("core.rules-uk/" + id));
+            Assert.That(d.HeadOffice, Is.EqualTo(head));
+            Assert.That(d.Office(head).ElectedBy, Is.EqualTo(electedBy), "a leader by the council, a mayor by the residents");
+            Assert.That(d.Levels.Any(l => l.Id == "county"), Is.False);
+            Assert.That(RegionGovernment.HeadOf(d)?.Id, Is.EqualTo("combined_mayor"));
+        }
+
+        [Test]
+        public void EveryElectedBodyOfAnEnglishHierarchyIsInItsRuleset()
+        {
+            foreach (string id in new[] { "district", "unitary", "mayor" })
+            {
+                LuaTable rules = Run("core.rules-uk", $"rulesets/{id}.lua");
+                Assert.That(rules["governance"].Read<string>(), Is.EqualTo(id));
+                LuaTable elections = rules["elections"].Read<LuaTable>();
+                string body = elections["bodies"].Read<LuaTable>()[1].Read<LuaTable>()["id"].Read<string>();
+                Assert.That(elections["mayor_from"].Read<string>(), Is.EqualTo(body), id);
+                GovernanceDefinition d = Load("core.rules-uk", $"governance/{id}.lua");
+                Assert.That(d.Bodies.Where(b => b.Elections != null).Select(b => b.Elections), Is.EqualTo(new[] { body }), id);
+            }
+        }
+
+        [Test]
         public void ShippedRulesetsNameTheirHierarchy()
         {
             Assert.That(Run("core.rules", "rulesets/default.lua")["governance"].Read<string>(), Is.EqualTo("generic"));
@@ -169,6 +219,7 @@ namespace OpenSquare.Tests
             foreach ((string package, string file) in new[]
                      {
                          ("core.rules", "governance/generic.lua"), ("core.rules-portugal", "governance/portugal.lua"), ("core.rules-france", "governance/france.lua"),
+                         ("core.rules-uk", "governance/district.lua"), ("core.rules-uk", "governance/unitary.lua"), ("core.rules-uk", "governance/mayor.lua"),
                      })
             {
                 GovernanceDefinition d = Load(package, file);

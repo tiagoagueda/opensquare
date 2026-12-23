@@ -30,6 +30,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>They are seated above the town (issue #1409): the region acts in its towns only with its own permissions.</summary>
         NotTheRegions,
+
+        /// <summary>They are seated above the town and it acts on a town of another country (issue #1414), which is not their region's.</summary>
+        OutsideRegion,
     }
 
     /// <summary>
@@ -104,7 +107,7 @@ namespace OpenSquare.Core.Politics
             byte own = acting != 0 ? acting : GovernanceSession.MunicipalityOf(issuer);
             if (own == GovernanceSession.AboveTown)
             {
-                return AsRegion(issuer, permissions, out refused);
+                return AsRegion(issuer, permissions, places, out refused);
             }
 
             if (places == null || places.Count == 0)
@@ -173,8 +176,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// A player seated above the town (issue #1409): in every member town, on its land
         /// or city-wide, only the region's own permissions, as the region's government gives them.
+        /// Nothing on the land of a town of another country (issue #1414), governed by players or not.
         /// </summary>
-        static MunicipalRefusal AsRegion(int issuer, IReadOnlyList<string> permissions, out string refused)
+        static MunicipalRefusal AsRegion(int issuer, IReadOnlyList<string> permissions, IReadOnlyList<MunicipalPlace> places, out string refused)
         {
             refused = null;
             RegionGovernment region = GovernanceSession.Region;
@@ -195,6 +199,20 @@ namespace OpenSquare.Core.Politics
                 {
                     refused = p;
                     return MunicipalRefusal.Missing;
+                }
+
+                if (places == null)
+                {
+                    continue;
+                }
+
+                foreach (MunicipalPlace place in places)
+                {
+                    if (GovernanceSession.IsNeighbour(place.Municipality) && !GovernanceSession.SharesRegion(place.Municipality))
+                    {
+                        refused = p;
+                        return MunicipalRefusal.OutsideRegion;
+                    }
                 }
             }
 
@@ -238,6 +256,9 @@ namespace OpenSquare.Core.Politics
                 case MunicipalRefusal.NotTheRegions:
                     // TRANSLATORS: Why a regional president's command was refused (issue #1409): the region acts in the towns only with its own powers
                     return Translations.T("The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals.");
+                case MunicipalRefusal.OutsideRegion:
+                    // TRANSLATORS: Why a regional president's command was refused (issue #1414): the place is in a town of another country
+                    return Translations.T("That land is in another country's town, outside your region.");
                 case MunicipalRefusal.NotForNeighboursYet:
                     return Translations.T("This acts on the main municipality's whole town; in yours, act on your own land, your budget and your assembly.");
                 default:

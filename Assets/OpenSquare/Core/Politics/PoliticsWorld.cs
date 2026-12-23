@@ -433,6 +433,31 @@ namespace OpenSquare.Core.Politics
             }
         }
 
+        /// <summary>
+        /// Seats the bodies these rules elect that a loaded world has none for (issue #1414: it was
+        /// saved under other rules), by the parties' last votes. Nothing when all are there, or
+        /// before the first day.
+        /// </summary>
+        public void SeatMissingBodies()
+        {
+            if (!m_Started)
+            {
+                return;
+            }
+
+            long[] votes = null;
+            foreach (BodyView body in m_Rules.Bodies)
+            {
+                if (m_Seats.ContainsKey(body.Id))
+                {
+                    continue;
+                }
+
+                votes ??= m_Parties.Select(p => Math.Max(1, p.LastVotes)).ToArray();
+                m_Seats[body.Id] = m_Rules.AllocateSeats(body.Id, votes, m_Rules.SeatsFor(body.Id, Electorate.Electors), m_Seed);
+            }
+        }
+
         void Monthly(int year, int month)
         {
             // Party funds: a state subsidy per vote won and members' dues.
