@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Traffic;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Transport
+{
+    /// <summary>
+    /// The drawn freight terminals in the freight network (#1363): where their trains stop, the track there, the trains they
+    /// send and how those are worked (<see cref="FreightYard.Work"/>).
+    /// </summary>
+    public sealed partial class TransportSystem
+    {
+        int m_TerminalsVersion = int.MinValue;
+        int m_TerminalsYear;
+
+        /// <summary>
+        /// Whether the freight lines must be made again for the terminals: one was edited, or a new year brought other rolling
+        /// stock. The stock on sale is that of the start of the year, so a loaded game has the same trains.
+        /// </summary>
+        bool TerminalsChanged()
+        {
+            int version = FreightQueries.Version;
+            int year = CalendarMsOf(EntityManager) is long now ? GameCalendar.YearOf(now) : 0;
+            bool changed = version != m_TerminalsVersion || (year != m_TerminalsYear && FreightQueries.Any(EntityManager));
+            m_TerminalsVersion = version;
+            m_TerminalsYear = year;
+            return changed;
+        }
+
+        /// <summary>
+        /// The drawn terminals by key: each is added to <paramref name="yards"/> where its trains stop, to
+        /// <paramref name="info"/> and, with its usual train, to <paramref name="trains"/>. <paramref name="made"/>: the trains
+        /// each sends. A terminal made from an old yard has the yard's key.
+        /// </summary>
+        static Dictionary<long, TerminalModel> Terminals(EntityManager em, TrafficSim sim, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info,
+            Dictionary<long, string> trains, out Dictionary<long, TerminalTrains> made)
+        {
+            var terminals = new Dictionary<long, TerminalModel>();
+            made = new Dictionary<long, TerminalTrains>();
+            if (!FreightQueries.Any(em)) return terminals;
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(em, models);
+            var facilities = new Dictionary<long, Entity>();
+            foreach (KeyValuePair<Entity, long> kv in keys) facilities[kv.Value] = kv.Key;
+            Dictionary<int, string> choices = Choices(em);
+            long? year = TerminalTrains.YearStart(CalendarMsOf(em));
+            FreightTrackRules rules = FreightTrackRules.Current;
+            foreach (TerminalModel t in models)
+            {
+                Entity old = facilities.TryGetValue(t.Key, out Entity e) && em.HasComponent<TransportFacility>(e) ? e : Entity.Null;
+                // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.
+                bool asBefore = old != Entity.Null && t.LegacyAccess && !t.Connected;
+                float2 at = asBefore ? em.GetComponentData<TransportFacility>(old).Position.xz : StopOf(t);
+                YardTrack track = asBefore ? TrackOf(em, old, sim) : sim?.Network == null ? YardTrack.Unwired(Core.Rail.RailRules.Current) : TrackNear(sim.Network, at);
+                choices.TryGetValue(t.Number, out string choice);
+                TerminalTrains sent = TerminalTrains.Of(AssetCatalog.Current, track, t, choice, rules, year);
+                t.Wagons = sent.Classes;
+                float train = sent.Default.LengthMetres;
+                terminals[t.Key] = t;
+                made[t.Key] = sent;
+                yards.Add((t.Key, at));
+                trains[t.Key] = sent.Default.Id;
+                info[t.Key] = new FreightYard { TrainsHeld = t.Holds(rules, train), Cuts = t.CutsOf(rules, train), SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = t.LorryDocks, Gate = t.Gate, Work = t };
+            }
+
+            return terminals;
+        }
+
+        /// <summary>Where a terminal's trains stop: at its first place beside a track, else at its gate.</summary>
+        static float2 StopOf(TerminalModel t)
+        {
+            var at = new float2(t.Gate.X, t.Gate.Z);
+            long first = long.MaxValue;
+            foreach (TerminalPlace p in t.Places)
+            {
+                if (!LoadingPlaceKinds.WorksTrains(p.Kind) || p.Id >= first) continue;
+                first = p.Id;
+                at = new float2(p.X, p.Z);
+            }
+
+            return at;
+        }
+
+        /// <summary>The trains the player chose, by the terminal's number.</summary>
+        static Dictionary<int, string> Choices(EntityManager em)
+        {
+            var choices = new Dictionary<int, string>();
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<FreightTerminal>(), ComponentType.ReadOnly<FreightTerminalTrain>());
+            using NativeArray<FreightTerminal> terminals = q.ToComponentDataArray<FreightTerminal>(Allocator.Temp);
+            using NativeArray<FreightTerminalTrain> trains = q.ToComponentDataArray<FreightTerminalTrain>(Allocator.Temp);
+            for (int i = 0; i < terminals.Length; i++)
+            {
+                if (trains[i].Automatic == 0) choices[terminals[i].Number] = trains[i].Train.ToString();
+            }
+
+            return choices;
+        }
+    }
+}
