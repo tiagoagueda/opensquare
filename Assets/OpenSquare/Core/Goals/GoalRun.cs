@@ -82,6 +82,23 @@ namespace OpenSquare.Core.Goals
         /// <summary>The plugins' goals met or missed.</summary>
         public IReadOnlyDictionary<string, SettledGoal> Settled => m_Settled;
 
+        /// <summary>Not worked out yet: before a game's first tick, and in a save from before playing styles were measured.</summary>
+        public const int UnknownStyle = -1;
+
+        /// <summary>The month's <c>walkability</c> and <c>green_space</c> (issue #659, <see cref="StyleShares"/>), basis points; <see cref="UnknownStyle"/> before they are worked out.</summary>
+        public int WalkabilityBp { get; private set; } = UnknownStyle;
+
+        public int GreenSpaceBp { get; private set; } = UnknownStyle;
+
+        public bool StyleKnown => WalkabilityBp >= 0 && GreenSpaceBp >= 0;
+
+        /// <summary>Keeps the month's style shares, so a loaded game reads what the game that saved it did.</summary>
+        public void RememberStyle(int walkabilityBp, int greenSpaceBp)
+        {
+            WalkabilityBp = Math.Max(0, Math.Min(10_000, walkabilityBp));
+            GreenSpaceBp = Math.Max(0, Math.Min(10_000, greenSpaceBp));
+        }
+
         /// <summary>Changes with every change, for views.</summary>
         public int Revision { get; private set; }
 
@@ -202,6 +219,8 @@ namespace OpenSquare.Core.Goals
             o.Write(Finished);
             o.Write(FinalScore);
             o.Write(FinalCheated);
+            o.Write(WalkabilityBp);
+            o.Write(GreenSpaceBp);
             o.Write(m_Yearly.Count);
             foreach (KeyValuePair<int, int> y in m_Yearly)
             {
@@ -238,6 +257,8 @@ namespace OpenSquare.Core.Goals
             run.Finished = i.ReadBoolean();
             run.FinalScore = Math.Max(0, i.ReadInt32());
             run.FinalCheated = i.ReadBoolean();
+            int walkability = i.ReadInt32(), green = i.ReadInt32();
+            if (walkability >= 0 && green >= 0) run.RememberStyle(walkability, green);
             int years = Count(i, MaxYears, "yearly scores");
             for (int k = 0; k < years; k++)
             {

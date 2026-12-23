@@ -57,21 +57,21 @@ namespace OpenSquare.Commands
         /// <summary>"package/plugin:goal".</summary>
         public readonly string Id;
 
-        /// <summary>The words already filled in, for the notice.</summary>
-        public readonly string Words;
+        /// <summary>The goal's English name, for the notice.</summary>
+        public readonly string Name;
 
         public readonly bool Met;
 
-        public GoalResultCommand(string id, string words, bool met)
+        public GoalResultCommand(string id, string name, bool met)
         {
             Id = id;
-            Words = words;
+            Name = name;
             Met = met;
         }
 
         public string Validate() => CommandLimits.First(
             ChallengeCommandUtil.ValidateId(Id),
-            Words != null && Words.Length > 400 ? "Words is longer than 400 characters" : null);
+            Name != null && Name.Length > 200 ? "Name is longer than 200 characters" : null);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -80,7 +80,7 @@ namespace OpenSquare.Commands
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.General, Met ? Importance.Notable : Importance.Info,
                 // TRANSLATORS: "Goal met": A title of a notice. Short text: keep the translation short too | "Goal missed": A title of a notice. Short text: keep the translation short too
                 Met ? Translations.T("Goal met") : Translations.T("Goal missed"),
-                string.IsNullOrEmpty(Words) ? Id : Words, source: "goals");
+                ChallengeCommandUtil.Words(Name, Id), source: "goals");
         }
     }
 }

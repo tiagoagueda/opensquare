@@ -15,7 +15,7 @@ namespace OpenSquare.UI
     {
         /// <summary>The goal's words in the player's language.</summary>
         public static string Words(GoalCard c) =>
-            c.Args == null || c.Args.Length == 0 ? Translations.T(c.Words) : Translations.T(c.Words, c.Args);
+            c.Args == null || c.Args.Length == 0 ? Translations.TP(c.Origin, c.Words) : Translations.TP(c.Origin, c.Words, c.Args);
 
         public static string Tooltip(GoalCard c)
         {

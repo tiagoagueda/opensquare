@@ -3,6 +3,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Goals;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Simulation;
 using Unity.Entities;
@@ -42,6 +43,25 @@ namespace OpenSquare.Scripting
 
         /// <summary>A statistic as the goals read it: the script's units, or null when nothing provides it.</summary>
         public static double? Read(string stat) => RuleStats.Has(stat) ? RuleStats.ReadForScript(stat) : (double?)null;
+
+        /// <summary>One part of a goal, translated: where the figure is and where it must get to.</summary>
+        public static string Describe(GoalPart part)
+        {
+            double? now = Read(part.Stat);
+            string Show(double v) => RuleStats.UnitOf(part.Stat) switch
+            {
+                StatUnit.ShareBp => DisplayUnits.Number(v * 100.0, "0.#") + " %",
+                StatUnit.MoneyCents => DisplayUnits.Money(v),
+                _ => DisplayUnits.Number(v, "#,0.#"),
+            };
+            string target = Show(part.Target);
+            string have = now.HasValue ? Show(now.Value) : "?";
+            return part.AtMost
+                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
+                ? Translations.T("{0}: {1} now, at most {2}", part.Stat, have, target)
+                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
+                : Translations.T("{0}: {1} now, at least {2}", part.Stat, have, target);
+        }
 
         /// <summary>The challenges in force: the ruleset's, then those of the other sources (<see cref="ChallengeSources"/>, issue #811).</summary>
         public static IReadOnlyList<ChallengeRule> RulesNow() => ChallengeSources.With(Rules.Current?.Challenges);

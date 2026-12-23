@@ -141,6 +141,7 @@ namespace OpenSquare.Tests
             run.Record(252, 777, false);
             run.Record(360, 888, true);
             run.Settle("p/a:g", false, 300);
+            run.RememberStyle(6_500, 20_000);
             using var stream = new MemoryStream();
             var o = new BinaryWriter(stream);
             run.Write(o);
@@ -156,6 +157,18 @@ namespace OpenSquare.Tests
             Assert.That(back.Yearly, Is.EquivalentTo(run.Yearly));
             Assert.That(back.Settled["p/a:g"].Met, Is.False);
             Assert.That(back.Settled["p/a:g"].Month, Is.EqualTo(300));
+            Assert.That((back.StyleKnown, back.WalkabilityBp, back.GreenSpaceBp), Is.EqualTo((true, 6_500, 10_000)));
+        }
+
+        [Test]
+        public void StyleSharesNotWorkedOutStayUnknownInASave()
+        {
+            using var stream = new MemoryStream();
+            var o = new BinaryWriter(stream);
+            Run().Write(o);
+            o.Flush();
+            stream.Position = 0;
+            Assert.That(GoalRun.Read(new BinaryReader(stream)).StyleKnown, Is.False);
         }
 
         [Test]

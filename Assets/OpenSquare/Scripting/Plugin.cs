@@ -29,6 +29,7 @@ namespace OpenSquare.Scripting
     ///   tools = { { id = "survey", on_click = function(at, keys) end } },  -- toolbar tools (PluginTool, #366)
     ///   on = { building_finished = function(e) end },  -- event handlers (PluginEventHooks, #364)
     ///   on_event = function(e) end,                  -- every event
+    ///   goals = { { id = "leafy", name = "A leafy town", at_least = { green_space = 0.4 } } },  -- goals, challenges, modifiers (PluginGoals, #811)
     /// }
     /// </code>
     /// on_load and on_unload may not issue commands: they also run when a
@@ -231,6 +232,9 @@ namespace OpenSquare.Scripting
             public string Name;
             public IReadOnlyList<string> Permissions = Array.Empty<string>();
 
+            /// <summary>The challenge modifiers it offers a new game (#811).</summary>
+            public IReadOnlyList<Core.Goals.GoalModifier> Modifiers = Array.Empty<Core.Goals.GoalModifier>();
+
             /// <summary>Why it could not be read, or null.</summary>
             public string Error;
 
@@ -384,6 +388,7 @@ namespace OpenSquare.Scripting
                 var reader = new LuaTableReader(table, $"{packageId}: {path}");
                 d.Name = reader.String("name", reader.String("id", d.Name));
                 d.Permissions = PluginGrants.Parse(reader.Strings("permissions")).Declared;
+                d.Modifiers = ReadModifiers(reader, packageId, packageId + "/" + reader.String("id", DefaultId(path))); // PluginGoals.cs
             }
             catch (Exception e) when (e is ScriptException || e is ArgumentException)
             {
@@ -415,6 +420,7 @@ namespace OpenSquare.Scripting
                 p.m_OnUnload = reader.Function("on_unload");
                 p.m_Hooks = new CalendarHooks(reader);
                 p.ReadEvents(reader); // event handlers (#364), PluginEventHooks.cs
+                p.ReadGoals(reader); // goals, challenges and modifiers (#811), PluginGoals.cs
 
                 LuaTable uiTable = table;
                 if (table["panels"].Type != LuaValueType.Nil || table["tools"].Type != LuaValueType.Nil)

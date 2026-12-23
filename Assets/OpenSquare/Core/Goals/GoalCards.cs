@@ -33,6 +33,9 @@ namespace OpenSquare.Core.Goals
 
         public object[] Args = Array.Empty<object>();
 
+        /// <summary>The package whose translations <see cref="Words"/> takes; empty for the game's own.</summary>
+        public string Origin = string.Empty;
+
         /// <summary>0 to 10 000; -1 for no bar.</summary>
         public int ProgressBp = -1;
 

@@ -79,12 +79,12 @@ namespace OpenSquare.UI
             if (run.Finished)
             {
                 // TRANSLATORS: A text under a city's final score. {0} is a date; {1} is the score now, a number of points
-                body.Add(Ui.Raw(Translations.T("Taken on {0}. The city goes on: {1} now.", GameDates.Day(MonthMs(run.EndMonth)), Points(now.Total)), "os-note"));
+                body.Add(Ui.Raw(Translations.T("Taken on {0}. The city goes on: {1} now.", GameDates.Day(GameCalendar.MonthStartMs(run.EndMonth)), Points(now.Total)), "os-note"));
             }
             else if (run.HasEnd)
             {
                 // TRANSLATORS: A text under a city's score. {0} is a date
-                body.Add(Ui.Raw(Translations.T("The final score is taken on {0}.", GameDates.Day(MonthMs(run.EndMonth))), "os-note"));
+                body.Add(Ui.Raw(Translations.T("The final score is taken on {0}.", GameDates.Day(GameCalendar.MonthStartMs(run.EndMonth))), "os-note"));
             }
 
             // TRANSLATORS: A part of the city's score. Short text: keep the translation short too
@@ -107,8 +107,6 @@ namespace OpenSquare.UI
             Years(body, run);
             return body;
         }
-
-        static long MonthMs(int month) => GameCalendar.ToMilliseconds(1970 + Mathf.FloorToInt(month / 12f), 1 + (month % 12 + 12) % 12, 1);
 
         static void Part(VisualElement body, string icon, string name, int points, int most)
         {
