@@ -44,6 +44,44 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>The source of an install that has to work: when it did not, the test says why (#1299).</summary>
+        static GitSource Installed(GitInstallResult result)
+        {
+            Assert.That(result.Source, Is.Not.Null, result.Error);
+            return result.Source;
+        }
+
+        [TestCase(1)]
+        [TestCase(GitInstaller.MoveTries - 1)]
+        public void AFolderHeldForAMomentIsMovedAtALaterTry(int refusals)
+        {
+            string from = Path.Combine(m_Mods, "from"), to = Path.Combine(m_Mods, "to");
+            Directory.CreateDirectory(from);
+            int tries = 0, waited = 0;
+            GitInstaller.MoveFolder(from, to, (a, b) =>
+            {
+                if (tries++ < refusals) throw tries % 2 == 0 ? new IOException("in use") : (Exception)new UnauthorizedAccessException("in use");
+                Directory.Move(a, b);
+            }, ms => waited += ms);
+            Assert.That(Directory.Exists(to), Is.True);
+            Assert.That(waited, Is.EqualTo(refusals * GitInstaller.MoveWaitMs));
+        }
+
+        [Test]
+        public void AFolderThatCannotBeMovedIsGivenUp()
+        {
+            string from = Path.Combine(m_Mods, "from"), to = Path.Combine(m_Mods, "to");
+            Directory.CreateDirectory(from);
+            int tries = 0;
+            Assert.That(() => GitInstaller.MoveFolder(from, to, (a, b) => { tries++; throw new IOException("in use"); }, _ => { }), Throws.TypeOf<IOException>());
+            Assert.That(tries, Is.EqualTo(GitInstaller.MoveTries));
+
+            // Nothing to wait for: the name is taken, or the folder is gone.
+            Directory.CreateDirectory(to);
+            Assert.That(() => GitInstaller.MoveFolder(from, to, null, _ => Assert.Fail("waited")), Throws.InstanceOf<IOException>());
+            Assert.That(() => GitInstaller.MoveFolder(Path.Combine(m_Mods, "gone"), to + "2", null, _ => Assert.Fail("waited")), Throws.InstanceOf<IOException>());
+        }
+
         [TestCase("https://example.org/someone/props.git")]
         [TestCase("https://codeberg.org/someone/props")]
         [TestCase("ssh://git@example.org/someone/props.git")]
@@ -185,7 +223,7 @@ namespace OpenSquare.Tests
         public void UpdatesOnGameStartUnlessPinned()
         {
             m_Git.Push(Url, "", Manifest("1.0.0"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             m_Git.Push(Url, "", Manifest("1.1.0"));
 
             List<GitUpdateResult> results = m_Installer.UpdateAll();
@@ -263,14 +301,14 @@ namespace OpenSquare.Tests
         public void RemovesOnlyItsOwnFoldersAndForgetsMissingOnes()
         {
             m_Git.Push(Url, "", Manifest("1.0.0"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             Assert.That(m_Installer.Remove(new GitSource { Folder = "..", Url = Url }, out _), Is.False);
             Assert.That(m_Installer.Remove(source, out string error), Is.True, error);
             Assert.That(Directory.Exists(Path.Combine(m_Mods, "station-props")), Is.False);
             Assert.That(Directory.Exists(m_Mods), Is.True);
             Assert.That(m_Installer.Registry.Sources, Is.Empty);
 
-            source = m_Installer.Install(Url, "").Source;
+            source = Installed(m_Installer.Install(Url, ""));
             m_Git.Delete(Path.Combine(m_Mods, source.Folder));
             Assert.That(m_Installer.UpdateAll().Single().Outcome, Is.EqualTo(GitUpdateOutcome.Missing));
             Assert.That(m_Installer.Registry.Sources, Is.Empty);
@@ -569,7 +607,7 @@ namespace OpenSquare.Tests
 
             // A harmless package that renames itself core.* at an update is refused and stays as it was.
             m_Git.Push(Url, "", Manifest("1.0.0"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             m_Git.Push(Url, "", "id = \"core.rules\"\nversion = \"99.0.0\"\n");
             GitUpdateResult update = m_Installer.Update(source, manual: true);
             Assert.That(update.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), update.Message);
@@ -584,7 +622,7 @@ namespace OpenSquare.Tests
         {
             // F50: a fast-forward writes files before it moves HEAD; one that failed late left the new files in place.
             m_Git.Push(Url, "", Manifest("1.0.0"), ("data/a.txt", "old"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             string good = source.Commit;
             m_Git.Push(Url, "", Manifest("2.0.0"), ("data/a.txt", "new"));
             m_Git.FailHalfway = true;
@@ -600,7 +638,7 @@ namespace OpenSquare.Tests
         public void AVersionThatCannotBeUndoneIsSetAsideNotLoaded()
         {
             m_Git.Push(Url, "", Manifest("1.0.0"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             m_Git.Push(Url, "", Manifest("2.0.0"));
             m_Git.FailHalfway = true;
             m_Git.FailReset = true;
@@ -620,7 +658,7 @@ namespace OpenSquare.Tests
             var transport = new NoLfsServer();
             m_Installer.Lfs = new GitLfs(transport);
             m_Git.Push(Url, "", Manifest("1.0.0"));
-            GitSource source = m_Installer.Install(Url, "").Source;
+            GitSource source = Installed(m_Installer.Install(Url, ""));
             string huge = "\nsize " + long.MaxValue + "\n";
             m_Git.Push(Url, "", Manifest("2.0.0"),
                 ("models/a.glb", GitLfsPointer.Version + "\noid sha256:" + new string('a', 64) + huge),

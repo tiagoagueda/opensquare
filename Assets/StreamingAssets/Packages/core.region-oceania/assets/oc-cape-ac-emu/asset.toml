@@ -28,12 +28,17 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 1.5
 step_free = false
+floor_mm = 1100
+door_width_mm = 1300
+door_height_mm = 1900
+boarding_aid = "ramp"
 loading_min = 0.0
 max_units = 6
 gauge_mm = 1067
 power_systems = ["25kV 50Hz"]
 line_kind = "commuter"
 train_cars = 3
+coupler = "scharfenberg-oc-cape-ac-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

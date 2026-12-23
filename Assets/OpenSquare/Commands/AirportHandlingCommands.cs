@@ -14,14 +14,14 @@ namespace OpenSquare.Commands
     /// serves, its Count the charging bays), then its handler, electric share
     /// and fleet share.
     /// </summary>
-    public sealed class AddAirportYardCommand : ISimCommand, IGovernedCommand
+    public sealed class AddAirportYardCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly AddAirportPartCommand Part;
         public readonly int HandlerId;
         public readonly int ElectricPct;
         public readonly int FleetPct;
 
-        public int Added => Part.Added;
+        public int Added => Part?.Added ?? 0;
         public string Reason { get; private set; }
 
         public string Permission => Permissions.TransportFacilities;
@@ -34,6 +34,9 @@ namespace OpenSquare.Commands
             FleetPct = setting.FleetPct;
         }
 
+        /// <summary>The part it carries is a command of its own: the codec and the simulation check this one only, so it asks the part (issue #1458).</summary>
+        public string Validate() => Part == null ? "Part is missing" : Part.Validate();
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if (Part.Kind != (int)AirportPartKind.GseYard)
@@ -42,6 +45,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Before anything is built or paid for: a yard is not left behind with settings nobody asked for.
+            Reason = AirportHandlingEditor.HandlerProblem(entityManager, Part.Number, HandlerId);
+            if (Reason != null) return;
             Part.Apply(entityManager, tick);
             Reason = Part.Reason;
             if (Part.Added == 0) return;
@@ -83,7 +89,7 @@ namespace OpenSquare.Commands
     /// handling itself (2) pays the same. Its colour (0xRRGGBB) paints its
     /// vehicles.
     /// </summary>
-    public sealed class AddAirportHandlerCommand : ISimCommand, IGovernedCommand
+    public sealed class AddAirportHandlerCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly int Number;
         public readonly int Kind;
@@ -103,6 +109,8 @@ namespace OpenSquare.Commands
             Name = name ?? string.Empty;
             Colour = colour;
         }
+
+        public string Validate() => AirCommandLimits.Name("Name", Name);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

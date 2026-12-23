@@ -62,6 +62,17 @@ namespace OpenSquare.Core.Assets
             return baseCost * (FullBp + growthBp) / FullBp;
         }
 
+        /// <summary>
+        /// What ageing adds to the per-km part of maintenance over <paramref name="metres"/> run at <paramref name="ageDays"/> (#1374):
+        /// the same yearly growth as the per-year part. <see cref="MaintenanceCents"/> already has it when given the metres; the line's
+        /// running costs charge the per-km part as new, so the fleet bills this on top.
+        /// </summary>
+        public static long KmAgeingCents(VehicleSpec s, long ageDays, long metres)
+        {
+            long growthBp = (long)s.MaintenanceGrowthBpPerYear * Math.Max(0, ageDays) / DaysPerYear;
+            return s.MaintenanceCentsPerKm * Math.Max(0, metres) / 1000 * growthBp / FullBp;
+        }
+
         /// <summary>Condition lost (basis points of 10 000) over <paramref name="days"/> and <paramref name="metres"/>; <see cref="NeglectWearFactor"/> times more when not maintained.</summary>
         public static long WearBp(VehicleSpec s, long days, long metres, bool maintained)
         {

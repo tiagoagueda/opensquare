@@ -299,9 +299,11 @@ namespace OpenSquare.Simulation.Transport
             int free = DepotYards.BaysFor(type, mode);
             foreach ((Entity e, BusLine line) in Lines(em))
             {
-                if (line.Depot == depot && e != exceptLine && TransitVehicleCatalog.Type(line.VehicleType.ToString())?.Mode == mode)
+                TransitVehicleType lineVehicle = line.Depot == depot && e != exceptLine ? TransitVehicleCatalog.Type(line.VehicleType.ToString()) : null;
+                if (lineVehicle?.Mode == mode)
                 {
-                    free -= line.Buses;
+                    // A long train takes several bays of a depot that gives its bays' length (#1372).
+                    free -= line.Buses * DepotYards.BaysPerVehicle(type, lineVehicle.LengthMetres);
                 }
             }
 
@@ -1324,7 +1326,7 @@ namespace OpenSquare.Simulation.Transport
             cut = LineCut.NotItsWay;
 
             // A depot with yards (#433) holds each system's trains in its own yard.
-            if (depotType.Yards != null && buses > FreeYardBays(em, depot, depotType, mode))
+            if (depotType.Yards != null && buses * DepotYards.BaysPerVehicle(depotType, first.LengthMetres) > FreeYardBays(em, depot, depotType, mode))
             {
                 reason = NoRoom(em, depot);
                 return Entity.Null;
@@ -1422,7 +1424,8 @@ namespace OpenSquare.Simulation.Transport
             TransportFacilityType depotType = em.Exists(line.Depot) && em.HasComponent<TransportFacility>(line.Depot)
                 ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(line.Depot).Type.ToString()) : null;
             if (depotType?.Yards != null && TransitVehicleCatalog.Type(line.VehicleType.ToString()) is TransitVehicleType lineType &&
-                DepotYards.IndexOf(depotType, lineType.Mode) >= 0 && buses > FreeYardBays(em, line.Depot, depotType, lineType.Mode, e))
+                DepotYards.IndexOf(depotType, lineType.Mode) >= 0 &&
+                buses * DepotYards.BaysPerVehicle(depotType, lineType.LengthMetres) > FreeYardBays(em, line.Depot, depotType, lineType.Mode, e))
             {
                 return NoRoom(em, line.Depot);
             }

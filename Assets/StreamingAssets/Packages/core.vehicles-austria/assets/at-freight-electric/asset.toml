@@ -36,6 +36,7 @@ power_systems = ["15kV 16.7Hz"]
 train_cars = 23
 end_cars = 1
 middle_car = "at-container-flat"
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3
@@ -66,8 +67,8 @@ life_years = 35.0
 life_km = 8000000.0
 depreciation = "straight_line"
 residual_pct = 2.0
-maintenance_eur_per_km = 1.5
-maintenance_eur_per_year = 60000.0
+maintenance_eur_per_km = 1.0
+maintenance_eur_per_year = 40000.0
 maintenance_growth_pct_per_year = 2.0
 mdbf_km = 100000.0
 wear_pct_per_year = 1.029

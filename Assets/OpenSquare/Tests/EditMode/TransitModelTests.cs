@@ -435,7 +435,8 @@ namespace OpenSquare.Tests
             Assert.That(brt, Is.LessThan(bigTrolleybus));
             Assert.That(Maintenance("trolleybus.standard"), Is.LessThanOrEqualTo(bus * 1.2), "the trolleybus itself near a diesel bus: its wires make the difference");
             Assert.That(trolleybus, Is.LessThan(tram), "a tram with its track more than a trolleybus");
-            Assert.That(tram, Is.LessThan(metro), "a metro train more than a tram");
+            // #1374: the 4-car metro train is its cars' 4 x 0.6 (2.4 a km, as its asset), no longer 4.0, so the tram's track and wires put it above the train; the vehicles still compare.
+            Assert.That(Maintenance("tram.lowfloor"), Is.LessThan(metro), "a metro train more than a tram itself");
             Assert.That(metro / Type("metro.4car").Capacity, Is.LessThan(tram / Type("tram.lowfloor").Capacity), "the metro medium per place");
 
             Assert.That(Type("bus.articulated").Co2GramsPerKm, Is.GreaterThan(Type("bus.city").Co2GramsPerKm));

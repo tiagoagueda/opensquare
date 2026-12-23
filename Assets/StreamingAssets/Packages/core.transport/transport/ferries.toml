@@ -5,6 +5,8 @@
 # Keys are the type's fields in snake_case (docs/MODDING.md "Transport types");
 # keys left out keep the field's default. Names are English, translated when
 # shown. Money in cents; times of day in minutes after midnight.
+# Running costs a kilometre: cost_per_km_cents is the vessel's maintenance (as its
+# asset's maintenance_eur_per_km), fuel_cents_per_km the fuel apart from it (#1374).
 
 catalog = "ferries"
 
@@ -24,7 +26,8 @@ air_draught_metres = 9.0
 length_metres = 40.0
 beam_metres = 11.0
 purchase_cents = 800_000_000
-cost_per_km_cents = 1200
+cost_per_km_cents = 600
+fuel_cents_per_km = 600
 cost_per_hour_cents = 16_000
 cost_per_year_cents = 52_000_000
 pier_cents = 300_000_000
@@ -49,7 +52,8 @@ air_draught_metres = 24.0
 length_metres = 110.0
 beam_metres = 20.0
 purchase_cents = 6_000_000_000
-cost_per_km_cents = 13_500
+cost_per_km_cents = 1500
+fuel_cents_per_km = 12_000
 cost_per_hour_cents = 140_000
 cost_per_year_cents = 350_000_000
 pier_cents = 1_500_000_000

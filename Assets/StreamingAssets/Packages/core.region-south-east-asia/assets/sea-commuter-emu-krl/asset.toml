@@ -29,12 +29,17 @@ cargo_m3 = 0.0
 doors = 4
 boarding_s = 1.5
 step_free = false
+floor_mm = 1180
+door_width_mm = 1300
+door_height_mm = 1850
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 16
 gauge_mm = 1067
 power_systems = ["1.5kV DC"]
 line_kind = "commuter"
 train_cars = 8
+coupler = "shibata-sea-commuter-emu-krl"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

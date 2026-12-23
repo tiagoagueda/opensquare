@@ -86,6 +86,47 @@ namespace OpenSquare.Core.Assets
         Trough,
     }
 
+    /// <summary>What a vehicle carries to bridge a step or a gap at its doors (#1382), key <c>boarding_aid</c>.</summary>
+    [Flags]
+    public enum BoardingAids
+    {
+        None = 0,
+        /// <summary>A manual ramp the driver or crew put out (low-floor buses).</summary>
+        Ramp = 1,
+        /// <summary>A ramp that deploys itself.</summary>
+        PoweredRamp = 2,
+        /// <summary>A bridge plate carried on board, laid by the crew.</summary>
+        BridgePlate = 4,
+        /// <summary>A wheelchair lift (coaches: never level, step-free only with one).</summary>
+        Lift = 8,
+        /// <summary>A step that slides out at the door over the gap.</summary>
+        SlidingStep = 16,
+        /// <summary>A gap filler at the door sill.</summary>
+        GapFiller = 32,
+    }
+
+    /// <summary>Which sides of a vehicle have doors (#1382), key <c>door_sides</c>.</summary>
+    public enum DoorSides
+    {
+        Both,
+        Right,
+        Left,
+    }
+
+    /// <summary>Doorways of one kind on a side (#1382, table <c>[[vehicle_doors]]</c>): how many, their floor, clear width and height.</summary>
+    public sealed class VehicleDoorGroup
+    {
+        /// <summary>Doorways of this kind on one side.</summary>
+        public int Count;
+        public int FloorMm;
+        public int WidthMm;
+        public int HeightMm;
+        /// <summary>Their centres from the car's middle, metres, + forward; empty when the file does not say.</summary>
+        public double[] AtMetres = Array.Empty<double>();
+        /// <summary>A wheelchair door (PRM TSI, ADA "at least one door"): a step-free rider boards here.</summary>
+        public bool Accessible;
+    }
+
     /// <summary>How a vehicle loses value with age.</summary>
     public enum DepreciationCurve
     {
@@ -123,12 +164,107 @@ namespace OpenSquare.Core.Assets
         public double CargoCubicMetres;
         /// <summary>What kind of cargo it takes (<see cref="CargoKinds"/>); empty without cargo.</summary>
         public string CargoKind = string.Empty;
-        /// <summary>Passenger doors on the platform or kerb side; each is one boarding stream (a wide double door counts as two).</summary>
+        /// <summary>
+        /// Passenger doorways on the platform or kerb side (#1371): one doorway, whatever its leaves; how
+        /// many people pass it side by side comes from its width (<see cref="BoardingChannels"/>, #1382).
+        /// </summary>
         public int Doors;
         /// <summary>Seconds for one passenger to board or alight through one door.</summary>
         public double BoardingSeconds;
-        /// <summary>Step-free boarding from a kerb or platform (low floor, level boarding).</summary>
+        /// <summary>
+        /// Step-free boarding from a kerb or platform (low floor, level boarding): today's answer, which old
+        /// platforms keep until converted (#1346, X18). Once stops compare platform heights with
+        /// <see cref="FloorMm"/>, the file's <c>step_free</c> is only an override for files without a floor (V2).
+        /// </summary>
         public bool StepFree;
+
+        // ---- [vehicle] boarding (#1382): what the platform tool and the boarding model compare with a platform ----
+
+        /// <summary>
+        /// The floor at the doors above the top of rail (rail) or the road (road), mm, empty; key <c>floor_mm</c>.
+        /// 0 for a vehicle that does not board at platforms or kerbs (cars, wagons, ships, aircraft). A file
+        /// without it gets its role's default (<see cref="DefaultFloorMm"/>).
+        /// </summary>
+        public int FloorMm;
+        /// <summary>Whether the file gave <c>floor_mm</c> (or door groups): false when <see cref="FloorMm"/> is the role's default.</summary>
+        public bool FloorGiven;
+        /// <summary>Whether the file gave <c>step_free</c>: an override of the step-free rule only when it gave no floor (V2).</summary>
+        public bool StepFreeGiven;
+        /// <summary>A doorway's clear width, mm, key <c>door_width_mm</c>: it decides the boarding channels (X15).</summary>
+        public int DoorWidthMm;
+        /// <summary>A doorway's clear height, mm, key <c>door_height_mm</c>: for drawing and a check, not for time.</summary>
+        public int DoorHeightMm;
+        /// <summary>What the vehicle carries to bridge a step or a gap, key <c>boarding_aid</c> (a word or a list of words, <see cref="BoardingAidWords"/>).</summary>
+        public BoardingAids Aids;
+        /// <summary>Buses: how far the body lowers at a stop, mm, key <c>kneel_mm</c> (0 if it does not kneel).</summary>
+        public int KneelMm;
+        /// <summary>Which sides have doors, key <c>door_sides</c>: both, or one (Toronto's and Hong Kong's single-ended trams; buses on their kerb side).</summary>
+        public DoorSides DoorSides;
+        /// <summary>Whether the file gave <c>door_sides</c> (written back only then: a road vehicle's kerb side follows its traffic side).</summary>
+        public bool DoorSidesGiven;
+        /// <summary>
+        /// The doorways when they differ in floor or width, tables <c>[[vehicle_doors]]</c>: a partly low-floor tram,
+        /// the RER NG's narrower first door. Empty when every doorway is alike (<see cref="Doors"/> of
+        /// <see cref="DoorWidthMm"/> at <see cref="FloorMm"/>).
+        /// </summary>
+        public VehicleDoorGroup[] DoorGroups = Array.Empty<VehicleDoorGroup>();
+
+        /// <summary>The words <c>boarding_aid</c> takes, in <see cref="BoardingAids"/> order (after "none").</summary>
+        public static readonly string[] BoardingAidWords = { "none", "ramp", "powered_ramp", "bridge_plate", "lift", "sliding_step", "gap_filler" };
+
+        /// <summary>Clear width a boarding channel takes (X15): a door of 650 mm, the narrowest a bus may have, lets one person through at a time.</summary>
+        public const int ChannelWidthMm = 650;
+
+        /// <summary>People who pass a doorway of this clear width side by side (X15): max(1, floor(width ÷ 650 mm)).</summary>
+        public static int ChannelsOf(int widthMm) => Math.Max(1, widthMm / ChannelWidthMm);
+
+        /// <summary>
+        /// Boarding channels on one side (#1382, X15): every door group's count times its channels, or
+        /// <see cref="Doors"/> times the channels of <see cref="DoorWidthMm"/>. Data for the boarding model of
+        /// #1368 and #1393; today's dwell still counts <see cref="Doors"/>.
+        /// </summary>
+        public int BoardingChannels
+        {
+            get
+            {
+                if (DoorGroups.Length == 0) return Math.Max(0, Doors) * ChannelsOf(DoorWidthMm);
+                int channels = 0;
+                foreach (VehicleDoorGroup g in DoorGroups) channels += g.Count * ChannelsOf(g.WidthMm);
+                return channels;
+            }
+        }
+
+        /// <summary>The floor a step-free rider boards at: an accessible door group's, else the lowest group's, else <see cref="FloorMm"/>.</summary>
+        public int StepFreeFloorMm
+        {
+            get
+            {
+                if (DoorGroups.Length == 0) return FloorMm;
+                VehicleDoorGroup accessible = DoorGroups.FirstOrDefault(g => g.Accessible);
+                return accessible != null ? accessible.FloorMm : DoorGroups.Min(g => g.FloorMm);
+            }
+        }
+
+        /// <summary>Whether it boards at platforms or kerbs at all (a floor height of its own).</summary>
+        public bool BoardsAtPlatforms => FloorMm > 0;
+
+        /// <summary>
+        /// The floor a vehicle of this role is given when its file has none (#1382, V4): bus and trolleybus 330,
+        /// coach 370 (its first step), tram 350, metro 1,100, train 1,150, double-deck train 600, high-speed 1,250 mm;
+        /// 0 for roles that do not board at platforms.
+        /// </summary>
+        public static int DefaultFloorMm(string role, string lineKind, bool doubleDeck) => role switch
+        {
+            "bus" or "trolleybus" => 330,
+            "coach" => 370,
+            "tram" => 350,
+            "metro" => 1100,
+            "train" => lineKind == "high_speed" ? 1250 : doubleDeck ? 600 : 1150,
+            _ => 0,
+        };
+
+        /// <summary>A rail car at least this tall (m) is taken as double-deck for the default floor: single-deck cars stand below 4.25 m.</summary>
+        public const double DoubleDeckHeightMetres = 4.25;
         /// <summary>Minutes to load or unload a full cargo.</summary>
         public double LoadingMinutes;
         /// <summary>Most vehicles of this kind run together as one (rail cars in a train, 1 elsewhere).</summary>
@@ -302,7 +438,7 @@ namespace OpenSquare.Core.Assets
         // ---- [vehicle_energy] ----
 
         public EnergySource Primary;
-        /// <summary>Primary energy drawn per km in normal service, in the source's unit (<see cref="UnitOf"/>).</summary>
+        /// <summary>Primary energy drawn per km in normal service, in the source's unit (<see cref="UnitOf"/>): per car, a train adds its cars up (#1373).</summary>
         public double PrimaryPerKm;
         /// <summary>Range on a full primary store, km; 0 when it is not stored (wires, rails, muscle, wind).</summary>
         public double PrimaryRangeKm;
@@ -320,7 +456,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>Sound level beside it in normal running, dB(A) at 7.5 m (road: passing at 50 km/h; aircraft at take-off power).</summary>
         public double NoiseDb;
 
-        // ---- [vehicle_costs] (euros at 2025 prices) ----
+        // ---- [vehicle_costs] (euros at 2024 prices) ----
 
         public double PriceEuros;
         /// <summary>Expected service life in years and in km: whichever comes first.</summary>
@@ -338,6 +474,11 @@ namespace OpenSquare.Core.Assets
         public double MaintenanceGrowthPercentPerYear;
         /// <summary>Reliability: mean distance between failures that take it out of service, km, when new and well kept.</summary>
         public double MdbfKm;
+        /// <summary>
+        /// One corrective repair after a breakdown, euros, for the whole vehicle (a whole train for a train); 0: the kind's
+        /// typical figure (<see cref="Transit.FleetEconomics.RepairEuros"/>, #1374).
+        /// </summary>
+        public double RepairEuros;
         /// <summary>Wear: condition lost per year of age and per 100 000 km, percent, when maintained (neglect multiplies it).</summary>
         public double WearPercentPerYear;
         public double WearPercentPer100kKm;
@@ -506,6 +647,13 @@ namespace OpenSquare.Core.Assets
             s.Doors = passengers == 0 ? 0 : standees ? 3 : 1;
             s.BoardingSeconds = passengers == 0 ? 0 : standees ? 2.0 : 5.0;
             s.StepFree = standees;
+            // Boarding (#1382, V4): the role's floor and doors; the line kind and a double deck refine the floor in ReadBoarding.
+            s.FloorMm = passengers == 0 ? 0 : DefaultFloorMm(role, string.Empty, false);
+            bool road = role == "bus" || role == "trolleybus";
+            s.DoorWidthMm = s.FloorMm == 0 ? 0 : road ? 1200 : role == "coach" ? 900 : 1300;
+            s.DoorHeightMm = s.FloorMm == 0 ? 0 : role == "coach" ? 1800 : role == "bus" || role == "trolleybus" || role == "tram" ? 2000 : 1900;
+            s.Aids = road && s.FloorMm > 0 ? BoardingAids.Ramp : BoardingAids.None;
+            s.KneelMm = road && s.FloorMm > 0 ? 70 : 0;
             s.GaugeMm = mode == VehicleMode.Rail ? StandardGaugeMm : Rail.TrackGauges.Unset;
             s.CargoKind = cargoTonnes > 0 ? "general" : string.Empty;
             s.LoadingMinutes = cargoTonnes > 0 ? 30 : 0;
@@ -720,9 +868,131 @@ namespace OpenSquare.Core.Assets
             s.MaintenanceEurosPerYear = num(id, costs, "maintenance_eur_per_year", s.MaintenanceEurosPerYear);
             s.MaintenanceGrowthPercentPerYear = num(id, costs, "maintenance_growth_pct_per_year", s.MaintenanceGrowthPercentPerYear);
             s.MdbfKm = num(id, costs, "mdbf_km", s.MdbfKm);
+            s.RepairEuros = num(id, costs, "repair_eur", s.RepairEuros);
             s.WearPercentPerYear = num(id, costs, "wear_pct_per_year", s.WearPercentPerYear);
             s.WearPercentPer100kKm = num(id, costs, "wear_pct_per_100k_km", s.WearPercentPer100kKm);
             return s;
+        }
+
+        /// <summary>A floor at most this high (mm, less kneeling) boards from a kerb or a tram stop without steps: today's step_free for a file with a floor and no flag (#1382).</summary>
+        public const int LowFloorMm = 380;
+
+        /// <summary>
+        /// Reads the boarding keys of [vehicle] and the <c>[[vehicle_doors]]</c> tables (#1382) over the role's
+        /// defaults: <c>floor_mm</c>, <c>door_width_mm</c>, <c>door_height_mm</c>, <c>boarding_aid</c>,
+        /// <c>kneel_mm</c> and <c>door_sides</c>. A road vehicle's doors are on its kerb side unless the file says.
+        /// </summary>
+        internal void ReadBoarding(string id, string role, VehicleMode mode, Dictionary<string, object> vehicle, Dictionary<string, object> asset,
+            string trafficSide, double heightMetres, Func<string, Dictionary<string, object>, string, double, double> num, Func<Dictionary<string, object>, string, string> str)
+        {
+            StepFreeGiven = vehicle.ContainsKey("step_free");
+            bool hasFloor = vehicle.ContainsKey("floor_mm");
+            if (role == "train" && FloorMm > 0)
+            {
+                FloorMm = DefaultFloorMm(role, LineKind, mode == VehicleMode.Rail && heightMetres >= DoubleDeckHeightMetres);
+                if (LineKind == "high_speed") DoorWidthMm = 900;
+            }
+
+            FloorMm = Bounded(id, "floor_mm", num(id, vehicle, "floor_mm", FloorMm), 0, 5000);
+            DoorWidthMm = Bounded(id, "door_width_mm", num(id, vehicle, "door_width_mm", DoorWidthMm), 0, 5000);
+            DoorHeightMm = Bounded(id, "door_height_mm", num(id, vehicle, "door_height_mm", DoorHeightMm), 0, 5000);
+            KneelMm = Bounded(id, "kneel_mm", num(id, vehicle, "kneel_mm", KneelMm), 0, 500);
+            if (vehicle.TryGetValue("boarding_aid", out object aid))
+            {
+                var words = aid is string one ? new List<object> { one } : aid as List<object>;
+                if (words == null || words.Any(w => !(w is string text) || !BoardingAidWords.Contains(text.Trim())))
+                {
+                    throw new ModException($"{id}: \"boarding_aid\" must be one of {string.Join(", ", BoardingAidWords)}, or a list of them");
+                }
+
+                Aids = BoardingAids.None;
+                foreach (string word in words.Cast<string>())
+                {
+                    int i = Array.IndexOf(BoardingAidWords, word.Trim());
+                    if (i > 0) Aids |= (BoardingAids)(1 << (i - 1));
+                }
+            }
+
+            string sides = str(vehicle, "door_sides");
+            DoorSidesGiven = sides != null;
+            if (sides != null) DoorSides = ParseEnum<DoorSides>(id, "door_sides", sides);
+            else if (mode == VehicleMode.Road && FloorMm > 0) DoorSides = trafficSide == "left" ? DoorSides.Left : DoorSides.Right;
+
+            if (asset.TryGetValue("vehicle_doors", out object tables))
+            {
+                if (!(tables is List<object> list) || list.Any(t => !(t is Dictionary<string, object>)))
+                {
+                    throw new ModException($"{id}: door groups must be [[vehicle_doors]] tables");
+                }
+
+                DoorGroups = list.Cast<Dictionary<string, object>>().Select(t => ReadDoorGroup(id, t, num)).ToArray();
+                if (!hasFloor) FloorMm = StepFreeFloorMm;
+                if (!vehicle.ContainsKey("door_width_mm")) DoorWidthMm = DoorGroups[0].WidthMm;
+                if (!vehicle.ContainsKey("door_height_mm")) DoorHeightMm = DoorGroups[0].HeightMm;
+                if (!vehicle.ContainsKey("doors")) Doors = DoorGroups.Sum(g => g.Count);
+            }
+
+            FloorGiven = hasFloor || DoorGroups.Length > 0;
+            // A file with a floor and no flag (a mod): today's flag from the floor, at a kerb or a tram stop.
+            if (FloorGiven && !StepFreeGiven && (mode == VehicleMode.Road || role == "tram"))
+            {
+                bool low = StepFreeFloorMm - KneelMm <= LowFloorMm;
+                StepFree = mode == VehicleMode.Road ? (low && (Aids & (BoardingAids.Ramp | BoardingAids.PoweredRamp)) != 0) || (Aids & BoardingAids.Lift) != 0 : low;
+            }
+
+            VehicleDoorGroup ReadDoorGroup(string owner, Dictionary<string, object> t, Func<string, Dictionary<string, object>, string, double, double> n)
+            {
+                var g = new VehicleDoorGroup
+                {
+                    Count = Bounded(owner, "vehicle_doors.count", n(owner, t, "count", 1), 1, 100),
+                    FloorMm = Bounded(owner, "vehicle_doors.floor_mm", n(owner, t, "floor_mm", FloorMm), 0, 5000),
+                    WidthMm = Bounded(owner, "vehicle_doors.width_mm", n(owner, t, "width_mm", DoorWidthMm), 0, 5000),
+                    HeightMm = Bounded(owner, "vehicle_doors.height_mm", n(owner, t, "height_mm", DoorHeightMm), 0, 5000),
+                };
+                if (t.TryGetValue("at_m", out object at))
+                {
+                    if (!(at is List<object> places) || places.Any(p => !(p is double || p is long || p is int)))
+                    {
+                        throw new ModException($"{owner}: [[vehicle_doors]] at_m must be a list of numbers (metres from the car's middle, + forward)");
+                    }
+
+                    g.AtMetres = places.Select(Convert.ToDouble).ToArray();
+                }
+
+                if (t.TryGetValue("accessible", out object accessible))
+                {
+                    g.Accessible = accessible as bool? ?? throw new ModException($"{owner}: [[vehicle_doors]] accessible must be true or false");
+                }
+
+                return g;
+            }
+        }
+
+        /// <summary>The words of a set of boarding aids, in <see cref="BoardingAidWords"/> order; "none" for none.</summary>
+        public static string[] AidWords(BoardingAids aids)
+        {
+            var words = new List<string>();
+            for (int i = 1; i < BoardingAidWords.Length; i++)
+            {
+                if (((int)aids & (1 << (i - 1))) != 0) words.Add(BoardingAidWords[i]);
+            }
+
+            return words.Count == 0 ? new[] { BoardingAidWords[0] } : words.ToArray();
+        }
+
+        /// <summary>Writes the [[vehicle_doors]] tables (#1382), after every other table of the file.</summary>
+        internal void WriteDoorGroups(TomlWriter w)
+        {
+            foreach (VehicleDoorGroup g in DoorGroups)
+            {
+                w.ArrayTable("vehicle_doors");
+                w.Set("count", g.Count);
+                w.Set("floor_mm", g.FloorMm);
+                w.Set("width_mm", g.WidthMm);
+                w.Set("height_mm", g.HeightMm);
+                if (g.AtMetres.Length > 0) w.Set("at_m", g.AtMetres);
+                if (g.Accessible) w.Set("accessible", true);
+            }
         }
 
         /// <summary>Writes the [vehicle] keys after role, then the other vehicle tables.</summary>
@@ -737,6 +1007,18 @@ namespace OpenSquare.Core.Assets
             w.Set("doors", Doors);
             w.Set("boarding_s", BoardingSeconds);
             w.Set("step_free", StepFree);
+            if (FloorMm > 0)  // boarding (#1382)
+            {
+                w.Set("floor_mm", FloorMm);
+                w.Set("door_width_mm", DoorWidthMm);
+                w.Set("door_height_mm", DoorHeightMm);
+                string[] aids = AidWords(Aids);
+                if (aids.Length == 1) w.Set("boarding_aid", aids[0]);
+                else w.Set("boarding_aid", aids);
+                if (KneelMm > 0) w.Set("kneel_mm", KneelMm);
+                if (DoorSidesGiven) w.Set("door_sides", Snake(DoorSides.ToString()));
+            }
+
             w.Set("loading_min", LoadingMinutes);
             w.Set("max_units", MaxUnits);
             if (RunningGear == RunningGear.CentralRail) w.Set("gauge_mm", Rail.CentralRail.GaugeMm);   // no gauge: 0 (#1307)
@@ -802,9 +1084,11 @@ namespace OpenSquare.Core.Assets
             w.Set("maintenance_eur_per_year", MaintenanceEurosPerYear);
             w.Set("maintenance_growth_pct_per_year", MaintenanceGrowthPercentPerYear);
             w.Set("mdbf_km", MdbfKm);
+            if (RepairEuros > 0) w.Set("repair_eur", RepairEuros);
             w.Set("wear_pct_per_year", WearPercentPerYear);
             w.Set("wear_pct_per_100k_km", WearPercentPer100kKm);
             Sections?.Write(w);
+            WriteDoorGroups(w);  // #1382
         }
     }
 }

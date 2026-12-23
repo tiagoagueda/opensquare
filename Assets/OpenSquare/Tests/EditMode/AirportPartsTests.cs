@@ -271,6 +271,110 @@ namespace OpenSquare.Tests
             Assert.IsTrue(found.Exists(f => f.Level == FindingLevel.Warn && f.PartId == close.Id), "150 m: under the 158 m");
         }
 
+        // ---- issue #1458: what a part sent by a peer may hold ----
+
+        static AirportPart Sent(AirportPartKind kind, params (float x, float z)[] points)
+        {
+            var p = new AirportPart { Kind = kind };
+            p.Points.AddRange(points.Length > 0 ? points : new[] { (10f, 20f) });
+            return p;
+        }
+
+        [Test]
+        public void AnApronThatCrossesItselfOrIsAsLargeAsACountryIsRefusedBeforeItIsLaidOut()
+        {
+            const string crosses = "The outline crosses itself.", large = "This part of the airport is too large.";
+            string Apron(params (float x, float z)[] points) => AirportPartLimits.ShapeRefusal(Sent(AirportPartKind.Apron, points));
+
+            Assert.That(Apron((0, 0), (300, 0), (300, 200), (0, 200)), Is.Null);
+            Assert.That(Apron((0, 0), (300, 0), (300, 200), (150, 50), (0, 200)), Is.Null, "a notch");
+            Assert.That(Apron((0, 0), (300, 0), (300, 0), (300, 200), (0, 200), (0, 200), (0, 0)), Is.Null, "corners clicked twice, and closed by hand");
+            Assert.That(Apron((0, 0), (150, 0), (300, 0), (300, 200), (0, 200)), Is.Null, "a corner on a straight side");
+
+            // Two triangles of opposite turns: no signed area, so no price.
+            Assert.That(AirportPartCatalog.PriceCents(Sent(AirportPartKind.Apron, (-500, -500), (500, 500), (500, -500), (-500, 500))), Is.Zero);
+            Assert.That(Apron((-500, -500), (500, 500), (500, -500), (-500, 500)), Is.EqualTo(crosses), "a bow tie");
+            Assert.That(Apron((0, 0), (500, 500), (500, -500), (0, 0), (-500, 500), (-500, -500)), Is.EqualTo(crosses), "a bow tie that only touches in its middle");
+            Assert.That(Apron((-1e6f, -1e6f), (1e6f, 1e6f), (1e6f, -1e6f), (-1e6f, 1e6f)), Is.EqualTo(large));
+            Assert.That(Apron((0, 0), (1e6f, 0), (1e6f, 1)), Is.EqualTo(large), "a sliver");
+        }
+
+        [Test]
+        public void ALineABuildingAndAFarmOfAnySizeAreNotLaidOut()
+        {
+            Assert.That(AirportPartLimits.ShapeRefusal(Sent(AirportPartKind.ServiceRoad, (0, 0), (2_000, 0), (2_000, 900))), Is.Null);
+            Assert.That(AirportPartLimits.ShapeRefusal(Sent(AirportPartKind.ServiceRoad, (0, 0), (1e6f, 0))), Is.Not.Null);
+            Assert.That(AirportPartLimits.ShapeRefusal(Sent(AirportPartKind.FuelPipeline, (0, 0), (60_000, 0))), Is.Null, "a pipeline goes further");
+            AirportPart runway = Sent(AirportPartKind.Runway, (0, 0), (4_000, 0));
+            runway.SetRunwayHeights(4_100f, 4_110f);
+            Assert.That(AirportPartLimits.ShapeRefusal(runway), Is.Null, "its ends' heights are no footprint");
+            Assert.That(AirportPartLimits.Problem(runway), Is.Null, "as the console sends one it has checked");
+            AirportPart hall = Sent(AirportPartKind.ProcessorHall);
+            hall.SizeX = 100_000f;
+            Assert.That(AirportPartLimits.ShapeRefusal(hall), Is.Not.Null);
+            AirportPart farm = Sent(AirportPartKind.FuelFarm);
+            farm.Value = 24_000;
+            Assert.That(AirportPartLimits.ShapeRefusal(farm), Is.Null);
+            farm.Value = 10_000_000;
+            Assert.That(AirportPartLimits.ShapeRefusal(farm), Is.Not.Null, "thousands of tanks by its storage");
+        }
+
+        [Test]
+        public void APartsNumbersAreHeldToItsKind()
+        {
+            string Problem(AirportPartKind kind, int value = 0, int count = 0, byte flags = 0, float x = 0f, float z = 0f, float width = 0f)
+            {
+                AirportPart p = Sent(kind);
+                (p.Value, p.Count, p.Flags, p.SizeX, p.SizeZ, p.WidthM) = (value, count, flags, x, z, width);
+                return AirportPartLimits.Problem(p);
+            }
+
+            // What the tools send.
+            Assert.That(Problem(AirportPartKind.FuelFarm, 24_000, 8, AirportPart.Bunded), Is.Null);
+            Assert.That(Problem(AirportPartKind.GseYard, 0, 6), Is.Null);
+            Assert.That(Problem(AirportPartKind.ProcessorHall, 3, 0, AirportPart.International, 108f, 36f), Is.Null);
+            Assert.That(Problem(AirportPartKind.Connector, flags: AirportPart.Tunnel), Is.Null);
+            Assert.That(Problem(AirportPartKind.FuelRack, 4, 1), Is.Null);
+            Assert.That(Problem(AirportPartKind.Hotel, 0, 480, 0, 60f, 30f), Is.Null);
+
+            Assert.That(Problem(AirportPartKind.FuelFarm, 0, 10_000_000, AirportPart.Bunded, 95f, 40f), Is.Not.Null, "ten million tanks for nothing");
+            Assert.That(Problem(AirportPartKind.FuelFarm, 0, 60, AirportPart.Bunded, 95f, 40f), Is.Not.Null, "sixty on the ground of three");
+            Assert.That(Problem(AirportPartKind.Terminal, 800), Is.Null);
+            Assert.That(Problem(AirportPartKind.Terminal, 3_000), Is.Null);
+            Assert.That(Problem(AirportPartKind.Terminal, 10_000_000, x: 1f, z: 1f), Is.Not.Null, "ten million passengers in a cupboard");
+            Assert.That(Problem(AirportPartKind.Terminal, 400, x: 20f, z: 20f), Is.Not.Null);
+            Assert.That(Problem(AirportPartKind.GseYard, 20), Is.Null);
+            Assert.That(Problem(AirportPartKind.GseYard, 10_000_000), Is.Not.Null);
+            Assert.That(Problem(AirportPartKind.GseYard, 200, x: 10f, z: 10f), Is.Not.Null);
+            Assert.That(Problem(AirportPartKind.Tower, 100_000), Is.Not.Null);
+            Assert.That(Problem(AirportPartKind.ServiceRoad, width: 0.001f), Is.Not.Null, "a road too thin to cost anything");
+
+            Assert.That(Problem(AirportPartKind.Stand, flags: AirportPart.Hydrant), Is.Null);
+            Assert.That(Problem(AirportPartKind.SurveillanceRadar, flags: AtcParts.Mitigated), Is.Null, "paid for in its price");
+            foreach (AirportPartKind kind in new[] { AirportPartKind.Stand, AirportPartKind.FireStation, AirportPartKind.Terminal, AirportPartKind.GseYard })
+                Assert.That(Problem(kind, flags: AirportPart.LegacySize), Is.Not.Null, $"{kind}: only a converted airport's");
+        }
+
+        [Test]
+        public void TheNavigationKitsKeepToThePartsLimits()
+        {
+            AirportPreset preset = AirportPresets.Find("international");
+            AirportRunway rw = Runway(AirportPresets.ClampRunway(preset, 0));
+            AirportPlan plan = AirportPresets.Build(preset, rw, 1);
+            var parts = new List<AirportPart>();
+            foreach (AtcKitLevel level in new[] { AtcKitLevel.Rnav, AtcKitLevel.Cat1, AtcKitLevel.Cat2, AtcKitLevel.Cat3 })
+            {
+                AtcParts.AddKit(level, true, rw, plan.First(AirportPartKind.Runway), 1, (0f, 0f), p =>
+                {
+                    parts.Add(p);
+                    return p;
+                });
+            }
+
+            Assert.That(parts.Count, Is.GreaterThan(20));
+            foreach (AirportPart p in parts.Concat(plan.Parts)) Assert.That(AirportPartLimits.Problem(p) ?? AirportPartLimits.ShapeRefusal(p), Is.Null, p.ToString());
+        }
+
         [Test]
         public void AFarFireStationCapsTheCategory()
         {
