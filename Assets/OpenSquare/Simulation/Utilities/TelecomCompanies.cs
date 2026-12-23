@@ -80,8 +80,8 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>A fibre exchange: the company pays for it, but it is part of the backbone and stays its owner's.</summary>
         public static bool IsExchange(FacilityType type) => type != null && type.Kind == UtilityKind.Fibre && type.Role == FacilityRole.OutsideConnection;
 
-        /// <summary>Why an operator may not place this here, or null. The command and the tool's preview use it.</summary>
-        public static string CheckFacility(EntityManager em, FacilityType type, float3 position)
+        /// <summary>Why an operator may not build this anywhere now, or null.</summary>
+        public static string TypeRefusal(EntityManager em, FacilityType type)
         {
             if (!Builds(type)) return Translations.Mark("A telecom company builds phone masts, fibre cables and their exchanges.");
             if (!UtilityEditor.Unlocked(em, type.Kind)) return Translations.Mark("Not unlocked yet in this scenario.");
@@ -90,6 +90,22 @@ namespace OpenSquare.Simulation.Utilities
             {
                 return Translations.Mark("The backbone here is the town's: ask the town for an exchange.");
             }
+
+            return null;
+        }
+
+        /// <summary>Why an operator may not lay this anywhere now, or null.</summary>
+        public static string TypeRefusal(EntityManager em, LineType type)
+        {
+            if (!Builds(type)) return Translations.Mark("A telecom company builds phone masts, fibre cables and their exchanges.");
+            if (!UtilityEditor.Unlocked(em, type.Kind)) return Translations.Mark("Not unlocked yet in this scenario.");
+            return UtilityEditor.GameYear(em) is int year && !UtilityCatalog.Available(type, year) ? UtilityEditor.NotInService : null;
+        }
+
+        /// <summary>Why an operator may not place this here, or null. The command and the tool's preview use it.</summary>
+        public static string CheckFacility(EntityManager em, FacilityType type, float3 position)
+        {
+            if (TypeRefusal(em, type) is string refused) return refused;
 
             if (Core.Terrain.MapSession.HasMap &&
                 Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(Core.Terrain.MapSession.Current, position.xz, Core.Terrain.Layers.ProtectedBuilding.Utility, false) is string reserve)
@@ -102,13 +118,8 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>Why an operator may not lay this here, or null.</summary>
-        public static string CheckLine(EntityManager em, LineType type, float3 from, float3 to)
-        {
-            if (!Builds(type)) return Translations.Mark("A telecom company builds phone masts, fibre cables and their exchanges.");
-            if (!UtilityEditor.Unlocked(em, type.Kind)) return Translations.Mark("Not unlocked yet in this scenario.");
-            if (UtilityEditor.GameYear(em) is int year && !UtilityCatalog.Available(type, year)) return UtilityEditor.NotInService;
-            return UtilityEditor.CheckLine(em, type, from, to, editor: true);
-        }
+        public static string CheckLine(EntityManager em, LineType type, float3 from, float3 to) =>
+            TypeRefusal(em, type) ?? UtilityEditor.CheckLine(em, type, from, to, editor: true);
 
         // ------------------------------------------------------------ its month
 

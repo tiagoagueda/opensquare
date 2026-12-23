@@ -107,6 +107,7 @@ namespace OpenSquare.UI
             }
 
             into.Add(head);
+            if (Simulation.Utilities.TelecomCompanies.OperatorOf(org) is string telecom) TelecomRow(into, telecom);
             if (book == null)
             {
                 into.Add(Ui.Text("No books yet: they open with its first money.", "os-small", "os-dim"));
