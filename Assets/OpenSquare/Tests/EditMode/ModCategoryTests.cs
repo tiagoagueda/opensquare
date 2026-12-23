@@ -142,6 +142,9 @@ namespace OpenSquare.Tests
                 ["core.audio"] = ModCategory.Sounds,
                 ["core.economy"] = ModCategory.Rules,
                 ["core.rules"] = ModCategory.Rules,
+                ["core.rules-north-america"] = ModCategory.Rules,
+                // The North American region pack (#779, #965): buildings first, then props and vehicles.
+                ["core.region-north-america"] = ModCategory.Buildings,
                 ["core.scenarios"] = ModCategory.Scenarios,
                 ["core.europe-vehicles"] = ModCategory.Vehicles,
                 ["core.europe-signs"] = ModCategory.Props,
@@ -177,6 +180,7 @@ namespace OpenSquare.Tests
                 ["core.landmarks-central-asia"] = ModCategory.Buildings,
                 ["core.landmarks-caucasus"] = ModCategory.Buildings,
                 ["core.landmarks-ma"] = ModCategory.Buildings,
+                ["core.region-south-asia"] = ModCategory.Buildings,
             };
 
             var errors = new List<string>();

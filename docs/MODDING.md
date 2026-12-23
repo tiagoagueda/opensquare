@@ -1342,8 +1342,9 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships one starter kit outside Europe,
-`core.kit-us` (the United States), and the culture names in `core.names`.
+only: no country is named in the code. The game ships two kits outside Europe,
+`core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
+culture names in `core.names`.
 
 ```toml
 id = "us"                        # lower case letters, digits and '-'
@@ -1391,6 +1392,15 @@ stop = "core.kit-us/stop-sign"
 # distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
 ```
 
+The Canada kit, `core.region-north-america/regions/ca.toml`, sits beside the US kit. Both build
+North American buildings and play by `core.rules-north-america/north-america` (see "The North
+American ruleset" in [RULESETS.md](RULESETS.md)). Canada differs where the country does: it reads
+km/h (`units = "metric"`), its speed signs are the white MUTCD Canada Rb-1 plates in km/h
+(`core.region-north-america/na-ca-speed-limit-<n>`), it shows Canadian dollars, and it names people,
+firms and districts in English and French (the culture `canada`, in
+`core.region-north-america/names/canada.toml`). One kit covers the whole country; Quebec's ARRÊT
+stop signs are not drawn yet. Its road markings are the US kit's: yellow centre lines.
+
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
   control character or a bad id leaves the kit out, and the reason is logged with the file and key.
   A kit that asks for a package that is not loaded is kept, and the missing package is logged.
@@ -1400,6 +1410,14 @@ stop = "core.kit-us/stop-sign"
   board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
   plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
   the built-in US style says in code, so loading it changes nothing.
+- **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
+  with no countries (for an invented map), and `jp` (Japan, with its own speed
+  signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
+  Macau), each with its region, picture, traffic side, `[models]` (the street light, the
+  utility pole, and Japan's or China's stop and give-way signs), currency, centre-line colour
+  and culture of names (`ja` from
+  `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
+  writes them from `Tools/assets/region_east_asia_data.py`.
 - **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
   (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
   else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and

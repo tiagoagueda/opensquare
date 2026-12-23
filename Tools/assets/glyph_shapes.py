@@ -2390,9 +2390,9 @@ def g_yard_ramp(c):
 
 
 # Track gauges (#919): a length of track seen from above, the rails as far apart
-# as the gauge, so the gauges read against each other: 600 mm narrow to 1668 mm
-# Iberian broad. The game picks the nearest (GlyphNames.Gauge).
-GAUGE_GLYPHS_MM = (600, 762, 1000, 1067, 1435, 1520, 1668)
+# as the gauge, so the gauges read against each other: 600 mm narrow to 1676 mm
+# Indian broad (1600 mm Irish, 1668 Iberian between). The game picks the nearest (GlyphNames.Gauge).
+GAUGE_GLYPHS_MM = (600, 762, 1000, 1067, 1435, 1520, 1600, 1668, 1676)
 
 
 def track_gauge(c, mm):

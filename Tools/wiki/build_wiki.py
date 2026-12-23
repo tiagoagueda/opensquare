@@ -55,6 +55,15 @@ GROUPS = [
      ["core.europe-vehicles", "core.vehicles-portugal", "core.vehicles-spain", "core.vehicles-france", "core.vehicles-germany",
       "core.vehicles-italy", "core.vehicles-switzerland", "core.vehicles-austria", "core.vehicles-united-kingdom", "core.vehicles-united-states",
       "core.vehicles-japan", "core.vehicles-china", "core.vehicles-trams"]),
+    # Wave 15 region packs (#968): each holds a region's homes, towers, shops, services, farms, street furniture and vehicles.
+    ("Latin America", "Mexico, Central and South America and the Caribbean: homes of every density, towers, shops, services, trains, trams, buses and road vehicles in the region's manner.",
+     ["core.region-latin-america"]),
+    ("Region: Oceania", "Generic models in the look of Australia, New Zealand and the Pacific: trains, trams, buses, vehicles, homes, towers, shops, farms and services.",
+     ["core.region-oceania"]),
+    ("Region packs", "Generic models inspired by one world region's own designs, offered where that region is active: homes, shops, services, street furniture and vehicles.",
+     ["core.region-south-asia"]),
+    ("World regions", "Region packs: a region's own homes, shops, towers, services, vehicles, street furniture and road signs, grown and offered where the region is active.",
+     ["core.region-north-america"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]

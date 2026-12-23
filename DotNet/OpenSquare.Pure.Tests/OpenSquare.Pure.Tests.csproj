@@ -195,6 +195,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CentralAsiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MoroccoLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionAfricaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
@@ -438,6 +439,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SurfaceFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArticulatedVehiclePackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NorthAmericaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MayorPlannerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContestedProjectsTests.cs" />
@@ -754,7 +756,11 @@
     <Compile Include="$(OsDir)Tests\EditMode\ResidentNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OceaniaPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SouthAsiaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionPlacesTests.cs" />
+    <!-- Wave 15, east-asia lane (#969). -->
+    <Compile Include="$(OsDir)Tests\EditMode\RegionEastAsiaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestBrushTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunPiecesTests.cs" />
