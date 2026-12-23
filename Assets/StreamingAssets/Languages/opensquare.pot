@@ -2616,6 +2616,12 @@ msgstr ""
 msgid "{0} is insolvent: the scenario is lost"
 msgstr ""
 
+#. A notification title in a game of several players: the company ran out of money, so the players who run it have lost; the others play on (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "{0} is insolvent: the players who run it have lost the scenario"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs
 msgid "Unknown seaplane base."
 msgstr ""
@@ -34419,6 +34425,17 @@ msgstr ""
 #. A text in the hud. {0} is a name
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "An objective of the scenario was missed."
+msgstr ""
+
+#. Why the scenario is lost: the company the player runs ran out of money (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+#, csharp-format
+msgid "{0} went insolvent."
+msgstr ""
+
+#. A note under "Scenario lost" in a game of several players: only this player's company failed (issue #1414)
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+msgid "The scenario goes on for the other players. If you keep playing, its rules stay."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
