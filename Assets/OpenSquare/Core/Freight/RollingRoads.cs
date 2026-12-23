@@ -132,8 +132,8 @@ namespace OpenSquare.Core.Freight
 
                 q.DriveThereSeconds = export ? there : 0f;
                 q.Seconds += there;
-                q.FareCents = rule.FareCents;
-                double cents = perSecond * q.Seconds + KmCents(toTerminal) + rule.FareCents;
+                q.FareCents = FareCents(rule);
+                double cents = perSecond * q.Seconds + KmCents(toTerminal) + q.FareCents;
                 q.GeneralisedSeconds = (float)(cents / perSecond);
                 if (cents >= bestCents) continue;
                 best = q;
@@ -142,6 +142,13 @@ namespace OpenSquare.Core.Freight
 
             return best;
         }
+
+        /// <summary>
+        /// #1581: the fare as the choice weighs it, the one place that reads it. It is one real lorry's, as are the time and
+        /// the kilometres it is weighed against, so it is not multiplied by the clock's time scale: that is for money booked
+        /// to a line, whose trains each stand for several, and nothing is booked here (the railway keeps the fare).
+        /// </summary>
+        static long FareCents(RollingRoadRule rule) => Math.Max(0, rule.FareCents);
 
         static double Metres(MapPoint a, MapPoint b)
         {

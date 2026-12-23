@@ -49,6 +49,9 @@ namespace OpenSquare.Core.Freight
         public string Reason = string.Empty;
         public long CostCents;
 
+        /// <summary>Upkeep a year, without any markup.</summary>
+        public long UpkeepCentsPerYear;
+
         internal void Say(in Judgement j)
         {
             Judgement worst = Judgement.Worst(Worst, j);
@@ -90,7 +93,8 @@ namespace OpenSquare.Core.Freight
             if (!(length >= MinLength)) return plan.Refuse(TooShort);
 
             int side = request.Side < 0 ? -1 : 1;
-            float offset = 0f, cents = 0f;
+            float offset = 0f;
+            long cents = 0;
             for (int i = 0; i < n; i++)
             {
                 FreightTrackRole role = request.Roles[i];
@@ -119,10 +123,12 @@ namespace OpenSquare.Core.Freight
                 if (i > 0 && Folds(request.First, curve)) track.Radius = new Judgement(LimitVerdict.Refuse, FreightTrackRules.TooTight, 0f, rules.Radius(role, request.Kind).Hard);
                 plan.Tracks.Add(track);
                 plan.Say(track.Worst);
-                cents += curve.Length();
+                float metres = curve.Length();
+                cents += costs.TrackCents(role, metres);
+                plan.UpkeepCentsPerYear += costs.TrackUpkeepCents(role, metres);
             }
 
-            plan.CostCents = FreightPartCosts.Marked(costs.YardTrackCents(cents), request.LiveLine);
+            plan.CostCents = FreightPartCosts.Marked(cents, request.LiveLine);
             return plan;
         }
 

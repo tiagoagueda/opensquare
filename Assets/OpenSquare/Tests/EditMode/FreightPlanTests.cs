@@ -119,6 +119,25 @@ namespace OpenSquare.Tests
             live.LiveLine = true;
             Assert.That(Plan(live).CostCents, Is.GreaterThan(plan.CostCents));
         }
+
+        [Test]
+        public void AHumpAndItsBowlCostTheirMachinesToo()
+        {
+            FreightPartCosts costs = FreightPartCosts.Current;
+            YardRequest plain = Request(10), hump = Request(10);
+            plain.Roles = Enumerable.Repeat(FreightTrackRole.Loading, 10).ToArray();
+            hump.Roles = Enumerable.Repeat(FreightTrackRole.Bowl, 10).ToArray();
+            hump.Roles[0] = FreightTrackRole.Arrival;
+            hump.Roles[1] = FreightTrackRole.Hump;
+            YardPlan a = Plan(plain), b = Plan(hump);
+            Assert.That(b.Allowed, Is.True, b.Reason);
+            long machines = costs.Part(FreightPartKeys.HumpCrest).PriceCents(PartMeasure.One) + 8 * costs.Part(FreightPartKeys.BowlTrack).PriceCents(PartMeasure.One);
+            Assert.That(machines, Is.GreaterThan(0));
+            Assert.That(b.CostCents - a.CostCents, Is.EqualTo(FreightPartCosts.Marked(machines, false)).Within(100));
+            Assert.That(b.UpkeepCentsPerYear - a.UpkeepCentsPerYear, Is.EqualTo(costs.RoleUpkeepCents(FreightTrackRole.Hump) + 8 * costs.RoleUpkeepCents(FreightTrackRole.Bowl)).Within(100));
+            Assert.That(a.UpkeepCentsPerYear, Is.GreaterThan(0));
+            Assert.That(costs.RoleCents(FreightTrackRole.Arrival), Is.Zero);
+        }
     }
 
     /// <summary>Whether a loading place may stand where it is drawn (#1363).</summary>
@@ -261,6 +280,38 @@ namespace OpenSquare.Tests
             Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
             Assert.That(plan.Stretches[0].judgement.IsOk, Is.True);
             Assert.That(plan.Stretches[plan.Stretches.Count - 1].judgement.IsRefused, Is.True);
+        }
+
+        [Test]
+        public void APlaceDrawnAgainIsNotInItsOwnWay()
+        {
+            var rack = new LoadingPlaceRequest
+            {
+                Id = 9, Kind = LoadingPlaceKind.TankRack, Product = TankProduct.Oil, From = 100f, To = 137f, Side = 1, Width = 10f, Terminal = 1, Classes = UnClassSet.Of(UnClass.C3),
+            };
+            PlatformTrack track = Straight();
+            var site = new HazardSite
+            {
+                Kind = HazardSiteKind.Rack, Id = 9, Terminal = 1, Product = TankProduct.Oil, Classes = rack.Classes, Footprint = LoadingPlaceChecks.StretchOf(track, 0.25f, 0.34f, 1, 10f),
+            };
+            LoadingPlacePlan plan = OnTrack(rack, track, FreightTrackRole.Loading, false, site);
+            Assert.That(plan.Allowed && !plan.Warns, Is.True, plan.Reason);
+            site.Id = 10;
+            Assert.That(OnTrack(rack, track, FreightTrackRole.Loading, false, site).Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "another rack is");
+        }
+
+        [Test]
+        public void TheDangerousGoodsFlagWaitsForItsZones()
+        {
+            LoadingPlaceRequest pad = Pad();
+            pad.Flags = PlaceFlags.DangerousGoods;
+            Assert.That(OnTrack(pad, Straight()).Allowed, Is.True, "every flag is on in these tests");
+            Assert.That(m_Rules.Clone().EnabledFlags, Is.EqualTo(m_Rules.EnabledFlags));
+            m_Rules = FreightPlaceRules.Default();
+            Assert.That(OnTrack(pad, Straight()).Allowed, Is.False);
+            pad.Flags = PlaceFlags.Reefer;
+            Assert.That(OnTrack(pad, Straight()).Allowed, Is.True);
+            foreach (FreightStorageKind kind in FreightPlaceRules.Stores) Assert.That(m_Rules.FlagsOf(kind) & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None), kind.ToString());
         }
 
         [Test]

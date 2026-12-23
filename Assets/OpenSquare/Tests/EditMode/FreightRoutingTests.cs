@@ -107,6 +107,48 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATerminalThatIsNotOpenGetsNoLineAndNoGoods()
+        {
+            var ends = new List<(long, MapPoint)> { (-1, new MapPoint(-5_000, 0)) };
+            List<TerminalService> Lines(TerminalModel t) => FreightRouting.Services(new[] { t }, null, ends, null);
+            TerminalModel Closed(TerminalModel t, bool gate)
+            {
+                if (gate) t.GateLanes = 0;
+                else t.Connected = false;
+                return t;
+            }
+
+            TerminalModel Parcels()
+            {
+                TerminalModel t = Terminal(5, new MapPoint(300, 0), 100f, Place(LoadingPlaceKind.ParcelPlatform, 4));
+                t.Parcels = true;
+                return t;
+            }
+
+            TerminalModel Both()
+            {
+                TerminalModel t = Terminal(6, default, 400f, Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.RollingRoadRamp));
+                t.Tracks[0] = new TerminalTrack { Role = FreightTrackRole.Loading, Length = 400f, HasPlace = true, HasRamp = true };
+                return t;
+            }
+
+            Assert.That((Lines(Pads(1, 0)).Count, Lines(Parcels()).Count, Lines(Both()).Count), Is.EqualTo((1, 1, 2)));
+            foreach (bool gate in new[] { true, false })
+            {
+                Assert.That(Lines(Closed(Pads(1, 0), gate)), Is.Empty);
+                Assert.That(Lines(Closed(Parcels(), gate)), Is.Empty);
+                Assert.That(Lines(Closed(Both(), gate)), Is.Empty);
+                Assert.That(Choose(new[] { Of(Closed(Pads(1, 10), gate)), Of(Pads(2, 900)) }, "textiles"), Is.EqualTo(1), "the farther one is open");
+                Assert.That(FreightRouting.ChooseParcels(new[] { Of(Closed(Parcels(), gate)) }, Good("textiles"), s_Firm, null), Is.EqualTo(-1));
+            }
+
+            // Doors let goods in but no lorry onto the train: all its trains are for goods.
+            TerminalModel doors = Closed(Both(), gate: true);
+            doors.Places.Add(Place(LoadingPlaceKind.GoodsDockRoad));
+            Assert.That(Lines(doors).Select(x => (x.Kind, x.Trains)), Is.EqualTo(new[] { (TerminalServiceKind.Goods, 2) }));
+        }
+
+        [Test]
         public void TrainsFollowTheTracks()
         {
             Assert.That(FreightRouting.Trains(0, 300f, 0f), Is.EqualTo((2, 0)));
@@ -233,7 +275,10 @@ namespace OpenSquare.Tests
             Assert.That(Ramp().HasRamp && !Ramp().HasGoodsPlaces, Is.True);
         }
 
-        static ShuttleQuote Best(FreightDirection direction, UnClass dangerous, bool takesDanger, long fare, MapPoint gate)
+        // 72 km/h everywhere.
+        static int DriveAnywhere(MapPoint a, MapPoint b) => (int)(Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2)) / 20);
+
+        static ShuttleQuote Best(FreightDirection direction, UnClass dangerous, bool takesDanger, long fare, MapPoint gate, Func<MapPoint, MapPoint, int> drive = null, int queued = 0)
         {
             var s = new CarShuttles();
             ShuttleTrain train = ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 10);
@@ -241,9 +286,8 @@ namespace OpenSquare.Tests
             s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
             var sites = new[] { new RollingRoadSite { Line = 7, Gate = gate, RailwayEnd = new MapPoint(20_000, 0), DangerousGoods = takesDanger } };
             var rule = new RollingRoadRule { FareCents = fare };
-            // 72 km/h everywhere.
-            int Drive(MapPoint a, MapPoint b) => (int)(Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2)) / 20);
-            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, Drive, 3_000, rule, 0, Tps);
+            if (queued > 0) Assert.That(s.Book(7, 0, ShuttleVehicle.Lorry, queued, 0, Tps), Is.True);
+            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, drive ?? DriveAnywhere, 3_000, rule, 0, Tps);
         }
 
         [Test]
@@ -259,6 +303,88 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Best(FreightDirection.Export, UnClass.None, false, 0, new MapPoint(-50_000, 0)).Ok, Is.False, "the other way");
+        }
+
+        [Test]
+        public void WithoutARoadToTheGatewayTheTrainIsTheOnlyWay()
+        {
+            var gate = new MapPoint(2_000, 0);
+            foreach (FreightDirection way in new[] { FreightDirection.Export, FreightDirection.Import })
+            {
+                Assert.That(Best(way, UnClass.None, false, 100_000_00, gate, (a, b) => Math.Max(a.X, b.X) == 20_000 ? -1 : DriveAnywhere(a, b)).Ok, Is.True, way + ": however dear");
+                Assert.That(Best(way, UnClass.None, false, 0, gate, (a, b) => Math.Max(a.X, b.X) == gate.X ? -1 : DriveAnywhere(a, b)).Ok, Is.False, way + ": no road to the terminal");
+                Assert.That(Best(way, UnClass.None, false, 0, gate, (_, __) => -1).Ok, Is.False, way + ": no road at all");
+            }
+        }
+
+        [Test]
+        public void ALorryDrivesWhenTheLanesAreFull()
+        {
+            // 400 m of lanes hold 20 lorries.
+            var gate = new MapPoint(2_000, 0);
+            Assert.That(Best(FreightDirection.Export, UnClass.None, false, 0, gate, queued: 5).Ok, Is.True);
+            ShuttleQuote full = Best(FreightDirection.Export, UnClass.None, false, 0, gate, queued: 20);
+            Assert.That(full.Ok, Is.False);
+            Assert.That(full.Reason, Does.Contain("lanes are full"));
+            Assert.That(Best(FreightDirection.Import, UnClass.None, false, 0, gate, queued: 20).Ok, Is.True, "those coming in wait at the other end");
+        }
+
+        [Test]
+        public void TheFareWeighsAsMuchAsTheSameMoneyInTime()
+        {
+            // #1581: one lorry's fare against one lorry's time, at 3 000 cents an hour.
+            var gate = new MapPoint(2_000, 0);
+            ShuttleQuote free = Best(FreightDirection.Export, UnClass.None, false, 0, gate), paid = Best(FreightDirection.Export, UnClass.None, false, 1_000, gate);
+            Assert.That(free.Ok && paid.Ok, Is.True);
+            Assert.That(paid.FareCents, Is.EqualTo(1_000));
+            Assert.That(paid.GeneralisedSeconds - free.GeneralisedSeconds, Is.EqualTo(1_200f).Within(0.5f));
+        }
+
+        [Test]
+        public void ADayOfLorriesRidesAndNoneIsLostOrCountedTwice()
+        {
+            const int stand = 1_800, cycle = 3_600, day = 24 * 3_600;
+            var s = new CarShuttles();
+            ShuttleLine line = s.Keep(7, ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 10), 2_000f, 0f, 20_000f, 0f, 600f, 600f, cycle, 0);
+            s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
+            HashSet<long> outward = new HashSet<long>(), inward = new HashSet<long>();
+            var over = new Dictionary<long, ShuttleRelease>();
+            var released = new List<ShuttleRelease>();
+            long ticket = 0, refused = 0;
+            for (int second = 0; second < 2 * day && (second < day || line.Vehicles > 0); second++)
+            {
+                ulong now = (ulong)second * Tps;
+                if (second < day && second % 240 == 0)
+                {
+                    if (s.Book(7, 0, ShuttleVehicle.Lorry, 1, now, Tps, ++ticket)) outward.Add(ticket);
+                    else refused++;
+                }
+
+                if (second < day && second % 420 == 0 && s.Book(7, 1, ShuttleVehicle.Lorry, 1, now, Tps, ++ticket)) inward.Add(ticket);
+
+                // Half an hour at the terminal, then away until the next hour, beyond the map edge in the middle of it.
+                int at = second % cycle;
+                if (at < stand) s.Work(line, 0, 0, now, Tps, now + (ulong)(stand - at) * Tps);
+                else if (at >= stand + 600 && at < stand + 1_200) s.CarryBeyond(line, 0, now);
+
+                released.Clear();
+                s.TakeReleased(released);
+                foreach (ShuttleRelease r in released)
+                {
+                    Assert.That(over.ContainsKey(r.Ticket), Is.False, $"{r.Ticket} arrives twice");
+                    over[r.Ticket] = r;
+                }
+
+                if (second % 600 == 0) Assert.That(over.Count + line.Vehicles, Is.EqualTo(outward.Count + inward.Count), $"at {second} s");
+            }
+
+            Assert.That(line.Vehicles, Is.Zero, "everyone got there");
+            Assert.That(refused, Is.GreaterThan(0), "more come than the train takes: the lanes fill");
+            Assert.That(outward.Count > 150 && inward.Count > 150, Is.True, $"{outward.Count} out, {inward.Count} in");
+            Assert.That(over.Keys, Is.EquivalentTo(outward.Concat(inward)));
+            Assert.That(over.Values.Any(r => r.Lost), Is.False);
+            Assert.That(outward.All(t => over[t].Beyond) && inward.All(t => !over[t].Beyond && over[t].End == 0), Is.True);
+            Assert.That((line.Boarded, line.DrivenOff, line.Stranded), Is.EqualTo(((long)over.Count, (long)over.Count, 0L)));
         }
 
         [Test]

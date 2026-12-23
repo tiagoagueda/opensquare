@@ -163,6 +163,12 @@ namespace OpenSquare.Core.Freight
             _ => IsValid(kind),
         };
 
+        /// <summary>
+        /// The flags that can be chosen in this version, for places and stores alike: dangerous goods wait for their danger
+        /// zones (phase 3), as the racks do. The rules carry it (<see cref="FreightPlaceRules.EnabledFlags"/>).
+        /// </summary>
+        public const PlaceFlags EnabledFlags = PlaceFlags.Reefer | PlaceFlags.FoodGrade;
+
         public static LoadingHost Host(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.GoodsDockRoad => LoadingHost.Ground,
@@ -190,7 +196,7 @@ namespace OpenSquare.Core.Freight
         public static bool AtFirms(LoadingPlaceKind kind) =>
             Host(kind) == LoadingHost.Track && kind != LoadingPlaceKind.TrailerTransfer && kind != LoadingPlaceKind.RollingRoadRamp;
 
-        /// <summary>The flags a kind can have: chilled goods and dangerous goods where goods are packed; the ramp lorries board by takes dangerous loads; a tank rack is food-grade by its product.</summary>
+        /// <summary>The flags a kind can have: chilled goods and dangerous goods where goods are packed; the ramp lorries board by takes dangerous loads; a tank rack is food-grade by its product. Those of this version: <see cref="FreightPlaceRules.FlagsOf(LoadingPlaceKind)"/>.</summary>
         public static PlaceFlags FlagsOf(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.ContainerGantry => PlaceFlags.Reefer | PlaceFlags.DangerousGoods,

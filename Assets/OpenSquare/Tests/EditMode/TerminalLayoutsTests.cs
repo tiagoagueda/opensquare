@@ -55,15 +55,45 @@ namespace OpenSquare.Tests
         public void AConvertedYardStillTakesItsGoodsAndStoresTrains()
         {
             TerminalModel sidings = TerminalLayouts.Model(Yard(s_Yards[0]), default, 1);
-            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "livestock", "fish", "vehicles", "timber" })
+            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "livestock", "fish", "vehicles", "logs" })
             {
-                GoodDef good = FreightFixtures.Goods.Good(id);
-                if (good == null) continue;
+                GoodDef good = FreightFixtures.Good(id);
                 Assert.That(sidings.Takes(good, FreightDirection.Import) && sidings.Takes(good, FreightDirection.Export), Is.True, id);
                 StockClass stock = sidings.StockOf(good);
                 bool tank = StockClasses.ProductOf(stock) != TankProduct.None;
                 Assert.That(sidings.CapKg(stock, id), Is.GreaterThanOrEqualTo(tank ? RailFreight.TrainKg * 85 / 100 : 2 * RailFreight.TrainKg), id);
             }
+        }
+
+        [Test]
+        public void AConvertedYardTakesDangerousBoxesOnlyOnceTheirZonesAreInTheGame()
+        {
+            GoodDef flares = FreightFixtures.Made("flares", CargoClass.General, UnClass.C13, boxed: true);
+            foreach (string id in s_Yards)
+            {
+                FreightPlaceRules.Set(null);
+                TerminalModel now = TerminalLayouts.Model(Yard(id), default, 1, new[] { flares });
+                Assert.That(now.Takes(flares, FreightDirection.Export) || now.Takes(flares, FreightDirection.Import), Is.False, id);
+                Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.DangerousGoods) != 0), Is.False, id);
+                Assert.That(now.Stores.Any(s => (s.Flags & PlaceFlags.DangerousGoods) != 0 || s.Classes != 0), Is.False, id);
+                Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.Reefer) != 0), Is.True, id + ": it keeps its cold places");
+
+                FreightPlaceRules.Set(FreightFixtures.AllKinds());
+                Assert.That(TerminalLayouts.Model(Yard(id), default, 1, new[] { flares }).Takes(flares, FreightDirection.Export), Is.True, id);
+            }
+        }
+
+        [TestCase(FreightTrackRole.Hump)]
+        [TestCase(FreightTrackRole.Bowl)]
+        public void ADeclaredSortingTrackIsWorthItsMachinesToo(FreightTrackRole role)
+        {
+            FreightPartCosts costs = FreightPartCosts.Current;
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            DeclaredPart sorting = new DeclaredPart { Kind = TerminalLayouts.TrackKind, Role = role, Length = 100f }, plain = sorting;
+            plain.Role = FreightTrackRole.Loading;
+            Assert.That(costs.RoleCents(role) > 0 && costs.RoleUpkeepCents(role) > 0, Is.True);
+            Assert.That(TerminalLayouts.ValueCents(sorting, rules, costs) - TerminalLayouts.ValueCents(plain, rules, costs), Is.EqualTo(costs.RoleCents(role)));
+            Assert.That(TerminalLayouts.UpkeepCents(sorting, rules, costs) - TerminalLayouts.UpkeepCents(plain, rules, costs), Is.EqualTo(costs.RoleUpkeepCents(role)));
         }
 
         [TestCaseSource(nameof(s_Yards))]

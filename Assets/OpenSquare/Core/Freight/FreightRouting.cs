@@ -43,7 +43,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>
         /// The one choice for whole goods: the firm's own siding, then the nearest gate, of those that take the good and have
         /// room (<paramref name="roomKg"/>, by terminal key; null: no caps); ties by the lowest key. Other firms' sidings and
-        /// parcel terminals are passed over; an old yard always has room. -1: none takes it, or none has room.
+        /// parcel terminals are passed over, and so are terminals not open yet (<see cref="TerminalModel.Missing"/>); an old yard always has room. -1: none takes it, or none has room.
         /// </summary>
         public static int Choose(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, long building, FreightDirection direction, Func<long, GoodDef, long> roomKg)
         {
@@ -57,7 +57,7 @@ namespace OpenSquare.Core.Freight
                 if (c.Work != null)
                 {
                     own = c.Work.Firm != 0 && c.Work.Firm == building;
-                    if ((c.Work.Firm != 0 && !own) || !c.Work.Takes(good, direction)) continue;
+                    if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || !c.Work.Takes(good, direction)) continue;
                     if (roomKg != null && roomKg(c.Key, good) <= 0) continue;
                 }
 
@@ -82,7 +82,7 @@ namespace OpenSquare.Core.Freight
             return best;
         }
 
-        /// <summary>The nearest parcel terminal that takes parcels of a good and has room; ties by the lowest key; -1 for none.</summary>
+        /// <summary>The nearest open parcel terminal that takes parcels of a good and has room; ties by the lowest key; -1 for none.</summary>
         public static int ChooseParcels(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, Func<long, long> roomKg)
         {
             int best = -1;
@@ -90,7 +90,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; atEnd != null && i < atEnd.Count; i++)
             {
                 RouteCandidate c = atEnd[i];
-                if (c.Work == null || !c.Work.TakesParcels(good) || (roomKg != null && roomKg(c.Key) <= 0)) continue;
+                if (c.Work == null || c.Work.Missing != null || !c.Work.TakesParcels(good) || (roomKg != null && roomKg(c.Key) <= 0)) continue;
                 long d = DistanceSq(c.Gate, firm);
                 if (best >= 0 && (d > bestDistance || (d == bestDistance && c.Key >= atEnd[best].Key))) continue;
                 best = i;
@@ -109,7 +109,8 @@ namespace OpenSquare.Core.Freight
         /// <summary>
         /// The lines beyond the one each railway end has already: goods terminals not in <paramref name="alreadyServed"/>,
         /// then rolling roads, parcel terminals and firms' sidings, each by key, each from the nearest end that
-        /// <paramref name="reaches"/> it (terminal key, end id), of the <see cref="EndsTried"/> nearest.
+        /// <paramref name="reaches"/> it (terminal key, end id), of the <see cref="EndsTried"/> nearest. One that still
+        /// lacks a place, a gate or its connection gets none.
         /// </summary>
         public static List<TerminalService> Services(IReadOnlyList<TerminalModel> terminals, HashSet<long> alreadyServed, IReadOnlyList<(long id, MapPoint at)> ends, Func<long, long, bool> reaches)
         {
@@ -122,12 +123,12 @@ namespace OpenSquare.Core.Freight
             {
                 foreach (TerminalModel t in byKey)
                 {
-                    bool siding = t.Firm != 0, goods = t.HasGoodsPlaces;
+                    bool siding = t.Firm != 0, goods = GoodsOpen(t);
                     bool wanted = pass switch
                     {
                         0 => goods && !siding && !t.Parcels && (alreadyServed == null || !alreadyServed.Contains(t.Key)),
-                        1 => t.HasRamp && !siding && !t.Parcels,
-                        2 => t.Parcels,
+                        1 => t.RollingRoadOpen && !siding && !t.Parcels,
+                        2 => t.Parcels && t.Missing == null,
                         _ => siding && goods,
                     };
                     if (!wanted) continue;
@@ -148,14 +149,17 @@ namespace OpenSquare.Core.Freight
             return services;
         }
 
+        static bool GoodsOpen(TerminalModel t) => t.HasGoodsPlaces && t.Missing == null;
+
         /// <summary>The trains of one service of a terminal (<see cref="Trains"/>), with the usual container train's sizes.</summary>
         public static int TrainsOf(TerminalModel t, TerminalServiceKind kind, FreightTrackRules rules)
         {
             TerminalFigures goods = t.Figures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres);
             if (t.Parcels) return Trains(goods.TrainsHeld, goods.UsableMetres, 0f).goods;
-            TerminalFigures rolling = t.HasRamp ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
-            int held = t.HasGoodsPlaces ? goods.TrainsHeld : rolling.TrainsHeld;
-            (int forGoods, int forRolling) = Trains(held, t.HasGoodsPlaces ? goods.UsableMetres : 0f, rolling.UsableMetres);
+            TerminalFigures rolling = t.RollingRoadOpen ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
+            bool open = GoodsOpen(t);
+            int held = open ? goods.TrainsHeld : rolling.TrainsHeld;
+            (int forGoods, int forRolling) = Trains(held, open ? goods.UsableMetres : 0f, rolling.UsableMetres);
             return kind == TerminalServiceKind.RollingRoad ? forRolling : forGoods;
         }
 

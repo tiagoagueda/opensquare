@@ -71,7 +71,7 @@ namespace OpenSquare.Core.Freight
             _ => false,
         };
 
-        /// <summary>The flags a kind can have.</summary>
+        /// <summary>The flags a kind can have; those of this version: <see cref="FreightPlaceRules.FlagsOf(FreightStorageKind)"/>.</summary>
         public static PlaceFlags FlagsOf(FreightStorageKind kind) => kind switch
         {
             FreightStorageKind.ContainerStack => PlaceFlags.Reefer | PlaceFlags.DangerousGoods,

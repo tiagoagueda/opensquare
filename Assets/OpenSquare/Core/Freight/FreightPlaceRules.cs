@@ -203,6 +203,15 @@ namespace OpenSquare.Core.Freight
 
         public RollingRoadRule RollingRoad = new RollingRoadRule();
 
+        /// <summary>The flags that can be chosen in this version (<see cref="LoadingPlaceKinds.EnabledFlags"/>).</summary>
+        public PlaceFlags EnabledFlags = LoadingPlaceKinds.EnabledFlags;
+
+        /// <summary>The flags a kind of place can have in this version: what is offered, accepted and given to a converted yard.</summary>
+        public PlaceFlags FlagsOf(LoadingPlaceKind kind) => LoadingPlaceKinds.FlagsOf(kind) & EnabledFlags;
+
+        /// <summary>The same for a store.</summary>
+        public PlaceFlags FlagsOf(FreightStorageKind kind) => FreightStorageKinds.FlagsOf(kind) & EnabledFlags;
+
         public int ShuntSeconds(LoadingPlaceKind kind) => kind == LoadingPlaceKind.ParcelPlatform ? ShuntSecondsParcels : ShuntSecondsGoods;
 
         /// <summary>A kind's rule; never null for a kind that is drawn (<see cref="LoadingPlaceKinds.Drawn"/>), null for the others.</summary>
@@ -336,7 +345,7 @@ namespace OpenSquare.Core.Freight
             {
                 DangerousZone = DangerousZone, SidingHandlingCents = SidingHandlingCents, TrailerDropSeconds = TrailerDropSeconds,
                 ParcelKgPerSquareMetre = ParcelKgPerSquareMetre, ShuntSecondsGoods = ShuntSecondsGoods, ShuntSecondsParcels = ShuntSecondsParcels,
-                RollingRoad = RollingRoad.Clone(),
+                RollingRoad = RollingRoad.Clone(), EnabledFlags = EnabledFlags,
             };
             for (int i = 0; i < m_Places.Length; i++) c.m_Places[i] = m_Places[i]?.Clone();
             for (int i = 0; i < m_Stores.Length; i++) c.m_Stores[i] = m_Stores[i]?.Clone();

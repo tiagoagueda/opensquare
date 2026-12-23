@@ -93,7 +93,7 @@ namespace OpenSquare.Core.Freight
                 {
                     m.Places.Add(new TerminalPlace
                     {
-                        Id = i + 1, Kind = p.Place, Flags = LoadingPlaceKinds.FlagsOf(p.Place), Product = p.Product, Positions = PositionsOf(p, rules), X = gate.X, Z = gate.Z,
+                        Id = i + 1, Kind = p.Place, Flags = rules.FlagsOf(p.Place), Product = p.Product, Positions = PositionsOf(p, rules), X = gate.X, Z = gate.Z,
                     });
                     if (p.Track > 0 && p.Track <= m.Tracks.Count)
                     {
@@ -105,7 +105,7 @@ namespace OpenSquare.Core.Freight
                 }
                 else if (p.Store != FreightStorageKind.None)
                 {
-                    PlaceFlags flags = FreightStorageKinds.FlagsOf(p.Store);
+                    PlaceFlags flags = rules.FlagsOf(p.Store);
                     m.Stores.Add(new TerminalStore
                     {
                         Id = i + 1, Kind = p.Store, Flags = flags, Product = p.Product, CapKg = CapKgOf(p, rules, boxes),
@@ -153,7 +153,7 @@ namespace OpenSquare.Core.Freight
         /// </summary>
         public static long ValueCents(in DeclaredPart p, FreightPlaceRules rules, FreightPartCosts costs)
         {
-            if (p.IsTrack) return costs.YardTrackCents(p.Length);
+            if (p.IsTrack) return costs.TrackCents(p.Role, p.Length);
             if (p.IsGate) return costs.GateCents(p.Count);
             if (p.Place != LoadingPlaceKind.None) return costs.PlaceCents(p.Place, p.Length, p.Width, PositionsOf(p, rules));
             return p.Store == FreightStorageKind.None ? 0 : costs.StorageCents(p.Store, WorthArea(p, rules), p.Size, p.Product);
@@ -162,7 +162,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>Its upkeep a year, cents: the shares of the same value.</summary>
         public static long UpkeepCents(in DeclaredPart p, FreightPlaceRules rules, FreightPartCosts costs)
         {
-            if (p.IsTrack) return costs.Part(FreightPartKeys.YardTrack).UpkeepCentsPerYear(ValueCents(p, rules, costs));
+            if (p.IsTrack) return costs.TrackUpkeepCents(p.Role, p.Length);
             if (p.IsGate) return costs.Part(FreightPartKeys.GateLane).UpkeepCentsPerYear(ValueCents(p, rules, costs));
             if (p.Place != LoadingPlaceKind.None) return costs.PlaceUpkeepCents(p.Place, p.Length, p.Width, PositionsOf(p, rules));
             return p.Store == FreightStorageKind.None ? 0 : costs.StorageUpkeepCents(p.Store, WorthArea(p, rules), p.Size, p.Product);

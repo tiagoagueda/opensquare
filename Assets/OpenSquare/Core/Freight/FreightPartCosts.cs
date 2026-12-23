@@ -180,6 +180,38 @@ namespace OpenSquare.Core.Freight
         /// <summary>Yard track, cents, before the markup.</summary>
         public long YardTrackCents(float metres) => Part(FreightPartKeys.YardTrack).PriceCents(new PartMeasure(length: metres));
 
+        // What sorting adds to a track: the crest with its machines, or a bowl track's brakes.
+        static string PartOf(FreightTrackRole role) => role switch
+        {
+            FreightTrackRole.Hump => FreightPartKeys.HumpCrest,
+            FreightTrackRole.Bowl => FreightPartKeys.BowlTrack,
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// What a role adds to the price of one track however long it is, cents, before the markup: a hump and the tracks
+        /// of its bowl have machines, other roles nothing. Once a track, not once a segment.
+        /// </summary>
+        public long RoleCents(FreightTrackRole role)
+        {
+            string key = PartOf(role);
+            return key.Length == 0 ? 0 : Part(key).PriceCents(PartMeasure.One);
+        }
+
+        /// <summary>What a role adds to a track's upkeep a year, cents.</summary>
+        public long RoleUpkeepCents(FreightTrackRole role)
+        {
+            string key = PartOf(role);
+            return key.Length == 0 ? 0 : Part(key).UpkeepCentsPerYear(RoleCents(role));
+        }
+
+        /// <summary>A whole track with its role, cents, before the markup.</summary>
+        public long TrackCents(FreightTrackRole role, float metres) => YardTrackCents(metres) + RoleCents(role);
+
+        /// <summary>Its upkeep a year, cents.</summary>
+        public long TrackUpkeepCents(FreightTrackRole role, float metres) =>
+            Part(FreightPartKeys.YardTrack).UpkeepCentsPerYear(YardTrackCents(metres)) + RoleUpkeepCents(role);
+
         public long GateCents(int lanes) => Part(FreightPartKeys.GateLane).PriceCents(PartMeasure.One) * Math.Max(1, lanes);
 
         /// <summary>The price with design and supervision, and with works between trains where a timetabled line uses the track (S6).</summary>

@@ -312,8 +312,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalTrack t in Tracks)
             {
                 float metres = Math.Max(0f, t.Length - (Parcels ? 0f : rules.BufferClearance));
-                bool here = rolling ? t.HasRamp : t.HasPlace;
-                if (here && (Parcels || t.Role == FreightTrackRole.Loading || (Firm != 0 && t.Role == FreightTrackRole.Siding)))
+                if (WorkedAt(t, rolling))
                 {
                     usable.Add(metres);
                     longest = Math.Max(longest, metres);
@@ -349,11 +348,28 @@ namespace OpenSquare.Core.Freight
                 f.TrainsHeld = (int)Math.Floor(standing / f.TrainMetres + 1e-4f);
             }
 
-            f.Missing = usable.Count == 0 ? rolling ? NoRamp : NoPlace
-                : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
-                : !Connected && !LegacyAccess ? NotConnected : null;
+            f.Missing = MissingOf(rolling);
             return f;
         }
+
+        // Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.
+        bool WorkedAt(in TerminalTrack t, bool rolling) =>
+            (rolling ? t.HasRamp : t.HasPlace) && (Parcels || t.Role == FreightTrackRole.Loading || (Firm != 0 && t.Role == FreightTrackRole.Siding));
+
+        string MissingOf(bool rolling)
+        {
+            bool any = false;
+            foreach (TerminalTrack t in Tracks) any |= WorkedAt(t, rolling);
+            return !any ? rolling ? NoRamp : NoPlace
+                : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
+                : !Connected && !LegacyAccess ? NotConnected : null;
+        }
+
+        /// <summary>What it still needs before goods or parcel trains call, English, translated when shown; null when it is open (as <see cref="TerminalFigures.Missing"/>).</summary>
+        public string Missing => MissingOf(false);
+
+        /// <summary>Whether its rolling road can run: a ramp, a gate lane for the lorries (dock doors do not let them in) and a connection.</summary>
+        public bool RollingRoadOpen => GateLanes > 0 && MissingOf(true) == null;
 
         // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
         static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");

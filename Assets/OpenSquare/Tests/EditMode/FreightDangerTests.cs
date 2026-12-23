@@ -27,6 +27,52 @@ namespace OpenSquare.Tests
             }
         }
 
+        // IMDG 7.2.4 as the research copied it (#1363, comment 36337): the classes of a row, then its codes in the rows' order;
+        // X: none in general, *: rules of its own inside class 1.
+        static readonly (string classes, string codes)[] s_Book =
+        {
+            ("1.1 1.2 1.5", "***4224444442424X"),
+            ("1.3", "***4224334442422X"),
+            ("1.4 1.6", "***211222222X422X"),
+            ("2.1", "442XXX212222X421X"),
+            ("2.2", "221XXX1X1XX1X21XX"),
+            ("2.3", "221XXX2X2XX2X21XX"),
+            ("3", "442212XX2222X32XX"),
+            ("4.1", "4321XXXX1X12X321X"),
+            ("4.2", "43221221X1221321X"),
+            ("4.3", "4422XX2X1X22X221X"),
+            ("5.1", "4422XX2122X21312X"),
+            ("5.2", "44221222222X1322X"),
+            ("6.1", "22XXXXXX1X11X1XXX"),
+            ("6.2", "4444223332331X33X"),
+            ("7", "222211222212X3X2X"),
+            ("8", "4221XXX11122X32XX"),
+            ("9", "XXXXXXXXXXXXXXXXX"),
+        };
+
+        [Test]
+        public void EveryCellIsTheBooks()
+        {
+            var seen = new HashSet<UnClass>();
+            foreach ((string classes, string codes) in s_Book)
+            {
+                Assert.That(codes.Length, Is.EqualTo(s_Book.Length), classes);
+                foreach (string row in classes.Split(' '))
+                {
+                    UnClass a = Segregation.Parse(row);
+                    Assert.That(a != UnClass.None && seen.Add(a), Is.True, row);
+                    for (int i = 0; i < codes.Length; i++)
+                    {
+                        int code = char.IsDigit(codes[i]) ? codes[i] - '0' : 0;
+                        foreach (string column in s_Book[i].classes.Split(' '))
+                            Assert.That(Segregation.Code(a, Segregation.Parse(column)), Is.EqualTo(code), $"{row} against {column}");
+                    }
+                }
+            }
+
+            Assert.That(seen.Count, Is.EqualTo((int)UnClass.C9), "every class");
+        }
+
         // Read off IMDG 7.2.4.
         [TestCase(UnClass.C11, UnClass.C21, 4)]
         [TestCase(UnClass.C15, UnClass.C22, 2)]

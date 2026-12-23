@@ -104,6 +104,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ItOpensWithAPlaceAGateAndAConnection()
+        {
+            TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad));
+            Assert.That(t.Missing, Is.Null);
+            t.GateLanes = 0;
+            Assert.That(t.Missing, Is.Not.Null, "no way in for lorries");
+            t.Places.Add(Place(LoadingPlaceKind.GoodsDockRoad));
+            Assert.That(t.Missing, Is.Null, "doors do for a gate");
+            t.Connected = false;
+            Assert.That(t.Missing, Is.Not.Null);
+            t.LegacyAccess = true;
+            Assert.That(t.Missing, Is.Null, "the old yard's way in");
+            t.Tracks.Clear();
+            Assert.That(t.Missing, Is.Not.Null.And.EqualTo(t.Figures(null, Loco, Wagon).Missing));
+
+            TerminalModel ramp = Yard(Place(LoadingPlaceKind.RollingRoadRamp), Place(LoadingPlaceKind.GoodsDockRoad));
+            ramp.Tracks[0] = new TerminalTrack { Role = FreightTrackRole.Loading, Length = 400f, HasRamp = true };
+            Assert.That(ramp.RollingRoadOpen, Is.True);
+            ramp.GateLanes = 0;
+            Assert.That(ramp.RollingRoadOpen, Is.False, "lorries do not reach the train through the doors");
+        }
+
+        [Test]
         public void TheTrainFillsTheLoadingTracksAndIsCutOverThem()
         {
             TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad));
@@ -246,7 +269,7 @@ namespace OpenSquare.Tests
             for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
             {
                 Assert.That(StockClasses.WagonKind(s), Is.Not.Empty, s.ToString());
-                Assert.That(VehicleSpec.CargoKinds, Does.Contain(StockClasses.WagonKind(s)).Or.Contain("trailer"), s.ToString());
+                Assert.That(VehicleSpec.CargoKinds, Does.Contain(StockClasses.WagonKind(s)), s.ToString());
                 Assert.That(StockClasses.Name(s), Is.Not.Empty, s.ToString());
                 TankProduct p = StockClasses.ProductOf(s);
                 if (p != TankProduct.None) Assert.That(StockClasses.OfProduct(p), Is.EqualTo(s));

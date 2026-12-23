@@ -1092,7 +1092,9 @@ lorry's kilometre only weigh in its choice, nobody is paid).
 `track_hopper`, `rotary_dumper`, `grab_crane`, `tank_rack`, `gas_rack`,
 `tank_steel`, `tank_stainless`, `tank_cryogenic`, `stockpile`, `timber_yard`,
 `steel_hall`, `livestock_ramp`, `pen`, `car_park` and `gate_lane`. A loading
-place is the sum of its positions and its ground. `posts` are people on duty
+place is the sum of its positions and its ground. A hump track costs
+`hump_crest` and each track of its bowl `bowl_track` on top of `yard_track`'s
+metres. `posts` are people on duty
 while the terminal is open (a hump's day and night); `small_gate_posts` are
 those of a gate lane where only papers are checked. Design and live-line
 markups are `signalling_costs`'.

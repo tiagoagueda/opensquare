@@ -95,12 +95,13 @@ namespace OpenSquare.Tests
         public static TerminalStore Store(FreightStorageKind kind, long tonnes, PlaceFlags flags = PlaceFlags.None, TankProduct product = TankProduct.None) =>
             new TerminalStore { Kind = kind, CapKg = tonnes * 1_000, Flags = flags, Product = product };
 
-        /// <summary>The game's own rules, with every kind of place and store switched on.</summary>
+        /// <summary>The game's own rules, with every kind of place and store and every flag switched on.</summary>
         public static FreightPlaceRules AllKinds()
         {
             FreightPlaceRules rules = FreightPlaceRules.Default();
             foreach (LoadingPlaceKind kind in LoadingPlaceKinds.Drawn) rules.Of(kind).Enabled = true;
             foreach (FreightStorageKind kind in FreightPlaceRules.Stores) rules.Of(kind).Enabled = true;
+            rules.EnabledFlags = (PlaceFlags)255;
             return rules;
         }
 

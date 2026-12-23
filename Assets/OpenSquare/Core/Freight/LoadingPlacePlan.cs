@@ -12,6 +12,8 @@ namespace OpenSquare.Core.Freight
     /// <summary>A loading place as drawn (#1363): a stretch of track or platform, or a rectangle on the ground.</summary>
     public struct LoadingPlaceRequest
     {
+        /// <summary>The place's own id when it is there already (a resize): its own site does not count against it; 0 for a new one.</summary>
+        public long Id;
         public LoadingPlaceKind Kind;
         public PlaceFlags Flags;
         public TankProduct Product;
@@ -99,7 +101,7 @@ namespace OpenSquare.Core.Freight
         {
             var plan = new LoadingPlacePlan { Request = r };
             rule = LoadingPlaceKinds.IsValid(r.Kind) ? places.Of(r.Kind) : null;
-            refusal = rule == null || !rule.Enabled || rule.Host != host ? NotHere : (r.Flags & ~(LoadingPlaceKinds.FlagsOf(r.Kind) | s_OwnFlags)) != 0 ? NotHere : null;
+            refusal = rule == null || !rule.Enabled || rule.Host != host ? NotHere : (r.Flags & ~(places.FlagsOf(r.Kind) | s_OwnFlags)) != 0 ? NotHere : null;
             if (refusal != null) return plan;
             bool tank = r.Kind == LoadingPlaceKind.TankRack, gas = r.Kind == LoadingPlaceKind.GasRack;
             bool product = tank ? r.Product == TankProduct.Oil || r.Product == TankProduct.Chemicals || r.Product == TankProduct.Food
@@ -174,7 +176,7 @@ namespace OpenSquare.Core.Freight
         static HazardSite SiteOf(in LoadingPlaceRequest r, in Rect2 footprint) => new HazardSite
         {
             Kind = r.Kind == LoadingPlaceKind.TankRack || r.Kind == LoadingPlaceKind.GasRack ? HazardSiteKind.Rack : HazardSiteKind.Place,
-            Terminal = r.Terminal, Footprint = footprint, Classes = r.Classes, Food = r.Food, Product = r.Product,
+            Id = r.Id, Terminal = r.Terminal, Footprint = footprint, Classes = r.Classes, Food = r.Food, Product = r.Product,
         };
 
         /// <summary>The ground a stretch of a place covers beside its track: from the track's edge out, or on both sides of it.</summary>
