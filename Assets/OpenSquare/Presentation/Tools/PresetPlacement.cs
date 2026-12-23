@@ -6,6 +6,7 @@ using OpenSquare.Core.Draw;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
