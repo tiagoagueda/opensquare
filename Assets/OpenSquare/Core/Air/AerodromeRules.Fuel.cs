@@ -42,11 +42,32 @@ namespace OpenSquare.Core.Air
         /// <summary>The days a farm has been empty before airlines' medium-haul flights are cancelled too (long-haul go at once, decision AF1).</summary>
         public int FuelDryDaysMedium = 3;
 
+        /// <summary>
+        /// The share of its flow a pipeline gets, percent, from an assumed supplier far off when its far end reaches no source on
+        /// the map, or a source that gives less (issue #1442) [E]. 0: it must reach one; 100: as before #1442.
+        /// </summary>
+        public double FuelAssumedSupplierPct = 25;
+
+        /// <summary>Calendar minutes a road tanker takes to unload a load at the rack (40 m³ in 45 minutes [E]).</summary>
+        public double FuelRackUnloadMin = 45;
+
+        /// <summary>How far a farm stands from a public road or railway, metres: preferred (warns under) [E].</summary>
+        public double FuelRoadDistanceM = 30;
+
+        /// <summary>
+        /// Random disruptions (issue #1440): tanker drivers' strikes a year (one stops the road tankers of every airport) and
+        /// breaks a year of an airport's pipeline, and how many days each lasts, from and to [E]. 0 a year: none.
+        /// </summary>
+        public double FuelStrikesPerYear = 0.1, FuelPipelineBreaksPerYear = 0.05;
+        public int FuelStrikeDaysMin = 2, FuelStrikeDaysMax = 7, FuelPipelineBreakDaysMin = 3, FuelPipelineBreakDaysMax = 10;
+
         /// <summary>The field names <c>aerodrome_rules.fuel</c> knows, in a fixed order (docs/AVIATION.md lists them).</summary>
         public static readonly string[] FuelKeys =
         {
             "days_preferred", "days_warn", "days_own_fuel", "min_tanks", "bund_share", "public_distance_m", "initial_fill_pct", "tank_m3",
             "pipeline_m3_per_hour", "join_m", "tanker_m3", "tanker_trips_per_day", "rack_unloads_per_day", "dry_days_medium",
+            "assumed_supplier_pct", "rack_unload_min", "road_distance_m", "strikes_per_year", "strike_days_min", "strike_days_max",
+            "pipeline_breaks_per_year", "pipeline_break_days_min", "pipeline_break_days_max",
         };
 
         void ApplyFuel(string key, string value)
@@ -67,6 +88,15 @@ namespace OpenSquare.Core.Air
                 case "tanker_trips_per_day": FuelTankerTripsPerDay = Num("fuel." + key, value, 0.1, 24); break;
                 case "rack_unloads_per_day": FuelRackUnloadsPerDay = Num("fuel." + key, value, 1, 100); break;
                 case "dry_days_medium": FuelDryDaysMedium = (int)Num("fuel." + key, value, 0, 365); break;
+                case "assumed_supplier_pct": FuelAssumedSupplierPct = Num("fuel." + key, value, 0, 100); break;
+                case "rack_unload_min": FuelRackUnloadMin = Num("fuel." + key, value, 1, 1_440); break;
+                case "road_distance_m": FuelRoadDistanceM = Num("fuel." + key, value, 0, 2_000); break;
+                case "strikes_per_year": FuelStrikesPerYear = Num("fuel." + key, value, 0, 365); break;
+                case "strike_days_min": FuelStrikeDaysMin = (int)Num("fuel." + key, value, 1, 365); break;
+                case "strike_days_max": FuelStrikeDaysMax = (int)Num("fuel." + key, value, 1, 365); break;
+                case "pipeline_breaks_per_year": FuelPipelineBreaksPerYear = Num("fuel." + key, value, 0, 365); break;
+                case "pipeline_break_days_min": FuelPipelineBreakDaysMin = (int)Num("fuel." + key, value, 1, 365); break;
+                case "pipeline_break_days_max": FuelPipelineBreakDaysMax = (int)Num("fuel." + key, value, 1, 365); break;
                 default: throw new FormatException($"aerodrome_rules.fuel has no field '{key}' (one of: {string.Join(", ", FuelKeys)})");
             }
         }
