@@ -795,6 +795,31 @@ namespace OpenSquare.Tests
         public void ReadsNoGitSettingsFromTheSharedTemporaryFolder()
         {
             // #1052: another user of the computer plants settings where the game used to look; they are not read.
+            // It must be that very folder, which every test run on the computer shares: they take turns (#1526).
+            using (var turn = new System.Threading.Mutex(false, "Global\\OpenSquare-git-no-config-" + Environment.UserName))
+            {
+                try
+                {
+                    Assert.That(turn.WaitOne(TimeSpan.FromMinutes(2)), Is.True, "another test run is using the shared folder");
+                }
+                catch (System.Threading.AbandonedMutexException)
+                {
+                    // The run whose turn it was ended without a word: the turn is ours.
+                }
+
+                try
+                {
+                    PlantSettingsAndClone();
+                }
+                finally
+                {
+                    turn.ReleaseMutex();
+                }
+            }
+        }
+
+        void PlantSettingsAndClone()
+        {
             string planted = Path.Combine(Path.GetTempPath(), "OpenSquare-git-no-config");
             bool existed = Directory.Exists(planted);
             string gitconfig = Path.Combine(planted, ".gitconfig");
