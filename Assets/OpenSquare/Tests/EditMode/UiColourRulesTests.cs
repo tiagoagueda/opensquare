@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, (int count, string why)> AllowedCs = new Dictionary<string, (int, string)>
         {
             ["Common/UiColours.cs"] = (9, "the one place that builds a Unity colour from data, a tone or a number"),
-            ["Menu/MapCreation.cs"] = (8, "the new-map preview's relief colours (water, lowland, upland, snow), a picture of ground"),
+            ["Menu/MapCreation.cs"] = (9, "the new-map preview's relief colours (water, lowland, upland, snow; dunes, salt and lava, #961), a picture of ground"),
             ["Menu/CreditsPage.cs"] = (2, "the QR code's two pixel values: white on transparent"),
         };
 
@@ -196,6 +196,10 @@ namespace OpenSquare.Tests
             ["Sky/WeatherParticles.cs"] = ("rain and snow", new[]
             {
                 @"main.startColor = rain ? new Color(0.75f, 0.8f, 0.88f, 0.45f) : new Color(1f, 1f, 1f, 0.9f);",
+            }),
+            ["Terrain/GroundLookPresenter.cs"] = ("the ground's own colour by climate and rock, from GroundLook (data, #961)", new[]
+            {
+                @"m_Pixels[m_Row * w + i] = new Color32(t.R, t.G, t.B, t.A);",
             }),
             ["Terrain/TerrainRenderer.cs"] = ("a lens overlay's packed colours (data)", new[]
             {
