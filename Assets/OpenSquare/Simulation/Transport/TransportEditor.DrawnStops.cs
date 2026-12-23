@@ -205,7 +205,8 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Builds a planned street stop: a new bus stop (with a shelter when asked), or the old one it
-        /// <paramref name="redraws"/> moved to its place and given the drawing (its lines keep calling). The caller has
+        /// <paramref name="redraws"/> moved to its place and given the drawing (its lines keep calling); a pole or a shelter
+        /// becomes what was asked and paid for, any other type of stop on the street stays. The caller has
         /// checked and priced it; <paramref name="paidCents"/> is what the city paid. Returns the stop.
         /// </summary>
         public static Entity BuildStreetStop(EntityManager em, Entity segment, StreetStopPlan plan, bool shelter, Entity redraws, long paidCents)
@@ -231,6 +232,8 @@ namespace OpenSquare.Simulation.Transport
                 f.Position = position;
                 f.Yaw = yaw;
                 f.CostCents += paidCents;
+                string wanted = shelter ? "bus.shelter" : "bus.stop", had = f.Type.ToString();
+                if (had != wanted && (had == "bus.stop" || had == "bus.shelter") && TransportCatalog.Type(wanted) != null) f.Type = new FixedString64Bytes(wanted);
                 em.SetComponentData(e, f);
             }
 
@@ -259,10 +262,11 @@ namespace OpenSquare.Simulation.Transport
             return e;
         }
 
-        /// <summary>Takes the drawing off a stop (undo of a redraw, its road gone): it is an old street stop again, where it stands.</summary>
-        public static void ForgetStreetStop(EntityManager em, Entity stop)
+        /// <summary>Takes the drawing off a stop (undo of a redraw, its road <paramref name="leaving"/>): it is an old street stop again, where it stands, and its new crossing goes (<see cref="UndoIslandAccess"/>).</summary>
+        public static void ForgetStreetStop(EntityManager em, Entity stop, Entity leaving = default)
         {
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
+            UndoIslandAccess(em, stop, leaving); // #1402
             em.RemoveComponent<StreetStop>(stop);
             if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
             Bump(em);
@@ -273,7 +277,6 @@ namespace OpenSquare.Simulation.Transport
         /// street not step-free (C11). Null for one whose bays are off the street or that boards level by its type (a
         /// lay-by, an interchange, a busway station): those stay as they were.
         /// </summary>
-            UndoIslandAccess(em, stop, leaving); // #1402
         public static StreetBoarding? StreetBoardingOf(EntityManager em, Entity stop, TransportFacilityType type)
         {
             if (type == null || type.Kind != TransportFacilityKind.BusStop) return null;

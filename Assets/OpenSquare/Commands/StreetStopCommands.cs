@@ -53,7 +53,7 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// For undo: a new stop's place (one point); an old stop drawn again, its new place, its old place and its old yaw
-        /// (in x) (three points). Empty when nothing was built.
+        /// (in x) with its old type (in y, <see cref="StreetStopUndo.TypeCode"/>) (three points). Empty when nothing was built.
         /// </summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
@@ -143,7 +143,7 @@ namespace OpenSquare.Commands
 
             if (Redrawn)
             {
-                UndoPoints = new[] { position, before.Position, new float3(before.Yaw, 0f, 0f) };
+                UndoPoints = new[] { position, before.Position, new float3(before.Yaw, StreetStopUndo.TypeCode(before.Type.ToString()), 0f) };
             }
             else
             {
@@ -156,12 +156,20 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Undo of the street stop tool (#1401, <see cref="UndoKind.StreetStop"/>): one per drag. A new stop (one point) drawn
     /// then goes, with what was paid back, unless a line calls at it now (remove the line first). An old stop drawn again
-    /// (three points) goes back to where it stood, an old street stop again (C11), with what the drawing cost. Named by
+    /// (three points) goes back to where it stood, a pole or a shelter as it was, an old street stop again (C11), with what
+    /// the drawing cost; as nothing on the stop says where that was, only with its sender's proof
+    /// (<see cref="UndoLedger.NeedsProof"/>), which covers all three points. Named by
     /// where it stands and when it was drawn (<see cref="StreetStop.DrawnMs"/>), never by entity ids.
     /// </summary>
     sealed class StreetStopUndo : IUndoKind
     {
         public UndoKind Kind => UndoKind.StreetStop;
+
+        /// <summary>A redrawn stop's old type in its undo: 1 a pole (bus.stop), 2 a shelter (bus.shelter), 0 any other, which a redraw leaves alone. Append only.</summary>
+        internal static float TypeCode(string type) => type == "bus.stop" ? 1f : type == "bus.shelter" ? 2f : 0f;
+
+        /// <summary>The type of a <see cref="TypeCode"/>, or null for none to put back.</summary>
+        static string TypeOf(float code) => code == 1f ? "bus.stop" : code == 2f ? "bus.shelter" : null;
 
         public UndoEntry<UndoBuildCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
             command is DrawStreetStopCommand draw && draw.Stop != Entity.Null && (draw.UndoPoints.Length == 1 || draw.UndoPoints.Length == 3)
@@ -177,6 +185,7 @@ namespace OpenSquare.Commands
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em)
         {
             if (undo.Points != null && undo.Points.Length > 0) yield return undo.Points[0].xz;
+            if (undo.Points != null && undo.Points.Length == 3) yield return undo.Points[1].xz; // where a redrawn stop goes back to
         }
 
         public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
@@ -202,6 +211,7 @@ namespace OpenSquare.Commands
             TransportFacility f = em.GetComponentData<TransportFacility>(stop);
             f.Position = undo.Points[1];
             f.Yaw = undo.Points[2].x;
+            if (TypeOf(undo.Points[2].y) is string type && TransportCatalog.Type(type) != null) f.Type = new Unity.Collections.FixedString64Bytes(type);
             f.CostCents = math.max(0L, f.CostCents - drawn.PaidCents);
             em.SetComponentData(stop, f);
             TransportEditor.UndoIslandAccess(em, stop); // #1402
