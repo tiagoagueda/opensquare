@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Freight
 
         readonly RailFreightBook m_Book;
         readonly LinkAt m_LinkAt;
-        readonly Func<int> m_HandlingCents;
+        readonly Func<long> m_HandlingCents;
         readonly TerminalStock m_Stock = new TerminalStock();
         readonly Dictionary<int, List<RouteCandidate>> m_AtLink = new Dictionary<int, List<RouteCandidate>>();
         readonly Dictionary<long, TerminalModel> m_Works = new Dictionary<long, TerminalModel>();
@@ -41,7 +41,7 @@ namespace OpenSquare.Core.Freight
         readonly Func<StockClass, long> m_RoomFor;
 
         /// <param name="handlingCents">What a tonne's handling costs by any carrier (<see cref="EconomyTuning.HandlingCentsPerTonne"/>).</param>
-        public TerminalRooms(RailFreightBook book, LinkAt linkAt, Func<int> handlingCents)
+        public TerminalRooms(RailFreightBook book, LinkAt linkAt, Func<long> handlingCents)
         {
             m_Book = book ?? throw new ArgumentNullException(nameof(book));
             m_LinkAt = linkAt ?? throw new ArgumentNullException(nameof(linkAt));
@@ -139,7 +139,7 @@ namespace OpenSquare.Core.Freight
 
         public int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
             building != 0 && Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken && c.Work != null && c.Work.Firm != 0
-                ? Math.Max(0, m_HandlingCents() - FreightPlaceRules.Current.SidingHandlingCents)
+                ? (int)Math.Max(0, m_HandlingCents() - FreightPlaceRules.Current.SidingHandlingCents)
                 : 0;
     }
 }

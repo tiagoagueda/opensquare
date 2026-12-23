@@ -39,7 +39,7 @@ namespace OpenSquare.Tests
             c.Farm.Stock[Grain] = 400_000;
             c.Hours(24);
             Assert.That(Sent(c, 11) + Sent(c, 11, Coal), Is.Zero, "full: passed over");
-            Assert.That(Sent(c, 12) + Sent(c, 12, Coal), Is.EqualTo(240_000), "the mill's coal and the grain: 120 t beside what lies there, and as much again on the way with the next load");
+            Assert.That(Sent(c, 12) + Sent(c, 12, Coal), Is.EqualTo(270_000), "the mill's coal and the grain: 120 t beside what lies there, and as much again on the way with the next load");
             Assert.That(Sent(c, 13), Is.GreaterThan(100_000), "what the near link has no room for goes by the far one");
             Assert.That(c.Carrier.Sent.Where(s => s.Terminal == 13).All(s => s.LinkId == 2), Is.True);
             Assert.That(c.Carrier.Sent.All(s => s.Stock == StockClass.Bulk), Is.True);

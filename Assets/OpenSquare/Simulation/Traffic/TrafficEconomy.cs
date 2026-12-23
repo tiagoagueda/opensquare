@@ -223,6 +223,10 @@ namespace OpenSquare.Simulation.Traffic
             /// <summary>The good's id (#1363); empty when it is not known.</summary>
             public string Good = string.Empty;
 
+            /// <summary>The freight terminal it fetches an import from (#1363; its key), and what the goods came by train as: they lie there until it leaves.</summary>
+            public long Terminal;
+            public Core.Freight.StockClass Stock;
+
             /// <summary>Where it loaded, and the ticks its loading ran from and to (#943); 0 for a vehicle of a loaded game (display only, not saved).</summary>
             public MapPoint Origin;
             public ulong LoadFrom, LoadTo;
@@ -263,6 +267,21 @@ namespace OpenSquare.Simulation.Traffic
             m_Sim = sim;
             m_Tick = tick;
             Rail.Goods = Sea.Book.Goods = GoodOf; // #1363: explosives keep their distance in a train
+            Rooms = new Freight.FreightTerminalRooms(this);
+        }
+
+        /// <summary>The city's freight terminals as the economy asks them (#1363): what they take and have room for. Counted again each time the economy collects.</summary>
+        public Freight.FreightTerminalRooms Rooms { get; }
+
+        /// <summary>Adds the goods that wait at a freight terminal for a lorry still to leave (#1363): their train brought them, and the lorry is loading.</summary>
+        internal void AddToFetch(Core.Freight.TerminalStock into, ulong now)
+        {
+            if (m_Bound == null) return;
+            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
+            {
+                Vehicle v = kv.Value;
+                if (v.Terminal != 0 && kv.Key < m_Bound.Agents.Count && m_Bound.Agents[kv.Key].DepartTick > now) into.AddStock(v.Terminal, v.Stock, v.Good, v.Load.MassKg);
+            }
         }
 
         /// <summary>A good by its id, or null when the economy has none of that name.</summary>
@@ -640,7 +659,7 @@ namespace OpenSquare.Simulation.Traffic
         /// fetch a trailer at the yard (#1363). Returns the vehicles sent.
         /// </summary>
         int Drive(long id, MapPoint from, int fromFirm, int fromLink, MapPoint to, int toFirm, int toLink, CargoClass cargo, long massKg, ulong start, Consignment? thenByRail,
-            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock)
+            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0)
         {
             List<DeliveryLoad> loads = LoadsFor(massKg, from, to);
             foreach (DeliveryLoad load in loads)
@@ -667,7 +686,7 @@ namespace OpenSquare.Simulation.Traffic
 
                     CountDepartWait(windowWait);
 
-                    m_InTransit[agent] = new Vehicle { Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to, Good = good?.Id ?? string.Empty, Origin = from, LoadFrom = loaded - handling, LoadTo = loaded };
+                    m_InTransit[agent] = new Vehicle { Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to, Good = good?.Id ?? string.Empty, Origin = from, LoadFrom = loaded - handling, LoadTo = loaded, Terminal = terminal, Stock = stock };
                     if (thenByRail.HasValue)
                     {
                         BookFor(thenByRail.Value.Line).AddLorry(agent, Part(thenByRail.Value, load.MassKg));
@@ -783,7 +802,7 @@ namespace OpenSquare.Simulation.Traffic
                 // Handed on from a train: of a save from before #1363 only the kind of cargo is known (issue #235).
                 GoodDef good = GoodOf(goods.Good);
                 int vehicles = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, goods.To, goods.ToFirm, goods.LinkId, goods.Cargo, goods.MassKg, math.max(now, off.Tick), null,
-                    good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo), good, goods.Stock);
+                    good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo), good, goods.Stock, book == Rail ? goods.AlightKey : 0);
                 m_Remaining[goods.Shipment] = left + vehicles - 1;
             }
         }
@@ -927,6 +946,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             m_Arrivals.RemoveRange(0, count);
+            Rooms.Refresh(now); // what lies at the terminals now, before the firms buy and sell
         }
 
         /// <summary>
@@ -1272,7 +1292,7 @@ namespace OpenSquare.Simulation.Traffic
                 new Core.Freight.FreightLorryRecord
                 {
                     Agent = agent, Shipment = v.Shipment, Vehicle = v.Load.Vehicle, MassKg = v.Load.MassKg, Cargo = v.Cargo,
-                    ToFirm = v.ToFirm, LinkId = v.LinkId, To = v.To, Good = v.Good, // the good since version 15 (#1363)
+                    ToFirm = v.ToFirm, LinkId = v.LinkId, To = v.To, Good = v.Good, Terminal = v.Terminal, Stock = v.Stock, // since version 15 (#1363)
                 }.Write(w);
             }
 
@@ -1382,6 +1402,8 @@ namespace OpenSquare.Simulation.Traffic
                     LinkId = v.LinkId,
                     To = v.To,
                     Good = v.Good,
+                    Terminal = v.Terminal,
+                    Stock = v.Stock,
                 };
             }
 

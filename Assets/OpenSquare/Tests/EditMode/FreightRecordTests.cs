@@ -66,7 +66,7 @@ namespace OpenSquare.Tests
         {
             var lorry = new FreightLorryRecord
             {
-                Agent = 12, Shipment = 1L << 40, Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = 24_000, Cargo = CargoClass.Liquid, ToFirm = 5, LinkId = -1, To = new MapPoint(-7, 900), Good = "milk",
+                Agent = 12, Shipment = 1L << 40, Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = 24_000, Cargo = CargoClass.Liquid, ToFirm = 5, LinkId = -1, To = new MapPoint(-7, 900), Good = "milk", Terminal = 1L << 35, Stock = StockClass.FoodLiquid,
             };
             var stream = new MemoryStream();
             lorry.Write(new BinaryWriter(stream));
@@ -76,8 +76,10 @@ namespace OpenSquare.Tests
             // Version 14 ends after the place it goes to: what follows is the next record's.
             var old = new MemoryStream(bytes);
             FreightLorryRecord before = FreightLorryRecord.Read(new BinaryReader(old), 14);
-            Assert.That(old.Position, Is.EqualTo(bytes.Length - 5), "the good's four letters and their count are left");
+            Assert.That(old.Position, Is.EqualTo(bytes.Length - 14), "the good's four letters and their count, the terminal and the class are left");
             lorry.Good = string.Empty;
+            lorry.Terminal = 0;
+            lorry.Stock = StockClass.None;
             Assert.That(before, Is.EqualTo(lorry));
         }
     }
