@@ -233,9 +233,9 @@ below): bays parallel (2.2 m strip, 5.5 m
 per car), angled at 45° (4.8 m strip, 3.5 m per car) or perpendicular (5 m
 strip, 2.5 m per car), and bays reserved per 100 m of kerb for disabled
 drivers (longer or wider bays), charging, loading (10 m parallel), taxis,
-police and ambulances. Reserved bays come first along each kerb (at least one
+police, ambulances and motorcycles (#935, a metre of kerb each). Reserved bays come first along each kerb (at least one
 when set; the least needed dropped first on a short kerb), general bays after;
-private cars only use general bays. `KerbParkingChoices` is the HUD and
+private cars only use general bays, motorcycles also their own. `KerbParkingChoices` is the HUD and
 console's API.
 
 Each kerb can have its own layout (#585): in the lane editor, select a

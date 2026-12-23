@@ -274,7 +274,7 @@ charger = ""dc-fast""
                 Road("charger-alone", "\"parking forward 2.2\"", "charger = \"dc-fast\"") +
                 Road("bad-charger", "\"parking forward 2.2\"", "bays = [\"ev-charging 1\"]\ncharger = \"nuclear\"") +
                 Road("many-bays", "\"parking forward 2.2\"",
-                    "bays = [\"taxi 1\", \"police 1\", \"loading 1\", \"disabled 1\", \"ambulance 1\", \"ev-charging 1\", \"taxi 1\"]"));
+                    "bays = [\"taxi 1\", \"police 1\", \"loading 1\", \"disabled 1\", \"ambulance 1\", \"ev-charging 1\", \"motorcycle 1\", \"taxi 1\"]"));
             Assert.That(roads.Select(r => r.Id), Is.EqualTo(new[] { "test.good" }));
             string[] expected =
             {
@@ -282,7 +282,7 @@ charger = ""dc-fast""
                 "need a lane that runs one way", "gives turns twice", "should read", "should read",
                 "needs a parking strip", "too shallow for angled bays (4.8 m)", "parking 'diagonal'", "bay use 'valet'",
                 "general bays", "listed twice", "1 to 20 bays", "1 to 20 bays", "1 to 20 bays", "<use> <bays per 100 m>",
-                "\"charger\" needs ev-charging bays", "charger 'nuclear'", "at most 6 uses",
+                "\"charger\" needs ev-charging bays", "charger 'nuclear'", "at most 7 uses",
             };
             Assert.That(errors.Count, Is.EqualTo(expected.Length), string.Join("\n", errors));
             for (int i = 0; i < expected.Length; i++)

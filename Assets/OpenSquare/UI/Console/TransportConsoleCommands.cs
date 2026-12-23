@@ -24,7 +24,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "parking",
-                Usage = "[stats] | ev | list | place surface|garage|underground [levels] | remove | zones | zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] | zone <district #> off",
+                Usage = "[stats] | ev | list | place surface|garage|underground [levels] | remove | zones | zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free] | zone <district #> off",
                 Help = "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit, residents' permits and where motorcycles park (the district panel does the same).",
                 Run = Parking,
             });
