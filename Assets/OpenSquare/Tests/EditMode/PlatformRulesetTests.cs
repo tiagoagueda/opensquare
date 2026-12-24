@@ -200,7 +200,7 @@ namespace OpenSquare.Tests
         [TestCase("FR", 15f, 1.4f)]
         [TestCase("GB", 20f, 2f)]
         [TestCase("JP", 5f, 1.5f)]
-        [TestCase("CN", 50f, 1.5f)]
+        [TestCase("CN", 30f, 1.5f)]
         [TestCase("IN", 15f, 1.2f)]
         [TestCase("KR", 15f, 1.2f)]
         [TestCase("US", 3f, 0.915f)]

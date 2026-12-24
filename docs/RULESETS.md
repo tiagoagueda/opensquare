@@ -1053,7 +1053,7 @@ game's general value.
 | `france` | 15 (est.) | 1.4 | arrêté of 15 January 2007: the clear path's width; no width for ramps found |
 | `uk` | 20 | 2.0 | TfL, Accessible Bus Stop Design Guidance (2017): national guidance asks for 20 m clear before traffic signals (40 m keeps their detectors free); Inclusive Mobility (2021), as Wakefield's design code gives it |
 | `japan` | 5 | 1.5 (est.) | the transport ministry's bus stop safety review lists stops whose bus stands within 5 m of a junction or crossing. Police forces ask for more where there is room (Shimane, 1961: 30 m) |
-| `china` | 50 | 1.5 (est.) | DB11/T 715-2010 (Beijing), 8.1.3: stops preferably 50 m or more from a junction; an estimate for the rest of China |
+| `china` | 30 (est.) | 1.5 (est.) | DB11/T 715-2010 (Beijing), 8.1.3, prefers stops 50 m or more from a junction; 30 m so that stops fit on shorter blocks |
 | `india` | 15 (est.) | 1.2 | Harmonised Guidelines (2021). IRC:80-1981's 60 m and 300 m are for roads outside towns |
 | `korea` | 15 (est.) | 1.2 | enforcement rules of the accessibility act, annex 1 |
 | `us` | 3 | 0.915 | NACTO, Transit Street Design Guide: 10 ft clear of the crosswalk at a stop in the lane; ADA Standards 405.5: 36 in |

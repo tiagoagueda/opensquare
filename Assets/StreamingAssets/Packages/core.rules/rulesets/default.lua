@@ -709,7 +709,7 @@ return {
                   heights = { 1080, 1050 } },
         high_speed = { straight = "preferred", min_radius = 600, max_grade = 0.001, heights = { 1250 } },
         commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } },
-        street_stops = { stop_line_distance = 50 } },      -- DB11/T 715-2010, Beijing's (#1563)
+        street_stops = { stop_line_distance = 30 } },      -- estimate: DB11/T 715-2010 (Beijing) prefers 50 m, too far for short blocks (#1563)
       india = { countries = { "IN" },
         metro = { min_radius = 1000, preferred_max_grade = 0.0025, heights = { 1100 } },
         commuter = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 900 } },
