@@ -96,7 +96,10 @@ namespace OpenSquare.UI
             return string.Join("\n", images.Select((r, i) => string.Format(CultureInfo.InvariantCulture,
                 "{0}. {1}: {2}x{3} px, {4:0.#} x {5:0.#} m at {6:0.#}, {7:0.#}, {8:0.#}°, {9:0}%{10}{11}",
                 i + 1, r.Name, r.PixelWidth, r.PixelHeight, r.Width, r.Height, r.CentreX, r.CentreZ, r.Rotation, r.Opacity * 100f,
-                r.Visible ? string.Empty : ", " + Translations.T("hidden"), r.Locked ? ", " + Translations.T("locked") : string.Empty)));
+                // TRANSLATORS: Console output: a reference picture (a plan or old map on the ground) is hidden
+                r.Visible ? string.Empty : ", " + Translations.T("hidden"),
+                // TRANSLATORS: Console output: a reference picture (a plan or old map on the ground) is locked in place
+                r.Locked ? ", " + Translations.T("locked") : string.Empty)));
         }
     }
 }

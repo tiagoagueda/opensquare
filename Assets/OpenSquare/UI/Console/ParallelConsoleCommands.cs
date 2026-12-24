@@ -44,7 +44,11 @@ namespace OpenSquare.UI
                     {
                         ParallelTemplate x = ParallelTemplates.Get(id);
                         // Where it comes from (#708): the game, a package or the player's own folder.
-                        string from = x.IsBuiltIn ? Translations.T("built in") : ParallelTemplate.PackageOf(id) ?? Translations.T("mine");
+                        string from = x.IsBuiltIn
+                            // TRANSLATORS: Console output: this template (of networks laid side by side) comes with the game
+                            ? Translations.T("built in")
+                            // TRANSLATORS: Console output: this template was saved by the player who reads it
+                            : ParallelTemplate.PackageOf(id) ?? Translations.T("mine");
                         return $"{id} · {Translations.T(x.Name)} · {x.Strands.Count} · {from}";
                     }));
 
