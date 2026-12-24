@@ -49,7 +49,7 @@ namespace OpenSquare.Tests
             Core.GameSession.IsScenarioEditor = false;
             FreightFixtures.ResetRules();
             var catalog = new GoodsCatalog();
-            catalog.Add(new GoodDef { Id = "parts", Name = "Machine parts", Sector = GoodSector.Secondary, Cargo = CargoClass.General, Containerised = true, WorldPriceCents = 100_00 });
+            catalog.Add(new GoodDef { Id = "parts", Name = "Machine parts", Sector = GoodSector.Manufactured, Cargo = CargoClass.General, Containerised = true, WorldPriceCents = 100_00 });
             catalog.Add(new GoodDef { Id = "haircut", Name = "Haircuts", Sector = GoodSector.Service, WorldPriceCents = 10_00 });
             m_Works = new IndustryDef { Id = "works", Name = "Machine works" };
             m_Works.Outputs.Add(new GoodRate(0, 1_000));

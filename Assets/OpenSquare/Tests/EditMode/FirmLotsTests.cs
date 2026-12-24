@@ -64,9 +64,9 @@ namespace OpenSquare.Tests
         static GoodsCatalog Catalog()
         {
             var c = new GoodsCatalog();
-            c.Add(new GoodDef { Id = "coal", Name = "Coal", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk });
-            c.Add(new GoodDef { Id = "parts", Name = "Machine parts", Sector = GoodSector.Secondary, Cargo = CargoClass.General, Containerised = true });
-            c.Add(new GoodDef { Id = "haircut", Name = "Haircuts", Sector = GoodSector.Service });
+            c.Add(new GoodDef { Id = "coal", Name = "Coal", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 10_00 });
+            c.Add(new GoodDef { Id = "parts", Name = "Machine parts", Sector = GoodSector.Manufactured, Cargo = CargoClass.General, Containerised = true, WorldPriceCents = 100_00 });
+            c.Add(new GoodDef { Id = "haircut", Name = "Haircuts", Sector = GoodSector.Service, WorldPriceCents = 10_00 });
             return c;
         }
 
