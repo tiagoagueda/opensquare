@@ -33,6 +33,8 @@ namespace OpenSquare.UI
     /// lines. Whatever the game refuses is logged with its reason; the run
     /// goes on to the end of the building work, to show every refusal at once,
     /// and fails there, before the hours of filling the towns.
+    /// Every command is the rules' own, not the player's: motorways and main lines are the state's, and one of the
+    /// towns is another municipality, so the player's would be dropped before they ran.
     /// </summary>
     public sealed partial class ScenarioTownBuilder
     {
@@ -130,7 +132,7 @@ namespace OpenSquare.UI
             foreach (TownLayout layout in layouts)
             {
                 var streets = layout.Streets().ToList();
-                foreach (ISimCommand command in streets) CommandQueue.Enqueue(command);
+                foreach (ISimCommand command in streets) CommandQueue.EnqueueFromRules(command);
                 yield return Settle();
                 foreach (BuildRoadGridCommand grid in streets.OfType<BuildRoadGridCommand>())
                 {
@@ -157,9 +159,9 @@ namespace OpenSquare.UI
             // ---- The services and the zones ----
             foreach (TownLayout layout in layouts)
             {
-                foreach ((string type, float2 at, float yaw) in layout.Services()) CommandQueue.Enqueue(new PlaceServiceBuildingCommand(type, at, yaw, editor: true, approved: true));
+                foreach ((string type, float2 at, float yaw) in layout.Services()) CommandQueue.EnqueueFromRules(new PlaceServiceBuildingCommand(type, at, yaw, editor: true, approved: true));
                 yield return Settle();
-                foreach (ISimCommand command in layout.Zones()) CommandQueue.Enqueue(command);
+                foreach (ISimCommand command in layout.Zones()) CommandQueue.EnqueueFromRules(command);
                 yield return Settle();
             }
 
@@ -213,7 +215,7 @@ namespace OpenSquare.UI
                     command = new BuildRoadCommand(curve, TerraformContext.ScenarioEditor, section, RoadVerticalMode.ConstantSlopeTunnel, null, bores, shape);
                 }
 
-                CommandQueue.Enqueue(command);
+                CommandQueue.EnqueueFromRules(command);
                 for (int f = 0; f < 600 && CommandQueue.PendingCount > 0; f++) yield return null;
                 yield return null;
                 if (command.SegmentsCreated == 0) Refused($"piece {i} of {route.Id}, at ({curve.A.x:0}, {curve.A.z:0})", $"{command.Reason} {command.Problem} {command.ProblemDetail}");
@@ -233,8 +235,8 @@ namespace OpenSquare.UI
                 new PlaceUtilityFacilityCommand(MapCreation.StarterTransformer, At(town.TransformerAt), 0f, editor: true),
                 new PlaceUtilityFacilityCommand(MapCreation.StarterWaterConnection, At(town.WaterAt), 0f, editor: true),
             };
-            foreach (PlaceUtilityFacilityCommand c in facilities) CommandQueue.Enqueue(c);
-            CommandQueue.Enqueue(new BuildUtilityLineCommand(MapCreation.StarterPowerLine, At(town.PowerAt), At(town.TransformerAt), editor: true));
+            foreach (PlaceUtilityFacilityCommand c in facilities) CommandQueue.EnqueueFromRules(c);
+            CommandQueue.EnqueueFromRules(new BuildUtilityLineCommand(MapCreation.StarterPowerLine, At(town.PowerAt), At(town.TransformerAt), editor: true));
             yield return Settle();
             foreach (PlaceUtilityFacilityCommand c in facilities)
             {
@@ -258,7 +260,7 @@ namespace OpenSquare.UI
                 }
 
                 var place = new PlaceTransportFacilityCommand(facility.Type, at, yaw, 0, editor: true);
-                CommandQueue.Enqueue(place);
+                CommandQueue.EnqueueFromRules(place);
                 yield return Settle();
                 if (place.Placed == Entity.Null)
                 {
@@ -278,7 +280,7 @@ namespace OpenSquare.UI
             foreach (TunnelShuttle shuttle in plan.Shuttles)
             {
                 var line = new AddBusLineCommand(depot.Value, terminals, shuttle.Trains, LineRadius, editor: true, approved: true, kind: TransitMode.HeavyRail);
-                CommandQueue.Enqueue(line);
+                CommandQueue.EnqueueFromRules(line);
                 yield return Settle();
                 if (line.Line == Entity.Null)
                 {
@@ -287,7 +289,7 @@ namespace OpenSquare.UI
                 }
 
                 var service = new SetBusLineServiceCommand(line.Number, null, shuttle.Train, TunnelTownsPlan.CompanyId, shuttle.Minutes, shuttle.Minutes);
-                CommandQueue.Enqueue(service);
+                CommandQueue.EnqueueFromRules(service);
                 yield return Settle();
                 if (service.Reason != null) Refused($"{shuttle.Train} on line {line.Number}", service.Reason);
                 else Debug.Log(LogPrefix + $"line {line.Number}: {shuttle.Trains} trains of {shuttle.Train}, one every {shuttle.Minutes} minutes");
@@ -300,7 +302,7 @@ namespace OpenSquare.UI
         IEnumerator Give(float3 at, bool tunnel, string what)
         {
             var give = new SetInfrastructureOwnerCommand(at, tunnel, TunnelTownsPlan.CompanyId);
-            CommandQueue.Enqueue(give);
+            CommandQueue.EnqueueFromRules(give);
             yield return Settle();
             if (give.Changed == 0) Refused($"giving the company {what}", give.Reason);
             else if (tunnel) Debug.Log(LogPrefix + $"the company owns {give.Changed} pieces of the tunnel");
@@ -322,12 +324,12 @@ namespace OpenSquare.UI
             for (int batch = ScenarioTowns.NextBatch(target, 0, 0, order.Count); batch > 0;
                  batch = ScenarioTowns.NextBatch(target, residents, placed, order.Count - placed))
             {
-                for (int i = placed; i < placed + batch; i++) CommandQueue.Enqueue(new PlaceBuildingCommand(order[i]));
+                for (int i = placed; i < placed + batch; i++) CommandQueue.EnqueueFromRules(new PlaceBuildingCommand(order[i]));
                 placed += batch;
                 yield return Settle();
                 yield return FinishSites(em);
                 var fills = layout.Areas().Select(a => new FillBuildingsCommand(a.centre, a.radius)).ToList();
-                foreach (FillBuildingsCommand fill in fills) CommandQueue.Enqueue(fill);
+                foreach (FillBuildingsCommand fill in fills) CommandQueue.EnqueueFromRules(fill);
                 yield return Settle();
                 residents += fills.Sum(f => f.PeopleSettled);
                 Debug.Log(LogPrefix + $"{town.Name}: {placed} of {order.Count} plots built; {residents} residents (filling to {target})");
