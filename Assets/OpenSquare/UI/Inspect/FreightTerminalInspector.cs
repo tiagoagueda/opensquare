@@ -28,7 +28,7 @@ namespace OpenSquare.UI
     /// picks it, and the bin takes that one away. Pictures; names, numbers and prices on mouse-over. The rows that are
     /// clicked are kept across refreshes and made again only when what they offer changes, so a click is never lost.
     /// </summary>
-    public sealed class FreightTerminalInspector : IInspector
+    public sealed partial class FreightTerminalInspector : IInspector
     {
         public static readonly FreightTerminalInspector Instance = new FreightTerminalInspector();
 
@@ -127,6 +127,7 @@ namespace OpenSquare.UI
             if (buses != null) buses.TryTerminalTrains(m_Model.Key, out trains);
 
             if (m_Model.Missing != null) view.Row(IconKind.Warning, Translations.T(m_Model.Missing), null, FactTone.Warning);
+            if (m_Model.Parcels) FillParcels(em, terminal, view);
             FillUses(em, work, view);
             FillTrains(em, work, runs, yard, trains, view);
             FillStaff(terminal, view);
@@ -144,7 +145,7 @@ namespace OpenSquare.UI
         /// <summary>The terminal's model, its parts and what is said against them, once for each edit of a terminal or a road.</summary>
         void Learn(EntityManager em, Entity terminal)
         {
-            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            uint roads = unchecked(Simulation.Roads.RoadNetworkEditor.GetVersion(em) * 31 + TransportEditor.Version(em));
             if (m_Known == terminal && m_Version == FreightQueries.Version && m_Roads == roads) return;
             m_Known = terminal;
             m_Version = FreightQueries.Version;
@@ -228,7 +229,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card. {0} is the number of freight trains that serve it.
             string running = Translations.N(services, "{0} train serves it", "{0} trains serve it");
             // TRANSLATORS: On a railway goods terminal's card, under the number of trains that serve it. {0} is how many trains its tracks have room for at once.
-            running += "\n" + Translations.N(held, "Room for {0} train at once", "Room for {0} trains at once");
+            if (!work.Parcels) running += "\n" + Translations.N(held, "Room for {0} train at once", "Room for {0} trains at once");
             row.Add(Shown(null, IconKind.Train, running, services == 0));
             int wagons = train != null ? Math.Max(0, train.Cars - 1) : figures.Wagons;
             // TRANSLATORS: On a railway goods terminal's card: how long its train is. {0} is the number of wagons.
@@ -305,7 +306,11 @@ namespace OpenSquare.UI
             OpeningHours hours = TerminalBudget.HoursOf(t.OpenMinute, t.CloseMinute, t.Days);
 
             m_Page.Add(HoursRow(t.Number, loco, wagon, hours));
-            if (t.LegacyAccess == 0) m_Page.Add(ConnectionRow(t));
+            if (t.LegacyAccess == 0)
+            {
+                // A parcel terminal's trains stop on the running line: it has no points to work.
+                if (!m_Model.Parcels) m_Page.Add(ConnectionRow(t));
+            }
             else
             {
                 var old = Ui.Box("os-dock-option-row", "os-dock-option-row-next");

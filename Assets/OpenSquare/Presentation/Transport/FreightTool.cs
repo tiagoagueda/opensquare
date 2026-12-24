@@ -279,6 +279,8 @@ namespace OpenSquare.Presentation.Transport
                     return Translations.T("Click a track, or drag over several, to say what they are for.");
                 case FreightToolMode.Place:
                     if (Draft.Busy) return Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
+                    // TRANSLATORS: Hint of the tool that sets part of a station platform aside for parcels, which vans bring
+                    if (LoadingPlaceKinds.Host(Draft.Kind) == LoadingHost.Platform) return Translations.T("Click or drag along a platform to load parcels there. Drag an end of one to change it. It needs a gate or lorry docks near it.");
                     // TRANSLATORS: Hint of the tool that draws docks for lorries at a goods terminal
                     if (LoadingPlaceKinds.Host(Draft.Kind) == LoadingHost.Ground) return Translations.T("Click or drag along a road to draw the docks. Drag an end or the back of one to change it. Ctrl and the wheel change the depth.");
                     // TRANSLATORS: Hint of the tool that draws places beside a railway track where goods are loaded
