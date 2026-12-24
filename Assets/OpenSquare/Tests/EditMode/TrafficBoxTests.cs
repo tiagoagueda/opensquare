@@ -55,6 +55,9 @@ namespace OpenSquare.Tests
             return tick;
         }
 
+        /// <summary>Whether a car is on the turn, or stands on the lane after it with its tail still there.</summary>
+        static bool StandsInTheWay(Crossroads c) => c.Sim.UsersOf(c.EastTurn) == 1 || c.Sim.TailOnTurn(c.EastTurn);
+
         /// <summary>Eight cars eastwards, more than the 40 m hold; a car northwards that sets off later.</summary>
         static int Queue(Crossroads c)
         {
@@ -68,8 +71,10 @@ namespace OpenSquare.Tests
         {
             Crossroads c = Make(detail);
             int across = Queue(c);
-            ulong tick = Run(c.Sim, 0, 80, () => Assert.That(c.Sim.UsersOf(c.EastTurn), Is.LessThanOrEqualTo(2)));
-            Assert.That(c.Sim.UsersOf(c.EastTurn), Is.EqualTo(1), "one stands in the junction");
+            // Never more than one beyond what the lane after it holds.
+            float footprint = c.Sim.Agents.Max(a => a.Profile.Footprint);
+            ulong tick = Run(c.Sim, 0, 80, () => Assert.That(c.Sim.ReservedOn(c.EastOut), Is.LessThanOrEqualTo(40f + footprint + 0.01f)));
+            Assert.That(StandsInTheWay(c), Is.True, "one stands in the junction");
             Assert.That(c.Sim.Agents[across].Arrived, Is.False, "in the way of who crosses");
 
             c.Sim.SetLaneBarred(c.Beyond, false);
@@ -87,7 +92,7 @@ namespace OpenSquare.Tests
             Assert.That(c.Sim.HasBox(c.Junction), Is.True);
             int across = Queue(c);
             Run(c.Sim, 0, 80);
-            Assert.That(c.Sim.UsersOf(c.EastTurn), Is.Zero, "they wait before the box");
+            Assert.That(StandsInTheWay(c), Is.False, "they wait before the box");
             Assert.That(c.Sim.Agents[across].Arrived, Is.True, "and who crosses goes on");
         }
 
@@ -99,7 +104,7 @@ namespace OpenSquare.Tests
                 Crossroads c = Make(detail);
                 Queue(c);
                 ulong tick = Run(c.Sim, 0, 60);
-                Assert.That(c.Sim.UsersOf(c.EastTurn), Is.EqualTo(1));
+                Assert.That(StandsInTheWay(c), Is.True);
                 byte[] saved = Bytes(c.Sim);
                 using var read = new System.IO.BinaryReader(new System.IO.MemoryStream(saved));
                 TrafficSim back = TrafficSim.ReadState(read, c.Sim.Network);
@@ -126,8 +131,8 @@ namespace OpenSquare.Tests
             Crossroads c = Make(DetailMode.Everything);
             c.Sim.SetClearStretches(new[] { (c.EastIn, 60f, 72f), (c.EastIn, 70f, 75f) });
             c.Sim.SetBoxes(new[] { c.Junction });
-            for (int i = 0; i < 9; i++) c.Sim.AddTrip(TravelMode.Car, c.EastIn, 10f, c.Beyond, 90f, (ulong)(4 * i * SimConstants.TicksPerSecond));
-            Run(c.Sim, 0, 110);
+            for (int i = 0; i < 14; i++) c.Sim.AddTrip(TravelMode.Car, c.EastIn, 10f, c.Beyond, 90f, (ulong)(4 * i * SimConstants.TicksPerSecond));
+            Run(c.Sim, 0, 130);
             List<TrafficAgent> there = c.Sim.Agents.Where(a => a.Spawned && !a.Finished && a.CurrentStep.Traversable == c.EastIn).ToList();
             Assert.That(there.Any(a => a.Distance > 76f), Is.True, "a queue beyond it");
             Assert.That(there.Any(a => a.Distance < 61f), Is.True, "and one before it");

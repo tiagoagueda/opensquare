@@ -195,18 +195,29 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// The full lane a vehicle at the end of its lane waits for: that of its own turn, or, kept waiting by one
-        /// standing in the junction, the lane that one cannot get into. -1 for neither.
+        /// standing in the junction, the lane that one cannot get into. One that gives way to a vehicle which has itself
+        /// waited long, as either of those, waits for that vehicle's lane. -1 for none of these.
         /// </summary>
         int FullLaneBefore(TrafficAgent agent)
         {
             if (agent.Waiting == WaitReason.NoRoom) return agent.BlockedLane;
-            if (agent.Waiting != WaitReason.Conflict || agent.RequestedTurn < 0) return -1;
+            if (agent.Waiting != WaitReason.Conflict && agent.Waiting != WaitReason.GiveWay || agent.RequestedTurn < 0) return -1;
             int found = -1, by = int.MaxValue;
             Turn turn = m_Network.Turns[agent.RequestedTurn];
             foreach (int id in turn.Conflicts) See(id);
             foreach (int id in m_Network.Intersections[turn.Intersection].Turns)
             {
                 if (id != turn.Id && m_Network.Turns[id].FromLane == turn.FromLane) See(id);
+            }
+
+            if (found >= 0 || agent.Waiting != WaitReason.GiveWay) return found;
+            foreach (int id in m_Waiting[turn.Intersection])
+            {
+                TrafficAgent other = m_Agents[id];
+                if (id >= by || id == agent.Id || !other.IsVehicle || other.RequestedTurn < 0 || !turn.ConflictsWith(other.RequestedTurn)) continue;
+                if (other.Waiting != WaitReason.NoRoom && other.Waiting != WaitReason.Conflict || Tick - other.RequestTick < (ulong)GridlockTicks) continue;
+                by = id;
+                found = other.CurrentStep.Traversable;
             }
 
             return found;
@@ -216,7 +227,13 @@ namespace OpenSquare.Simulation.Traffic
                 Turn other = m_Network.Turns[id];
                 if (other.IsWalking || id >= by) return; // the lowest number, whatever order a set gives them in
                 List<int> queue = m_Queues[m_Network.TurnTraversable(id)];
-                if (queue.Count == 0 || LeaderSpeed(m_Agents[queue[0]]) > 0.1f) return;
+                if (queue.Count == 0)
+                {
+                    if (!TailOnTurn(id)) return; // one that stands on the lane after it may still have its tail on the turn
+                    queue = m_Queues[other.ToLane];
+                }
+
+                if (queue.Count == 0 || LeaderSpeed(m_Agents[queue[queue.Count - 1]]) > 0.1f) return;
                 by = id;
                 found = other.ToLane;
             }
@@ -224,8 +241,8 @@ namespace OpenSquare.Simulation.Traffic
 
         // ------------------------------------------------------------------ stretches kept clear
 
-        /// <summary>Below this a vehicle ahead counts as standing or about to, m/s.</summary>
-        const float QueueSpeed = 3f;
+        /// <summary>How hard the vehicle ahead is taken to brake when it joins a queue, m/s².</summary>
+        const float QueueBraking = 3f;
 
         /// <summary>
         /// Bumper gap to the start of a stretch kept clear the agent would come to stand on, as a stop line counts;
@@ -245,8 +262,8 @@ namespace OpenSquare.Simulation.Traffic
                     int index = step == agent.Step ? QueueIndexOf(agent, at) - 1 : queue.Count - 1;
                     if (index < 0 || index >= queue.Count) return float.PositiveInfinity;
                     TrafficAgent leader = m_Agents[queue[index]];
-                    if (LeaderSpeed(leader) > QueueSpeed) return float.PositiveInfinity;
-                    float back = CurrentDistance(leader) - leader.Profile.Length - agent.Profile.MinGap; // where its front would stand
+                    float speed = LeaderSpeed(leader), stops = speed * speed / (2f * QueueBraking);
+                    float back = CurrentDistance(leader) + stops - leader.Profile.Length - agent.Profile.MinGap; // where its front would stand
                     foreach (float2 s in clear)
                     {
                         if (step == agent.Step && agent.Distance > s.x + 0.5f) continue; // on it, or past it
