@@ -93,7 +93,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>A brush: the radius of the ring drawn round the cursor, metres; null for none.</summary>
         public Func<float> HoverRing;
 
-        /// <summary>A brush's size: called with -1 for <c>[</c> (smaller) and +1 for <c>]</c> (larger).</summary>
+        /// <summary>A brush's size, or a building's grade: called with -1 for <c>[</c> (smaller) and +1 for <c>]</c> (larger).</summary>
         public Action<int> ResizeRing;
     }
 
@@ -109,6 +109,9 @@ namespace OpenSquare.Presentation.Tools
     /// </summary>
     public sealed class PathTool : MonoBehaviour
     {
+        /// <summary>About the most pieces of ribbon a spec's overlay is drawn in.</summary>
+        const int OverlayPieces = 4_000;
+
         public PathToolSpec Spec { get; private set; }
         public string LastMessage { get; private set; }
 
@@ -283,8 +286,12 @@ namespace OpenSquare.Presentation.Tools
             m_Hover = ground;
             if (Spec.ResizeRing != null)
             {
-                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Spec.ResizeRing(-1);
-                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Spec.ResizeRing(1);
+                int step = (KeyInput.Pressed(KeyIds.StepMore, keyboard) ? 1 : 0) - (KeyInput.Pressed(KeyIds.StepLess, keyboard) ? 1 : 0);
+                if (step != 0)
+                {
+                    Spec.ResizeRing(step);
+                    m_Checked.Clear();   // what a click would build has changed: checked and drawn again
+                }
             }
 
             if (Spec.Pick != null)
@@ -520,9 +527,13 @@ namespace OpenSquare.Presentation.Tools
 
             if (m_Overlay != null)
             {
+                // Drawn again every frame: a radar's zones are 280 km of line, so long ones go in longer pieces.
+                double total = 0;
+                foreach ((float2 a, float2 b) in m_Overlay) total += math.distance(a, b);
+                float step = Core.Air.AirspaceLines.StepFor(total, OverlayPieces), height = 0.8f + Core.Air.AirspaceLines.LiftFor(step);
                 foreach ((float2 a, float2 b) in m_Overlay)
                 {
-                    m_Builder.AddRibbon(2, new float3(a.x, 0f, a.y), new float3(b.x, 0f, b.y), Spec.OverlayHalfWidth, 0.8f);
+                    m_Builder.AddRibbon(2, new float3(a.x, 0f, a.y), new float3(b.x, 0f, b.y), Spec.OverlayHalfWidth, height, step);
                 }
             }
 

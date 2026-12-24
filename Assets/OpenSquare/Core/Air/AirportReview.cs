@@ -306,7 +306,7 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart b in plan.Parts)
             {
                 float height = HeightOf(b);
-                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm) continue;   // a farm's is AirportFuel.Check's (a limit)
+                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm || AtcParts.Frangible(b)) continue;   // a farm's is AirportFuel.Check's (a limit); a glide path has to stand there (#1448)
                 // Under each runway's transitional surface (issue #1419).
                 foreach (LaidRunway lr in layout.Runways)
                 {

@@ -22,6 +22,8 @@ namespace OpenSquare.UI
         {
             ["accessibility"] = Translations.Mark("To improve: bring workplaces nearer to homes, and link them with public transport and direct paths for walking and cycling."),
             ["accidents"] = Translations.Mark("To improve: where crashes gather, lower the speed limit or change the junction."),
+            // TRANSLATORS: The advice under the airspace map mode's key. Restricted areas are parts of the sky planes keep out of.
+            ["airspace"] = Translations.Mark("To improve: keep airports far apart and their approaches clear of restricted areas, and lay parallel runways wide enough apart to work on their own."),
             ["contamination"] = Translations.Mark("To improve: clean up dirty ground, and keep heavy industry, waste plants and fuel stores away from homes and farms."),
             ["crime"] = Translations.Mark("To improve: cover the area with police, bring jobs to those looking for work, and restore or replace abandoned and run-down buildings."),
             ["demand"] = Translations.Mark("To improve: zone more land, along roads with services, for the uses wanted most."),

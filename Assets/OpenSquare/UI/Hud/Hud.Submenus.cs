@@ -62,7 +62,7 @@ namespace OpenSquare.UI
             if (tile)
             {
                 b.AddToClassList("os-dock-tile");
-                DockPictures.OfTool(b, t.Id);
+                DockPictures.OfTool(b, t.Id, t.PictureAsset);
             }
 
             // Custom content keeps its normal place, with a small mark; its package on mouse-over (M13 w2 B3).

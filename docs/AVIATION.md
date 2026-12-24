@@ -452,7 +452,11 @@ one place a runway end's data lives; what air traffic control (#1418) adds
 per end belongs there. **Designators** are the heading in tens of degrees,
 and two or three parallels of one number get L, C and R from left to right
 as the landing planes see them (`RunwayLayout.Designators`); four or more
-keep the bare number.
+keep the bare number. They are painted on the runway (`RunwayMarks`,
+`AirportView`; issue #1447): 15 m high, 66 m in from each threshold, once
+the section is paved. The airport's card lists its runways and pairs, the
+airspace overlay draws a line between each pair in its class's colour, and
+the runway tool names the class with each standing runway while drawing.
 
 **How two runways work together** (`RunwayLayout.Pair`, `RunwayLink`;
 decision AC11, ICAO Annex 14 §3.1.10 and Doc 9643 everywhere):
@@ -622,6 +626,12 @@ cover** are the stock over that average (`airport fuel` on the console shows
 it). A farm sized for 3 days is preferred; below 2 the check warns; a region may
 ask for 7 to 12 (`fuel.days_preferred`, `fuel.days_warn`).
 
+**The panel** (issue #1441, `AirportFuelPanel`, `AirportInspector`): the
+airport's card shows the stock as a row of filled tanks, the cover as a row
+of days (coloured by `fuel.days_warn` and `fuel.days_preferred`), and the
+day's demand beside what the pipeline and the road bring. The figures are
+on mouse-over.
+
 **Supply** — each day the supply that is up fills the tanks, no further than
 they hold:
 
@@ -705,6 +715,36 @@ Enter finishes); "draw an apron" (its corners, Enter closes it); "place a
 stand" (its middle, then the way the nose points; the submenu's rows set
 its kind and code letter, which taxiways drawn take too); "convert to
 parts"; and the old types' tools and "Close an airport" as before.
+
+**The buildings** (issue #1428, `AirportPlacing`; the tools in
+`PathToolsHud.AirportBuildings`) each have a tile with their model's
+picture in the dock's "airport-buildings" section, the name and price on
+mouse-over: control tower, fire station, de-icing pad, fuel farm, fuel
+lorry bay, hangar and windsock, beside the terminal's parts. The footprint
+snaps to a grid of 6 m bays in the runway's frame (decision AC15): a
+building near a terminal or runway faces it, a second click turns it in
+steps of 15°. A hangar is dragged to its size (three clicks, 5 bays at
+least each way); the others take the size of their grade, from the
+submenu's rows or `[` and `]`: the tower's height (27, 45, 60 or 90 m), the
+station's category (3, 5, 7, 9 or 10), the farm's tanks (3, 6, 9, 15 or
+30), the bay's lorries (2, 4, 6 or 10), the windsock's lamps.
+
+**While placing**, the card by the cursor has the price, what the command
+would refuse, and what `AirportReview.Check` would newly warn of with the
+part built (`AirportPlacing.Check`: the findings after less those before,
+five at most, the rest counted). A tower, AFIS unit, remote tower, ILS, VOR
+or radar is also surveyed against the city's buildings and wind turbines.
+
+**Navigation aids** (issue #1448, `AtcPlacing`; the tools in
+`PathToolsHud.AirportNavaids`) are in the "navigation-aids" section: ILS,
+approach lights, PAPI, RVR, an RNAV procedure, GBAS, VOR, radar,
+multilateration, surface radar, weather station, AFIS unit and remote
+tower. One for a runway end goes to the end nearest the click; the others
+stand where clicked, up to 30 km from the airport. The zones each keeps
+clear are drawn on the ground from the first hover. A second one of the
+same at one end is refused by the tool (RVR sensors add up, to three), and one the end's declared approach would not
+use is warned of. "Draw a restricted area" takes the middle and the edge;
+the submenu sets its kind and its ceiling.
 
 ### Old airports (legacy)
 
@@ -965,10 +1005,13 @@ cat3 and radar.
 ### Airspace (issue #1418)
 
 The overlay (`AtcAirspace.Overlay`, decision AX3): each airport's control
-zone (a circle of `control_zone_m` round its runway, with a 15 km by 4 km
-stub along each final, to `control_zone_top_m`), the terminal area (a
+zone (a circle of `control_zone_m` round its first runway, with a 15 km by
+4 km stub along each final of every runway, to `control_zone_top_m`), the terminal area (a
 ribbon `terminal_area_half_m` either side of each approach and climb path of
-the airspace book), and the restricted areas.
+the airspace book), and the restricted areas. The "airspace" view draws
+them on the ground (`AirspaceOverlay`, `AirspaceView`; issue #1447) with the
+runways' pairs; the name and the heights are on mouse-over
+(`AirspaceLines.At`).
 
 **Restricted areas** are drawn by the player or a scenario
 (`AddRestrictedAreaCommand`, `airspace add`): prohibited, restricted or
@@ -1236,17 +1279,16 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   shaped for station parts to adopt once #1362 builds them; air cargo
   (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
   loading places.
-- The tools do not yet place buildings (tower, fire station, hangar) one by
-  one; only the presets lay them out. The fuel farm, pipeline and tanker rack
-  and the terminal's parts have tools.
+- The de-icing pad, the GBAS and the RNAV procedure have no model, so their
+  tiles show a pictogram.
+- A standing runway end's declared approach cannot be changed; the runway
+  tool sets it as the runway is drawn (#1448).
 - Heliport parts have no models yet (the view draws nothing for them), and the pads
   of heliports from parts have no tool in the HUD (the `heli place` command and
   `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
 - The gradient and stand-slope rules are read but the survey still uses the
   old fixed values.
-- Air traffic control (issue #1418): the tools do not place navigation aids
-  one by one (the presets and `atc kit` do, or `AddAirportPartCommand`);
-  the airspace overlay is worked out but not drawn on the map yet; the
+- Air traffic control (issue #1418): the
   flights fly the same approach whatever the category (only when and how
   often they may); a diverted plane simply leaves.
 

@@ -204,18 +204,43 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>Builds the overlay: each site's control zone, the terminal area from <paramref name="book"/>'s paths (null: none), and every restricted area.</summary>
+        /// <summary>Every runway of the airports as a site, an airport's first runway first (issue #1447): what the overlay is built from.</summary>
+        public static List<Site> SitesOf(IEnumerable<Airport> airports)
+        {
+            var sites = new List<Site>();
+            foreach (Airport a in airports)
+            {
+                AirportLayout layout = a.WholeLayout;
+                if (layout == null)
+                {
+                    sites.Add(new Site(a.Number, a.Runway));
+                    continue;
+                }
+
+                foreach (LaidRunway r in layout.Runways) sites.Add(new Site(a.Number, r.Geometry));
+            }
+
+            return sites;
+        }
+
+        /// <summary>Builds the overlay: each airport's control zone (sites of one id are one airport's runways), the terminal area from <paramref name="book"/>'s paths (null: none), and every restricted area.</summary>
         public static List<AirspaceShape> Overlay(IReadOnlyList<Site> sites, AirspaceBook book, RestrictedAreaSet restricted, AtcRules rules = null)
         {
             AtcRules r = rules ?? AerodromeRules.Current.Atc;
             var shapes = new List<AirspaceShape>();
             if (sites != null)
             {
+                var circled = new HashSet<long>();
                 foreach (Site s in sites)
                 {
-                    var zone = new AirspaceShape { Kind = AirspaceShapeKind.ControlZone, AirfieldId = s.Id, TopM = (float)r.ControlZoneTopM };
-                    Circle(zone.Points, s.Runway.CentreX, s.Runway.CentreZ, (float)r.ControlZoneM);
-                    shapes.Add(zone);
+                    // One circle an airport, round its first runway; a stub along each final of every runway.
+                    if (circled.Add(s.Id))
+                    {
+                        var zone = new AirspaceShape { Kind = AirspaceShapeKind.ControlZone, AirfieldId = s.Id, TopM = (float)r.ControlZoneTopM };
+                        Circle(zone.Points, s.Runway.CentreX, s.Runway.CentreZ, (float)r.ControlZoneM);
+                        shapes.Add(zone);
+                    }
+
                     for (int end = 0; end < 2; end++)
                     {
                         var stub = new AirspaceShape { Kind = AirspaceShapeKind.ControlZone, AirfieldId = s.Id, TopM = (float)r.ControlZoneTopM };

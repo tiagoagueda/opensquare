@@ -351,7 +351,7 @@ namespace OpenSquare.Core.Air
                     {
                         if (!Open(b)) continue;
                         float height = HeightOf(b);
-                        if (height <= 0f || b.Kind == AirportPartKind.Windsock) continue;
+                        if (height <= 0f || b.Kind == AirportPartKind.Windsock || AtcParts.Frangible(b)) continue;   // a glide path has to stand there (#1448)
                         float nearest = float.MaxValue;
                         foreach ((float a, float rr) in AirportReview.Outline(rw, b))
                         {
