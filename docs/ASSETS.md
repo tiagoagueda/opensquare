@@ -2962,7 +2962,7 @@ below.
 - **Street props:** a street lamp and a transformer pole (drawn in the frame of the game's own street light column and distribution pole, so a kit's `[models]` can set them in their place), a bus shelter with its stop bay, a bin, a stone bench, a tea stall, a hand pump and a roadside shrine.
 - **Name cultures** in `names/*.toml` (`in`, `pk`, `bd`, `lk`, `np`, `bt`, `mv`): invented pairings of common names, in Latin letters.
 - **Region kits** in `regions/*.toml`: one for each country, and `south-asia`, the region's own, for a map with no country. They set metric units, `traffic = "left"`, the building tradition `SouthAsia`, the country's currency and names, and the lamp and pole in `[models]`.
-- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`).
+- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`). With the Iberian 1668 mm they carry their last two figures, 00, 68 and 76, between the rails (#1488).
 
 Not built, and why: street cattle (the game has no animals on roads yet), a Kolkata 1676 mm metro, and the regional road signs (the kits keep the game's metric signs).
 

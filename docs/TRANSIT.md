@@ -3637,7 +3637,9 @@ stations (`rail.commuter` in the ruleset's networks):
   each gauge of the rules' main and commuter lines (`FreightTrains.YardGauges`),
   then no wires (diesels only), overhead wires or a third rail. A gauge is a
   drawn piece of track whose rails are as far apart as the gauge, from 600 mm
-  to 1668 mm (glyphs `os-gauge-<mm>`, `GlyphNames.Gauge` picks the nearest);
+  to 1676 mm (glyphs `os-gauge-<mm>`, `GlyphNames.Gauge` picks the nearest;
+  1600, 1668 and 1676 mm look alike at this size, so they carry their last
+  two figures between the rails, #1488);
   the millimetres show only on mouse-over. A click sends
   `SetFreightYardTrackCommand` (the yard's point, and the gauge and power, or
   back to the nearest track); a gauge the rules do not have is refused. The

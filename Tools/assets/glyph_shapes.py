@@ -2394,14 +2394,39 @@ def g_yard_ramp(c):
 # Indian broad (1600 mm Irish, 1668 Iberian between). The game picks the nearest (GlyphNames.Gauge).
 GAUGE_GLYPHS_MM = (600, 762, 1000, 1067, 1435, 1520, 1600, 1668, 1676)
 
+# The broad gauges lie so close together (76 mm in all, less than a pixel) that their rails look the same:
+# these carry their last two figures between the rails, in place of the middle sleeper (#1488).
+GAUGE_FIGURES_MM = (1600, 1668, 1676)
+
+
+def figure(c, ch, x, w=3.4, height=8.4, width=1.9):
+    """A drawn figure 0, 6, 7 or 8, centred on (x, 0): those the broad gauges end in."""
+    h, r = height / 2, w / 2
+    if ch == "0":
+        c.stroke(arc_points(x, 0, r, h, 0, 360, 28), width)
+    elif ch == "6":
+        c.stroke(arc_points(x, r - h, r, r, 0, 360, 24), width)
+        c.stroke([(x - r, r - h), (x - r * 0.7, h * 0.35), (x + r * 0.55, h)], width)
+    elif ch == "7":
+        c.stroke([(x - r, h), (x + r, h), (x - r * 0.2, -h)], width)
+    elif ch == "8":
+        c.stroke(arc_points(x, -h / 2, r, h / 2, 0, 360, 24), width)
+        c.stroke(arc_points(x, h / 2, r * 0.85, h / 2, 0, 360, 24), width)
+    else:
+        raise ValueError(f"no drawing of the figure {ch}")
+
 
 def track_gauge(c, mm):
     half = (3.0 + (mm - 600) * 15.0 / 1100.0) / 2
-    for y in (-7.0, 0.0, 7.0):
+    figures = mm in GAUGE_FIGURES_MM
+    for y in (-9.4, 9.4) if figures else (-7.0, 0.0, 7.0):
         c.rect(-half - 3.0, y - 1.3, half + 3.0, y + 1.3)
     for x in (-half, half):
         c.stroke([(x, -11.0), (x, 11.0)], 4.6, RIM)
         c.stroke([(x, -11.0), (x, 11.0)], 2.4)
+    if figures:
+        for x, ch in zip((-2.9, 2.9), f"{mm % 100:02d}"):
+            figure(c, ch, x)
 
 
 def _register_gauge(mm):
