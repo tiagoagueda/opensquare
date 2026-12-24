@@ -154,6 +154,53 @@ namespace OpenSquare.Tests
             Assert.That(half * 2f, Is.LessThanOrEqualTo(3f));
         }
 
+        /// <summary>A crossroads of four local streets, 100 m each, with these islands painted over it.</summary>
+        static NetworkInput Crossroads(params float2[][] islands)
+        {
+            var input = new NetworkInput();
+            input.Nodes.Add(new NetworkInput.Node { Position = float3.zero, Hatched = islands.Length == 0 ? null : islands.ToList() });
+            var ends = new[] { new float3(100, 0, 0), new float3(0, 0, 100), new float3(-100, 0, 0), new float3(0, 0, -100) };
+            for (int i = 0; i < 4; i++)
+            {
+                input.Nodes.Add(new NetworkInput.Node { Position = ends[i] });
+                input.Segments.Add(new NetworkInput.Segment { Key = (ulong)(i + 1), Start = 0, End = i + 1, Curve = Bezier3.Line(float3.zero, ends[i]), Section = RoadPresets.Get(RoadPresets.LocalStreet) });
+            }
+
+            input.ShapeJunctions();
+            return input;
+        }
+
+        static List<NetTurn> Turns(LaneNetwork net) => net.Turns.Where(t => t.Junction == 0 && !t.Type.IsPedestrian()).ToList();
+
+        [Test]
+        public void HatchingOverAJunctionClosesTheTurnsThatCrossIt()
+        {
+            List<NetTurn> all = Turns(LaneNetworkBuilder.Build(Crossroads()));
+            Assert.That(all.Count(t => t.Type != TurnType.UTurn), Is.EqualTo(12));
+
+            // An island in the middle: every way straight on and to the left goes over it or beside it; to the right none does.
+            float2[] middle = { new float2(-2.6f, -2.6f), new float2(2.6f, -2.6f), new float2(2.6f, 2.6f), new float2(-2.6f, 2.6f) };
+            var cache = new JunctionCache();
+            LaneNetworkBuilder.Build(Crossroads(), cache);
+            List<NetTurn> left = Turns(LaneNetworkBuilder.Build(Crossroads(middle), cache));
+            Assert.That(left.Count, Is.LessThan(all.Count), "not taken from the junction kept without it");
+            Assert.That(left.Count(t => t.Type == TurnType.Right), Is.EqualTo(4));
+            Assert.That(left.Any(t => t.Type == TurnType.Straight), Is.False);
+            Assert.That(Turns(LaneNetworkBuilder.Build(Crossroads(), cache)).Count, Is.EqualTo(all.Count), "and open again without it");
+
+            // All over it: a lane with no way on would strand its vehicles, so every turn stays.
+            float2[] whole = { new float2(-30, -30), new float2(30, -30), new float2(30, 30), new float2(-30, 30) };
+            Assert.That(Turns(LaneNetworkBuilder.Build(Crossroads(whole))).Count, Is.EqualTo(all.Count));
+        }
+
+        [Test]
+        public void TheHullOfAJunctionGoesRoundItsCorners()
+        {
+            float2[] hull = RoadPaint.Hull(new[] { new float2(0, 0), new float2(4, 0), new float2(4, 4), new float2(0, 4), new float2(2, 2), new float2(2, 0) });
+            Assert.That(hull, Has.Length.EqualTo(4));
+            Assert.That(SurfaceGeometry.Area(hull), Is.EqualTo(16).Within(1e-4));
+        }
+
         static SurfaceItem Paint(SurfaceKind kind, string material, params float2[] points) =>
             new SurfaceItem { Kind = kind, Material = material, Points = points, Width = 3f };
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Markings;
 using Unity.Mathematics;
 using V2 = System.Numerics.Vector2;
 
