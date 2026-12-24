@@ -254,6 +254,9 @@ namespace OpenSquare.Tests
             Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, FaresCents = 40_000, CostCents = 40_000 }.ShortOfBreakEven(200), Is.False);
             Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, FaresCents = 39_999, CostCents = 40_000 }.ShortOfBreakEven(200), Is.True);
             Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, CostCents = 40_000 }.ShortOfBreakEven(0), Is.False, "free travel: no number of riders to fall short of");
+            // Fares paid by trips not picked to ride, or by cars on a shuttle, count before the first rider does.
+            Assert.That(new LineDayReport { TripsPerRider = 24, FaresCents = 40_000, CostCents = 40_000 }.ShortOfBreakEven(200), Is.False);
+            Assert.That(new LineDayReport { TripsPerRider = 24, FaresCents = 39_999, CostCents = 40_000 }.ShortOfBreakEven(200), Is.True);
         }
 
         // ------------------------------------------------------------ cargo flow lens (#723)

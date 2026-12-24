@@ -230,8 +230,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether the day had riders and fares, so <see cref="BreakEvenBoardings"/> goes by their average fare and not the fallback.</summary>
         public bool HasAverageFare => Boardings > 0 && FaresCents > 0;
 
-        /// <summary>Whether the day had fewer riders than <see cref="BreakEvenBoardings"/> asks for, both in real trips; false when there is no fare to go by.</summary>
-        public bool ShortOfBreakEven(long fallbackFareCents = 0) => Riders < BreakEvenBoardings(fallbackFareCents);
+        /// <summary>
+        /// Whether the day had fewer riders than <see cref="BreakEvenBoardings"/> asks for, both in real trips; false when
+        /// there is no fare to go by, and when fares cover the costs already (few ride as simulated riders, and the cars
+        /// on a car shuttle never do, so fares can come in before any rider is counted).
+        /// </summary>
+        public bool ShortOfBreakEven(long fallbackFareCents = 0) => FaresCents < CostCents && Riders < BreakEvenBoardings(fallbackFareCents);
 
         /// <summary>
         /// The same for a plan: real riders a weekday must bring, at <paramref name="averageFareCents"/> each, to

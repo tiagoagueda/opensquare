@@ -3975,8 +3975,9 @@ A line's statistics (the lines panel's day block) show a tile beside the cost
 recovery: the **riders a day the line needs** for fares to cover that day's
 costs, at the day's average fare (the day's riders times costs over fares,
 rounded up), in real riders like the riders tile. It turns amber while
-the day's riders are fewer. A quiet day with no fares yet is worked out at
-the price of a single ticket, and the tile's tooltip says so; with free fares there is no tile, as no number of
+the day's riders are fewer and fares do not cover the costs. A day with no
+riders or no fares yet is worked out at the price of a single ticket, and the
+tile's tooltip says so; with free fares there is no tile, as no number of
 riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
 `LineDayReport.BreakEvenRidersPerWeekday` does the same for a planned fleet
 (`FleetEstimate`) from its year's costs.
@@ -3993,7 +3994,8 @@ already give real trips. Only counts of simulated riders (`Boardings`) are
 multiplied by `TripsPerRider`; `LineDayReport.Riders` is the scaled count to
 compare with.
 
-The line wizard's card shows the same figure before the line is built (#715).
+The line wizard's card shows the same figure before the line is built (#715);
+with fares by distance it adds the charge for a sixth of the round.
 
 ### Departures from a terminus (#1332)
 
