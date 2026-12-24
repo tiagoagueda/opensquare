@@ -5018,6 +5018,33 @@ its last part.
   two halves are together as long, work as many positions and are worth as much
   as the whole. Roads cross a terminal on a bridge or in a tunnel only.
 
+**Parcels at a station platform.** A place of the kind `ParcelPlatform` is drawn
+along a platform of the player's own (`FreightQueries.CheckPlatform`): at least
+20 m of it, on heavy or commuter rail, at ground level. It is as wide as the
+platform, 6 m or more for choice and never under 4 m. A platform of an old
+station that was not converted is refused; passenger lines that stop there are a
+warning. It is always a terminal for parcels alone, which needs a gate or lorry
+docks and may have a shed, and joins no terminal for whole goods.
+
+- **It follows its platform** (`FreightQueries.ParcelsOn`). The place keeps its
+  two ends as points on the map. After an edit of the track or the platform
+  (`FreightEditor.FollowPlatforms`) they are brought onto the platform as it is
+  now and kept within its ends. With less than 20 m left the place is closed and
+  its card says why; it opens again when there is a platform there once more.
+- **The share** (`ParcelTraffic`, `TerminalRooms.Parcels.cs`). When a firm trades
+  over a rail link whose end has an open parcel terminal, the good's share for
+  parcels is booked there, up to its room, and the rest goes where it would have
+  gone: one trade is two bookings at most. With no terminal for the whole goods
+  only the share travels by rail. A full or closed parcel terminal leaves the
+  share with the rest, and nothing is split off what uses a firm's own siding.
+  Room for less than 100 kg counts as none.
+- **The train** (`TerminalServiceKind.Parcels`, a line of its own for each
+  terminal) is as long as the longest open stretch and never divided. It stops on
+  the platform's own track (`FreightQueries.ParcelStop`), not in sidings, so other
+  trains wait for it; it takes 2 minutes and then 26 t an hour at each position.
+  Vans and lorries bring and fetch the cages through the gate.
+- There are no points to pay for. Belts, lifts and cages stand on the deck.
+
 **Converting an old yard** (`ConvertYardCommand`, `YardConversion`). Both old
 yards above can be made into a terminal, free and for good (no undo), in
 their place. Their type's `parts` list says what they become: real tracks and
