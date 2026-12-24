@@ -86,6 +86,7 @@ namespace OpenSquare.UI
             row.Add(Ui.Raw(Translations.T("{0} s", DisplayUnits.Number(advice.WaitAfter, "0")), "os-junction-value", "os-econ-good"));
             row.tooltip = Tooltip(em, node, suggestion);
             row.Add(Ui.Box("os-grow"));
+            // TRANSLATORS: Tooltip of the tick beside the change suggested for a junction: it carries the change out, such as putting up traffic lights.
             Button button = Ui.IconButton(IconKind.Check, Translations.Mark("Do this"), () =>
             {
                 if (em.World != null && em.World.IsCreated && em.Exists(node) && RoadNetworkEditor.GetVersion(em) == s_Version) apply(suggestion);
