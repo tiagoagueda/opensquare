@@ -947,7 +947,7 @@ namespace OpenSquare.Core.Politics
             }
 
             p.Petition = NewPetition(true);
-            if (!PlayerIsMayor) m_TermPetitions++; // the way back (issue #764)
+            if (!PlayerIsMayor && (p.SponsorParty < 0 || p.SponsorParty == MayorPartyId)) m_TermPetitions++; // the way back (issue #764)
             // The party's own supporters sign at once.
             p.Petition.Signatures = m_Poll[PlayerPartyId] / 10;
             // TRANSLATORS: A heading in the politics world. {0} is a value; {1} is a value
