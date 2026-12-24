@@ -731,6 +731,7 @@ namespace OpenSquare.UI
             JourneyPlannerCard.Register(FindAnyObjectByType<JourneyPlannerTool>()); // how a resident would go from A to B (#717)
             NetworkDiagramPanel.Register(); // the lines as a metro map, opened from the lines panel (#675)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
+            PreparednessHud.Register(); // how ready the city is for each risk (#770)
         }
 
         /// <summary>The public transport tools and, among them, those listed from the transport catalogues (#610).</summary>

@@ -376,6 +376,7 @@ namespace OpenSquare.UI
             DisasterConsole.Register(); // issues #342, #343
             WarningConsole.Register(); // warning systems (#357)
             StormConsole.Register(); // storms and thunderstorms (#348)
+            PreparednessConsole.Register(); // preparedness and the relief fund (#770, #768)
             IrrigationConsole.Register();
             ReservoirWaterConsole.Register();
             PolicyConsole.Register(); // issues #318, #319

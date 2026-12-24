@@ -138,6 +138,7 @@ namespace OpenSquare.Core.Economy
         {
             "property:national_assets", "property:expropriation", "property:heritage_demolition", "transit:vehicles", "transit:vehicle_sales",
             "concession:compensation", "incentive:training", "incentive:renovation", "social_housing:renovation",
+            "relief:payout", // the relief fund paying a repair (issue #768)
         };
 
         static bool IsOneOff(string line) =>

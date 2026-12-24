@@ -243,6 +243,7 @@ namespace OpenSquare.Commands
             { typeof(ApplyForGrantCommand), Permissions.FinanceGrants },
             { typeof(AcceptChallengeCommand), Permissions.FinanceGrants }, // issue #651: the state's challenges, like a grant
             { typeof(DeclineChallengeCommand), Permissions.FinanceGrants },
+            { typeof(SetReliefFundCommand), Permissions.FinanceBudget }, // the disaster relief fund's share (issue #768)
             { typeof(SetIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetLandIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetTrainingProgrammeCommand), Permissions.FinanceIncentives },

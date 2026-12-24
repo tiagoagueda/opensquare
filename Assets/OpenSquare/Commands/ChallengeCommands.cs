@@ -121,8 +121,14 @@ namespace OpenSquare.Commands
             else if (Outcome == ChallengeState.Missed)
             {
                 NotificationFeed.Post(now, NotificationArea.Finance, Importance.Info,
-                    // TRANSLATORS: "Challenge missed": A text in the challenge result command. Short text: keep the translation short too | "{0}. It costs nothing; the sta": A text in the challenge result command. {0} is the words
-                    Translations.T("Challenge missed"), Translations.T("{0}. It costs nothing; the state may offer it again in a few years.", words), source: "challenges");
+                    // TRANSLATORS: A text in the challenge result command. Short text: keep the translation short too
+                    Translations.T("Challenge missed"),
+                    // A recovery goal (issue #769) is about one calamity: it does not come again.
+                    settled.CooldownYears >= RecoveryGoalRules.CooldownYears
+                        // TRANSLATORS: A text in the challenge result command. {0} is what the goal asked
+                        ? Translations.T("{0}. It costs nothing.", words)
+                        // TRANSLATORS: A text in the challenge result command. {0} is the words
+                        : Translations.T("{0}. It costs nothing; the state may offer it again in a few years.", words), source: "challenges");
             }
         }
     }
