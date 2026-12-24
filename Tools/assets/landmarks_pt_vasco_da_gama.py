@@ -746,3 +746,43 @@ def register(g):
                  dict(latitude=fr.lat, longitude=fr.lon, heading_deg=fr.heading, elevation_m=0.0, osm=osm),
                  storeys=1, jobs=0, basement_levels=0, depth_m=(8.0 if piece["kind"] == "main" else 4.0), icon="landmark",
                  structure=dict(road_speed_kmh=piece.get("speed", 120), datum="sea"))(build)
+    if "BLUEPRINTS" in g:
+        g["BLUEPRINTS"][BLUEPRINT] = blueprint(g["PACK_ID"], g["coord"], g["num"])
+
+
+# -----------------------------------------------------------------------------
+# The bridge as one blueprint
+# -----------------------------------------------------------------------------
+
+BLUEPRINT = "ponte-vasco-da-gama"
+
+
+def blueprint(pack_id, coord, num):
+    """The whole bridge as one blueprint (docs/design/BLUEPRINTS.md, format 3; #1587, #1623): its eight pieces are its
+    units, north to south, each at its asset's own latitude, longitude and heading, so a unit stands exactly where its
+    asset stood by itself. The landmark's location is the main bridge's. Heights are from the sea, as each piece's
+    are, and on a map that holds only part of the bridge that part stands (off_map = clip), as the pieces did."""
+    main = next(p for p in PIECES if p["kind"] == "main")["frame"]
+    units = []
+    for piece in PIECES:
+        fr = piece["frame"]
+        units.append(f'    {{"id": "{piece["key"]}", "asset": "{pack_id}/{piece["id"]}", '
+                     f'"at": {{"latitude": {coord(fr.lat)}, "longitude": {coord(fr.lon)}, "heading_deg": {num(fr.heading)}}}}}')
+    return "\n".join([
+        "{",
+        '  "format": 3,',
+        '  "requires": ["landmark", "units"],',
+        '  "name": "Vasco da Gama Bridge",',
+        '  "author": "OpenSquare",',
+        '  "description": "The 12.3 km crossing of the Tagus between Sacavem and Montijo as one landmark: the North and Expo '
+        'viaducts, the cable-stayed main bridge, the Central viaduct in three pieces and the South viaduct in two.",',
+        '  "datum": "sea",',
+        '  "real_map": {"off_map": "clip"},',
+        '  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": ' + coord(main.lat)
+        + ', "longitude": ' + coord(main.lon) + ', "elevation_m": 0, "osm": "' + OSM_MAIN + '"}},',
+        '  "units": [',
+        ",\n".join(units),
+        "  ]",
+        "}",
+        "",
+    ])
