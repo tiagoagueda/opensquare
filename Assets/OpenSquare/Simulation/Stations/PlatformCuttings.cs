@@ -170,7 +170,7 @@ namespace OpenSquare.Simulation.Stations
         {
             EntityManager em = r.EntityManager;
             NetworkBuilt.Read(r.In, em, entity);
-            int resizes = r.In.ReadInt32();
+            int resizes = r.ReadCount(8 * 2 + 4 * 4 + 4 + 1 + 1 + 8 + 4 * 2, 1 << 16, "a platform's reshapes");
             DynamicBuffer<PlatformResize> list = em.HasBuffer<PlatformResize>(entity) ? em.GetBuffer<PlatformResize>(entity) : em.AddBuffer<PlatformResize>(entity);
             list.Clear();
             for (int i = 0; i < resizes; i++)
@@ -195,13 +195,13 @@ namespace OpenSquare.Simulation.Stations
                 });
             }
 
-            int samples = r.In.ReadInt32();
+            int samples = r.ReadCount(4 + 1 + 1 + 4 * 4, 1 << 24, "a cutting's ground");
             if (samples <= 0) return;
             DynamicBuffer<PlatformCutSample> kept = em.HasBuffer<PlatformCutSample>(entity) ? em.GetBuffer<PlatformCutSample>(entity) : em.AddBuffer<PlatformCutSample>(entity);
             kept.Clear();
             for (int i = 0; i < samples; i++)
             {
-                kept.Add(new PlatformCutSample
+                var sample = new PlatformCutSample
                 {
                     Step = r.In.ReadInt32(),
                     Ground = new GroundSample
@@ -213,7 +213,9 @@ namespace OpenSquare.Simulation.Stations
                         Before = r.In.ReadSingle(),
                         After = r.In.ReadSingle(),
                     },
-                });
+                };
+                int grid = sample.Ground.Grid;
+                if ((grid == 0 || TerrainDetail.IsSpacing(grid)) && math.isfinite(sample.Ground.Before) && math.isfinite(sample.Ground.After)) kept.Add(sample);
             }
         }
     }
