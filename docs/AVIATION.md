@@ -295,10 +295,50 @@ a holding position where a taxiway crosses the runway-holding distance
 (the runway only when allowed, at five times its length); `DriveLength` the
 fire service's drive over all of it. A rapid exit leaves the runway at 30°
 on the code's turn-off radius (550 m, 275 m for code 1–2) and runs straight
-to where it was drawn to (`TaxiNetwork.RapidExit`). The flights still use
-one taxiway line, the network's way between the holding positions nearest
-each end (`AirportLayout.Spine`), so the ground-traffic blocks (`TaxiBlocks`)
-work as before; each stand joins it at the point nearest its tail.
+to where it was drawn to (`TaxiNetwork.RapidExit`). The planes taxi over the
+whole network (next section).
+
+### Taxi routes (issues #1427 and #1446)
+
+At an airport of parts `TaxiRouter` (`Airfield.Router`, made once from the
+network) gives each plane its way between its stand and the runway. An old
+airport of the fixed layout has no network: its planes keep to its one
+taxiway line and holding bay, as before.
+
+**Out.** Every plane for a runway end lines up from the same place, the
+taxiway that meets the runway within 130 m of that end; it waits with its
+nose at the holding position. With no taxiway there it taxies back along
+the runway, which counts five times its length. **In.** A landed plane
+takes the exit that gets it to its stand soonest, the time on the runway
+counted twice, among those it can slow down for: a turn of 45° or less in
+its direction is a rapid exit, taken at 93 km/h (65 km/h at code 1–2, less
+on a short one), the others at taxiing speed. With none ahead it turns
+round and taxies back. Of two taxiways side by side, departures prefer the
+one nearer the runway and landed planes the one nearer the stands.
+Crossing another runway counts as 400 m more.
+
+**Blocks.** `TaxiBlocks` (`TaxiBlocks.Network.cs`) cuts every taxiway into
+lengths of at most 100 m. A plane claims its whole way over them at once,
+as at an old airport, but departures for one runway end may follow each
+other over the same blocks, each a place (the longest plane and 20 m)
+behind the one ahead. They wait in line on the last stretch of their ways,
+which the router makes 400 m long where the taxiways allow it: at most five
+are under way at once, one at the holding position and up to four behind
+it, clear of the landed planes' ways. Landed planes on the same way in
+follow each other too, a block apart. A plane about to land must have its
+exit free, or it goes around; and it gets one only if every plane waiting
+at an exit can still reach its stand afterwards, so none waits on another
+for good. Of the planes that want the same block the one that has waited
+longest goes first, landed ones with 10 minutes' start. While a landed
+plane is held up at a runway's exit, no other starts its approach to that
+runway: it waits in the stack.
+
+**Runways crossed** are blocks of their own (`RunwayCrossing`), not part
+of the way claimed at the stand. The plane stops short with its nose at
+the holding position, crosses when no plane is on that runway, lining up
+or about to land, and gives it back once its tail is clear. Two runways
+too close together to wait between are crossed as one. Nothing of this is
+saved: it is worked out again each step from the plane's place and speed.
 
 ### Presets
 
@@ -487,7 +527,11 @@ wake category and span (A super; B heavy of 60 m or more, C other heavy;
 D medium of 32 m or more, E other medium; F light). The flights space a
 landing behind the last on its runway by the wake distance at its approach
 speed, and a take-off behind the last by the wake time, never less than the
-runway's own 120 s and 60 s; `recat = false` uses ICAO Doc 4444's four
+runway's own 120 s and 60 s. The take-off gap also holds across two runways
+whose departures meet (`WakeSeparation.DeparturesMeet`, issue #1446):
+parallels under 760 m apart, runways that cross, and runways whose
+take-offs cross ahead, up to 2.5 km beyond their ends; a plane does not
+line up while another lines up on such a runway. `recat = false` uses ICAO Doc 4444's four
 categories instead. The capacity keeps the FAA figures above (they already
 assume a mix of aircraft); the wake acts in the flights.
 
@@ -1220,13 +1264,10 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 
 ### Not yet
 
-- Planes on a runway other than the first keep to a taxi line from the
-  apron to its two ends over the network; the taxi blocks do not yet guard
-  where that line crosses another runway (crossing runways are kept by the
-  flights' own rule: a plane on one keeps the other).
-- The flights keep to one taxiway line (`Spine`); routing each plane over
-  the whole network, with its holding positions and rapid exits, is a
-  follow-up, as is moving a stand's or taxiway's points once built.
+- A stand's or a taxiway's points cannot be moved once built.
+- A departure's runway and entry are chosen before it pushes back; it does
+  not take off from part way along the runway, and none overtakes another
+  in the line.
 - The ground vehicles drive their routes for the view only; they do not
   yet meet or queue on the apron roads, and the tug does not draw the
   pushback (#1417 follow-up). The third tier ("later", decision AG1) has
@@ -1398,6 +1439,10 @@ phase, the place and speed on it and the time left parked are saved:
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
 | GoAround | from where it went around, straight ahead over the runway and 2.5 km beyond at 8 %, then a turn back out along its air route to its stack, joined at 1 500 m | climb speed |
+
+The table is an old airport's. At an airport of parts the ways in and out
+are the network's ("Taxi routes" above): the plane leaves the runway at its
+exit's speed, and the line for the runway is on the taxiway itself.
 
 **On the ground** (issue #955, `Core/Air/TaxiBlocks.cs`, tested by
 `TaxiBlocksTests`), planes keep clear of each other as trains do, by
