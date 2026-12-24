@@ -20,6 +20,7 @@ namespace OpenSquare.UI
         {
             if (a.IsLegacy)
             {
+                // TRANSLATORS: Console output of the airport command. "airport convert" is what the player types: do not translate it
                 return Translations.T("This airport has the old fixed layout: airport convert turns it into parts.");
             }
 
@@ -37,6 +38,7 @@ namespace OpenSquare.UI
             TerminalChain chain = a.Capacity.Chain;
             if (chain == null)
             {
+                // TRANSLATORS: Console output of the airport command: the airport where the camera looks has no terminal of parts
                 return Translations.T("This airport has no terminal hall.");
             }
 
@@ -102,6 +104,7 @@ namespace OpenSquare.UI
                     sb.Append(Translations.T("Building {0}: {1}", b.Id, words.Length > 0 ? words.ToString() : "0")).Append('\n');
                 }
 
+                // TRANSLATORS: Console output of the airport command: the airport where the camera looks has no terminal of parts
                 return sb.Length > 0 ? sb.ToString().TrimEnd() : Translations.T("This airport has no terminal hall.");
             }
 
@@ -126,8 +129,15 @@ namespace OpenSquare.UI
                 }
             }
 
-            if (hall == null || !AirportTerminals.IsTerminalBuilding(hall.Kind))
+            if (args.Length > 3 && (hall == null || !AirportTerminals.IsTerminalBuilding(hall.Kind)))
             {
+                // TRANSLATORS: Console output of airport processors: the part number given is not a terminal building's. {0} is the number
+                return Translations.T("{0} is not a terminal building of this airport.", args[3]);
+            }
+
+            if (hall == null)
+            {
+                // TRANSLATORS: Console output of the airport command: the airport where the camera looks has no terminal of parts
                 return Translations.T("This airport has no terminal hall.");
             }
 
@@ -138,6 +148,7 @@ namespace OpenSquare.UI
             return Translations.T("Building {0}: {1} from {2} to {3}.", hall.Id, word, had, count);
         }
 
+        // TRANSLATORS: Console output: how a command is used. The words are what the player types: translate only "Use", "count" and "building"
         static string ProcessorsUse() => Translations.T("Use: airport processors [check-in|bag-drop|security|passport|reclaim|wide-reclaim|shops <count> [building]].");
 
         /// <summary>The posts by who employs them, the city's own marked.</summary>
@@ -156,6 +167,7 @@ namespace OpenSquare.UI
                     : Translations.T("{0}: {1} jobs", AirportEmployers.Name(employer), posts[i])).Append('\n');
             }
 
+            // TRANSLATORS: Console output of airport staff
             return sb.Length > 0 ? sb.ToString().TrimEnd() : Translations.T("Nobody works at this airport yet.");
         }
 
@@ -166,11 +178,13 @@ namespace OpenSquare.UI
             int floors = 0;
             if (to != "off" && (!int.TryParse(to, NumberStyles.Integer, CultureInfo.InvariantCulture, out floors) || floors < 1 || floors > TerminalBlocks.MaxFloors))
             {
+                // TRANSLATORS: Console output: how a command is used. The words are what the player types: translate only "Use"
                 return Translations.T("Use: airport inside off|1|2|3.");
             }
 
             TerminalView.Floors = floors;
             return floors == 0
+                // TRANSLATORS: Console output of airport inside: the view of the terminals' inside is off
                 ? Translations.T("The terminals are drawn from outside.")
                 // TRANSLATORS: Console output of airport inside. {0} is a number of floors, counted from the ground floor
                 : Translations.T("The terminals are drawn open, up to floor {0}.", floors);
