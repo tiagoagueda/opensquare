@@ -430,7 +430,9 @@ namespace OpenSquare.Tests
             AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(far, 13f), 2, false), "a pad off any map");
             AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 4_000f), 2, false), "a pad for a helicopter of 4 km");
             AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 13f), 2_000_000, false), "two million approach paths");
-            AssertRefusedOnTheWire(new AddAirportPartCommand(3, HeliPad(at, 4_000f), false), "the same pad as an airport's part");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, HeliPad(at, 13f), false), "a pad without its approach paths and checks");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, Water(AirportPartKind.Waterlane, (0f, 0f), (900f, 0f)), false), "a waterlane at an airport");
+            Assert.That(AirportPartLimits.Problem(HeliPad(at, 13f)), Is.Null, "a saved airport may hold one");
             AssertRefusedOnTheWire(new RemoveHeliportPartCommand(-1, 0, 3), "a heliport below 1");
 
             var side = new PlaceAirportCommand("airport", at, 0f, 0f, 1, false);

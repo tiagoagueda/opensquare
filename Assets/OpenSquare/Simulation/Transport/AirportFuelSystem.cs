@@ -353,6 +353,21 @@ namespace OpenSquare.Simulation.Transport
             return found;
         }
 
+        /// <summary>The warnings <see cref="FuelWarnings"/> gives, for all the fuel parts of an airport not built yet: a ready-made one's.</summary>
+        public static List<AirportFinding> PresetFuelWarnings(EntityManager em, AirportPlan plan)
+        {
+            List<AirportFinding> found = CheckFuelSurroundings(em, plan);
+            if (plan?.First(AirportPartKind.FuelPipeline) == null) return found;
+            AirportPlan trial = plan.Clone();
+            AirportFuelSystem.Preview(trial, Book(em).Day + 1);
+            foreach (AirportPart p in trial.Of(AirportPartKind.FuelPipeline))
+            {
+                if (AirportFuel.OpenEnd(trial, p) is string open) found.Add(new AirportFinding(FindingLevel.Warn, open, p.Id));
+            }
+
+            return found;
+        }
+
         /// <summary>
         /// The warnings of an airport's fuel farms for the homes, public places and
         /// roads round them (issue #1442, <see cref="AirportFuelSurroundings"/>), as

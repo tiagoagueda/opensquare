@@ -251,7 +251,7 @@ namespace OpenSquare.Core.Air
             return AirportGradients.Refusal(part, (x, z) => g.HeightAt(x, z, ground(x, z)), r) == null ? g : null;
         }
 
-        /// <summary>The ground under what an airport has: its runways' pavement (<paramref name="marginM"/> wider), taxiways, stands and buildings. Aprons and roads follow the ground beside them.</summary>
+        /// <summary>The ground under what an airport has: its runways' pavement (<paramref name="marginM"/> wider), taxiways, stands, buildings and heliport parts (a raised pad stands on it too). Aprons and roads follow the ground beside them.</summary>
         static List<Bed> Kept(AirportLayout airport, float marginM)
         {
             var kept = new List<Bed>();
@@ -265,13 +265,20 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart p in airport.Plan.Parts)
             {
                 if (p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Apron || p.Kind == AirportPartKind.ServiceRoad) continue;
-                Bed bed = BedOf(airport.Runway, p, 0f);
+                Bed bed = HeliportCatalog.IsHeliKind(p.Kind) ? HeliBed(p) : BedOf(airport.Runway, p, 0f);
                 if (bed.Points.Count == 0) continue;
                 if (bed.Line) bed.Half = Math.Max(bed.Half, LeastKeptM * 0.5f);
                 kept.Add(bed.Close());
             }
 
             return kept;
+        }
+
+        /// <summary>The ground a heliport part takes; none for an approach path.</summary>
+        static Bed HeliBed(AirportPart p)
+        {
+            (float w, float d) = HeliportCatalog.Size(p);
+            return w > 0f ? Rectangle(p.At.x, p.At.z, p.HeadingDeg, w * 0.5f, d * 0.5f) : new Bed();
         }
 
         static bool On(List<Bed> beds, float x, float z)

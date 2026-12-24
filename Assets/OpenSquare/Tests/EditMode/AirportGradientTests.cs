@@ -283,6 +283,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LevellingBesideAPadLeavesThePadsGroundAsItIs()
+        {
+            AirportLayout airport = Preset("regional", (x, z) => 0f, false);
+            Func<float, float, float> hill = (x, z) => x * 0.04f;
+            float At(AirportPart heli)
+            {
+                AirportPlan plan = airport.Plan.Clone();
+                if (heli != null) plan.Add(heli);
+                var ground = new Ground(hill);
+                ground.Level(AirportGrading.ForPart(Stand(0f, 1_600f), hill, 10f, new AirportLayout(airport.Type, airport.Runway, plan)));
+                Assert.That(Math.Abs(ground.At(-24f, 1_600f) - hill(-24f, 1_600f)), Is.GreaterThan(0.2f), "the stand is levelled");
+                return ground.At(32f, 1_600f);
+            }
+
+            Assert.That(Math.Abs(At(null) - hill(32f, 1_600f)), Is.GreaterThan(0.2f), "without a pad there the ground moves");
+            foreach ((AirportPartKind kind, float d, float up) in new[] { (AirportPartKind.HeliPad, 13f, 0f), (AirportPartKind.HeliPad, 13f, 12f), (AirportPartKind.HeliStand, 13f, 0f), (AirportPartKind.HeliFireCover, 0f, 0f) })
+            {
+                var p = new AirportPart { Kind = kind, SizeX = d, SizeZ = up };
+                p.Points.Add((28f + HeliportCatalog.Size(p).x * 0.5f, 1_600f));   // in the banks beside the stand
+                Assert.That(At(p), Is.EqualTo(hill(32f, 1_600f)).Within(0.05f), $"{kind} {up}");
+            }
+
+            var path = new AirportPart { Kind = AirportPartKind.HeliApproach };
+            path.Points.Add((26f, 1_600f));
+            Assert.That(At(path), Is.EqualTo(At(null)), "a path takes no ground");
+        }
+
+        [Test]
         public void PinnedPointsKeepTheirHeightOrNothingFits()
         {
             var ground = new[] { 0f, 0f, 3f, 3f, 3f, 3f };

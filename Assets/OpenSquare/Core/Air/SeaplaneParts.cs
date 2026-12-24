@@ -11,6 +11,14 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public static class SeaplaneParts
     {
+        /// <summary>Whether a shore building of a base is on something an airport has there (<see cref="HeliportParts.OnField"/>); a base may lie beside that, inside the airport's ground.</summary>
+        public static bool OnField(AirportPlan airfield, AirportPart part)
+        {
+            if (airfield == null || part == null || part.Points.Count == 0 || SeaplanePartCatalog.IsWaterPart(part.Kind)) return false;
+            (float w, float d) = AirportPartCatalog.Size(part);
+            return HeliportParts.OnField(airfield, part.At, Math.Max(w, d) * 0.5);
+        }
+
         /// <summary>Most parts of one base, and most corners of a taxi channel.</summary>
         public const int MaxParts = 256, MaxCorners = 64;
 

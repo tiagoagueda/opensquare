@@ -304,7 +304,7 @@ namespace OpenSquare.Simulation.Transport
             return any ? clock.DayNumber : long.MinValue;
         }
 
-        /// <summary>Why a building of a base may not stand on its ground (untranslated), or null: protected land, a road, a building or a utility is there, as for an airport's. The parts on the water take none.</summary>
+        /// <summary>Why a building of a base may not stand on its ground (untranslated), or null: protected land, a road, a building, a utility, a heliport or something of an airport is there. The parts on the water take none.</summary>
         static string ShoreRefusal(EntityManager em, AirportPart part, bool editor)
         {
             if (SeaplanePartCatalog.IsWaterPart(part.Kind) || part.Points.Count == 0) return null;
@@ -312,7 +312,29 @@ namespace OpenSquare.Simulation.Transport
             Rect2 footprint = AirportEditor.FootprintOf(part);
             if (AirportEditor.OverlapsSurfaceRoad(em, footprint)) return Translations.Mark("A road or railway runs through it.");
             if (TransportEditor.OverlapsBuilding(em, footprint)) return Translations.Mark("Buildings are in the way.");
-            return TransportEditor.OverlapsUtility(em, footprint) ? Translations.Mark("Something else stands here.") : null;
+            if (TransportEditor.OverlapsUtility(em, footprint) || HeliportEditor.OverlapsPart(em, footprint)) return Translations.Mark("Something else stands here.");
+            foreach (Airport a in AirportEditor.Book(em).All)
+            {
+                if (a.WholeLayout is AirportLayout layout && SeaplaneParts.OnField(AirportEditor.PlanOf(layout), part)) return Translations.Mark("Something else stands here.");
+            }
+
+            return null;
+        }
+
+        /// <summary>Whether a footprint is on a shore building of a seaplane base.</summary>
+        internal static bool OverlapsShore(EntityManager em, in Rect2 footprint)
+        {
+            SeaplaneSystem system = Of(em.World);
+            if (system == null) return false;
+            foreach (SeaplaneBase b in system.Book.Bases)
+            {
+                foreach (AirportPart p in b.Plan.Parts)
+                {
+                    if (!SeaplanePartCatalog.IsWaterPart(p.Kind) && p.Points.Count > 0 && Rect2.Overlap(footprint, AirportEditor.FootprintOf(p))) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

@@ -136,7 +136,7 @@ namespace OpenSquare.UI
                 : null,
         };
 
-        /// <summary>What a ready-made airport's own checks and the airspace round it warn of, for the card by the cursor.</summary>
+        /// <summary>What a ready-made airport's own checks, what stands round its fuel farm and the airspace round it warn of, for the card by the cursor.</summary>
         static string PresetWarnings(EntityManager em, AirportLayout layout)
         {
             var warnings = new List<(AirportFinding, int)>();
@@ -150,6 +150,7 @@ namespace OpenSquare.UI
                 if (f.Level == FindingLevel.Warn) warnings.Add((f, 1));
             }
 
+            foreach (AirportFinding f in AirportEditor.PresetFuelWarnings(em, layout.Plan)) warnings.Add((f, 1));
             return WarningLines(warnings);
         }
 

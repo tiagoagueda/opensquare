@@ -139,7 +139,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The checks every airport's ground takes (laid out as <paramref name="layout"/>):
         /// inside the map, no water or protected land, clear of other airports
-        /// (but <paramref name="self"/>), roads, buildings, utilities and transport
+        /// (but <paramref name="self"/>), heliports, seaplane bases' shores, roads, buildings, utilities and transport
         /// facilities, under the height limits, and a road at the terminal's forecourt.
         /// </summary>
         public static string CheckSite(EntityManager em, AirportLayout layout, bool editor, Airport self)
@@ -187,6 +187,8 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("Another airport is in the way.");
                 }
             }
+
+            if (MeetsAerodrome(em, layout, self)) return Translations.Mark("Something else stands here.");
 
             // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
             if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
@@ -493,6 +495,7 @@ namespace OpenSquare.Simulation.Transport
                 if (f.Level == FindingLevel.Refuse && f.PartId == added.Id) return f.English;
             }
 
+            if (HeliportParts.OverRefusal(trial, added) is string pad) return pad;
             if (gradients && AirportReview.Refuses(GradientFindings(layout, added.Id), out string steep)) return steep;
             return CheckSite(em, layout, editor, a);
         }
@@ -545,7 +548,43 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
-        /// <summary>Takes a part away from an airport of parts (not its runway). Whether it was there.</summary>
+        /// <summary>
+        /// Whether an airport's ground holds a heliport standing alone (its whole area, as a heliport keeps off it), or its parts are on the shore
+        /// buildings of a seaplane base (which may lie inside its area). What was so before a change to <paramref name="self"/> does not count.
+        /// </summary>
+        static bool MeetsAerodrome(EntityManager em, AirportLayout layout, Airport self)
+        {
+            AirportLayout before = self?.WholeLayout;
+            HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+            if (helicopters != null)
+            {
+                foreach (Heliport h in helicopters.Heliports.All)
+                {
+                    foreach (AirportPart p in h.Plan.Parts)
+                    {
+                        if (p.Kind != AirportPartKind.HeliApproach && layout.Area.Contains(p.At.x, p.At.z) && !(before != null && before.Area.Contains(p.At.x, p.At.z))) return true;
+                    }
+                }
+            }
+
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            if (seaplanes == null || seaplanes.Book.Count == 0) return false;
+            AirportPlan plan = PlanOf(layout), old = before == null ? null : PlanOf(before);
+            foreach (SeaplaneBase b in seaplanes.Book.Bases)
+            {
+                foreach (AirportPart p in b.Plan.Parts)
+                {
+                    if (SeaplaneParts.OnField(plan, p) && !SeaplaneParts.OnField(old, p)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>An airport's parts; an old fixed layout's as it would be converted.</summary>
+        internal static AirportPlan PlanOf(AirportLayout layout) => layout.Plan ?? AirportPresets.FromLegacy(layout);
+
+        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>). Whether it was there.</summary>
         public static bool RemovePart(EntityManager em, int number, int partId, out string reason)
         {
             AirportBook book = Book(em);
@@ -556,6 +595,8 @@ namespace OpenSquare.Simulation.Transport
                 reason = Translations.Mark("There is no such part.");
                 return false;
             }
+
+            if (HeliportCatalog.IsHeliKind(part.Kind)) return HeliportEditor.RemovePart(em, 0, number, partId, out reason);
 
             if (part.Kind == AirportPartKind.Runway && a.Plan.Count(AirportPartKind.Runway) == 1)
             {
