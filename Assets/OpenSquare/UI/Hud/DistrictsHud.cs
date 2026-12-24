@@ -3,9 +3,11 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Districts;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Tools;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -45,6 +47,8 @@ namespace OpenSquare.UI
         static byte s_BuiltSelected = byte.MaxValue;
         static bool s_BuiltMay;
         static uint s_BuiltParking = uint.MaxValue;
+        static uint s_BuiltFocus = uint.MaxValue;
+        static uint s_LabelsFocus = uint.MaxValue;
         static float s_StatsAt = float.MinValue;
         static CreateDistrictCommand s_PendingCreate;
 
@@ -171,14 +175,17 @@ namespace OpenSquare.UI
 
             bool may = May;
             uint parking = Zones?.Revision ?? 0;
-            if (s_BuiltFor != map || s_BuiltNames != districts.Revision || s_BuiltSelected != s_Tool.Selected || s_BuiltMay != may || s_BuiltParking != parking)
+            uint focus = DistrictFocusHud.Stamp; // what each specialises in, and the proposals for it (#751)
+            if (s_BuiltFor != map || s_BuiltNames != districts.Revision || s_BuiltSelected != s_Tool.Selected || s_BuiltMay != may || s_BuiltParking != parking
+                || s_BuiltFocus != focus)
             {
+                s_BuiltFocus = focus;
                 s_BuiltParking = parking;
                 s_BuiltFor = map;
                 s_BuiltNames = districts.Revision;
                 s_BuiltSelected = s_Tool.Selected;
                 s_BuiltMay = may;
-                Build(districts, may);
+                Build(map, districts, may);
                 s_BuiltCells = uint.MaxValue;
                 s_StatsAt = float.MinValue;
             }
@@ -188,7 +195,7 @@ namespace OpenSquare.UI
                 mode.SetSelected(mode.userData is DistrictTool.Mode m && s_Tool.CurrentMode == m);
             }
 
-            if (s_BuiltCells != map.DistrictCells.Revision)
+            if (s_BuiltCells != map.DistrictCells.Revision || s_LabelsFocus != PolicySession.Book.Revision)
             {
                 s_BuiltCells = map.DistrictCells.Revision;
                 BuildLabels(map);
@@ -205,7 +212,8 @@ namespace OpenSquare.UI
         static void RefreshNamesLayer()
         {
             TerrainMap map = MapSession.Current;
-            if (s_NamesFor == map && s_NamesRevision == map.Districts.Revision && s_NamesCells == map.DistrictCells.Revision) return;
+            if (s_NamesFor == map && s_NamesRevision == map.Districts.Revision && s_NamesCells == map.DistrictCells.Revision
+                && s_LabelsFocus == PolicySession.Book.Revision) return;
             s_NamesFor = map;
             s_NamesRevision = map.Districts.Revision;
             s_NamesCells = map.DistrictCells.Revision;
@@ -213,7 +221,7 @@ namespace OpenSquare.UI
             s_BuiltCells = uint.MaxValue; // the district map, when it comes up, makes them again
         }
 
-        static void Build(DistrictSet districts, bool may)
+        static void Build(TerrainMap map, DistrictSet districts, bool may)
         {
             s_Body.Clear();
 
@@ -290,6 +298,9 @@ namespace OpenSquare.UI
 
             colours.SetEnabled(may);
             s_Body.Add(colours);
+
+            // What it specialises in (issue #751).
+            DistrictFocusHud.Add(s_Body, picked, map);
 
             // Its delivery window (issue #182): lorries load and unload in it only at the ruleset's hours, or at any time.
             var window = Ui.Box("os-row", "os-district-row");
@@ -383,17 +394,41 @@ namespace OpenSquare.UI
             // TRANSLATORS: A button label in the districts hud, beside the money icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
             row.Add(Ui.IconButton(IconKind.Money, Translations.T("Change what the kerbs charge (the city's, free, {0}, {1}, {2} an hour)",
                 DisplayUnits.Money(1), DisplayUnits.Money(2), DisplayUnits.Money(3)), () =>
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(s_Charges[Next(s_Charges, r.FeePerHourCents)], r.MaxStayMinutes, r.Permits, r.PermitCentsPerYear))));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(s_Charges[Next(s_Charges, r.FeePerHourCents)], r.MaxStayMinutes, r.Permits, r.PermitCentsPerYear, r.Motorcycles, r.MotorcyclesFree))));
             row.Add(Ui.IconButton(IconKind.Clock, "Change the time limit on the kerbs (none, 1, 2 or 4 hours)", () =>
             {
                 int i = System.Array.IndexOf(s_Limits, r.MaxStayMinutes);
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, s_Limits[(i + 1) % s_Limits.Length], r.Permits, r.PermitCentsPerYear));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, s_Limits[(i + 1) % s_Limits.Length], r.Permits, r.PermitCentsPerYear, r.Motorcycles, r.MotorcyclesFree));
             }));
             row.Add(Ui.IconButton(IconKind.Person, "Change the residents' permits (none, residents park free, residents only)", () =>
             {
                 var next = (Core.Transport.ParkingPermits)(((int)r.Permits + 1) % 3);
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, r.MaxStayMinutes, next, permitPrice));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, r.MaxStayMinutes, next, permitPrice, r.Motorcycles, r.MotorcyclesFree));
             }));
+            row.SetEnabled(GovernanceSession.LocalMay(Permissions.RoadsTraffic));
+            s_Body.Add(row);
+            AddMotorcycleParking(selected, r);
+        }
+
+        /// <summary>
+        /// Where motorcycles may park in the district and whether they pay (issue #935), as pictures: the region's rule,
+        /// their own bays only, car bays too, wide pavements too; the coins are lit while they pay their share.
+        /// </summary>
+        static void AddMotorcycleParking(byte selected, Core.Transport.ParkingZoneRules r)
+        {
+            var row = Ui.Box("os-row", "os-lane-row");
+            var lead = new Icon("motorbike").Classes("os-lead");
+            Ui.LocaliseTooltip(lead, Translations.Mark("Where motorcycles park in this district"));
+            row.Add(lead);
+            void Rule(string icon, [Localised] string name, Core.Traffic.MotorcycleParking rule) =>
+                row.Add(LaneEditorHud.LaneButton(icon, name, r.Motorcycles == rule, true, () => Enqueue(selected, r.WithMotorcycles(rule, r.MotorcyclesFree))));
+            Rule("undo-2", Translations.Mark("Motorcycles park where they usually do in this region"), Core.Traffic.MotorcycleParking.Region);
+            Rule("motorbike", Translations.Mark("Motorcycles park in motorcycle bays only"), Core.Traffic.MotorcycleParking.BaysOnly);
+            Rule("square-parking", Translations.Mark("Motorcycles also park in car bays, several to a bay"), Core.Traffic.MotorcycleParking.CarBays);
+            Rule("footprints", Translations.Mark("Motorcycles also park on wide pavements"), Core.Traffic.MotorcycleParking.Pavements);
+            row.Add(Ui.Box("os-lane-gap"));
+            row.Add(LaneEditorHud.LaneButton("coins", Translations.Mark("Motorcycles pay their share of a bay's charge"), !r.MotorcyclesFree, true,
+                () => Enqueue(selected, r.WithMotorcycles(r.Motorcycles, !r.MotorcyclesFree))));
             row.SetEnabled(GovernanceSession.LocalMay(Permissions.RoadsTraffic));
             s_Body.Add(row);
         }
@@ -454,6 +489,11 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return;
 
             DistrictTally tally = DistrictLayer.Count(world.EntityManager, map);
+            foreach (HomeStandardSpot s in HomeStandardOverlay.Current(world.EntityManager).Spots)
+            {
+                tally.AddHomeStandard(DistrictLayer.At(map, new float2(s.X, s.Z)), s.Homes, (int)s.Level);
+            }
+
             float cellArea = map.DistrictCells.CellSize * map.DistrictCells.CellSize;
             District picked = map.Districts.Find(s_Tool.Selected);
             if (picked != null)
@@ -488,6 +528,8 @@ namespace OpenSquare.UI
             DistrictStatTile(row, IconKind.Home, DisplayUnits.Count(f.Households), "Households");
             // TRANSLATORS: A text in the districts hud, beside the flats icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Flats, DisplayUnits.Count(f.Homes), "Homes");
+            // TRANSLATORS: A text in the districts hud: how well homes are served, on average, out of 5. Short text: keep the translation short too
+            if (f.StandardHomes > 0) DistrictStatTile(row, IconKind.Trophy, HomeStandardOverlay.MeanText(f.HomeStandard), "Home standard");
             // TRANSLATORS: A text in the districts hud, beside the jobs icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Jobs, DisplayUnits.Count(f.Jobs), "Jobs");
             // TRANSLATORS: A text in the districts hud, beside the building icon. Short text: keep the translation short too
@@ -515,11 +557,16 @@ namespace OpenSquare.UI
             s_Labels.Clear();
             s_LabelElements.Clear();
             s_LabelAt.Clear();
+            s_LabelsFocus = PolicySession.Book.Revision;
             foreach (KeyValuePair<byte, DistrictLayer.Shape> e in DistrictLayer.Shapes(map.DistrictCells))
             {
                 District d = map.Districts.Find(e.Key);
                 if (d == null) continue;
-                var label = Ui.Raw(d.Name, "os-district-label");
+                // The name, after the picture of what the district specialises in (issue #751).
+                var label = Ui.Box("os-row", "os-district-label");
+                Icon focus = DistrictFocusHud.Picture(d.Id);
+                if (focus != null) label.Add(focus.Classes("os-lead"));
+                label.Add(Ui.Raw(d.Name));
                 label.pickingMode = PickingMode.Ignore;
                 label.style.position = Position.Absolute;
                 label.style.borderBottomColor = ToColor(d.Colour);
@@ -570,6 +617,8 @@ namespace OpenSquare.UI
             s_NamesFor = null;
             s_NamesRevision = uint.MaxValue;
             s_NamesCells = uint.MaxValue;
+            s_BuiltFocus = uint.MaxValue;
+            s_LabelsFocus = uint.MaxValue;
             s_BuiltNames = uint.MaxValue;
             s_BuiltCells = uint.MaxValue;
             s_BuiltSelected = byte.MaxValue;

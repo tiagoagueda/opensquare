@@ -153,6 +153,16 @@ namespace OpenSquare.Simulation.Utilities
                         WarnDisasters(nowMs);
                         if (s_WarnedThisFlood || s_FloodedThisFlood) break;
                         s_WarnedThisFlood = true;
+                        if (e.Dry)
+                        {
+                            // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
+                            NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flash flood warning"),
+                                // TRANSLATORS: A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is the hours
+                                Translations.T("A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close.",
+                                    Hours(e.LeadHours)), where, alert: AlertKind.DisasterWarning);
+                            break;
+                        }
+
                         // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood warning"),
                             // TRANSLATORS: A text in the river flood session. {0} is the hours
@@ -163,6 +173,17 @@ namespace OpenSquare.Simulation.Utilities
                         WarnDisasters(nowMs);
                         if (s_FloodedThisFlood) break;
                         s_FloodedThisFlood = true;
+                        if (e.Dry)
+                        {
+                            // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
+                            NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Flash flood"),
+                                // TRANSLATORS: A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is a height
+                                Translations.T("A dry river bed is running after the storm, {0} deep. Roads under water are closed; buildings in the water are damaged.",
+                                    Core.Setup.DisplayUnits.Height(e.RiseM)), where,
+                                alert: s_WarnedThisFlood ? AlertKind.None : AlertKind.DisasterWarning);
+                            break;
+                        }
+
                         // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("River flood"),
                             // TRANSLATORS: A text in the river flood session. {0} is a height

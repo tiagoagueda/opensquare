@@ -38,7 +38,7 @@ PACK = dict(
     description="Vertical traffic signs after the Vienna Convention: warnings, priority, prohibitions, mandatory directions and information, each on its own post, at true size.",
     comment="Vertical traffic signs after the Vienna Convention, each on its own post.",
     assets=[])
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 SCRIPT = "Tools/assets/europe_signs.py"
 
 # Dimensions, metres.
@@ -798,6 +798,89 @@ def bus_gate(m):
         f.plate("sign_blue", rect(x, 0.01, x + 0.06, 0.07), 3)
     for x in (-0.12, 0.12):
         f.plate("sign_white", shift(circle(0.04), x, -0.12), 2)
+
+
+# ---------------------------------------------------------------- lorries and road works (#730, #736)
+# A lorry and a person digging face one way, so each of these signs has a version for each
+# side of the road, as the Convention allows: the left-hand one is mirrored.
+
+def sides(id, name, description, draw):
+    """Registers a sign for traffic that keeps right, drawn by draw(face, m), and its mirror image for the left."""
+    def right(m):
+        draw(m, lambda f: f)
+
+    def left(m):
+        draw(m, mirrored)
+
+    sign(id, name, description)(right)
+    traffic_side("right")
+    sign(id + "-lh", name + " (left-hand traffic)", description[:-1] + ", mirrored for where traffic drives on the left.")(left)
+    traffic_side("left")
+
+
+def lorry(f, mat, layer, gap, x=0.0, y=0.0, s=1.0):
+    """A lorry from the side, its cab to the left, about 0.34 m long at s = 1; gap is the colour of its window and the ground behind its wheels."""
+    def r(x0, y0, x1, y1):
+        return rect(x + x0 * s, y + y0 * s, x + x1 * s, y + y1 * s)
+    f.plate(mat, r(-0.06, -0.05, 0.17, 0.10), layer)                                    # the box
+    f.plate(mat, [(x + px * s, y + py * s) for px, py in
+                  ((-0.17, -0.05), (-0.075, -0.05), (-0.075, 0.06), (-0.14, 0.06), (-0.17, 0.0))], layer)   # the cab
+    f.plate(mat, r(-0.17, -0.065, 0.17, -0.045), layer)                                 # the frame
+    f.plate(gap, [(x + px * s, y + py * s) for px, py in ((-0.153, 0.004), (-0.1, 0.004), (-0.1, 0.045), (-0.133, 0.045))], layer + 1)
+    for wx in (-0.115, 0.055, 0.12):
+        f.plate(gap, shift(circle(0.036 * s), x + wx * s, y - 0.068 * s), layer + 1)
+        f.plate(mat, shift(circle(0.027 * s), x + wx * s, y - 0.068 * s), layer + 2)
+
+
+def no_lorries(m, side):
+    lorry(side(prohibition(m)), "sign_black", 3, "sign_white")
+
+
+sides("no-lorries", "No lorries", "A black lorry in a red ring: closed to goods vehicles.", no_lorries)
+
+
+def access_only(m, side):
+    # The ring, and under it a plate with goods being taken to a door: except to load and unload.
+    f = side(prohibition(m))
+    lorry(f, "sign_black", 3, "sign_white")
+    y0, y1 = -R - 0.30, -R - 0.04
+    f.back(rect(-0.25, y0, 0.25, y1))
+    f.plate("sign_black", rect(-0.25, y0, 0.25, y1), 1)
+    f.plate("sign_white", rect(-0.235, y0 + 0.015, 0.235, y1 - 0.015), 2)
+    lorry(f, "sign_black", 3, "sign_white", 0.13, y0 + 0.125, 0.5)
+    f.arrow("sign_black", 0.025, y0 + 0.13, -0.075, y0 + 0.13, 0.022, 0.04, 3)
+    f.plate("sign_black", rect(-0.205, y0 + 0.055, -0.095, y0 + 0.145), 3)
+    f.plate("sign_black", [(-0.22, y0 + 0.145), (-0.08, y0 + 0.145), (-0.15, y0 + 0.205)], 3)
+    f.plate("sign_white", rect(-0.165, y0 + 0.055, -0.135, y0 + 0.11), 4)
+
+
+sides("no-through-lorries", "No through lorries", "A black lorry in a red ring over a plate with a lorry unloading at a door: goods vehicles for access only.", access_only)
+
+
+def lorry_route(m, side):
+    f = side(information(m))
+    f.plate("sign_white", rect(-R + 0.02, -R + 0.02, R - 0.02, R - 0.02), 2)
+    f.plate("sign_blue", rect(-R + 0.035, -R + 0.035, R - 0.035, R - 0.035), 3)
+    lorry(f, "sign_white", 4, "sign_blue", 0.0, -0.06, 1.15)
+    f.arrow("sign_white", 0.0, 0.09, 0.0, 0.23, 0.045, 0.08, 4)
+
+
+sides("lorry-route", "Lorry route", "A white lorry under an arrow on a blue square: the way for goods vehicles through the town.", lorry_route)
+
+
+def road_works(m, side):
+    f = side(warning(m))
+    # A person bent over a shovel in a heap, facing left.
+    f.plate("sign_black", shift(ngon(0.034, 12), -0.005, 0.125), 3)
+    f.plate("sign_black", bar(0.015, 0.09, 0.065, -0.02, 0.055), 3)                     # the back
+    f.plate("sign_black", bar(0.06, -0.015, 0.02, -0.165, 0.036), 3)                    # the legs
+    f.plate("sign_black", bar(0.065, -0.015, 0.115, -0.165, 0.036), 3)
+    f.plate("sign_black", bar(0.02, 0.075, -0.045, 0.0, 0.028), 3)                      # the arms
+    f.plate("sign_black", bar(0.045, 0.04, -0.125, -0.125, 0.018), 3)                   # the shovel
+    f.plate("sign_black", [(-0.26, -0.165), (-0.09, -0.165), (-0.13, -0.095), (-0.185, -0.075)], 3)   # the heap
+
+
+sides("warning-road-works", "Road works", "A warning triangle with a person digging: works on the road ahead.", road_works)
 
 
 # ---------------------------------------------------------------- writing

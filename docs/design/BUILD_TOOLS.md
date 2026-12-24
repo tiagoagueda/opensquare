@@ -146,6 +146,14 @@ Stairs are in the Roads tray with the footpaths, and the spline mode draws
 them. Think of Lisbon's escadinhas, Valparaíso's cerros, Hong Kong's
 ladder streets and the stepped lanes of Rio's hillsides.
 
+**Built (#701, #702).** Stairs, freehand paths and plazas are in the game:
+[ROADS.md](../ROADS.md), "Stairs" and "Free paths", and
+[SURFACES.md](../SURFACES.md). Freehand paths have a tool of their own, not
+the spline mode's (#1137); stairs are climbed at 0.3 m/s, as inside the
+stations, not 0.5, and their flag is read from the preset, so the road's save
+is unchanged; plazas are kinds of the surface layer, saved in
+`surfaces.layer`, not entities in `roads.plazas`.
+
 **Plazas.** A plaza tool draws a polygon corner by corner, as the solar
 site is drawn, with up to 64 corners and 4 ha. It has a surface choice
 from the walking strip's surfaces. It is stored as a `Plaza` entity
@@ -207,6 +215,16 @@ footway, and half-width plus 1.5 m otherwise. A buried line drawn freely
 goes 1 m beyond the road's edge. The parallel tool's snapping and its rule
 that a strand is all or nothing apply. Undo: the parallel command has none
 today, and v1 leaves that as it is. Effort S to M.
+
+**Built** (#696, wave 13): as above, with the verge path worked out in the tool
+(`RoadChain`, `RoadVerge`) and sent as the guide of a strand at offset 0, so
+that the line can also leave the road where the drag does. Undo takes the
+whole line back, as it does a line drawn from point to point (#902). See
+[PARALLEL.md](../PARALLEL.md), "Following a road".
+
+**#704 Placement along curves** (wave 13): rows of props along a curve or a
+road's kerb (ASSETS.md), and rows of service buildings by Shift-drag
+([SERVICES.md](SERVICES.md)), on the same `RoadChain` and `AlongPath`.
 
 ### #697 Connect to the nearest network (M)
 
@@ -486,7 +504,7 @@ use the options card and existing keys.
   do not age (FORESTRY.md "Not yet").
 - **Undo for the parallel command and #696.** The parallel tool has none
   today; add it with the composite undo once PLACE lands.
-- **Decorations and painted decals on plazas** (#702, M15). So are
+- **Decorations on plazas** (M15; painted decals came with #702). So are
   escalators and lifts for stairs.
 
 ## Decided (maintainer, 15 December 2026)

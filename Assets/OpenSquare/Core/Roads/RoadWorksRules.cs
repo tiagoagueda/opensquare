@@ -127,6 +127,13 @@ namespace OpenSquare.Core.Roads
         /// <summary>Phased works take this much longer than closing the whole road, per cent (two set-ups, traffic management).</summary>
         public int PhasedExtraPercent = 25;
 
+        /// <summary>What traffic management (signs, cones, barriers, moving them between the halves) adds to the price of a rebuild that keeps a lane open, per cent of it (issue #730).</summary>
+        public int TrafficManagementPercent = 10;
+
+        /// <summary>The traffic management of phased works priced at <paramref name="worksCents"/>, cents; none for works that close the road.</summary>
+        public long TrafficManagementCents(long worksCents, bool phased) =>
+            phased && worksCents > 0 ? (worksCents * Math.Max(0, TrafficManagementPercent) + 50) / 100 : 0;
+
         /// <summary>The rules in force; the defaults unless a ruleset changes them.</summary>
         public static RoadWorksRules Current { get; set; } = new RoadWorksRules();
 
@@ -225,7 +232,11 @@ namespace OpenSquare.Core.Roads
         /// left-hand ones are worked on first); everything else (a single lane
         /// each way, pavements, parking, cycle lanes, verges) is worked on by
         /// halves of the road, the left half first. So each phase keeps one
-        /// pavement and at least one lane open.
+        /// pavement and at least one lane open: where the halves of the road would
+        /// close every running lane at once (all of them in one half of it, beside
+        /// parking or tracks), those lanes are taken by halves of themselves, and an
+        /// only lane stays open while the rest is worked on (issue #730). A road of
+        /// one lane each way so keeps one direction and the other goes round.
         /// </summary>
         public static bool[] ClosedStrips(IReadOnlyList<LaneType> types, IReadOnlyList<LaneDirection> directions, int phase)
         {
@@ -264,6 +275,22 @@ namespace OpenSquare.Core.Roads
                 {
                     closed[i] = (i < leftHalf) == first;
                 }
+            }
+
+            // Never every running lane at once: where one phase would close them all (the other then closes none).
+            var running = new List<int>();
+            bool open = false, shut = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (!RunningLane(types[i])) continue;
+                running.Add(i);
+                open |= !closed[i];
+                shut |= closed[i];
+            }
+
+            if (!open || !shut)
+            {
+                for (int j = 0; j < running.Count; j++) closed[running[j]] = running.Count > 1 && (j < (running.Count + 1) / 2) == first;
             }
 
             return closed;

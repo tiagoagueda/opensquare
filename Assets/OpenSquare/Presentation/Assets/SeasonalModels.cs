@@ -46,6 +46,7 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public static uint Pick(uint key, in Matrix4x4 world)
         {
+            key = AssetModels.Shown(key); // its region's look first (#962): that model's own seasons, not the base's
             SeasonalVariants seasons = AssetCatalog.Current.Seasons;
             if (seasons == null || !seasons.HasLooks(key)) return key;
             Refresh();

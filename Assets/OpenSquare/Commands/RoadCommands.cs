@@ -167,8 +167,15 @@ namespace OpenSquare.Commands
                 float3 p = line.Position((float)t);
                 return (p.x, p.z);
             }, line.Length(), (x, z) => map.IsWater(new float2((float)x, (float)z)));
-            return wet ? Translations.Mark("Bridges over water are not unlocked yet in this scenario.") : null;
+            return !wet ? null : Core.Rules.FeatureGate.ModifierReason(Core.Rules.Features.Bridge)
+                ?? Translations.Mark("Bridges over water are not unlocked yet in this scenario.");
         }
+
+        /// <summary>Why a motorway may not be built (<see cref="Core.Rules.Features.Motorway"/>, #654), or null: any other road may. Never in the scenario editor, whose works the rules' own roads are too.</summary>
+        public static string MotorwayRefusal(EntityManager em, CrossSection section, bool editor) =>
+            section == null || section.Class != RoadClass.Motorway || section.Network != TrackNetwork.Road
+                ? null
+                : Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Motorway, editor);
 
         public static BuildRoadCommand Curved(float3 from, float3 control, float3 to) =>
             new BuildRoadCommand(Bezier3.FromQuadratic(from, control, to));
@@ -185,6 +192,12 @@ namespace OpenSquare.Commands
             if (BridgeRefusal(entityManager, Curve, Context == TerraformContext.ScenarioEditor) is string bridge)
             {
                 Reason = bridge;
+                return;
+            }
+
+            if (MotorwayRefusal(entityManager, Section, Context == TerraformContext.ScenarioEditor) is string motorway) // #654
+            {
+                Reason = motorway;
                 return;
             }
 
@@ -452,6 +465,9 @@ namespace OpenSquare.Commands
         public readonly CrossSection Section;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
+        /// <summary>The road is closed for the works, which are done sooner and cheaper; otherwise half of it stays open at a time (issue #730).</summary>
+        public bool CloseRoad { get; set; }
+
         public bool Applied { get; private set; }
 
         /// <summary>Extra grading when the road got wider, and its price.</summary>
@@ -495,6 +511,13 @@ namespace OpenSquare.Commands
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
             becomes = becomes.WithMappedTracksOf(old); // track added to an imported street follows the tram grade limit (#1319)
+            // A motorway already there may still be changed; no road becomes one (#654).
+            if (old.Class != RoadClass.Motorway && BuildRoadCommand.MotorwayRefusal(entityManager, Section, free) is string motorway)
+            {
+                Reason = motorway;
+                return;
+            }
+
             // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
             if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
                 OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
@@ -518,10 +541,11 @@ namespace OpenSquare.Commands
             }
 
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
+            long traffic = free ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
             // rebuild, so they are checked with it.
-            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState) : cents;
+            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
@@ -530,13 +554,14 @@ namespace OpenSquare.Commands
             }
 
             Applied = RoadNetworkEditor.SetCrossSection(entityManager, segment, becomes, Context, out TerraformResult grading,
-                out RoadGrading.StructureResult structures);
+                out RoadGrading.StructureResult structures, CloseRoad);
             if (Applied)
             {
                 Grading = grading;
-                CostCents = cents;
+                CostCents = cents + traffic;
+                // The traffic management is spent on the works, not part of the road: no refund gives it back.
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents, becomes, RoadCharges.SiteAt(Point));
+                RoadCharges.Pay(owner, cents + traffic, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
@@ -664,6 +689,8 @@ namespace OpenSquare.Commands
     /// in or becomes a state road is the central government's. One that would
     /// destroy another level's line under the roads it takes in (issue #818) is
     /// refused unless done as the state (<see cref="AsState"/>) or in the editor.
+    /// Inside a roundabout the game built it redesigns that one in place (issue #737):
+    /// the new ring is paid, and the old one given back or taken down as a demolition is.
     /// Addressed by position so replays do not depend on entity ids.
     /// </summary>
     public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand
@@ -693,6 +720,9 @@ namespace OpenSquare.Commands
 
         /// <summary>What the ring cost its owner (paving and supplements), in cents.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>What the ring it took the place of gave its owner back (positive) or cost to take down (negative), in cents (issue #737).</summary>
+        public long OldRingCents { get; private set; }
 
         /// <summary>Why it was not built, in English, or null.</summary>
         public string Reason { get; private set; }
@@ -780,6 +810,11 @@ namespace OpenSquare.Commands
             RecordRingPaid(entityManager, plan, StatePays ? 0 : cents); // the state's money is not the city's to get back
             RoadCharges.Pay(owner, cents, null, RoadCharges.SiteAt(Point));
             RoadCharges.PayGrading(owner, grading.Cost);
+            if (plan.Replaces != null && Context != TerraformContext.ScenarioEditor && !StatePays)
+            {
+                OldRingCents = plan.OldRingCents;
+                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
+            }
         }
     }
 

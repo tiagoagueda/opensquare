@@ -1,0 +1,10 @@
+# Limestone and chalk that the rain dissolves: dolines, hollows that drain underground, rivers
+# that sink and rise again, and gorges (as in Slovenia, the Causses and Guilin).
+id = "karst"
+name = "Karst"
+form = "karst"
+rain = [450, 20000]
+units = ["limestone", "chalk"]
+share = 0.45
+size = 420      # the radius of the larger hollows, m
+height = 16     # how deep they are, m

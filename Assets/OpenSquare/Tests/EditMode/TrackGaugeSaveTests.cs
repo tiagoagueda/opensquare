@@ -105,7 +105,7 @@ namespace OpenSquare.Tests
 
                 // The street is the chunk's last: its gauge, then its kerb (8 bytes), walls (5), lamps, kerb per side, centre line, return rail and link,
                 // and (version 15, #1177) its conductor rail's side and contact, which a version 13 save had not.
-                var data = new byte[c.Data.Length - 2];
+                var data = new byte[c.Data.Length - 4]; // and (version 16, #935) the motorcycle bays
                 System.Array.Copy(c.Data, data, data.Length);
                 int at = data.Length - 20;
                 Assert.That(data[at] | (data[at + 1] << 8), Is.EqualTo(1000), "the gauge's place");

@@ -146,6 +146,17 @@ route rides nothing has no transit journey (walking does better); the
 `NoTransitJourney` statistic counts those too. Mode choice itself still uses
 its own estimates for walking and driving; cycling has its own search (below).
 
+### One quote for residents and the journey planner
+
+Since issue #717 everything a trip is offered is worked out in one method,
+`TransitDemandSystem.Quote` (`TransitDemandSystem.Quote.cs`): the trip loop
+calls it for each resident's trip and then books what was chosen, and
+`QuoteTrip(from, to, traveller)` calls it for the journey planner. So the two
+cannot disagree. A quote reserves nothing, and the residents' random draws
+stay in the trip loop. `QuoteTrip` may also be given lines that do not exist
+yet, on top of today's (for suggested lines, #716), and be asked for the way
+each mode takes (`RouteQuery.KeepPath`, `RouteWays`), to draw it.
+
 ## Cycling for mode choice
 
 Issue #177. Code: `Core/Routing/BikeRouting.cs` (`BikeTimes`, `BikeComfort`,

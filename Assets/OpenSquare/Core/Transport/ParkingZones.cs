@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Traffic;
 
 namespace OpenSquare.Core.Transport
 {
@@ -55,8 +56,17 @@ namespace OpenSquare.Core.Transport
         /// <summary>What a resident's permit costs a year, cents, for each car it covers (0: free permits).</summary>
         public readonly long PermitCentsPerYear;
 
-        public ParkingZoneRules(long feePerHourCents, int maxStayMinutes, ParkingPermits permits, long permitCentsPerYear = 0)
+        /// <summary>Where motorcycles may park in the district (issue #935): on its kerbs, its pavements and in its car parks. <see cref="MotorcycleParking.Region"/> for the region's rule.</summary>
+        public readonly MotorcycleParking Motorcycles;
+
+        /// <summary>Whether motorcycles park free here, on the kerb and in public car parks; else each pays its share of the bay's charge.</summary>
+        public readonly bool MotorcyclesFree;
+
+        public ParkingZoneRules(long feePerHourCents, int maxStayMinutes, ParkingPermits permits, long permitCentsPerYear = 0,
+            MotorcycleParking motorcycles = MotorcycleParking.Region, bool motorcyclesFree = false)
         {
+            Motorcycles = motorcycles;
+            MotorcyclesFree = motorcyclesFree;
             FeePerHourCents = feePerHourCents < 0 ? CityFee : feePerHourCents;
             MaxStayMinutes = Math.Max(0, maxStayMinutes);
             Permits = permits;
@@ -67,7 +77,12 @@ namespace OpenSquare.Core.Transport
         public static ParkingZoneRules Default => new ParkingZoneRules(CityFee, 0, ParkingPermits.None);
 
         /// <summary>Whether anything differs from <see cref="Default"/>.</summary>
-        public bool Any => FeePerHourCents != CityFee || MaxStayMinutes > 0 || Permits != ParkingPermits.None;
+        public bool Any => FeePerHourCents != CityFee || MaxStayMinutes > 0 || Permits != ParkingPermits.None ||
+                           Motorcycles != MotorcycleParking.Region || MotorcyclesFree;
+
+        /// <summary>The same rules with other ones for motorcycles.</summary>
+        public ParkingZoneRules WithMotorcycles(MotorcycleParking motorcycles, bool free) =>
+            new ParkingZoneRules(FeePerHourCents, MaxStayMinutes, Permits, PermitCentsPerYear, motorcycles, free);
 
         public bool HasPermits => Permits != ParkingPermits.None;
 
@@ -133,7 +148,7 @@ namespace OpenSquare.Core.Transport
             long fee = chargeCents.HasValue ? Math.Min(MaxFeePerHourCents, Math.Max(0, chargeCents.Value)) : FeePerHourCents;
             int limit = limitMinutes.HasValue ? Math.Min(MaxStayLimitMinutes, Math.Max(0, limitMinutes.Value)) : MaxStayMinutes;
             var permits = (ParkingPermits)Math.Max((int)Permits, Math.Min((int)ParkingPermits.ResidentsOnly, Math.Max(0, residentsParking)));
-            return new ParkingZoneRules(fee, limit, permits, PermitCentsPerYear);
+            return new ParkingZoneRules(fee, limit, permits, PermitCentsPerYear, Motorcycles, MotorcyclesFree);
         }
 
         /// <summary>Why these rules are not allowed (English, marked for translation), or null.</summary>
@@ -159,15 +174,21 @@ namespace OpenSquare.Core.Transport
                 return Translations.Mark("There is no such permit scheme.");
             }
 
+            if (!Enum.IsDefined(typeof(MotorcycleParking), Motorcycles))
+            {
+                return Translations.Mark("There is no such rule for motorcycles.");
+            }
+
             return null;
         }
 
         public bool Equals(ParkingZoneRules o) =>
-            FeePerHourCents == o.FeePerHourCents && MaxStayMinutes == o.MaxStayMinutes && Permits == o.Permits && PermitCentsPerYear == o.PermitCentsPerYear;
+            FeePerHourCents == o.FeePerHourCents && MaxStayMinutes == o.MaxStayMinutes && Permits == o.Permits && PermitCentsPerYear == o.PermitCentsPerYear &&
+            Motorcycles == o.Motorcycles && MotorcyclesFree == o.MotorcyclesFree;
 
         public override bool Equals(object obj) => obj is ParkingZoneRules o && Equals(o);
 
-        public override int GetHashCode() => HashCode.Combine(FeePerHourCents, MaxStayMinutes, (int)Permits, PermitCentsPerYear);
+        public override int GetHashCode() => HashCode.Combine(FeePerHourCents, MaxStayMinutes, (int)Permits, PermitCentsPerYear, (int)Motorcycles, MotorcyclesFree);
 
         /// <summary>For the console and logs: "fee 150/h, 120 min, residents-exempt (permit 1200/yr)", or "none".</summary>
         public override string ToString()
@@ -181,7 +202,14 @@ namespace OpenSquare.Core.Transport
             string limit = MaxStayMinutes > 0 ? $", {MaxStayMinutes} min" : string.Empty;
             string permits = Permits == ParkingPermits.None ? string.Empty
                 : $", {(Permits == ParkingPermits.ResidentsOnly ? "residents-only" : "residents-exempt")} (permit {PermitCentsPerYear}/yr)";
-            return fee + limit + permits;
+            string motorcycles = Motorcycles switch
+            {
+                MotorcycleParking.BaysOnly => ", motorcycles in their bays only",
+                MotorcycleParking.CarBays => ", motorcycles in car bays too",
+                MotorcycleParking.Pavements => ", motorcycles on pavements too",
+                _ => string.Empty,
+            };
+            return fee + limit + permits + motorcycles + (MotorcyclesFree ? ", motorcycles free" : string.Empty);
         }
 
         public void Write(BinaryWriter w)
@@ -190,9 +218,12 @@ namespace OpenSquare.Core.Transport
             w.Write(MaxStayMinutes);
             w.Write((byte)Permits);
             w.Write(PermitCentsPerYear);
+            w.Write((byte)Motorcycles);
+            w.Write(MotorcyclesFree);
         }
 
-        public static ParkingZoneRules Read(BinaryReader r)
+        /// <summary>Reads what <see cref="Write"/> wrote; before version 2 (issue #935) nothing was said of motorcycles: the region's rule, paying their share.</summary>
+        public static ParkingZoneRules Read(BinaryReader r, int version = ParkingZoneSet.SaveVersion)
         {
             long fee = r.ReadInt64();
             int limit = r.ReadInt32();
@@ -203,7 +234,14 @@ namespace OpenSquare.Core.Transport
                 throw new InvalidDataException($"The save has parking permits of kind {(int)permits}, which this game does not know.");
             }
 
-            return new ParkingZoneRules(fee, limit, permits, permit);
+            MotorcycleParking motorcycles = version >= 2 ? (MotorcycleParking)r.ReadByte() : MotorcycleParking.Region;
+            bool free = version >= 2 && r.ReadBoolean();
+            if (!Enum.IsDefined(typeof(MotorcycleParking), motorcycles))
+            {
+                throw new InvalidDataException($"The save has a motorcycle parking rule of kind {(int)motorcycles}, which this game does not know.");
+            }
+
+            return new ParkingZoneRules(fee, limit, permits, permit, motorcycles, free);
         }
     }
 
@@ -265,8 +303,8 @@ namespace OpenSquare.Core.Transport
     /// </summary>
     public sealed class ParkingZoneSet
     {
-        /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Layout of <see cref="Write"/>. Version 2 (issue #935) adds each district's rules for motorcycles.</summary>
+        public const int SaveVersion = 2;
 
         readonly System.Collections.Generic.SortedDictionary<byte, ParkingZoneRules> m_Rules = new System.Collections.Generic.SortedDictionary<byte, ParkingZoneRules>();
 
@@ -343,7 +381,7 @@ namespace OpenSquare.Core.Transport
             for (int k = 0; k < count; k++)
             {
                 byte id = r.ReadByte();
-                ParkingZoneRules rules = ParkingZoneRules.Read(r);
+                ParkingZoneRules rules = ParkingZoneRules.Read(r, version);
                 if (id == 0 || read.ContainsKey(id))
                 {
                     throw new InvalidDataException($"The save has parking rules for district {id} out of range or twice.");

@@ -138,6 +138,13 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public ReserveAmount Reserves;
 
+        /// <summary>
+        /// Whether the ground takes the shapes of the map's climate and rock (issue #961): dunes, mesas, glacial
+        /// valleys, volcanoes. The landforms themselves are kept beside the settings (<see cref="LandformSet"/>). Off
+        /// in every map made before.
+        /// </summary>
+        public LandformsChoice Landforms;
+
         /// <summary>The <see cref="Shape"/> new maps are made with.</summary>
         public const int CurrentShape = 3;
 
@@ -151,6 +158,7 @@ namespace OpenSquare.Core.Terrain
             s.Shape = CurrentShape;
             s.Woods = WoodsAmount.Some;
             s.Reserves = ReserveAmount.AFew;
+            s.Landforms = LandformsChoice.On;
             return s;
         }
 
@@ -160,6 +168,7 @@ namespace OpenSquare.Core.Terrain
             ProceduralSettings s = Default(seed);
             s.Woods = WoodsAmount.Some;
             s.Reserves = ReserveAmount.AFew;
+            s.Landforms = LandformsChoice.On;
             return s;
         }
 

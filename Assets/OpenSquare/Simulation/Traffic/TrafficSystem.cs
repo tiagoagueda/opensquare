@@ -52,6 +52,11 @@ namespace OpenSquare.Simulation.Traffic
             return m_LiftSpans == null || !OpenSquare.Core.Transit.StreetLifts.SameSpans(m_LiftSpans, Transport.StreetLiftEditor.Spans(EntityManager));
         }
 
+        /// <summary>The surface layer's <see cref="Core.Surfaces.SurfaceLayer.WalkableVersion"/> the running network was built with: plazas are part of it (#701).</summary>
+        uint m_PlazaVersion;
+
+        uint PlazaVersion() => Surfaces.SurfaceLayerState.Find(EntityManager)?.WalkableVersion ?? 0u;
+
         /// <summary>Road segment of each traffic lane of the running network (Entity.Null for none).</summary>
         Entity[] m_LaneSegment;
 
@@ -209,6 +214,7 @@ namespace OpenSquare.Simulation.Traffic
             ApplyStreetWater();
             ApplyRoadSnow();
             ApplyRoadWear();
+            ApplyRoadPaint(); // boxes and stretches kept clear: TrafficSystem.Paint.cs (#1406)
             ApplyTerritory(); // TrafficSystem.Territory.cs
             ApplyWeather();
             if (Sim != null)
@@ -512,7 +518,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             LaneNetwork lanes = LaneNetworkSystem.Get(EntityManager)?.Network;
             TrafficPriorityRules rules = TrafficPriorityRules.Current;
-            if (lanes == m_Lanes && rules.Equals(m_Rules) && !LiftsChanged())
+            if (lanes == m_Lanes && rules.Equals(m_Rules) && !LiftsChanged() && m_PlazaVersion == PlazaVersion())
             {
                 return;
             }
@@ -520,6 +526,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Lanes = lanes;
             m_Rules = rules;
             m_LiftVersion = Transport.StreetLiftEditor.Version;
+            m_PlazaVersion = PlazaVersion();
             if (lanes == null)
             {
                 Sim = null;
@@ -546,10 +553,13 @@ namespace OpenSquare.Simulation.Traffic
         {
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
-                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap());
+                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap(),
+                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable()); // #701
+            m_PlazaVersion = PlazaVersion();
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
+            m_TrafficLane = built.TrafficLane; // #1406
             LaneControlSystem.ApplyWaits(EntityManager, singleton, built); // issue #926: the expected wait at roads taken in turns
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;

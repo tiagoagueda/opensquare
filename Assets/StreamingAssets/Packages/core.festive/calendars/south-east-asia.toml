@@ -1,0 +1,62 @@
+# Mainland South-East Asia (issues #761 and #785): the solar new year of mid April, and year-end lights.
+id = "south-east-asia"
+
+[[festive]]
+name = "New Year festival lights"
+from = "04-10"
+to = "04-17"
+motifs = ["core.festive/motif-flower", "core.festive/motif-lantern"]
+strings = "core.festive/bunting-"
+
+[[festive]]
+name = "Year-end lights"
+from = "12-20"
+to = "01-05"
+motifs = ["core.festive/motif-star", "core.festive/motif-lantern"]
+strings = "core.festive/string-colour-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 2
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/bunting-"
+
+[[event]]
+id = "new-year-water-festival"
+name = "New Year water festival"
+kind = "festival"
+from = "04-13"
+to = "04-15"
+start = "10:00"
+hours = 10
+stay = 180
+draw = 150
+visitors = 30
+capacity = 40000
+population = 500
+places = ["square", "park"]
+closes = 200
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1
+
+[[event]]
+id = "market"
+name = "Weekend night market"
+kind = "market"
+day = "rest"
+start = "17:00"
+hours = 6
+stay = 90
+draw = 50
+visitors = 15
+capacity = 6000
+catchment = 4000
+population = 1000
+places = ["square", "park"]
+closes = 80
+cost = 300
+cost_per_head = 0.3
+income_per_head = 0.5

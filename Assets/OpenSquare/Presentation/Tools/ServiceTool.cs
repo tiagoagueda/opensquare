@@ -39,7 +39,7 @@ namespace OpenSquare.Presentation.Tools
     /// only through commands (<see cref="PlaceServiceBuildingCommand"/>,
     /// <see cref="RemoveServiceBuildingCommand"/>).
     /// </summary>
-    public sealed class ServiceTool : MonoBehaviour
+    public sealed partial class ServiceTool : MonoBehaviour
     {
         public enum Mode
         {
@@ -132,6 +132,7 @@ namespace OpenSquare.Presentation.Tools
             CurrentMode = mode;
             HasHover = false;
             Reason = null;
+            ClearRow();
             if (mode != Mode.None) ToolCoordinator.Activate(this);
         }
 
@@ -404,7 +405,8 @@ namespace OpenSquare.Presentation.Tools
         bool StepBack()
         {
             if (CurrentMode == Mode.None) return false;
-            SetMode(Mode.None);
+            if (DrawingRow) ClearRow();
+            else SetMode(Mode.None);
             return true;
         }
 
@@ -427,6 +429,12 @@ namespace OpenSquare.Presentation.Tools
             if (mouse.rightButton.wasPressedThisFrame) m_RightPress = mouse.position.ReadValue();
             if (mouse.rightButton.wasReleasedThisFrame && (mouse.position.ReadValue() - m_RightPress).sqrMagnitude < 25f)
             {
+                if (DrawingRow)
+                {
+                    ClearRow();
+                    return;
+                }
+
                 SetMode(Mode.None);
                 return;
             }
@@ -454,6 +462,8 @@ namespace OpenSquare.Presentation.Tools
             bool editor = GameSession.IsScenarioEditor;
             // The state's service is checked as the state will build it, and its spot is asked for, not built on (issue #608).
             bool asks = Asks(type, asset);
+            // Shift and drag: a row of them at regular spacing, along a road's kerb when started beside one (#704).
+            if (UpdateRow(em, type, asset, keyboard, mouse, editor, asks)) return;
             Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _);
             ShowPrice(type, editor, asks);
             if (type != null) UpdatePreview(em, type);
@@ -701,17 +711,24 @@ namespace OpenSquare.Presentation.Tools
                 ServiceType type = Type;
                 CatalogAsset asset = AssetOf(type);
                 float3 size = SizeOf(asset);
-                int bucket = Reason == null ? Ok : No;
-                Outline(bucket, Hover, Yaw, size);
-                (float ex, float ez) = ServicePlacement.Entrance(Hover.x, Hover.y, Yaw, size.z);
-                m_Builder.AddDisc(bucket, new float3(ex, 0f, ez), 1.5f, 0.4f);
-                if (type != null) ReachPreview(type);
-
-                // The model itself, where it will stand; a plain box until it has loaded (or when it has none).
-                float y = BaseHeight(size, Hover, Yaw);
-                if (asset == null || !AssetModels.Draw(asset.Key, new Vector3(Hover.x, y, Hover.y), Yaw))
+                if (DrawingRow)
                 {
-                    m_Builder.AddBoxAt(bucket, new float3(Hover.x, y, Hover.y), y, math.radians(Yaw), size);
+                    DrawRow(asset, size);
+                }
+                else
+                {
+                    int bucket = Reason == null ? Ok : No;
+                    Outline(bucket, Hover, Yaw, size);
+                    (float ex, float ez) = ServicePlacement.Entrance(Hover.x, Hover.y, Yaw, size.z);
+                    m_Builder.AddDisc(bucket, new float3(ex, 0f, ez), 1.5f, 0.4f);
+                    if (type != null) ReachPreview(type);
+
+                    // The model itself, where it will stand; a plain box until it has loaded (or when it has none).
+                    float y = BaseHeight(size, Hover, Yaw);
+                    if (asset == null || !AssetModels.Draw(asset.Key, new Vector3(Hover.x, y, Hover.y), Yaw))
+                    {
+                        m_Builder.AddBoxAt(bucket, new float3(Hover.x, y, Hover.y), y, math.radians(Yaw), size);
+                    }
                 }
             }
 
@@ -756,6 +773,7 @@ namespace OpenSquare.Presentation.Tools
                     // TRANSLATORS: A text in the service tool. {0} is a length
                     // The price and the upkeep are on the card by the cursor (#463).
                     what += "\n" + Translations.T("Serves within {0}.", DisplayUnits.Length(type.RangeMetres));
+                    what += "\n" + Translations.T("Hold Shift and drag for a row of them; [ and ] change the gap.");
                     if (!editor && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&
                         Core.Politics.ContestedProjects.Listed(Core.Politics.ContestedProjects.OfService(type.Id)))
                     {

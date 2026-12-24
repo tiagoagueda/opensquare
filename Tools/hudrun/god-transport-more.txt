@@ -40,6 +40,7 @@ click 380 878
 click 950 878
 expect-count coach.terminal 2
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click 380 878
 click 380 878
 click 950 878
@@ -70,6 +71,7 @@ click 775 1500
 click 775 1750
 expect-count rail.station 2
 tool transport.bus.line
+option transport.bus.line.mode.stops
 camera 810 1530 1100 0
 click @metro.depot
 click 775 1500

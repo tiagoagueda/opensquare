@@ -1207,6 +1207,10 @@ traffic = {
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
+  motorcycles_in_bus_lanes = false,    -- whether bus lanes are open to motorcycles unless a lane is signed otherwise (issue #935; default false), or by country
+  motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
+  motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
+  courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
   blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
@@ -1246,7 +1250,15 @@ countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
 as `motorcycle_share` is (a country in two regions is an error). Left out,
 the game's built-in regions choose: Japan's arrows, the United States' and
 Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
-states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). The three
+motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
+`motorcycle_filtering`) are each one value or a table by country, `{ default =
+"stopped", germany = { rule = "none", countries = { "DE" } } }`, picked as
+`motorcycle_share` is (a country in two regions is an error). A filtering rule
+is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
+difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
+`difference` km/h faster than it (5 to 50, 20 when left out)
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -1373,14 +1385,15 @@ public_holidays = {
   { name = "Christmas Day", date = "12-25", substitute = "next_monday" },  -- or "nearest_weekday"
   { name = "Eid al-Fitr", islamic = "10-01" },        -- Islamic "MM-DD": month 1 to 12, day 1 to 30
   { name = "Chinese New Year", chinese_new_year = 0 },  -- days from it, -20 to 60
+  { name = "Diwali", diwali = 0 },                    -- days from it, -60 to 40
   { name = "Saint Stephen's Day", date = "12-26", region = "Alsace-Moselle" },
 }
 holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the city lies in
 ```
 
-At most 64. Each needs a `name` (in English; the shipped rulesets' names are
+At most 400. Each needs a `name` (in English; the shipped rulesets' names are
 translated with the game) and one of `date`, `easter`, or `month`, `weekday`
-and `week`, or `islamic`, or `chinese_new_year`. `festival = true` marks a
+and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
 `"next_monday"` or `"nearest_weekday"`) also keeps a holiday that falls on a
@@ -1388,8 +1401,12 @@ weekend on a weekday. `region` ties a holiday to a region or municipality
 (a municipality's own day is one such); it counts only when `holiday_regions`
 lists it, and `holiday_regions` is empty when left out. `islamic` uses the
 tabular Islamic calendar, so a date can be a day or two off the announced one;
-`chinese_new_year` is known for 1900 to 2100. There are no years from which a
-holiday counts. What a holiday does is in
+`chinese_new_year` and `diwali` are known for 1900 to 2100. There are no years from which a
+holiday counts. `countries = { "SA", "KW" }` keeps a holiday
+in those countries only and `not_in` in all but those (ISO codes; the country is the
+ruleset's, else the map's, issue #773). A day each country has on a date of its own is one entry with
+`dates` instead of a rule: `{ name = "National Day", festival = true, dates = { CN = "10-01", SA = "09-23" } }`.
+What a holiday does is in
 [PEOPLE.md](PEOPLE.md), "Public holidays". School closures stay in
 `school_calendar`.
 
@@ -1400,6 +1417,37 @@ back), without the optional Carnival Tuesday and municipal days (art. 235.º);
 service-public.gouv.fr, F2405, lists them), and the two of Alsace-Moselle
 (art. L3134-13) for `holiday_regions = { "Alsace-Moselle" }`, without those
 overseas. 25 April and 14 July are festivals.
+
+The default ruleset has the main nationwide holidays of about 100 countries this way
+(issue #773), written from general knowledge and not complete; a map of no known country keeps New Year's
+Day only. The North America ruleset has the eleven federal holidays of the United States.
+
+### Rest days
+
+Which days of the week people have off (issue #773). One week for everywhere:
+
+```lua
+rest_days = { "friday", "saturday" }   -- one to three days
+main_rest_day = "friday"               -- the one that is like a Sunday
+```
+
+or regions by country (ISO codes, each in one region only), as `tram_signals`:
+
+```lua
+rest_days = {
+  default = { "saturday", "sunday" },
+  gulf = { days = { "friday", "saturday" }, main = "friday", countries = { "SA", "KW" } },
+}
+```
+
+The country is the ruleset's, else the map's. Left out, the rest days are
+Saturday and Sunday. Without a main day it is Sunday if that is a rest day,
+else Friday, else the first of them from Monday. The default ruleset
+has the weeks of the countries that keep others: Friday and Saturday in most
+Arab countries, Bangladesh and the Maldives; the same two with Saturday the
+main one in Israel; Friday only in Iran; Thursday and Friday in Afghanistan;
+Saturday only in Nepal; Friday and Sunday in Brunei. What follows from them is
+in [PEOPLE.md](PEOPLE.md), "Rest days".
 
 ### Calendar hooks
 
@@ -1817,6 +1865,11 @@ Feature ids name what a scenario can lock: `service.<service id>`
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).
+`tool.motorway` (#654) is motorways: locked, none is built and no road becomes
+one; those already there can still be changed.
+
+A challenge modifier chosen for a new game ([design/GOALS.md](design/GOALS.md))
+locks its features for the whole game: `unlock` does not open them.
 
 A career game locks policies by group: `policy.<category>` is the feature of
 every policy whose category is that word (`policy.traffic`, `policy.parking`,
@@ -1934,6 +1987,12 @@ offices like the player's, and `unlock` is not available
 | `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
 | `abandoned_buildings` | buildings | Finished buildings left empty to rot |
 | `challenges_met` | challenges | State challenges met in this game (see "Challenges") |
+| `car_free_share` | fraction | Share of the households with a home that own no car, from the daily recount (#659) |
+| `transit_share` | fraction | Share of yesterday's trips made by public transport, those that drove or rode to a station among them (#659) |
+| `walkability` | fraction | Share of everyday needs within a 15-minute walk of home, the residents' average, worked out on the first of the month (#659) |
+| `green_space` | fraction | Share of the ground within 100 m of home that is green, the residents' average, worked out on the first of the month (#659) |
+| `score` | points | The city's score as booked on the first of the month (#658, [design/GOALS.md](design/GOALS.md)) |
+| `rebuilt_share` | share | Repaired share of the calamity the recovery goal is about (#769, [design/DISASTERS.md](design/DISASTERS.md)) |
 
 The `served_` shares come from the services' monthly assignment: "served"
 means within reach of a building of that service with a place free, not a
@@ -1973,6 +2032,11 @@ whose goal is not met already, that is not cooling down and was never met.
 At most two offers are open, and three accepted. A statistic the condition
 names that nothing provides makes it false. A bad entry (an unknown
 statistic, no goal, no reward, an id twice) stops the ruleset loading.
+
+Lua plugins may list challenges too (#811, [PLUGINS.md](PLUGINS.md) "Goals and
+challenges"), and game systems add theirs through `ChallengeSources`; they
+come after the ruleset's. One marked urgent in code (a recovery's) is offered
+without waiting for the three months since the last.
 
 ## For the game's own systems (C#)
 

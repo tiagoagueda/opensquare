@@ -274,6 +274,15 @@ namespace OpenSquare.Core.Transit
         /// <summary>Estimated driving seconds when traffic has no route to offer: 1.3 times the straight line at 30 km/h in town.</summary>
         public static float EstimateCarSeconds(float metres) => metres * 1.3f / 8.3f;
 
+        /// <summary>What the car costs for the trip, cents: its charges and the per-km cost the household's bill charges (issue #575), less for its electric cars.</summary>
+        public static float CarCents(in TripOptions o, ModeChoiceParams p)
+        {
+            float perKm = o.CarElectricPermille > 0
+                ? OpenSquare.Core.Transport.CarCosts.PerKmMilliCents(o.CarElectricPermille, p.CarCostPerKmCents) / 1000f
+                : p.CarCostPerKmCents;
+            return o.CarChargesCents + perKm * o.Metres * (OpenSquare.Core.Transport.CarCosts.DetourPermille / 1000f) / 1000f;
+        }
+
         public static ModeChoiceResult Choose(in TripOptions o, ModeChoiceParams p, double draw)
         {
             float minuteCents = p.ValueOfTimeCentsPerHour / 60f;
@@ -293,11 +302,7 @@ namespace OpenSquare.Core.Transit
             if (o.CarAvailable)
             {
                 float drive = o.CarSeconds > 0f ? o.CarSeconds : EstimateCarSeconds(o.Metres);
-                // The per-km cost the household's bill charges (issue #575): less for its electric cars.
-                float perKm = o.CarElectricPermille > 0
-                    ? OpenSquare.Core.Transport.CarCosts.PerKmMilliCents(o.CarElectricPermille, p.CarCostPerKmCents) / 1000f
-                    : p.CarCostPerKmCents;
-                float cents = o.CarChargesCents + perKm * o.Metres * (OpenSquare.Core.Transport.CarCosts.DetourPermille / 1000f) / 1000f;
+                float cents = CarCents(o, p);
                 float park = p.CarParkMinutes * 2f * (o.CarParkFactor > 0f ? o.CarParkFactor : 1f);
                 uCar = -(drive / 60f + park + cents / minuteCents) + p.CarBias;
             }

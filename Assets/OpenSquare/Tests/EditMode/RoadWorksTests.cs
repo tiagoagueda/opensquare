@@ -230,5 +230,26 @@ namespace OpenSquare.Tests
             Assert.That(after[0].Days, Is.EqualTo(works.Days));
             Assert.That(after[0].Phased, Is.EqualTo(works.Phased));
         }
+
+        [Test]
+        public void ClosingTheRoadForARebuildIsSoonerAndNeedsNoTrafficManagement()
+        {
+            Entity road = Street(TerraformContext.ScenarioEditor, RoadPresets.LocalStreetParking);
+            CrossSection old = SegmentCrossSection.Read(Em, road), becomes = old.WithBikeLanes(RoadSide.Both, true);
+            long open = Commands.RoadBills.RebuildCents(Em, road, becomes, TerraformContext.Game, false);
+            long shut = Commands.RoadBills.RebuildCents(Em, road, becomes, TerraformContext.Game, false, closeRoad: true);
+            long traffic = Commands.RoadBills.TrafficManagementCents(Em, old, becomes, RoadCosts.Upgrade(old, becomes, Em.GetComponentData<RoadSegment>(road).Length).Total, TerraformContext.Game, false);
+            Assert.That(traffic, Is.GreaterThan(0));
+            Assert.That(open - shut, Is.EqualTo(traffic));
+
+            var command = new Commands.SetCrossSectionCommand(float3.zero, becomes, TerraformContext.Game) { CloseRoad = true };
+            command.Apply(Em, 1);
+            Assert.That(command.Applied, Is.True, command.Reason);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.Phased, Is.False);
+            Assert.That(Lanes(road, LaneType.Driving), Is.EqualTo(0), "no traffic until it is done");
+            float reworked = RoadWorksSystem.ReworkedWidth(old, becomes), length = Em.GetComponentData<RoadSegment>(road).Length;
+            Assert.That(works.Days, Is.EqualTo(RoadWorksRules.Current.RebuildDays(becomes.Class, length, reworked, false)));
+        }
     }
 }

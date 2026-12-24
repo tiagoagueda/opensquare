@@ -154,9 +154,48 @@ namespace OpenSquare.Commands
     /// command becomes a proposal (<see cref="Proposed"/>) and its approved
     /// copy opens the line once enacted. The scenario editor and approved
     /// copies open it at once.
+    ///
+    /// The line wizard's lines (issue #715) run there and back
+    /// (<see cref="ThereAndBack"/>), with their own stops for the way back
+    /// (<see cref="Return"/>), and bring the stops they need
+    /// (<see cref="NewStops"/>): all of it is built and paid for, or none.
     /// </summary>
-    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
+    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand, IValidatedCommand, IMultiGovernedCommand
     {
+        /// <summary>The most stops one line names each way, and the most new ones it brings.</summary>
+        public const int MaxStops = 1024, MaxNewStops = 2 * LineWizard.MaxStops;
+
+        /// <summary>The limits a peer's copy must keep to (issue #500).</summary>
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Count("Stops", Stops, MaxStops, nullable: false),
+            CommandLimits.Count("Return", Return, MaxStops),
+            CommandLimits.Count("NewStops", NewStops, MaxNewStops),
+            ThereAndBack || (Return?.Length ?? 0) + (NewStops?.Length ?? 0) == 0 ? null : "only a line there and back has a way back or new stops",
+            NewStopsProblem());
+
+        /// <summary>Why the new stops are not each a stop of the line of their own, or null: one that is no place of it would be built and never called at.</summary>
+        string NewStopsProblem()
+        {
+            if ((NewStops?.Length ?? 0) != (NewStopAt?.Length ?? 0)) return "NewStops and NewStopAt differ in length";
+            int places = Stops.Length + (Return?.Length ?? 0);
+            var seen = new HashSet<int>();
+            foreach (int at in NewStopAt ?? System.Array.Empty<int>())
+            {
+                if (at < 0 || at >= places) return $"NewStopAt {at} is not a stop of the line";
+                if (!seen.Add(at)) return $"NewStopAt {at} is named twice";
+            }
+
+            return null;
+        }
+
+        /// <summary>Opening a line, and placing stops when it brings its own: the region's say where it is the region's network (issue #1408).</summary>
+        public IEnumerable<string> PermissionsIn(EntityManager em)
+        {
+            yield return CommandPermissions.For(this, em);
+            if (NewStops != null && NewStops.Length > 0)
+                yield return RegionalNetworks.Route(Permissions.TransportFacilities, () => RegionalNetworks.IsRegional(TransportCatalog.Type(NewStopType)));
+        }
+
         /// <summary>A line from a depot of the region's (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Depot, Radius, t => t.IsDepot);
 
@@ -174,6 +213,21 @@ namespace OpenSquare.Commands
 
         /// <summary>The kind of line chosen, or null for automatic (the depot's usual kind, or what the track takes).</summary>
         public readonly TransitMode? Kind;
+
+        /// <summary>The line runs there and back whatever its system's usual shape (issue #715); refused where its vehicles cannot turn back.</summary>
+        public readonly bool ThereAndBack;
+
+        /// <summary>Its own stops for the way back, from the far end to the first stop (<see cref="TransportEditor.SetLineReturnStops"/>); empty to find them.</summary>
+        public readonly float3[] Return;
+
+        /// <summary>The type of the stops it brings, the points they snap from, and which point of the line each is: a place in <see cref="Stops"/>, then in <see cref="Return"/>.</summary>
+        public readonly string NewStopType;
+        public readonly float3[] NewStops;
+        public readonly int[] NewStopAt;
+
+        /// <summary>Where the stops it brought stand, and what they cost, for undo; empty when it brought none.</summary>
+        public float3[] PlacedStops { get; private set; } = System.Array.Empty<float3>();
+        public long CostCents { get; private set; }
 
         public Entity Line { get; private set; }
         public int Number { get; private set; }
@@ -197,6 +251,21 @@ namespace OpenSquare.Commands
             Editor = editor;
             Approved = approved;
             Kind = kind;
+            Return = System.Array.Empty<float3>();
+            NewStops = System.Array.Empty<float3>();
+            NewStopAt = System.Array.Empty<int>();
+        }
+
+        /// <summary>A line there and back with its own way back and new stops (issue #715): see <see cref="NewStopAt"/>.</summary>
+        public AddBusLineCommand(float3 depot, IEnumerable<float3> stops, IEnumerable<float3> back, string newStopType, IEnumerable<float3> newStops, IEnumerable<int> newStopAt,
+            int buses, float radius, bool editor, bool approved = false, TransitMode? kind = null)
+            : this(depot, stops, buses, radius, editor, approved, kind)
+        {
+            ThereAndBack = true;
+            Return = new List<float3>(back ?? System.Array.Empty<float3>()).ToArray();
+            NewStopType = newStopType;
+            NewStops = new List<float3>(newStops ?? System.Array.Empty<float3>()).ToArray();
+            NewStopAt = new List<int>(newStopAt ?? System.Array.Empty<int>()).ToArray();
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -208,7 +277,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Line = TransportEditor.AddLine(entityManager, Depot, Stops, Buses, Radius, Editor, out string reason, Kind);
+            Line = Open(entityManager, out string reason);
             Reason = reason;
             Number = Line == Entity.Null ? 0 : entityManager.GetComponentData<BusLine>(Line).Number;
             if (Line != Entity.Null && !Editor)
@@ -225,7 +294,122 @@ namespace OpenSquare.Commands
             }
         }
 
-        public AddBusLineCommand AsApproved() => new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind);
+        /// <summary>How near its points the wizard's stops are looked for: they stand where it says.</summary>
+        const float WizardRadius = 4f;
+
+        /// <summary>The line the wizard proposed (<see cref="TransportEditor.PlanLine"/>, issue #715), or null when it cannot be built.</summary>
+        public static AddBusLineCommand FromPlan(WizardPlan plan, bool editor)
+        {
+            if (plan == null || !plan.Ready) return null;
+            var stops = new List<float3>();
+            var back = new List<float3>();
+            var added = new List<float3>();
+            var at = new List<int>();
+            foreach (WizardStop s in plan.Stops.Out)
+            {
+                if (s.IsNew)
+                {
+                    added.Add(s.Cursor);
+                    at.Add(stops.Count);
+                }
+
+                stops.Add(s.At);
+            }
+
+            foreach (WizardStop s in plan.Stops.Back)
+            {
+                // A platform between the tracks serves both ways: built once.
+                if (s.IsNew && !plan.Stops.Out.Exists(o => LineWizard.Same(o, s)))
+                {
+                    added.Add(s.Cursor);
+                    at.Add(stops.Count + back.Count);
+                }
+
+                back.Add(s.At);
+            }
+
+            return new AddBusLineCommand(plan.DepotAt, stops, back, plan.StopType, added, at, plan.Figures.Vehicles, WizardRadius, editor, kind: plan.Mode);
+        }
+
+        /// <summary>Places the stops it brings, opens the line and pays: or leaves the city as it was, with the reason.</summary>
+        Entity Open(EntityManager em, out string reason)
+        {
+            int count = NewStops?.Length ?? 0;
+            var stops = (float3[])Stops.Clone();
+            var back = (float3[])(Return ?? System.Array.Empty<float3>()).Clone();
+            var placed = new List<(Entity stop, long cents)>();
+            Entity Refuse()
+            {
+                foreach ((Entity stop, long _) in placed) TransportEditor.Remove(em, stop);
+                return Entity.Null;
+            }
+
+            TransportFacilityType type = count > 0 ? TransportCatalog.Type(NewStopType) : null;
+            if (count > 0 && type?.Kind != TransportFacilityKind.BusStop)
+            {
+                reason = Translations.Mark("Unknown facility type.");
+                return Entity.Null;
+            }
+
+            long total = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (Core.Terrain.MapSession.HasMap)
+                {
+                    reason = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(Core.Terrain.MapSession.Current, NewStops[i].xz, Core.Terrain.Layers.ProtectedBuilding.Stop, Editor);
+                    if (reason != null) return Refuse();
+                }
+
+                Entity stop = TransportEditor.Place(em, type, NewStops[i], 0f, 0, Editor, out reason, out long cents, tramTrack: Kind.HasValue && TransitSystems.Of(Kind.Value).StreetTrack);
+                if (stop == Entity.Null) return Refuse();
+                placed.Add((stop, cents));
+                total += cents;
+                float3 at = em.GetComponentData<TransportFacility>(stop).Position;
+                int place = NewStopAt[i];
+                if (place >= 0 && place < stops.Length) stops[place] = at;
+                else if (place >= stops.Length && place < stops.Length + back.Length) back[place - stops.Length] = at;
+            }
+
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (total > 0 && budget != null && !budget.CanAfford(total))
+            {
+                reason = Translations.Mark("The city cannot afford it.");
+                return Refuse();
+            }
+
+            Entity line = TransportEditor.AddLine(em, Depot, stops, Buses, Radius, Editor, out reason, Kind, ThereAndBack);
+            if (line == Entity.Null) return Refuse();
+            if (back.Length > 0)
+            {
+                int number = em.GetComponentData<BusLine>(line).Number;
+                reason = TransportEditor.SetLineReturnStops(em, number, back, Radius);
+                if (reason != null)
+                {
+                    TransportEditor.RemoveLine(em, number);
+                    return Refuse();
+                }
+            }
+
+            PlacedStops = new float3[placed.Count];
+            for (int i = 0; i < placed.Count; i++)
+            {
+                Core.Networks.NetworkBuilt.Stamp(em, placed[i].stop, placed[i].cents); // its build day and price, for undo (#902)
+                PlacedStops[i] = em.GetComponentData<TransportFacility>(placed[i].stop).Position;
+            }
+
+            CostCents = total;
+            if (total > 0 && budget != null)
+            {
+                budget.Pay("construction:transport", total);
+                budget.ReportProject(total, new ProjectSite(type.Name, PlacedStops[0].x, PlacedStops[0].z), ProjectTags.ForTransport(type.Kind));
+            }
+
+            return line;
+        }
+
+        public AddBusLineCommand AsApproved() => ThereAndBack
+            ? new AddBusLineCommand(Depot, Stops, Return, NewStopType, NewStops, NewStopAt, Buses, Radius, Editor, approved: true, kind: Kind)
+            : new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind);
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitLine): bus, tram and train lines alike.
         public string PayloadId => "transport.line";
@@ -243,6 +427,25 @@ namespace OpenSquare.Commands
             // system has no fixed number. Layout 2 wrote the kind's number + 1 (0 for automatic); layout 1 ends before it.
             o.Write(SystemIdMark);
             o.Write(Kind.HasValue ? TransitSystems.Of(Kind.Value).Id : string.Empty);
+            // Layout 4 (issue #715): a line there and back, with its own way back and new stops. Any other line ends as in layout 3.
+            if (!ThereAndBack) return;
+            WritePoints(o, Return);
+            o.Write(NewStopType ?? string.Empty);
+            WritePoints(o, NewStops);
+            foreach (int at in NewStopAt ?? System.Array.Empty<int>()) o.Write(at);
+        }
+
+        static void WritePoints(BinaryWriter o, float3[] points)
+        {
+            o.Write(points?.Length ?? 0);
+            foreach (float3 p in points ?? System.Array.Empty<float3>()) WritePoint(o, p);
+        }
+
+        static float3[] ReadPoints(BinaryReader i, int extra, string what)
+        {
+            var points = new float3[global::OpenSquare.Core.Saving.BoundedRead.Count(i, 12 + extra, what: what)];
+            for (int k = 0; k < points.Length; k++) points[k] = ReadPoint(i);
+            return points;
         }
 
         /// <summary>The byte before the system id in layout 3; layout 2's kind byte is never it (it is at most 18 for a built-in kind).</summary>
@@ -259,8 +462,15 @@ namespace OpenSquare.Commands
             bool editor = i.ReadBoolean(), approved = i.ReadBoolean();
             // Saved before line kinds: no kind byte, an automatic line.
             byte kind = i.BaseStream.Position < i.BaseStream.Length ? i.ReadByte() : (byte)0;
-            return new AddBusLineCommand(depot, stops, buses, radius, editor, approved, kind == SystemIdMark ? KindOf(global::OpenSquare.Core.Saving.BoundedRead.String(i, 64))
-                : kind == 0 ? null : (TransitMode?)(kind - 1)); // layout 2: a built-in kind's number, the same system today
+            TransitMode? mode = kind == SystemIdMark ? KindOf(global::OpenSquare.Core.Saving.BoundedRead.String(i, 64))
+                : kind == 0 ? null : (TransitMode?)(kind - 1); // layout 2: a built-in kind's number, the same system today
+            if (kind != SystemIdMark || i.BaseStream.Position >= i.BaseStream.Length) return new AddBusLineCommand(depot, stops, buses, radius, editor, approved, mode);
+            float3[] back = ReadPoints(i, 0, "a line's way back");
+            string type = global::OpenSquare.Core.Saving.BoundedRead.String(i, 64);
+            float3[] added = ReadPoints(i, 4, "a line's new stops");
+            var at = new int[added.Length];
+            for (int k = 0; k < at.Length; k++) at[k] = i.ReadInt32();
+            return new AddBusLineCommand(depot, stops, back, type, added, at, buses, radius, editor, approved, mode);
         }
 
         /// <summary>The kind of line a saved system id names: automatic for none, or for a system no loaded package has any more.</summary>

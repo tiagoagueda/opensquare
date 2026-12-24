@@ -950,13 +950,15 @@ namespace OpenSquare.Core.Roads.Osm
                 LaneVehicles kind = LaneRules.KindVehicles(lane.Type);
                 if (kind == LaneVehicles.None) continue;
                 // access=no: only those a narrower key lets on.
-                LaneVehicles on = closedWay ? LaneVehicles.None : kind, designated = LaneVehicles.None, granted = LaneVehicles.None;
+                LaneVehicles on = closedWay ? LaneVehicles.None : LaneRules.DefaultVehicles(lane.Type), designated = LaneVehicles.None, granted = LaneVehicles.None;
                 bool closed = closedWay, perLane = false;
                 for (int k = 0; k < AccessKeys.Length; k++)
                 {
                     string v = lists[k] != null ? lists[k][i].Trim() : whole[k];
                     if (string.IsNullOrEmpty(v)) continue;
                     LaneVehicles users = AccessKeys[k].users & kind;
+                    // A bus lane opens to motorcycles only where the lane itself says so (motorcycle:lanes), not the way (issue #935).
+                    if (lane.Type == LaneType.Bus && v != "no" && (AccessKeys[k].key != "motorcycle" || lists[k] == null)) users &= ~LaneVehicles.Motorcycle;
                     if (v == "no")
                     {
                         on &= ~users;

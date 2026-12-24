@@ -193,6 +193,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
         public bool OnSurface;
 
+        /// <summary>A flight of stairs (#701): the pace on it, m/s, from its climb (<see cref="StairRules.PaceOn"/>); 0 for any other lane.</summary>
+        public float StairPace;
+
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;
 
@@ -312,6 +315,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The player's turn-on-red sign at this approach (#563; <see cref="ArmSettings.TurnOnRed"/>).</summary>
         public OpenSquare.Core.Traffic.TurnOnRedSign TurnOnRed;
+
+        /// <summary>How much further back its stop or give-way line lies than the rules put it, metres (#1406, <see cref="ArmSettings.StopBack"/>).</summary>
+        public float StopBack;
     }
 
     /// <summary>One stage of a signal cycle: the movements that have green, and for how long.</summary>

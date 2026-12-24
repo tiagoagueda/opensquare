@@ -420,6 +420,18 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyDictionary<string, int> MotorcycleSharesByCountry { get; internal set; }
 
+        /// <summary><c>motorcycles_in_bus_lanes</c> (issue #935): whether bus lanes are open to motorcycles unless a lane is signed otherwise, by country. Default no.</summary>
+        public Core.Traffic.CountryRule<bool> MotorcyclesInBusLanes { get; internal set; }
+
+        /// <summary><c>motorcycle_parking</c> (issue #935): where motorcycles park unless a district says otherwise, by country. Default their own bays and car bays.</summary>
+        public Core.Traffic.CountryRule<Core.Traffic.MotorcycleParking> MotorcycleParking { get; internal set; }
+
+        /// <summary><c>motorcycle_filtering</c> (issue #935): past which traffic motorcycles filter between lanes, by country. Default none.</summary>
+        public Core.Traffic.CountryRule<Core.Traffic.FilteringRule> MotorcycleFiltering { get; internal set; }
+
+        /// <summary><c>courier_motorcycle_share</c> (0 to 1, issue #935): the share of small loads a courier takes by motorcycle, in thousandths; null for the riders' share.</summary>
+        public int? CourierMotorcyclePermille { get; internal set; }
+
         /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours
         /// a district's delivery window for lorries takes when the players turn it on without giving

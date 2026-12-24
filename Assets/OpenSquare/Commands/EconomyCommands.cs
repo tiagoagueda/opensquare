@@ -171,7 +171,7 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             MunicipalBudget budget = world.Budget;
-            bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
+            bool allowed = !MunicipalBudget.NoLoans && AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
                 && (!budget.UnderOversight || MunicipalBudget.NoDebtLimit);
             if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
             {

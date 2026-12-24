@@ -23,14 +23,16 @@ namespace OpenSquare.Commands
     {
         /// <summary>
         /// What the municipality would pay for <paramref name="plan"/> (a valid roundabout plan):
-        /// the ring and, worked out on the ground as it is, its earthworks. 0 in the scenario
+        /// the ring and, worked out on the ground as it is, its earthworks, less what the ring it takes
+        /// the place of gives back (issue #737; never under 0). 0 in the scenario
         /// editor and where the ring is the state's.
         /// </summary>
         public static long RoundaboutCents(RoundaboutPlan plan, TerraformContext context)
         {
             if (plan == null || !plan.Valid || plan.Ring == null || context == TerraformContext.ScenarioEditor) return 0;
             if (RoadCosts.OwnerOf(plan.Ring) != TransportOwner.Municipal) return 0;
-            return plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0);
+            long old = plan.Replaces != null && RoadCosts.OwnerOf(plan.Replaces.Section) == TransportOwner.Municipal ? plan.OldRingCents : 0;
+            return math.max(0L, plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
         }
 
         /// <summary>
@@ -39,20 +41,37 @@ namespace OpenSquare.Commands
         /// earthworks, deck and walls. Lines of another level under the road stay as they are
         /// unless done as the state (<paramref name="asState"/>), as the command keeps them.
         /// 0 in the scenario editor, where the road becomes the state's, or for no road.
+        /// Keeping a lane open adds its traffic management (<see cref="TrafficManagementCents"/>),
+        /// which closing the road (<paramref name="closeRoad"/>) saves.
         /// </summary>
-        public static long RebuildCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState)
+        public static long RebuildCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool closeRoad = false)
         {
             if (section == null || context == TerraformContext.ScenarioEditor || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return 0;
             if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) return 0;
             CrossSection old = SegmentCrossSection.Read(em, segment);
             CrossSection becomes = asState ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
             long bill = RoadCosts.Upgrade(old, becomes, em.GetComponentData<RoadSegment>(segment).Length).Total;
+            bill += TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
             if (RoadNetworkEditor.PlanCrossSection(em, segment, becomes, context, out TerraformResult planned, out RoadGrading.StructureResult works))
             {
                 bill += (long)math.round((planned.Cost + works.Cost) * 100.0);
             }
 
             return bill;
+        }
+
+        /// <summary>
+        /// What keeping a lane open through the rebuild of a road adds to its price of
+        /// <paramref name="worksCents"/> (issue #730): signs, cones and barriers, put up twice.
+        /// Nothing where the works close the road, take no time (the scenario editor, the
+        /// instant-construction cheat), rework no strip, or are on railway track.
+        /// </summary>
+        public static long TrafficManagementCents(EntityManager em, CrossSection old, CrossSection becomes, long worksCents, TerraformContext context, bool closeRoad)
+        {
+            if (closeRoad || worksCents <= 0 || becomes == null || becomes.Network != TrackNetwork.Road || becomes.Lanes.Count < 2) return 0;
+            if (context != TerraformContext.Game || RoadWorksSystem.ReworkedWidth(old, becomes) <= 0f) return 0;
+            RoadWorksSystem.Schedule(em, context, 1, out _, out int days);
+            return days > 0 ? RoadWorksRules.Current.TrafficManagementCents(worksCents, true) : 0;
         }
 
         /// <summary>

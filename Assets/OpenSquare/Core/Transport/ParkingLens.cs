@@ -23,7 +23,7 @@ namespace OpenSquare.Core.Transport
     {
         public int Spaces;
 
-        /// <summary>Spaces with a car in them, or held by one on its way.</summary>
+        /// <summary>Spaces with a car or motorcycles in them, or held by one on its way.</summary>
         public int Taken;
 
         public int SharePercent => Spaces > 0 ? (int)((Taken * 100L + Spaces / 2) / Spaces) : 0;
@@ -108,7 +108,7 @@ namespace OpenSquare.Core.Transport
         static void Count(ref ParkingArea area, ParkingPlace p)
         {
             area.Spaces += p.Capacity;
-            area.Taken += Math.Min(p.Capacity, p.Parked + p.Reserved);
+            area.Taken += Math.Min(p.Capacity, p.Taken);
         }
 
         /// <summary>The public spaces within <see cref="AreaRadius"/> metres of a place.</summary>

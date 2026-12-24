@@ -53,6 +53,23 @@ namespace OpenSquare.UI
             frame.Body.Add(first);
             frame.Body.Add(Ui.Text("While there are repairs of the kind chosen, the crews work twice as fast on them and they are paid before the rest; the city's other repairs go at half speed. Owners repair their own buildings in their own time.", "os-note", "os-wrap"));
 
+            // The disaster relief fund (issue #768): its picture and balance, then the share of the taxes put into it.
+            var fund = Ui.Box("os-row");
+            fund.Add(new Icon(IconKind.Savings).Classes("os-icon-sm", "os-lead-sm"));
+            Label balance = Ui.Raw(string.Empty, "os-grow");
+            fund.Add(balance);
+            // TRANSLATORS: A tooltip on the relief fund's balance
+            Ui.LocaliseTooltip(fund, "Disaster relief fund: it pays the city's repairs while it lasts");
+            frame.Body.Add(fund);
+            VisualElement share = Ui.Segmented(
+                new List<(int, string)> { (0, "Off"), (1, "1 %"), (2, "2 %"), (3, "3 %"), (4, "4 %"), (5, "5 %") },
+                () => ReliefFundSession.Current.RatePercent,
+                v => CommandQueue.Enqueue(new SetReliefFundCommand(v)));
+            share.AddToClassList("os-wrap-items");
+            // TRANSLATORS: A tooltip on the choice of the relief fund's share
+            Ui.LocaliseTooltip(share, "Share of each month's taxes put into the fund, until it holds a tenth of a year's revenue");
+            frame.Body.Add(share);
+
             frame.Body.Add(Ui.Text("STILL TO REPAIR", "os-h3"));
             var list = Ui.Box("os-col");
             frame.Body.Add(list);
@@ -64,6 +81,9 @@ namespace OpenSquare.UI
                 // The command applies a step after the click: the choice is read again.
                 (first.userData as Action)?.Invoke();
                 first.SetEnabled(GovernanceSession.LocalMay(Permissions.ServicesLevel));
+                (share.userData as Action)?.Invoke();
+                share.SetEnabled(GovernanceSession.LocalMay(Permissions.FinanceBudget));
+                balance.text = MunicipalBudget.Money(ReliefFundSession.Current.BalanceCents);
                 CityDamage city = DisasterDamage.City;
                 bool locks = LocksChanged();   // the canal locks out of use (RepairsHud.Locks.cs)
                 if (filled && city.Revision == seen && !locks) return;

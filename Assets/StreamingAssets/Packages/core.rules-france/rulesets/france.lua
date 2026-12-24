@@ -401,6 +401,9 @@ return {
     min_driving_age = 17,                   -- permis B at 17 since 1 January 2024
     blood_alcohol_limit = 0.5,              -- R234-1
     motorcycle_share = 0.03,                -- drivers on a motorcycle or moped (#926): a few in a hundred, estimated from the registered fleet
+    motorcycles_in_bus_lanes = false,       -- R412-7: only where the lane is signed for them (#935)
+    motorcycle_parking = "car_bays",        -- as other vehicles: bays, not pavements (R417-10)
+    motorcycle_filtering = { default = { up_to = 50, difference = 20 } }, -- the inter-file experiment, décret 2025-33
     novice_blood_alcohol_limit = 0.2,       -- permis probatoire (three years) and bus drivers
     -- Tightest curve per design speed: ARP (R60 120 m, R80 240 m, T100
     -- 425 m) and ICTAAL (L1 665 m); below 60 km/h as the game's defaults.

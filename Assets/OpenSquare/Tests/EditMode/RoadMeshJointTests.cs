@@ -90,6 +90,13 @@ namespace OpenSquare.Tests
             Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, outOnMedian), Is.True, "the median runs on beyond the node");
             Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, inOnMedian), Is.True, "the median comes in to the node");
             Assert.That(Covers(mesh, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(motorway)), outOnMedian), Is.False, "no plate under the median");
+
+            // A fast road's dashes are 18 m apart, so a joint has one from half of that on (StripJoints.Dashes, #1406); here it is 12 m long.
+            mesh = Build(b => b.AddJunction(float3.zero, new List<RoadMeshBuilder.JunctionArm>
+            {
+                Arm(motorway, 180f, 6f, atStart: false),
+                Arm(motorway, 10f, 6f, atStart: true),
+            }));
             Assert.That(mesh.TrianglesOf(RoadMeshBuilder.MarkingSubMesh).Count, Is.GreaterThan(0), "lane lines run on through the bend");
         }
 

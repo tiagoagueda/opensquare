@@ -76,6 +76,7 @@ namespace OpenSquare.Commands
             // Roads and the ground.
             { typeof(BuildRoadCommand), Permissions.RoadsBuild },
             { typeof(BuildRoadGridCommand), Permissions.RoadsBuild },
+            { typeof(BuildFreePathCommand), Permissions.RoadsBuild }, // issue #701
             { typeof(SetCrossSectionCommand), Permissions.RoadsBuild },
             { typeof(RenameStreetCommand), Permissions.RoadsBuild }, // issue #566
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627
@@ -94,6 +95,9 @@ namespace OpenSquare.Commands
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
             { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
+            { typeof(SetLorryRoutesCommand), Permissions.RoadsTraffic }, // issue #736
+            { typeof(PlaceLowTrafficSchemeCommand), Permissions.RoadsTraffic }, // issue #735
+            { typeof(RemoveLowTrafficSchemeCommand), Permissions.RoadsTraffic },
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136
@@ -243,6 +247,7 @@ namespace OpenSquare.Commands
             { typeof(ApplyForGrantCommand), Permissions.FinanceGrants },
             { typeof(AcceptChallengeCommand), Permissions.FinanceGrants }, // issue #651: the state's challenges, like a grant
             { typeof(DeclineChallengeCommand), Permissions.FinanceGrants },
+            { typeof(SetReliefFundCommand), Permissions.FinanceBudget }, // the disaster relief fund's share (issue #768)
             { typeof(SetIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetLandIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetTrainingProgrammeCommand), Permissions.FinanceIncentives },
@@ -289,6 +294,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
+            { typeof(LobbyForWoodlandSwapCommand), Permissions.PoliticsLobby }, // issue #692: a permit to swap woodland's trees (StateSwapWoodlandCommand names its own)
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
             { typeof(StateRebuildCommand), Permissions.StateRoads },
@@ -474,8 +480,12 @@ namespace OpenSquare.Commands
             "ImportTransitLinesCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
+            // Where the network diagram draws a station (issue #675): the drawing only, any player's.
+            "MoveDiagramStationCommand", "ResetDiagramCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
+            // The city's score and the plugins' goals (issues #658, #811): booked by the rules only.
+            "RecordScoreCommand", "GoalResultCommand",
         };
 
         /// <summary>
@@ -515,6 +525,7 @@ namespace OpenSquare.Commands
             { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
+            { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -525,6 +536,7 @@ namespace OpenSquare.Commands
         {
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
+            "RecordScoreCommand", "GoalResultCommand",
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
         };
 

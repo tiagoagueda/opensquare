@@ -1,0 +1,11 @@
+# The rivers of hot, wet plains: wide and winding, with bends cut off beside them (as the
+# Chao Phraya's and the Juruá's).
+id = "tropical-rivers"
+name = "Winding rivers"
+form = "meanders"
+annual = [21, 60]
+rain = [1200, 20000]
+share = 0.25    # of the bends that are cut off
+size = 11       # the length of two bends, in river widths
+height = 2.6    # how far a bend swings out, in river widths
+widen = 1.6     # how much wider than elsewhere

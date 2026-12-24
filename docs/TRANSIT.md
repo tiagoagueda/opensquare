@@ -261,6 +261,7 @@ read by `TransportContent` like the other transport types; the code is
 | `line_tool`, `automatic_rank`, `aliases` | Whether the line tool offers it, where an automatic line tries it, and the other words the console, scripts and vehicles' `line_kind` take |
 | `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419): `hud_group` is the dock's category (`transport`), `hud_subgroup` its transport tab (`rail`, `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`, `cable-cars`, `funiculars`); `icon` a HUD glyph, an `IconKind` in lower case with '-' (`train`, `tram`, `coach`, `electric`, `freight`, `transport`; an unknown one draws `transport`), on the line tool's kinds and in the lines panel; `line_letter` the short mark beside it ("M", "IC") |
 | `walk_reach_metres`, `min_layover_seconds`, `layover_share_bp`, `timetable` | Walking reach to its stops, layover, and a new line's timetable |
+| `stop_spacing_metres` | How far apart the line wizard puts its stops (#715); left out: four fifths of `walk_reach_metres` |
 | `priority`, `feature`, `first_year` | Its row in the junction priority table (#430), the scenario feature that locks it, its first year |
 | `ruleset_network`, `ruleset_part` | Where the ruleset has its types and prices |
 | `moving_block`, `leaves_map`, `bike_rack_spaces` | Moving-block signalling (metros), lines beyond the map, bike-and-ride spaces |
@@ -407,6 +408,10 @@ chosen kind in its saved payload (`transport.line` layout 2: a trailing
 byte, 0 for automatic, else the mode + 1; layout 1 payloads, saved before
 kinds, load as automatic). The line itself saves nothing new: its vehicle
 and its timetable periods were saved already (`transport.facilities`).
+
+Layout 4 (issue #715) is written only for a line of the wizard's, which runs
+there and back: after layout 3 come the stops of the way back, the type of the
+new stops and where each stands. Other lines are still written as layout 3.
 
 ## Fleet: vehicles bought, ageing, breaking down, sold
 
@@ -664,6 +669,7 @@ service and acts only through commands:
 | Part | Pictograms |
 | --- | --- |
 | Lines | A chip per line in its colour, with its mode; plus starts the line tool |
+| Network diagram (the network button, #675) | Opens the lines as a metro map (see "Network diagram") |
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
 | Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
@@ -774,6 +780,102 @@ when two are as near). Their shapes come from `Core/Transit/LineMap.cs`
 Not yet: no names or badges on the vehicles'
 models or on signs at the stops in the 3D world; what #434 (transit systems
 as data) moves is the list of kinds that take a name (`NamedLineKind`).
+
+### Network diagram (issue #675)
+
+The network button in the lines panel (or `transit diagram` in the console)
+opens every line running now as a metro map: stations on a grid, lines level,
+upright or at 45 degrees, lines that share a stretch side by side in their
+colours (`Core/Transit/NetworkDiagram.cs`, laid out off the main thread and
+again when the lines, the hubs or the places change). The stops of a hub, and
+the two sides of a street, are one station. Buses are shown like the rest;
+the pictograms under the title hide and show each kind of line. Street lifts
+are left out.
+
+A station's name and its lines show on mouse-over; the tag button writes
+every name that finds room (`DiagramLabels`). The wheel zooms, a drag on
+the empty part moves the drawing. A click on a station moves the view there,
+one on a line opens its card. Drag a station to put it somewhere else: it
+stays there for everyone in the game and in the save (`transport.diagram`,
+[SAVES.md](SAVES.md)), and the rest is laid out round it. A right click on it
+lets it go again, and the reset button lets them all go. The simulation reads
+none of this. Panel: `UI/Hud/NetworkDiagramPanel.cs`, `NetworkDiagramView.cs`;
+commands: `Commands/DiagramCommands.cs`.
+
+Not yet: saving the diagram as a picture, and showing how full the lines are
+on it (the ridership map does, on the city).
+
+## The line wizard (issue #715)
+
+The line tool draws with the wizard: click a depot, where the line starts and
+where it ends, and the whole line is proposed. Its way is the one the kind's
+vehicles would drive from the first end to the second, and back, which in
+one-way streets differ. On each way it calls at the stops that stand near it,
+on the side the doors open, and puts a new stop where the gap between two is
+too long: the system's `stop_spacing_metres`. Trains call only at stations,
+and coaches at terminals and coach stops; the wizard builds none and marks
+where one is missing.
+
+On the map the way out is broad and the way back thin; stops that stand are
+solid and new ones hollow. Drag a stop to move it, click it to leave it out
+(it stays out), Shift-click to add one, and drag the way to take it by another
+street. A stop left out on the way out goes on the way back too, unless the
+player put the one across the street there. The bracket keys change the vehicles. Another depot clicked runs the
+line from there; a depot whose vehicles cannot reach the line, or that is
+full, is refused with the reason. Homes within a walk show as with stops
+clicked one by one.
+
+The card has a picture and a figure for the stops, the length and minutes of a
+round, the vehicles the timetable takes, the price of the new stops and of the
+vehicles that are not idle in the fleet, and the riders a weekday whose fares
+would pay for it. What each is shows on mouse-over. Enter, or the button,
+builds it: one command (`AddBusLineCommand` with its new stops) makes the
+stops and the line, or nothing when any of it fails. It is one proposal where
+politics decide, and one step for Ctrl+Z ([UI.md](UI.md), "Undo"). It needs
+the permission for stops as well as lines when it brings stops.
+
+The other choice beside it draws a line stop by stop, as before; a line asked
+of the state is always drawn so. `bus wizard` does the same in the console.
+
+Code: `Core/Transit/LineWizard.cs` (which stops, and the figures; plain .NET),
+`Simulation/Transport/TransportEditor.Wizard.cs` and `BusService.Wizard.cs`
+(the way, what may stand where, the depot),
+`Presentation/Transport/TransportTool.Wizard.cs` (the pointer and the map),
+`UI/Hud/LineWizardCard.cs`. Nothing new is saved.
+
+## Suggested bus lines (issue #716)
+
+With the line tool open and no line begun, up to five bus lines are suggested
+as broad dashes, each with a number: where many people live and work apart and
+no open line takes them. On mouse-over one says the riders a weekday it would
+have, the homes that would be newly near a line, the share of its costs the
+fares would cover, and its price. A click puts it in the wizard, to change or
+to build with Enter. The lightbulb hides them.
+
+- **Who.** Everyone with a job in the city, from home to work. Both ends are
+  put in squares of 400 m. Trips under 1.5 km are left out, and so are people
+  who work out of town, who leave by coaches and trains, and trips to school
+  and the shops.
+- **Unserved.** A pair of squares counts when no one open line has a stop
+  within a walk of both.
+- **Corridors.** The heaviest pair is taken, with those whose ends lie within
+  800 m of it and that run within 30 degrees of it, then the next. Under 40
+  commuters is no corridor.
+- **The line.** The wizard proposes it from the nearest depot that is
+  connected and has room; the player can click another. Where no depot can
+  run it, there is no suggestion.
+- **Riders.** The corridor's commuters within a walk of a stop at both ends,
+  by the share who would ride rather than walk, cycle or drive, as in the mode
+  choice above, both ways.
+
+The city is read over several frames when the tool opens, and again on another
+game day; a line or stop built looks for the corridors again. It changes
+nothing in the city and nothing is saved. `bus suggest` lists them in the
+console. Code: `Core/Transit/LineSuggestions.cs`,
+`Presentation/Transport/TransportTool.Suggestions.cs`.
+
+Not yet: suggestions of other kinds of line than buses, and of stops added to
+a line that runs already.
 
 ## Catchments while drawing a line (issue #724)
 
@@ -3819,6 +3921,33 @@ and `ParkAndRideFaresTests.cs`.
   `transport.facilities` version 15; older games, and fare proposals saved
   before it, keep the ruleset's.
 
+### Journey planner (issue #717)
+
+A tool in the planning group of the toolbar: click where a trip starts and
+where it ends (a building counts as its middle, any other place as itself).
+The card has a row per way of going: on foot, own bike, shared bike, own car,
+taxi, public transport, park-and-ride, and bike-and-ride, a ride booked by app
+or a shared car when they are to be had. Each is a picture, a bar as long as
+the trip takes and the share of residents who would choose it; its name,
+minutes and cost show on mouse-over. A way that is not to be had is greyed out
+and says why. The likeliest way is drawn on the map, or the one pointed at:
+walks dotted, rides in the line's colour, bikes green and drives grey. Public transport
+opens into its walks, waits and lines; a line's chip opens the line. Two
+buttons say whether the traveller has a car and a bike, kept in the player's
+settings. The planner asks again every 5 seconds while the city runs.
+
+The answer is `TransitDemandSystem.QuoteTrip`, the same quote the residents'
+own trips are chosen by (docs/design/ROUTING.md, "One quote for residents and
+the journey planner"), for an adult on the way from home to work, now: the
+headways, traffic, weather and street lamps of this moment. It books nothing,
+sends no command and is not saved. `transit journey` in the console prints the
+same rows. Tool: `Presentation/Tools/JourneyPlannerTool.cs`; card:
+`UI/Hud/JourneyPlannerCard.cs`; rows and legs: `Core/Transit/JourneyRows.cs`,
+`JourneyLegs.cs`.
+
+Not yet: a departure time other than now, and other travellers than an adult
+going to work (a pupil, a pensioner) on the card, though `Traveller` has them.
+
 ### Sampling: why one rider in 24
 
 Vehicles move on the movement clock, at real speeds and real headways. People
@@ -3879,7 +4008,7 @@ weekday: the riders it needs for fares to cover its year (running and fleet
 costs over the days of a year) at the fare in force, in the riders tile's
 scaled units; nothing while fares are free.
 
-Not yet: the figure in the planner before a line is built.
+The line wizard's card shows the same figure before the line is built (#715).
 
 ### Departures from a terminus (#1332)
 
@@ -4073,6 +4202,12 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   `core.europe-vehicles/tank-lorry` (`TrafficFreightCarrier.InTank`; articulated
   tankers keep the articulated lorries), the
   ordinary lorries while the catalog has none.
+- **Couriers' motorcycles** (#935): a shipment of 100 kg or less goes by
+  motorcycle for the country's share of them (`traffic.courier_motorcycle_share`,
+  else `motorcycle_share`; `Deliveries.ByMotorcycle`, by the load and its two
+  ends, so every machine picks alike), whatever the goods. It takes a minute to
+  stop, keeps to no delivery window, never boards a car shuttle and stops at the
+  door off the lane. A haulier still books one of its vans for the job.
 - **Bays** come from what a firm does and its floor area: producers a dock
   per 2 000 m² (at least one), shops a yard per 2 500 m² (smaller shops unload
   at the kerb), offices and services the kerb. External links have 8 docks.
@@ -4119,7 +4254,7 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   windows are saved with the districts (core.districts 2).
 - Goods are delivered when the last vehicle of the shipment is unloaded.
 
-`transit freight` shows the vehicles, bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
+`transit freight` shows the vehicles (couriers' motorcycles since the game was opened: that count is not saved), bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
 
 ## Lines the state runs (issue #893)
 

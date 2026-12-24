@@ -27,7 +27,17 @@ namespace OpenSquare.Presentation.Tools
         CrossSection m_PricedSection;
         bool m_PricedStreet;
         uint m_PricedVersion;
+        bool m_PricedClosed;
         long m_RebuildBill;
+
+        /// <summary>
+        /// The upgrade tool and the lane editor close the road for its works: sooner and cheaper, with
+        /// the traffic sent round. Otherwise (the default) a lane stays open (issue #730).
+        /// </summary>
+        public static bool CloseRoadForWorks { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetWorksChoice() => CloseRoadForWorks = false;
 
         /// <summary>What the roundabout under the cursor costs the city in all, cents (0: nothing, or not the city's).</summary>
         long RoundaboutBill()
@@ -59,21 +69,22 @@ namespace OpenSquare.Presentation.Tools
             if (m_HoverSegment == Entity.Null || !em.Exists(m_HoverSegment) || PickingLanes || (keyboard != null && keyboard.ctrlKey.isPressed)) return;
             bool street = KeyInput.Shift(keyboard);
             CrossSection chosen = Section;
-            uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion)
+            uint version = RoadNetworkEditor.GetDrawnVersion(em);
+            if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion || CloseRoadForWorks != m_PricedClosed)
             {
                 m_PricedSegment = m_HoverSegment;
                 m_PricedSection = chosen;
                 m_PricedStreet = street;
                 m_PricedVersion = version;
+                m_PricedClosed = CloseRoadForWorks;
                 m_RebuildBill = 0;
                 TerraformContext context = GameSession.TerraformContext;
                 foreach (Entity piece in street ? StreetPieces(em, m_HoverSegment) : new System.Collections.Generic.List<Entity> { m_HoverSegment })
                 {
                     CrossSection old = SegmentCrossSection.Read(em, piece);
-                    CrossSection next = KeepingLamps(old, chosen);
+                    CrossSection next = KeepingPaint(old, chosen);
                     if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
-                    m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState);
+                    m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState, CloseRoadForWorks);
                 }
             }
 

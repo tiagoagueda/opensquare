@@ -80,6 +80,15 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A seaplane line opened between two bases (issue #1437).</summary>
         SeaplaneLine = 82,
+
+        /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
+        SurfacePaint = 26,
+
+        /// <summary>A transit line opened, with the stops it brought (issue #715).</summary>
+        TransitLine = 24,
+
+        /// <summary>Props, trees or natural woodland swapped for another kind over an area (issue #692; roads there are a <see cref="SectionChange"/>).</summary>
+        AreaReplace = 25,
     }
 
     /// <summary>
@@ -262,6 +271,12 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.SeaplanePart: return Translations.T("the part of the seaplane base");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
                 case UndoKind.SeaplaneLine: return Translations.T("the seaplane line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
+                case UndoKind.SurfacePaint: return Translations.T("the painted ground");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
+                case UndoKind.TransitLine: return Translations.T("the line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, trees, props or stands of woodland swapped for another kind (#692). {0} is the count
+                case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -296,6 +311,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.SeaplaneBase: return "ship";
                 case UndoKind.SeaplanePart: return "ship";
                 case UndoKind.SeaplaneLine: return "plane";
+                case UndoKind.SurfacePaint: return "paintbrush";
+                case UndoKind.TransitLine: return "waypoints";
+                case UndoKind.AreaReplace: return "repeat";
                 default: return "undo-2";
             }
         }

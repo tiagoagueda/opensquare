@@ -55,14 +55,29 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The highest limit a lane may be signed at, m/s (200 km/h).</summary>
         public const float MaxSpeedLimit = 200f / 3.6f;
 
-        /// <summary>The road users a lane of this kind carries when it names none of its own.</summary>
+        /// <summary>The road users a lane of this kind can be signed for: a bus lane also for motorcycles (issue #935).</summary>
         public static LaneVehicles KindVehicles(LaneType type) => type switch
         {
             LaneType.Driving or LaneType.SharedLeftTurn => LaneVehicles.All,
-            LaneType.Bus => LaneVehicles.Bus | LaneVehicles.Taxi,
+            LaneType.Bus => LaneVehicles.Bus | LaneVehicles.Taxi | LaneVehicles.Motorcycle,
             LaneType.Biking or LaneType.Shoulder => LaneVehicles.Bike,
             _ => LaneVehicles.None,
         };
+
+        /// <summary>
+        /// The road users a lane of this kind carries when it names none of its own: all it can be signed for,
+        /// except that a bus lane takes motorcycles only where the region opens them
+        /// (<see cref="Core.Traffic.MotorcycleRules.BusLanesOpen"/>, issue #935).
+        /// </summary>
+        public static LaneVehicles DefaultVehicles(LaneType type) =>
+            type == LaneType.Bus && !Core.Traffic.MotorcycleRules.BusLanesOpen ? KindVehicles(type) & ~LaneVehicles.Motorcycle : KindVehicles(type);
+
+        /// <summary>Whether a lane of this kind can be signed for these users alone: one it can carry, and on a bus lane not only motorcycles.</summary>
+        public static bool CanSign(LaneType type, LaneVehicles users)
+        {
+            LaneVehicles within = users & KindVehicles(type);
+            return within != LaneVehicles.None && !(type == LaneType.Bus && within == LaneVehicles.Motorcycle);
+        }
 
         /// <summary>Whether a lane of this kind can be signed for some road users (and so can be narrowed).</summary>
         public static bool TakesVehicles(LaneType type) => KindVehicles(type) != LaneVehicles.None;
@@ -71,29 +86,25 @@ namespace OpenSquare.Core.Roads.Lanes
         public static bool TakesSpeedLimit(LaneType type) => type.IsForMovingVehicles();
 
         /// <summary>
-        /// The road users a lane carries: its own classes within its kind's, or all its
-        /// kind's when it names none.
+        /// The road users a lane carries: its own classes within its kind's, or its
+        /// kind's usual ones (<see cref="DefaultVehicles"/>) when it names none.
         /// </summary>
-        public static LaneVehicles VehiclesOf(LaneType type, LaneVehicles own)
-        {
-            LaneVehicles kind = KindVehicles(type);
-            return own == LaneVehicles.None ? kind : own & kind;
-        }
+        public static LaneVehicles VehiclesOf(LaneType type, LaneVehicles own) =>
+            own == LaneVehicles.None ? DefaultVehicles(type) : own & KindVehicles(type);
 
-        /// <summary>Whether the lane names road users of its own (narrower than its kind's).</summary>
+        /// <summary>Whether the lane names road users of its own (other than its kind's usual ones).</summary>
         public static bool HasOwnVehicles(LaneType type, LaneVehicles own) =>
-            own != LaneVehicles.None && (own & KindVehicles(type)) != KindVehicles(type);
+            own != LaneVehicles.None && (own & KindVehicles(type)) != DefaultVehicles(type);
 
         /// <summary>
-        /// Classes to keep on a lane: none (its kind's) when they are all its kind
-        /// carries, otherwise those of its kind among <paramref name="vehicles"/>.
+        /// Classes to keep on a lane: none (its kind's) when they are its kind's usual
+        /// ones, otherwise those of its kind among <paramref name="vehicles"/>.
         /// </summary>
         public static LaneVehicles Normalised(LaneType type, LaneVehicles vehicles)
         {
-            LaneVehicles kind = KindVehicles(type);
-            if (vehicles == LaneVehicles.None || kind == LaneVehicles.None) return LaneVehicles.None;
-            LaneVehicles within = vehicles & kind;
-            return within == kind ? LaneVehicles.None : within;
+            if (!CanSign(type, vehicles)) return LaneVehicles.None;
+            LaneVehicles within = vehicles & KindVehicles(type);
+            return within == DefaultVehicles(type) ? LaneVehicles.None : within;
         }
 
         /// <summary>
@@ -154,7 +165,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return $"lane {index} ({type}) takes no speed limit of its own";
             }
 
-            if (own != LaneVehicles.None && (own & KindVehicles(type)) == LaneVehicles.None)
+            if (own != LaneVehicles.None && !CanSign(type, own))
             {
                 return $"lane {index} ({type}) is signed for no road user it can carry";
             }

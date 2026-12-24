@@ -80,6 +80,8 @@ namespace OpenSquare.Commands
             new SeaplaneUndo(UndoKind.SeaplaneBase),
             new SeaplaneUndo(UndoKind.SeaplanePart),
             new SeaplaneUndo(UndoKind.SeaplaneLine),
+            new SurfaceUndo(), // painted ground and plazas (#701, #702)
+            new TransitLineUndo(),
         };
 
         /// <summary>The registered kind, or null.</summary>

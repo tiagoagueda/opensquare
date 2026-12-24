@@ -84,6 +84,7 @@ namespace OpenSquare.Core.Roads.Lanes
             if (ReferenceEquals(a, b)) return true;
             if (a == null || b == null || a.Lanes.Count != b.Lanes.Count || a.Modules.Count != b.Modules.Count || a.Overhead != b.Overhead) return false;
             if (!a.Kerb.Equals(b.Kerb) || a.KerbPerSide != b.KerbPerSide || !a.LeftKerb.Equals(b.LeftKerb)) return false;
+            if (a.EdgeLine != b.EdgeLine) return false; // #1406
             if (a.CentreLine != b.CentreLine || a.HasReturnRail != b.HasReturnRail) return false; // #1139, #1150
             if (a.ThirdRailSideChoice != b.ThirdRailSideChoice || a.ThirdRailContactChoice != b.ThirdRailContactChoice) return false; // #1177
             if (!RailSections.SameGauges(a, b)) return false; // #1314

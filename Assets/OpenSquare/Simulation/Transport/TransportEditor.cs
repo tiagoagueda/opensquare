@@ -1182,11 +1182,11 @@ namespace OpenSquare.Simulation.Transport
         /// opens as one, or round as a loop where its vehicles cannot turn back (#1272).
         /// </summary>
         public static Entity AddLine(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stopPoints, int buses, float radius, bool editor, out string reason,
-            TransitMode? kind = null) => AddLine(em, depotPoint, stopPoints, buses, radius, editor, out reason, out _, kind);
+            TransitMode? kind = null, bool thereAndBack = false) => AddLine(em, depotPoint, stopPoints, buses, radius, editor, out reason, out _, kind, thereAndBack);
 
-        /// <summary>As above; <paramref name="cut"/> is the leg its vehicles cannot run, by the places of its stops in <paramref name="stopPoints"/> from 1 (0 the depot), when that is why it was refused (#1272).</summary>
+        /// <summary>As above; with <paramref name="thereAndBack"/> it runs so whatever its system's usual shape, or is refused (the line wizard's, #715). <paramref name="cut"/> is the leg its vehicles cannot run, by the places of its stops in <paramref name="stopPoints"/> from 1 (0 the depot), when that is why it was refused (#1272).</summary>
         public static Entity AddLine(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stopPoints, int buses, float radius, bool editor, out string reason, out LineCut cut,
-            TransitMode? kind = null)
+            TransitMode? kind = null, bool thereAndBack = false)
         {
             cut = LineCut.NotItsWay;
             Entity depot = FindFacility(em, depotPoint, radius, t => t.IsDepot);
@@ -1316,7 +1316,12 @@ namespace OpenSquare.Simulation.Transport
                         if (why == null)
                         {
                             // There and back as it will run (its double-ended vehicles may turn at the ends); else round.
-                            if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
+                            if (thereAndBack)
+                            {
+                                run = LineShape.TwoWay;
+                                why = CannotReach(em, depot, stops, built.Id, LineShape.TwoWay, out reached, out at);
+                            }
+                            else if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
                             else
                             {
                                 why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);

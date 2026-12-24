@@ -326,6 +326,23 @@ namespace OpenSquare.Simulation.People
                 });
             }
 
+            // The visitors of the city's own events (issue #761), in waves over the day.
+            foreach (Core.Festivities.CityEventRecord r in CityEventSystem.Log(em).Recent)
+            {
+                if (r.Day != day || r.Visitors <= 0 || !ServiceBuildings.TryFind(em, r.HostId, out _, out ServiceBuilding host)) continue;
+                foreach ((int startMinute, int people) in Core.Festivities.CityEvents.VisitorWaves(r.StartMinute, r.DurationMinutes, r.StayMinutes, r.Visitors))
+                {
+                    crowds.Add(new OutsideCrowd
+                    {
+                        VenueId = r.HostId,
+                        Position = new MapPoint((int)math.round(host.Position.x), (int)math.round(host.Position.y)),
+                        StartMinute = startMinute,
+                        DurationMinutes = r.StayMinutes,
+                        People = people,
+                    });
+                }
+            }
+
             return crowds;
         }
 

@@ -1,0 +1,119 @@
+# The calendar of a place whose region has none of its own (issues #761 and #785; docs/MODDING.md "Region calendars").
+# Every region's own events come on top of these: one with the same id takes the place of the one here.
+id = "world"
+
+# ---- Festive lights: the first that covers a day is hung.
+
+[[festive]]
+name = "Christmas lights"
+from = "12-01"
+to = "01-06"
+motifs = ["core.festive/motif-star", "core.festive/motif-snowflake", "core.festive/motif-bell"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 3
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/bunting-"
+
+# ---- City events. Money is in euros.
+
+[[event]]
+id = "market"
+name = "Weekly market"
+kind = "market"
+day = "main_rest"
+start = "08:00"
+hours = 6
+stay = 60
+draw = 40
+visitors = 5
+capacity = 4000
+catchment = 3000
+population = 1000
+places = ["square"]
+closes = 80
+cost = 300
+cost_per_head = 0.3
+income_per_head = 0.5
+
+[[event]]
+id = "festival"
+name = "Festival in the square"
+kind = "festival"
+on = "festivals"
+start = "12:00"
+hours = 12
+stay = 150
+draw = 120
+visitors = 15
+capacity = 30000
+population = 500
+places = ["square", "park"]
+closes = 150
+needs = ["police", "health"]
+cost = 5000
+cost_per_head = 1.5
+income_per_head = 1
+
+[[event]]
+id = "town-fair"
+name = "Summer fair"
+kind = "festival"
+day = "rest"
+season = "summer"
+week_of_season = 8
+start = "11:00"
+hours = 12
+stay = 150
+draw = 100
+visitors = 20
+capacity = 25000
+population = 500
+places = ["square", "park"]
+closes = 150
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1.2
+
+[[event]]
+id = "park-concert"
+name = "Concert in the park"
+kind = "concert"
+day = "other_rest"
+every_weeks = 2
+season = "summer"
+start = "20:00"
+hours = 3
+draw = 30
+visitors = 10
+capacity = 8000
+population = 3000
+places = ["park", "square"]
+needs = ["police", "health"]
+cost = 3000
+cost_per_head = 2
+income_per_head = 3
+
+[[event]]
+id = "city-run"
+name = "City run"
+kind = "race"
+day = "main_rest"
+season = "spring"
+week_of_season = 6
+start = "09:00"
+hours = 4
+draw = 15
+visitors = 40
+capacity = 20000
+population = 10000
+places = ["square", "park"]
+route = 10000
+needs = ["police", "health"]
+cost = 8000
+cost_per_head = 3
+income_per_head = 8

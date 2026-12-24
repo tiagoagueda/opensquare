@@ -45,6 +45,10 @@ namespace OpenSquare.Core.Geology
         PeatBog = 14,
         /// <summary>Clays and marls over a thick bed of rock salt.</summary>
         SaltBasin = 15,
+        /// <summary>Salt and clay left where water dries in a hollow with no way out (issue #961).</summary>
+        SaltFlat = 16,
+        /// <summary>Deep red earth, hard at the top, where rock has weathered in heat and rain (issue #961).</summary>
+        Laterite = 17,
     }
 
     /// <summary>Something worth extracting. One byte; part of the save format, so only ever add new ones.</summary>
@@ -203,9 +207,15 @@ namespace OpenSquare.Core.Geology
                 new GeologyUnitDef { Id = GeologyUnit.SaltBasin, Rgb = 0xD7C7DB, WaterTableBase = 3f, WaterTableRisePer100m = 8f,
                     Strata = new[] { S(GroundMaterial.Topsoil, 0.5f), S(GroundMaterial.Clay, 10f), S(GroundMaterial.Marl, 40f), S(GroundMaterial.RockSalt, 80f), S(GroundMaterial.Mudstone) },
                     Deposits = new[] { L(ResourceKind.Salt, 3, 3, 900), D(ResourceKind.NaturalGas, 1500f, 50f, 150), D(ResourceKind.Oil, 1200f, 30f, 80) } },
+                new GeologyUnitDef { Id = GeologyUnit.SaltFlat, Rgb = 0xEDEBF2, WaterTableBase = 1f, WaterTableRisePer100m = 1f,
+                    Strata = new[] { S(GroundMaterial.RockSalt, 1.5f), S(GroundMaterial.Clay, 12f), S(GroundMaterial.Sand, 8f), S(GroundMaterial.Mudstone) },
+                    Deposits = new[] { L(ResourceKind.Salt, 0, 0, 900), L(ResourceKind.BrickClay, 1, 1, 200) } },
+                new GeologyUnitDef { Id = GeologyUnit.Laterite, Rgb = 0xB4532E, WaterTableBase = 5f, WaterTableRisePer100m = 10f,
+                    Strata = new[] { S(GroundMaterial.Topsoil, 0.3f), S(GroundMaterial.Gravel, 3f), S(GroundMaterial.Clay, 18f), S(GroundMaterial.Granite) },
+                    Deposits = new[] { L(ResourceKind.BrickClay, 2, 2, 500), L(ResourceKind.MetalOre, 1, 1, 80) } },
             };
 
-            var table = new GeologyUnitDef[16];
+            var table = new GeologyUnitDef[18];
             foreach (GeologyUnitDef def in list)
             {
                 table[(int)def.Id] = def;
@@ -300,6 +310,10 @@ namespace OpenSquare.Core.Geology
             GeologyUnit.PeatBog => Translations.Mark("Peat bog"),
             // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.SaltBasin => Translations.Mark("Salt basin"),
+            // TRANSLATORS: A name or label in the geology units: a dry lake bed white with salt. Short text: keep the translation short too
+            GeologyUnit.SaltFlat => Translations.Mark("Salt flat"),
+            // TRANSLATORS: A name or label in the geology units: the red earth of hot, wet countries. Short text: keep the translation short too
+            GeologyUnit.Laterite => Translations.Mark("Laterite"),
             _ => unit.ToString(),
         };
 

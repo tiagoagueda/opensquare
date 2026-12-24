@@ -546,6 +546,11 @@ return {
       taiwan = { share = 0.6, countries = { "TW" } },
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
+    -- Motorcycles (#935): their own bays and car bays, no bus lanes, and no filtering between lanes, which
+    -- most states and provinces forbid (California allows it; rules by state are not modelled).
+    motorcycles_in_bus_lanes = false,
+    motorcycle_parking = "car_bays",
+    motorcycle_filtering = "none",
     novice_blood_alcohol_limit = 0.2,
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
@@ -608,5 +613,21 @@ return {
         us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
       },
     },
+  },
+
+  -- Public holidays: the eleven of the United States' federal government (5 U.S.C. 6103), each kept on the
+  -- nearest working day when it falls on a weekend. States and firms keep fewer or others.
+  public_holidays = {
+    { name = "New Year's Day", date = "01-01", substitute = "nearest_weekday" },
+    { name = "Martin Luther King Jr. Day", month = 1, weekday = "monday", week = 3 },
+    { name = "Presidents' Day", month = 2, weekday = "monday", week = 3 },
+    { name = "Memorial Day", month = 5, weekday = "monday", week = -1 },
+    { name = "Juneteenth", date = "06-19", substitute = "nearest_weekday" },
+    { name = "Independence Day", date = "07-04", festival = true, substitute = "nearest_weekday" },
+    { name = "Labour Day", month = 9, weekday = "monday", week = 1 },
+    { name = "Columbus Day", month = 10, weekday = "monday", week = 2 },
+    { name = "Veterans Day", date = "11-11", substitute = "nearest_weekday" },
+    { name = "Thanksgiving", month = 11, weekday = "thursday", week = 4 },
+    { name = "Christmas Day", date = "12-25", substitute = "nearest_weekday" },
   },
 }

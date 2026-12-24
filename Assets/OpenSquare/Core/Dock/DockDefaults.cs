@@ -77,7 +77,9 @@ namespace OpenSquare.Core.Dock
 
         static void RoadTabs(DockCatalog dock)
         {
-            dock.Add(DockTabOf(Roads, "roads", "Streets and roads", "route", 0, "Roads"));
+            DockTab streets = DockTabOf(Roads, "roads", "Streets and roads", "route", 0, "Roads");
+            streets.Also.AddRange(new[] { "road.freepath", "surface.plaza" }); // #701: in Landscape, and here beside the streets
+            dock.Add(streets);
             DockTab junctions = DockTabOf(Roads, "junctions", "Junctions and roundabouts", "merge", 1);
             junctions.Tools.AddRange(new[] { "road.junction", "road.roundabout", "road.roundabout.*" });
             dock.Add(junctions);
@@ -89,6 +91,10 @@ namespace OpenSquare.Core.Dock
             parking.Tools.AddRange(new[] { "road.parking.*", "road.bays.*", "road.charger.*" });
             parking.Also.AddRange(new[] { "transport.parking.*", "transport.car-share-station", "transport.remove.Parking" });
             dock.Add(parking);
+            // TRANSLATORS: A tab of the roads dock: what is painted on roads (#1406). Short text: keep the translation short too
+            DockTab markings = DockTabOf(Roads, "markings", "Road markings", "grid-3x3", 4, "Road markings");
+            markings.Also.AddRange(new[] { "road.parking.*", "road.bays.*" }); // how the bays are marked
+            dock.Add(markings);
         }
 
         static void TransportTabsAndSections(DockCatalog dock)
@@ -238,6 +244,8 @@ namespace OpenSquare.Core.Dock
             DockTab geology = DockTabOf(Landscape, "geology", "Geology", "gem", 3);
             geology.Tools.Add("terrain.geology");
             dock.Add(geology);
+            // TRANSLATORS: A tab of the landscape dock: plazas, freehand paths, and ground painted with paving, strips and stamps (#701, #702). Short text: keep the translation short too
+            dock.Add(DockTabOf(Landscape, "paving", "Plazas, paths and paint", "footprints", 4, "Surfaces"));
         }
 
         static void MoreTabs(DockCatalog dock)

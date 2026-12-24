@@ -164,7 +164,10 @@ the frame), and add spots in a fixed order: the picks depend on it.
   (`UI/Hud/DisasterHud.cs`, `CityOptionsHud`), which also turns natural
   disasters on or off and sets how often. Changes are `SetDisastersCommand`
   and `SetDisasterKindCommand` (`game.pace`); those already coming run
-  their course.
+  their course. With the challenge modifier **Frequent disasters** (#654,
+  [GOALS.md](GOALS.md)) they stay on, at least three times as often as usual,
+  and no kind can be made rarer: the panel greys what would, and the commands
+  refuse it.
 - **Severity and place** are drawn from a stream keyed by the new
   disaster's id (`DrawSeverity`, `TryPlace`).
 - **Start** is the one entry point:
@@ -483,6 +486,69 @@ save without it has no damage.
   "Repair priority" above), nor pay to speed repairs up, nor see the damage
   events in a panel: notices, the Repairs panel's backlog and the budget
   lines tell them.
+
+## The relief fund (issue #768)
+
+The city may put a share of each month's taxes aside against disasters: 0 to
+5 %, **off by default**, chosen on the Repairs panel or with `relief`
+(`SetReliefFundCommand`, `finance.budget`). Code: `Core/Disasters/ReliefFund.cs`,
+`Simulation/Disasters/ReliefFundSystem.cs`. Tests: `Tests/EditMode/ReliefFundTests.cs`,
+`ReliefFundSystemTests.cs`.
+
+- When the economy closes a month, the share of that month's `tax:` income goes
+  in (`relief:set-aside`), if the treasury can pay it. The fund stops at a
+  tenth of the last year's current revenue.
+- While it has a balance, the fund pays the city's repair instalments
+  (`damage:*`) after any disaster: the fund's money comes back as
+  `relief:payout`, and the bill is booked in full, so the state's refund is
+  worked out on all of it. What the fund cannot cover, the treasury pays; when
+  it cannot, the work waits as before.
+- With unlimited money nothing goes in or out.
+- Saved as `disasters.relief`.
+
+## The recovery goal (issue #769)
+
+After a declared calamity the state offers a grant for rebuilding: **25 % of the
+city's loss**, on top of its refund, paid if at least 90 % of the things the
+disaster damaged are repaired (or cleared away) within 24 months. It is a
+challenge ([GOALS.md](GOALS.md)): it shows on the goal card and in the budget's
+grants, needs a game with challenges on, and is offered at the next monthly
+check, one calamity at a time, the oldest first. Declined, missed or left
+unanswered, it is not offered again for that calamity; an offer whose rebuilding
+is done before it is taken up is withdrawn. Code:
+`Core/Goals/RecoveryGoalRules.cs`, `Scripting/RecoveryGoalSystem.cs`; the
+statistic `rebuilt_share` is what it reads. Nothing more is saved: the damage
+records and the challenge book say it all. Tests: `Tests/EditMode/RecoveryGoalTests.cs`.
+
+## Preparedness (issue #770)
+
+A panel (toolbar, City group; `preparedness` in the console) says how ready the
+city is for each risk this game and map can have: a bar, green from 70 %, amber
+from 40 %, red below, with the pictures of what it is made of; names and figures
+on mouse-over. It only reads the city, and saves nothing. Code:
+`Core/Disasters/Preparedness.cs` (the weights), `Simulation/Disasters/PreparednessReader.cs`
+(the figures), `UI/Hud/PreparednessHud.cs`. Tests: `Tests/EditMode/PreparednessTests.cs`.
+
+| Factor | Figure |
+| --- | --- |
+| Warnings | residents reached: all of those within a siren, 40 % of the others (80 % with a civil protection centre); six tenths of that when none of the city's sensors sees this kind coming |
+| Shelter | places against a tenth of the residents |
+| Fire cover, health cover | the served shares challenges measure |
+| Building codes | finished buildings by the seismic code of their year (pre-code 0, first 25 %, ductile 70 %, modern 100 %) |
+| Flood walls | residents near the water who have a flood wall or levee within 150 m; near is within 200 m of a river for a river flood, and within 200 m of the sea and less than 20 m above it for a coastal flood or tsunami |
+| Safe ground | residents off slopes of high landslide risk, or with no woodland (fire fuel above that of grass) within 30 m |
+| Trimmed lines, line crews | the storm readiness, on or off |
+| Dams | their mean condition, and the share with a warning plan |
+| Water | the share of drinking water demand met |
+
+A factor the city or map cannot have is left out of the average. The weights are
+in `Preparedness.WeightsOf`; a disaster kind from a mod gets warnings, shelter,
+health and fire cover.
+
+### Not yet
+
+- A map overlay of where the city falls short.
+- The flood walls are judged by nearness, not by the water they would hold.
 
 ## Casualties (issue #580)
 
@@ -1001,7 +1067,10 @@ Code: `Core/Disasters/Volcano.cs` (pure: `VolcanoScale`, `LavaField`,
 tuff count) on a 250 m grid that stands above the volcanic points of the
 5 × 5 around it by 20 m or more, weighted by that relief. About one
 eruption in 25 years at the realistic frequency (`YearlyRate` 0.04). God
-mode sets one off anywhere (`disaster volcano [severity] [x z]`).
+mode sets one off anywhere (`disaster volcano [severity] [x z]`). On an
+invented map with landforms (issue #961) the craters of its volcanoes are the
+vents, weighted by their height, and only summits away from them are looked for
+as above.
 
 **Size.** The severity (drawn uniformly) is read as a place in the shares
 of eruptions by Volcanic Explosivity Index (Smithsonian GVP: VEI 0 12 %,

@@ -87,7 +87,7 @@ namespace OpenSquare.Core.Politics.Policies
                 args = new object[] { new LocalText(policy.Name), valueText ?? string.Empty, place.Name ?? string.Empty };
             }
 
-            return Request(policy, place, scale, title, args, true, value, sponsor, payload);
+            return Request(policy, place, scale, title, args, true, value, nowValue, sponsor, payload);
         }
 
         /// <summary>Repealing <paramref name="policy"/> at <paramref name="place"/>, where it is in force at <paramref name="nowValue"/>.</summary>
@@ -98,12 +98,14 @@ namespace OpenSquare.Core.Politics.Policies
             object[] args = place.District == 0
                 ? new object[] { new LocalText(policy.Name) }
                 : new object[] { new LocalText(policy.Name), place.Name ?? string.Empty };
-            return Request(policy, place, -policy.EffectScaleBp(nowValue), title, args, false, 0, sponsor, payload);
+            return Request(policy, place, -policy.EffectScaleBp(nowValue), title, args, false, 0, nowValue, sponsor, payload);
         }
 
         static ProposalRequest Request(PolicyDefinition policy, PolicyPlace place, int scaleBp, string title, object[] args,
-            bool enact, int value, int sponsor, object payload)
+            bool enact, int value, int? nowValue, int sponsor, object payload)
         {
+            // What the choice brings, less what the one in force already does (#751).
+            int Choice(int t) => (enact ? policy.ResidentChoice(value, (Topic)t) : 0) - (nowValue.HasValue ? policy.ResidentChoice(nowValue.Value, (Topic)t) : 0);
             int Scaled(int bp) => (int)Math.Max(-10_000, Math.Min(10_000, (long)bp * scaleBp / 10_000));
             var city = new int[Topics.Count];
             var local = new int[Topics.Count];
@@ -111,12 +113,12 @@ namespace OpenSquare.Core.Politics.Policies
             {
                 if (place.District == 0)
                 {
-                    city[t] = Scaled(policy.ResidentImpactBp[t]);
+                    city[t] = Scaled(policy.ResidentImpactBp[t]) + Choice(t);
                 }
                 else
                 {
                     city[t] = Scaled(policy.TownImpactBp[t]);
-                    local[t] = Scaled(policy.ResidentImpactBp[t]);
+                    local[t] = Scaled(policy.ResidentImpactBp[t]) + Choice(t);
                 }
             }
 

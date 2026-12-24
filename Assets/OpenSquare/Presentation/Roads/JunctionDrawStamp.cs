@@ -38,6 +38,7 @@ namespace OpenSquare.Presentation.Roads
                 Mix(ref h, (int)arm.Rule);
                 Mix(ref h, (int)arm.Class);
                 Mix(ref h, arm.AtStart ? 1 : 0);
+                Mix(ref h, arm.StopBack); // #1406
                 if (net.SegmentLaneStart == null || arm.Segment < 0 || arm.Segment + 1 >= net.SegmentLaneStart.Length)
                 {
                     Mix(ref h, -1);
@@ -81,6 +82,7 @@ namespace OpenSquare.Presentation.Roads
                 Mix(ref h, turn.Length);
                 Mix(ref h, turn.Curve);
                 MixLane(ref h, net, turn.From);
+                if (turn.From >= 0 && turn.From < net.Lanes.Length) Mix(ref h, net.Lanes[turn.From].Index); // the arrow shows where each lane really goes (#1406)
                 MixLane(ref h, net, turn.To);
             }
 

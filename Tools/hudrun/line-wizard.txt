@@ -1,0 +1,47 @@
+# Wave 13, the line wizard (#715) and suggested lines (#716), for a look by hand; CI does not play it.
+#   Tools\hudrun\run.ps1 Tools\hudrun\line-wizard.txt
+# A street, a depot beside it and no stop at all: the line is made from its two ends, with new stops, by one Enter.
+# Points are metres from the start point.
+wait 3
+press mode-creative
+set newgame.seed 2026
+press newgame.layout.any
+set newgame.year 2026
+press newgame.start
+waitcity
+
+note A local street with junctions at 300, 650 and 1000, and power from the map's starter kiosk
+tool road.straight
+option road.preset.core.local-street
+camera 650 850 1000 0
+click 300 850
+click 650 850
+click 1000 850
+rclick 1000 850
+click @node:power.transformer
+click 300 850
+rclick 300 850
+key Escape
+wait 2
+
+note A depot, then the wizard: where the line starts and ends
+tool transport.bus.depot
+click 650 900
+expect-count bus.depot 1
+tool transport.bus.line
+option transport.bus.line.mode.wizard
+click @bus.depot
+click 320 850
+click 980 850
+wait 2
+expect-shown line-wizard.stops
+expect-shown line-wizard.price
+shot line-wizard.png
+
+note All of it built at once: the line and its new stops
+press line-wizard.build
+wait 5
+expect-works bus.depot
+expect-works bus.stop
+key Escape
+quit

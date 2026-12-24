@@ -1017,6 +1017,19 @@ namespace OpenSquare.Core.Disasters
         /// <summary>A summit must stand this much above the volcanic ground around it to count, metres.</summary>
         public const float MinReliefM = 20f;
 
+        /// <summary>Whether a point lies on one of an invented map's cones (issue #961), whose vent is its crater.</summary>
+        public static bool OnACone(IReadOnlyList<Terrain.LandformCone> cones, float x, float z)
+        {
+            if (cones == null) return false;
+            for (int k = 0; k < cones.Count; k++)
+            {
+                float dx = x - cones[k].X, dz = z - cones[k].Z;
+                if (dx * dx + dz * dz < cones[k].Radius * cones[k].Radius) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// The vents in a box: (x, z, weight), in grid order.
         /// <paramref name="volcanic"/> says whether a point's ground is

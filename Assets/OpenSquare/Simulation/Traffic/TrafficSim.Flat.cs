@@ -127,7 +127,18 @@ namespace OpenSquare.Simulation.Traffic
         {
             AgentProfile p = agent.Profile;
             float v = agent.Speed;
+            if (m_Filter.Allowed)
+            {
+                m_FilterCap = float.PositiveInfinity; // set again by the gap search, in a queue (#935)
+                m_FollowsRider = false;
+            }
+
             (float gap, float leaderSpeed, bool vehicle) = GapAhead(agent, trav); // trav is the agent's current step
+            if (m_Filter.Allowed)
+            {
+                Filtered(agent, trav, ref gap, leaderSpeed, ref v0); // motorcycles between the queues: TrafficSim.Filtering.cs
+            }
+
             var input = new IdmInput
             {
                 Accel = p.Accel,

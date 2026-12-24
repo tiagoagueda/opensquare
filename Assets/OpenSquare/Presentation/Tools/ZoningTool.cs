@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
@@ -40,6 +41,15 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Zone painted in <see cref="Mode.Paint"/>.</summary>
         public string ZoneId { get; private set; }
+
+        /// <summary>The package model <see cref="Mode.Place"/> puts on a plot (issue #707), or null to let the zone's rules choose.</summary>
+        public string ModelId { get; private set; }
+
+        /// <summary>Why the chosen model does not go on the plot under the pointer (marked English), or null.</summary>
+        string m_ModelRefusal;
+
+        // The plot and model it was last asked for: the fit is worked out once a plot, not every frame.
+        (ulong plot, byte zone, string model) m_AskedFor;
 
         public float Radius { get; private set; } = 24f;
         public bool HasHover { get; private set; }
@@ -128,6 +138,30 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>Picks the model to build (null: whatever the zone grows) and takes the tool in hand (issue #707).</summary>
+        public void PickModel(string assetId)
+        {
+            ModelId = assetId;
+            m_AskedFor = default;
+            if (CurrentMode != Mode.Place) SetMode(Mode.Place);
+        }
+
+        /// <summary>Whether the chosen model goes on the plot under the pointer, by the zone's rules; asked again when either changes.</summary>
+        void LookAtModel(in Plot plot)
+        {
+            CatalogAsset model = ModelId == null ? null : AssetCatalog.Current.Find(ModelId);
+            if (model == null)
+            {
+                ModelId = null; // its package is not loaded in this game
+                m_ModelRefusal = null;
+                return;
+            }
+
+            if (m_AskedFor == (plot.Key, plot.Zone, ModelId)) return;
+            m_AskedFor = (plot.Key, plot.Zone, ModelId);
+            m_ModelRefusal = GrowableFit.Text(BuildingPlacement.FitsPlot(plot, AssetCalendar.Now() ?? 0L, MapSession.Current, model));
+        }
+
         /// <summary>Toggles a mode: on, or off when it is already on.</summary>
         public void Toggle(Mode mode, string zoneId = null) => SetMode(IsOn(mode, zoneId) ? Mode.None : mode, zoneId);
 
@@ -175,6 +209,7 @@ namespace OpenSquare.Presentation.Tools
                         ? Translations.T("Hold the left button to remove zoning. Buildings stay.")
                         : Translations.T("Remove zoning (buildings stay).") + " " + AreaHint();
                 case Mode.Place:
+                    if (HoverPlot.HasValue && m_ModelRefusal != null) return Translations.T(m_ModelRefusal) + SteepNote();
                     return (HoverPlot.HasValue
                         ? Translations.T("Click to start a building on this plot.")   // its size is on the card by the cursor (#463)
                         : Translations.T("Point at a free plot along a road in a zone.")) + SteepNote();
@@ -291,6 +326,7 @@ namespace OpenSquare.Presentation.Tools
                 if (index >= 0) HoverPlot = layout.Plots[index];
                 bool free = index >= PlotService.OccupiedCount;
                 if (CurrentMode == Mode.Place && !free) HoverPlot = null;
+                if (CurrentMode == Mode.Place && HoverPlot.HasValue) LookAtModel(HoverPlot.Value);
                 if (index >= 0 && free) m_HoverTooSteep = TooSteep(MapSession.Current, layout.Plots[index], out m_HoverSlope, out m_HoverMaxSlope, out m_HoverUse);
             }
 
@@ -320,7 +356,7 @@ namespace OpenSquare.Presentation.Tools
                     // The plot's size on the card by the cursor (#463).
                     if (HoverPlot.HasValue) DrawAids.ShowArea(HoverPlot.Value.Frontage, HoverPlot.Value.Depth, Time.frameCount);
                     if (mouse.leftButton.wasPressedThisFrame && HoverPlot.HasValue)
-                        CommandQueue.Enqueue(new PlaceBuildingCommand(HoverPlot.Value.Area.Centre));
+                        CommandQueue.Enqueue(new PlaceBuildingCommand(HoverPlot.Value.Area.Centre, ModelId));
                     break;
                 case Mode.Demolish:
                     if (mouse.leftButton.wasPressedThisFrame)
@@ -369,7 +405,8 @@ namespace OpenSquare.Presentation.Tools
                 bool hovered = HoverPlot.HasValue && HoverPlot.Value.Key == p.Key;
                 // Free plots too steep for what their zone grows are marked (issue #1170): nothing will grow there.
                 bool steep = !hovered && i >= occupied && TooSteep(map, p, out _, out _, out _);
-                AddOutline(map, p.Area, hovered ? m_Hovered : steep ? m_Steep : m_Lines);
+                bool unfit = hovered && CurrentMode == Mode.Place && m_ModelRefusal != null; // the chosen building does not go here (#707)
+                AddOutline(map, p.Area, unfit || steep ? m_Steep : hovered ? m_Hovered : m_Lines);
             }
 
             m_OutlineMesh.Clear();

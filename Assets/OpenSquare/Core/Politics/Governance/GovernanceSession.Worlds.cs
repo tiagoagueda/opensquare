@@ -137,7 +137,7 @@ namespace OpenSquare.Core.Politics
                 PoliticsWorld home = PoliticsSession.Home;
                 if (w.Politics == null && home != null)
                 {
-                    var services = new PoliticsServices { Voters = new TerritoryVoters(() => PoliticsSession.Services.Voters, n), City = new NeighbourCity(n) };
+                    var services = new PoliticsServices { Voters = new TerritoryVoters(() => PoliticsSession.Services.Voters, n), City = new NeighbourCity(n), Areas = PoliticsSession.Services.Areas };
                     PoliticsWorld politics = null;
                     if (w.PendingPolitics != null)
                     {

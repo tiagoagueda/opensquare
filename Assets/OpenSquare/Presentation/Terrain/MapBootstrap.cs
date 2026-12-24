@@ -184,21 +184,27 @@ namespace OpenSquare.Presentation.Terrain
             ProceduralSettings ground = ProceduralSettings.Fresh(seed); // worn by water, with rivers and lakes (#959)
             ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
             ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
+            ground.Landforms = LandformsChoice.Off; // and without landforms unless the landforms part asks (#961)
+            string climate = null;
             string[] layout = spec?.Split(',');
-            if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
+            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
                 ground.Woods = WoodsAmount.Bare;
                 ground.Reserves = ReserveAmount.None;
+                ground.Landforms = LandformsChoice.Off;
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);
             definition.Tide = Tide.WithRange(2f);
-            var map = new TerrainMap(definition, new ProceduralHeightSource(ground))
-            {
-                Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length),
-            };
+            // With landforms (#961) the map is made as the menu makes it, with its water and shores; the scripted maps
+            // made before stay as they were.
+            TerrainMap map = ground.Landforms == LandformsChoice.On
+                ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate))
+                : new TerrainMap(definition, new ProceduralHeightSource(ground));
+            map.ClimateName = climate;
+            map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             // Named for the year the city starts; the seed is in the map's settings, not its name.
             int year = Core.Calendar.GameCalendar.YearOf(Core.Setup.GameSetup.Current.StartCalendarMs);
             // TRANSLATORS: A text in the map bootstrap. {0} is the year

@@ -36,7 +36,7 @@ namespace OpenSquare.Tests
             ["core.region-north-america"] = new string[]
             {
             }
-            // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
+            // Canada's km/h plates (#965): the Canada kit's [signs] finds them by their prefix (#962).
             .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
         };
 
@@ -65,6 +65,12 @@ namespace OpenSquare.Tests
             from CatenaryFamily f in Enum.GetValues(typeof(CatenaryFamily))
             from CatenaryPart p in Enum.GetValues(typeof(CatenaryPart))
             select CatenaryFamilies.ModelId(f, p));
+
+        /// <summary>The lights strung over streets (#785), whose ids are a calendar's prefix and a span (<see cref="Core.Festivities.FestiveLighting.StringModel"/>).</summary>
+        static readonly HashSet<string> FestiveStrings = new HashSet<string>(
+            from prefix in Core.Festivities.FestiveLighting.Strings
+            from span in Core.Festivities.FestiveLighting.Spans
+            select Core.Festivities.FestiveLighting.StringModel(prefix, span));
 
         static string s_Root;
 
@@ -143,6 +149,8 @@ namespace OpenSquare.Tests
         static bool ChosenByData(Shipped a) =>
             Grows(a)
             || Regex.IsMatch(a.Toml, "^variant_of\\s*=", RegexOptions.Multiline)
+            // A region look is drawn in place of the asset it names (#962).
+            || Regex.IsMatch(a.Toml, "^look_of\\s*=", RegexOptions.Multiline)
             || Regex.IsMatch(a.Toml, "^\\[vehicle\\]", RegexOptions.Multiline)
             || a.Type == "landmark"
             // Port facilities are placed from the props menu, whatever their type (AssetCatalog.Props).
@@ -150,7 +158,8 @@ namespace OpenSquare.Tests
             // So is a building that says so (#618).
             || Regex.IsMatch(a.Toml, "^props_menu\\s*=\\s*true", RegexOptions.Multiline)
             || FoundById.Contains(a.Package)
-            || CatenaryFamilyParts.Contains(a.FullId);
+            || CatenaryFamilyParts.Contains(a.FullId)
+            || FestiveStrings.Contains(a.FullId);
 
         static bool Named(Shipped a, string text) => text.Contains("\"" + a.FullId + "\"") || text.Contains("\"" + a.Id + "\"");
 

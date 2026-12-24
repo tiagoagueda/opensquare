@@ -74,7 +74,7 @@ namespace OpenSquare.Presentation.Terrain
             float ribbonBelow = WaterFeatures.RibbonBelowWidth(map.Definition.CellSize);
             foreach (WaterLine line in map.WaterLines)
             {
-                if (line.Width >= ribbonBelow || line.Points.Length < 2) continue;
+                if (line.Width >= ribbonBelow || line.Points.Length < 2 || line.IsDry) continue; // a dry bed has no water to draw (#961)
 
                 int start = 0;
                 int2 cell = CellOf((line.Points[0] + line.Points[1]) * 0.5f);

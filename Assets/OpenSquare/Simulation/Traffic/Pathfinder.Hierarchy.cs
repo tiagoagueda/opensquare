@@ -105,6 +105,9 @@ namespace OpenSquare.Simulation.Traffic
 
             /// <summary>For lorries, buses and coaches: lanes at their heavy-vehicle limits (#563).</summary>
             public readonly bool Heavy;
+
+            /// <summary>The class the lanes open to it beyond its mode's are in for (motorcycles on bus lanes, issue #935); none for everyone else.</summary>
+            public readonly VehicleClasses Opened;
             public readonly RouteOverlay Overlay;
             public long LastUse;
 
@@ -117,12 +120,13 @@ namespace OpenSquare.Simulation.Traffic
             public uint CongestionRevision;
             public float[] Shares;
 
-            public LaneOverlay(Pathfinder finder, TravelMode mode, float speed, bool heavy, float cellMetres, int levels)
+            public LaneOverlay(Pathfinder finder, TravelMode mode, float speed, bool heavy, VehicleClasses opened, float cellMetres, int levels)
             {
                 m_Finder = finder;
                 Mode = mode;
                 Speed = speed;
                 Heavy = heavy;
+                Opened = opened;
                 Overlay = new RouteOverlay(this, cellMetres, levels);
             }
 
@@ -136,7 +140,7 @@ namespace OpenSquare.Simulation.Traffic
                 z = middle.z;
             }
 
-            public void ArcsOf(int node, List<RouteArc> arcs) => m_Finder.LaneArcs(Mode, Speed, Heavy, node, arcs);
+            public void ArcsOf(int node, List<RouteArc> arcs) => m_Finder.LaneArcs(Mode, Speed, Heavy, Opened, node, arcs);
         }
 
         /// <summary>
@@ -145,10 +149,11 @@ namespace OpenSquare.Simulation.Traffic
         /// change's penalty, except that congestion counts in steps (<see cref="SteppedShare"/>).
         /// Closed ways (water) stay in the list at an infinite cost.
         /// </summary>
-        void LaneArcs(TravelMode mode, float speed, bool heavy, int laneId, List<RouteArc> arcs)
+        /// <remarks>No lane or turn is closed to a class <paramref name="opened"/> here (<see cref="BeginHierarchy"/>).</remarks>
+        void LaneArcs(TravelMode mode, float speed, bool heavy, VehicleClasses opened, int laneId, List<RouteArc> arcs)
         {
             Lane lane = m_Network.Lanes[laneId];
-            if (!TrafficNetwork.Allows(lane, mode))
+            if (!TrafficNetwork.Takes(lane, mode, opened))
             {
                 return;
             }
@@ -171,7 +176,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int turnId = turns[i];
                 Turn turn = m_Network.Turns[turnId];
-                if (turn.FromLane != laneId || !turn.FromLaneEnd || !turn.ToLaneStart || !m_Network.Allows(turn, mode))
+                if (turn.FromLane != laneId || !turn.FromLaneEnd || !turn.ToLaneStart ||
+                    !(opened == VehicleClasses.None ? m_Network.Allows(turn, mode) : m_Network.Allows(turn, mode, opened)))
                 {
                     continue;
                 }
@@ -196,7 +202,7 @@ namespace OpenSquare.Simulation.Traffic
             for (int side = 0; side < 2; side++)
             {
                 int nextLane = side == 0 ? lane.LeftLane : lane.RightLane;
-                if (!m_Network.MayChange(laneId, nextLane, mode))
+                if (!m_Network.MayChange(laneId, nextLane, mode, opened))
                 {
                     continue;
                 }
@@ -236,10 +242,11 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            VehicleClasses opened = m_Network.OpenedClasses & m_Class; // their lanes beyond their mode's (#935)
             LaneOverlay lanes = null;
             foreach (LaneOverlay o in m_Overlays)
             {
-                if (o.Mode == mode && o.Speed == speed && o.Heavy == m_Heavy)
+                if (o.Mode == mode && o.Speed == speed && o.Heavy == m_Heavy && o.Opened == opened)
                 {
                     lanes = o;
                     break;
@@ -262,7 +269,7 @@ namespace OpenSquare.Simulation.Traffic
                     m_Overlays.RemoveAt(oldest);
                 }
 
-                lanes = new LaneOverlay(this, mode, speed, m_Heavy, m_CellMetres, m_Levels);
+                lanes = new LaneOverlay(this, mode, speed, m_Heavy, opened, m_CellMetres, m_Levels);
                 Remember(lanes);
                 m_Overlays.Add(lanes);
             }

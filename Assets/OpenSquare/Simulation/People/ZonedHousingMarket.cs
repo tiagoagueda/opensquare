@@ -44,7 +44,8 @@ namespace OpenSquare.Simulation.People
     /// <para>Rents and prices (issue #273): a building's homes are let at the
     /// stand-in's rent for their size, scaled by the plot's land value, the
     /// building's condition and the housing index of <see cref="RentMarketSession"/>,
-    /// which follows the vacancy month by month (<see cref="AskingRent"/>,
+    /// which follows the vacancy month by month, and a little by how well they are
+    /// served (<see cref="HomeStandards.RentPermille"/>, issue #660) (<see cref="AskingRent"/>,
     /// <see cref="AskingPrice"/>). Tenants pay the asking rent of the month.</para>
     /// </summary>
     public sealed class ZonedHousingMarket : IHousingMarket, IStubHousingFallback
@@ -62,6 +63,9 @@ namespace OpenSquare.Simulation.People
 
             /// <summary>How much the building's state draws people, thousandths (<see cref="BuildingAgeing.AttractionPermille"/>, issue #269).</summary>
             public int Attraction = 1000;
+
+            /// <summary>How well its homes are looked after (issue #660).</summary>
+            public HomeLevel Level;
         }
 
         readonly EntityManager m_EntityManager;
@@ -78,6 +82,8 @@ namespace OpenSquare.Simulation.People
         uint m_AgeingRevision;
         uint m_LandValueRevision;
         uint m_RentRevision;
+        uint m_StandardRevision;
+        uint m_FocusStamp;
         bool m_Built;
         int m_Total;
         int m_VacantCount;
@@ -180,8 +186,12 @@ namespace OpenSquare.Simulation.People
             // And the housing rent index, which follows vacancy month by month (issue #273).
             Core.Economy.RentMarket rents = RentMarketSession.Of(m_EntityManager);
             uint rentRevision = rents.Revision;
+            // Better homes let for a little more (issue #660), and so do those of a technology district (#751).
+            uint standards = HomeStandardSystem.Revision;
+            Core.Terrain.TerrainMap map = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current : null;
+            uint focus = DistrictFocusSession.RentStamp(map);
             if (m_Built && !force && version == m_BuildingsVersion && social == m_SocialRevision && ageing == m_AgeingRevision && land == m_LandValueRevision
-                && rentRevision == m_RentRevision)
+                && rentRevision == m_RentRevision && standards == m_StandardRevision && focus == m_FocusStamp)
             {
                 return;
             }
@@ -192,6 +202,8 @@ namespace OpenSquare.Simulation.People
             m_AgeingRevision = ageing;
             m_LandValueRevision = land;
             m_RentRevision = rentRevision;
+            m_StandardRevision = standards;
+            m_FocusStamp = focus;
             Revision++;
             m_Homes.Clear();
             for (int b = 1; b <= 4; b++)
@@ -243,12 +255,14 @@ namespace OpenSquare.Simulation.People
                         attraction = attraction * Core.Terrain.Layers.GroundContamination.HomeAttractionPermille(contamination.Sample(at.x, at.y)) / 1000;
                     }
 
+                    HomeLevel level = HomeStandard.Of(m_EntityManager, entities[i]);
                     if (attraction < 1000) m_Worn++;
                     m_Homes[homeId] = new Homes
                     {
                         Building = entities[i],
                         Count = b.Homes,
                         Attraction = attraction,
+                        Level = level,
                         Offer = new HomeOffer
                         {
                             HomeId = homeId,
@@ -256,11 +270,13 @@ namespace OpenSquare.Simulation.People
                             Position = new float3(b.Footprint.Centre.x, b.GroundLevel, b.Footprint.Centre.y),
                             Bedrooms = bedrooms,
                             // The stand-in's rent by size for an ordinary plot, scaled by what the plot is worth (issue #109),
-                            // the building's state (issue #269) and the housing index from demand (issue #273).
-                            RentCents = (int)rents.Rent(Core.Economy.RentMarket.Housing, StubHousingMarket.RentFor(bedrooms),
+                            // the building's state (issue #269) and the housing index from demand (issue #273),
+                            // then by how well its homes are served (#660) and what the district specialises in (#751).
+                            RentCents = (int)(rents.Rent(Core.Economy.RentMarket.Housing, StubHousingMarket.RentFor(bedrooms),
                                 LandValueSession.PlotPermille(landValue, b.Footprint),
-                                Core.Economy.RentMarket.QualityPermille(BuildingAgeing.HomeQuality(conditionPermille))),
-                            Quality = BuildingAgeing.HomeQuality(conditionPermille),
+                                Core.Economy.RentMarket.QualityPermille(BuildingAgeing.HomeQuality(conditionPermille)))
+                                * HomeStandards.RentPermille(level) / 1000 * DistrictFocusSession.HomeRentPermille(map, b.Footprint.Centre) / 1000),
+                            Quality = HomeStandards.HomeQuality(conditionPermille, level),
                         },
                         Social = stock.BinarySearch(homeId) >= 0,
                     };
@@ -432,6 +448,9 @@ namespace OpenSquare.Simulation.People
             if (!HomeIds.IsZoned(homeId)) return Fallback.Get(homeId);
             return m_Homes.TryGetValue(homeId, out Homes homes) ? homes.Offer : default;
         }
+
+        /// <summary>How well the homes of this number are looked after (issue #660), as last counted; bare for a stand-in flat.</summary>
+        public HomeLevel LevelOf(int homeId) => m_Homes.TryGetValue(homeId, out Homes homes) ? homes.Level : HomeLevel.Bare;
 
         /// <summary>Homes in a building and how many are taken; false if the market does not count it (not finished, no homes).</summary>
         public bool TryGetBuilding(int homeId, out int homes, out int occupied)

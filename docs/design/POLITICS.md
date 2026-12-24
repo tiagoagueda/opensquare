@@ -52,6 +52,14 @@ In normal play the player stays local government only.
 - Opinion is local: people near a project care most (for or against).
 - Strong discontent shows as petitions and protests, which move opinion
   and can block or delay decisions.
+- Residents organise in interest groups (issue #756, decided 22 December
+  2026): one neighbourhood association per district, or about every
+  kilometre where no district is drawn, a business association and an
+  environmental group. They move votes in a medium way: up to 10 points of
+  their members' approval, and an endorsement worth about a kept promise. The
+  player sees what they ask and can promise it in the campaign.
+- A consultation can be seen on the map (issue #757): who supports and who
+  objects, and the count by area.
 
 ## Contested projects (decided 19 November 2026)
 
@@ -89,6 +97,9 @@ In normal play the player stays local government only.
 - Out of office, the player can propose motions, vote in the assembly with
   their party's seats, start petitions, negotiate coalitions and campaign
   for the next election.
+  Built (issue #764): four goals for winning the office back, and the record
+  of every mayor's term (issue #656); see [POLITICS.md](../POLITICS.md),
+  "Winning the office back".
 - An AI mayor governs according to their party's ideology and promises.
   Built (issue #317): it moves taxes by its party line and builds social
   housing and public services from its agenda, promises first (see

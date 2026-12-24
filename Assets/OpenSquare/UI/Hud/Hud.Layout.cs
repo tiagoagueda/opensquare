@@ -116,6 +116,7 @@ namespace OpenSquare.UI
 
             RefreshVitals(clock); // money and people trends, approval and demand (#471)
             m_Date.text = GameDates.Day(clock.CalendarMs);
+            DescribeDate(clock);
             m_Time.text = GameDates.Time(clock.CalendarMs);
             // The clock is the place's local time; the tooltip names its zone and today's offset (summer time included).
             int offset = TimeZones.OffsetMinutes(SkySession.Zone, clock.CalendarMs);

@@ -1,0 +1,21 @@
+# Guide page: Preparedness (issue #770). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/DISASTERS.md 'Preparedness (issue #770)', 'The relief fund (issue #768)', 'The recovery goal (issue #769)'
+title = "Preparedness"
+summary = "How ready the city is for each disaster it can have, and what that is made of."
+keywords = ["preparedness", "risk", "disasters", "shelter", "sirens", "warning", "flood walls", "relief fund"]
+panels = ["city.preparedness"]
+related = ["repairs", "disasters-settings"]
+picture = "shield-check"
+
+[[section]]
+title = "What it shows"
+text = "Open **Preparedness**. Each disaster that can happen on this map has a bar: green when the city is ready, amber when it is half way, red when it is not."
+
+[[section]]
+title = "What each bar is made of"
+text = "The small pictures beside a disaster are what counts for it, such as warnings that reach homes, shelter places, fire and health cover, flood walls or the state of the dams. Rest the pointer on one to see its name and how the city does."
+
+[[section]]
+title = "Money for bad days"
+text = "On the [Repairs](repairs) panel you can put a share of each month's taxes into a relief fund. It pays the city's repairs after a disaster while it lasts. After a calamity the state may also offer a grant for rebuilding in time."

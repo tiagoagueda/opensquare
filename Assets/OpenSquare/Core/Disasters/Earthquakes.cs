@@ -212,7 +212,8 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>Units whose sands are young and loose (Holocene): the others' are old and dense, twice as hard to liquefy.</summary>
         public static bool YoungDeposits(GeologyUnit u) =>
-            u == GeologyUnit.Alluvium || u == GeologyUnit.CoastalMarsh || u == GeologyUnit.DuneSand || u == GeologyUnit.PeatBog;
+            u == GeologyUnit.Alluvium || u == GeologyUnit.CoastalMarsh || u == GeologyUnit.DuneSand || u == GeologyUnit.PeatBog
+            || u == GeologyUnit.SaltFlat;
 
         /// <summary>How the ground of a column answers shaking; reference rock for none.</summary>
         public static SiteResponse Of(GroundColumn c)

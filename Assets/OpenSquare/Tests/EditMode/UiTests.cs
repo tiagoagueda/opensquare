@@ -572,6 +572,75 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheNewGamePageOffersTheChallengeRulesAsPicturesAndNoneIsChosen()
+        {
+            var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
+            foreach (Core.Goals.GoalModifier m in Core.Goals.GoalModifiers.BuiltIn)
+            {
+                Button b = page.Root.Q<Button>("newgame.modifier." + m.Id);
+                Assert.That(b, Is.Not.Null, m.Id);
+                Assert.That(b.Q<Icon>(), Is.Not.Null, m.Id);
+                Assert.That(b.tooltip, Does.Contain(m.BonusPercent.ToString()), m.Id);
+                Assert.That(b.ClassListContains("os-selected"), Is.False, m.Id);
+            }
+
+            page.ToggleModifier(Core.Goals.GoalModifiers.CarFree);
+            Assert.That(page.Root.Q("newgame.modifier.car_free").ClassListContains("os-selected"), Is.True);
+            page.ToggleModifier(Core.Goals.GoalModifiers.CarFree);
+            Assert.That(page.Root.Q("newgame.modifier.car_free").ClassListContains("os-selected"), Is.False);
+            Assert.That(new NewGamePage(() => new VisualElement(), editor: true).Root.Q("newgame.modifiers"), Is.Null, "the editor has none");
+        }
+
+        [Test]
+        public void AChallengesMonthReadsRightBefore1970Too()
+        {
+            Assert.That(ChallengeViews.Month(0), Does.EndWith("1970"));
+            Assert.That(ChallengeViews.Month(-1), Is.EqualTo(ChallengeViews.Month(11).Replace("1970", "1969")), "December 1969");
+            Assert.That(ChallengeViews.Month(-12), Is.EqualTo(ChallengeViews.Month(0).Replace("1970", "1969")), "January 1969");
+        }
+
+        [Test]
+        public void TheIslandIsForAGeneratedMapAndPutsSeaRoundIt()
+        {
+            var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
+            page.ToggleModifier(Core.Goals.GoalModifiers.Island);
+            Assert.That(page.GeneratedGround.Layout, Is.EqualTo(Core.Terrain.MapLayout.Sides));
+            Assert.That(page.GeneratedGround.West, Is.EqualTo(Core.Terrain.SideKind.Sea));
+            page.ShowSource(NewGamePage.Source.Existing);
+            Button island = page.Root.Q<Button>("newgame.modifier.island");
+            Assert.That(island.enabledSelf, Is.False);
+            Assert.That(island.ClassListContains("os-selected"), Is.False);
+        }
+
+        [Test]
+        public void APastedCodeSaysWhatItStartsAndABadOneSaysWhy()
+        {
+            var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
+            var code = new Core.Goals.ChallengeCode
+            {
+                GameVersion = Core.Modding.GameVersion.Current.ToString(), Years = 20, HasMap = true, Width = 8000f, Length = 8000f, CellSize = 8f,
+                Ground = Core.Terrain.ProceduralSettings.PageDefault(77),
+                Setup = new Core.Setup.GameSetup { Seed = 77, Modifiers = new[] { Core.Goals.GoalModifiers.NoMotorways } },
+            };
+            var found = page.Root.Q("newgame.code-found");
+            page.ShowCode(found, code.ToString());
+            Assert.That(found.Q("newgame.code-play").enabledSelf, Is.True);
+            Assert.That(found.Q("newgame.code-modifiers").childCount, Is.EqualTo(1));
+
+            code.Setup.RulesetId = "nobody.has/this";
+            page.ShowCode(found, code.ToString());
+            Assert.That(found.Q("newgame.code-play").enabledSelf, Is.False, "its rules are not installed");
+
+            page.ShowCode(found, "OSQ-NONSENSE");
+            Assert.That(found.Q("newgame.code-play"), Is.Null);
+            Assert.That(found.Q(className: "os-error"), Is.Not.Null);
+
+            var errors = new System.Collections.Generic.List<string>();
+            Assert.That(NewGamePage.StartChallenge("hello", errors), Is.False);
+            Assert.That(errors, Is.Not.Empty);
+        }
+
+        [Test]
         public void TheNewGamePageOpensTheAskedForMapSource()
         {
             foreach (NewGamePage.Source source in System.Enum.GetValues(typeof(NewGamePage.Source)))
@@ -736,6 +805,8 @@ namespace OpenSquare.Tests
             Assert.That(Hud.RoadRowShown("bridge", straight, terrain, false), Is.False, "following the terrain builds no viaduct");
             Assert.That(Hud.RoadRowShown("bridge", Presentation.Tools.RoadTool.Mode.CurvedRoad, tunnel, false), Is.True);
             Assert.That(Hud.RoadRowShown("speed", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "the upgrade tool signs roads at it");
+            Assert.That(Hud.RoadRowShown("works", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "a lane open or the road closed, for rebuilds (#730)");
+            Assert.That(Hud.RoadRowShown("works", straight, terrain, false), Is.False);
             Assert.That(Hud.RoadRowShown("vertical", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.False);
             Assert.That(Hud.RoadRowShown("street", Presentation.Tools.RoadTool.Mode.Bulldoze, terrain, false), Is.False);
             Assert.That(Hud.RoadRowShown("street", Presentation.Tools.RoadTool.Mode.None, terrain, true), Is.True, "a second deck takes the chosen road");

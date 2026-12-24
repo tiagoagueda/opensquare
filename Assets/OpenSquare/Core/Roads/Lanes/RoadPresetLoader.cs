@@ -154,7 +154,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // The kerb layout first: the "parking" supplement lays its strips out as deep as the layout needs.
             var section = new CrossSection(data.Id, data.Name, data.Class, data.SpeedLimit, lanes)
             {
-                TrackGaugeMm = data.TrackGaugeMm, Kerb = data.Kerb, BusStops = data.BusStops,
+                TrackGaugeMm = data.TrackGaugeMm, Kerb = data.Kerb, BusStops = data.BusStops, Steps = data.Steps,
                 KerbPerSide = data.KerbPerSide, LeftKerb = data.KerbPerSide ? data.LeftKerb : default,
             };
             foreach (string word in data.Supplements)

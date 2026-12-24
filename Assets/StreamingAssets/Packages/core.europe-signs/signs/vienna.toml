@@ -1,0 +1,12 @@
+# The Vienna Convention's speed limit signs (issues #829, #962; docs/MODDING.md "Sign conventions"):
+# a black figure in a red ring, in km/h, with plates for entering a speed zone and a sign for each
+# lane signed otherwise than its road. What a place signs by when its region kit names nothing else.
+id = "vienna"
+name = "Vienna Convention"
+
+[metric]
+model_prefix = "core.europe-signs/speed-limit-"
+limits = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
+zone_prefix = "core.europe-signs/zone-"
+zone_limits = [20, 30, 40, 50]
+lane_signs = true
