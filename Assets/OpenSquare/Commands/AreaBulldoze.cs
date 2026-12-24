@@ -249,9 +249,16 @@ namespace OpenSquare.Commands
         {
             var inside = new List<(PlacedAsset asset, DemolitionFilter kind)>();
             var names = new Dictionary<int, string>();
+            HashSet<int> units = PlacedBlueprints.UnitIds(em);
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
                 if (!area.Contains(a.Position.x, a.Position.y)) continue;
+                if (units.Contains(a.Id))
+                {
+                    found.Hidden++; // a unit of a landmark placed as one goes only with its whole (#1623)
+                    continue;
+                }
+
                 CatalogAsset known = AssetCatalog.Current.Find(a.AssetKey);
                 inside.Add((a, GreenCover.IsTree(known?.Definition) ? DemolitionFilter.Trees : DemolitionFilter.Props));
                 if (known != null) names[a.Id] = known.FullId;

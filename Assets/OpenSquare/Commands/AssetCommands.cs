@@ -123,9 +123,13 @@ namespace OpenSquare.Commands
             if (!MapSession.HasMap || AssetCatalog.Current == null) return 0;
             MapDefinition d = MapSession.Current.Definition;
             if (!d.IsGeographic) return 0;
-            int count = 0;
+            // A landmark in several pieces that a package ships as one blueprint is placed as one, and its pieces are
+            // not placed a second time by themselves (#1587, #1623).
+            var stoodIn = new System.Collections.Generic.HashSet<uint>();
+            int count = PlaceBlueprintCommand.EnqueueRealWorld(d, stoodIn);
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(d.CentreLatitude, d.CentreLongitude, d.Width, d.Length))
             {
+                if (stoodIn.Contains(asset.Key)) continue;
                 var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading);
                 // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
                 PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
@@ -189,22 +193,32 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                PlacementFrame frame = FrameAt(i);
-                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i], frame, SizeAt(i));
-                if (Decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, Decks); // #823
-                if (asset.Definition.Decks.Count > 0)
-                {
-                    // A structure carrying its own decks puts them into their networks at their level (issue #591).
-                    float ground = MapSession.HasMap ? MapSession.GroundHeight(p.x, p.y) : 0f;
-                    float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
-                    Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, id, asset.Definition, p, Yaws[i],
-                        StructureSpec.BaseHeight(asset.Definition, ground, sea), frame);
-                }
-
+                int id = Stand(entityManager, asset, p, Yaws[i], FrameAt(i), SizeAt(i), Decks);
                 if (Placed == 0) FirstId = id;
                 Placed++;
                 if (unique) break; // a real landmark exists once
             }
+        }
+
+        /// <summary>
+        /// Stands one copy of an asset at a place the caller has checked: the placed asset, the player's choice for its
+        /// decks (#823, null for the asset's own) and its decks in their networks at their level (issue #591). Returns
+        /// its id. A unit of a blueprint stands through here too (<see cref="PlaceBlueprintCommand"/>).
+        /// </summary>
+        internal static int Stand(EntityManager entityManager, CatalogAsset asset, float2 p, float yaw, PlacementFrame frame, float size, string[] decks)
+        {
+            int id = PlacedAssets.Place(entityManager, asset.Key, p, yaw, frame, size);
+            if (decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, decks); // #823
+            if (asset.Definition.Decks.Count > 0)
+            {
+                // A structure carrying its own decks puts them into their networks at their level (issue #591).
+                float ground = MapSession.HasMap ? MapSession.GroundHeight(p.x, p.y) : 0f;
+                float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
+                Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, id, asset.Definition, p, yaw,
+                    StructureSpec.BaseHeight(asset.Definition, ground, sea), frame);
+            }
+
+            return id;
         }
 
         /// <summary>The size of copy <paramref name="i"/> (<see cref="Sizes"/>), snapped; the model's own (1) when none is given.</summary>
@@ -302,16 +316,38 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing was removed (translatable), or null.</summary>
         public string Reason { get; private set; }
 
-        /// <summary>The ids of the assets this would remove.</summary>
+        /// <summary>
+        /// The ids of the assets this would remove: those standing within the radius, but for the units of placed
+        /// blueprints, which go only with their whole (#1623, <see cref="RemoveBlueprintCommand"/>).
+        /// </summary>
         public static System.Collections.Generic.HashSet<int> IdsNear(EntityManager em, float2 centre, float radius)
         {
             var ids = new System.Collections.Generic.HashSet<int>();
+            System.Collections.Generic.HashSet<int> units = PlacedBlueprints.UnitIds(em);
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
-                if (math.distancesq(a.Position, centre) <= radius * radius) ids.Add(a.Id);
+                if (math.distancesq(a.Position, centre) <= radius * radius && !units.Contains(a.Id)) ids.Add(a.Id);
             }
 
             return ids;
+        }
+
+        /// <summary>The placed blueprint a unit standing within the radius belongs to (the nearest unit's), or null: what <see cref="IdsNear"/> leaves standing.</summary>
+        public static PlacedBlueprints.Record WholeNear(EntityManager em, float2 centre, float radius)
+        {
+            System.Collections.Generic.HashSet<int> units = PlacedBlueprints.UnitIds(em);
+            if (units.Count == 0) return null;
+            int nearest = 0;
+            float best = radius * radius;
+            foreach (PlacedAsset a in PlacedAssets.All(em))
+            {
+                float d = math.distancesq(a.Position, centre);
+                if (!units.Contains(a.Id) || d > best) continue;
+                best = d;
+                nearest = a.Id;
+            }
+
+            return nearest == 0 ? null : PlacedBlueprints.OfAsset(em, nearest);
         }
 
         public System.Collections.Generic.IEnumerable<string> PermissionsIn(EntityManager em)
@@ -347,11 +383,10 @@ namespace OpenSquare.Commands
         public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em)
         {
             var places = new System.Collections.Generic.List<float2> { Centre };
-            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<PlacedAsset>());
-            using Unity.Collections.NativeArray<PlacedAsset> all = q.ToComponentDataArray<PlacedAsset>(Unity.Collections.Allocator.Temp);
-            for (int i = 0; i < all.Length; i++)
+            System.Collections.Generic.HashSet<int> ids = IdsNear(em, Centre, Radius);
+            foreach (PlacedAsset a in PlacedAssets.All(em))
             {
-                if (math.distancesq(all[i].Position, Centre) <= Radius * Radius) places.Add(all[i].Position);
+                if (ids.Contains(a.Id)) places.Add(a.Position);
             }
 
             return places;
@@ -359,19 +394,27 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            System.Collections.Generic.HashSet<int> ids = IdsNear(entityManager, Centre, Radius);
             if (!Editor && !AsState &&
-                (Reason = Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))) != null)
+                (Reason = Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(entityManager, ids)) != null)
             {
                 return;
             }
 
             // A platform drawn beside a structure's track goes only once the platform has (#1388).
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))) != null)
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)) != null)
             {
                 return;
             }
 
-            Removed = PlacedAssets.RemoveNear(entityManager, Centre, Radius);
+            Removed = PlacedAssets.Remove(entityManager, ids);
+
+            // A unit of a placed blueprint stays: it goes only with its whole (#1623).
+            if (Removed == 0 && WholeNear(entityManager, Centre, Radius) is PlacedBlueprints.Record whole)
+            {
+                // TRANSLATORS: Why the removal tool left a piece of a landmark standing (#1623). {0} is the landmark's name
+                Reason = Core.Localization.Translations.T("Part of {0}: it is removed as a whole.", Core.Localization.Translations.T(whole.Name));
+            }
         }
     }
 
@@ -438,6 +481,14 @@ namespace OpenSquare.Commands
             if (found == null)
             {
                 Reason = Core.Localization.Translations.Mark("There is nothing placed with that number.");
+                return;
+            }
+
+            // A unit of a placed blueprint is not moved alone (#1623).
+            if (PlacedBlueprints.OfAsset(entityManager, Id) is PlacedBlueprints.Record whole)
+            {
+                // TRANSLATORS: Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
+                Reason = Core.Localization.Translations.T("Part of {0}: it is not moved alone.", Core.Localization.Translations.T(whole.Name));
                 return;
             }
 

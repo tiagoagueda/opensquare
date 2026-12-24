@@ -164,6 +164,9 @@ namespace OpenSquare.Commands
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
+            // A landmark put down or removed as one blueprint (#1623): the same office as its pieces, until the keeper of section 9.
+            { typeof(PlaceBlueprintCommand), Permissions.PropsPlace },
+            { typeof(RemoveBlueprintCommand), Permissions.PropsPlace },
             { typeof(UpgradeAssetDeckCommand), Permissions.RoadsBuild }, // #823: the state's road or railway needs the state's (PermissionIn)
 
             // Utilities.

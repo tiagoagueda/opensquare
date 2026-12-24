@@ -241,8 +241,8 @@ namespace OpenSquare.UI
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
-                Name = "blueprint", Usage = "[list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]",
-                Help = "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours.",
+                Name = "blueprint", Usage = "[list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]",
+                Help = "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number.",
                 Run = args =>
                 {
                     string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
@@ -292,8 +292,38 @@ namespace OpenSquare.UI
                             // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the deleted blueprint's name
                             return Delete(UnityEngine.Object.FindAnyObjectByType<PropTool>(), entry, problems) ? Translations.T("Deleted: {0}", entry.Blueprint.Name) : string.Join("\n", problems);
                         }
+                        case "placed":
+                        {
+                            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+                            List<Simulation.Assets.PlacedBlueprints.Record> placed = Simulation.Assets.PlacedBlueprints.All(world.EntityManager);
+                            // TRANSLATORS: A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
+                            if (placed.Count == 0) return Translations.T("No blueprint is placed in this city.");
+                            return string.Join("\n", placed.Select(r => $"{r.Id}: {r.Key} {r.Version}, {r.Name}, {r.Units.Count}"));
+                        }
+                        case "place":
+                        {
+                            if (args.Length < 2) return Translations.T("Usage: blueprint place <key>");
+                            BlueprintEntry entry = BlueprintCatalog.Current.Find(args[1]);
+                            if (entry == null) return Translations.T("Unknown blueprint '{0}'. Type blueprint list for the list.", args[1]);
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). {0} is the blueprint's name
+                            if (!entry.Blueprint.StandsOnRealMaps) return Translations.T("{0} has no real place: put it down with blueprint paste.", entry.Blueprint.Name);
+                            CommandQueue.Enqueue(new PlaceBlueprintCommand(entry.Key));
+                            return Translations.T("Putting {0} down queued.", entry.Blueprint.Name);
+                        }
+                        case "remove":
+                        {
+                            if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < 1)
+                                return Translations.T("Usage: blueprint remove <number>");
+                            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+                            Simulation.Assets.PlacedBlueprints.Record record = Simulation.Assets.PlacedBlueprints.Find(world.EntityManager, number);
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+                            if (record == null) return Translations.T("No placed blueprint has that number. Type blueprint placed for the list.");
+                            CommandQueue.Enqueue(new RemoveBlueprintCommand(number));
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). {0} is the landmark's name
+                            return Translations.T("Removing {0} queued.", record.Name);
+                        }
                         default:
-                            return Translations.T("Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]");
+                            return Translations.T("Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]");
                     }
                 },
             });
