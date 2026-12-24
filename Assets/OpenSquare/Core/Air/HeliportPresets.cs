@@ -39,8 +39,9 @@ namespace OpenSquare.Core.Air
         /// approach path flown in along <paramref name="headingDeg"/> (the pads continue to the right of it), each part
         /// priced and opening <see cref="AirportPartCatalog.BuildDays"/> after <paramref name="today"/>
         /// (<see cref="long.MinValue"/>: open at once). Throws for a preset that is not a heliport.
+        /// A preset for a roof has its pads at <paramref name="padHeightM"/> when that is above 0: the roof that is there.
         /// </summary>
-        public static AirportPlan Build(AirportPreset preset, float x, float z, float headingDeg, long today = long.MinValue)
+        public static AirportPlan Build(AirportPreset preset, float x, float z, float headingDeg, long today = long.MinValue, float padHeightM = 0f)
         {
             if (preset == null) throw new ArgumentNullException(nameof(preset));
             if (preset.Kind != AirportPresetKind.Heliport) throw new ArgumentException("not a heliport preset", nameof(preset));
@@ -68,7 +69,7 @@ namespace OpenSquare.Core.Air
                     Kind = AirportPartKind.HeliPad,
                     HeadingDeg = AirportRunway.NormaliseDegrees(headingDeg),
                     SizeX = preset.PadDM,
-                    SizeZ = preset.PadHeightM,
+                    SizeZ = preset.PadHeightM > 0f && padHeightM > 0f ? padHeightM : preset.PadHeightM,
                     Value = HeliportDesign.Flags(preset.Vertiport, preset.Lift, preset.Stair, preset.Host),
                 };
                 pad.Points.Add(P(0f, i * pitch));

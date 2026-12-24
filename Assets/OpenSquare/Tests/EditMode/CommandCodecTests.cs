@@ -376,6 +376,13 @@ namespace OpenSquare.Tests
             Assert.That((back.Number, back.PartId, back.Editor), Is.EqualTo((2, 9, false)));
         }
 
+        static OpenSquare.Core.Air.AirportPart HeliPad(float2 at, float length)
+        {
+            var pad = new OpenSquare.Core.Air.AirportPart { Kind = OpenSquare.Core.Air.AirportPartKind.HeliPad, SizeX = length };
+            pad.Points.Add((at.x, at.y));
+            return pad;
+        }
+
         static AirportPart Water(AirportPartKind kind, params (float x, float z)[] points)
         {
             var p = new AirportPart { Kind = kind };
@@ -406,6 +413,7 @@ namespace OpenSquare.Tests
                 new AddSeaplanePartCommand(0, Water(AirportPartKind.Waterlane, (0f, 0f), (900f, 0f)), "core.europe-vehicles/floatplane", false),
                 new AddSeaplanePartCommand(3, Water(AirportPartKind.FloatingBerth, (0f, 0f)), null, false),
                 new RemoveSeaplanePartCommand(3, 4), new SetSeaplaneBaseCommand(3, "Lagoon", true, null), new SetSeaplaneLineColourCommand(2, 0x26B3BF),
+                new AddHeliportPartCommand(1, 0, HeliPad(at, 13f), 2, false), new RemoveHeliportPartCommand(1, 0, 3),
                 new AddRestrictedAreaCommand(RestrictedAreaKind.Danger, 1f, 2f, 3000f, 0f, 1500f, null),
             };
             foreach (ISimCommand c in fair) Assert.That(() => Sent(c), Throws.Nothing, c.GetType().Name);
@@ -419,6 +427,11 @@ namespace OpenSquare.Tests
             AssertRefusedOnTheWire(new PlaceHeliportCommand("pad", far, 0f, false), "a heliport off any map");
             AssertRefusedOnTheWire(new RemoveAirportCommand(at, 1e20f), "whatever airport there is");
             AssertRefusedOnTheWire(new RemoveHeliportCommand(at, 1e20f), "whatever heliport there is");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(far, 13f), 2, false), "a pad off any map");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 4_000f), 2, false), "a pad for a helicopter of 4 km");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 13f), 2_000_000, false), "two million approach paths");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, HeliPad(at, 4_000f), false), "the same pad as an airport's part");
+            AssertRefusedOnTheWire(new RemoveHeliportPartCommand(-1, 0, 3), "a heliport below 1");
 
             var side = new PlaceAirportCommand("airport", at, 0f, 0f, 1, false);
             typeof(PlaceAirportCommand).GetField(nameof(PlaceAirportCommand.Side)).SetValue(side, 5000);

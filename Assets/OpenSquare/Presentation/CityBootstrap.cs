@@ -92,6 +92,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<GroundVehicleView>(city);   // the airports' ground vehicles round the parked planes and in their yards (#1417)
             AddIfMissing<FuelTankerView>(city);   // road tankers unloading at the airports' racks (#1442)
             AddIfMissing<TerminalView>(city);   // the inside of the terminals, and their passengers on foot (#1450, #1451)
+            AddIfMissing<HeliportView>(city);   // heliports and vertiports from parts (#1444)
             AddIfMissing<HeliShuttleView>(city);   // passenger helicopters flying their shuttle lines (#425)
             AddIfMissing<SeaplaneView>(city);   // seaplane bases on the water, their craft moored and flying (#1437)
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)

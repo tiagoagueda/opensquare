@@ -3452,7 +3452,12 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
   `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
   gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
-  long sides; and the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`. Parts face
+  long sides; the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`; the parts of
+  heliports and vertiports (#1443: `heli-pad` and `vertipad`, a 26 m site for a 13 m helicopter
+  that the game scales, `heli-stand`, `heli-charger`, `heli-fire-station`, `heli-fire-post`,
+  `heli-deck`, `heli-column` and `heli-core`, the last three stretched to a roof pad's height)
+  and `gbas-station`. The new ones that are not symmetric are mirrored across X at the end
+  (`mirror_x`), because the game negates glTF X. Parts face
   +Z with their working side towards the aircraft; a rail depot,
   goods shed, freight sidings, a level crossing with half barriers,
   signals, a signal gantry, a buffer stop, a footbridge and a signal box

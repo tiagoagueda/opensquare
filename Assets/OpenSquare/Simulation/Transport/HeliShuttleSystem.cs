@@ -53,20 +53,40 @@ namespace OpenSquare.Simulation.Transport
         protected override void OnUpdate()
         {
             SyncHeightLimits();
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            // Whether a pad stands in a congested area is asked once a day (#1444), with or without lines: the town grows round it.
+            bool ask = clock.DayNumber != Heliports.CongestedDay;
+            if (Lines.Count == 0 && !ask)
+            {
+                m_LastPads.Clear();
+                return;
+            }
+
+            // The town as the helicopters see it (#425), built afresh once on a day the lines fly or the pads are asked (never kept, so a loaded game plans the same).
+            HeliAirspace space = null;
+            bool built = false;
+            HeliAirspace Town()
+            {
+                if (!built)
+                {
+                    space = BuildAirspace(EntityManager);
+                    built = true;
+                }
+
+                return space;
+            }
+
+            Dictionary<long, HeliPad> pads = Pads(EntityManager, out int airportPassengers);
+            if (ask && Heliports.RefreshCongested(clock.DayNumber, pads.Values, p => !p.Airport && IsDense(Town(), p))) pads = Pads(EntityManager, out airportPassengers);
             if (Lines.Count == 0)
             {
                 m_LastPads.Clear();
                 return;
             }
 
-            SimClock clock = SystemAPI.GetSingleton<SimClock>();
             int residents = SystemAPI.TryGetSingleton(out PopulationStats pop) ? pop.Residents : 0;
-            Dictionary<long, HeliPad> pads = Pads(EntityManager, out int airportPassengers);
             m_LastPads = pads;
             TrafficTravelTimes driving = World.GetExistingSystemManaged<TrafficSystem>()?.TravelTimes;
-            // The town as the helicopters see it (#425), built afresh once on a day the lines fly (never kept, so a loaded game plans the same).
-            HeliAirspace space = null;
-            bool built = false;
             Lines.Update(clock.CalendarMs, id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null,
                 (a, b) =>
                 {
@@ -74,16 +94,7 @@ namespace OpenSquare.Simulation.Transport
                     return s > 0 ? s / 60f : (float)(HeliShuttles.Km(a, b) * 1.3 / 30.0 * 60.0);
                 },
                 residents, airportPassengers, id => TransportContent.Current.Helicopters.Find(id),
-                (a, b) =>
-                {
-                    if (!built)
-                    {
-                        space = BuildAirspace(EntityManager);
-                        built = true;
-                    }
-
-                    return HeliCorridors.Plan(space, a, b, TransitRules.Current.Helicopters);
-                });
+                (a, b) => HeliCorridors.Plan(Town(), a, b, TransitRules.Current.Helicopters));
             Lines.TakeMoney(out long income, out long cost);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             budget?.Receive(FareIncomeLine, income);
@@ -138,7 +149,8 @@ namespace OpenSquare.Simulation.Transport
                     var lines = new List<(float x0, float z0, float x1, float z1)>();
                     foreach (AirportPart path in HeliportDesign.Paths(h.Plan, pad)) lines.Add(HeliShuttles.PadLine(pad.At.x, pad.At.z, path.HeadingDeg));
                     if (lines.Count == 0) continue;
-                    ulong id = HeightLimitIdBase + (1UL << 20) + ((ulong)(uint)h.Number << 8) + (ulong)(uint)(pad.Id & 0xFF);
+                    // A part's number past 255 (a heliport changed a lot, #1444) goes to a block of its own; the others keep the ids saved maps know.
+                    ulong id = pad.Id <= 0xFF ? HeightLimitIdBase + (1UL << 20) + ((ulong)(uint)h.Number << 8) + (ulong)(uint)pad.Id : HeightLimitIdBase * 2 + ((ulong)(uint)h.Number << 20) + (ulong)(uint)pad.Id;
                     float ground = Core.Terrain.MapSession.GroundHeight(pad.At.x, pad.At.z);
                     limits.SetAirport(id, Core.Terrain.Layers.AerodromeClass.Heliport, ground + HeliportDesign.HeightOf(pad), lines.ToArray());
                     now.Add(id);
@@ -219,6 +231,9 @@ namespace OpenSquare.Simulation.Transport
             return space;
         }
 
+        /// <summary>Whether a pad stands in a dense cell of the town (<see cref="HeliAirspace.Dense"/>): a congested area for the class 1 rule (#1423). False without a map.</summary>
+        public static bool IsDense(HeliAirspace space, in HeliPad pad) => space != null && space.Cell(pad.X, pad.Z, out int cx, out int cz) && space.Dense(cx, cz);
+
         /// <summary>The way a line would fly between two pads over the town as it is now (issue #425), for the line tool and the command.</summary>
         public static HeliRoute Route(EntityManager em, in HeliPad from, in HeliPad to) => HeliCorridors.Plan(BuildAirspace(em), from, to, TransitRules.Current.Helicopters);
 
@@ -297,7 +312,12 @@ namespace OpenSquare.Simulation.Transport
 
             // The pads of heliports and vertiports from parts, and of the airports' plans (#1423): only the parts open today.
             long today = Today(em);
-            foreach (HeliPad p in Heliports.Pads(today)) pads[p.Id] = p;
+            foreach (Heliport h in Heliports.All)
+            {
+                int number = h.Number;
+                foreach (HeliPad p in HeliportBook.PadsOf(h.Plan, part => HeliportBook.PadId(number, part), today)) pads[p.Id] = Levelled(p, h.Plan, HeliportBook.PadId(number, 0));
+            }
+
             AirportSystem airports = AirportSystem.Of(em.World);
             if (airports != null)
             {
@@ -305,8 +325,16 @@ namespace OpenSquare.Simulation.Transport
                 {
                     int number = a.Number;
                     if (a.Plan == null) continue;
-                    foreach (HeliPad p in HeliportBook.PadsOf(a.Plan, part => AirportPlanPadIdBase + ((long)number << 20) + part, today)) pads[p.Id] = p;
+                    foreach (HeliPad p in HeliportBook.PadsOf(a.Plan, part => AirportPlanPadIdBase + ((long)number << 20) + part, today)) pads[p.Id] = Levelled(p, a.Plan, AirportPlanPadIdBase + ((long)number << 20));
                 }
+            }
+
+            // The ones the town has closed in on, as of today (#1444).
+            foreach (long id in Heliports.Congested)
+            {
+                if (!pads.TryGetValue(id, out HeliPad p)) continue;
+                p.Congested = true;
+                pads[id] = p;
             }
 
             airportPassengers = 0;
@@ -320,6 +348,14 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return pads;
+        }
+
+        /// <summary>A pad of a plan with how much above its middle's ground it is drawn (<see cref="HeliPad.RiseM"/>); <paramref name="idBase"/> is what its part's id was added to.</summary>
+        static HeliPad Levelled(HeliPad pad, AirportPlan plan, long idBase)
+        {
+            AirportPart part = pad.HeightM > 0f || !Core.Terrain.MapSession.HasMap ? null : plan.Find((int)(pad.Id - idBase));
+            if (part != null) pad.RiseM = HeliportPieces.LevelOf(part, Core.Terrain.MapSession.GroundHeight) - Core.Terrain.MapSession.GroundHeight(pad.X, pad.Z);
+            return pad;
         }
 
         /// <summary>The calendar day number, or <see cref="long.MinValue"/> before the clock runs.</summary>

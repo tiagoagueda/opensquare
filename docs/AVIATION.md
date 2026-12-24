@@ -274,8 +274,48 @@ aerodrome_rules = {
 | `vertiport` | one pad (D 12), vertical box, 3 stands with 350 kW chargers |
 | `vertiport-roof` | a vertiport 18 m up on a car park, lift and stair, 2 stands with chargers |
 
-Build one with the `heli place` console command or `PlaceHeliportCommand`; `heli ports`
-lists the heliports and their findings.
+Build one with its tile in the HUD, the `heli place` console command or
+`PlaceHeliportCommand`; `heli ports` lists the heliports and their findings.
+
+**Tools** (issue #1444, `PathToolsHud.Heliports.cs`; the helicopters' tab of the dock): a
+tile for each preset, one each for a single pad, approach path, stand, charger and fire
+cover, and two that remove a part or a whole heliport. A preset or a pad takes a second
+click for the heading its first path is flown in on. Options: the design length (10, 12,
+13, 16, 20 m), the number of paths, helicopter or vertiport pad, the charger's power
+(150, 350, 600 kW) and the pad's own cap on movements an hour. While placing, the outline
+of the areas and paths is drawn, and the hint gives the price with the first warnings, or
+why it cannot be built.
+
+- A part joins the airport with parts it is drawn on, or else the heliport nearest within
+  120 m (`HeliportParts.JoinM`); a pad with none near begins a heliport of its own; the other
+  parts need one (`AddHeliportPartCommand`, `RemoveHeliportPartCommand`).
+- A pad clicked on a building stands on its roof, 1 m above it, with its lift, its stair
+  and the foam its fire category asks for. A roof preset takes the building's own height
+  when it is put on one; with no roof under it, it stands on its own columns at the preset's
+  height, and the ground must be free as for a ground pad.
+- `HeliportParts.Refusal` refuses only what the part added makes worse: a finding that was
+  there before does not stop another part. On top of the review it refuses fire cover or a
+  charger on a pad's safety area, and stands that overlap one another or hold a charger or
+  fire cover. The ground is checked too: water, a road or a building in the way, protected
+  land, another heliport or an airport (`HeliportEditor.GroundRefusal`). A heliport has at most
+  400 parts, and a part that names a pad or stand must name one of its own
+  (`HeliportParts.JoinRefusal`). The deck of a roof pad reaches 40 m for its stands and chargers
+  (`HeliportParts.DeckReachM`), and not into a taller building. The city must afford the part with all that comes with it, and
+  the parts open after their build days at the game's construction speed.
+- Removing the last pad removes the heliport. Nothing is paid back.
+
+**View** (`HeliportView`; the layout is `HeliportPieces`, Unity-free): the pads, stands,
+chargers, fire cover, decks, columns and lift shafts are models of `core.europe-airports`
+(`heli-pad`, `vertipad`, `heli-stand`, `heli-charger`, `heli-fire-station`,
+`heli-fire-post`, `heli-deck`, `heli-column`, `heli-core`), sized to the pad's design
+helicopter. A pad on a slope is levelled on a deck.
+
+**Congested pads** are looked at once a day (`HeliShuttleSystem`,
+`HeliportBook.RefreshCongested`) and again when a line is opened: a pad the town has grown
+round becomes congested, and one it left stops being so. Where class 1 is refused, a line
+whose helicopters cannot fly it stops flying until it may again; `heli` says why
+(`HeliLineSet.GroundedReason`). A line of an older save to a rooftop outside such an area flies on
+(`HeliportReview.Grounds`), and `heli pads` marks the congested ones.
 
 ### Parts
 
@@ -1114,8 +1154,8 @@ the flag 128 for end B (`AtcParts.EndB`); the default points
 The models are `core.europe-airports`' (`ils-localiser`, `ils-glide-path`,
 `approach-lights`, `papi`, `met-station`, `rvr-sensor`,
 `surveillance-radar`, `adsb-mlat-mast`, `ground-radar`, `vor-beacon`,
-`afis-hut`, `remote-tower-mast`, and `windsock-mast` for a lit windsock);
-GBAS has none yet (drawn as a slab). Radars, VORs, GBAS stations and RNAV
+`afis-hut`, `remote-tower-mast`, `windsock-mast` for a lit windsock and
+`gbas-station` for the GBAS). Radars, VORs, GBAS stations and RNAV
 procedures stand outside the airport's area; approach lights widen it.
 
 **Approach category per runway end** (decisions AC10, AX2). The runway
@@ -1555,10 +1595,12 @@ radius, floor, ceiling and name. A save without it has none. The
 survey, the staffing and the control's own gate are not saved: they are worked out again
 from the saved city. The diversions are saved with the flights (`air.flights`).
 
-`transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
+`transport.heliports` (`HeliportSaveSection`, version 2, Order 543; issues #1423, #1444): whether
 the system ran, then the next number and each heliport's number, preset id, price,
 opening day and plan (`AirportPlan.Write`, format 1: the heliport parts are new kinds, by
-value, so no format changed). A save without it has none. `transport.helicopters` is
+value, so no format changed), then (version 2) the day the pads were last looked at and the
+congested ones' ids; after a version 1 save they are looked at on the first day. A save without
+the section has none. `transport.helicopters` is
 unchanged (version 5): the pads' rules read the pads and the line types, not the lines.
 
 ### Not yet
@@ -1577,13 +1619,12 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   shaped for station parts to adopt once #1362 builds them; air cargo
   (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
   loading places.
-- The de-icing pad, the GBAS and the RNAV procedure have no model, so their
-  tiles show a pictogram.
+- The de-icing pad and the RNAV procedure have no model, and the GBAS station's
+  has no picture yet, so their tiles show a pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
   tool sets it as the runway is drawn (#1448).
-- Heliport parts have no models yet (the view draws nothing for them), and the pads
-  of heliports from parts have no tool in the HUD (the `heli place` command and
-  `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
+- The heliport tools have no undo, as the airports' have none; the ground of a heliport from
+  parts is not kept free of later roads and buildings; and one that stands alone pays no upkeep.
 
 ### Seaplane bases (issue #1424)
 
