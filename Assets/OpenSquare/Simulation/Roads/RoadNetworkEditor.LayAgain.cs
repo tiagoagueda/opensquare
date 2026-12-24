@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Underground;
@@ -35,6 +36,11 @@ namespace OpenSquare.Simulation.Roads
             public uint Street;
             public bool Walled;
             public Core.Freight.FreightTrackRole Role;
+
+            /// <summary>How it lay, for the guard of the goods terminals built since (#1646): its mode, whether it is a road, the metres it takes to each side and half its width.</summary>
+            public RoadVerticalMode Vertical;
+            public bool Road;
+            public float Takes, HalfWidth;
         }
 
         static readonly SaveSection[] s_LayAgain =
@@ -63,7 +69,14 @@ namespace OpenSquare.Simulation.Roads
                 to.Write(StreetEditor.StreetOf(em, e));
                 to.Write(IsWalled(em, e));
                 to.Write((byte)Freight.FreightQueries.RoleOf(em, e));   // #1363; the terminals' own section numbers them too
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                to.Write((byte)s.Vertical);
+                to.Write(section.Network == TrackNetwork.Road);
+                to.Write(Freight.FreightQueries.RoomOf(section, section.HalfWidth));
+                to.Write(section.HalfWidth);
             }
+
+            Freight.FreightStood.Write(em, segments, to);
 
             // The decks these carry too: they name their structure's segment again.
             var sharing = new HashSet<Entity>(segments);
@@ -119,8 +132,14 @@ namespace OpenSquare.Simulation.Roads
                     Street = from.ReadUInt32(),
                     Walled = from.ReadBoolean(),
                     Role = (Core.Freight.FreightTrackRole)from.ReadByte(),
+                    Vertical = (RoadVerticalMode)from.ReadByte(),
+                    Road = from.ReadBoolean(),
+                    Takes = from.ReadSingle(),
+                    HalfWidth = from.ReadSingle(),
                 });
             }
+
+            Freight.FreightStood stood = Freight.FreightStood.Read(from);
 
             var data = new byte[s_LayAgain.Length][];
             for (int k = 0; k < data.Length; k++) data[k] = from.ReadBytes(from.ReadInt32());
@@ -140,6 +159,11 @@ namespace OpenSquare.Simulation.Roads
                     float other = RoadHeight(em, crossing.segment, em.GetComponentData<RoadSegment>(crossing.segment), crossing.tOnSegment);
                     if (math.abs(t.Curve.Position(crossing.tOnRoad).y - other) < LayAgainClearance) return BuiltInTheWay;
                 }
+
+                // Nor through a goods terminal built there since, as any track laid (#1646).
+                bool separate = t.Vertical.Elevates() || t.Vertical.Tunnels();
+                if ((Freight.FreightGuard.CrossingRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.Road, t.Takes, t.HalfWidth, stood) ??
+                     Freight.FreightZones.RoadRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.HalfWidth)) is string goods) return goods;
             }
 
             var touched = new HashSet<Entity>();
