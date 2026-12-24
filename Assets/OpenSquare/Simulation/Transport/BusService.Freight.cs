@@ -144,15 +144,17 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A train leaving the tracks of a terminal worked by a ground frame claims its way first and waits for the points
-        /// (<see cref="GroundFrame.HoldTicks"/>): true when it does so now. It then stands on the running line, and sets off
-        /// when the hold is over.
+        /// (<see cref="GroundFrame.HoldTicks"/>): true when it does so now. It then stands on the running line, on the track it
+        /// leaves by and has claimed, which may not be the one it came in on, and sets off from there when the hold is over.
         /// </summary>
-        bool HoldsAtGroundFrame(Line line, Run run, List<long> claim, List<long> onward, ulong tick)
+        bool HoldsAtGroundFrame(Line line, Run run, List<long> claim, List<long> onward, int fromLane, float fromDistance, ulong tick)
         {
             if (!line.Freight || !run.InSiding || run.HeldUntil != 0 || !m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) || !GroundFrame.Holds(yard.Work)) return false;
             Hold(run, claim);
             run.Onward.Clear();
             run.Onward.AddRange(onward);
+            run.Lane = fromLane;
+            run.Distance = fromDistance;
             run.InSiding = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();

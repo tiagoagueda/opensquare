@@ -2090,7 +2090,7 @@ namespace OpenSquare.Simulation.Transport
         int SetOff(Line line, Run run, AgentProfile profile, Route route, List<long> claim, List<long> onward, bool shortLeg,
             int fromLane, float fromDistance, int endLane, float endDistance, ulong tick)
         {
-            if (HoldsAtGroundFrame(line, run, claim, onward, tick)) return -1; // #1363: BusService.Freight.cs
+            if (HoldsAtGroundFrame(line, run, claim, onward, fromLane, fromDistance, tick)) return -1; // #1363: BusService.Freight.cs
             Hold(run, claim);
             run.TrainLength = profile.Length;
             run.Onward.Clear();

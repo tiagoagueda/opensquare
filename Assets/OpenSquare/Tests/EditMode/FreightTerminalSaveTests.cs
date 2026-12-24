@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
     public class FreightTerminalSaveTests
     {
         const string Section = "transport.freight-terminals";
-        static readonly float3 YardAt = new float3(2_000f, 0f, 300f);
+        static readonly float3 YardAt = new float3(400f, 0f, 300f);
         static readonly SaveSection[] Sections = { new RoadSaveSection(), new JunctionSaveSection(), new TransportSaveSection(), new FreightTerminalSaveSection() };
 
         World m_World;
@@ -131,7 +131,9 @@ namespace OpenSquare.Tests
             Entity yard = Em.CreateEntity(typeof(TransportFacility));
             Em.SetComponentData(yard, new TransportFacility { Type = new FixedString64Bytes("rail.goods.shed"), Position = YardAt });
             ulong id = PersistentIds.Assign(Em, yard);
-            Do(new ConvertYardCommand(YardAt));
+            var convert = new ConvertYardCommand(YardAt);
+            Do(convert);
+            Assert.That(convert.Reason, Is.Null);
             int places = FreightQueries.All<LoadingPlace>(Em).Count, stores = FreightQueries.All<FreightStorage>(Em).Count;
             Assert.That(places, Is.GreaterThan(0));
 

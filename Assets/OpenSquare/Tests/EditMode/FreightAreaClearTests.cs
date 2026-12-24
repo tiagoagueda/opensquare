@@ -27,7 +27,7 @@ namespace OpenSquare.Tests
     public class FreightAreaClearTests
     {
         const int Me = 0, Other = 1;
-        static readonly float3 YardAt = new float3(2_000f, 0f, 300f);
+        static readonly float3 YardAt = new float3(400f, 0f, 300f);
 
         World m_World;
         bool m_Editor;

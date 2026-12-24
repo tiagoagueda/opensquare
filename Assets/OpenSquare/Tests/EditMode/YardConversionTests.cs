@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
@@ -35,6 +38,8 @@ namespace OpenSquare.Tests
 
         World m_World;
         bool m_Editor;
+        ModPackage m_Stock;
+        AssetCatalog m_OldCatalog;
 
         EntityManager Em => m_World.EntityManager;
 
@@ -48,6 +53,9 @@ namespace OpenSquare.Tests
             Core.GameSession.IsScenarioEditor = false;
             FreightFixtures.ResetRules();
             EconomySession.Prepare(FreightFixtures.Goods, new FixedFiscalRules());
+            m_OldCatalog = AssetCatalog.Current;
+            AssetCatalog.Current = new AssetCatalog();
+            FreightTrains.Clear();
         }
 
         [TearDown]
@@ -55,7 +63,40 @@ namespace OpenSquare.Tests
         {
             Core.GameSession.IsScenarioEditor = m_Editor;
             EconomySession.Reset();
+            AssetCatalog.Current = m_OldCatalog;
+            FreightTrains.Clear();
+            m_Stock?.Dispose();
+            m_Stock = null;
             m_World.Dispose();
+        }
+
+        // Locomotives and wagons to buy, as in the game.
+        void RollingStock()
+        {
+            m_Stock = ModPackage.Open(Path.Combine(FreightFixtures.Packages, "core.vehicles-germany"));
+            var errors = new List<string>();
+            AssetCatalog.Current = AssetCatalog.Build(new[] { m_Stock }, errors);
+            Assert.That(errors, Is.Empty);
+        }
+
+        // The terminal with the trains the game gives it: its goods go by their wagons too.
+        TerminalModel WithTrains(TerminalModel model)
+        {
+            Entity terminal = Only<FreightTerminal>();
+            string choice = Em.HasComponent<FreightTerminalTrain>(terminal) ? Em.GetComponentData<FreightTerminalTrain>(terminal).Train.ToString() : null;
+            model.Wagons = TerminalTrains.Of(AssetCatalog.Current, YardTrack.Unwired(RailRules.Current), model, choice, FreightTrackRules.Current,
+                TerminalTrains.YearStart(GameCalendar.DefaultStartMs)).Classes;
+            return model;
+        }
+
+        static void SaysWhatStops(ConversionPreview said, TerminalModel now)
+        {
+            foreach (GoodDef g in FreightFixtures.Goods.Goods)
+            {
+                if (g.IsService) continue;
+                bool takes = now.Takes(g, FreightDirection.Export) || now.Takes(g, FreightDirection.Import);
+                if (StockClasses.Of(g, false) != StockClass.None) Assert.That(said.GoodsThatStop.Contains(g.Id), Is.EqualTo(!takes), g.Id);
+            }
         }
 
         Entity Yard(string type, float yaw = 0.4f)
@@ -99,6 +140,7 @@ namespace OpenSquare.Tests
         [TestCase(Shed)]
         public void AConvertedYardWorksAsTheOldOneAndAsItsCardSaid(string id)
         {
+            RollingStock();
             Entity yard = Yard(id);
             TransportFacility before = Em.GetComponentData<TransportFacility>(yard);
             TransportFacilityType type = TransportCatalog.Type(id);
@@ -113,7 +155,7 @@ namespace OpenSquare.Tests
             ConvertYardCommand command = Do(new ConvertYardCommand(YardAt));
             Assert.That(command.Reason, Is.Null);
             Assert.That(command.CostCents, Is.Zero);
-            TerminalModel now = Model();
+            TerminalModel now = WithTrains(Model());
             Assert.That(now.Key, Is.EqualTo((long)PersistentIds.Of(Em, yard)), "the goods that wait know it by this");
             Assert.That(now.Gate, Is.EqualTo(old.Gate));
             Assert.That(now.LegacyAccess, Is.True);
@@ -138,15 +180,32 @@ namespace OpenSquare.Tests
             Assert.That(FreightRouting.TrainsOf(now, TerminalServiceKind.Goods, FreightTrackRules.Current), Is.EqualTo(said.Trains));
             Assert.That(now.Figures(null, RailFreight.LocoMetres, RailFreight.WagonMetres).Wagons, Is.EqualTo(said.Wagons));
             Assert.That(TerminalBudget.Posts(now, null), Is.EqualTo(said.Posts).Within(1e-3f));
-            foreach (GoodDef g in FreightFixtures.Goods.Goods)
-            {
-                if (g.IsService) continue;
-                bool takes = now.Takes(g, FreightDirection.Export) || now.Takes(g, FreightDirection.Import);
-                if (StockClasses.Of(g, false) != StockClass.None) Assert.That(said.GoodsThatStop.Contains(g.Id), Is.EqualTo(!takes), g.Id);
-            }
-
+            SaysWhatStops(said, now);
             Assert.That(said.GoodsThatStop.Any(g => FreightFixtures.Good(g).Cargo == CargoClass.Gas), Is.True, "no gas at either any more");
             Assert.That(said.GoodsThatStop.Any(g => FreightFixtures.Good(g).Cargo == CargoClass.Bulk), Is.EqualTo(id == Shed));
+        }
+
+        [Test]
+        public void ItsCardCountsOnlyTheTrainsThereAre()
+        {
+            // Nothing for sale but the game's own container train.
+            Entity yard = Yard(Sidings);
+            ConversionPreview boxes = YardConversion.Preview(Em, yard, out string reason);
+            Assert.That(boxes, Is.Not.Null, reason);
+            Assert.That(boxes.GoodsThatStop, Does.Contain("grain"));
+            Assert.That(boxes.Caps.Select(c => c.stock), Is.EqualTo(new[] { StockClass.Box }));
+
+            // The player's wagon is sold but not the locomotive: the game's trains run, for every class, not only for that wagon's.
+            RollingStock();
+            List<string> stops = YardConversion.Preview(Em, yard, out _).GoodsThatStop;
+            Assert.That(stops, Does.Not.Contain("grain"));
+            CatalogAsset wagon = FreightTrains.WagonFor(AssetCatalog.Current, YardTrack.Unwired(RailRules.Current), StockClass.Box);
+            Assert.That(wagon, Is.Not.Null);
+            Em.AddComponentData(yard, new FreightYardTrain { Locomotive = "a/loco", Wagons = wagon.FullId });
+            ConversionPreview said = YardConversion.Preview(Em, yard, out _);
+            Assert.That(said.GoodsThatStop, Is.EqualTo(stops));
+            Do(new ConvertYardCommand(YardAt));
+            SaysWhatStops(said, WithTrains(Model()));
         }
 
         [TestCase(Sidings)]

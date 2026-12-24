@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
-using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
@@ -191,7 +190,7 @@ namespace OpenSquare.Simulation.Freight
                 Model = TerminalLayouts.Model(type, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y)), (long)Core.Saving.PersistentIds.Of(em, facility), EconomySession.Catalog?.Goods),
             };
             plan.DeclaredTracks = DeclaredGround.TracksOf(plan.Parts);
-            plan.Model.Wagons = WagonsOf(em, track, plan.Choice.wagon);
+            plan.Model.Wagons = WagonsOf(em, track, plan.Model, plan.Choice);
 
             reason = FreightQueries.NumberRefusal(em);
             if (reason != null) return null;
@@ -229,33 +228,19 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>
-        /// The classes the terminal's trains carry, as bits: what the chosen wagon holds, else every class a wagon exists for
-        /// on this track. Everything when no rolling stock is loaded.
+        /// The classes the terminal's trains will carry, as bits: worked out as for a terminal that stands
+        /// (<see cref="TerminalTrains.Of"/>), so that the card says what its trains then do.
         /// </summary>
-        static uint WagonsOf(EntityManager em, YardTrack track, string chosen)
+        static uint WagonsOf(EntityManager em, YardTrack track, TerminalModel terminal, (string loco, string wagon) choice)
         {
-            AssetCatalog catalog = AssetCatalog.Current;
-            if (catalog == null) return uint.MaxValue;
-            AssetDefinition own = string.IsNullOrEmpty(chosen) ? null : catalog.Find(chosen)?.Definition;
-            if (!FreightTrains.IsWagon(own)) own = null;
             // What is on sale at the start of the year, so a loaded game counts alike.
-            long? year = null;
+            long? now = null;
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>()))
             {
-                if (q.TryGetSingleton(out SimClock clock)) year = GameCalendar.ToMilliseconds(GameCalendar.YearOf(clock.CalendarMs), 1, 1);
+                if (q.TryGetSingleton(out SimClock clock)) now = clock.CalendarMs;
             }
 
-            RailRules rules = RailRules.Current;
-            uint classes = 0;
-            for (int i = 1; i < StockClasses.Count; i++)
-            {
-                var s = (StockClass)i;
-                // The game's own container train runs wherever the gauge is the main lines'.
-                bool boxes = s == StockClass.Box && rules.GaugesWork(rules.Kind(RailKind.Heavy).GaugeMm, track.GaugeMm);
-                if (own != null ? StockClasses.Fits(s, own.Spec) : boxes || FreightTrains.WagonFor(catalog, track, s, year) != null) classes |= 1u << i;
-            }
-
-            return classes;
+            return TerminalTrains.Of(AssetCatalog.Current, track, terminal, FreightTrains.ChoiceText(choice.loco, choice.wagon), FreightTrackRules.Current, TerminalTrains.YearStart(now)).Classes;
         }
 
         // TRANSLATORS: why an old railway goods yard is not rebuilt from separate parts (tracks, loading places, stores): there is no such yard there, or it was rebuilt already.

@@ -62,7 +62,7 @@ namespace OpenSquare.Tests
             return RoadNetworkEditor.FindSegment(Em, new float3(375f, 0f, z), RoadSpec.SnapRadius, out _);
         }
 
-        void Street() => Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 340f), new float3(400f, 0f, 340f)),
+        void Street(float z = 340f, float to = 400f) => Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(to, 0f, z)),
             RoadPresets.Get(RoadPresets.LocalStreet), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
 
         static float3 At(float x, float z) => new float3(x, 0f, z);
@@ -195,7 +195,10 @@ namespace OpenSquare.Tests
 
             m_Draft.SetMode(FreightToolMode.Gate);
             m_Draft.Lanes = 3;
-            Assert.That(Paid<PlaceTerminalPartCommand>(m_Draft.Press(Em, At(420f, 60f), out _)).Reason, Is.Null);
+            Assert.That(m_Draft.Press(Em, At(390f, 75f), out string refused), Is.Null, "no road for the lorries");
+            Assert.That(refused, Is.Not.Null.And.Not.Empty);
+            Street(100f, 600f);
+            Assert.That(Paid<PlaceTerminalPartCommand>(m_Draft.Press(Em, At(390f, 75f), out _)).Reason, Is.Null);
             Only<TerminalPart>();
             Assert.That(m_Draft.Terminal, Is.EqualTo(1), "whose points the options change");
             m_Draft.SetMode(FreightToolMode.None);
@@ -205,6 +208,8 @@ namespace OpenSquare.Tests
         [Test]
         public void AReadyMadeTerminalCostsWhatTheCursorShowed([Values("rail.freight.sidings", "rail.goods.shed")] string type)
         {
+            // Along its lorry gate, 80 m south of the middle at the sidings and 43.5 m at the shed.
+            Street(type == "rail.goods.shed" ? 440f : 403f, 900f);
             m_Draft.SetMode(FreightToolMode.Preset);
             m_Draft.Preset = type;
             Assert.That(Paid<PlaceTerminalPresetCommand>(m_Draft.Press(Em, At(500f, 500f), out _)).Reason, Is.Null);
