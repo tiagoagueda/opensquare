@@ -105,6 +105,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStringOfFlagsLeansWithTheWindAcrossItAndHangsStillInACalm()
+        {
+            Assert.That(WindField.BuntingDegrees(1f, 0.25, 0f), Is.EqualTo(0f), "still in a calm");
+            for (int k = 0; k < 16; k++)
+            {
+                double phase = k / 16.0;
+                float flutter = WindField.BuntingDegrees(0f, phase, 0.5f);
+                Assert.That(System.Math.Abs(flutter), Is.LessThan(10f), "wind along the string: it only flutters");
+                Assert.That(WindField.BuntingDegrees(1f, phase, 0.5f), Is.EqualTo(WindField.BuntingLean + flutter).Within(1e-3f));
+                Assert.That(WindField.BuntingDegrees(-1f, phase, 0.5f), Is.EqualTo(-WindField.BuntingLean + flutter).Within(1e-3f), "the other way in a wind from the other side");
+                Assert.That(System.Math.Abs(WindField.BuntingDegrees(1f, phase, 1f)), Is.LessThan(90f), "never over its own line, even in a gale");
+            }
+        }
+
+        [Test]
         public void YawTurnsPlusZToTheDirection()
         {
             Assert.That(WindField.YawTowards(0f, 1f), Is.EqualTo(0f).Within(1e-4f));

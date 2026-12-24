@@ -4,15 +4,16 @@
     python3 Tools/assets/landmarks_sub_saharan_africa.py [--list]
 
 core.landmarks-sub-saharan-africa: unique landmarks that stand for real structures in South Africa, Mozambique, Angola, Mali,
-Zambia and Zimbabwe, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so a
+Zambia, Zimbabwe, Cape Verde and Ethiopia, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so a
 map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and
-docs/LANDMARKS_WORLD.md for the list (entries 235, 239, 240, 243, 248 and 252, issue #918). One pack for the region, one
+docs/LANDMARKS_WORLD.md for the list (entries 235, 239, 240, 243, 248 and 252, issue #918; 241, 242, 245 and 247, issue #1586). One pack for the region, one
 generator, built as landmarks_north_europe.py is (its helpers are copied here, not imported: importing that generator would
 build its whole pack); the models are original and stylised, true to the scale of the figures below, never traced from
 drawings or photographs.
 
 Figures and where they come from (decided 8 December 2026, #918): OpenStreetMap (the API, read on 8 December 2026) for the
-geometry, every position, heading, outline, length and span, and Wikidata (SPARQL, read on 8 December 2026) for heights. Where
+geometry, every position, heading, outline, length and span, and Wikidata (SPARQL, read on 8 December 2026) for heights; both
+were read on 23 December 2026 for the four of issue #1586, the last four below. Where
 one of them lacks a figure the other's is used and said so; where they disagree both are given below. A figure marked
 "Estimated" is in neither and is a stylised guess; every structural detail (spans, storeys, towers' sections, domes,
 pinnacles) is stylised.
@@ -80,6 +81,44 @@ pinnacles) is stylised.
   the game has no single shared lane, so the deck declares one narrow lane each way (2.5 m); the real configuration, a single
   lane whose direction alternates, waits for #926. OSM marks a viewpoint on it:
   [attraction] landmark, outdoor; capacity and stay estimated.
+- Fort Sao Sebastiao, Island of Mozambique (begun 1558). Wikidata Q1814572: no height. OSM: the fort, way 206235094, and on its
+  nodes the four buildings that are its ramparts, ways 327712540, 327712541, 327712544 and 327962378: their inner sides are
+  the courtyard's edge; the church of Sao Sebastiao (way 206237222), the open cistern (way 327575278) and the gate's passage
+  (way 327575273). The fort's way takes in the platform at the island's tip with the chapel of Nossa Senhora do Baluarte (way
+  327575277, Wikidata Q4992162, 1522), so both are drawn, and the forecourt of the gate. Four bastions (pt.wikipedia: Sao Joao,
+  Nossa Senhora, Sao Gabriel, the largest, and Santa Barbara). Heading 298, square to the west curtain with the gate.
+  Estimated: every height (the ramparts 11 m, the platform 3.5 m, the church 9 m to the eaves, the chapel 5.6 m), the walls'
+  slope; stylised: the parapet's embrasures, the guns, the sentry boxes, the gate's portal, the doors and windows of the rooms under the
+  ramparts, the ramp. OSM tags it an attraction and gives no hours or charge: [attraction] landmark, outdoor; capacity and
+  stay estimated.
+- Royal Fortress of Sao Filipe, Cidade Velha, Santiago (1587 to 1593). OSM: the wall, way 77275911 (barrier=city_wall,
+  historic=castle, tourism=attraction, opening_hours Mo-Su 08:00-18:00), the high platform along its east side, way 160660880
+  (building=yes), the entrance, node 2075192986 (fee=yes, no amount), the cistern, node 13502439201, and the footway from the
+  gate, way 197244268. Neither OSM nor the Wikidata query gives a height. Heading 72.5, square to the land front. The breaks in
+  the wall shorter than 4 m are left out. Estimated: the platform 10 m and the yard 7 m over the foot of the walls (the yard is
+  filled to that level, as on its hill), the walls' slope, the places and sizes of the chapel, the governor's house and the
+  barracks (en.wikipedia names them; OSM does not map them); stylised: embrasures, guns, sentry boxes, the gate's portal, the
+  cistern's vault. [attraction] landmark, outdoor, OSM's hours; no ticket, as OSM gives no amount; capacity and stay estimated.
+- Fasilides' Castle, Fasil Ghebbi, Gondar (17th century). Wikidata Q464695 is the whole enclosure (OSM way 1536242568, charge 35
+  USD) and has no height; only the main castle is built: OSM way 267159704, with node 3162884813 (its name) inside it: the block of 23 by 21
+  m, round towers of 3.8 m radius at three corners and of 2.3 m at the fourth, a projection on the south-east and an arm 19 m
+  long on the north-west. Its height, 32 m, is Lonely Planet's ("32m tall"; one other source gives the 32 m to the square tower,
+  which is the top here too). Heading 61.4, the front between two of the large towers. Estimated: every height below the top (the roof 15.5 m, the domes'
+  tops 24 m, the square tower's roof 27 m), the square tower's place and plan (at the corner with the small round tower: the
+  sources say the south-west corner); stylised: the openings, the wooden balconies, the battlements, and the arm drawn as an
+  outside stair to the upper floor. [attraction] landmark, outdoor: OSM's charge as 30 euros; no hours in OSM; capacity and
+  stay estimated.
+- Dona Ana Bridge, Sena to Mutarara (1934; Wikidata Q1239603: 3 670 m, 1935). OSM: the railway on the main structure, way
+  32776288 (one track, gauge 1067, electrified no, no maxspeed): straight, 2 993.2 m, bearing 74.2 from the Sena end; beyond
+  it ways 410111566 (564 m) and 410111569 (114 m) are the approach viaducts on plate girders, which are not built (#925): Betar,
+  engineers of the repairs, give 563 m and 122 m for them. The path (way 570690312, foot and bicycle, no vehicles) runs 4.4 to
+  4.7 m south-east of the track: a core.shared-path deck. The spans: seven of 50.30 m and 33 of 80.00 m, 2 992.1 m (LNEC,
+  "Avaliacao da resistencia a fadiga de pontes metalicas"; en.wikipedia and Betar the same), stretched by 0.04 per cent to
+  OSM's length; Parker trusses at most 12 m deep and Pratt trusses for the short ones (CLME 2017). Estimated: the short spans'
+  place (all at the Sena end, in the order LNEC lists them), the trusses' panels, their distance apart, the short ones' depth
+  (8 m), the walkway's width (2.4 m), the piers' shape, the rails 11 m above the river. Two pieces that meet on the pier between spans 21
+  and 22, laid out in the game's metres (GAME_SCALE, 0.11 per cent longer) so that they do. datum = "sea", so that both stand at one level: the river is 42 m above the sea there (SRTM 30 m, 41 to 44 m beside
+  the bridge), the rails 53 m; the piers end 6 m under the water, so by hand on low ground the bridge stands high.
 """
 
 import argparse
@@ -88,6 +127,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lowpoly  # noqa: E402
 from landmark_kit import Kit, coord, lerp_table, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -96,10 +136,17 @@ from track_sleepers import sleepers_z  # noqa: E402
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_sub_saharan_africa.py"
 
+lowpoly.MATERIALS.update({
+    "coral_stone": (0.76, 0.68, 0.53, 0.0, 0.95),      # Fort Sao Sebastiao's weathered coral limestone
+    "basalt_brown": (0.50, 0.39, 0.28, 0.0, 0.95),     # the brown basalt of Gondar and of Cidade Velha
+    "basalt_light": (0.60, 0.49, 0.36, 0.0, 0.95),
+    "tuff_red": (0.52, 0.27, 0.20, 0.0, 0.95),         # the dressings of Gondar's arches
+})
+
 PACK_ID = "core.landmarks-sub-saharan-africa"
 PACK = dict(
     name="Landmarks of sub-Saharan Africa",
-    description="Unique landmarks of South Africa, Mozambique, Angola, Mali, Zambia and Zimbabwe at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of South Africa, Mozambique, Angola, Mali, Zambia, Zimbabwe, Cape Verde and Ethiopia at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of sub-Saharan Africa, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -262,6 +309,11 @@ def ring_prism(m, mat, outer, inner, y0, y1, roof=None):
     """The solid between an outline and a hole inside it (a rampart round a courtyard), from y0 to y1."""
     walls(m, mat, outer, y0, y1)
     walls(m, mat, inner, y0, y1, outward=False)
+    ring_top(m, roof or mat, outer, inner, y1)
+
+
+def ring_top(m, mat, outer, inner, y):
+    """The flat surface between an outline and a hole inside it, at y."""
     o = outer if signed_area(outer) > 0 else list(reversed(outer))
     h = inner if signed_area(inner) < 0 else list(reversed(inner))
     # Bridge the hole to the outline: the hole's point furthest along +x to the nearest outline point that sees it.
@@ -283,7 +335,140 @@ def ring_prism(m, mat, outer, inner, y0, y1, roof=None):
             best = (d, i)
     i = best[1]
     poly = o[:i + 1] + h[j:] + h[:j + 1] + o[i:]
-    flat(m, roof or mat, ear_clip(poly), y1)
+    flat(m, mat, ear_clip(poly), y)
+
+
+# ---- ramparts and arches ------------------------------------------------------------------------------------------
+
+def inset(pts, d):
+    """An outline moved inwards by d metres (a number, or one for each edge i, from corner i to the next), its corners
+    mitred; a negative d moves it outwards."""
+    n = len(pts)
+    ds = list(d) if isinstance(d, (list, tuple)) else [d] * n
+    sign = 1.0 if signed_area(pts) > 0 else -1.0
+    lines = []
+    for i in range(n):
+        (ax, az), (bx, bz) = pts[i], pts[(i + 1) % n]
+        length = math.hypot(bx - ax, bz - az)
+        ux, uz = (bx - ax) / length, (bz - az) / length
+        lines.append((ax - uz * sign * ds[i], az + ux * sign * ds[i], ux, uz))
+    out = []
+    for i in range(n):
+        ax, az, ux, uz = lines[i - 1]
+        bx, bz, vx, vz = lines[i]
+        cross = ux * vz - uz * vx
+        if abs(cross) < 1e-6:
+            out.append((bx, bz))
+        else:
+            t = ((bx - ax) * vz - (bz - az) * vx) / cross
+            out.append((ax + ux * t, az + uz * t))
+    return out
+
+
+def edge_frame(pts, i):
+    """Edge i of an outline: its first corner, its direction, its outward normal and its length."""
+    (ax, az), (bx, bz) = pts[i], pts[(i + 1) % len(pts)]
+    length = math.hypot(bx - ax, bz - az)
+    ux, uz = (bx - ax) / length, (bz - az) / length
+    sign = 1.0 if signed_area(pts) > 0 else -1.0
+    return (ax, az), (ux, uz), (uz * sign, -ux * sign), length
+
+
+def battered(m, mat, low, high, y0, y1, edges=None):
+    """Sloping walls between an outline at y0 and the same outline moved inwards at y1."""
+    for i in range(len(low)) if edges is None else edges:
+        j = (i + 1) % len(low)
+        _, _, (nx, nz), _ = edge_frame(low, i)
+        p, q, r, s = low[i], low[j], high[j], high[i]
+        cx, cz = (p[0] + q[0]) / 2 - nx * 5.0, (p[1] + q[1]) / 2 - nz * 5.0
+        m.face(mat, [(p[0], y0, p[1]), (q[0], y0, q[1]), (r[0], y1, r[1]), (s[0], y1, s[1])], (cx, (y0 + y1) / 2, cz))
+
+
+def band(m, mat, outer, inner, y0, y1, edges=None):
+    """A solid strip between two parallel outlines (a cordon, a low wall), edge by edge."""
+    for i in range(len(outer)) if edges is None else edges:
+        j = (i + 1) % len(outer)
+        poly_prism(m, mat, [outer[i], outer[j], inner[j], inner[i]], y0, y1)
+
+
+def parapet(m, mat, outer, inner, y, sill, top, unit, gap, edges=None):
+    """A parapet with embrasures between two parallel outlines: solid up to the sill, then merlons about `unit` metres apart with
+    gaps between them. Gives the embrasures: (x, z on the outer line, the outward bearing in degrees)."""
+    out = []
+    for i in range(len(outer)) if edges is None else edges:
+        j = (i + 1) % len(outer)
+        (ax, az), (ux, uz), (nx, nz), length = edge_frame(outer, i)
+        band(m, mat, outer, inner, y, y + sill, [i])
+        thick = -((inner[i][0] - ax) * nx + (inner[i][1] - az) * nz)
+        n = max(1, int(length // unit))
+        for k in range(n):
+            s0, s1 = length * k / n + (gap / 2 if k else 0.0), length * (k + 1) / n - (gap / 2 if k < n - 1 else 0.0)
+            p0, p1 = (ax + ux * s0, az + uz * s0), (ax + ux * s1, az + uz * s1)
+            q0 = inner[i] if k == 0 else (p0[0] - nx * thick, p0[1] - nz * thick)
+            q1 = inner[j] if k == n - 1 else (p1[0] - nx * thick, p1[1] - nz * thick)
+            poly_prism(m, mat, [p0, p1, q1, q0], y + sill, y + top)
+            if k:
+                s = length * k / n
+                out.append((ax + ux * s, az + uz * s, math.degrees(math.atan2(nx, nz))))
+    return out
+
+
+def turned(cx, cz, deg, u, v):
+    """The point u to the right and v forward of (cx, cz) for something facing the bearing deg."""
+    a = math.radians(deg)
+    return cx + u * math.cos(a) + v * math.sin(a), cz - u * math.sin(a) + v * math.cos(a)
+
+
+def panel(m, mat, cx, cz, deg, width, y0, y1, proud=0.08, arched=True, back=0.3):
+    """A door, window or frame on a wall that faces the bearing deg at (cx, cz): round-headed, from y0 to y1, standing `proud`
+    of the wall."""
+    half = width / 2
+    ring = [(-half, y0), (half, y0)]
+    if arched:
+        ring += [(half * math.cos(math.pi * k / 6), y1 - half + half * math.sin(math.pi * k / 6)) for k in range(7)]
+    else:
+        ring += [(half, y1), (-half, y1)]
+    n = len(ring)
+    pts = []
+    for v in (-back, proud):
+        for u, y in ring:
+            x, z = turned(cx, cz, deg, u, v)
+            pts.append((x, y, z))
+    m.solid(mat, pts, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def cannon(m, x, z, deg, y):
+    """A gun on its carriage at an embrasure at (x, z) that faces deg, on a rampart at y."""
+    cx, cz = turned(x, z, deg, 0.0, -2.2)
+    obox(m, "timber_dark", cx, cz, 0.45, 0.9, deg, y, y + 0.65)
+    a, b = turned(x, z, deg, 0.0, -3.2), turned(x, z, deg, 0.0, -0.1)
+    m.tube("iron", (a[0], y + 0.9, a[1]), (b[0], y + 0.9, b[1]), 0.26, 0.17, seg=6)
+
+
+def sentry_box(m, mat, x, z, y, r=1.15):
+    """A round sentry box (guarita) corbelled out over a rampart's corner, with a domed top; y is the rampart's walk."""
+    m.frustum(mat, x, z, 0.35, r + 0.2, y - 1.8, y, seg=10)
+    m.frustum(mat, x, z, r, r, y, y + 2.7, seg=10)
+    m.frustum(mat, x, z, r + 0.2, r + 0.2, y + 2.7, y + 2.95, seg=10)
+    m.ellipsoid(mat, x, y + 2.95, z, r, 1.3, r, seg=10, rings=6)
+    m.frustum(mat, x, z, 0.16, 0.05, y + 4.2, y + 4.8, seg=6)
+    for k in range(4):
+        deg = 45.0 + 90.0 * k
+        px, pz = turned(x, z, deg, 0.0, r * 0.95)
+        panel(m, "window", px, pz, deg, 0.35, y + 1.3, y + 2.2, arched=False, back=0.1)
+
+
+def quad_gable(m, mat, quad, y, rise, eaves=0.0):
+    """A gabled roof over four corners in order, its ridge from the middle of the first side to the middle of the third."""
+    p = inset(quad, -eaves) if eaves else quad
+    a = ((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2)
+    b = ((p[2][0] + p[3][0]) / 2, (p[2][1] + p[3][1]) / 2)
+    m.solid(mat, [(x, y, z) for x, z in p] + [(a[0], y + rise, a[1]), (b[0], y + rise, b[1])],
+            [(0, 1, 2, 3), (0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5)])
+
+
+def middle(pts):
+    return math.fsum(p[0] for p in pts) / len(pts), math.fsum(p[1] for p in pts) / len(pts)
 
 
 # =============================================================================
@@ -407,11 +592,18 @@ def bend(m, f, light_id):
     pts[:] = [(k, round(x + f(z), 2) + 0.0, y, z) for k, x, y, z in pts]
 
 
-def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure):
+# The game's map has 111 320 m to a degree (AssetLocation.MetresPerDegree), not PER_DEGREE's 111 195: pieces that must meet are
+# laid out in the game's metres, 0.11 per cent longer, or they would stand apart by that share of their length.
+GAME_SCALE = 111320.0 / PER_DEGREE
+
+
+def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure, stretch=1.0):
     """One piece of a bridge: drawn about the chord's middle by build_real(m, scale), bent, mirrored and recentred. The
     chainage runs along the line; the chord is a little shorter where the line bends, so the piece is drawn with chainage
-    scaled to the chord (scale = chord / stretch)."""
+    scaled to the chord (scale = chord / stretch). stretch: GAME_SCALE for a piece that meets another one."""
     mid, heading, length, table = align.frame(s0, s1)
+    if stretch != 1.0:
+        length, table = length * stretch, [(z * stretch, x * stretch) for z, x in table]
     scale = length / (s1 - s0)
     f = lambda z: lerp_table(table, z)
 
@@ -421,6 +613,8 @@ def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_
         finish(m, pid)
 
     lat, lon = origin_at(full, pid, mid[0], mid[1], heading)
+    if stretch != 1.0:
+        lat, lon = mid[0] + (lat - mid[0]) / stretch, mid[1] + (lon - mid[1]) / stretch
     sx, sz = SHIFTS[pid]
 
     def at(x, z):
@@ -986,6 +1180,647 @@ def vf_tables():
 
 
 EXTRA[VF_ID] = vf_tables()
+
+
+# =============================================================================
+# Fort Sao Sebastiao, Ilha de Mocambique (1558)
+# =============================================================================
+#
+# The rampart is one ring between the outer wall (way 206235094, without its two outworks) and the courtyard's edge (the inner
+# sides of the four rampart buildings, ways 327712540, 327712541, 327712544 and 327962378).
+
+SS_ID = "fortaleza-de-sao-sebastiao"
+SS_LAT, SS_LON = -15.0288, 40.7434             # a point in the courtyard, the model's drawing origin
+SS_HEADING = 298.0                             # square to the west curtain, the one with the gate (nodes of way 206235094)
+SS_OUTER = [(-15.0296547, 40.742165), (-15.0295283, 40.742773), (-15.0292772, 40.7428417), (-15.0293042, 40.7430265),
+            (-15.029353, 40.7432704), (-15.029521, 40.7437033), (-15.0295926, 40.7436775), (-15.0295873, 40.7435382),
+            (-15.0296547, 40.7435114), (-15.029893, 40.7439889), (-15.0295633, 40.7441257), (-15.0295239, 40.7440495),
+            (-15.0291438, 40.7442909), (-15.0291672, 40.7443449), (-15.0290078, 40.7444695), (-15.0288853, 40.7443241),
+            (-15.0289268, 40.7442705), (-15.0288669, 40.7441944), (-15.0284113, 40.743616), (-15.0280046, 40.74338),
+            (-15.0279553, 40.7434283), (-15.0276756, 40.7432164), (-15.0276885, 40.7431842), (-15.0281444, 40.7429857),
+            (-15.02816, 40.7430367), (-15.0286781, 40.7431198), (-15.0290278, 40.7429267), (-15.029178, 40.7424627),
+            (-15.0291241, 40.7424327), (-15.0294112, 40.7421435)]
+SS_COURT = [(-15.0291188, 40.74306), (-15.0287479, 40.7432653), (-15.0281379, 40.743199), (-15.0280675, 40.7432946),
+            (-15.0284527, 40.7435465), (-15.0289959, 40.7441899), (-15.0290613, 40.7441485), (-15.0293385, 40.7439876),
+            (-15.0294573, 40.7439298), (-15.0293905, 40.7437749), (-15.0293683, 40.7437838), (-15.0291974, 40.7433591),
+            (-15.0291461, 40.7430918)]
+# the platform at the island's tip with the chapel: its outer edge, then back along the rampart
+SS_TIP = [(-15.0295633, 40.7441257), (-15.0296214, 40.7442406), (-15.0292846, 40.7444282), (-15.028977, 40.7445733),
+          (-15.0288864, 40.7446971), (-15.0288163, 40.7446865), (-15.0287958, 40.7445414), (-15.0288591, 40.7442848),
+          (-15.0288403, 40.74426), (-15.0288669, 40.7441944), (-15.0289268, 40.7442705), (-15.0288853, 40.7443241),
+          (-15.0290078, 40.7444695), (-15.0291672, 40.7443449), (-15.0291438, 40.7442909), (-15.0295239, 40.7440495)]
+SS_TIP_OUTER = 9                               # its first nine edges are open to the sea
+SS_FORECOURT = [(-15.0289615, 40.7429633), (-15.0288669, 40.7428638), (-15.0289373, 40.7427997), (-15.0290696, 40.7424091)]
+SS_CHURCH = [(-15.0286892, 40.7433036), (-15.0287298, 40.7434936), (-15.028513, 40.7435433), (-15.0285046, 40.7435044),
+             (-15.0284211, 40.7435236), (-15.0283888, 40.7433725)]                                   # way 206237222
+SS_CHAPEL = [(-15.0288104, 40.7445264), (-15.0288295, 40.7445396), (-15.028881, 40.7444596), (-15.0289394, 40.7444999),
+             (-15.0288599, 40.7446232), (-15.0288291, 40.7446293), (-15.0288057, 40.7446131), (-15.0288019, 40.7445823),
+             (-15.0287828, 40.7445691)]                                                              # way 327575277
+SS_CISTERN = [(-15.0289603, 40.7439902), (-15.0292452, 40.7438239), (-15.0293385, 40.7439876), (-15.0290613, 40.7441485)]
+SS_H = 11.0                                    # the ramparts' walk over the ground (estimate)
+SS_BATTER, SS_PARAPET = 0.9, 1.0               # estimates
+SS_TIP_H = 3.5                                 # estimate
+
+
+def ss_real(m):
+    o = (SS_LAT, SS_LON)
+    outer = outline_xz(o, SS_HEADING, SS_OUTER)
+    court = outline_xz(o, SS_HEADING, SS_COURT)
+    top = inset(outer, SS_BATTER)
+    # the ramparts: sloping walls, a cordon under the parapet, the walk, the parapet with its embrasures and guns
+    battered(m, "coral_stone", outer, top, 0.0, SS_H)
+    band(m, "render_cream", inset(outer, SS_BATTER - 0.22), top, SS_H - 0.45, SS_H)
+    ring_top(m, "paving", top, court, SS_H)
+    guns = parapet(m, "coral_stone", top, inset(outer, SS_BATTER + SS_PARAPET), SS_H, 0.6, 1.6, 6.5, 1.3)
+    for k, (x, z, deg) in enumerate(guns):
+        if k % 2 == 0:
+            cannon(m, x, z, deg, SS_H)
+    # sentry boxes on the bastions' points (stylised)
+    for i in (0, 9, 14, 21, 29):
+        sentry_box(m, "render_cream", top[i][0], top[i][1], SS_H)
+    # the courtyard: its limewashed fronts with a cornice, the doors and windows of the vaulted rooms under the ramparts
+    walls(m, "render_cream", court, 0.0, SS_H, outward=False)
+    band(m, "trim_white", court, inset(court, 0.3), SS_H - 0.5, SS_H + 0.25)
+    ccw = court if signed_area(court) > 0 else list(reversed(court))
+    flat(m, "gravel", ear_clip(ccw), 0.1)
+    for i in range(len(court)):
+        (ax, az), (ux, uz), (nx, nz), length = edge_frame(court, i)
+        n = int((length - 3.0) // 5.0)
+        deg = math.degrees(math.atan2(-nx, -nz))
+        for k in range(max(0, n)):
+            s = length * (k + 0.5) / n
+            px, pz = ax + ux * s, az + uz * s
+            panel(m, "door", px, pz, deg, 1.7, 0.1, 3.4)
+            panel(m, "window", px, pz, deg, 1.3, 6.0, 8.2)
+    # the ramp up to the ramparts, along the courtyard's south side
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(court, 10)
+    s0, s1, w = 7.0, length - 5.0, 3.6
+    quad = [(ax + ux * s - nx * v, az + uz * s - nz * v) for s, v in ((s0, 0.0), (s1, 0.0), (s1, w), (s0, w))]
+    m.solid("coral_stone", [(x, 0.0, z) for x, z in quad] + [(quad[1][0], SS_H, quad[1][1]), (quad[2][0], SS_H, quad[2][1])],
+            [(0, 1, 2, 3), (1, 2, 5, 4), (0, 3, 5, 4), (0, 1, 4), (3, 2, 5)])
+    # the gate in the west curtain: a portal with pilasters and a pediment, its passage dark, the Portuguese arms over it
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(outer, 25)
+    deg = math.degrees(math.atan2(nx, nz))
+    s = length - 4.8                                                   # where the path (way 327575273) goes in
+    gx, gz = ax + ux * s, az + uz * s
+    px, pz = turned(gx, gz, deg, 0.0, -0.6)
+    obox(m, "render_cream", px, pz, 3.6, 1.1, deg, 0.0, 8.2)
+    fx, fz = turned(gx, gz, deg, 0.0, 0.5)
+    for u in (-2.9, 2.9):
+        qx, qz = turned(fx, fz, deg, u, 0.0)
+        obox(m, "trim_white", qx, qz, 0.4, 0.25, deg, 0.0, 7.4)
+    obox(m, "trim_white", fx, fz, 3.8, 0.35, deg, 7.4, 8.2)
+    a, b = turned(fx, fz, deg, -3.8, 0.35), turned(fx, fz, deg, 3.8, 0.35)
+    c, d = turned(fx, fz, deg, 3.8, -1.4), turned(fx, fz, deg, -3.8, -1.4)
+    quad_gable(m, "trim_white", [a, b, c, d], 8.2, 2.0)
+    panel(m, "door", fx, fz, deg, 3.2, 0.0, 4.6)
+    panel(m, "stone_masonry", fx, fz, deg, 1.4, 5.2, 6.9, proud=0.15)
+    # the forecourt before it: a low wall, open where the path comes in
+    fore = outline_xz(o, SS_HEADING, SS_FORECOURT)
+    for (xa, za), (xb, zb) in zip(fore, fore[1:]):
+        obox(m, "coral_stone", (xa + xb) / 2, (za + zb) / 2, 0.5, math.hypot(xb - xa, zb - za) / 2 + 0.5,
+             math.degrees(math.atan2(xb - xa, zb - za)), 0.0, 3.2)
+    # the church of Sao Sebastiao in the courtyard: a gabled nave, a lower chancel, a bell gable over the door
+    ch = outline_xz(o, SS_HEADING, SS_CHURCH)
+    corner = (ch[0][0] + (ch[5][0] - ch[0][0]) * 0.72, ch[0][1] + (ch[5][1] - ch[0][1]) * 0.72)
+    nave, chancel = [ch[0], ch[1], ch[2], corner], [corner, ch[3], ch[4], ch[5]]
+    outline_prism(m, "whitewash", nave, 0.0, 9.0)
+    quad_gable(m, "terracotta", nave, 9.0, 4.2)
+    outline_prism(m, "whitewash", chancel, 0.0, 6.5)
+    quad_gable(m, "terracotta", chancel, 6.5, 3.2)
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(ch, 0)
+    deg = math.degrees(math.atan2(nx, nz))
+    cx, cz = ax + ux * length / 2, az + uz * length / 2
+    quad = [turned(cx, cz, deg, u, v) for u, v in ((-length / 2, 0.5), (length / 2, 0.5), (length / 2, -0.5), (-length / 2, -0.5))]
+    m.solid("whitewash", [(x, y, z) for y in (0.0, 9.6) for x, z in quad]
+            + [turned(cx, cz, deg, 0.0, v)[0:1] + (14.6,) + turned(cx, cz, deg, 0.0, v)[1:2] for v in (0.5, -0.5)],
+            [(0, 1, 2, 3), (0, 1, 5, 8, 4), (3, 2, 6, 9, 7), (1, 2, 6, 5), (0, 3, 7, 4), (4, 7, 9, 8), (5, 6, 9, 8)])
+    bx, bz = turned(cx, cz, deg, 0.0, 0.0)
+    obox(m, "whitewash", bx, bz, 1.5, 0.5, deg, 13.4, 16.6)
+    panel(m, "window", *turned(cx, cz, deg, 0.0, 0.5), deg, 1.2, 14.2, 16.0)
+    quad_gable(m, "trim_white", [turned(cx, cz, deg, u, v) for u, v in ((-1.8, 0.6), (1.8, 0.6), (1.8, -0.6), (-1.8, -0.6))], 16.6, 1.0)
+    fx, fz = turned(cx, cz, deg, 0.0, 0.5)
+    panel(m, "trim_white", fx, fz, deg, 4.0, 0.0, 5.6, proud=0.12)
+    panel(m, "door", fx, fz, deg, 2.8, 0.0, 5.0, proud=0.2)
+    panel(m, "window", fx, fz, deg, 1.8, 7.6, 10.0)
+    for u in (-6.0, 6.0):
+        panel(m, "window", *turned(fx, fz, deg, u, 0.0), deg, 1.3, 4.4, 7.0)
+    for i in (1, 3):                                                   # the nave's two long sides
+        (ax, az), (ux, uz), (nx, nz), length = edge_frame(nave, i)
+        for k in range(4):
+            s = length * (k + 0.5) / 4
+            panel(m, "window", ax + ux * s, az + uz * s, math.degrees(math.atan2(nx, nz)), 1.2, 4.0, 7.0)
+    # the open cistern (way 327575278)
+    pool = outline_xz(o, SS_HEADING, SS_CISTERN)
+    band(m, "coral_stone", pool, inset(pool, 0.7), 0.0, 1.1)
+    w = inset(pool, 0.7)
+    flat(m, "water", ear_clip(w if signed_area(w) > 0 else list(reversed(w))), 0.7)
+    # the platform at the island's tip, reaching under the rampart, its breastwork and the chapel of Nossa Senhora do Baluarte
+    tip = outline_xz(o, SS_HEADING, SS_TIP)
+    n = len(tip)
+    (ax, az), (bx, bz) = tip[-2], tip[-1]                              # its last corner a little further, inside the bastion
+    f = 1.0 + 2.5 / math.hypot(bx - ax, bz - az)
+    tip[-1] = (ax + (bx - ax) * f, az + (bz - az) * f)
+    plate = inset(tip, [-0.8 if SS_TIP_OUTER <= i < n - 1 else 0.0 for i in range(n)])
+    outline_prism(m, "coral_stone", plate, 0.0, SS_TIP_H, roof="gravel")
+    parapet(m, "coral_stone", plate, inset(plate, 0.8), SS_TIP_H, 0.5, 1.2, 7.0, 1.2, range(SS_TIP_OUTER))
+    chapel = outline_xz(o, SS_HEADING, SS_CHAPEL)
+    y = SS_TIP_H + 5.6
+    outline_prism(m, "whitewash", chapel, 0.0, y, roof="paving")
+    band(m, "trim_white", inset(chapel, -0.2), chapel, y - 0.4, y)
+    parapet(m, "whitewash", chapel, inset(chapel, 0.4), y, 0.35, 1.05, 1.6, 0.6)
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(chapel, 2)       # the door towards the fort (south-west)
+    deg = math.degrees(math.atan2(nx, nz))
+    dx, dz = ax + ux * length / 2, az + uz * length / 2
+    panel(m, "trim_white", dx, dz, deg, 2.6, SS_TIP_H, SS_TIP_H + 3.6, proud=0.1)
+    panel(m, "door", dx, dz, deg, 1.7, SS_TIP_H, SS_TIP_H + 3.0, proud=0.18)
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(chapel, 3)
+    for k in range(3):
+        s = length * (k + 0.5) / 3
+        panel(m, "window", ax + ux * s, az + uz * s, math.degrees(math.atan2(nx, nz)), 0.8, SS_TIP_H + 2.0, SS_TIP_H + 4.0)
+    for la, lo in ((-15.02905, 40.74335), (-15.02845, 40.74335), (-15.02882, 40.74372)):
+        x, z = real_xz(o, SS_HEADING, la, lo)
+        lamp(SS_ID, m, x, 0.1, z, height=5.0)
+
+
+def ss_build(m):
+    ss_real(m)
+    finish(m, SS_ID)
+
+
+SS_LAT2, SS_LON2 = origin_at(ss_build, SS_ID, SS_LAT, SS_LON, SS_HEADING)
+
+
+@landmark(
+    SS_ID, "Fort São Sebastião",
+    "The Portuguese fortress on the northern tip of the Island of Mozambique, begun in 1558: ramparts with four bastions, the "
+    "largest towards the town and the harbour, round a courtyard with a church and an open cistern. On the platform outside, at "
+    "the water, stands the chapel of Nossa Senhora do Baluarte of 1522. Part of a World Heritage Site.",
+    "Fort Sao Sebastiao",
+    dict(latitude=SS_LAT2, longitude=SS_LON2, heading_deg=SS_HEADING, osm="way/206235094"),
+    storeys=2, jobs=15, basement_levels=0, depth_m=3.0)
+def fortaleza_de_sao_sebastiao(m):
+    ss_build(m)
+
+
+EXTRA[SS_ID] = attraction("landmark", 400, 75, True)
+
+
+# =============================================================================
+# Royal Fortress of Sao Filipe, Cidade Velha (1587 to 1593)
+# =============================================================================
+#
+# The wall is way 77275911; the high platform along its east (land) side is way 160660880, on the same nodes. The nodes of a few
+# breaks shorter than 4 m are left out.
+
+SF_ID = "fortaleza-real-de-sao-filipe"
+SF_LAT, SF_LON = 14.9163, -23.6018             # a point in the enclosure, the model's drawing origin
+SF_HEADING = 72.5                              # square to the land front between its bastions (nodes of way 77275911)
+SF_OUTER = [(14.9163438, -23.6024287), (14.9164008, -23.6023819), (14.9164453, -23.6019147), (14.9165067, -23.6019058),
+            (14.9165585, -23.6017609), (14.9165099, -23.6017489), (14.91661, -23.6016152), (14.9165894, -23.6015456),
+            (14.9163713, -23.601542), (14.9163602, -23.6015983), (14.9160982, -23.6015126), (14.9161313, -23.6014524),
+            (14.9159817, -23.6013224), (14.9158635, -23.6014978), (14.9159122, -23.6015481), (14.915751, -23.6016728),
+            (14.9157066, -23.6016295), (14.9155706, -23.6016681), (14.9155571, -23.6017049), (14.9156844, -23.6018466),
+            (14.9158814, -23.6020231), (14.9160104, -23.6021103), (14.9159676, -23.6021657), (14.9161227, -23.6023362),
+            (14.9162387, -23.6023316)]
+SF_HIGH_EDGES = (6, 19)                        # the platform runs from edge 5 (partly) to corner 19 of the wall
+SF_HIGH_NW = (14.9165955, -23.6016334)         # where it leaves the wall, on edge 5
+SF_HIGH_IN = [(14.9160001, -23.6015036), (14.9161406, -23.6015765), (14.9161341, -23.6016101), (14.9164821, -23.6017075),
+              (14.9165515, -23.6016216)]
+SF_LOW, SF_TOP = 7.0, 10.0                     # the ground inside and the platform, over the foot of the walls (estimates)
+SF_BATTER = 0.12                               # metres in for each metre up (estimate)
+SF_PARAPET = 0.9
+SF_WAY = [(14.9160731, -23.602223), (14.9162207, -23.6022956), (14.9162526, -23.602203), (14.9161675, -23.6019578),
+          (14.9162454, -23.6018303), (14.9164132, -23.6018494), (14.9165054, -23.6017207)]     # way 197244268, to the platform
+SF_CISTERN = (14.916167, -23.602013)           # node 13502439201
+
+
+def sf_real(m):
+    o = (SF_LAT, SF_LON)
+    at = lambda la, lo: real_xz(o, SF_HEADING, la, lo)
+    stone, light = "basalt_brown", "basalt_light"
+    outer = outline_xz(o, SF_HEADING, SF_OUTER)
+    n = len(outer)
+    low = inset(outer, SF_BATTER * SF_LOW)
+    # the whole enclosure is filled to the level of its yard, as on its hill, behind sloping walls
+    battered(m, stone, outer, low, 0.0, SF_LOW)
+    flat(m, "gravel", ear_clip(low if signed_area(low) > 0 else list(reversed(low))), SF_LOW)
+    # the high platform along the land front: the wall's own outer edges go on up; its inner side is upright
+    (ax, az), (ux, uz), _, _ = edge_frame(outer, 5)
+    qx, qz = at(*SF_HIGH_NW)
+    s = (qx - ax) * ux + (qz - az) * uz
+    nodes = [(ax + ux * s, az + uz * s)] + outer[SF_HIGH_EDGES[0]:SF_HIGH_EDGES[1] + 1] + outline_xz(o, SF_HEADING, SF_HIGH_IN)
+    out_edges = SF_HIGH_EDGES[1] - SF_HIGH_EDGES[0] + 1
+    k = len(nodes)
+    walk = lambda d: inset(nodes, [d if i < out_edges else 0.0 for i in range(k)])
+    p0, p1 = walk(SF_BATTER * SF_LOW), walk(SF_BATTER * SF_TOP)
+    battered(m, stone, p0, p1, SF_LOW, SF_TOP)
+    flat(m, "paving", ear_clip(p1 if signed_area(p1) > 0 else list(reversed(p1))), SF_TOP)
+    band(m, light, walk(SF_BATTER * SF_TOP - 0.2), p1, SF_TOP - 0.4, SF_TOP, range(out_edges))
+    guns = parapet(m, stone, p1, walk(SF_BATTER * SF_TOP + SF_PARAPET), SF_TOP, 0.6, 1.5, 6.0, 1.2, range(out_edges))
+    for x, z, deg in guns:
+        cannon(m, x, z, deg, SF_TOP)
+    # the lower wall on the cliffs round the rest, with its own parapet
+    rest = [i for i in range(n) if not SF_HIGH_EDGES[0] <= i < SF_HIGH_EDGES[1] and i != 5]
+    band(m, light, inset(outer, SF_BATTER * SF_LOW - 0.2), low, SF_LOW - 0.4, SF_LOW, rest)
+    inner = inset(outer, SF_BATTER * SF_LOW + SF_PARAPET)
+    guns = parapet(m, stone, low, inner, SF_LOW, 0.7, 1.7, 8.0, 1.2, rest)
+    for i, (x, z, deg) in enumerate(guns):
+        if i % 2 == 0:
+            cannon(m, x, z, deg, SF_LOW)
+    # and on the stretch of edge 5 before the platform
+    f = s / edge_frame(outer, 5)[3]
+    stretch = [low[5], (low[5][0] + (low[6][0] - low[5][0]) * f, low[5][1] + (low[6][1] - low[5][1]) * f),
+               (inner[5][0] + (inner[6][0] - inner[5][0]) * f, inner[5][1] + (inner[6][1] - inner[5][1]) * f), inner[5]]
+    poly_prism(m, stone, stretch, SF_LOW, SF_LOW + 1.7)
+    # sentry boxes on the corners (stylised)
+    for x, z, y in [(p1[i][0], p1[i][1], SF_TOP) for i in (2, 7, 13)] + [(low[i][0], low[i][1], SF_LOW) for i in (0, 22, 23)]:
+        sentry_box(m, light, x, z, y)
+    # the gate beside the north bastion (node 2075192986): an arched portal in the land front
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(outer, 7)
+    deg = math.degrees(math.atan2(nx, nz))
+    gx, gz = ax + ux * 6.0, az + uz * 6.0
+    obox(m, light, *turned(gx, gz, deg, 0.0, -0.6), 2.6, 1.0, deg, 0.0, 6.4)
+    obox(m, light, *turned(gx, gz, deg, 0.0, -0.6), 2.9, 1.2, deg, 6.4, 6.9)
+    fx, fz = turned(gx, gz, deg, 0.0, 0.4)
+    panel(m, "stone_masonry", fx, fz, deg, 3.4, 0.0, 4.9, proud=0.1)
+    panel(m, "door", fx, fz, deg, 2.5, 0.0, 4.3, proud=0.18)
+    # the stairs from the yard to the platform, along its inner side
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(nodes, out_edges)
+    for j in range(10):
+        s0 = 14.0 + 0.6 * j
+        cx, cz = ax + ux * (s0 + 0.3) + nx * 1.4, az + uz * (s0 + 0.3) + nz * 1.4
+        obox(m, light, cx, cz, 1.4, 0.3, math.degrees(math.atan2(ux, uz)), SF_LOW, SF_LOW + 0.3 * (j + 1))
+    # inside: the barracks against the platform, the governor's house, the chapel's roofless walls, the brick cistern
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(nodes, k - 3)
+    quad = [(ax + ux * a + nx * b, az + uz * a + nz * b) for a, b in ((3.0, 0.6), (27.0, 0.6), (27.0, 7.2), (3.0, 7.2))]
+    outline_prism(m, "render_cream", quad, SF_LOW, SF_LOW + 3.2)
+    quad_gable(m, "terracotta", [quad[1], quad[2], quad[3], quad[0]], SF_LOW + 3.2, 2.2, eaves=0.4)
+    (bx, bz), (vx, vz), (wx, wz), blen = edge_frame(quad, 2)
+    for j in range(6):
+        t = blen * (j + 0.5) / 6
+        panel(m, "door" if j % 3 == 1 else "window", bx + vx * t, bz + vz * t, math.degrees(math.atan2(wx, wz)), 1.1,
+              SF_LOW + (0.0 if j % 3 == 1 else 1.0), SF_LOW + 2.4, arched=False)
+
+    def ruin(la, lo, deg, hw, hd, t, h, mat):
+        cx, cz = at(la, lo)
+        for u, v, a, b in ((0.0, hd - t, hw, t), (0.0, t - hd, hw, t), (hw - t, 0.0, t, hd - 2 * t), (t - hw, 0.0, t, hd - 2 * t)):
+            obox(m, mat, *turned(cx, cz, deg, u, v), a, b, deg, SF_LOW, SF_LOW + h)
+        return cx, cz
+
+    # the paved way (way 197244268) and the passage it takes under the platform to the gate
+    way = outline_xz(o, SF_HEADING, SF_WAY)
+    for (xa, za), (xb, zb) in zip(way, way[1:]):
+        obox(m, "paving", (xa + xb) / 2, (za + zb) / 2, 1.0, math.hypot(xb - xa, zb - za) / 2 + 0.6,
+             math.degrees(math.atan2(xb - xa, zb - za)), SF_LOW, SF_LOW + 0.06)
+    (ax, az), (ux, uz), (nx, nz), length = edge_frame(nodes, k - 2)
+    deg = math.degrees(math.atan2(nx, nz))
+    panel(m, "door", ax + ux * length / 2, az + uz * length / 2, deg, 1.9, SF_LOW, SF_LOW + 2.5)
+
+    axis = 42.0 - SF_HEADING                                       # along the platform's south-west arm
+    cx, cz = ruin(14.915915, -23.601855, axis, 4.0, 8.5, 0.4, 3.4, light)                         # the chapel of Sao Goncalo
+    quad = [turned(cx, cz, axis, u, v) for u, v in ((-4.0, 8.5), (4.0, 8.5), (4.0, 7.7), (-4.0, 7.7))]
+    m.solid(light, [(x, SF_LOW + 3.4, z) for x, z in quad] + [turned(cx, cz, axis, 0.0, v)[0:1] + (SF_LOW + 6.0,)
+            + turned(cx, cz, axis, 0.0, v)[1:2] for v in (8.5, 7.7)], [(0, 1, 2, 3), (0, 1, 4), (3, 2, 5), (1, 2, 5, 4), (0, 3, 5, 4)])
+    panel(m, "door", *turned(cx, cz, axis, 0.0, 8.5), axis, 1.6, SF_LOW, SF_LOW + 2.8, proud=0.06, back=0.05)
+    ruin(14.916100, -23.601712, axis, 5.0, 7.0, 0.4, 2.2, light)                                  # the governor's house
+    cx, cz = at(*SF_CISTERN)
+    obox(m, "brick_red", cx, cz, 3.2, 5.5, axis, SF_LOW, SF_LOW + 0.8)
+    ring = [(3.0 * math.cos(math.pi * j / 6), 1.5 * math.sin(math.pi * j / 6)) for j in range(7)]
+    pts = []
+    for v in (-5.3, 5.3):
+        for u, y in ring:
+            x, z = turned(cx, cz, axis, u, v)
+            pts.append((x, SF_LOW + 0.8 + y, z))
+    m.solid("brick_red", pts, [tuple(range(7)), tuple(range(7, 14))] + [(j, (j + 1) % 7, 7 + (j + 1) % 7, 7 + j) for j in range(7)])
+    panel(m, "door", *turned(cx, cz, axis, 0.0, 5.5), axis, 1.0, SF_LOW, SF_LOW + 1.9, proud=0.05, back=0.05)
+    for la, lo in ((14.91640, -23.60196), (14.91618, -23.60176)):
+        x, z = at(la, lo)
+        lamp(SF_ID, m, x, SF_LOW, z, height=4.0)
+
+
+def sf_build(m):
+    sf_real(m)
+    finish(m, SF_ID)
+
+
+SF_LAT2, SF_LON2 = origin_at(sf_build, SF_ID, SF_LAT, SF_LON, SF_HEADING)
+
+
+@landmark(
+    SF_ID, "Royal Fortress of São Filipe",
+    "The fortress on the plateau above Cidade Velha on Santiago, Cape Verde, built from 1587 to 1593 after Francis Drake's raid: "
+    "walls of brown stone along the cliffs' edge and a high platform with bastions and guns on the side of the land, a cistern, "
+    "the governor's house and a chapel inside. Part of a World Heritage Site.",
+    "Royal Fortress of Sao Filipe",
+    dict(latitude=SF_LAT2, longitude=SF_LON2, heading_deg=SF_HEADING, osm="way/77275911"),
+    storeys=1, jobs=10, basement_levels=0, depth_m=3.0)
+def fortaleza_real_de_sao_filipe(m):
+    sf_build(m)
+
+
+EXTRA[SF_ID] = attraction("landmark", 500, 60, True).replace("stay = ", 'open = 8\nclose = 18\ndays = "daily"\nstay = ')
+
+
+# =============================================================================
+# Fasilides' Castle, Fasil Ghebbi, Gondar (17th century)
+# =============================================================================
+#
+# Way 267159704 about the middle of its main block, facing the front between the two large round towers: the block from
+# x -12.7 to 10.45 and z -9.7 to 11.5, the towers' centres and radii, the projection on the right and the arm on the left are
+# that outline's.
+
+FG_ID = "fasil-ghebbi"
+FG_LAT, FG_LON, FG_HEADING = 12.6074, 37.47001, 61.4
+FG_H = 32.0                                    # Lonely Planet: "32m tall" (Wikidata and OSM have no height)
+FG_X0, FG_X1, FG_Z0, FG_Z1 = -12.7, 10.45, -9.7, 11.5
+FG_TOWERS = [(-12.25, 11.6, 3.8), (10.1, 12.2, 3.8), (13.7, -12.5, 3.8)]      # the domed corner towers
+FG_TURRET = (-11.8, -9.4, 2.35)                # the small round one at the fourth corner
+FG_ROOF, FG_FLOOR = 15.5, 7.6                  # the flat roof and the upper floor (estimates)
+FG_KEEP = (-12.9, -3.9, -9.9, -1.0, 27.0)      # the square tower at that corner: x, z and its roof (estimates)
+
+
+def fg_merlons(m, mat, x0, x1, z0, z1, y, step=1.5):
+    """Battlements round a rectangle: a low parapet and merlons with pointed tops."""
+    m.box(mat, x0, x1, y, y + 0.8, z1 - 0.5, z1)
+    m.box(mat, x0, x1, y, y + 0.8, z0, z0 + 0.5)
+    m.box(mat, x0, x0 + 0.5, y, y + 0.8, z0 + 0.5, z1 - 0.5)
+    m.box(mat, x1 - 0.5, x1, y, y + 0.8, z0 + 0.5, z1 - 0.5)
+
+    def merlon(cx, cz):
+        m.cbox(mat, cx, cz, 0.8 if cz in (z0 + 0.25, z1 - 0.25) else 0.5, 0.5 if cz in (z0 + 0.25, z1 - 0.25) else 0.8, y + 0.8, y + 1.5)
+        w, d = (0.4, 0.25) if cz in (z0 + 0.25, z1 - 0.25) else (0.25, 0.4)
+        m.pyramid_roof(mat, cx - w, cx + w, cz - d, cz + d, y + 1.5, 0.55)
+
+    n = max(2, int(round((x1 - x0 - 0.8) / step)))
+    for k in range(n + 1):
+        for cz in (z0 + 0.25, z1 - 0.25):
+            merlon(x0 + 0.4 + (x1 - x0 - 0.8) * k / n, cz)
+    n = max(2, int(round((z1 - z0 - 0.8) / step)))
+    for k in range(1, n):
+        for cx in (x0 + 0.25, x1 - 0.25):
+            merlon(cx, z0 + 0.4 + (z1 - z0 - 0.8) * k / n)
+
+
+def fg_opening(m, x, z, deg, width, y0, y1, mat="window"):
+    """An arched opening in a surround of red tuff."""
+    panel(m, "tuff_red", x, z, deg, width + 0.7, y0 - (0.0 if mat == "door" else 0.3), y1 + 0.35, proud=0.08)
+    panel(m, mat, x, z, deg, width, y0, y1, proud=0.16)
+
+
+def fg_balcony(m, x, z, deg, half, y):
+    """A wooden balcony on brackets, with its rail."""
+    obox(m, "timber", *turned(x, z, deg, 0.0, 0.8), half, 0.8, deg, y - 0.2, y)
+    for u in (-half + 0.2, 0.0, half - 0.2):
+        a, b = turned(x, z, deg, u, 0.0), turned(x, z, deg, u, 1.4)
+        m.beam("timber_dark", (a[0], y - 1.5, a[1]), (b[0], y - 0.2, b[1]), 0.18)
+    obox(m, "timber", *turned(x, z, deg, 0.0, 1.55), half, 0.05, deg, y + 0.9, y + 1.05)
+    for u in (-half + 0.05, half - 0.05):
+        obox(m, "timber", *turned(x, z, deg, u, 0.8), 0.05, 0.8, deg, y + 0.9, y + 1.05)
+    for k in range(9):
+        obox(m, "timber", *turned(x, z, deg, -half + 0.05 + (2 * half - 0.1) * k / 8, 1.55), 0.05, 0.05, deg, y, y + 0.9)
+
+
+def fg_real(m):
+    stone, light = "basalt_brown", "basalt_light"
+    x0, x1, z0, z1 = FG_X0, FG_X1, FG_Z0, FG_Z1
+    # the main block of two storeys, its plinth, string course and battlements
+    m.box("stone_masonry", x0 - 0.35, x1 + 0.35, 0.0, 0.9, z0 - 0.35, z1 + 0.35)
+    m.box(stone, x0, x1, 0.0, FG_ROOF, z0, z1)
+    m.box("paving", x0 + 0.5, x1 - 0.5, FG_ROOF, FG_ROOF + 0.1, z0 + 0.5, z1 - 0.5)
+    m.box(light, x0 - 0.15, x1 + 0.15, FG_FLOOR - 0.3, FG_FLOOR, z0 - 0.15, z1 + 0.15)
+    m.box(light, x0 - 0.2, x1 + 0.2, FG_ROOF - 0.35, FG_ROOF, z0 - 0.2, z1 + 0.2)
+    fg_merlons(m, stone, x0, x1, z0, z1, FG_ROOF)
+    # the projection on the right side
+    m.box(stone, x1 - 0.5, 14.7, 0.0, 11.5, -9.0, -0.95)
+    m.box(light, x1 - 0.5, 14.85, 11.2, 11.5, -9.15, -0.8)
+    fg_merlons(m, stone, x1 + 0.1, 14.7, -9.0, -0.95, 11.5)
+    # the round corner towers, a little narrower at the top, with their egg-shaped domes
+    for cx, cz, r in FG_TOWERS:
+        top = 18.6
+        m.frustum("stone_masonry", cx, cz, r + 0.3, r + 0.25, 0.0, 0.9, seg=20)
+        m.frustum(stone, cx, cz, r, r - 0.35, 0.0, top, seg=20)
+        for y in (FG_FLOOR, FG_ROOF, top):
+            m.frustum(light, cx, cz, r - 0.1, r - 0.1, y - 0.3, y, seg=20)
+        m.ellipsoid(light, cx, top, cz, r - 0.6, 4.9, r - 0.6, seg=20, rings=12)
+        m.frustum(light, cx, cz, 0.35, 0.12, top + 4.7, top + 5.8, seg=8)
+        away = math.degrees(math.atan2(cx - (x0 + x1) / 2, cz - (z0 + z1) / 2))
+        for y in (3.0, 10.2, 16.2):
+            for turn in (-50.0, 0.0, 50.0):
+                rr = r - 0.35 * y / top - 0.03
+                fg_opening(m, *turned(cx, cz, away + turn, 0.0, rr), away + turn, 0.6, y, y + 1.6)
+    # the square tower that rises over the roof, with the small round turret on its corner
+    kx0, kx1, kz0, kz1, ktop = FG_KEEP
+    m.box(stone, kx0, kx1, 0.0, ktop, kz0, kz1)
+    for y in (FG_FLOOR, FG_ROOF, 21.5, ktop):
+        m.box(light, kx0 - 0.15, kx1 + 0.15, y - 0.3, y, kz0 - 0.15, kz1 + 0.15)
+    fg_merlons(m, stone, kx0, kx1, kz0, kz1, ktop)
+    tx, tz, tr = FG_TURRET
+    m.frustum(stone, tx, tz, tr, tr - 0.15, 0.0, 28.6, seg=16)
+    m.frustum(light, tx, tz, tr + 0.1, tr + 0.1, 28.3, 28.6, seg=16)
+    m.ellipsoid(light, tx, 28.6, tz, tr - 0.25, 2.7, tr - 0.25, seg=16, rings=10)
+    m.frustum(light, tx, tz, 0.22, 0.06, 31.1, FG_H, seg=8)
+    cx, cz = (kx0 + kx1) / 2, (kz0 + kz1) / 2
+    for y in (17.6, 23.0):
+        for u in (-2.0, 2.0):
+            fg_opening(m, cx + u, kz1, 0.0, 1.1, y, y + 2.2)
+            fg_opening(m, kx1, cz + u, 90.0, 1.1, y, y + 2.2)
+        fg_opening(m, kx0, cz + 1.0, 270.0, 1.1, y, y + 2.2)
+        fg_opening(m, cx + 1.5, kz0, 180.0, 1.1, y, y + 2.2)
+    # the front between the two towers: three arches below, the hall's openings above, the middle one on a wooden balcony
+    xm = -1.1
+    fg_opening(m, xm, z1, 0.0, 2.4, 0.0, 4.6, "door")
+    for u in (-4.6, 4.6):
+        fg_opening(m, xm + u, z1, 0.0, 1.8, 0.0, 4.0, "door")
+        fg_opening(m, xm + u, z1, 0.0, 1.5, FG_FLOOR + 1.0, FG_FLOOR + 4.2)
+    fg_opening(m, xm, z1, 0.0, 1.8, FG_FLOOR, FG_FLOOR + 4.0, "door")
+    fg_balcony(m, xm, z1, 0.0, 2.2, FG_FLOOR)
+    for s in range(3):
+        m.box("stone_masonry", xm - 2.4 - 0.4 * (2 - s), xm + 2.4 + 0.4 * (2 - s), 0.0, 0.3 * (s + 1), z1, z1 + 2.2 - 0.6 * s)
+    # the right side before the projection, the back and the left side
+    for z in (2.2, 6.4):
+        fg_opening(m, x1, z, 90.0, 1.4, 1.6, 4.4)
+        fg_opening(m, x1, z, 90.0, 1.5, FG_FLOOR + 1.0, FG_FLOOR + 4.2)
+        fg_opening(m, x0, z - 0.6, 270.0, 1.4, 1.6, 4.4)
+        fg_opening(m, x0, z - 0.6, 270.0, 1.5, FG_FLOOR + 1.0, FG_FLOOR + 4.2)
+    fg_balcony(m, x1, 4.3, 90.0, 3.2, FG_FLOOR + 0.8)
+    for x in (-1.5, 2.5, 6.5):
+        fg_opening(m, x, z0, 180.0, 1.4, 1.6, 4.4)
+        fg_opening(m, x, z0, 180.0, 1.5, FG_FLOOR + 1.0, FG_FLOOR + 4.2)
+    for y in (1.8, FG_FLOOR + 0.6):
+        fg_opening(m, 14.7, -4.0, 90.0, 1.2, y, y + 2.4)
+    # the arm on the left: an outside stair of stone up to the upper floor, on an arched wall
+    a, b = (-31.5, -6.8), (-12.7, -4.75)
+    deg = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
+    length, steps, hw = math.hypot(b[0] - a[0], b[1] - a[1]), 32, 1.7
+    run = length - 2.5
+    for k in range(steps):
+        s0, s1 = run * k / steps, run * (k + 1) / steps
+        cx, cz = turned(a[0], a[1], deg, 0.0, (s0 + s1) / 2)
+        obox(m, "stone_masonry", cx, cz, hw - 0.35, (s1 - s0) / 2, deg, 0.0, FG_FLOOR * (k + 1) / steps)
+    cx, cz = turned(a[0], a[1], deg, 0.0, run + 1.25)
+    obox(m, "stone_masonry", cx, cz, hw - 0.35, 1.25, deg, 0.0, FG_FLOOR)
+    for s in (-1, 1):                                                   # its side walls, a metre over the steps
+        q = [turned(a[0], a[1], deg, s * u, v) for v in (0.0, run, length) for u in (hw - 0.35, hw)]
+        m.solid(stone, [(q[0][0], 0.0, q[0][1]), (q[1][0], 0.0, q[1][1]), (q[3][0], 0.0, q[3][1]), (q[2][0], 0.0, q[2][1]),
+                        (q[0][0], 1.0, q[0][1]), (q[1][0], 1.0, q[1][1]), (q[3][0], FG_FLOOR + 1.0, q[3][1]), (q[2][0], FG_FLOOR + 1.0, q[2][1])],
+                [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        poly_prism(m, stone, [q[2], q[3], q[5], q[4]], 0.0, FG_FLOOR + 1.0)
+        for v, h in ((run * 0.62, 3.0), (run * 0.88, 4.4)):
+            px, pz = turned(a[0], a[1], deg, s * hw, v)
+            panel(m, "window", px, pz, deg + 90.0 * s, 2.0, 0.0, h, proud=0.06)
+    fg_opening(m, FG_KEEP[0], b[1] - 0.1, 270.0, 1.5, FG_FLOOR, FG_FLOOR + 3.4, "door")
+    for x, z in ((-6.5, 17.0), (5.0, 17.0), (-22.0, 2.0)):
+        lamp(FG_ID, m, x, 0.0, z, height=3.5)
+
+
+def fg_build(m):
+    fg_real(m)
+    finish(m, FG_ID)
+
+
+FG_LAT2, FG_LON2 = origin_at(fg_build, FG_ID, FG_LAT, FG_LON, FG_HEADING)
+
+
+@landmark(
+    FG_ID, "Fasilides' Castle",
+    "The oldest and largest castle of Fasil Ghebbi, the royal enclosure of Gondar in Ethiopia, built for Emperor Fasilides in the "
+    "17th century: two storeys of brown basalt with round corner towers under egg-shaped domes, battlements and a square tower "
+    "that rises over the roof, 32 m high in all. A World Heritage Site.",
+    "Fasilides' Castle",
+    dict(latitude=FG_LAT2, longitude=FG_LON2, heading_deg=FG_HEADING, osm="way/267159704"),
+    storeys=3, jobs=20, basement_levels=0, depth_m=3.0)
+def fasil_ghebbi(m):
+    fg_build(m)
+
+
+# OSM's charge for the whole enclosure, 35 USD, about 30 euros.
+EXTRA[FG_ID] = attraction("landmark", 800, 60, True).replace("stay = ", "ticket = 30\nstay = ")
+
+
+# =============================================================================
+# Dona Ana Bridge over the Zambezi, Sena to Mutarara (1934)
+# =============================================================================
+#
+# The 40 truss spans, way 32776288, straight from end to end, in two pieces that meet on a pier (see "register_piece").
+
+DA_ID = "dona-ana-bridge"
+DA_LINE = Alignment([(-17.4455004, 35.0386104), (-17.4381711, 35.0657601)])     # Sena (south-west) to Mutarara
+DA_SPANS = [50.3] * 7 + [80.0] * 33            # LNEC: seven of 50.30 m and 33 of 80.00 m, 2 992.1 m (their order: estimate)
+DA_PIERS = [DA_LINE.length * math.fsum(DA_SPANS[:k]) / math.fsum(DA_SPANS) for k in range(len(DA_SPANS) + 1)]
+DA_CUT = 21                                    # the pier where the two pieces meet
+DA_WATER = 42.0                                # the river here above the sea (SRTM, 41 to 44 m beside the bridge)
+DA_RAIL = DA_WATER + 11.0                      # the rails over the water (estimate)
+DA_CHORD = DA_RAIL - 1.3                       # the lower chords' middle (estimate)
+DA_UNDER = DA_CHORD - 0.3
+DA_X = 2.75                                    # each truss from the track's middle (estimate)
+DA_PATH_X, DA_PATH_HALF = 4.5, 1.2             # way 570690312: 4.4 to 4.7 m south-east of the track; its width an estimate
+# The trusses' depth at the panel points: Parker trusses of ten panels, 12 m deep at most, and Pratt trusses of six.
+DA_PARKER = [0.0, 8.0, 10.0, 11.2, 11.8, 12.0, 11.8, 11.2, 10.0, 8.0, 0.0]
+DA_PRATT = [0.0, 8.0, 8.0, 8.0, 8.0, 8.0, 0.0]
+
+
+def da_span(m, z0, z1):
+    """One simple span between two piers: two trusses with curved or level top chords, the floor beams and the bracing."""
+    steel = "paint_grey"
+    depth = DA_PARKER if z1 - z0 > 65.0 else DA_PRATT
+    a, b = z0 + 0.35, z1 - 0.35
+    n = len(depth) - 1
+    zs = [a + (b - a) * k / n for k in range(n + 1)]
+    top = [DA_CHORD + d for d in depth]
+    for s in (-1, 1):
+        x = s * DA_X
+        m.box(steel, x - 0.25, x + 0.25, DA_CHORD - 0.3, DA_CHORD + 0.3, a, b)
+        for k in range(n):                                              # the end posts and the upper chord
+            m.beam(steel, (x, top[k], zs[k]), (x, top[k + 1], zs[k + 1]), 0.55)
+        for k in range(1, n):
+            m.beam(steel, (x, DA_CHORD, zs[k]), (x, top[k], zs[k]), 0.32)
+        for k in range(1, n - 1):                                       # the diagonals fall towards mid-span
+            p, q = ((top[k], DA_CHORD) if k < n // 2 else (DA_CHORD, top[k + 1]))
+            m.beam(steel, (x, p, zs[k]), (x, q, zs[k + 1]), 0.28)
+        for z in (a + 0.5, b - 0.5):                                    # the bearings on the piers
+            m.box("iron", x - 0.45, x + 0.45, DA_UNDER - 0.5, DA_UNDER, z - 0.4, z + 0.4)
+    for k in range(1, n):                                               # the struts between the upper chords, the wind bracing
+        m.beam(steel, (-DA_X, top[k], zs[k]), (DA_X, top[k], zs[k]), 0.3)
+        if k < n - 1:
+            s = 1 if k % 2 else -1
+            m.beam(steel, (-s * DA_X, top[k], zs[k]), (s * DA_X, top[k + 1], zs[k + 1]), 0.2)
+    for k in (1, n - 1):                                                # the portals
+        m.box(steel, -DA_X, DA_X, top[k] - 1.3, top[k] - 0.7, zs[k] - 0.12, zs[k] + 0.12)
+    for k in range(n + 1):                                              # the floor beams, carried out under the walkway
+        m.box(steel, -DA_X, DA_PATH_X + DA_PATH_HALF, DA_CHORD - 0.2, DA_CHORD + 0.3, zs[k] - 0.15, zs[k] + 0.15)
+
+
+def da_pier(m, z, side):
+    """A concrete pier with pointed ends, down into the river's bed; side 1 or -1 is the half of it on that side of z (at a
+    piece's end), 0 the whole."""
+    for grow, y0, y1, mat in ((0.0, DA_WATER - 6.0, DA_UNDER - 1.3, "concrete"), (0.35, DA_UNDER - 1.3, DA_UNDER - 0.5, "concrete_light"),
+                              (0.8, DA_WATER - 6.0, DA_WATER + 1.0, "concrete_dark")):
+        x, tip, h = 3.6 + grow, 5.0 + grow, 1.5 + grow
+        front, back = [(x, z + h), (-x, z + h)], [(-x, z - h), (x, z - h)]
+        pts = [(tip, z)] + (front if side >= 0 else []) + [(-tip, z)] + (back if side <= 0 else [])
+        poly_prism(m, mat, pts, y0, y1)
+
+
+def da_build(k0, k1):
+    def build(m, scale):
+        tm = (DA_PIERS[k0] + DA_PIERS[k1]) / 2
+        zs = [(t - tm) * scale for t in DA_PIERS[k0:k1 + 1]]
+        z0, z1 = zs[0], zs[-1]
+        for a, b in zip(zs, zs[1:]):
+            da_span(m, a, b)
+        for i, z in enumerate(zs):
+            da_pier(m, z, 1 if i == 0 else -1 if i == len(zs) - 1 else 0)
+        # the track in its trough, on stringers
+        m.box("paint_grey", -1.6, 1.6, DA_CHORD + 0.3, DA_RAIL - 0.45, z0, z1)
+        m.box("gravel", -1.5, 1.5, DA_RAIL - 0.45, DA_RAIL - 0.15, z0, z1)
+        sleepers_z(m, 0.0, DA_RAIL - 0.13, z0, z1, spacing=1.3, length=2.0)       # Cape-gauge sleepers (#988)
+        for r in (-1, 1):
+            x = r * 1.067 / 2
+            m.box("steel", x - 0.05, x + 0.05, DA_RAIL - 0.15, DA_RAIL, z0, z1)
+        # the walkway outside the south-east truss, with its railings
+        p0, p1 = DA_PATH_X - DA_PATH_HALF, DA_PATH_X + DA_PATH_HALF
+        m.box("concrete_light", p0, p1, DA_CHORD + 0.3, DA_RAIL - 0.75, z0, z1)
+        for x in (p0 + 0.04, p1 - 0.04):
+            for y in (DA_RAIL - 0.2, DA_RAIL + 0.35):
+                m.box("steel", x - 0.04, x + 0.04, y - 0.04, y + 0.04, z0, z1)
+            n = int(round((z1 - z0) / 8.0))
+            for i in range(n):
+                z = z0 + (z1 - z0) * (i + 0.5) / n
+                m.box("steel", x - 0.05, x + 0.05, DA_RAIL - 0.75, DA_RAIL + 0.35, z - 0.05, z + 0.05)
+    return build
+
+
+def da_tables(k0, k1):
+    def tables(at, scale):
+        tm = (DA_PIERS[k0] + DA_PIERS[k1]) / 2
+        zs = [(t - tm) * scale for t in DA_PIERS[k0:k1 + 1]]
+        solids = []
+        for i, z in enumerate(zs):
+            if i in (0, len(zs) - 1):
+                solids.append((0.0, z + (0.9 if i == 0 else -0.9), 5.4, 0.9, DA_UNDER - 0.5))
+            else:
+                solids.append((0.0, z, 5.4, 1.85, DA_UNDER - 0.5))
+        line = (zs[0], (zs[0] + zs[-1]) / 2, zs[-1])
+        return bridge_tables(at, solids, [(z, DA_UNDER) for z in line], DA_PATH_X + DA_PATH_HALF, 12.6, [
+            # OSM way 32776288: one track, 1067 mm, not electrified, no maxspeed.
+            ("railway", ['network = "rail"', 'rail = "heavy"', "tracks = 1", 'electrification = "none"', "gauge_mm = 1067"],
+             [(0.0, DA_RAIL, z) for z in line]),
+            # OSM way 570690312: a path for walking and cycling, no vehicles.
+            ("path", ['network = "path"', 'preset = "core.shared-path"'], [(DA_PATH_X, DA_RAIL - 0.75, z) for z in line])])
+    return tables
+
+
+for da_key, da_name, da_k0, da_k1, da_what in (
+        ("sena", "Dona Ana Bridge, Sena side", 0, DA_CUT, "seven spans of 50 m and fourteen of 80 m from the Sena bank"),
+        ("mutarara", "Dona Ana Bridge, Mutarara side", DA_CUT, len(DA_SPANS), "nineteen spans of 80 m to the Mutarara bank")):
+    register_piece(
+        f"{DA_ID}-{da_key}", da_name,
+        f"One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 "
+        f"and 3.67 km long with its approach viaducts: {da_what}, steel trusses with curved upper chords on concrete piers. One track "
+        "of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end.",
+        "Dona Ana Bridge", "way/32776288", DA_LINE, DA_PIERS[da_k0], DA_PIERS[da_k1], da_build(da_k0, da_k1), da_tables(da_k0, da_k1),
+        dict(datum="sea"), stretch=GAME_SCALE)
 
 
 # =============================================================================

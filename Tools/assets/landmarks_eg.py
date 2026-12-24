@@ -6,11 +6,11 @@
 core.landmarks-eg: unique landmarks that stand for real structures in Egypt, each placeable once per map ([landmark]
 unique) and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See
 docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries
-223, 224, 225 and 303, issue #918). One pack for the country, built as landmarks_north_europe.py is; the models are original
+223, 224, 225 and 303, issue #918; entry 227, issue #1586). One pack for the country, built as landmarks_north_europe.py is; the models are original
 and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (OpenStreetMap objects read with the OSM API and Wikidata read with its SPARQL endpoint,
-on 8 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
+on 8 December 2026, the Muhammad Ali Mosque's on 23 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
 simplification):
 
 - Great Pyramid of Giza (about 2560 BC). Wikidata Q37200: 146.7 m (qualified "original height") and 137.5 m
@@ -57,15 +57,29 @@ simplification):
   cresting as merlons, the minaret's outer stair as straight flights round the square stage and one turn round the
   round one. The outer enclosure (ziyada) round three sides is not drawn (not part of the OSM relation). The attraction
   (free, its hours and capacity) is estimated.
+- Muhammad Ali Mosque, Cairo (1848), on the Citadel. Wikidata Q652046: 82 m (the minarets, drawn). OSM relation 446128
+  (building=mosque, building:architecture=ottoman, height 8, start_date 1848): its outer way 27904618, 56.2 by 111.7 m, the
+  courtyard (inner way 52015089), 45.6 by 46 m, and its building parts mapped in detail (ways 1104471451 to 1104471470):
+  the prayer hall's block 49.6 by 49.5 m, the central dome 20.7 m across on a square of 24.8 m and an octagon, the four
+  half domes round it of the same width, four corner domes of 8.7 m, the apse with its half dome (15.8 m), two corner turrets
+  and the two minarets, 4 m across, where the hall meets the courtyard. The plan is OSM's throughout. +Z faces bearing 312.9
+  (north-west, the courtyard's side); the origin is the middle of the model's bounds. Not symmetric: drawn in real axes and
+  mirrored. Heights: OSM gives the minarets 64 m and the central dome 37 m; the minarets are drawn to Wikidata's 82 m (OSM's
+  shape scaled by 82/64), and the dome to 52 m, its published height (Wikipedia, "Mosque of Muhammad Ali": 21 m across and
+  52 m high inside), with every other height of the block and the courtyard OSM's scaled by 52/37 (the courtyard's 8 m to
+  11.2 m, the block's 18 m to 25.3 m). Published too: arcades under small domes round the courtyard, the ablutions
+  fountain under a wooden roof in its middle, the iron clock tower (a gift of Louis Philippe of France) on its north-west
+  side, alabaster on the lower walls. Estimated: the minarets' balconies, the number of small domes (42) and arches, the
+  windows, the clock tower's height (23 m), the fountain, the four turrets round the central dome. The attraction (its
+  hours, ticket and capacity) is estimated.
 
 Names: the romanised English names (the Arabic ones come later as the assets' own translations, issue #821).
 
-Not built here: none of this pack's starred entries; the Aswan High Dam (226: the dams are not built in this wave) and
-the Muhammad Ali Mosque (227: not starred).
+Not built here: the Aswan High Dam (226: the dams wait for issue #400).
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
 (docs/ASSETS.md); the pyramid is drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored, the
-symmetric Sphinx and tower are not; the Mosque of Ibn Tulun is mirrored.
+symmetric Sphinx and tower are not; the mosques of Ibn Tulun and Muhammad Ali are mirrored.
 
 Attractions: hours, capacities and stays are estimates. Tickets (euros): the pyramid's 28 is OSM's charge tag (1500 EGP
 for foreigners) at an estimated rate; the Sphinx's (13, the plateau) and the tower's (10) are estimates.
@@ -383,6 +397,284 @@ def mosque_of_ibn_tulun(m):
 EXTRA[TULUN_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 3000", "open = 8", "close = 17", 'days = "daily"',
     "stay = 45", "outdoor = true"])
+
+
+# =============================================================================
+# Muhammad Ali Mosque, Cairo
+# =============================================================================
+
+ALI_ID = "muhammad-ali-mosque"
+ALI_H = 82.0                   # Wikidata: the minarets (OSM's parts: 64 m)
+ALI_DOME_H = 52.0              # published (Wikipedia); OSM's part 1104471467: 37 m
+ALI_K = ALI_DOME_H / 37.0      # OSM's heights of the hall and the courtyard, scaled so the dome's is the published one
+ALI_M = ALI_H / 64.0           # and the minarets', scaled so their top is Wikidata's
+ALI_HEADING = 312.9            # the courtyard's side
+ALI_LAT, ALI_LON = 30.0289, 31.25985          # the plan is drawn about this point
+# Metres right (real x, bearing 42.9) and forward (z, bearing 312.9) of that point (OSM).
+ALI_OUTER = (-29.1, 27.1, 24.7, 81.4)         # way 27904618 round the courtyard: x0, x1, z0, z1
+ALI_COURT = (-24.0, 21.6, 30.3, 76.0)         # way 52015089
+ALI_BLOCK = (-25.6, 22.6, -22.4, 24.7)        # way 1104471452, 18 m
+ALI_SIDES = -22.0                             # the porticoes along the hall's sides run from here to the courtyard
+ALI_APSE = (-11.6, 9.8, -30.2, -22.4)         # way 1104471458, 9 m
+ALI_CENTRE = (-1.25, 1.05)                    # way 1104471467: the central dome, 10.35 m in radius
+ALI_DOME_R = 10.35
+ALI_HALVES = [(9.35, 1.15), (-12.25, 0.95), (-1.25, -9.85), (-1.3, 11.75)]       # ways 1104471463 to 1104471466, 27 m
+ALI_CORNERS = [(14.5, -15.05), (-17.0, -15.35), (14.3, 17.55), (-17.9, 17.2)]    # ways 1104471459 to 1104471462, 23 m
+ALI_TURRETS = [(21.15, -20.9), (-23.3, -21.45)]                                    # ways 1104471453 and 1104471454, 28 m
+ALI_MINARETS = [(20.45, 23.7), (-24.0, 22.8)]                                      # ways 1104471455 and 1104471456
+
+
+def on_wall(m, mat, fr, pts, d0, d1):
+    """A convex (u, y) polygon on a wall, from d0 to d1 metres out of its face. fr: (x, z, ux, uz, nx, nz), a point on the
+    face, the direction u runs along it and its outward normal."""
+    x, z, ux, uz, nx, nz = fr
+    n = len(pts)
+    p = [(x + ux * u + nx * d, y, z + uz * u + nz * d) for d in (d0, d1) for u, y in pts]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def arch_panel(m, mat, fr, u, y0, w, h, d0=-0.05, d1=0.08, seg=6):
+    """A round-headed opening w wide and h high, its foot at y0, drawn a little proud of the wall."""
+    r = w / 2
+    pts = [(u - r, y0), (u + r, y0)] + [(u + r * math.cos(math.pi * k / seg), y0 + h - r + r * math.sin(math.pi * k / seg))
+                                        for k in range(seg + 1)]
+    on_wall(m, mat, fr, pts, d0, d1)
+
+
+def colonnade(m, mat, column, fr, length, bays, pier, spring, top, thick=0.8, seg=4):
+    """An open arcade along a wall's frame: round arches on slender columns, the wall over them up to top."""
+    x, z, ux, uz, nx, nz = fr
+    step = length / bays
+    for k in range(bays):
+        a, b = k * step + pier / 2, (k + 1) * step - pier / 2
+        for u0, u1 in ((k * step, a), (b, (k + 1) * step)):
+            on_wall(m, mat, fr, [(u0, spring), (u1, spring), (u1, top), (u0, top)], -thick, 0.0)
+        c, r = (a + b) / 2, (b - a) / 2
+        curve = [(c - r * math.cos(math.pi * j / seg), spring + r * math.sin(math.pi * j / seg)) for j in range(seg + 1)]
+        for p, q in zip(curve, curve[1:]):
+            on_wall(m, mat, fr, [p, q, (q[0], top), (p[0], top)], -thick, 0.0)
+    for k in range(bays + 1):
+        u = min(max(k * step, pier / 2), length - pier / 2)
+        cx, cz = x + ux * u - nx * thick / 2, z + uz * u - nz * thick / 2
+        m.frustum(column, cx, cz, 0.36, 0.3, 0.0, spring - 0.4, seg=6)
+        m.frustum(column, cx, cz, 0.34, 0.56, spring - 0.4, spring, seg=4)
+
+
+def half_dome(m, mat, cx, cz, y, r, h, seg=16, rings=5):
+    """The upper half of an ellipsoid standing at y."""
+    p = []
+    for g in range(rings):
+        phi = math.pi / 2 * g / rings
+        for i in range(seg):
+            a = 2 * math.pi * (i + 0.5) / seg
+            p.append((cx + r * math.cos(phi) * math.cos(a), y + h * math.sin(phi), cz + r * math.cos(phi) * math.sin(a)))
+    p.append((cx, y + h, cz))
+    faces = [tuple(range(seg))]
+    for g in range(rings - 1):
+        faces += [(g * seg + i, g * seg + (i + 1) % seg, (g + 1) * seg + (i + 1) % seg, (g + 1) * seg + i) for i in range(seg)]
+    faces += [((rings - 1) * seg + i, (rings - 1) * seg + (i + 1) % seg, rings * seg) for i in range(seg)]
+    m.solid(mat, p, faces)
+
+
+def drum_windows(m, mat, cx, cz, r, n, y, w, h, facing=None):
+    """n round-headed windows round a drum; facing: only those that look away from that point (x, z)."""
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        c, s = math.cos(a), math.sin(a)
+        if facing and (cx - facing[0]) * c + (cz - facing[1]) * s < 0.35 * math.hypot(cx - facing[0], cz - facing[1]):
+            continue
+        arch_panel(m, mat, (cx + r * c, cz + r * s, -s, c, c, s), 0.0, y, w, h, d0=-0.4, d1=0.06, seg=4)
+
+
+def ali_real(m):
+    stone, alabaster, trim, lead, dark = "render_cream", "whitewash", "brick_yellow", "zinc", "window"
+    k = ALI_K
+    ox0, ox1, oz0, oz1 = ALI_OUTER
+    cx0, cx1, cz0, cz1 = ALI_COURT
+    bx0, bx1, bz0, bz1 = ALI_BLOCK
+    low = 8.0 * k                                            # the courtyard's ranges and the porticoes
+    m.box("paving", ox0 + 0.1, ox1 - 0.1, 0.0, 0.15, ALI_SIDES, oz1 - 0.1)
+    m.box("concrete_light", cx0, cx1, 0.0, 0.3, cz0, cz1)
+    # The prayer hall: a tall block, alabaster below and stone above, pilasters and rows of round-headed windows.
+    roof = 18.0 * k
+    m.box(stone, bx0, bx1, 0.0, roof, bz0, bz1)
+    m.box(trim, bx0 - 0.35, bx1 + 0.35, roof - 0.9, roof + 0.1, bz0 - 0.35, bz1 + 0.35)
+    m.box(trim, bx0 - 0.2, bx1 + 0.2, low + 0.6, low + 1.2, bz0 - 0.2, bz1 + 0.2)
+    xm, zm = (bx0 + bx1) / 2, (bz0 + bz1) / 2
+    faces = (((bx1, zm, 0, 1, 1, 0), (bz1 - bz0) / 2), ((bx0, zm, 0, 1, -1, 0), (bz1 - bz0) / 2),
+             ((xm, bz0, 1, 0, 0, -1), (bx1 - bx0) / 2), ((xm, bz1, 1, 0, 0, 1), (bx1 - bx0) / 2))
+    for fr, half in faces:
+        for i in range(8):
+            u = -half + 0.7 + (2 * half - 1.4) * i / 7
+            on_wall(m, trim, fr, [(u - 0.6, low + 1.2), (u + 0.6, low + 1.2), (u + 0.6, roof - 0.9), (u - 0.6, roof - 0.9)], -0.1, 0.25)
+        for i in range(7):
+            u = -half + 0.7 + (2 * half - 1.4) * (i + 0.5) / 7
+            for y, h in ((low + 2.0, 4.0), (low + 7.4, 3.6)):
+                arch_panel(m, trim, fr, u, y, 2.9, h + 0.5, d1=0.06)
+                arch_panel(m, dark, fr, u, y + 0.3, 2.0, h - 0.2, d1=0.12)
+            if fr[5] < 0:
+                arch_panel(m, dark, fr, u, 2.4, 1.8, 5.0, d1=0.12)
+    # The cascade of domes: the half domes and the corner domes on their drums, the square and the octagon under the great dome.
+    spring = 19.0 * k
+    x, z = ALI_CENTRE
+    for hx, hz in ALI_HALVES:
+        m.frustum(stone, hx, hz, ALI_DOME_R + 0.35, ALI_DOME_R + 0.35, roof, spring, seg=24)
+        half_dome(m, lead, hx, hz, spring, ALI_DOME_R, 8.0 * k, seg=24, rings=6)
+        d = math.hypot(hx - x, hz - z)
+        for i in range(-3, 4):                               # the windows round its foot, on the outer side
+            a = math.atan2(hz - z, hx - x) + i * 0.27
+            c, s = math.cos(a), math.sin(a)
+            if (hx - x) / d * c + (hz - z) / d * s > 0:
+                fr = (hx + (ALI_DOME_R - 0.2) * c, hz + (ALI_DOME_R - 0.2) * s, -s, c, c, s)
+                on_wall(m, stone, fr, [(-0.95, spring), (0.95, spring), (0.95, spring + 2.4), (0.0, spring + 3.1), (-0.95, spring + 2.4)], -1.2, 0.3)
+                arch_panel(m, dark, fr, 0.0, spring + 0.3, 1.1, 2.0, d1=0.38, seg=4)
+    for hx, hz in ALI_CORNERS:
+        m.frustum(stone, hx, hz, 4.8, 4.8, roof, spring, seg=16)
+        m.frustum(stone, hx, hz, 4.45, 4.45, spring, spring + 1.6, seg=16)
+        drum_windows(m, dark, hx, hz, 4.4, 8, spring + 0.25, 0.8, 1.2)
+        half_dome(m, lead, hx, hz, spring + 1.6, 4.35, 23.0 * k - spring - 1.6, seg=16, rings=4)
+        finial_ball(m, hx, 23.0 * k - 0.1, hz, 2.0)
+    m.cbox(stone, x, z, 24.8, 24.8, roof, 28.0 * k)
+    m.cbox(trim, x, z, 25.3, 25.3, 28.0 * k - 0.6, 28.0 * k + 0.08)
+    m.frustum(stone, x, z, 12.3, 12.0, 28.0 * k, 29.0 * k, seg=8)
+    drum = 29.0 * k + 3.4                                    # the window ring at the great dome's foot
+    m.frustum(stone, x, z, ALI_DOME_R + 0.3, ALI_DOME_R + 0.1, 29.0 * k, drum, seg=24)
+    drum_windows(m, dark, x, z, ALI_DOME_R + 0.2, 24, 29.0 * k + 0.6, 1.2, 2.3)
+    m.frustum(trim, x, z, ALI_DOME_R + 0.45, ALI_DOME_R + 0.45, drum - 0.3, drum + 0.08, seg=24)
+    half_dome(m, lead, x, z, drum, ALI_DOME_R, ALI_DOME_H - drum, seg=24, rings=7)
+    finial_ball(m, x, ALI_DOME_H - 0.1, z, 4.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            tx, tz = x + sx * 11.2, z + sz * 11.2
+            m.frustum(stone, tx, tz, 1.35, 1.3, 28.0 * k, 28.0 * k + 5.0, seg=8)
+            half_dome(m, lead, tx, tz, 28.0 * k + 5.0, 1.4, 1.8, seg=8, rings=3)
+            finial_ball(m, tx, 28.0 * k + 6.7, tz, 1.2)
+    for tx, tz in ALI_TURRETS:
+        m.frustum(stone, tx, tz, 2.0, 1.9, roof, 26.0 * k, seg=8)
+        m.frustum(trim, tx, tz, 2.2, 2.2, 26.0 * k - 0.5, 26.0 * k + 0.06, seg=8)
+        half_dome(m, lead, tx, tz, 26.0 * k, 1.95, 2.0 * k, seg=10, rings=3)
+        finial_ball(m, tx, 28.0 * k - 0.1, tz, 1.4)
+    # The apse with the mihrab, under a half dome of its own against the hall's back.
+    ax0, ax1, az0, az1 = ALI_APSE
+    m.box(alabaster, ax0, ax1, 0.0, 9.0 * k, az0, az1)
+    m.box(trim, ax0 - 0.25, ax1 + 0.25, 9.0 * k - 0.6, 9.0 * k + 0.08, az0 - 0.25, az1)
+    m.frustum(stone, -0.9, -20.9, 8.3, 8.3, 9.0 * k, 10.0 * k, seg=20)
+    half_dome(m, lead, -0.9, -20.9, 10.0 * k, 7.9, 5.0 * k, seg=20, rings=5)
+    for u in (-6.0, 0.0, 6.0):
+        arch_panel(m, dark, ((ax0 + ax1) / 2, az0, 1, 0, 0, -1), u, 3.0, 2.0, 5.6, d1=0.12)
+    # The porticoes along the hall's two sides, and the ranges round the courtyard, on slender columns.
+    for fx, back, n in ((ox1, bx1, 1), (ox0, bx0, -1)):
+        colonnade(m, alabaster, "trim_white", (fx, ALI_SIDES, 0, 1, n, 0), oz0 - ALI_SIDES, 10, 1.0, 5.6, low - 0.5)
+        m.box(trim, *sorted((back, fx + n * 0.25)), low - 0.5, low, ALI_SIDES - 0.2, oz0)
+        for i in range(3):
+            arch_panel(m, "door" if i == 1 else dark, (back, 0, 0, 1, n, 0), -13.0 + 14.0 * i, 0.15, 3.0, 6.6, d1=0.14)
+    wall_t = 0.9
+    for x0, x1, z0, z1 in ((ox0, ox1, oz1 - wall_t, oz1), (ox0, ox0 + wall_t, oz0, oz1 - wall_t), (ox1 - wall_t, ox1, oz0, oz1 - wall_t)):
+        m.box(stone, x0, x1, 0.0, low - 0.5, z0, z1)
+    for x0, x1, z0, z1 in ((ox0, ox1, cz1 - 0.2, oz1), (ox0, ox1, oz0, cz0 + 0.2), (ox0, cx0 + 0.2, cz0 + 0.2, cz1 - 0.2), (cx1 - 0.2, ox1, cz0 + 0.2, cz1 - 0.2)):
+        m.box(trim, x0 - (0.25 if x0 == ox0 else 0.0), x1 + (0.25 if x1 == ox1 else 0.0), low - 0.5, low, z0, z1 + (0.25 if z1 == oz1 else 0.0))
+    w, d = cx1 - cx0, cz1 - cz0
+    colonnade(m, alabaster, "trim_white", (cx0, cz0, 1, 0, 0, 1), w, 11, 1.0, 5.6, low - 0.5)
+    colonnade(m, alabaster, "trim_white", (cx0, cz1, 1, 0, 0, -1), w, 11, 1.0, 5.6, low - 0.5)
+    colonnade(m, alabaster, "trim_white", (cx0, cz0, 0, 1, 1, 0), d, 11, 1.0, 5.6, low - 0.5)
+    colonnade(m, alabaster, "trim_white", (cx1, cz0, 0, 1, -1, 0), d, 11, 1.0, 5.6, low - 0.5)
+    arch_panel(m, "door", (-1.2, bz1, 1, 0, 0, 1), 0.0, 0.15, 3.4, 7.0, d1=0.14)
+    # The small domes on the ranges: 13 along each front and back, 9 more on each side between them.
+    sx0, sx1, sz0, sz1 = (ox0 + cx0) / 2, (cx1 + ox1) / 2, (oz0 + cz0) / 2, (cz1 + oz1) / 2
+    spots = [(sx0 + (sx1 - sx0) * i / 12, sv) for sv in (sz0, sz1) for i in range(13)]
+    spots += [(su, sz0 + (sz1 - sz0) * i / 10) for su in (sx0, sx1) for i in range(1, 10)]
+    for px, pz in spots:
+        if abs(px - x) < 2.4 and pz > 70 or min(math.hypot(px - a, pz - b) for a, b in ALI_MINARETS) < 4.0:
+            continue
+        m.frustum(stone, px, pz, 2.05, 2.05, low, low + 0.5, seg=8)
+        half_dome(m, lead, px, pz, low + 0.5, 1.9, 1.7, seg=8, rings=3)
+    # The windows on the courtyard's outer walls: two rows, a gate in the middle of the long sides.
+    for fr, a, b in (((ox1, 0, 0, 1, 1, 0), oz0, oz1), ((ox0, 0, 0, 1, -1, 0), oz0, oz1), ((0, oz1, 1, 0, 0, 1), ox0, ox1)):
+        for i in range(12):
+            u = a + (b - a) * (i + 0.5) / 12
+            gate = i in (5, 6)
+            if not gate:
+                arch_panel(m, dark, fr, u, 1.6, 1.8, 3.6, d1=0.1)
+            arch_panel(m, dark, fr, u, 6.9, 1.4, 2.4, d1=0.1)
+        if fr[4]:
+            arch_panel(m, alabaster, fr, (a + b) / 2, 0.0, 5.0, 6.4, d1=0.3)
+            arch_panel(m, "door", fr, (a + b) / 2, 0.0, 3.2, 5.2, d1=0.36)
+    # The ablutions fountain: a marble basin and an octagon of columns under a broad wooden roof and a small dome.
+    fx, fz = (cx0 + cx1) / 2, (cz0 + cz1) / 2
+    m.frustum("concrete_light", fx, fz, 5.6, 5.4, 0.3, 0.9, seg=8)
+    m.frustum("trim_white", fx, fz, 2.4, 2.4, 0.9, 3.6, seg=8)
+    half_dome(m, "trim_white", fx, fz, 3.6, 2.4, 1.0, seg=8, rings=3)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.frustum("trim_white", fx + 4.6 * math.cos(a), fz + 4.6 * math.sin(a), 0.26, 0.2, 0.9, 5.4, seg=6)
+    m.frustum("timber", fx, fz, 5.2, 7.2, 5.4, 6.1, seg=8)
+    m.frustum(lead, fx, fz, 7.2, 3.6, 6.1, 7.2, seg=8)
+    m.frustum("timber", fx, fz, 3.4, 3.4, 7.2, 8.0, seg=8)
+    half_dome(m, lead, fx, fz, 8.0, 3.4, 2.6, seg=12, rings=4)
+    finial_ball(m, fx, 10.5, fz, 1.3)
+    # The clock tower on the north-west range: iron posts and braces, a floor, the clock's faces and a small cap.
+    tz, h0 = sz1, low
+    for y0, y1, r in ((h0, h0 + 4.6, 2.1), (h0 + 4.6, h0 + 8.0, 1.8)):
+        for sx in (-1, 1):
+            for s in (-1, 1):
+                m.beam("copper_green", (x + sx * r, y0, tz + s * r), (x + sx * r, y1, tz + s * r), 0.35)
+                m.beam("iron", (x + sx * r, y0, tz - s * r), (x + sx * r, y1, tz + s * r), 0.14)
+                m.beam("iron", (x - s * r, y0, tz + sx * r), (x + s * r, y1, tz + sx * r), 0.14)
+        m.cbox("copper_green", x, tz, 2 * r + 0.9, 2 * r + 0.9, y1 - 0.3, y1)
+    m.cbox("render_sage", x, tz, 2.8, 2.8, h0 + 4.6, h0 + 7.7)
+    for fr in ((x, tz + 1.4, 1, 0, 0, 1), (x, tz - 1.4, 1, 0, 0, -1), (x + 1.4, tz, 0, 1, 1, 0), (x - 1.4, tz, 0, 1, -1, 0)):
+        on_wall(m, "trim_white", fr, [(1.05 * math.cos(math.pi * j / 6), h0 + 6.2 + 1.05 * math.sin(math.pi * j / 6)) for j in range(12)], -0.05, 0.12)
+        on_wall(m, "iron", fr, [(-0.06, h0 + 6.2), (0.06, h0 + 6.2), (0.06, h0 + 7.0), (-0.06, h0 + 7.0)], 0.0, 0.18)
+        on_wall(m, "iron", fr, [(0.0, h0 + 6.14), (0.6, h0 + 6.14), (0.6, h0 + 6.26), (0.0, h0 + 6.26)], 0.0, 0.18)
+    m.frustum("copper_green", x, tz, 1.9, 1.7, h0 + 8.0, h0 + 9.0, seg=8)
+    half_dome(m, "copper_green", x, tz, h0 + 9.0, 1.8, 1.6, seg=8, rings=4)
+    finial_ball(m, x, h0 + 10.5, tz, 1.3)
+    # The two pencil minarets: a square foot to the hall's roof, the slender shaft, two balconies and a lead cone.
+    for px, pz in ALI_MINARETS:
+        m.cbox(stone, px, pz, 5.1, 5.1, 0.0, roof + 1.2)
+        m.cbox(trim, px, pz, 5.5, 5.5, roof + 0.6, roof + 1.26)
+        m.frustum(stone, px, pz, 2.5, 1.95, roof + 1.2, roof + 4.0, seg=12)
+        cone = 54.0 * ALI_M
+        lo_b, hi_b = 44.0, 57.5                                # estimated: the balconies' floors
+        for y0, y1, r0, r1 in ((roof + 4.0, lo_b, 1.95, 1.85), (lo_b, hi_b, 1.7, 1.6), (hi_b, cone, 1.45, 1.4)):
+            m.frustum(stone, px, pz, r0, r1, y0, y1, seg=12)
+        for y, r in ((lo_b, 1.85), (hi_b, 1.6)):
+            m.frustum(trim, px, pz, r, 2.8, y - 1.3, y, seg=12)
+            m.frustum(alabaster, px, pz, 2.8, 2.8, y, y + 1.1, seg=12)
+        m.frustum(trim, px, pz, 1.7, 1.7, cone - 0.5, cone, seg=12)
+        m.frustum(lead, px, pz, 1.75, 0.12, cone, ALI_H - 1.6, seg=12)
+        finial_ball(m, px, ALI_H - 1.7, pz, 1.7)
+
+
+def finial_ball(m, x, y, z, h):
+    """The gilt rod and ball on a dome, from y to y + h."""
+    m.frustum("yellow_paint", x, z, 0.07 * math.sqrt(h), 0.0, y, y + h, seg=4)
+    m.ellipsoid("yellow_paint", x, y + h * 0.45, z, h * 0.13, h * 0.13, h * 0.13, seg=6, rings=4)
+
+
+def ali_build(m):
+    ali_real(m)
+    finish(m, ALI_ID)
+
+
+ALI_LAT2, ALI_LON2 = origin_at(ali_build, ALI_ID, ALI_LAT, ALI_LON, ALI_HEADING)
+
+
+@landmark(
+    ALI_ID, "Muhammad Ali Mosque",
+    "The mosque Muhammad Ali Pasha built on Cairo's Citadel in the Ottoman style, finished in 1848: a great dome among half "
+    "domes, 52 m high, two pencil minarets of 82 m, and an arcaded courtyard with a fountain and an iron clock tower that "
+    "came from France.",
+    "Muhammad Ali Mosque",
+    dict(latitude=ALI_LAT2, longitude=ALI_LON2, heading_deg=ALI_HEADING, osm="relation/446128"),
+    storeys=2, jobs=40, basement_levels=0, depth_m=4.0)
+def muhammad_ali_mosque(m):
+    ali_build(m)
+
+
+EXTRA[ALI_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 5000", "open = 8", "close = 17", 'days = "daily"',
+    "ticket = 10", "stay = 60", "outdoor = false", 'owner = "state"'])
 
 
 # =============================================================================

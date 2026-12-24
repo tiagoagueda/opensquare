@@ -6,14 +6,14 @@
 core.landmarks-ma: unique landmarks that stand for real structures in Morocco, each placeable once per map ([landmark]
 unique) and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See
 docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries
-228, 229 and 295, issue #918). One pack for the country (it has three entries; the first two were in
+228, 229 and 295, issue #918, and 296, issue #1586). One pack for the country (it has four entries; the first two were in
 core.landmarks-north-africa before, under the same asset ids), built as landmarks_north_europe.py is; the models are
 original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Names: the romanised English names (the Arabic ones come later as the assets' own translations, issue #821).
 
 Figures and where they come from (OpenStreetMap objects read with the OSM API and Wikidata read with its SPARQL endpoint,
-on 8 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
+on 8 December 2026, Bab Mansour's on 23 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
 simplification):
 
 - Hassan II Mosque, Casablanca (1993; rights: see below). Wikidata Q41346 gives no height or size. OSM relation 6002963
@@ -54,17 +54,26 @@ simplification):
   is the square's middle; symmetric, so the mirror changes nothing. Stylised: the faces' blind arcades and their small
   windows, the plinth. The esplanade with the unfinished mosque's column stumps round it is not drawn (it is not mapped
   in OSM as a structure). The attraction (free, outdoor, always open, its capacity) is estimated.
-
-Not built here: none of this pack's entries (Bab Mansour, 296, is not starred).
+- Bab Mansour, Meknes (1732). Wikidata Q2877688 (Bab Mansur al-'Alj): inception 1732, no height or size. OSM way
+  1491842180 (building, historic=city_gate) is the outline the model draws, 32.4 by 28.8 m with the wing behind: the front
+  30.8 m wide between the city walls, its two bastions 8 m wide and 4.8 m proud of the gate's wall. The front runs at
+  bearing 51.5 degrees and faces 321.5 over the Place el-Hedim: that is the heading; the plan is drawn about Wikidata's
+  coordinate. Neither source gives a height: 16 m to the corners' merlons is an estimate (a travel guide,
+  journeybeyondtravel.com, gives the gate as 16 m tall), and so are the horseshoe arch (6.4 m at its widest, its crown at
+  7.4 m), the bastions' porches, the marble columns and the 10.5 and 8.5 m of the buildings behind. Stylised: the net of
+  green tilework (a plain lozenge pattern), the bands of dark inscription tiles, the merlons, the closed wooden doors. The
+  city walls on both sides are not drawn. The attraction (OSM tourism=attraction; seen from outside, free, always open,
+  its capacity and stay) is estimated.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
-(docs/ASSETS.md); all three are drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
+(docs/ASSETS.md); all are drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
 
 Original work, MIT like the rest of the repository. Writes Assets/StreamingAssets/Packages/core.landmarks-ma/ the same
 way as europe_city.py: true 1:1 metric scale, the same bytes on every run.
 """
 
 import argparse
+import math
 import os
 import sys
 
@@ -116,6 +125,52 @@ def grown(pts, k):
     cx = sum(p[0] for p in pts) / len(pts)
     cz = sum(p[1] for p in pts) / len(pts)
     return [(cx + (x - cx) * k, cz + (z - cz) * k) for x, z in pts]
+
+
+# ---- shapes: walls with arched openings (as in landmarks_dz.py) ------------------------------------------------
+
+def slab(m, mat, poly, w0, w1, axis="z"):
+    """A convex polygon of (u, y) corners, w0 to w1 thick along the axis: u is x for axis z, z for axis x."""
+    n = len(poly)
+    p = [((u, y, w) if axis == "z" else (w, y, u)) for w in (w0, w1) for u, y in poly]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def round_levels(y0, half, spring, n=5):
+    """A round-headed opening as (height, half width) levels."""
+    arc = [(spring + half * math.sin(math.pi / 2 * k / n), half * math.cos(math.pi / 2 * k / n)) for k in range(n)]
+    return [(y0, half)] + arc + [(spring + half, 0.0)]
+
+
+def horseshoe_levels(y0, jamb, r, yc, n=5):
+    """A horseshoe opening as (height, half width) levels: jambs `jamb` apart from the middle, then a circle of radius r about yc."""
+    a0 = math.acos(jamb / r)
+    arc = []
+    for k in range(2 * n):
+        a = -a0 + (math.pi / 2 + a0) * k / (2 * n)
+        arc.append((yc + r * math.sin(a), r * math.cos(a)))
+    return ([(y0, jamb)] if y0 < arc[0][0] - 1e-6 else []) + arc + [(yc + r, 0.0)]
+
+
+def arch_wall(m, mat, u0, u1, y1, uc, levels, w0, w1, axis="z"):
+    """A wall u0 to u1, up to y1, round an opening centred on uc."""
+    for (ya, ha), (yb, hb) in zip(levels, levels[1:]):
+        slab(m, mat, [(u0, ya), (uc - ha, ya), (uc - hb, yb), (u0, yb)], w0, w1, axis)
+        slab(m, mat, [(uc + ha, ya), (u1, ya), (u1, yb), (uc + hb, yb)], w0, w1, axis)
+    slab(m, mat, [(u0, levels[-1][0]), (u1, levels[-1][0]), (u1, y1), (u0, y1)], w0, w1, axis)
+
+
+def arch_panel(m, mat, uc, levels, w0, w1, axis="z"):
+    """The opening itself as a panel (a door, a window)."""
+    pts = [(uc + h, y) for y, h in levels] + [(uc - h, y) for y, h in reversed(levels) if h > 1e-9]
+    slab(m, mat, pts, w0, w1, axis)
+
+
+def arch_ring(m, mat, uc, yc, r0, r1, w0, w1, axis="z", a0=0.0, a1=180.0, n=10):
+    """A band between two radii (an archivolt, a tiled band along a round gable)."""
+    for k in range(n):
+        a, b = (math.radians(a0 + (a1 - a0) * j / n) for j in (k, k + 1))
+        slab(m, mat, [(uc + r * math.cos(t), yc + r * math.sin(t)) for r, t in ((r0, a), (r1, a), (r1, b), (r0, b))], w0, w1, axis)
 
 
 # =============================================================================
@@ -341,6 +396,192 @@ def hassan_tower(m):
 EXTRA[HT_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 1500", "open = 0", "close = 24", 'days = "daily"',
     "stay = 30", "outdoor = true"])
+
+
+# =============================================================================
+# Bab Mansour, Meknes
+# =============================================================================
+
+BAB_ID = "bab-mansour"
+BAB_LAT, BAB_LON = 33.892611111111, -5.5646388888889    # Wikidata; the plan is drawn about it
+BAB_HEADING = 321.5            # the front over the Place el-Hedim (OSM way 1491842180)
+BAB_XC = 2.05                  # the gate's middle; metres right and forward of that point from here on (OSM)
+BAB_INNER, BAB_OUTER = 7.33, 15.4          # half widths: between the bastions, the whole front
+BAB_WALL_Z, BAB_FRONT_Z = 0.85, 5.6        # the gate's wall, the bastions' faces
+BAB_BACK = [(17.4, -16.6), (-5.6, -15.9), (-14.8, -13.7), (-13.35, -6.0), (17.4, -6.0)]
+BAB_WING = [(-5.6, -15.9), (-4.6, -21.3), (-13.8, -23.2), (-15.0, -13.7)]
+BAB_H = 16.0                   # estimate: the corners' merlons
+
+
+def lattice(m, u0, u1, y0, y1, w, axis="z", step=1.05, slope=1.5, mat="render_cream"):
+    """A net of lozenges in the plane w: two families of thin bars, clipped to the panel."""
+    for d in (-1, 1):
+        k0 = int(math.floor((u0 - (y1 - y0) / slope) / step)) - 1
+        k1 = int(math.ceil((u1 + (y1 - y0) / slope) / step)) + 1
+        for k in range(k0, k1 + 1):
+            c = k * step                                    # the bar u = c + d * (y - y0) / slope
+            ts = sorted(((u0 - c) * d * slope, (u1 - c) * d * slope))
+            a, b = max(0.0, ts[0]), min(y1 - y0, ts[1])
+            if b - a < 0.25:
+                continue
+            p, q = ((c + d * t / slope, y0 + t) for t in (a, b))
+            if axis == "z":
+                m.beam(mat, (p[0], p[1], w), (q[0], q[1], w), 0.13)
+            else:
+                m.beam(mat, (w, p[1], p[0]), (w, q[1], q[0]), 0.13)
+
+
+def bab_panel(m, u0, u1, y0, y1, w, out, axis="z", net=True):
+    """A tiled panel in its frame on a wall face at w looking towards `out`."""
+    def at(d0, d1):
+        return sorted((w + out * d0, w + out * d1))
+
+    def bx(mat, a, b, c, d, dd):
+        if axis == "z":
+            m.box(mat, a, b, c, d, *dd)
+        else:
+            m.box(mat, *dd, c, d, a, b)
+    bx("copper_green" if net else "brick_brown", u0, u1, y0, y1, at(-0.05, 0.06))
+    for a, b, c, d in ((u0 - 0.18, u1 + 0.18, y0 - 0.18, y0), (u0 - 0.18, u1 + 0.18, y1, y1 + 0.18),
+                       (u0 - 0.18, u0, y0, y1), (u1, u1 + 0.18, y0, y1)):
+        bx("render_cream", a, b, c, d, at(-0.05, 0.14))
+    if net:
+        lattice(m, u0, u1, y0, y1, w + out * 0.07, axis)
+
+
+def bab_merlons(m, a0, a1, w0, w1, y, axis="x"):
+    """A row of stepped merlons from a0 to a1."""
+    n = max(2, int(round((a1 - a0) / 0.95)))
+    step = (a1 - a0) / n
+    for k in range(n):
+        c = a0 + step * (k + 0.5)
+        for half, y0, y1 in ((0.32, y, y + 0.36), (0.17, y + 0.36, y + 0.65)):
+            if axis == "x":
+                m.box("render_ochre", c - half, c + half, y0, y1, w0, w1)
+            else:
+                m.box("render_ochre", w0, w1, y0, y1, c - half, c + half)
+
+
+def bab_column(m, x, z, r, y1, base):
+    m.cbox("render_ochre", x, z, 2.9 * r, 2.9 * r, 0.0, base)
+    m.frustum("whitewash", x, z, r * 1.3, r * 1.1, base, base + 0.35, seg=12)
+    m.frustum("whitewash", x, z, r, r * 0.88, base + 0.35, y1 - 2.0 * r, seg=12)
+    m.frustum("whitewash", x, z, r * 0.9, r * 1.35, y1 - 2.0 * r, y1 - 0.4 * r, seg=8)
+    m.cbox("whitewash", x, z, 2.8 * r, 2.8 * r, y1 - 0.4 * r, y1)
+
+
+def bab_real(m):
+    wall, frame, dark = "render_ochre", "render_cream", "brick_brown"
+    xc, zw, zf = BAB_XC, BAB_WALL_Z, BAB_FRONT_Z
+    x0, x1 = xc - BAB_INNER, xc + BAB_INNER
+    top = 14.6
+    # The gate's wall with its horseshoe arch, the doors, and the mass behind it.
+    lv = horseshoe_levels(0.0, 2.75, 3.2, 4.2)
+    arch_wall(m, wall, x0 - 0.6, x1 + 0.6, top, xc, lv, zw - 2.6, zw)
+    for (ya, ha), (yb, hb) in zip(lv, lv[1:]):
+        slab(m, "timber_dark", [(xc - ha, ya), (xc + ha, ya), (xc + hb, yb), (xc - hb, yb)] if hb > 0 else
+             [(xc - ha, ya), (xc + ha, ya), (xc, yb)], zw - 2.6, zw - 1.9)
+    m.box("iron", xc - 0.05, xc + 0.05, 0.0, 7.0, zw - 1.92, zw - 1.86)
+    for y in (1.2, 2.6, 4.0, 5.4):
+        m.box("iron", xc - 2.6, xc + 2.6, y, y + 0.1, zw - 1.92, zw - 1.88)
+    m.box(wall, xc - BAB_OUTER, xc + BAB_OUTER, 0.0, top, -6.0, zw - 2.6)
+    # Round the arch: the stone archivolt, a ring of green tiles, dark spandrels, then the tiled net and the inscription.
+    arch_ring(m, frame, xc, 4.2, 3.2, 4.15, zw - 0.05, zw + 0.22, a0=-22, a1=202, n=18)
+    arch_ring(m, "copper_green", xc, 4.2, 4.15, 4.85, zw - 0.05, zw + 0.16, a0=-16, a1=196, n=18)
+    arch_ring(m, frame, xc, 4.2, 4.85, 5.05, zw - 0.05, zw + 0.22, a0=-14, a1=194, n=18)
+    arch_wall(m, dark, xc - 5.2, xc + 5.2, 9.5, xc, round_levels(3.0, 3.2, 4.2, 6), zw - 0.05, zw + 0.05)
+    for a, b, c, d in ((xc - 5.4, xc - 5.2, 2.6, 9.5), (xc + 5.2, xc + 5.4, 2.6, 9.5), (xc - 5.4, xc + 5.4, 9.5, 9.7)):
+        m.box(frame, a, b, c, d, zw - 0.05, zw + 0.14)
+    bab_panel(m, x0 + 0.2, xc - 5.6, 2.8, 9.7, zw, 1)
+    bab_panel(m, xc + 5.6, x1 - 0.2, 2.8, 9.7, zw, 1)
+    bab_panel(m, x0 + 0.2, x1 - 0.2, 10.0, 12.3, zw, 1)
+    bab_panel(m, x0 + 0.2, x1 - 0.2, 12.7, 13.7, zw, 1, net=False)
+    m.box(frame, x0, x1, 14.2, top, zw, zw + 0.3)
+    bab_merlons(m, x0 + 0.1, x1 - 0.1, zw - 0.45, zw + 0.05, top)
+
+    for s in (-1, 1):
+        def bx(mat, u0, u1, y0, y1, z0, z1):
+            a, b = sorted((xc + s * u0, xc + s * u1))
+            m.box(mat, a, b, y0, y1, z0, z1)
+
+        ui, um, uo = BAB_INNER, 12.75, BAB_OUTER            # the bastion's inner face, the corner piece, the outer face
+        um_x, ui_x = xc + s * um, xc + s * ui
+        mid = xc + s * (ui + um) / 2
+        a, b = sorted((ui_x, um_x))
+        # The porch: horseshoe arches on short columns to the front and towards the gate, plain walls behind.
+        imp = 2.9
+        front = horseshoe_levels(imp, 1.42, 1.62, 3.68, 4)
+        arch_wall(m, wall, a, b, 7.0, mid, front, zf - 0.7, zf)
+        side = horseshoe_levels(imp, 1.0, 1.15, 3.5, 4)
+        zm = (zw + zf - 0.7) / 2
+        c, d = sorted((ui_x, xc + s * (ui + 0.7)))
+        arch_wall(m, wall, zw - 0.1, zf - 0.7, 7.0, zm, side, c, d, axis="x")
+        bx("render_pink", ui, um, 0.0, 7.0, zw - 2.6, zw + 0.12)
+        bx(wall, um - 0.5, um, 0.0, 7.0, zw - 2.6, zf)
+        bx("render_pink", um - 0.56, um - 0.5, 0.0, 6.9, zw, zf - 0.7)
+        bx(wall, ui + 0.02, um, 6.6, 7.0, zw, zf - 0.6)
+        for u, z in ((ui + 0.42, zf - 0.4), (ui + 0.95, zf - 0.4), (um - 0.95, zf - 0.4), (um - 0.42, zf - 0.4), (ui + 0.38, zw + 0.55)):
+            bab_column(m, xc + s * u, z, 0.24, imp, 0.45)
+        arch_ring(m, frame, mid, 3.68, 1.62, 2.05, zf - 0.05, zf + 0.14, a0=-20, a1=200, n=14)
+        arch_ring(m, "copper_green", mid, 3.68, 2.05, 2.35, zf - 0.05, zf + 0.08, a0=-10, a1=190, n=14)
+        arch_wall(m, dark, a + 0.2, b - 0.2, 6.75, mid, round_levels(3.2, 1.62, 3.68, 4), zf - 0.05, zf + 0.04)
+        e = ui_x - s * 0.0
+        f0, f1 = sorted((e + s * 0.05, e - s * 0.14))
+        arch_ring(m, frame, zm, 3.5, 1.15, 1.45, f0, f1, axis="x", a0=-20, a1=200, n=12)
+        # The bastion above: nets of green tiles on the front and the inner side, the inscription, cornice, merlons.
+        bx(wall, ui, um, 7.0, top + 0.4, zw - 2.6, zf)
+        bab_panel(m, a + 0.3, b - 0.3, 7.5, 12.3, zf, 1)
+        bab_panel(m, a + 0.3, b - 0.3, 12.8, 13.8, zf, 1, net=False)
+        bab_panel(m, zw + 0.45, zf - 0.35, 7.5, 12.3, ui_x, -s, axis="x")
+        bab_panel(m, zw + 0.45, zf - 0.35, 12.8, 13.8, ui_x, -s, axis="x", net=False)
+        bx(frame, ui - 0.2, um, 14.4, top + 0.44, zw, zf + 0.2)
+        bab_merlons(m, a, b, zf - 0.4, zf + 0.1, top + 0.4)
+        c, d = sorted((ui_x - s * 0.1, ui_x + s * 0.4))
+        bab_merlons(m, zw + 0.4, zf - 0.5, c, d, top + 0.4, axis="z")
+        # The outer corner: a taller block carried by a tall marble column, over the lower wall beside it.
+        bx(wall, um, uo, 0.0, BAB_H - 0.65, zw - 2.6, 2.9)
+        bx(wall, um, uo, 8.3, BAB_H - 0.65, 2.9, zf + 0.15)
+        bx(frame, um - 0.05, uo + 0.0, 8.0, 8.35, 2.9, zf + 0.2)
+        bab_column(m, xc + s * (um + uo) / 2, zf - 0.95, 0.46, 8.0, 1.1)
+        a, b = sorted((um_x, xc + s * uo))
+        bab_panel(m, a + 0.35, b - 0.35, 8.9, 13.0, zf + 0.15, 1)
+        bab_panel(m, a + 0.35, b - 0.35, 13.5, 14.4, zf + 0.15, 1, net=False)
+        bx(frame, um - 0.1, uo, 14.95, BAB_H - 0.61, zw, zf + 0.35)
+        bab_merlons(m, a, b, zf - 0.35, zf + 0.25, BAB_H - 0.65)
+        c, d = sorted((xc + s * uo, xc + s * (uo - 0.5)))
+        bab_merlons(m, zw - 0.6, zf - 0.6, c, d, BAB_H - 0.65, axis="z")
+    # Behind: the lower hall and the wing at the corner, with flat roofs and a low parapet.
+    poly_prism(m, wall, BAB_BACK, 0.0, 10.0)
+    poly_prism(m, frame, BAB_BACK, 10.0, 10.5)
+    poly_prism(m, "render_pink", BAB_WING, 0.0, 8.0)
+    poly_prism(m, frame, BAB_WING, 8.0, 8.5)
+    m.box("door", 4.0, 7.0, 0.0, 4.2, -16.5, -16.05)
+    m.box("window", 10.0, 11.2, 5.0, 7.0, -16.65, -16.2)
+    m.box("window", 0.0, 1.2, 5.0, 7.0, -16.3, -15.9)
+
+
+def bab_build(m):
+    bab_real(m)
+    finish(m, BAB_ID)
+
+
+BAB_LAT2, BAB_LON2 = origin_at(bab_build, BAB_ID, BAB_LAT, BAB_LON, BAB_HEADING)
+
+
+@landmark(
+    BAB_ID, "Bab Mansour",
+    "The great gate of the imperial city of Meknes, finished in 1732: a horseshoe arch in a wall covered with green "
+    "tilework under a band of inscriptions, between two bastions open below on marble columns.",
+    "Bab Mansour",
+    dict(latitude=BAB_LAT2, longitude=BAB_LON2, heading_deg=BAB_HEADING, osm="way/1491842180"),
+    storeys=2, jobs=3, basement_levels=0, depth_m=3.0)
+def bab_mansour(m):
+    bab_build(m)
+
+
+EXTRA[BAB_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 3000", "open = 0", "close = 24", 'days = "daily"',
+    "stay = 20", "outdoor = true"])
 
 
 # =============================================================================
