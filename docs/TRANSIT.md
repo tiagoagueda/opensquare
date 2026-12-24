@@ -5031,6 +5031,7 @@ docks and may have a shed, and joins no terminal for whole goods.
   (`FreightEditor.FollowPlatforms`) they are brought onto the platform as it is
   now and kept within its ends. With less than 20 m left the place is closed and
   its card says why; it opens again when there is a platform there once more.
+  No other parcel place can be drawn on what is left of it until then.
 - **The share** (`ParcelTraffic`, `TerminalRooms.Parcels.cs`). When a firm trades
   over a rail link whose end has an open parcel terminal, the good's share for
   parcels is booked there, up to its room, and the rest goes where it would have

@@ -366,6 +366,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AClosedOneKeepsWhatIsLeftOfItsStretch()
+        {
+            Entity segment = Track();
+            Entity platform = Deck(segment);
+            Entity place = Drawn();
+            Resize(platform, PlatformFrom, 345f);
+            Followed(place);
+            Assert.That(Closed(place), Is.Not.Null, "15 m are left");
+            Assert.That(Do(Parcels(320f, 345f)).Reason, Is.EqualTo(FreightQueries.PlaceThere), "it opens again over those 15 m");
+            Assert.That(Do(Parcels(305f, 328f)).Reason, Is.Null, "beside them");
+            Resize(platform, PlatformFrom, PlatformTo);
+            LoadingPlace p = Followed(place);
+            Assert.That(Closed(place), Is.Null);
+            Assert.That(p.From, Is.EqualTo(From).Within(0.1f));
+        }
+
+        [Test]
         public void ItIsClosedWithoutAPlatformAndOpensWhenOneIsBack()
         {
             Entity segment = Track();
@@ -447,6 +464,29 @@ namespace OpenSquare.Tests
             undo = Undo(draw);
             Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
             Assert.That(FreightQueries.Any(Em), Is.False);
+        }
+
+        /// <summary>What an area bulldoze took goes back into its old terminal, but not once that is one of the other sort.</summary>
+        [Test]
+        public void GoodsAndParcelsAreNotMixedByAnUndo()
+        {
+            Entity segment = Track();
+            Deck(segment);
+            Entity place = Drawn();
+            Entity terminal = P(place).Terminal;
+            FreightEditor.AddPart(Em, new TerminalPart { Kind = TerminalPartKind.Gate, Terminal = terminal, Centre = new float2(370f, 60f), Lanes = 1 });
+            FreightTerminalState parcels = FreightRecords.Taken(Em, place, out TransportFacility yard);
+            FreightEditor.Remove(Em, place);
+            Entity pile = FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.Stockpile, Terminal = terminal, Centre = new float2(420f, 90f), Size = new float2(20f, 20f) });
+            FreightTerminalState goods = FreightRecords.Taken(Em, pile, out _);
+            Assert.That(FreightRecords.PutBack(Em, parcels, yard, out string reason), Is.False);
+            Assert.That(reason, Is.EqualTo(LoadingPlaceChecks.NotHere));
+
+            FreightEditor.Remove(Em, pile);
+            Assert.That(FreightRecords.PutBack(Em, parcels, yard, out reason), Is.True, reason);
+            Assert.That(P(Only<LoadingPlace>()).Terminal, Is.EqualTo(terminal));
+            Assert.That(FreightRecords.PutBack(Em, goods, yard, out reason), Is.False);
+            Assert.That(reason, Is.EqualTo(FreightPartChecks.NotHere));
         }
 
         [TestCase(true)]

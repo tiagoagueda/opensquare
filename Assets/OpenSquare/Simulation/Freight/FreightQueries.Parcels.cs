@@ -191,7 +191,7 @@ namespace OpenSquare.Simulation.Freight
             return plan.Refuse(reason);
         }
 
-        /// <summary>Whether another parcel place has any of a stretch of a platform.</summary>
+        /// <summary>Whether another parcel place has any of a stretch of a platform; a closed one keeps what is left of it, for it opens again with the rest.</summary>
         static bool ParcelsAt(EntityManager em, Entity platform, float from, float to, Entity except)
         {
             foreach (Entity e in All<LoadingPlace>(em))
@@ -199,6 +199,7 @@ namespace OpenSquare.Simulation.Freight
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
                 if (e == except || p.Host != LoadingHost.Platform) continue;
                 ParcelStretch on = ParcelsOn(em, p);
+                if (on.Closed != null) on = Brought(em, platform, p, p.Platform == platform);
                 if (on.Closed == null && on.Platform == platform && on.From < to - 0.01f && on.To > from + 0.01f) return true;
             }
 
@@ -235,6 +236,8 @@ namespace OpenSquare.Simulation.Freight
         internal static string ParcelRefusal(EntityManager em, in LoadingPlace place, Entity except)
         {
             ParcelStretch on = ParcelsOn(em, place);
+            // The little that is left of its platform may have another place on it by now.
+            if (on.Closed != null && place.Platform != Entity.Null) on = Brought(em, place.Platform, place, true);
             return on.Closed == null && ParcelsAt(em, on.Platform, on.From, on.To, except) ? PlaceThere : null;
         }
 
@@ -244,8 +247,23 @@ namespace OpenSquare.Simulation.Freight
         /// </summary>
         internal static Entity JoinsParcels(EntityManager em, List<Rect2> ground)
         {
-            var goods = new HashSet<Entity>();
-            var parcels = new HashSet<Entity>();
+            Sorted(em, out HashSet<Entity> goods, out _);
+            return Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true, goods);
+        }
+
+        /// <summary>Whether a terminal is of the other sort than a part for parcels, or for goods; one with only gates, road docks and sheds is of neither.</summary>
+        internal static bool IsOther(EntityManager em, Entity terminal, bool parcelPart)
+        {
+            if (terminal == Entity.Null) return false;
+            Sorted(em, out HashSet<Entity> goods, out HashSet<Entity> parcels);
+            return (parcelPart ? goods : parcels).Contains(terminal);
+        }
+
+        // The terminals that take whole goods, and those for parcels alone.
+        static void Sorted(EntityManager em, out HashSet<Entity> goods, out HashSet<Entity> parcels)
+        {
+            goods = new HashSet<Entity>();
+            parcels = new HashSet<Entity>();
             foreach (Entity e in All<LoadingPlace>(em))
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
@@ -266,7 +284,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             goods.ExceptWith(parcels);
-            return Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true, goods);
         }
 
         // What is said against a parcel place as it stands: why it is closed, a platform narrower than it should be, or that passengers wait there too.
@@ -343,14 +360,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return null;
-        }
-
-        /// <summary>How far above the rails the deck under a parcel place is, metres: what stands on it stands that high.</summary>
-        public static float DeckHeight(EntityManager em, in ParcelStretch on)
-        {
-            if (on.Closed != null) return 0f;
-            Platform p = em.GetComponentData<Platform>(on.Platform);
-            return (p.HeightMm > 0 ? p.HeightMm : PlatformRules.Current.Kind(p.Kind).DefaultHeight()) / 1_000f;
         }
 
         static bool IsOnPlatform(EntityManager em, Entity e) => em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Host == LoadingHost.Platform;

@@ -250,7 +250,7 @@ namespace OpenSquare.Core.Freight
         }
 
         // TRANSLATORS: why a loading place of a railway goods terminal cannot be drawn: this kind does not go there.
-        static readonly string NotHere = Translations.Mark("This kind of place cannot be built here");
+        public static readonly string NotHere = Translations.Mark("This kind of place cannot be built here");
         // TRANSLATORS: why a rack for tank wagons cannot be drawn: the player has not said what it is for (oil, chemicals, food, gas).
         static readonly string NoProduct = Translations.Mark("Choose what the rack is for");
         // TRANSLATORS: why a loading place cannot be drawn beside this track: freight trains do not run on it (a metro, a tram...).

@@ -169,6 +169,8 @@ namespace OpenSquare.Simulation.Freight
             {
                 FreightTerminalState.Store s = one.Stores[0];
                 if (FreightQueries.ById<FreightStorage>(em, (long)s.Id) != Entity.Null) return false;
+                if (s.Kind != FreightStorageKind.Shed && FreightQueries.IsOther(em, terminal, false)) reason = FreightPartChecks.NotHere;
+                if (reason != null) return false;
                 var ground = new List<Rect2> { FreightQueries.GroundOf(new float2(s.CentreX, s.CentreZ), new float2(s.SizeX, s.SizeZ), s.Yaw) };
                 reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal));
                 if (reason != null) return false;
@@ -198,6 +200,8 @@ namespace OpenSquare.Simulation.Freight
         static string Refusal(EntityManager em, in FreightTerminalState.Place p, Entity terminal, out Entity segment, out Entity platform)
         {
             segment = platform = Entity.Null;
+            // Its terminal may have become one of the other sort since: goods and parcels are never worked at one.
+            if (p.Kind != LoadingPlaceKind.GoodsDockRoad && FreightQueries.IsOther(em, terminal, p.Kind == LoadingPlaceKind.ParcelPlatform)) return LoadingPlaceChecks.NotHere;
             float height = FreightQueries.HeightOf(p.Kind);
             var ground = new List<Rect2>();
             if (p.Host == LoadingHost.Ground)
