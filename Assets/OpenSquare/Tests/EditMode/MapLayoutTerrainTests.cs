@@ -251,6 +251,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Timeout(TestTimeouts.Slow)]
         public void TheSameSeedAndSettingsMakeTheSameHeights()
         {
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
