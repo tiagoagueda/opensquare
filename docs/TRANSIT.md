@@ -2959,7 +2959,8 @@ room's width. The stretch follows its road when the road is split (as drawn plat
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with
-its sender's proof, `UndoLedger`).
+its sender's proof, `UndoLedger`). One an area bulldoze took is put back as it was drawn, its own crossing too (#1552,
+`StreetStopDrawings`, tested by `StreetStopRestoreTests`).
 
 **The street changed under a drawn stop** (#1401; `StreetStopPlan.Refit` in `Core/Transit/StreetStops/StreetStopRefit.cs`,
 tested by `StreetStopRefitTests` in .NET; `TransportEditor.StopChanges.cs`). When the street's cross-section changes in
