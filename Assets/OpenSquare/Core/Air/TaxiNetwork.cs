@@ -73,6 +73,9 @@ namespace OpenSquare.Core.Air
         public IReadOnlyList<(float x, float z)> Nodes => m_Nodes;
         public int EdgeCount => m_Edges.Count;
 
+        /// <summary>The nodes an edge joins (the ground vehicles' queues, issue #1455).</summary>
+        public (int a, int b) EdgeEnds(int edge) => (m_Edges[edge].A, m_Edges[edge].B);
+
         /// <summary>The fillets, each a curve of points from one straight to the next.</summary>
         public IReadOnlyList<List<(float x, float z)>> Fillets => m_Fillets;
 

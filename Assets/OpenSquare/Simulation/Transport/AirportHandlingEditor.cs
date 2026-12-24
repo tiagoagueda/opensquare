@@ -68,7 +68,7 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
-        /// <summary>A handler's colour (0xRRGGBB): its vehicles' paint until the liveries of #1432.</summary>
+        /// <summary>A handler's colour (0xRRGGBB): its vehicles' livery (#1432).</summary>
         public static string SetHandlerColour(EntityManager em, int number, int handlerId, uint colour)
         {
             if (Find(em, number, out AirportBook book, out Airport a) is string why) return why;

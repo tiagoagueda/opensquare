@@ -264,6 +264,7 @@ namespace OpenSquare.Core.Air
                 if (stand != null)
                 {
                     here.Stand = AirportTerminals.BoardsAs(plan, stand, day);   // by bus when its bridges reach no gate (#1416)
+                    here.NoseIn = GroundVehicles.NoseIn(stand);   // its tug all the same (#1455)
                     here.Bridges = stand.Bridges;
                     here.Fuel = supply[stand.Id];
                 }
