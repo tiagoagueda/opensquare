@@ -34,10 +34,23 @@ namespace OpenSquare.Commands
         readonly TerrainMap m_Map;
         readonly List<(GroundPatch Patch, GroundField Field, PropObstacles Standing)> m_Patches = new List<(GroundPatch, GroundField, PropObstacles)>();
 
+        /// <summary>Whether a pad of it is not made because the site is too steep.</summary>
+        public bool TooSteep { get; private set; }
+
+        /// <summary>What its ground would cost, in currency units.</summary>
+        public double Cost(TerraformContext context)
+        {
+            double cost = 0;
+            foreach ((GroundPatch patch, GroundField field, PropObstacles standing) in m_Patches) cost += Grade(patch, field, standing, context, apply: false).Cost;
+            return cost;
+        }
+
         /// <param name="em">The world.</param>
         /// <param name="blueprint">The blueprint whose ground it is.</param>
         /// <param name="frame">Where a patch lies on the open map; null when it lies nowhere.</param>
-        public BlueprintEarth(EntityManager em, Blueprint blueprint, Func<GroundPatch, GroundFrame?> frame)
+        /// <param name="exceptPlacedId">A placed asset being moved, which does not stand in its own way.</param>
+        /// <param name="quiet">Whether a pad that is not made goes unsaid in the log (a tool's preview, each frame).</param>
+        public BlueprintEarth(EntityManager em, Blueprint blueprint, Func<GroundPatch, GroundFrame?> frame, int exceptPlacedId = 0, bool quiet = false)
         {
             m_Em = em;
             m_Map = MapSession.Current;
@@ -45,15 +58,17 @@ namespace OpenSquare.Commands
             {
                 if (!(frame(patch) is GroundFrame at)) continue;
                 var field = new GroundField(patch, at, GroundAt);
-                if (!field.Valid) continue; // all water, or off the map
+                if (!field.Valid || field.IsMade(GroundAt)) continue; // all water or off the map, or the ground lies so already
                 if (field.TooSteep)
                 {
+                    TooSteep = true;
+                    if (quiet) continue;
                     UnityEngine.Debug.LogWarning($"OpenSquare: {blueprint.Name}: the pad '{patch.Id}' is not made: the site is too steep for a flat pad");
                     continue;
                 }
 
                 float reach = Clear + (float)patch.Blend;
-                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach));
+                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach), exceptPlacedId);
                 m_Patches.Add((patch, field, standing.Count > 0 ? standing : null));
             }
         }
@@ -107,21 +122,16 @@ namespace OpenSquare.Commands
         public string Refusal(TerraformContext context)
         {
             if (m_Patches.Count == 0) return null;
-            double cost = 0;
             foreach ((GroundPatch patch, GroundField field, PropObstacles standing) in m_Patches)
             {
-                if (patch.Mode != GroundMode.Level)
-                {
-                    (bool water, bool stands) = Meets(patch, field, standing);
-                    if (water) return Translations.T("Its ground would reach into water.");
-                    if (stands) return Translations.T("Something stands on the ground it needs.");
-                }
-
-                if (context == TerraformContext.Game) cost += Grade(patch, field, standing, context, apply: false).Cost;
+                if (patch.Mode == GroundMode.Level) continue;
+                (bool water, bool stands) = Meets(patch, field, standing);
+                if (water) return Translations.T("Its ground would reach into water.");
+                if (stands) return Translations.T("Something stands on the ground it needs.");
             }
 
             MunicipalBudget budget = context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
-            long cents = (long)math.round(cost * 100.0);
+            long cents = budget == null ? 0 : (long)math.round(Cost(context) * 100.0);
             if (budget == null || cents <= 0) return null;
             long pending = m_Em.World?.GetExistingSystemManaged<Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
             return budget.CanAfford(cents + pending) ? null : Translations.T("The city cannot afford it.");

@@ -364,6 +364,18 @@ namespace OpenSquare.Core.Blueprints
             return new GroundFrame(ox - cx * xx - cz * zx, oz - cx * xz - cz * zz, xx, xz, zx, zz);
         }
 
+        /// <summary>Whether it stands only at its real place (decision 49 of #1590): it is a landmark with shaped ground.</summary>
+        public bool TiedToItsPlace => IsLocated && Ground.Exists(g => g.Mode == GroundMode.Shape);
+
+        /// <summary>The frame of a blueprint in one piece put down by hand: its unit at a point of the map, turned to <paramref name="yaw"/>.</summary>
+        public GroundFrame FrameOfUnit(Unit unit, double x, double z, double yaw)
+        {
+            if (!LocalOf(unit, out double ux, out double uz, out double uyaw)) ux = uz = 0;
+            GroundFrame turned = GroundFrame.At(0, 0, yaw - uyaw);
+            (double dx, double dz) = turned.ToMap(ux, uz);
+            return GroundFrame.At(x - dx, z - dz, yaw - uyaw);
+        }
+
         /// <summary>
         /// Where the units' footprints and the ground disagree (section 11): a unit that stands partly on the flat of a
         /// level pad and partly off it. A unit with its own base or with decks, or one wholly off every pad, is left

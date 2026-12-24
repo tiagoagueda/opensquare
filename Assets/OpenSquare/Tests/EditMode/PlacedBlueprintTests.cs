@@ -135,6 +135,76 @@ longitude = {Lon + 0.01}
             m_World.Dispose();
         }
 
+        PlaceAssetsCommand PlaceByHand(float2 at, float yaw = 0f)
+        {
+            var place = new PlaceAssetsCommand("test.spans/tower", at, yaw);
+            place.Apply(Em, 1);
+            return place;
+        }
+
+        [Test]
+        public void ALandmarkInOnePieceBringsItsGroundWhereverItIsPutDown()
+        {
+            TowerOnAHill(TowerPad);
+            var at = new float2(300f, 200f); // the hillside stands at 60 m here
+            Assert.That(PlaceAssetsCommand.GroundCents(Em, "test.spans/tower", at, 45f), Is.GreaterThan(0L));
+            PlaceAssetsCommand place = PlaceByHand(at, 45f);
+            Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+            Assert.That(place.Earth.Cost, Is.GreaterThan(0.0), "priced as terraforming");
+            for (int d = -25; d <= 25; d += 5) Assert.That(MapSession.GroundHeight(at.x + d, at.y - d), Is.EqualTo(60f).Within(0.03f), $"flat {d} m along its side");
+
+            PlacedBlueprints.Record record = PlacedBlueprints.All(Em).Single();
+            Assert.That(record.Key, Is.EqualTo(TowerKey));
+            Assert.That(record.OnePiece, Is.True);
+            Assert.That(PlacedBlueprints.UnitIds(Em), Is.Empty, "it is the whole, not a piece");
+            Assert.That(PlacedBlueprints.UnitIds(Em, onePiece: true), Is.EquivalentTo(new[] { place.FirstId }));
+
+            // Moved, it levels the ground there too; what it leaves stays level.
+            var there = new float2(-300f, 100f);
+            var move = new MovePlacedAssetCommand(place.FirstId, there, 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.True, move.Reason);
+            Assert.That(MapSession.GroundHeight(there.x, there.y + 25f), Is.EqualTo(40f).Within(0.03f));
+            Assert.That(MapSession.GroundHeight(at.x, at.y + 25f), Is.EqualTo(60f).Within(0.03f));
+            Assert.That(PlacedBlueprints.All(Em).Single().Holds(place.FirstId), Is.True);
+
+            // The removal tool takes it as any other placed asset, and the record goes with it.
+            var remove = new RemovePlacedAssetsCommand(there, 5f);
+            remove.Apply(Em, 3);
+            Assert.That(remove.Removed, Is.EqualTo(1), remove.Reason);
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void MovedALittleItsOldPlaceIsNotInItsWay()
+        {
+            TowerOnAHill(TowerPad);
+            PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f));
+            var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 260f), 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.True, move.Reason);
+            float middle = MapSession.GroundHeight(300f, 260f);
+            for (int z = 235; z <= 285; z += 10) Assert.That(MapSession.GroundHeight(300f, z), Is.EqualTo(middle).Within(0.03f), $"flat at {z}");
+        }
+
+        [Test]
+        public void ALandmarkWithShapedGroundStandsAtItsRealPlaceWhereverThePlayerPoints()
+        {
+            TowerOnAHill(@"{""mode"": ""shape"", ""datum"": ""sea"", ""x"": -40, ""z"": -40, ""spacing_m"": 4, ""columns"": 21, ""rows"": 21, ""blend_m"": 20, ""absolute"": true, ""heights"": """ +
+                Convert.ToBase64String(GroundPatch.Encode(Enumerable.Repeat(30f, 441).ToArray())) + "\"}");
+            PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f), 45f);
+            Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+            PlacedAsset stands = PlacedAssets.All(Em).Single();
+            Assert.That(math.length(stands.Position), Is.LessThan(0.1f));
+            Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(30f).Within(0.03f));
+            Assert.That(MapSession.GroundHeight(300f, 200f), Is.EqualTo(60f).Within(0.03f), "nothing moves where they pointed");
+
+            var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 200f), 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.False);
+            Assert.That(move.Reason, Is.Not.Null);
+        }
+
         /// <summary>Ground at 20 m on the line z = 0, rising 20 % northwards.</summary>
         sealed class Ramp : IHeightSource
         {

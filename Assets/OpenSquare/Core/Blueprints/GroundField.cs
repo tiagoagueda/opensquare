@@ -204,6 +204,26 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Between two samples; one with no weight says nothing, NaN or not.</summary>
         static double Mix(double a, double b, double t) => t <= 0 ? a : t >= 1 ? b : a + (b - a) * t;
 
+        /// <summary>Whether the ground already lies as the patch has it, to 5 cm: put down again, it moves nothing and its band is not faded twice.</summary>
+        public bool IsMade(Func<double, double, double> ground)
+        {
+            double step = Math.Max(4, Math.Max(MaxX - MinX, MaxZ - MinZ) / 64);
+            bool any = false;
+            for (double z = MinZ; z <= MaxZ; z += step)
+            {
+                for (double x = MinX; x <= MaxX; x += step)
+                {
+                    if (Inside(m_Outline, x, z) < m_Patch.Blend) continue;
+                    double g = ground(x, z);
+                    if (double.IsNaN(g)) continue;
+                    any = true;
+                    if (Math.Abs(At(x, z, g) - g) > 0.05) return false;
+                }
+            }
+
+            return any && m_Patch.Mode != GroundMode.Offset;
+        }
+
         /// <summary>How far inside an outline (x, z, x, z, …) a point lies, metres; negative outside.</summary>
         public static double Inside(double[] outline, double x, double z)
         {

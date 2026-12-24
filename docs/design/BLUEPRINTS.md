@@ -575,6 +575,7 @@ The record (save section `blueprints.placed`) holds: the blueprint's id and pack
 - Every entity made from a blueprint carries a mark: the placed blueprint's number and the piece's id. Both halves inherit it when a road is cut in two. (**New**: roads have no lasting id today.)
 - An **edit by hand** is a change of the piece's own geometry, cross-section or kind by its own tool, or its removal. A join or crossing made by another road is not an edit. An edited piece is no longer the script's.
 - Units stay whole. Roads, tracks, platforms and parts may be edited.
+- A landmark in **one piece** (one unit and its ground, #1656) is remembered too, but its asset is the whole: the tools that move, remove or replace placed assets take it as any other, and its card has no row about pieces.
 - When the package is missing, the pieces stay, the card says so, and actions on the whole are closed except removal.
 - No save stores blueprint text today (checked by the platforms work), so no save needs converting to format 3.
 - Old saves: a landmark's separate pieces are grouped into the blueprint at load when every piece stands at its place.
@@ -740,7 +741,7 @@ Beyond reading and writing the format:
 
 Old content is not converted at once. Eight trials come first, and the rest follows what they teach.
 
-1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches. Ground (#1656) is built for a package's file at its real place; not yet in pasted text, by hand, or with undo.
+1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches. Ground (#1656) is built for a package's file at its real place and, for a landmark in one piece, where it is put down or moved by hand; not yet in pasted text, and undo leaves the ground as the landmark made it.
 2. A landmark station.
 3. An airport recipe. After PR #1582 is on main, agreed with the airports work before it starts.
 4. A flight of locks.

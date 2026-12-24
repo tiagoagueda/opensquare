@@ -770,11 +770,45 @@ namespace OpenSquare.Presentation.Tools
                 {
                     CostPreview.Show(new CostQuote { Refusal = Translations.T(inTheWay) }, Time.frameCount);
                 }
+                else if (GroundCents() is long cents && cents > 0)
+                {
+                    CostPreview.Show(new CostQuote { CostCents = cents }, Time.frameCount); // the ground it levels (#1656)
+                }
             }
             else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
             {
                 CostPreview.Show(new CostQuote { Refusal = refused }, Time.frameCount);
             }
+        }
+
+        int m_GroundKey;
+        float m_GroundSince;
+        long? m_GroundCents;
+
+        /// <summary>
+        /// What the ground of a landmark would cost here (#1656), or null while the pointer moves: it reads the ground
+        /// under a whole landmark, so it waits until the pointer rests.
+        /// </summary>
+        long? GroundCents()
+        {
+            CatalogAsset asset = CurrentMode == Mode.Move ? m_Moving : Asset;
+            if (asset == null) return null;
+            int key = System.HashCode.Combine(asset.Key, m_Points[0], m_Yaws[0], MovingId);
+            if (key != m_GroundKey)
+            {
+                m_GroundKey = key;
+                m_GroundSince = Time.unscaledTime;
+                m_GroundCents = null;
+            }
+
+            if (m_GroundCents == null && Time.unscaledTime - m_GroundSince > 0.15f)
+            {
+                Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                if (world == null || !world.IsCreated) return null;
+                m_GroundCents = PlaceAssetsCommand.GroundCents(world.EntityManager, asset.FullId, m_Points[0], m_Yaws[0], MovingId);
+            }
+
+            return m_GroundCents;
         }
 
         /// <summary>A port facility's berths where it would stand, or why it cannot (issue #213); empty for anything else.</summary>

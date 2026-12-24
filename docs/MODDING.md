@@ -1291,6 +1291,10 @@ ground it stands on. The ground is made first, then the units stand on it.
   `"reclaim": true` lets a patch fill water.
 - The ground a new game makes at a landmark's real place is free. Put down
   later it is priced as terraforming. Removing the landmark leaves it.
+- A blueprint with a `landmark` block and one unit is that asset with its
+  ground: the player puts it down and moves it as any asset, and the ground
+  is levelled there. With a `shape` it stands only at its real place, and
+  goes there wherever the player points.
 - Ground comes only in a file a package ships, not in pasted text.
 - A check for package authors: no unit may stand partly on the flat of a
   pad and partly off it (`Blueprint.GroundProblems`).

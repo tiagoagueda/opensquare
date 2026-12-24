@@ -229,6 +229,22 @@ namespace OpenSquare.Core.Blueprints
             return null;
         }
 
+        /// <summary>
+        /// The landmark blueprint whose one and only unit is this asset (#1656): a landmark in one piece, with the ground
+        /// it stands on. Null for an asset that stands by itself, or that is one piece of several. The first in the
+        /// catalogue's order when there are more.
+        /// </summary>
+        public BlueprintEntry OnePieceOf(string assetId)
+        {
+            foreach (BlueprintEntry e in m_Entries)
+            {
+                Blueprint b = e.Blueprint;
+                if (b?.Landmark != null && b.Units.Count == 1 && b.Units[0].Asset == assetId) return e;
+            }
+
+            return null;
+        }
+
         /// <summary>Adds an entry, in place of one with the same key, keeping the order: the player's own first, then by package, then by name.</summary>
         public void Put(BlueprintEntry entry)
         {
