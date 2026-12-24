@@ -74,13 +74,14 @@ namespace OpenSquare.Core.Freight
         /// <summary>
         /// Goods released because a firm's siding closed or went, sent on by another terminal at the same railway end: an import
         /// waits there for its train and then goes by lorry to <paramref name="firm"/>; an export must first be brought to
-        /// <see cref="Consignment.Yard"/> by lorry. False when no other is served there.
+        /// <see cref="Consignment.Yard"/> by lorry. False when no other that takes the good is served there.
         /// </summary>
         public static bool TryOnward(RailFreightBook book, in Consignment released, GoodDef good, MapPoint firm, MapPoint link, ulong now, out Consignment goods)
         {
             goods = released;
             FreightDirection direction = released.IsImport ? FreightDirection.Import : FreightDirection.Export;
             if (!book.TryRoute(link, good, firm, direction, out FreightRoute route)) return false;
+            if (route.Work != null && !route.Work.Takes(good, direction)) return false;
             StockClass there = route.Work?.StockOf(good, direction, null) ?? StockClass.None;
             if (there != StockClass.None) goods.Stock = there;
             goods.Line = route.Line;

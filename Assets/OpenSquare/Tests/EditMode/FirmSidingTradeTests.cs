@@ -282,6 +282,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GoodsOfAClosedSidingAreNotSentWhereNobodyTakesThem()
+        {
+            var grain = new Consignment { Line = 9, BoardKey = FarmsOwn, AlightKey = 1_009, Stock = StockClass.Bulk, Cargo = CargoClass.Bulk, Good = "grain", MassKg = 1_000, ToFirm = Consignment.FromSiding(0) };
+            GoodDef good = Catalog.Goods[Grain];
+            var book = new RailFreightBook();
+            bool Onward(params FreightRoute[] routes)
+            {
+                book.SetRoutes(routes);
+                return RailDispatch.TryOnward(book, grain, good, new MapPoint(0, 0), NearEnd, 5, out _);
+            }
+
+            TerminalModel pad = Terminal(31, new MapPoint(50, 0), 410f, Place(LoadingPlaceKind.ContainerPad)), others = Bulk(MillsOwn, 60, 1_000);
+            others.Firm = 501;
+            Assert.That(Onward(Route(1, NearEnd, pad)), Is.False, "a container pad");
+            Assert.That(Onward(Route(1, NearEnd, others)), Is.False, "another firm's siding");
+            Assert.That(Onward(Route(1, FarEnd, Bulk(Gate, 200, 1_000))), Is.False, "another railway end");
+            Assert.That(Onward(Route(1, NearEnd, pad), Route(2, NearEnd, Bulk(Gate, 200, 1_000))), Is.True);
+        }
+
+        [Test]
         public void GoodsMoveOnlyToAServiceOfTheirKind()
         {
             TerminalModel work = Bulk(Gate, 200, 100_000);
