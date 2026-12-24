@@ -19,7 +19,7 @@ namespace OpenSquare.Simulation.Stations
         public long PaidCents;
         public float From, To, Width, EndWidth;
 
-        /// <summary>The resize's number among the platform's, from 1: the ground it dug is kept under it (<see cref="PlatformCutSample.Step"/>, #1536).</summary>
+        /// <summary>The resize's number among all platforms' builds (<see cref="PlatformCuttings.NextStep"/>): the ground it dug is kept under it (<see cref="PlatformCutSample.Step"/>, #1536).</summary>
         public int Step;
 
         /// <summary>Whether the platform had <see cref="Structure"/> before, and what it was (#1536).</summary>

@@ -215,5 +215,78 @@ namespace OpenSquare.Tests
             AssertSame(Ground(), before, "the slope is back");
             Assert.That(budget.BalanceCents, Is.EqualTo(money));
         }
+
+        /// <summary>Two platforms end to end on one side: the first one's cutting slopes up over the ground the second digs to the rails.</summary>
+        (DrawPlatformCommand first, DrawPlatformCommand second) DrawTwo()
+        {
+            var first = new DrawPlatformCommand(OnTrack, From, 360f, Uphill, Width);
+            first.Apply(Em, 1);
+            Assert.That(first.Platform, Is.Not.EqualTo(Entity.Null), first.Reason);
+            var second = new DrawPlatformCommand(OnTrack, 361f, To, Uphill, Width);
+            second.Apply(Em, 1);
+            Assert.That(second.Platform, Is.Not.EqualTo(Entity.Null), second.Reason);
+            Assert.That(PlatformSites.CarrierOf(Em, second.Platform), Is.EqualTo(PlatformCarrier.Cutting));
+            int one = Em.GetBuffer<PlatformCutSample>(first.Platform, true)[0].Step, two = Em.GetBuffer<PlatformCutSample>(second.Platform, true)[0].Step;
+            Assert.That(two, Is.GreaterThan(one), "numbered in the order they were dug, the clock standing still");
+            return (first, second);
+        }
+
+        [Test]
+        public void TwoOverlappingCuttingsUndoneInEitherOrderGiveTheSlopeBack([Values] bool oldestFirst)
+        {
+            Track();
+            Budget();
+            float[] before = Ground();
+            (DrawPlatformCommand first, DrawPlatformCommand second) = DrawTwo();
+            Undo(oldestFirst ? first : second);
+            Assert.That(Differs(Ground(), before), Is.True, "the other one's cutting stands");
+            Undo(oldestFirst ? second : first);
+            Assert.That(StationQueries.Any(Em), Is.False);
+            AssertSame(Ground(), before, "the slope is back");   // #1645
+        }
+
+        [Test]
+        public void AReshapeOlderThanAnotherPlatformsCuttingGoesBackUnderIt()
+        {
+            Track();
+            Budget();
+            float[] before = Ground();
+            var first = new DrawPlatformCommand(OnTrack, From, 340f, Uphill, Width);
+            first.Apply(Em, 1);
+            Assert.That(first.Platform, Is.Not.EqualTo(Entity.Null), first.Reason);
+            var longer = new ResizePlatformCommand(PlatformBuilds.DeckMiddle(Em, first.Platform), From, 360f, Width);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.EqualTo(first.Platform), longer.Reason);
+            var second = new DrawPlatformCommand(OnTrack, 361f, To, Uphill, Width);
+            second.Apply(Em, 1);
+            Assert.That(second.Platform, Is.Not.EqualTo(Entity.Null), second.Reason);
+            Undo(longer);
+            Undo(second);
+            Undo(first);
+            AssertSame(Ground(), before, "the slope is back");
+        }
+
+        [Test]
+        public void ASaveBetweenTheTwoUndosKeepsWhatWasHandedOn()
+        {
+            Track();
+            Budget();
+            float[] before = Ground();
+            (DrawPlatformCommand first, DrawPlatformCommand second) = DrawTwo();
+            var undo = (UndoBuildCommand)BuildUndo.EntryOf(second, Now, 1, 0.0).Inverse;
+            Undo(first);
+
+            SaveSection[] sections =
+            {
+                new RoadSaveSection(), new JunctionSaveSection(), new StationSaveSection(), new PlatformSaveSection(), new StationPartSaveSection(),
+            };
+            var warnings = new List<string>();
+            WorldSaver.Restore(Em, WorldSaver.Capture(Em, sections, warnings), sections, warnings);
+            Assert.That(warnings, Is.Empty);
+
+            undo.Apply(Em, 2);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            AssertSame(Ground(), before, "the slope is back");
+        }
     }
 }

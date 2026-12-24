@@ -101,6 +101,55 @@ namespace OpenSquare.Tests
                 return record;
             }
 
+            /// <summary>
+            /// Cuts the ground down to <paramref name="level"/> over a rectangle and to a 1:1.5 slope beyond, never raising it,
+            /// as a platform's cutting does: the map's samples, then the detail at <paramref name="spacing"/>, each cell at its own finer one.
+            /// </summary>
+            public GroundRecord Cut(float level, float x0, float z0, float x1, float z1, int spacing = TerrainDetail.OneMetre)
+            {
+                float To(float x, float z, float now)
+                {
+                    float dx = Math.Max(Math.Max(x0 - x, x - x1), 0f), dz = Math.Max(Math.Max(z0 - z, z - z1), 0f);
+                    return Math.Min(now, level + (float)Math.Sqrt(dx * dx + dz * dz) / 1.5f);
+                }
+
+                var record = new GroundRecord();
+                record.Look(this, 0, 0, 128, 128);
+                var fine = new List<(DetailPoint at, float before, float after)>();
+                Detail.Plan(0f, 0f, 64f, 64f, spacing, p =>
+                {
+                    Detail.SamplePosition(p.Grid, p.Sx, p.Sz, out float x, out float z);
+                    fine.Add((p, Height(x, z), To(x, z, Height(x, z))));
+                });
+                fine.Sort((a, b) => b.at.Grid.CompareTo(a.at.Grid));
+                foreach ((DetailPoint at, float before, float after) in fine)
+                {
+                    if (before - after > 0.001f) Detail.SetCellSpacing(at.CellX, at.CellZ, Math.Min(at.Spacing, CellSpacing(at.CellX, at.CellZ)));
+                }
+
+                for (int j = 0; j < Side; j++)
+                for (int i = 0; i < Side; i++)
+                {
+                    float before = CoarseAt(i, j), after = To(i * Cell, j * Cell, before);
+                    if (before - after < 0.01f) continue;
+                    record.NoteCoarse(i, j, before, after);
+                    SetCoarse(i, j, after);
+                }
+
+                foreach ((DetailPoint at, float _, float after) in fine) SetFine(at.Grid, at.Sx, at.Sz, after);
+                Detail.Commit();
+                record.NoteCells(this);
+                return record;
+            }
+
+            public int[] CellSpacings()
+            {
+                var all = new List<int>();
+                for (int z = 0; z < 128; z += TerrainDetail.CellHalves)
+                for (int x = 0; x < 128; x += TerrainDetail.CellHalves) all.Add(CellSpacing(x, z));
+                return all.ToArray();
+            }
+
             public float[] Heights()
             {
                 var all = new List<float>();
@@ -241,6 +290,156 @@ namespace OpenSquare.Tests
             Assert.That(ground.Height(27f, 27f), Is.EqualTo(-6f).Within(1e-3f), "the rest of its block stays with it");
             Assert.That(ground.Height(27.5f, 27.5f), Is.EqualTo(-6f).Within(1e-3f), "the samples between too");
             Assert.That(ground.Height(36f, 50f), Is.EqualTo(0f).Within(1e-3f), "elsewhere the ground goes back");
+        }
+
+        /// <summary>Undoes one of the gradings (in the order they were dug) and takes it from the list, as its platform goes.</summary>
+        static void Undo(Ground ground, List<GroundRecord> dug, GroundRecord which)
+        {
+            int at = dug.IndexOf(which);
+            which.PutBack(ground, dug.GetRange(at + 1, dug.Count - at - 1), dug.GetRange(0, at));
+            ground.Detail.Commit();
+            dug.RemoveAt(at);
+        }
+
+        /// <summary>A hillside with a knoll of finer ground on it.</summary>
+        static Ground Hillside()
+        {
+            var ground = new Ground();
+            for (int j = 0; j < 5; j++)
+            for (int i = 0; i < 5; i++) ground.SetCoarse(i, j, 3f + 1.5f * i + 0.5f * j);
+            for (int z = 40; z <= 56; z++)
+            for (int x = 40; x <= 72; x++) ground.SetFine(TerrainDetail.HalfMetre, x, z, 8f + 0.2f * ((x + 2 * z) % 5));
+            ground.Detail.Commit();
+            return ground;
+        }
+
+        [Test]
+        public void TwoCuttingsUndoneTheOldestFirstGiveTheOldGroundBack([Values] bool oldestFirst, [Values(20f, 34f)] float secondFrom)
+        {
+            // Two players' platforms (#1645): the second cutting goes deeper where it meets the first, over all of it or a part.
+            Ground ground = Hillside();
+            float[] before = ground.Heights();
+            int[] spacings = ground.CellSpacings();
+            GroundRecord first = ground.Cut(2f, 20f, 16f, 40f, 30f);
+            float[] between = ground.Heights();
+            GroundRecord second = ground.Cut(-1f, secondFrom, 20f, 50f, 34f);
+            var dug = new List<GroundRecord> { first, second };
+
+            Undo(ground, dug, oldestFirst ? first : second);
+            if (oldestFirst) Assert.That(ground.Height(36f, 24f), Is.EqualTo(-1f).Within(1e-3f), "the second cutting stays as deep");
+            else Same(ground.Heights(), between);
+            Undo(ground, dug, dug[0]);
+            Same(ground.Heights(), before);
+            Assert.That(ground.CellSpacings(), Is.EqualTo(spacings), "and as fine as it was");
+        }
+
+        [Test]
+        public void ThreeCuttingsComeBackInWhateverOrderTheyAreUndone()
+        {
+            int[][] orders = { new[] { 0, 1, 2 }, new[] { 0, 2, 1 }, new[] { 1, 0, 2 }, new[] { 1, 2, 0 }, new[] { 2, 0, 1 }, new[] { 2, 1, 0 } };
+            int[] fine = { TerrainDetail.HalfMetre, TerrainDetail.OneMetre, TerrainDetail.TwoMetres, TerrainDetail.FourMetres };
+            for (int seed = 0; seed < 5; seed++)
+            foreach (int[] order in orders)
+            foreach (bool oneMore in new[] { false, true })
+            {
+                var random = new Random(seed);
+                Ground ground = Hillside();
+                float[] before = ground.Heights();
+                int[] spacings = ground.CellSpacings();
+                var dug = new List<GroundRecord>();
+                void Dig()
+                {
+                    float x = random.Next(4, 36), z = random.Next(4, 36);
+                    // Now and then to the same level, as platforms on one track are.
+                    dug.Add(ground.Cut(random.Next(-2, 3), x, z, x + random.Next(6, 24), z + random.Next(6, 24), fine[random.Next(4)]));
+                }
+
+                for (int n = 0; n < 3; n++) Dig();
+                GroundRecord[] all = dug.ToArray();
+                Undo(ground, dug, all[order[0]]);
+                if (oneMore) Dig();   // a fourth in the ground the first undo left
+                Undo(ground, dug, all[order[1]]);
+                Undo(ground, dug, all[order[2]]);
+                if (oneMore) Undo(ground, dug, dug[0]);
+
+                string why = $"seed {seed}, order {string.Join(" ", order)}, one more {oneMore}";
+                float[] after = ground.Heights();
+                for (int i = 0; i < before.Length; i++)
+                {
+                    if (Math.Abs(after[i] - before[i]) > 5e-3f) Assert.Fail($"{why}: {after[i]} for {before[i]} at {i % 65}, {i / 65}");
+                }
+
+                // Two metres is what any grading works the ground at: a cell it left there without moving it is not noted.
+                if (oneMore) continue;   // now and then a cell beside the fourth stays finer: its ground is right
+                int[] now = ground.CellSpacings();
+                for (int i = 0; i < now.Length; i++) Assert.That(now[i], Is.GreaterThanOrEqualTo(Math.Min(spacings[i], TerrainDetail.TwoMetres)), $"{why}, cell {i % 8}, {i / 8}");
+            }
+        }
+
+        [Test]
+        public void TheMiddleCuttingUndoneLeavesTheOneOnTopToGoBackToTheFirst()
+        {
+            Ground ground = Hillside();
+            GroundRecord first = ground.Cut(2f, 20f, 16f, 40f, 30f);
+            float[] trench = ground.Heights();
+            GroundRecord second = ground.Cut(0f, 24f, 18f, 44f, 34f), third = ground.Cut(-2f, 28f, 10f, 36f, 28f);
+            var dug = new List<GroundRecord> { first, second, third };
+            Undo(ground, dug, second);
+            Undo(ground, dug, third);
+            Same(ground.Heights(), trench);
+        }
+
+        [Test]
+        public void GroundSomethingElseMovedBetweenTwoCuttingsStays([Values(0f, 2f)] float secondLevel)
+        {
+            // A mound in the first trench, then the second cutting through it, deeper or to the same level: the mound comes back.
+            Ground ground = Hillside();
+            GroundRecord first = ground.Cut(2f, 20f, 16f, 40f, 30f, TerrainDetail.FourMetres);
+            for (int z = 4; z <= 8; z++)
+            for (int x = 5; x <= 10; x++) ground.SetFine(TerrainDetail.FourMetres, x, z, 5f);
+            ground.Detail.Commit();
+            GroundRecord second = ground.Cut(secondLevel, 20f, 16f, 40f, 30f, TerrainDetail.FourMetres);
+            var dug = new List<GroundRecord> { first, second };
+            Undo(ground, dug, first);
+            Assert.That(ground.Height(28f, 24f), Is.EqualTo(secondLevel).Within(1e-3f), "the second cutting stands");
+            Undo(ground, dug, second);
+            Assert.That(ground.Height(28f, 24f), Is.EqualTo(5f).Within(1e-3f), "the mound is back");
+        }
+
+        [Test]
+        public void ACuttingWhoseUndoRanOutIsWhatTheNextOneGoesBackTo()
+        {
+            Ground ground = Hillside();
+            ground.Cut(2f, 20f, 16f, 40f, 30f);   // its record is dropped: it is there for good
+            float[] trench = ground.Heights();
+            GroundRecord second = ground.Cut(-1f, 30f, 20f, 50f, 34f);
+            second.PutBack(ground, new List<GroundRecord>());
+            Same(ground.Heights(), trench);
+        }
+
+        [Test]
+        public void ACuttingElsewhereTakesNothingAndOneOnTopStaysWithinItsCells()
+        {
+            Ground ground = Hillside();
+            GroundRecord first = ground.Cut(3f, 2f, 2f, 8f, 8f, TerrainDetail.TwoMetres);
+            GroundRecord away = ground.Cut(3f, 50f, 50f, 60f, 60f, TerrainDetail.TwoMetres);
+            GroundRecord over = ground.Cut(1f, 4f, 4f, 10f, 10f, TerrainDetail.FourMetres);
+            GroundSample[] kept = away.Samples.ToArray();
+            first.PutBack(ground, new List<GroundRecord> { away, over });
+            Assert.That(away.Took, Is.False);
+            Assert.That(away.Samples, Is.EqualTo(kept));
+            Assert.That(over.Took, Is.True);
+
+            // What a record can cost at the most: each place once, the 17 by 17 half metres of its cells.
+            var places = new HashSet<(int, int, int)>();
+            var cells = new HashSet<(int, int)>();
+            foreach (GroundSample s in over.Samples)
+            {
+                Assert.That(places.Add((s.Grid, s.X, s.Z)), Is.True, "no place twice");
+                if (s.Spacing != 0) cells.Add((s.X, s.Z));
+            }
+
+            Assert.That(over.Samples.Count, Is.LessThanOrEqualTo(cells.Count * 17 * 17 + 25));
         }
 
         [Test]
