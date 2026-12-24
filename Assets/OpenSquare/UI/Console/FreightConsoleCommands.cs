@@ -1,5 +1,14 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using OpenSquare.Commands;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Traffic;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 
 namespace OpenSquare.UI
@@ -13,7 +22,7 @@ namespace OpenSquare.UI
             {
                 Name = "freight",
                 Usage = "list | stock <number> | convert <number|all> | zones",
-                Help = "Freight terminals: freight list shows each with its number; freight stock <number> what one holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them.",
+                Help = "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them.",
                 Run = Run,
             });
         }
@@ -30,11 +39,106 @@ namespace OpenSquare.UI
 
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null) return Translations.T("No city is open.");
+            EntityManager em = world.EntityManager;
+            if (verb == "convert") return Convert(em, args[1]);
+            if (verb == "list") return List(em);
+            if (!FreightQueries.Any(em)) return None();
+            return verb == "stock" ? Stock(world, args[1]) : FreightEditor.NotBuilt;
+        }
+
+        // TRANSLATORS: console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
+        static string None() => Translations.T("There are no freight terminals.");
+
+        static bool Number(string text, out int number) => int.TryParse(text.TrimStart('#'), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
+
+        static string List(EntityManager em)
+        {
+            var text = new StringBuilder();
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(em, models);
+            models.Sort((a, b) => a.Number.CompareTo(b.Number));
+            foreach (TerminalModel m in models)
+            {
+                FreightTerminal t = em.GetComponentData<FreightTerminal>(FreightQueries.TerminalByNumber(em, m.Number));
+                // TRANSLATORS: Console output of freight list, a line for each goods terminal. {0} is its number; {1} its name; {2} how many loading places, {3} how many stores and {4} how many lorry gate lanes it has.
+                text.Append(Translations.T("{0}: {1} · loading places {2} · stores {3} · gate lanes {4}", m.Number, FreightQueries.NameOf(t), m.Places.Count, m.Stores.Count, m.GateLanes));
+                if (m.Missing != null) text.Append(" · ").Append(Translations.T(m.Missing));
+                text.Append('\n');
+            }
+
+            if (models.Count == 0) text.Append(None()).Append('\n');
+            List<Entity> yards = Yards(em, out List<bool> old);
+            if (!old.Contains(true)) return text.ToString().TrimEnd();
+            // TRANSLATORS: Console output of freight list, a heading: the freight yards that are not terminals yet; "freight convert" is typed as it is.
+            text.Append(Translations.T("Old freight yards, for freight convert:")).Append('\n');
+            for (int i = 0; i < yards.Count; i++)
+            {
+                if (old[i]) text.Append(YardLine(i, NameOf(em, yards[i]))).Append('\n');
+            }
+
+            return text.ToString().TrimEnd();
+        }
+
+        static string YardLine(int index, string text) => $"{(index + 1).ToString(CultureInfo.InvariantCulture)}: {text}";
+
+        static string NameOf(EntityManager em, Entity facility)
+        {
+            string id = em.GetComponentData<TransportFacility>(facility).Type.ToString();
+            return Translations.T(TransportCatalog.Type(id)?.Name ?? id);
+        }
+
+        /// <summary>Every freight yard there ever was, by persistent id: a yard keeps its number when another is converted. <paramref name="old"/>: which can be.</summary>
+        static List<Entity> Yards(EntityManager em, out List<bool> old)
+        {
+            var yards = new List<Entity>();
+            foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
+            {
+                if (TransportCatalog.Type(f.Type.ToString())?.IsFreightYard == true) yards.Add(e);
+            }
+
+            yards.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
+            old = yards.ConvertAll(e => YardConversion.CanConvert(em, e));
+            return yards;
+        }
+
+        static string Stock(World world, string which)
+        {
+            EntityManager em = world.EntityManager;
+            Entity terminal = Number(which, out int number) ? FreightQueries.TerminalByNumber(em, number) : Entity.Null;
+            // TRANSLATORS: console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
+            if (terminal == Entity.Null || !FreightQueries.TryModel(em, terminal, out TerminalModel model)) return Translations.T("There is no freight terminal {0}: see freight list.", which);
+            var uses = new List<TerminalUse>();
+            var traffic = world.GetExistingSystemManaged<TrafficSystem>();
+            traffic?.Freight?.Rooms.Uses(model, traffic.Tick, uses);
+            return FreightQueries.NameOf(em.GetComponentData<FreightTerminal>(terminal)) + "\n" + FreightTerminalFacts.StockLines(uses);
+        }
+
+        static string Convert(EntityManager em, string which)
+        {
+            List<Entity> yards = Yards(em, out List<bool> old);
             // TRANSLATORS: console answer of the freight convert command when no old freight yard can become a freight terminal.
-            if (verb == "convert") return Translations.T("There is no freight yard to convert.");
-            // TRANSLATORS: console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
-            if (!FreightQueries.Any(world.EntityManager)) return Translations.T("There are no freight terminals.");
-            return FreightEditor.NotBuilt;
+            if (!old.Contains(true)) return Translations.T("There is no freight yard to convert.");
+            bool all = which.ToLowerInvariant() == "all";
+            int one = all || !Number(which, out int number) ? -1 : FreightTerminalFacts.YardAt(old, number);
+            // TRANSLATORS: console answer when no old freight yard has the number typed. {0} is what was typed; "freight list" is typed as it is.
+            if (!all && one < 0) return Translations.T("There is no old freight yard {0}: see freight list.", which);
+            var refused = new StringBuilder();
+            int sent = 0;
+            for (int i = 0; i < yards.Count; i++)
+            {
+                if (!old[i] || (!all && i != one)) continue;
+                if (YardConversion.Preview(em, yards[i], out string reason) == null)
+                {
+                    refused.Append('\n').Append(YardLine(i, Translations.T(reason ?? string.Empty)));
+                    continue;
+                }
+
+                CommandQueue.Enqueue(new ConvertYardCommand(em.GetComponentData<TransportFacility>(yards[i]).Position));
+                sent++;
+            }
+
+            // TRANSLATORS: console answer of the freight convert command. {0} is how many old freight yards become goods terminals.
+            return Translations.N(sent, "Converting {0} freight yard.", "Converting {0} freight yards.") + refused;
         }
     }
 }
