@@ -12,13 +12,22 @@ namespace OpenSquare.Tests
     /// <summary>How long the last blocks of a politics save are, for tests that rebuild an older layout from a current one.</summary>
     static class PoliticsSaveBytes
     {
-        /// <summary>The version 16 block at the very end: the interest groups (issue #756).</summary>
+        /// <summary>The blocks of versions 16 and 17 at the very end: the interest groups (issue #756) and the mayors' terms (#656).</summary>
         internal static int Groups(PoliticsWorld w)
         {
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteGroups(o);
-            w.WriteLegacy(o); // version 17 (#656), written after the groups
+            o.Flush();
+            return (int)bytes.Length + Legacy(w);
+        }
+
+        /// <summary>The version 17 block alone, the last one.</summary>
+        internal static int Legacy(PoliticsWorld w)
+        {
+            using var bytes = new MemoryStream();
+            using var o = new BinaryWriter(bytes);
+            w.WriteLegacy(o);
             o.Flush();
             return (int)bytes.Length;
         }

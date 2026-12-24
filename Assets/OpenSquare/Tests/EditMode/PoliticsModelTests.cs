@@ -438,7 +438,7 @@ namespace OpenSquare.Tests
                 b = PoliticsWorld.Read(reader, new SimpleRules(), services, 13);
             }
 
-            CollectionAssert.AreEqual(current.Take(current.Length - groups).Concat(new byte[4]), Save(b), "and no interest groups (#756) until the next day");
+            CollectionAssert.AreEqual(current.Take(current.Length - groups).Concat(new byte[4]), Save(b).Take(Save(b).Length - PoliticsSaveBytes.Legacy(b)), "and no interest groups (#756) until the next day");
         }
 
         [Test]
@@ -861,42 +861,49 @@ namespace OpenSquare.Tests
             byte[] full = Save(b);
             byte[] version15 = full.Take(full.Length - PoliticsSaveBytes.Groups(b)).ToArray();
             byte[] settled = version15.Concat(new byte[4]).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version15, 15)), "no interest groups: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version15, 15)), "no interest groups: an empty count");
             byte[] version14 = version15.Take(version15.Length - 4).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version14, 14)), "nobody answering for the state: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version14, 14)), "nobody answering for the state: an empty count");
             byte[] version13 = version14.Take(version14.Length - 4).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version13, 13)), "no region's say: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version13, 13)), "no region's say: an empty count");
             byte[] version12 = version13.Take(version13.Length - 8).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version12, 12)), "no state ledger: no month booked, an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version12, 12)), "no state ledger: no month booked, an empty count");
             byte[] version11 = version12.Take(version12.Length - 4).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version11, 11)), "no state lines: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version11, 11)), "no state lines: an empty count");
             byte[] programme = version11.Skip(version11.Length - ProgrammeBytes).ToArray();
             byte[] version10 = version11.Take(version11.Length - ProgrammeBytes).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version10, 10)), "the programme starts with the year's money");
+            CollectionAssert.AreEqual(settled, Before17(Load(version10, 10)), "the programme starts with the year's money");
             byte[] version9 = version10.Take(version10.Length - LobbyWorksBytes(b)).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version9, 9)), "no works under way: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version9, 9)), "no works under way: an empty count");
             byte[] version8 = version9.Take(version9.Length - ReferendumBytes(b)).ToArray();
-            CollectionAssert.AreEqual(settled, Save(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
+            CollectionAssert.AreEqual(settled, Before17(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
             byte[] version7 = version8.Take(version8.Length - PollAndReasonBytes(b)).ToArray();
             CollectionAssert.AreEqual(new byte[8], version7.Skip(version7.Length - 8).ToArray(), "nothing settled long enough for the history, no state projects");
             byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[24]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say, nobody answering for the state, no interest groups
-            CollectionAssert.AreEqual(emptied, Save(Load(version7, 7)));
+            CollectionAssert.AreEqual(emptied, Before17(Load(version7, 7)));
             byte[] version6 = version7.Take(version7.Length - 4).ToArray();
-            CollectionAssert.AreEqual(emptied, Save(Load(version6, 6)));
+            CollectionAssert.AreEqual(emptied, Before17(Load(version6, 6)));
             byte[] version5 = version6.Take(version6.Length - 4).ToArray();
-            CollectionAssert.AreEqual(emptied, Save(Load(version5, 5)));
+            CollectionAssert.AreEqual(emptied, Before17(Load(version5, 5)));
             byte[] version4 = version5.Take(version5.Length - LobbyBytes).ToArray();
             Assert.AreEqual(1, version4[version4.Length - 1], "version 4 ends with the opinions flag, true");
             byte[] forgotten = (byte[])version4.Clone();
             forgotten[forgotten.Length - 1] = 0;
-            byte[] expected = Save(Load(forgotten, 4));
+            byte[] expected = Before17(Load(forgotten, 4));
             byte[] version3 = version4.Take(version4.Length - 1).ToArray();
-            CollectionAssert.AreEqual(expected, Save(Load(version3, 3)));
+            CollectionAssert.AreEqual(expected, Before17(Load(version3, 3)));
             byte[] version2 = version3.Take(version3.Length - OutageBytes).ToArray();
             CollectionAssert.AreEqual(new byte[4], version2.Skip(version2.Length - 4).ToArray(), "no payloads written once all are decided");
-            CollectionAssert.AreEqual(expected, Save(Load(version2, 2)));
+            CollectionAssert.AreEqual(expected, Before17(Load(version2, 2)));
             byte[] version1 = version2.Take(version2.Length - 4).ToArray();
-            CollectionAssert.AreEqual(expected, Save(Load(version1, 1)));
+            CollectionAssert.AreEqual(expected, Before17(Load(version1, 1)));
+        }
+
+        /// <summary>A save without the version 17 block at its end: the mayors' terms, which an older save works out as it loads (#656).</summary>
+        static byte[] Before17(PoliticsWorld w)
+        {
+            byte[] saved = Save(w);
+            return saved.Take(saved.Length - PoliticsSaveBytes.Legacy(w)).ToArray();
         }
 
         /// <summary>The version 11 block at the end of a save: the national transport programme's three sums (#887).</summary>
