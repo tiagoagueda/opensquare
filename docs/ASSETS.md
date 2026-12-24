@@ -1393,6 +1393,11 @@ street's level, with a plinth or stepped base down a slope (see "Slopes" in
 [design/LAND.md](design/LAND.md)). When no model
 fits, a building is generated as before.
 
+**Placed trees and props can be swapped over an area** (issue #692): "Replace in
+an area" in the roads menu puts another tree or prop in the place of every one
+of a model inside a rectangle, each keeping its place, heading and size (see
+[ROADS.md](ROADS.md), "Replacing in an area").
+
 **Props and trees are placed by hand** with the props tool (toolbar button
 with the trees pictogram, or T): one at a time, or a row at an exact
 spacing; turned in 15° or 1° steps; snapped to a 0.5 to 5 m grid if wanted;

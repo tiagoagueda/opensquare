@@ -77,6 +77,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A transit line opened, with the stops it brought (issue #715).</summary>
         TransitLine = 24,
+
+        /// <summary>Props, trees or natural woodland swapped for another kind over an area (issue #692; roads there are a <see cref="SectionChange"/>).</summary>
+        AreaReplace = 25,
     }
 
     /// <summary>
@@ -257,6 +260,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.SurfacePaint: return Translations.T("the painted ground");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
                 case UndoKind.TransitLine: return Translations.T("the line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, trees, props or stands of woodland swapped for another kind (#692). {0} is the count
+                case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -290,6 +295,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.SurfacePaint: return "paintbrush";
                 case UndoKind.TransitLine: return "waypoints";
+                case UndoKind.AreaReplace: return "repeat";
                 default: return "undo-2";
             }
         }

@@ -170,6 +170,7 @@
     <Compile Include="$(OsDir)Core\Zoning\Expropriation.cs" />
     <Compile Include="$(OsDir)Core\Zoning\LandSale.cs" />
     <Compile Include="$(OsDir)Core\Zoning\HeritageListing.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\GrowableFit.cs" />
     <Compile Include="$(OsDir)Core\Transit\**\*.cs" />
     <Compile Include="$(OsDir)Core\People\HomeMoving.cs" />
     <Compile Include="$(OsDir)Core\People\SocialHousing.cs" />
@@ -460,6 +461,8 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
     <!-- A road rebuilt in hand and its price (#1314). -->
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
+    <!-- Replacing in an area (#692). -->
+    <Compile Include="$(OsDir)Core\Roads\AreaReplace.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCosts.cs" />
     <Compile Include="$(OsDir)Core\Traffic\GridNetwork.cs" />
     <!-- The surface layer: paint, plazas, stamps, and the markings to come (#701, #702). -->

@@ -120,6 +120,7 @@ namespace OpenSquare.UI
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
                 SurfacesHud.Register(FindAnyObjectByType<PathTool>(), FindAnyObjectByType<FreePathTool>()); // plazas, painted ground, strips, stamps, freehand paths (#701, #702)
+                AreaReplaceHud.Register(FindAnyObjectByType<AreaReplaceTool>()); // one thing for another over a rectangle (#692)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
                 // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
