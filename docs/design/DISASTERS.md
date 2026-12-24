@@ -492,7 +492,8 @@ save without it has no damage.
 The city may put a share of each month's taxes aside against disasters: 0 to
 5 %, **off by default**, chosen on the Repairs panel or with `relief`
 (`SetReliefFundCommand`, `finance.budget`). Code: `Core/Disasters/ReliefFund.cs`,
-`Simulation/Disasters/ReliefFundSystem.cs`. Tests: `Tests/EditMode/ReliefFundTests.cs`.
+`Simulation/Disasters/ReliefFundSystem.cs`. Tests: `Tests/EditMode/ReliefFundTests.cs`,
+`ReliefFundSystemTests.cs`.
 
 - When the economy closes a month, the share of that month's `tax:` income goes
   in (`relief:set-aside`), if the treasury can pay it. The fund stops at a
@@ -534,8 +535,8 @@ on mouse-over. It only reads the city, and saves nothing. Code:
 | Shelter | places against a tenth of the residents |
 | Fire cover, health cover | the served shares challenges measure |
 | Building codes | finished buildings by the seismic code of their year (pre-code 0, first 25 %, ductile 70 %, modern 100 %) |
-| Flood walls | residents within 200 m of a river or the coast who have a flood wall or levee within 150 m |
-| Safe ground | residents off slopes of high landslide risk, or off ground of high fire spread risk |
+| Flood walls | residents near the water who have a flood wall or levee within 150 m; near is within 200 m of a river for a river flood, and within 200 m of the sea and less than 20 m above it for a coastal flood or tsunami |
+| Safe ground | residents off slopes of high landslide risk, or with no woodland (fire fuel above that of grass) within 30 m |
 | Trimmed lines, line crews | the storm readiness, on or off |
 | Dams | their mean condition, and the share with a warning plan |
 | Water | the share of drinking water demand met |

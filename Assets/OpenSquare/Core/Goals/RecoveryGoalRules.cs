@@ -29,17 +29,20 @@ namespace OpenSquare.Core.Goals
         /// <summary>The grant, as a share of the event's public loss, bp.</summary>
         public const int RewardShareBp = 2_500;
 
+        /// <summary>The most a grant pays, cents: what an offer may carry (<c>OfferChallengeCommand</c>).</summary>
+        public const long MaxRewardCents = 1_000_000_000_000L;
+
         /// <summary>The share of the things damaged that must be repaired, bp.</summary>
         public const int TargetBp = 9_000;
 
         /// <summary>One offer per calamity: declined, missed or unanswered, it is not made again.</summary>
-        const int CooldownYears = 100;
+        public const int CooldownYears = 100;
 
         /// <summary>Repaired (or cleared away) of everything the event damaged, bp; all of it for an event forgotten.</summary>
         public static int RepairedBp(DamageEvent e) =>
             e == null || e.Damaged <= 0 ? 10_000 : (int)((long)Math.Max(0, Math.Min(e.Damaged, e.Damaged - e.Open)) * 10_000 / e.Damaged);
 
-        public static long RewardCents(DamageEvent e) => e == null ? 0 : e.PublicLossCents / 10_000 * RewardShareBp;
+        public static long RewardCents(DamageEvent e) => e == null ? 0 : Math.Min(MaxRewardCents, e.PublicLossCents / 10_000 * RewardShareBp);
 
         static bool TryEventId(string challengeId, out int id)
         {

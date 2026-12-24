@@ -52,6 +52,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineIsNearAlongItsWholeLengthNotOnlyAtItsPoints()
+        {
+            float[] xs = { 0f, 1_000f }, zs = { 0f, 0f };
+            Assert.That(Preparedness.LineWithin(xs, zs, 500f, 140f, 150f), Is.True);
+            Assert.That(Preparedness.LineWithin(xs, zs, 500f, 160f, 150f), Is.False);
+            Assert.That(Preparedness.LineWithin(xs, zs, 1_200f, 0f, 150f), Is.False);
+            Assert.That(Preparedness.LineWithin(null, null, 0f, 0f, 150f), Is.False);
+        }
+
+        [Test]
         public void SheltersAreMeasuredAgainstATenthOfTheResidents()
         {
             Assert.That(Preparedness.ShelterBp(50, 1_000), Is.EqualTo(5_000));

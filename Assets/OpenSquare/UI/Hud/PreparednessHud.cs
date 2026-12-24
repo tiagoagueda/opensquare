@@ -17,7 +17,7 @@ namespace OpenSquare.UI
         public const string ToolId = "city.preparedness";
 
         /// <summary>How often an open panel reads the city again, milliseconds.</summary>
-        const int RefreshMs = 3000;
+        const int RefreshMs = 5000;
 
         static PanelFrame s_Frame;
 

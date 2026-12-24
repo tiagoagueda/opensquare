@@ -65,6 +65,21 @@ namespace OpenSquare.Core.Disasters
             return (int)Math.Min(10_000, Math.Max(0, places) * 10_000 / need);
         }
 
+        /// <summary>Whether a line through these points passes within a distance of (x, z), metres.</summary>
+        public static bool LineWithin(IReadOnlyList<float> xs, IReadOnlyList<float> zs, float x, float z, float reach)
+        {
+            for (int i = 0; i + 1 < (xs?.Count ?? 0); i++)
+            {
+                float ax = xs[i], az = zs[i], bx = xs[i + 1] - ax, bz = zs[i + 1] - az;
+                float length = bx * bx + bz * bz;
+                float t = length <= 0f ? 0f : Math.Max(0f, Math.Min(1f, ((x - ax) * bx + (z - az) * bz) / length));
+                float dx = ax + t * bx - x, dz = az + t * bz - z;
+                if (dx * dx + dz * dz <= reach * reach) return true;
+            }
+
+            return false;
+        }
+
         static (ReadinessFactor, int)[] W(params (ReadinessFactor, int)[] weights) => weights;
 
         /// <summary>What matters for a kind, and how much. A kind from a mod gets the general ones.</summary>

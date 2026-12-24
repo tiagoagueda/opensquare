@@ -54,6 +54,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGrantStaysWithinWhatAnOfferMayCarry()
+        {
+            var city = new CityDamage { Rule = RecoveryRule.Default };
+            city.Damage(new DamageHit
+            {
+                Target = DamageTarget.Road, Id = 1, SeverityPermille = 1000, Cause = DisasterHazard.Shaking, DisasterId = 1,
+                ValueCents = 20_000_000_000_000L, Size = 10f, CityPays = true,
+            }, 0);
+            city.Step(0, new Purse());
+            Assert.That(RecoveryGoalRules.Rules(city, new ChallengeBook())[0].RewardCents, Is.EqualTo(RecoveryGoalRules.MaxRewardCents));
+        }
+
+        [Test]
         public void NoCalamityNoOffer()
         {
             var city = new CityDamage();

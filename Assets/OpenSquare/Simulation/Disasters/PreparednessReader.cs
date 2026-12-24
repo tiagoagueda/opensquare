@@ -10,8 +10,10 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Utilities;
+using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Disasters
 {
@@ -22,11 +24,14 @@ namespace OpenSquare.Simulation.Disasters
     /// </summary>
     public static class PreparednessReader
     {
-        /// <summary>Homes this close to a river or the coast count as near the water, and as protected this close to a flood wall or levee.</summary>
+        /// <summary>Homes this close to a river's banks or the sea count as near the water, and as protected this close to a flood wall or levee.</summary>
         const float NearWaterM = 200f, ProtectedM = 150f;
 
-        /// <summary>A home on ground with fire spread risk under this is away from the fuel.</summary>
-        const float SafeFireRisk = 0.5f;
+        /// <summary>Homes higher than this above the sea are out of its reach.</summary>
+        const float SeaReachM = 20f;
+
+        /// <summary>A home with fuel over this within <see cref="ClearanceM"/> stands by woodland: more than grass alone gives.</summary>
+        const float WoodFuel = FireRisk.GrassFuel + 0.05f, ClearanceM = 30f;
 
         /// <summary>
         /// The readiness for every risk, in the disasters' order.
@@ -51,14 +56,22 @@ namespace OpenSquare.Simulation.Disasters
             return list;
         }
 
+        struct Address
+        {
+            public float X, Z;
+            public long People;
+        }
+
         /// <summary>What the factors read, each worked out once.</summary>
         sealed class City
         {
             readonly EntityManager m_Em;
             readonly DisasterSite m_Site;
             readonly int? m_WaterBp;
-            readonly List<EvacuationHome> m_Homes;
+            // Households at one address together: a large city has a tenth as many addresses.
+            readonly List<Address> m_Homes = new List<Address>();
             readonly long m_Residents;
+            long m_Reach = -1;
             readonly float m_X, m_Z;
             readonly WarningNetwork m_Warnings;
             readonly Dictionary<ReadinessFactor, int?> m_Figures = new Dictionary<ReadinessFactor, int?>();
@@ -68,10 +81,22 @@ namespace OpenSquare.Simulation.Disasters
                 m_Em = em;
                 m_Site = site;
                 m_WaterBp = waterBp;
-                m_Homes = EvacuationSystem.Homes(em);
                 double x = 0, z = 0;
-                foreach (EvacuationHome h in m_Homes)
+                var at = new Dictionary<(float, float), int>();
+                foreach (EvacuationHome h in EvacuationSystem.Homes(em))
                 {
+                    if (at.TryGetValue((h.X, h.Z), out int k))
+                    {
+                        Address a = m_Homes[k];
+                        a.People += h.People;
+                        m_Homes[k] = a;
+                    }
+                    else
+                    {
+                        at[(h.X, h.Z)] = m_Homes.Count;
+                        m_Homes.Add(new Address { X = h.X, Z = h.Z, People = h.People });
+                    }
+
                     m_Residents += h.People;
                     x += (double)h.X * h.People;
                     z += (double)h.Z * h.People;
@@ -88,8 +113,9 @@ namespace OpenSquare.Simulation.Disasters
 
             public int? Figure(string kindId, ReadinessFactor factor)
             {
-                // The warning and the safe ground differ by kind; the rest do not.
+                // These differ by kind; the rest do not.
                 if (factor == ReadinessFactor.Warning) return Warning(kindId);
+                if (factor == ReadinessFactor.FloodWalls) return FloodWalls(river: kindId == DisasterIds.RiverFlood);
                 if (factor == ReadinessFactor.SafeGround) return SafeGround(kindId);
                 if (!m_Figures.TryGetValue(factor, out int? bp)) m_Figures[factor] = bp = Work(factor);
                 return bp;
@@ -110,7 +136,6 @@ namespace OpenSquare.Simulation.Disasters
                     case ReadinessFactor.FireCover: return Served("served_fire");
                     case ReadinessFactor.HealthCover: return Served("served_health");
                     case ReadinessFactor.BuildingCodes: return BuildingCodes();
-                    case ReadinessFactor.FloodWalls: return FloodWalls();
                     case ReadinessFactor.TrimmedLines: return StormSession.Lines.Readiness.TrimmedLines ? 10_000 : 0;
                     case ReadinessFactor.LineCrews: return StormSession.Lines.Readiness.StandbyCrews ? 10_000 : 0;
                     case ReadinessFactor.DamUpkeep:
@@ -130,11 +155,15 @@ namespace OpenSquare.Simulation.Disasters
             int? Warning(string kindId)
             {
                 if (m_Residents == 0 || !WarningRules.Applies(kindId)) return null;
-                int broadcast = m_Warnings.HasCentre ? WarningRules.CentreBroadcastBp : WarningRules.BroadcastBp;
-                long sum = 0;
-                foreach (EvacuationHome h in m_Homes) sum += (long)h.People * (m_Warnings.HeardAt(h.X, h.Z) ? WarningRules.SirenBp : broadcast);
-                long reach = sum / m_Residents;
-                return (int)(m_Warnings.LeadFor(kindId, m_X, m_Z).Sensed ? reach : reach * 6 / 10);
+                if (m_Reach < 0)
+                {
+                    int broadcast = m_Warnings.HasCentre ? WarningRules.CentreBroadcastBp : WarningRules.BroadcastBp;
+                    long sum = 0;
+                    foreach (Address h in m_Homes) sum += h.People * (m_Warnings.HeardAt(h.X, h.Z) ? WarningRules.SirenBp : broadcast);
+                    m_Reach = sum / m_Residents;
+                }
+
+                return (int)(m_Warnings.LeadFor(kindId, m_X, m_Z).Sensed ? m_Reach : m_Reach * 6 / 10);
             }
 
             // Each finished building by the seismic code in force when it was built.
@@ -157,14 +186,18 @@ namespace OpenSquare.Simulation.Disasters
                 return buildings.Length == 0 ? (int?)null : (int)(sum / buildings.Length);
             }
 
-            int? FloodWalls()
+            // Of the residents near the river (a river flood) or the sea (a coastal flood, a tsunami), those behind a wall.
+            int? FloodWalls(bool river)
             {
-                if (m_Residents == 0 || m_Site == null) return null;
+                if (m_Residents == 0 || !MapSession.HasMap) return null;
+                TerrainMap map = MapSession.Current;
+                RiverFlow rivers = river ? RiverFlowSession.Current : null;
+                if (river && rivers == null) return null;
                 Waterworks works = WaterworksSession.Current;
                 long near = 0, safe = 0;
-                foreach (EvacuationHome h in m_Homes)
+                foreach (Address h in m_Homes)
                 {
-                    if (!NearSpot(DisasterFeatures.River, h) && !NearSpot(DisasterFeatures.Coast, h)) continue;
+                    if (river ? rivers.ReachAt(h.X, h.Z, NearWaterM) < 0 : !NearSea(map, h)) continue;
                     near += h.People;
                     if (works != null && Walled(works, h.X, h.Z)) safe += h.People;
                 }
@@ -172,12 +205,17 @@ namespace OpenSquare.Simulation.Disasters
                 return near == 0 ? 10_000 : (int)(safe * 10_000 / near);
             }
 
-            bool NearSpot(string feature, in EvacuationHome h)
+            // The disaster site's coast spots are a coarse grid's, hundreds of metres apart: the water itself is asked.
+            bool NearSea(TerrainMap map, in Address h)
             {
-                foreach (DisasterSpot s in m_Site.SpotsOf(feature))
+                if (!m_Site.Has(DisasterFeatures.Coast)) return false;
+                var at = new float2(h.X, h.Z);
+                if (map.HeightAt(at) > map.Definition.SeaLevel + SeaReachM) return false;
+                for (int k = 0; k < 16; k++)
                 {
-                    float dx = s.X - h.X, dz = s.Z - h.Z;
-                    if (dx * dx + dz * dz <= NearWaterM * NearWaterM) return true;
+                    math.sincos(k * (math.PI / 4f), out float sin, out float cos);
+                    float2 p = at + new float2(cos, sin) * (k < 8 ? NearWaterM : NearWaterM * 0.5f);
+                    if (map.Definition.IsTidal(map.WaterSurfaceAt(p)) && map.IsWater(p)) return true;
                 }
 
                 return false;
@@ -188,35 +226,33 @@ namespace OpenSquare.Simulation.Disasters
                 foreach (WaterWall w in works.Walls)
                 {
                     if (w.Kind != WallKind.FloodWall && w.Kind != WallKind.Levee) continue;
-                    for (int i = 0; i + 1 < w.Xs.Length; i++)
-                    {
-                        float ax = w.Xs[i], az = w.Zs[i], bx = w.Xs[i + 1] - ax, bz = w.Zs[i + 1] - az;
-                        float length = bx * bx + bz * bz;
-                        float t = length <= 0f ? 0f : Math.Max(0f, Math.Min(1f, ((x - ax) * bx + (z - az) * bz) / length));
-                        float dx = ax + t * bx - x, dz = az + t * bz - z;
-                        if (dx * dx + dz * dz <= ProtectedM * ProtectedM) return true;
-                    }
+                    if (Preparedness.LineWithin(w.Xs, w.Zs, x, z, ProtectedM)) return true;
                 }
 
                 return false;
             }
 
-            // The residents whose homes are off the slopes that slide, or away from what burns.
+            // The residents whose homes are off the slopes that slide, or clear of woodland that burns (the fuel, not the
+            // spread risk, which counts dense buildings too).
             int? SafeGround(string kindId)
             {
                 if (m_Residents == 0 || !MapSession.HasMap) return null;
                 bool slide = kindId == DisasterIds.Landslide;
-                NumberLayer layer = MapSession.Current.NumberLayers.Get(slide ? LandslideRisk.LayerName : FireRisk.LayerName);
+                NumberLayer layer = slide ? LandslideSession.Layer() : FireRiskSession.Fuel(m_Em);
                 if (layer == null) return null;
                 long safe = 0;
-                foreach (EvacuationHome h in m_Homes)
+                foreach (Address h in m_Homes)
                 {
-                    float risk = layer.Sample(h.X, h.Z);
-                    if (slide ? LandslideRisk.ClassOf(risk) < LandslideRiskClass.High : risk < SafeFireRisk) safe += h.People;
+                    if (slide ? LandslideRisk.ClassOf(layer.Sample(h.X, h.Z)) < LandslideRiskClass.High : ClearOfWoods(layer, h)) safe += h.People;
                 }
 
                 return (int)(safe * 10_000 / m_Residents);
             }
+
+            static bool ClearOfWoods(NumberLayer fuel, in Address h) =>
+                fuel.Sample(h.X, h.Z) < WoodFuel
+                && fuel.Sample(h.X + ClearanceM, h.Z) < WoodFuel && fuel.Sample(h.X - ClearanceM, h.Z) < WoodFuel
+                && fuel.Sample(h.X, h.Z + ClearanceM) < WoodFuel && fuel.Sample(h.X, h.Z - ClearanceM) < WoodFuel;
 
             static int? Dams(ReadinessFactor factor)
             {
