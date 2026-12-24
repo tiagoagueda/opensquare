@@ -157,6 +157,12 @@ namespace OpenSquare.Presentation.Transport
                             ? (layout.Form, math.abs(layout.Far - layout.Near), length, Lean(em, street, along, f.Yaw, length), lift)
                             : (Core.Transit.TramStopForm.Pavement, 0f, length, 0f, 0f);
                     }
+                    else if (TransportEditor.OnBusMedian(em, e) && !Simulation.Roads.RoadNetworkEditor.IsLandmarkDeck(em, em.GetComponentData<StreetStop>(e).Segment))
+                    {
+                        // Buses' own island or median (#1561): its platform is drawn with its road too, and the bus stop stands on it.
+                        Vector3 on = (Vector3)f.Position + Vector3.up * Core.Transit.StreetStopDrawing.ModelLift(TransportEditor.StopLookOf(em, e), 0f);
+                        m_Facilities[m_Facilities.Count - 1] = (on, math.degrees(f.Yaw), f.Type.ToString(), -1f);
+                    }
                 }
             }
 
