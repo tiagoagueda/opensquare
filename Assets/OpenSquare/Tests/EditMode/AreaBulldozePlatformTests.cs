@@ -86,10 +86,10 @@ namespace OpenSquare.Tests
             return RoadNetworkEditor.FindSegment(Em, new float3(375f, 0f, z), RoadSpec.SnapRadius, out _);
         }
 
-        Entity Draw(float z, sbyte side)
+        Entity Draw(float z, sbyte side, float from = From)
         {
             Track(z);
-            var command = new DrawPlatformCommand(new float3(375f, 0f, z), From, To, side, Width);
+            var command = new DrawPlatformCommand(new float3(375f, 0f, z), from, To, side, Width);
             command.Apply(Em, Tick);
             Assert.That(command.Platform, Is.Not.EqualTo(Entity.Null), command.Reason);
             return command.Platform;
@@ -239,7 +239,7 @@ namespace OpenSquare.Tests
         [Test]
         public void APlatformALineStopsAtStaysWithItsTrack()
         {
-            Entity platform = Draw(0f, Left);
+            Entity platform = Draw(0f, Left, from: 200f);   // 250 m: the line's train is 175 m long
             Entity station = Em.GetComponentData<Platform>(platform).Station;
             Entity line = Em.CreateEntity(typeof(BusLine));
             PersistentIds.Assign(Em, line);

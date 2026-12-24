@@ -24,7 +24,8 @@ namespace OpenSquare.Tests
     /// </summary>
     public class PlatformCuttingTests
     {
-        const float From = 300f, To = 420f, Width = 4f;
+        /// <summary>8 m wide: the track's own bed is graded 7.35 m to its side, so a 4 m platform (its back at 7.7 m) needs no cutting.</summary>
+        const float From = 300f, To = 420f, Width = 8f;
         const sbyte Uphill = -1;
         static readonly float3 OnTrack = new float3(360f, 20f, 0f);
 

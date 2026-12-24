@@ -125,8 +125,11 @@ namespace OpenSquare.Tests
         public void AStopWithItsOwnCrossingGetsTheCrossingBack()
         {
             Entity node = Em.GetComponentData<StreetStopIsland>(Stop(crossing: true)).Node;
+            Entity arm = Em.GetBuffer<NodeSegment>(node, true)[0].Segment;
+            JunctionEditor.SetArm(Em, node, arm, JunctionEditor.GetArm(Em, node, arm).WithStopBack(6));
             RestoreAreaStopsCommand undo = Bulldoze();
             Assert.That(JunctionEditor.Get(Em, node).Override, Is.False, "the signals went with the stop");
+            Assert.That(JunctionEditor.GetArm(Em, node, arm).StopBack, Is.EqualTo(0), "and the stop line moved back there");
 
             undo.Apply(Em, Tick);
             Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
@@ -138,6 +141,7 @@ namespace OpenSquare.Tests
             var stages = new List<JunctionSignalStage>();
             JunctionEditor.GetStages(Em, node, stages, new List<JunctionStageMovement>());
             Assert.That(stages.Count, Is.EqualTo(2));
+            Assert.That(JunctionEditor.GetArm(Em, node, arm).StopBack, Is.EqualTo(6), "its stop line where the player set it (#1406)");
             TransportEditor.RecheckIslandAccess(Em);
             Assert.That(Em.GetComponentData<StreetStop>(back).StepFree, Is.True, "step-free again");
         }

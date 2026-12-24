@@ -319,13 +319,13 @@ namespace OpenSquare.Tests
 
             Lane with = OverRaisedRoad(1, 4, slow, out float trim);
             Assert.That(with.Kind, Is.EqualTo(LaneKind.Driving));
-            Assert.That(with.Curves, Is.Not.Null.And.Count.EqualTo(1));
+            Assert.That(with.Curves, Is.Not.Null.And.Length.EqualTo(1));
             Assert.That(with.Curves[0].From, Is.EqualTo(60f - trim).Within(0.1f));
             Assert.That(with.Curves[0].To, Is.EqualTo(100f - trim).Within(0.1f), "along the raised stretch only");
             Assert.That(with.Curves[0].Speed, Is.EqualTo(30f / 3.6f).Within(0.01f));
 
             Lane against = OverRaisedRoad(-1, 1, slow, out _);
-            Assert.That(against.Curves, Is.Not.Null.And.Count.EqualTo(1));
+            Assert.That(against.Curves, Is.Not.Null.And.Length.EqualTo(1));
             Assert.That(against.Curves[0].From, Is.EqualTo(against.Length - (100f - trim)).Within(0.1f), "a lane against the street starts at its end");
             Assert.That(against.Curves[0].To, Is.EqualTo(against.Length - (60f - trim)).Within(0.1f));
 

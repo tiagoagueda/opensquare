@@ -22,7 +22,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>How near the road must pass to where it did for the stop to be on it still, m.</summary>
         const float Reach = 0.5f;
 
-        static readonly SaveSection s_Stops = new StreetStopSaveSection(), s_Junctions = new JunctionSaveSection();
+        static readonly SaveSection s_Stops = new StreetStopSaveSection(), s_Junctions = new JunctionSaveSection(), s_Paint = new RoadPaintSaveSection();
 
         /// <summary>The drawing of <paramref name="stop"/>, about to be removed; null for a stop that has none.</summary>
         public static byte[] Write(EntityManager em, Entity stop)
@@ -47,7 +47,12 @@ namespace OpenSquare.Simulation.Transport
             NetworkBuilt.Write(to, em, stop);
             Put(to, PieceSave.Write(em, s_Stops, new[] { stop }));
             to.Write(PersistentIds.Of(em, node));
-            if (node != Entity.Null) Put(to, PieceSave.Write(em, s_Junctions, new[] { node }));
+            if (node != Entity.Null)
+            {
+                Put(to, PieceSave.Write(em, s_Junctions, new[] { node }));
+                Put(to, PieceSave.Write(em, s_Paint, new[] { node }));   // how far back its stop lines lie (#1406)
+            }
+
             to.Flush();
             return stream.ToArray();
         }
@@ -98,11 +103,12 @@ namespace OpenSquare.Simulation.Transport
             // Its crossing, while the node is still the plain one removing the stop left: a junction made there since is the player's.
             if (from.ReadUInt64() is ulong nodeId && nodeId != 0)
             {
-                byte[] settings = Bytes(from);
+                byte[] settings = Bytes(from), paint = Bytes(from);
                 if (known.TryGetValue(nodeId, out Entity node) && em.HasComponent<RoadNode>(node) && em.GetBuffer<NodeSegment>(node, true).Length == 2 &&
                     !JunctionEditor.Get(em, node).Override && !HasArms(em, node))
                 {
                     PieceSave.Read(em, s_Junctions, settings, known);
+                    PieceSave.Read(em, s_Paint, paint, known);
                     RoadNetworkEditor.Touch(em, node);
                 }
             }

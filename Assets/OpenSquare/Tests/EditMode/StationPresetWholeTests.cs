@@ -273,7 +273,7 @@ namespace OpenSquare.Tests
             int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, 20f, 0f), new float3(300f, 20f, 0f)), TrackSection(), RoadVerticalMode.ConstantSlopeGraded,
                 TerraformContext.ScenarioEditor, out _, out _);
             Assert.That(built, Is.GreaterThan(0));
-            var middle = new[] { new PresetPlatformOrder { A = new float3(-50f, 20f, 0f), B = new float3(50f, 20f, 0f), Side = 1 } };
+            var middle = new[] { new PresetPlatformOrder { A = new float3(-50f, 20f, 0f), B = new float3(50f, 20f, 0f), Side = 1, Width = 8f } };
             var cut = new PlacePresetCommand(string.Empty, null, null, middle, null, new[] { string.Empty }, exempt: false, editor: false);
             List<float> before = Heights();
             cut.Apply(Em, 1);
@@ -291,7 +291,8 @@ namespace OpenSquare.Tests
             Assert.That(built, Is.GreaterThan(0));
             var a = new float3(-50f, 20f, 0f);
             var b = new float3(50f, 20f, 0f);
-            var sides = new[] { new PresetPlatformOrder { A = a, B = b, Side = 1 }, new PresetPlatformOrder { A = a, B = b, Side = -1 } };
+            // Wider than the bed the track was graded, so each has a slope to cut back.
+            var sides = new[] { new PresetPlatformOrder { A = a, B = b, Side = 1, Width = 8f }, new PresetPlatformOrder { A = a, B = b, Side = -1, Width = 8f } };
             var cut = new PlacePresetCommand(string.Empty, null, null, sides, null, new[] { string.Empty }, exempt: false, editor: false);
             List<float> before = Heights();
             cut.Apply(Em, 1);

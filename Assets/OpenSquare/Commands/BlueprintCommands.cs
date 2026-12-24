@@ -134,7 +134,7 @@ namespace OpenSquare.Commands
         }
 
         // What the parts applied so far did, while the paste applies.
-        [Net.NotSent] List<ISimCommand> m_Done;
+        [Net.NotSent] List<ISimCommand> m_Done = new List<ISimCommand>();
         [Net.NotSent] string m_First;
 
         /// <summary>Whether a part was refused because the city cannot pay for it (a preset is then not put down at all, #1595; never sent).</summary>
