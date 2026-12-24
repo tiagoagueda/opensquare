@@ -98,6 +98,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStopLeftOutOnTheWayOutGoesOnTheWayBackTooButNotTheOtherWayRound()
+        {
+            var outwards = new WizardEdits();
+            outwards.Dropped.Add(new float2(800, -8));
+            LineProposal p = Propose(1600f, null, outwards);
+            Assert.That(Xs(p.Out), Is.EqualTo(new[] { 0f, 400f, 1200f, 1600f }));
+            Assert.That(Xs(p.Back), Is.EqualTo(new[] { 1600f, 1200f, 400f, 0f }));
+
+            var back = new WizardEdits();
+            back.DroppedBack.Add(new float2(800, 8));
+            p = Propose(1600f, null, back);
+            Assert.That(Xs(p.Out), Is.EqualTo(new[] { 0f, 400f, 800f, 1200f, 1600f }));
+            Assert.That(Xs(p.Back), Is.EqualTo(new[] { 1600f, 1200f, 400f, 0f }));
+        }
+
+        [Test]
         public void ALongerWayBackGetsStopsOfItsOwn()
         {
             var back = new List<float3> { new float3(800, 0, 2), new float3(800, 0, 800), new float3(0, 0, 800), new float3(0, 0, 2) };

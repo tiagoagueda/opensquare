@@ -792,8 +792,8 @@ where one is missing.
 On the map the way out is broad and the way back thin; stops that stand are
 solid and new ones hollow. Drag a stop to move it, click it to leave it out
 (it stays out), Shift-click to add one, and drag the way to take it by another
-street. A stop left out on the way out does not take away the one across the
-street. The bracket keys change the vehicles. Another depot clicked runs the
+street. A stop left out on the way out goes on the way back too, unless the
+player put the one across the street there. The bracket keys change the vehicles. Another depot clicked runs the
 line from there; a depot whose vehicles cannot reach the line, or that is
 full, is refused with the reason. Homes within a walk show as with stops
 clicked one by one.

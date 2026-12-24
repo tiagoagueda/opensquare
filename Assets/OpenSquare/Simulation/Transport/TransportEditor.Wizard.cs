@@ -160,7 +160,7 @@ namespace OpenSquare.Simulation.Transport
             var suggested = new SuggestedLine { Corridor = corridor, Start = from, End = to, Plan = plan };
             double speed = plan.Figures.RoundKm * 1000.0 / Math.Max(1.0, plan.Figures.RoundSeconds);
             suggested.Riders = (int)Math.Round(LineSuggestions.RidersPerDay(corridor.Flows, plan.Stops.Out, TransitModes.WalkReachMetres(plan.Mode), speed,
-                (LineKinds.DefaultTimetable(plan.Mode) ?? Timetable.UrbanDefault()).PeakHeadwaySeconds, TransitRules.Current.Fares, TransitRules.Current.ModeChoice));
+                (LineKinds.DefaultTimetable(plan.Mode) ?? Timetable.UrbanDefault()).PeakHeadwaySeconds, FareState.Effective(em, TransitRules.Current.Fares), TransitRules.Current.ModeChoice));
             return suggested.Riders > 0 ? suggested : null;
         }
 
@@ -408,7 +408,7 @@ namespace OpenSquare.Simulation.Transport
 
             int calls = stops.Out.Count + (stops.Back.Count > 0 ? stops.Back.Count : stops.Out.Count - 2);
             // People ride about a third of the way out, a usual figure for lines in town.
-            long fare = TransitRules.Current.Fares.SingleFor((float)(way.Metres / 6.0));
+            long fare = FareState.Effective(em, TransitRules.Current.Fares).SingleFor((float)(way.Metres / 6.0));
             plan.Figures = WizardFigures.Of(plan.Vehicle, way.Metres, way.Seconds, calls, LineKinds.DefaultTimetable(plan.Mode), plan.FreeBays, request.Vehicles,
                 IdleVehicles(em, plan.Vehicle, plan.Mode), cents, fare);
             return plan;

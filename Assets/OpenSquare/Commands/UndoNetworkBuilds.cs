@@ -310,8 +310,9 @@ namespace OpenSquare.Commands
 
         public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
         {
-            yield return Permissions.TransportLines;
-            if (undo.Points != null && undo.Points.Length > 0) yield return Permissions.TransportRemove;
+            // As the commands that close a line and pull a stop down: the region's on its networks (issue #1408).
+            yield return RegionalNetworks.Route(Permissions.TransportLines, () => undo.Ids != null && undo.Ids.Length > 0 && RegionalNetworks.LineIsRegional(em, undo.Ids[0]));
+            if (undo.Points != null && undo.Points.Length > 0) yield return RegionalNetworks.Route(Permissions.TransportRemove, () => RegionalNetworks.BusesAreRegional);
         }
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);

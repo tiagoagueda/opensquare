@@ -223,10 +223,14 @@ namespace OpenSquare.Presentation.Transport
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 float walk = Core.Transit.TransitModes.WalkReachMetres(line.Mode);
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) Serves(s.Stop);
+                if (!em.HasBuffer<BusLineReturnStop>(e)) continue;
+                foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) Serves(s.Stop); // its way back by another street (#715)
+
+                void Serves(Entity stop)
                 {
-                    if (!em.Exists(s.Stop) || !em.HasComponent<TransportFacility>(s.Stop)) continue;
-                    float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
+                    if (!em.Exists(stop) || !em.HasComponent<TransportFacility>(stop)) return;
+                    float3 at = em.GetComponentData<TransportFacility>(stop).Position;
                     m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk, StopHeight(at)));
                 }
             }

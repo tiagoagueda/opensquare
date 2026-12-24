@@ -105,7 +105,9 @@ namespace OpenSquare.UI
         {
             VisualElement body = frame.Body;
             body.Clear();
-            frame.SetTitle(IconKind.BusLine, Translations.T(LineKinds.Name(plan.Mode)));
+            // A line that cannot run has no vehicle, and so no kind of its own yet.
+            TransitMode? kind = plan.Vehicle != null ? plan.Mode : tool.LineKind;
+            frame.SetTitle(IconKind.BusLine, kind.HasValue ? Translations.T(LineKinds.Name(kind.Value)) : Translations.T("New line"));
             if (plan.Reason != null) body.Add(Ui.Raw(Translations.T(plan.Reason), "os-line-wizard-reason"));
             WizardFigures figures = plan.Figures;
             if (figures != null)

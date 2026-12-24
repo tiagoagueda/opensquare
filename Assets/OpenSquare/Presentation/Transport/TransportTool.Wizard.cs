@@ -345,7 +345,10 @@ namespace OpenSquare.Presentation.Transport
             }
 
             if (!m_Valid) return;
-            bool first = !m_GripBack && m_GripIndex == 0, last = !m_GripBack && m_GripIndex == Plan.Stops.Out.Count - 1;
+            // By the stop itself: the line may have been proposed again while it was held.
+            List<WizardStop> way = Plan.Stops.Out;
+            bool first = !m_GripBack && way.Count > 0 && LineWizard.Same(way[0], m_Gripped);
+            bool last = !m_GripBack && !first && way.Count > 0 && LineWizard.Same(way[way.Count - 1], m_Gripped);
             if (first || last)
             {
                 // The line starts or ends there now.

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -189,6 +190,74 @@ namespace OpenSquare.Tests
             Assert.That(TransportEditor.Lines(Em).Count, Is.EqualTo(1));
             Assert.That(Stops, Is.EqualTo(stops), "the other line calls at them all, both ways");
             Assert.That(undo.RefundCents, Is.Zero);
+        }
+
+        [Test]
+        public void TheRidersThatPayForItAreAtTheFareInForce()
+        {
+            Entity depot = City();
+            long before = TransportEditor.PlanLine(Em, Request(depot)).Figures.BreakEvenRiders;
+            Assert.That(before, Is.GreaterThan(0));
+            long single = TransitRules.Current.Fares.SingleFor(0f);
+            new SetTransitFaresCommand(new FarePolicy { Custom = true, SingleCents = single * 4 }, editor: false, approved: true).Apply(Em, 0);
+            Assert.That(FareState.Effective(Em, TransitRules.Current.Fares).SingleFor(0f), Is.EqualTo(single * 4));
+            Assert.That(TransportEditor.PlanLine(Em, Request(depot)).Figures.BreakEvenRiders, Is.LessThan(before), "the player's fare, not the rules'");
+        }
+
+        [Test]
+        public void ItNeedsThePermissionForStopsOnlyWhenItBringsSome()
+        {
+            var ends = new[] { new float3(10, 0, 0), new float3(20, 0, 0) };
+            Assert.That(CommandPermissions.AllFor(new AddBusLineCommand(float3.zero, ends, 2, 15f, false), Em), Is.EqualTo(new[] { Permissions.TransportLines }));
+            var brings = new AddBusLineCommand(float3.zero, ends, null, "bus.stop", ends, new[] { 0, 1 }, 2, 4f, false);
+            Assert.That(CommandPermissions.AllFor(brings, Em), Is.EqualTo(new[] { Permissions.TransportLines, Permissions.TransportFacilities }));
+        }
+
+        [Test]
+        public void OnTheRegionsNetworkAPlayedRegionOpensAndUndoesIt()
+        {
+            // Issue #1408: the region's depots and stops are its president's, not the town's, with a line of the wizard's too.
+            Entity depot = City();
+            IReadOnlyDictionary<string, object> Map(params (string key, object value)[] e) => e.ToDictionary(x => x.key, x => x.value);
+            IReadOnlyList<object> List(params object[] items) => items;
+            GovernanceDefinition region = GovernanceReader.Read(new DataTable(Map(
+                ("id", "region"),
+                ("levels", List(Map(("id", "region"), ("kind", "region")), Map(("id", "town"), ("kind", "municipality"), ("parent", "region")))),
+                ("bodies", List(Map(("id", "council"), ("level", "town")))),
+                ("offices", List(
+                    Map(("id", "president"), ("level", "region"), ("filled_by", "election"), ("head", true), ("playable", true), ("permissions", List("region.networks"))),
+                    Map(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"), ("permissions", List("transport.*"))))),
+                ("opposition_office", "mayor")), "test"), "test");
+            try
+            {
+                GovernanceSession.Start(region, VacancyPolicy.Ai).TakeOffice(1, "president");
+                Assert.That(RegionalNetworks.Played, Is.True);
+
+                var ends = new[] { new float3(-200, 0, -8), new float3(200, 0, -8) };
+                var line = new AddBusLineCommand(Em.GetComponentData<TransportFacility>(depot).Position, ends, null, "bus.stop", ends, new[] { 0, 1 }, 2, 4f, false);
+                UndoBuildCommand undo = UndoBuildCommand.ForTransitLine(0, 0, 1, ends);
+                Assert.That(CommandPermissions.AllFor(line, Em), Has.No.Member(Permissions.RegionNetworks), "the town's buses stay the town's");
+
+                TransportRules.Current = new TransportRules { BusOwner = TransportOwner.Regional };
+                Assert.That(CommandPermissions.AllFor(line, Em), Is.All.EqualTo(Permissions.RegionNetworks));
+                Assert.That(CommandPermissions.AllFor(undo, Em), Has.Member(Permissions.RegionNetworks));
+                Assert.That(CommandPermissions.AllFor(undo, Em), Has.No.Member(Permissions.TransportRemove));
+            }
+            finally
+            {
+                GovernanceSession.EndGame();
+            }
+        }
+
+        [Test]
+        public void NewStopsThatAreNoStopOfTheLineAreRefused()
+        {
+            var ends = new[] { new float3(10, 0, 0), new float3(20, 0, 0) };
+            string Problem(params int[] at) => new AddBusLineCommand(float3.zero, ends, ends, "bus.stop", new float3[at.Length], at, 2, 4f, false).Validate();
+            Assert.That(Problem(0, 3), Is.Null);
+            Assert.That(Problem(0, 4), Is.Not.Null, "past the last stop");
+            Assert.That(Problem(-1), Is.Not.Null);
+            Assert.That(Problem(1, 1), Is.Not.Null, "one place twice");
         }
 
         [Test]

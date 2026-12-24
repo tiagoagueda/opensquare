@@ -170,13 +170,30 @@ namespace OpenSquare.Commands
             CommandLimits.Count("Stops", Stops, MaxStops, nullable: false),
             CommandLimits.Count("Return", Return, MaxStops),
             CommandLimits.Count("NewStops", NewStops, MaxNewStops),
-            (NewStops?.Length ?? 0) == (NewStopAt?.Length ?? 0) ? null : "NewStops and NewStopAt differ in length");
+            ThereAndBack || (Return?.Length ?? 0) + (NewStops?.Length ?? 0) == 0 ? null : "only a line there and back has a way back or new stops",
+            NewStopsProblem());
 
-        /// <summary>Opening a line, and placing stops when it brings its own.</summary>
+        /// <summary>Why the new stops are not each a stop of the line of their own, or null: one that is no place of it would be built and never called at.</summary>
+        string NewStopsProblem()
+        {
+            if ((NewStops?.Length ?? 0) != (NewStopAt?.Length ?? 0)) return "NewStops and NewStopAt differ in length";
+            int places = Stops.Length + (Return?.Length ?? 0);
+            var seen = new HashSet<int>();
+            foreach (int at in NewStopAt ?? System.Array.Empty<int>())
+            {
+                if (at < 0 || at >= places) return $"NewStopAt {at} is not a stop of the line";
+                if (!seen.Add(at)) return $"NewStopAt {at} is named twice";
+            }
+
+            return null;
+        }
+
+        /// <summary>Opening a line, and placing stops when it brings its own: the region's say where it is the region's network (issue #1408).</summary>
         public IEnumerable<string> PermissionsIn(EntityManager em)
         {
-            yield return Permissions.TransportLines;
-            if (NewStops != null && NewStops.Length > 0) yield return Permissions.TransportFacilities;
+            yield return CommandPermissions.For(this, em);
+            if (NewStops != null && NewStops.Length > 0)
+                yield return RegionalNetworks.Route(Permissions.TransportFacilities, () => RegionalNetworks.IsRegional(TransportCatalog.Type(NewStopType)));
         }
 
         /// <summary>A line from a depot of the region's (issue #1408).</summary>
