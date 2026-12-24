@@ -145,7 +145,8 @@ namespace OpenSquare.Tests
             for (int yaw = -170; yaw <= 180; yaw += 35)
             {
                 float2 forward = FreightDrawing.Turned(North, yaw);
-                Assert.That(FreightDrawing.YawOf(forward), Is.EqualTo((float)yaw).Within(0.01f));
+                // 180 and -180 are one way.
+                Assert.That(math.cos(math.radians(FreightDrawing.YawOf(forward) - yaw)), Is.EqualTo(1f).Within(1e-5f), yaw.ToString());
                 Assert.That(FreightDrawing.YawOf(FreightDrawing.Turned(forward, -yaw)), Is.EqualTo(0f).Within(0.01f));
             }
         }
