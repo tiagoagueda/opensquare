@@ -87,6 +87,7 @@ namespace OpenSquare.UI
             var parts = new List<string>();
             PublicHoliday holiday = PublicHolidayCalendar.Current.On(day);
             if (holiday != null) parts.Add(Translations.T(holiday.Name));
+            // TRANSLATORS: A weekly day off (a Saturday or Sunday in many countries), in the tooltip of a day of the calendar
             else if (RestDays.IsRest(day)) parts.Add(Translations.T("Rest day"));
             CityEventLog log = CityEventSystem.LogOrNull(em);
             if (log != null)
@@ -201,6 +202,7 @@ namespace OpenSquare.UI
             PublicHoliday holiday = PublicHolidayCalendar.Current.On(day);
             cell.EnableInClassList("os-cal-holiday", holiday != null);
             if (holiday != null) said.Add(Translations.T(holiday.Name));
+            // TRANSLATORS: A weekly day off (a Saturday or Sunday in many countries), in the tooltip of a day of the calendar
             else if (RestDays.IsRest(day)) said.Add(Translations.T("Rest day"));
 
             FestivePeriod lights = RegionCalendars.FestiveOn(day, southern);
@@ -252,6 +254,7 @@ namespace OpenSquare.UI
 
         static string When(CityEventLog log, CityEventSpec spec, int today, bool southern, long population)
         {
+            // TRANSLATORS: Of a city event such as a street market, in the calendar panel: the player has turned it off, so it is not held
             if (!log.IsOn(spec.Id)) return Translations.T("Not held");
             // TRANSLATORS: Why a city event is not held yet. {0} is a number of people
             if (population < spec.MinPopulation) return Translations.T("Held from {0} residents on", DisplayUnits.Count(spec.MinPopulation));

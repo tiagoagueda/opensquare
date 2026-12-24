@@ -111,6 +111,7 @@ namespace OpenSquare.UI
             {
                 int next = CityEvents.NextDay(spec, (int)clock.DayNumber, southern, PublicHolidayCalendar.Current, population);
                 sb.Append(spec.Id).Append(": ").Append(Translations.T(spec.Name)).Append(", ");
+                // TRANSLATORS: Of a city event such as a street market, in a list in the console: the player has turned it off, so it is not held
                 sb.AppendLine(!log.IsOn(spec.Id) ? Translations.T("switched off")
                     : next >= 0 ? GameDates.Day(next * GameCalendar.MsPerDay)
                     // TRANSLATORS: Console output of the events command. {0} is a number of people
