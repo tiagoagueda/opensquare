@@ -4,6 +4,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Setup;
 using UnityEngine;
 
 namespace OpenSquare.UI
