@@ -876,6 +876,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\RunPiecesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedGroupTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BlueprintFileTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BlueprintUnitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BlueprintOnMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PaintedWoodTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PropDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />

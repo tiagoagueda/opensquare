@@ -164,8 +164,12 @@ namespace OpenSquare.Simulation.People
             }
 
             List<float2> works = null;
-            foreach (PlacedAsset p in PlacedAssets.All(em))
+            List<PlacedAsset> placed = PlacedAssets.All(em);
+            // A landmark placed as one blueprint is one attraction, not one for each of its pieces (#1623).
+            HashSet<int> quiet = QuietUnits(em, catalog, placed);
+            foreach (PlacedAsset p in placed)
             {
+                if (quiet != null && quiet.Contains(p.Id)) continue;
                 AttractionSpec spec = LandmarkSpec(catalog, p.AssetKey);
                 if (spec == null) continue;
 
@@ -194,6 +198,47 @@ namespace OpenSquare.Simulation.People
         /// </summary>
         static AttractionSpec LandmarkSpec(AssetCatalog catalog, uint assetKey) =>
             AssetAttraction.Of(catalog?.Find(assetKey)?.Definition);
+
+        /// <summary>
+        /// The unit of a placed blueprint its visitors come to (#1623): the one whose asset draws the most
+        /// (<see cref="AttractionSpec.Points"/>), the first placed of equal ones; 0 when none of its units draws any.
+        /// The whole counts once, there; its other units' own visitor data counts for nothing while they are part of
+        /// it (docs/design/BLUEPRINTS.md, section 4.1).
+        /// </summary>
+        public static int LeadUnit(AssetCatalog catalog, PlacedBlueprints.Record whole, List<PlacedAsset> placed)
+        {
+            int lead = 0;
+            double best = double.NegativeInfinity;
+            if (whole == null || placed == null) return 0;
+            foreach (PlacedAsset p in placed) // by id
+            {
+                if (!whole.Holds(p.Id)) continue;
+                AttractionSpec spec = LandmarkSpec(catalog, p.AssetKey);
+                if (spec == null || !(spec.Points > best)) continue;
+                best = spec.Points;
+                lead = p.Id;
+            }
+
+            return lead;
+        }
+
+        /// <summary>The units of placed blueprints that are not their whole's <see cref="LeadUnit"/>; null when no blueprint is placed.</summary>
+        static HashSet<int> QuietUnits(EntityManager em, AssetCatalog catalog, List<PlacedAsset> placed)
+        {
+            List<PlacedBlueprints.Record> wholes = PlacedBlueprints.All(em);
+            if (wholes.Count == 0) return null;
+            var quiet = new HashSet<int>();
+            foreach (PlacedBlueprints.Record whole in wholes)
+            {
+                int lead = LeadUnit(catalog, whole, placed);
+                foreach ((string _, int id) in whole.Units)
+                {
+                    if (id != lead) quiet.Add(id);
+                }
+            }
+
+            return quiet;
+        }
 
         /// <summary>The middle of every road segment closed whole for works (phased works leave it open), sorted for a stable answer.</summary>
         static List<float2> ClosedWorks(EntityManager em)
