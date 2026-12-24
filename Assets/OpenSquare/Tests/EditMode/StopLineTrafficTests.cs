@@ -186,6 +186,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABusStillToChangeOntoATramTrackGoesPastTheLineToWhereItMay([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            // The boarding runs to 2 m before the track's end: only there can a bus change onto it, past the line of its own lane.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(210, 0, 0));
+            int street = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-8, 0, 0)), 13.9f);
+            int track = b.AddLane(LaneKind.Tram, west, centre, new Polyline(new float3(-108, 0, 4), new float3(-8, 0, 4)), 13.9f);
+            int on = b.AddLane(LaneKind.Tram, centre, east, new Polyline(new float3(8, 0, 4), new float3(208, 0, 4)), 13.9f);
+            b.SetBusTrack(track, 0f, 100f);
+            b.SetBusTrack(on, 190f, 195f);
+            b.AddTurn(track, on);
+            b.SetStopBack(street, Back);
+            var sim = new TrafficSim(b.Build());
+            sim.SetDetail(detail, default);
+            int id = sim.AddTrip(TravelMode.Bus, street, 10f, on, 100f, 0);
+            Assert.That(id, Is.GreaterThanOrEqualTo(0), "there is a way");
+            Run(sim, 0, 120);
+            Assert.That(sim.Agents[id].Arrived, Is.True);
+        }
+
+        [Test]
         public void ASaveMadeWhileTheyWaitGoesOnAlike([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values] bool stretch)
         {
             Crossing c = Make(Rule.Fixed, detail);

@@ -23,6 +23,25 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>By traversable, where the last stretch it shares past a tram stop is behind a vehicle's tail (#1286); null without any.</summary>
         float[] m_ClearOfShared;
 
+        /// <summary>Lanes with a line beside a tram track buses change onto (#1558); null without any.</summary>
+        bool[] m_BesideBusTrack;
+
+        void FindBesideBusTracks()
+        {
+            m_BesideBusTrack = null;
+            foreach (Lane lane in m_Network.Lanes)
+            {
+                if (lane.StopBack <= 0f || !Takes(lane.LeftLane) && !Takes(lane.RightLane)) continue;
+                m_BesideBusTrack ??= new bool[m_Lengths.Length];
+                m_BesideBusTrack[lane.Id] = true;
+            }
+
+            bool Takes(int beside) => beside >= 0 && m_Network.Lanes[beside].TakesBuses;
+        }
+
+        /// <summary>Whether a traversable is a lane from which a bus may have to go past the line to change onto a tram track.</summary>
+        bool IsBesideBusTrack(int traversable) => m_BesideBusTrack != null && traversable >= 0 && m_BesideBusTrack[traversable];
+
         static void FlattenLines(TrafficNetwork network, float[] lengths, float[] lines)
         {
             for (int t = 0; t < lines.Length; t++)
@@ -72,6 +91,11 @@ namespace OpenSquare.Simulation.Traffic
         float WaitPlace(TrafficAgent agent, int lane, float distance)
         {
             float line = LineOf(agent, lane);
+            if (IsBesideBusTrack(lane) && agent.Mode == TravelMode.Bus && ChangesLaneAfter(agent, lane, line))
+            {
+                return LengthOf(lane); // the track lets it on only past its boarding, in the lane's last metres (TrafficNetworkBuilder.SetBusTrack): at the line it would wait for ever
+            }
+
             return m_ClearStretches != null && IsRoadVehicle(agent.Mode) && m_ClearStretches.TryGetValue(lane, out List<float2> clear)
                 ? ClearOf(agent, lane, clear, distance, line, forTurn: true)
                 : line;

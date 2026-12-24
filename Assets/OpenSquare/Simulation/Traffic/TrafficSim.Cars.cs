@@ -541,6 +541,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (IsBesideBusTrack(trav))
+                {
+                    c.Flags = flags; // beside a bus track (#1625, TrafficSim.StopLines.cs): the managed step
+                    continue;
+                }
+
                 if (m_IsTapered != null && (IsTapered(trav) || IsTapered(c.Next1) || IsTapered(c.Next2)))
                 {
                     c.Flags = flags; // in the taper beside a tram stop, or coming up to one (#1322): its free speed changes along the lane: the managed step

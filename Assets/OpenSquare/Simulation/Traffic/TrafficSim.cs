@@ -391,7 +391,7 @@ namespace OpenSquare.Simulation.Traffic
                 m_Waiting[i] = new List<int>();
             }
 
-            FindSharedStretches(); FindClearOfShared(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindSharedStretches(); FindClearOfShared(); FindBesideBusTracks(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);

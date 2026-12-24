@@ -3709,6 +3709,8 @@ trains keep their own places.
   through at each green. A stretch with less than the vehicle's length before
   it in its lane, or before the place where it can change into its turn's lane,
   does not hold it.
+- **A bus still to change onto a tram track** goes past the line where the track
+  lets it on only beyond that (the track's last metres).
 - **A vehicle that has its turn** goes on, and lets nobody in from the lane beside:
   nobody may join ahead of it, so it would stand there holding the junction.
 - **A roundabout's entry** leaves room for one car on the ring: from behind a line
