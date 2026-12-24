@@ -44,11 +44,10 @@ namespace OpenSquare.Core.Blueprints
     public sealed class GroundField
     {
         /// <summary>
-        /// The most a level pad may fill anywhere, or cut on its outline (<see cref="OutlineCut"/>), metres. A steeper
-        /// site needs shaped ground. A bump inside the outline is cut whatever its height: a real map's heights hold
-        /// tall buildings, the landmark's own first of all.
+        /// The most a level pad may rise or fall to meet the ground around it, metres per metre of its band
+        /// (<see cref="GroundPatch.Blend"/>). A steeper site needs shaped ground, or a wider band.
         /// </summary>
-        public const double MaxLevelChange = 40;
+        public const double MaxLevelSlope = 2;
 
         /// <summary>Metres between the points round an outline where the ground is read.</summary>
         const double OutlineStep = 4;
@@ -65,8 +64,15 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>The pad's height for a level patch; for a shape, how far its heights are moved to meet the ground around it.</summary>
         public readonly double Height;
 
-        /// <summary>How far the ground on the outline stands above <see cref="Height"/> at its highest, metres.</summary>
-        public double OutlineCut { get; private set; }
+        /// <summary>
+        /// How far nine tenths of the ground on the outline lie from <see cref="Height"/> at most, metres; the rest may
+        /// be a neighbour's roof or a cliff's edge. What lies inside the outline does not count: a real map's heights
+        /// hold tall buildings, the landmark's own first of all.
+        /// </summary>
+        public double OutlineChange { get; private set; }
+
+        /// <summary>Whether the site is too steep for this level pad (<see cref="MaxLevelSlope"/>).</summary>
+        public bool TooSteep => m_Patch.Mode == GroundMode.Level && OutlineChange > MaxLevelSlope * m_Patch.Blend;
 
         /// <summary>False when the ground round the outline tells no height: all of it is under water or off the map.</summary>
         public readonly bool Valid = true;
@@ -146,8 +152,20 @@ namespace OpenSquare.Core.Blueprints
             if (kept == 0) return double.NaN;
             Array.Sort(values, 0, kept);
             double median = Math.Round((values[(kept - 1) / 2] + values[kept / 2]) / 2, 2);
-            OutlineCut = Math.Max(0, values[kept - 1] - median);
+            for (int i = 0; i < kept; i++) values[i] = Math.Abs(values[i] - median);
+            Array.Sort(values, 0, kept);
+            OutlineChange = values[(int)Math.Ceiling(0.9 * kept) - 1];
             return median;
+        }
+
+        /// <summary>
+        /// The height the ground is to have at a point, <paramref name="kept"/> metres from ground that must stay as it
+        /// is (a street beside the pad): the patch fades to it over its band, as at its outline.
+        /// </summary>
+        public double At(double x, double z, double ground, double kept)
+        {
+            double target = At(x, z, ground);
+            return kept >= m_Patch.Blend ? target : ground + (target - ground) * Math.Max(0, kept / m_Patch.Blend);
         }
 
         /// <summary>The height the ground is to have at a point of the map where it now stands at <paramref name="ground"/>; the same where the patch leaves it alone.</summary>

@@ -201,6 +201,7 @@ namespace OpenSquare.Core.Blueprints
 
                 if (g.Mode == GroundMode.Level)
                 {
+                    if (blend < 1) return "a level patch needs a blend_m of 1 or more";
                     foreach (string key in new[] { "datum", "file", "heights", "absolute" })
                     {
                         if (o.ContainsKey(key)) return $"a level patch takes its height from the ground around it and has no {key}";
@@ -250,13 +251,14 @@ namespace OpenSquare.Core.Blueprints
 
         static bool True(Dictionary<string, object> o, string key) => o.TryGetValue(key, out object v) && v is bool b && b;
 
-        static string ReadGrid(Dictionary<string, object> o, GroundPatch g)
+        string ReadGrid(Dictionary<string, object> o, GroundPatch g)
         {
             string datum = Text(o, "datum");
             if (g.Mode == GroundMode.Shape)
             {
                 if (datum == "sea") g.Datum = BlueprintDatum.Sea;
                 else if (datum == "origin") g.Datum = BlueprintDatum.Origin;
+                else if (datum.Length == 0 && Datum != BlueprintDatum.Ground) g.Datum = Datum; // the blueprint's
                 else return "a shape's datum is sea or origin";
             }
             else

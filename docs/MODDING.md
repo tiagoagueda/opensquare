@@ -1277,7 +1277,7 @@ ground it stands on. The ground is made first, then the units stand on it.
   larger than the building by `blend_m` on every side: the ground fades
   back over that band, inside the outline. `blend_m` is 6 when left out.
 - `shape` gives the heights the ground must have, above the `sea` or above
-  the ground at the `origin`. They are moved up or down as one to meet the
+  the ground at the `origin` (its `datum`). They are moved up or down as one to meet the
   ground around them, unless `"absolute": true`. `offset` gives heights
   added to the ground that is there.
 - The heights are 32-bit floats, little-endian, row by row from the
@@ -1285,9 +1285,10 @@ ground it stands on. The ground is made first, then the units stand on it.
   ends in `.ground.bin`, or as base64 under `heights` (4,096 at most in one
   blueprint). NaN leaves the ground alone. `spacing_m` is 0.5, 1, 2 or 4.
 - A pad leaves the ground under water, roads, tracks and buildings as it
-  is, and is not made where it would fill more than 40 m, or cut more
-  than that on its outline. Shaped ground refuses the whole blueprint
-  where it meets any of them. `"reclaim": true` lets a patch fill water.
+  is and fades to it over `blend_m`. It is not made on a site so steep that
+  it would rise or fall more than 2 m per metre of `blend_m`. Shaped ground
+  refuses the whole blueprint where it meets water or anything that stands.
+  `"reclaim": true` lets a patch fill water.
 - The ground a new game makes at a landmark's real place is free. Put down
   later it is priced as terraforming. Removing the landmark leaves it.
 - Ground comes only in a file a package ships, not in pasted text.

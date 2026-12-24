@@ -70,6 +70,7 @@ namespace OpenSquare.Tests
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0], [18, 0]]}", "holds no ground")]
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9000, 0], [9, 9]]}", "wider than")]
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0], [9, 9]], ""blend_m"": -1}", "blend_m")]
+        [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0], [9, 9]], ""blend_m"": 0}", "1 or more")]
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0], [9, 9]], ""datum"": ""sea""}", "has no datum")]
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0], [9, 9]], ""absolute"": true}", "has no absolute")]
         [TestCase(@"{""mode"": ""shape"", ""x"": 0, ""z"": 0, ""spacing_m"": 1, ""columns"": 2, ""rows"": 2, ""file"": ""a.ground.bin""}", "sea or origin")]
@@ -130,7 +131,8 @@ namespace OpenSquare.Tests
             double Ground(double x, double z) => 100 + 0.1 * x + (Math.Abs(x) < 20 && Math.Abs(z) < 20 ? 60 : 0);
             var field = new GroundField(LevelPad, GroundFrame.At(0, 0, 0), Ground);
             Assert.That(field.Height, Is.EqualTo(100).Within(0.05), "half cut, half fill, and nothing of the tower");
-            Assert.That(field.OutlineCut, Is.EqualTo(5).Within(0.1), "the outline alone: the tower inside is cut whatever its height");
+            Assert.That(field.OutlineChange, Is.EqualTo(5).Within(0.1), "the outline alone: the tower inside is cut whatever its height");
+            Assert.That(field.TooSteep, Is.False);
             Assert.That(field.At(0, 0, Ground(0, 0)), Is.EqualTo(field.Height));
             Assert.That(field.At(40, 30, Ground(40, 30)), Is.EqualTo(field.Height), "flat to the band");
             Assert.That(field.At(45, 0, Ground(45, 0)), Is.EqualTo((field.Height + 104.5) / 2).Within(1e-6), "halfway in the band");
@@ -144,6 +146,40 @@ namespace OpenSquare.Tests
             // A quarter of the outline hangs over a 300 m drop.
             var field = new GroundField(LevelPad, GroundFrame.At(0, 0, 0), (x, z) => x > 30 ? -200 : 100);
             Assert.That(field.Height, Is.EqualTo(100));
+            Assert.That(field.TooSteep, Is.True, "but a quarter is too much for a flat pad");
+            var corner = new GroundField(LevelPad, GroundFrame.At(0, 0, 0), (x, z) => x > 40 && z > 30 ? 180 : 100);
+            Assert.That(corner.TooSteep, Is.False, "a neighbour's roof at one corner");
+        }
+
+        [Test]
+        public void APadFadesToTheGroundThatMustStay()
+        {
+            var field = new GroundField(LevelPad, GroundFrame.At(0, 0, 0), (x, z) => 100);
+            Assert.That(field.At(0, 0, 90, 0), Is.EqualTo(90));
+            Assert.That(field.At(0, 0, 90, 5), Is.EqualTo(95), "half its band away");
+            Assert.That(field.At(0, 0, 90, 10), Is.EqualTo(100));
+        }
+
+        [Test]
+        public void AShapeWithoutADatumTakesTheBlueprints()
+        {
+            string shape = Grid(string.Empty, 1f, 1f, 1f, 1f).Replace("\"datum\": \"sea\", ", string.Empty);
+            var problems = new List<string>();
+            Assert.That(Read(File(shape), problems).Ground, Is.Empty, "the ground under each point means nothing here");
+            Assert.That(string.Join("; ", problems), Does.Contain("sea or origin"));
+            Blueprint b = Read(File(shape).Replace("\"name\": \"Hall\"", "\"name\": \"Hall\", \"datum\": \"origin\""));
+            Assert.That(b.Ground[0].Datum, Is.EqualTo(BlueprintDatum.Origin));
+        }
+
+        [Test]
+        public void ObstaclesTellHowFarTheyAre()
+        {
+            var standing = new PropObstacles();
+            standing.AddRect(0f, 0f, 0f, 5f, 10f, PropBlock.Building);
+            Assert.That(standing.Distance(2f, 3f, 50f), Is.Zero);
+            Assert.That(standing.Distance(8f, 0f, 50f), Is.EqualTo(3f).Within(1e-4f));
+            Assert.That(standing.Distance(8f, 14f, 50f), Is.EqualTo(5f).Within(1e-4f));
+            Assert.That(standing.Distance(90f, 0f, 50f), Is.EqualTo(50f), "none nearer");
         }
 
         [Test]
