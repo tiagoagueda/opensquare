@@ -57,6 +57,8 @@ namespace OpenSquare.Presentation.Roads
                     Mix(ref h, lane.SpeedLimit); // the dash follows the limit
                     Mix(ref h, lane.GaugeMm);
                     Mix(ref h, (lane.ToJunction == junctionIndex ? 1 : 0) + (lane.FromJunction == junctionIndex ? 2 : 0));
+                    // Between two roundabouts a short link has no give-way line (#1625): the junction behind it counts there.
+                    if (junction.Control == IntersectionControl.Roundabout && lane.ToJunction == junctionIndex) Mix(ref h, ApproachLines.ComesFromRing(net, lane) ? 1 : 0);
                     Mix(ref h, lane.Width);
                     Mix(ref h, lane.Length);
                     Mix(ref h, lane.Curve);

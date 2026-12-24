@@ -136,8 +136,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 NetLane lane = net.Lanes[i];
                 if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both || !JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                if (lane.FromJunction < 0 || net.Junctions[lane.FromJunction].Control != IntersectionControl.Roundabout ||
-                    net.Junctions[lane.FromJunction].ArmCount < 3) continue; // no ring behind it to block
+                if (!ComesFromRing(net, lane)) continue; // no ring behind it to block
                 float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
                 float before = length - BehindCrossings(style, segment, lane, rules) - JunctionMarkingRules.NearEdge(style, line);
                 if (before + 0.01f < 2f * CarSpace) return true;
@@ -145,6 +144,11 @@ namespace OpenSquare.Core.Roads.Lanes
 
             return false;
         }
+
+        /// <summary>Whether a lane leaves a roundabout of three arms or more: the only thing its line depends on beyond the junction it leads to (<c>JunctionDrawStamp</c>).</summary>
+        public static bool ComesFromRing(LaneNetwork net, in NetLane lane) =>
+            lane.FromJunction >= 0 && lane.FromJunction < net.Junctions.Length &&
+            net.Junctions[lane.FromJunction].Control == IntersectionControl.Roundabout && net.Junctions[lane.FromJunction].ArmCount >= 3;
 
         /// <summary>
         /// Whether a road of the lane network is track of its own (#1141): railway or tram track with no lane
