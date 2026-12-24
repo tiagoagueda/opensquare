@@ -133,7 +133,10 @@ need no link (remote work).
 By rail, the drawn freight terminals at the link's railway end say what they
 take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
 not take a good does not carry it, and one whose terminals are full is passed
-over until there is room. Handling costs €5.00 a tonne (`HandlingCentsPerTonne`),
+over until there is room. Where that end has an open parcel terminal, the good's
+share for parcels and mail is booked there, once a trade and up to its room, and
+it is all that travels when no terminal there takes the good whole
+([TRANSIT.md](TRANSIT.md), "Parcels at a station platform"). Handling costs €5.00 a tonne (`HandlingCentsPerTonne`),
 and €2.50 at a firm's own siding (`siding_handling`), in and out, while it takes
 the good and has room. The firm pays its siding's upkeep and staff as the month
 closes, under its freight; without a firm there the city does (`IFirmSidings`). See

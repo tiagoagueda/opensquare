@@ -151,9 +151,9 @@ namespace OpenSquare.Core.Freight
             return whole == long.MaxValue || IsOwn(c, taken) ? whole : whole + ParcelPartKg(linkId, good, firm, wantedKg, 0, out _);
         }
 
-        public void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into)
+        public void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into, bool shareTaken = false)
         {
-            if (BookParcels(linkId, good, firm, building, direction, kg, into, out long parcelsKg) && (kg -= parcelsKg) <= 0) return;
+            if (!shareTaken && BookParcels(linkId, good, firm, building, direction, kg, into, out long parcelsKg) && (kg -= parcelsKg) <= 0) return;
             var booking = new TerminalBooking { Kg = kg };
             if (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken)
             {

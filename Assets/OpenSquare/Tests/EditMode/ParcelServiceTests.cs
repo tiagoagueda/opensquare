@@ -139,7 +139,8 @@ namespace OpenSquare.Tests
         public void NothingIsSplitOffAtAFirmsOwnSiding()
         {
             TerminalModel siding = Bulk(11, 200, 1_000);
-            siding.Firm = 77;
+            siding.Firm = 501;
+            siding.FirmSite = 77;
             BookCarrier c = Carrier(Route(1, NearEnd, siding), Mail(2, Parcels(12, 300)));
             Assert.That(RoomKg(c, 100_000, 77), Is.EqualTo(1_000_000));
             Assert.That(Book(c, 100_000, 77).Single().Terminal, Is.EqualTo(11));
@@ -188,6 +189,19 @@ namespace OpenSquare.Tests
             city.Hours(24);
             Shipment sent = city.Carrier.Sent.Single(s => s.Good == Grain);
             Assert.That((double)sent.QuantityMu, Is.EqualTo(50_000).Within(500), "the rest finds no way and stays in stock");
+        }
+
+        [Test]
+        public void TheNextRoundsOfATradeGiveNoShareAgain()
+        {
+            FreightCity city = Town(Route(1, NearEnd, Bulk(11, 200, 100)), Mail(2, Parcels(12, 300, 12)));
+            city.Farm.Stock[Grain] = 1_000_000;
+            // The mill buys no coal, which would fill the same stockpile.
+            city.Mill.Stock[Coal] = 1_000_000_000;
+            city.Hours(24);
+            List<Shipment> sent = city.Carrier.Sent.Where(s => s.Good == Grain).ToList();
+            Assert.That(sent.Count(s => s.Stock == StockClass.Bulk), Is.EqualTo(2), "more than the goods terminal takes at once");
+            Assert.That(sent.Count(s => s.Stock == StockClass.Parcels), Is.EqualTo(1));
         }
 
         [Test]

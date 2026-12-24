@@ -306,11 +306,12 @@ namespace OpenSquare.Tests
         {
             TerminalModel work = Bulk(Gate, 200, 100_000);
             FreightRoute goods = Route(1, NearEnd, work), parcels = Route(2, NearEnd, work), later = Route(4, NearEnd, work);
-            parcels.Service = TerminalServiceKind.Parcels;
+            FreightRoute mail = goods;
+            mail.Service = parcels.Service = TerminalServiceKind.Parcels;
             foreach ((StockClass stock, int line) in new[] { (StockClass.Bulk, 4), (StockClass.Parcels, 2) })
             {
                 var book = new RailFreightBook();
-                book.SetRoutes(new[] { goods });
+                book.SetRoutes(new[] { stock == StockClass.Parcels ? mail : goods });
                 book.Consign(new Consignment { Line = 1, BoardKey = Gate, AlightKey = goods.EdgeKey, Stock = stock, Good = "grain", MassKg = 1_000, ToFirm = -1 });
                 book.SetRoutes(new[] { parcels, later });
                 Assert.That(book.Waiting.Single().Line, Is.EqualTo(line));

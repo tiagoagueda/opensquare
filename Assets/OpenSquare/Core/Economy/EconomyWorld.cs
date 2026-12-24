@@ -523,7 +523,8 @@ namespace OpenSquare.Core.Economy
             int seller = import ? -1 : firm.Id, buyer = import ? firm.Id : -1;
             m_Bookings.Clear();
             GoodDef g = Catalog.Goods[good];
-            if (ByTerminal(l)) Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings);
+            if (ByTerminal(l))
+                Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings, m_SharedOut.Contains(l.Id));
             if (m_Bookings.Exists(b => b.Stock == Freight.StockClass.Parcels)) m_SharedOut.Add(l.Id);
             for (int i = 0; i + 1 < m_Bookings.Count; i++)
             {
