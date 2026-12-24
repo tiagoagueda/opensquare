@@ -457,7 +457,7 @@ namespace OpenSquare.Tests
             Run(traffic, fields, types, 2 * 3600);
             Assert.AreEqual(0, traffic.Landings, "nobody lands below the minima");
             Assert.Greater(traffic.Diversions, 0, "the stacked planes went elsewhere");
-            Assert.That(traffic.Aircraft.All(a => a.Phase == FlightPhase.Stack), Is.True);
+            Assert.That(traffic.Aircraft.All(a => a.Phase == FlightPhase.Stack || a.Phase == FlightPhase.Diverting), Is.True);
 
             gate.Now = RunwayWeather.Open;
             Run(traffic, fields, types, 3600);

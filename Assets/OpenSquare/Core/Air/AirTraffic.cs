@@ -173,6 +173,16 @@ namespace OpenSquare.Core.Air
 
         public Airfield(long id) => Id = id;
 
+        /// <summary>How each runway end's approach is flown (issue #1449), from its approach category: runway by runway, end A then B; none given (the old layout): instrument approaches.</summary>
+        public readonly List<ApproachProcedure> Procedures = new List<ApproachProcedure>();
+
+        /// <summary>How the approach to one end of runway <paramref name="runway"/> (by its place) is flown.</summary>
+        public ApproachProcedure ProcedureOf(int runway, bool fromA)
+        {
+            int i = 2 * runway + (fromA ? 0 : 1);
+            return runway >= 0 && i < Procedures.Count ? Procedures[i] : ApproachProcedure.Instrument;
+        }
+
         // ------------------------------------------------------------ several runways (issue #1419)
 
         /// <summary>
@@ -415,6 +425,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Climbing away on the missed-approach path, the runway not clear in time, to join the sequence again (issue #955, <see cref="GoAround"/>).</summary>
         GoAround,
+
+        /// <summary>On its way from its stack to another airport's, or off the map, the weather below the minima too long (issue #1449).</summary>
+        Diverting,
     }
 
     /// <summary>
@@ -594,6 +607,17 @@ namespace OpenSquare.Core.Air
         /// <summary>Going around (<see cref="FlightPhase.GoAround"/>): how far along its approach it was when it went around, metres.</summary>
         public double Missed;
 
+        /// <summary>How it flies its approach (issue #1449), set when it is given its runway.</summary>
+        public ApproachProcedure Procedure;
+
+        /// <summary>It has diverted from another airport (issue #1449): it does so once, the next time it leaves the map.</summary>
+        public bool Diverted;
+
+        /// <summary>Diverting (<see cref="FlightPhase.Diverting"/>): where it left its stack and its heading there, radians.</summary>
+        public FlightPoint DivertedAt;
+
+        public double DivertedYaw;
+
         /// <summary>Its type (not saved: looked up by <see cref="TypeKey"/>).</summary>
         public AircraftType Type { get; set; }
 
@@ -606,10 +630,10 @@ namespace OpenSquare.Core.Air
         /// <summary>On the runway: lining up, rolling for take-off or landing.</summary>
         public bool OnRunway => Phase == FlightPhase.LineUp || Phase == FlightPhase.TakeOffRoll || Phase == FlightPhase.Landing;
 
-        public bool Airborne => Phase == FlightPhase.Approach || Phase == FlightPhase.Climb || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround;
+        public bool Airborne => Phase == FlightPhase.Approach || Phase == FlightPhase.Climb || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround || Phase == FlightPhase.Diverting;
 
-        /// <summary>Keeps its stand: from the start of the approach (or holding, or going around) until pushed back.</summary>
-        public bool HoldsStand => Phase <= FlightPhase.Pushback || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround;
+        /// <summary>Keeps its stand: from the start of the approach (or holding, going around, or diverting to it) until pushed back.</summary>
+        public bool HoldsStand => Phase <= FlightPhase.Pushback || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround || (Phase == FlightPhase.Diverting && Stand > 0);
 
         /// <summary>Where it is and which way its nose points: tail first while pushed back; parked at its stand.</summary>
         public FlightPose PoseOn(Airfield airfield)
@@ -767,7 +791,7 @@ namespace OpenSquare.Core.Air
             if (routed != null) return routed;
             switch (a.Phase)
             {
-                case FlightPhase.Approach: return Approach(f, r, a.FromA, a.RouteBearing, bounds);
+                case FlightPhase.Approach: return ApproachPaths.Path(f, r, a.FromA, a.RouteBearing, bounds, a.Procedure);
                 case FlightPhase.Landing: return Landing(r, a.FromA, a.Type);
                 case FlightPhase.TaxiIn: return TaxiIn(f, r, a.FromA, a.Type, stand, a.Runway);
                 case FlightPhase.Pushback: return Pushback(f, r, a.FromA, a.Type, stand);
@@ -777,7 +801,8 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.TakeOffRoll: return TakeOffRoll(r, a.FromA, a.Type);
                 case FlightPhase.Climb: return Climb(r, a.FromA, a.Type, a.RouteBearing, bounds);
                 case FlightPhase.Stack: return Holding.Racetrack(Holding.StackRunway(f), a.RouteBearing, bounds);
-                case FlightPhase.GoAround: return GoAround.MissedApproach(f, r, a.FromA, a.RouteBearing, bounds, a.Missed);
+                case FlightPhase.GoAround: return GoAround.MissedApproach(f, r, a.FromA, a.RouteBearing, bounds, a.Missed, a.Procedure);
+                case FlightPhase.Diverting: return AirTraffic.DiversionPath(a, f, bounds);
                 default: return null;
             }
         }
@@ -1082,6 +1107,9 @@ namespace OpenSquare.Core.Air
 
             /// <summary><see cref="Energy"/> as of the last noise build (<see cref="FoldNoise"/>): what the noise layer hears.</summary>
             public readonly double[] Heard = new double[4];
+
+            /// <summary>Its movements by hour and type since the logs were last handed over, and what the noise contours read of the periods before (issue #1436).</summary>
+            public readonly MovementLog Log = new MovementLog(), Logged = new MovementLog();
         }
 
         /// <summary>One airport's state.</summary>
@@ -1144,9 +1172,6 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Seconds a plane holds in its stack below the minima before it diverts (issue #1418).</summary>
         public double DivertAfterS = 1800;
-
-        /// <summary>Planes that diverted to another airport since the game started (issue #1418; not saved).</summary>
-        public long Diversions;
 
         RunwayWeather WeatherAt(long airfieldId, int runway, bool fromA) => RunwayGate?.Weather(airfieldId, runway, fromA) ?? RunwayWeather.Open;
 
@@ -1213,7 +1238,8 @@ namespace OpenSquare.Core.Air
             m_Taxi.Clear();
             Clock = 0;
             NextId = 1;
-            TakeOffs = Landings = GoArounds = Diversions = 0;
+            TakeOffs = Landings = GoArounds = Diversions = DivertedAway = 0;
+            LogSeconds = 0;
         }
 
         /// <summary>
@@ -1232,6 +1258,7 @@ namespace OpenSquare.Core.Air
             Sync(airfields, types, bounds);
             BookAirspace(airfields);
             Clock += seconds;
+            WatchMovements(seconds);
             double fade = Math.Exp(-seconds / NoiseMemoryS);
             foreach (AirfieldState state in m_States.Values)
             {
@@ -1246,7 +1273,8 @@ namespace OpenSquare.Core.Air
                 if (Clock >= state.NextArrival)
                 {
                     if (IsShut(state.Id)) state.NextArrival = Clock + 60; // look again in a minute
-                    else TryArrival(state, f);
+                    else if (ArrivalComes(state)) TryArrival(state, f);
+                    else state.NextArrival = Clock + Interval(f) * (0.6 + 0.8 * Draw(state)); // a quieter hour (issue #1436)
                 }
             }
 
@@ -1259,6 +1287,8 @@ namespace OpenSquare.Core.Air
                     i--;
                 }
             }
+
+            PublishMovements();
         }
 
         /// <summary>Takes in the airports and types of this step; drops planes whose airport, runway, stand or type has gone.</summary>
@@ -1310,7 +1340,7 @@ namespace OpenSquare.Core.Air
             {
                 Aircraft a = m_Aircraft[i];
                 bool keep = m_Airfields.TryGetValue(a.AirfieldId, out Airfield f) && a.Runway >= 0 && a.Runway < f.Runways.Count &&
-                            f.StandIndex(a.Stand) >= 0 && m_Types.ContainsKey(a.TypeKey);
+                            (f.StandIndex(a.Stand) >= 0 || (a.Phase == FlightPhase.Diverting && a.Stand == 0)) && m_Types.ContainsKey(a.TypeKey);
                 if (keep)
                 {
                     m_Types.TryGetValue(a.TypeKey, out AircraftType t);
@@ -1637,8 +1667,8 @@ namespace OpenSquare.Core.Air
             foreach (Aircraft a in m_Aircraft)
             {
                 if (a.AirfieldId != airfield || a.Runway != runway) continue;
-                // Planes in a stack take the runway's direction when they leave it.
-                if (a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.TaxiIn && a.Phase != FlightPhase.Stack) return false;
+                // Planes in a stack, or on their way to one from another airport, take the runway's direction when they leave it.
+                if (a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.TaxiIn && a.Phase != FlightPhase.Stack && a.Phase != FlightPhase.Diverting) return false;
             }
 
             return true;
@@ -1682,7 +1712,7 @@ namespace OpenSquare.Core.Air
                 var a = new Aircraft
                 {
                     TypeKey = type.Key, Type = type, AirfieldId = f.Id, Runway = runway, FromA = rs.FromA, Stand = f.StandId(k),
-                    RouteBearing = PickRoute(s, f, runway, rs.FromA), Phase = FlightPhase.Approach,
+                    RouteBearing = PickRoute(s, f, runway, rs.FromA), Phase = FlightPhase.Approach, Procedure = f.ProcedureOf(runway, rs.FromA),
                     Agent = new FlyingAgent(0, type.ClimbSpeed),
                 };
                 a.Path = PathOf(a, f);
@@ -1877,14 +1907,14 @@ namespace OpenSquare.Core.Air
                     else if (a.Path == null) a.Path = PathOf(a, f); // after a load: back at the end of its taxi path
                     return true;
                 case FlightPhase.Stack:
-                    // Held below the minima (issue #1418): after a while it diverts to another airport and is gone.
-                    if (RunwayGate != null && WeatherAt(a.AirfieldId, a.Runway, m_States[a.AirfieldId].Runways[a.Runway].FromA) != RunwayWeather.Open)
+                    // Held below the minima (issue #1418): after a while it diverts to another airport (issue #1449).
+                    if (RunwayGate != null && !MayLandNow(a, f))
                     {
                         a.Wait += seconds;
                         if (a.Wait >= DivertAfterS)
                         {
-                            Diversions++;
-                            return false;
+                            Divert(a, f);
+                            return true;
                         }
                     }
 
@@ -1986,6 +2016,12 @@ namespace OpenSquare.Core.Air
                     }
 
                     return true;
+                case FlightPhase.Diverting:
+                    // Into the other airport's stack on top, or gone off the map (issue #1449).
+                    if (!a.Agent.Step(a.Path, seconds, t.ClimbSpeed, t.ClimbSpeed, FlightPlans.AirAccel, FlightPlans.AirDecel)) return true;
+                    if (a.Stand == 0) return false;
+                    a.Path = Holding.Join(a, Holding.StackRunway(f), Holding.NextLevel(m_Aircraft, a), m_Bounds, a.Path.End.Y);
+                    return true;
             }
 
             return true;
@@ -2005,6 +2041,7 @@ namespace OpenSquare.Core.Air
             // to the first runway in order with a slot for it (issue #1419) and open in the weather (issue #1418).
             bool wasFromA = a.FromA;
             int wasRunway = a.Runway;
+            ApproachProcedure wasProcedure = a.Procedure;
             FlightPath racetrack = a.Path;
             foreach (int r in ArrivalRunways(s, f, a.Type))
             {
@@ -2013,6 +2050,7 @@ namespace OpenSquare.Core.Air
                 if (WeatherAt(a.AirfieldId, r, rs.FromA) != RunwayWeather.Open || ExitTaken(a.AirfieldId, r)) continue;
                 a.Runway = r;
                 a.FromA = rs.FromA;
+                a.Procedure = f.ProcedureOf(r, rs.FromA);
                 a.Phase = FlightPhase.Approach;
                 FlightPath approach = PathOf(a, f);
                 bool go = false;
@@ -2042,6 +2080,7 @@ namespace OpenSquare.Core.Air
 
             a.Runway = wasRunway;
             a.FromA = wasFromA;
+            a.Procedure = wasProcedure;
             a.Path = racetrack;
         }
 
@@ -2080,6 +2119,7 @@ namespace OpenSquare.Core.Air
         {
             Gate?.Moved(a.AirfieldId);
             RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
+            if (HourOfDay >= 0 && HourOfDay < 24) rs.Log.Add(a.TypeKey, HourOfDay, takeOff);
             double db = a.Type.SoundPowerDb - (takeOff ? 0 : ApproachQuieterDb);
             rs.Energy[(a.FromA ? 0 : 2) + (takeOff ? 0 : 1)] += Math.Pow(10, db / 10) / NoiseMemoryS;
         }
@@ -2169,8 +2209,9 @@ namespace OpenSquare.Core.Air
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
         /// <remarks>2 (issue #955): go-arounds so far, then each plane's holding level and height and where it went around, appended.
         /// 3 (issue #1415): a plane's stand is its stand's id (<see cref="Airfield.StandId"/>), not its place in the list; older saves' places become ids on reading.
-        /// 4 (issue #1419): each runway's id and the types of its last take-off and arrival (the wake gap behind them), appended; older saves' runways take their place's id.</remarks>
-        public const int FormatVersion = 4;
+        /// 4 (issue #1419): each runway's id and the types of its last take-off and arrival (the wake gap behind them), appended; older saves' runways take their place's id.
+        /// 5 (issues #1449 and #1436): the diversions, how each plane flies its approach and whether it has diverted (and, diverting, from where), and each runway's movement logs, appended; older saves' planes fly the instrument approach they were on, and nothing is logged yet.</remarks>
+        public const int FormatVersion = 5;
 
         /// <summary>Writes the whole state: clock, counters, each airport's runways and every plane.</summary>
         public void Write(BinaryWriter w)
@@ -2233,6 +2274,22 @@ namespace OpenSquare.Core.Air
                     w.Write(rs.LastArrivalKey);
                 }
             }
+
+            // Version 5 (issues #1449 and #1436): approach procedures, diversions and the movement logs.
+            w.Write(Diversions);
+            w.Write(DivertedAway);
+            foreach (Aircraft a in m_Aircraft)
+            {
+                w.Write((byte)a.Procedure);
+                w.Write(a.Diverted);
+                if (a.Phase != FlightPhase.Diverting) continue;
+                w.Write(a.DivertedAt.X);
+                w.Write(a.DivertedAt.Y);
+                w.Write(a.DivertedAt.Z);
+                w.Write(a.DivertedYaw);
+            }
+
+            WriteMovements(w);
         }
 
         /// <summary>Puts back a state written by <see cref="Write"/> (layout <paramref name="version"/>). Types and paths come back on the next step.</summary>
@@ -2298,6 +2355,22 @@ namespace OpenSquare.Core.Air
                         rs.LastArrivalKey = r.ReadUInt32();
                     }
                 }
+            }
+
+            if (version >= 5)
+            {
+                Diversions = r.ReadInt64();
+                DivertedAway = r.ReadInt64();
+                foreach (Aircraft a in m_Aircraft)
+                {
+                    a.Procedure = (ApproachProcedure)r.ReadByte();
+                    a.Diverted = r.ReadBoolean();
+                    if (a.Phase != FlightPhase.Diverting) continue;
+                    a.DivertedAt = new FlightPoint(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+                    a.DivertedYaw = r.ReadDouble();
+                }
+
+                ReadMovements(r);
             }
 
             m_Aircraft.Sort((x, y) => x.Id.CompareTo(y.Id));

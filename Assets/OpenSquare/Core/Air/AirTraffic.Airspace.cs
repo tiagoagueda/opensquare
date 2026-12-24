@@ -19,16 +19,40 @@ namespace OpenSquare.Core.Air
         /// <summary>Builds the book again when an airport changed, and books every plane's slots afresh, by id.</summary>
         void BookAirspace(IReadOnlyList<Airfield> airfields)
         {
-            Airspace.Update(airfields, m_Bounds);
+            UpdateAirspace(airfields, m_Bounds);
             Airspace.ClearSlots();
             foreach (Aircraft a in m_Aircraft) BookSlots(a);
+        }
+
+        readonly List<AirspacePathKey> m_Flown = new List<AirspacePathKey>();
+
+        /// <summary>
+        /// Builds the book again when it is due: for the airports' approaches as they
+        /// are flown now, and for those of planes still on one the airport no longer
+        /// gives (issue #1449: its kit changed while they were on their way).
+        /// </summary>
+        public void UpdateAirspace(IReadOnlyList<Airfield> airfields, FlightBounds bounds)
+        {
+            m_Flown.Clear();
+            foreach (Aircraft a in m_Aircraft)
+            {
+                if (a.Phase != FlightPhase.Approach || airfields == null) continue;
+                foreach (Airfield f in airfields)
+                {
+                    if (f == null || f.Id != a.AirfieldId || a.Runway < 0 || a.Runway >= f.Runways.Count || f.ProcedureOf(a.Runway, a.FromA) == a.Procedure) continue;
+                    AirspacePathKey key = AirspacePathKey.Of(a);
+                    if (!m_Flown.Contains(key)) m_Flown.Add(key);
+                }
+            }
+
+            Airspace.Update(airfields, bounds, m_Flown);
         }
 
         /// <summary>The path of a plane's phase; an approach or a climb at its height levels.</summary>
         FlightPath PathOf(Aircraft a, Airfield f)
         {
             FlightPath raw = FlightPlans.PathFor(a, f, m_Bounds, BayM(a));
-            if (raw == null || !a.Airborne || a.Type == null) return raw;
+            if (raw == null || !a.Airborne || a.Phase == FlightPhase.Diverting || a.Type == null) return raw;
             AirspacePath p = Airspace.Find(AirspacePathKey.Of(a));
             return p == null ? raw : p.Levelled(raw, AirspaceBook.LiftOffR(a.Type));
         }
