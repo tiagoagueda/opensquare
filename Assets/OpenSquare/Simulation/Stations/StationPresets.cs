@@ -363,13 +363,14 @@ namespace OpenSquare.Simulation.Stations
 
             foreach (PresetHallWays.Way way in ways)
             {
-                PlatformPlan p = plan.Platforms[way.Platform].Plan;
+                PresetPlan.PlatformPiece on = plan.Platforms[way.Platform];
+                PlatformPlan p = on.Plan;
                 var o = new PresetPartOrder
                 {
                     Kind = way.Kind, Unit = string.Empty, Platform = way.Platform, Relative = true, Along = p.Length * way.Share, Out = way.Out,
                     LinkPlatforms = new[] { way.Platform }, LinkParts = new[] { way.Hall },
                 };
-                PresetFit.OnLine(p.BackPoints, p.Length * way.Share, out float3 foot, out _);
+                PresetFit.OnLine(p.BackPoints, p.Length * (on.Reversed ? 1f - way.Share : way.Share), out float3 foot, out _); // where PlacePart puts it
                 o.Rise = math.max(1f, Ground(foot.x, foot.z) - foot.y);
                 (o.Length, o.Width) = StationPartChecks.Footprint(way.Kind, o.Rise);
                 list.Add(o);
