@@ -91,15 +91,18 @@ namespace OpenSquare.Simulation.Chronicle
                 ChronicleSession.Current.Clear();
                 MunicipalBudget.ProjectReported += OnProject;
                 LifeNews.Teller.Reset();
-                NotificationFeed.Cleared += LifeNews.Teller.Reset; // a new or loaded game waits for its own events (#759)
+                NotificationFeed.Cleared += OnFeedCleared; // a new or loaded game waits for its own events (#759)
             }
         }
 
         protected override void OnDestroy()
         {
             MunicipalBudget.ProjectReported -= OnProject;
-            NotificationFeed.Cleared -= LifeNews.Teller.Reset;
+            NotificationFeed.Cleared -= OnFeedCleared;
         }
+
+        // This system's own handler: a second world (the before and after replay) that goes must not take the running game's with it.
+        void OnFeedCleared() => LifeNews.Teller.Reset();
 
         // The local municipality's projects only: its own budget paid.
         void OnProject(MunicipalBudget budget, long costCents, string tag, ProjectSite site)

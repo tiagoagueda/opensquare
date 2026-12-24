@@ -69,6 +69,7 @@ namespace OpenSquare.Simulation.People
         // The day's extra visitors for a rare surprise (issue #789), from the seed and the day: nothing saved.
         long m_SurpriseDay = long.MinValue;
         Core.Terrain.TerrainMap m_SurpriseMap;
+        uint m_SurpriseSeed;
         int m_SurprisePermille;
 
         protected override void OnCreate()
@@ -78,9 +79,11 @@ namespace OpenSquare.Simulation.People
 
         int SurprisePermille(in SimClock clock)
         {
-            if (clock.DayNumber != m_SurpriseDay || Core.Terrain.MapSession.Current != m_SurpriseMap)
+            // Another game on the same map and day has its own seed.
+            if (clock.DayNumber != m_SurpriseDay || clock.WorldSeed != m_SurpriseSeed || Core.Terrain.MapSession.Current != m_SurpriseMap)
             {
                 m_SurpriseDay = clock.DayNumber;
+                m_SurpriseSeed = clock.WorldSeed;
                 m_SurpriseMap = Core.Terrain.MapSession.Current;
                 m_SurprisePermille = RareSurprises.BumpPermille(clock.WorldSeed, clock.DayNumber, CityNewsFeed.Site(), CityNewsFeed.Residents(EntityManager));
             }
