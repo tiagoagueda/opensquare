@@ -178,8 +178,16 @@ namespace OpenSquare.Core.Transit
     /// <summary>How a line did over a day, for the lines panel.</summary>
     public struct LineDayReport
     {
+        /// <summary>Simulated riders who got on, and those a full vehicle left behind; <see cref="Riders"/> and <see cref="RidersLeftBehind"/> are the real ones.</summary>
         public int Boardings;
         public int LeftBehind;
+
+        /// <summary>Real trips each simulated rider stands for (<see cref="TransitStatsBook.TripsPerRider"/>); 0 counts as 1.</summary>
+        public int TripsPerRider;
+
+        /// <summary>The day's riders, and those left behind, as real trips: what a player is shown, and what fares and costs are for.</summary>
+        public long Riders => (long)Boardings * Math.Max(1, TripsPerRider);
+        public long RidersLeftBehind => (long)LeftBehind * Math.Max(1, TripsPerRider);
 
         /// <summary>Passenger-km over place-km, basis points.</summary>
         public int LoadFactorBp;
@@ -196,10 +204,12 @@ namespace OpenSquare.Core.Transit
         public int CostRecoveryBp => CostCents <= 0 ? 0 : (int)Math.Min(int.MaxValue, FaresCents * 10_000 / CostCents);
 
         /// <summary>
-        /// Riders (boardings) a day would take for fares to cover the day's costs, at the average
-        /// fare this day brought in (issue #725): the day's boardings scaled by costs over fares.
+        /// Real riders a day would take for fares to cover the day's costs, at the average fare this
+        /// day brought in (issue #725): the day's <see cref="Riders"/> scaled by costs over fares.
         /// <paramref name="fallbackFareCents"/> is the fare to use before anyone has paid (a quiet
         /// day); -1 when there is no fare to go by (free travel, or nobody rode and no fallback).
+        /// Fares and costs are for real trips, so both ways answer in them: compare with
+        /// <see cref="Riders"/>, never <see cref="Boardings"/>, and do not scale again (#1627).
         /// </summary>
         public long BreakEvenBoardings(long fallbackFareCents = 0)
         {
@@ -208,17 +218,23 @@ namespace OpenSquare.Core.Transit
                 return 0;
             }
 
-            if (Boardings > 0 && FaresCents > 0)
+            if (HasAverageFare)
             {
                 // Rounded up: one rider fewer would still leave the day short.
-                return (CostCents * Boardings + FaresCents - 1) / FaresCents;
+                return (CostCents * Riders + FaresCents - 1) / FaresCents;
             }
 
             return fallbackFareCents > 0 ? (CostCents + fallbackFareCents - 1) / fallbackFareCents : -1;
         }
 
+        /// <summary>Whether the day had riders and fares, so <see cref="BreakEvenBoardings"/> goes by their average fare and not the fallback.</summary>
+        public bool HasAverageFare => Boardings > 0 && FaresCents > 0;
+
+        /// <summary>Whether the day had fewer riders than <see cref="BreakEvenBoardings"/> asks for, both in real trips; false when there is no fare to go by.</summary>
+        public bool ShortOfBreakEven(long fallbackFareCents = 0) => Riders < BreakEvenBoardings(fallbackFareCents);
+
         /// <summary>
-        /// The same for a plan: riders a weekday must bring, at <paramref name="averageFareCents"/> each, to
+        /// The same for a plan: real riders a weekday must bring, at <paramref name="averageFareCents"/> each, to
         /// cover a weekday's share of the year's costs (running and fixed, over the days of a year); -1
         /// when the fare is nothing.
         /// </summary>
@@ -239,9 +255,10 @@ namespace OpenSquare.Core.Transit
             return (perDay + averageFareCents - 1) / averageFareCents;
         }
 
-        public static LineDayReport Of(LineDayStats day, TransitVehicleType type, int fleet)
+        /// <summary>The report of <paramref name="day"/>, whose riders each stand for <paramref name="tripsPerRider"/> real trips (<see cref="TransitStatsBook.TripsPerRider"/>).</summary>
+        public static LineDayReport Of(LineDayStats day, TransitVehicleType type, int fleet, int tripsPerRider)
         {
-            var r = new LineDayReport();
+            var r = new LineDayReport { TripsPerRider = tripsPerRider };
             if (day == null)
             {
                 return r;

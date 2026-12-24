@@ -215,6 +215,47 @@ namespace OpenSquare.Tests
             Assert.That(LineDayReport.BreakEvenRidersPerWeekday(null, 200), Is.EqualTo(-1));
         }
 
+        // The trips a simulated rider stands for: by the hour, and at a day, a week and a month an hour (#1627).
+        static readonly int[] Paces = { 1, 24, 168, 720 };
+
+        [Test]
+        public void AQuietDayNeedsTheSameRidersAtEveryPace([ValueSource(nameof(Paces))] int tripsPerRider)
+        {
+            // Costs over the price of a ticket are real riders already: the pace has no part in it.
+            var quiet = LineDayReport.Of(new LineDayStats(), null, 0, tripsPerRider);
+            quiet.CostCents = 10_000;
+            Assert.That(quiet.HasAverageFare, Is.False);
+            Assert.That(quiet.BreakEvenBoardings(200), Is.EqualTo(50));
+        }
+
+        [Test]
+        public void ADayWithFaresNeedsTheSameRealRidersAtEveryPace([ValueSource(nameof(Paces))] int tripsPerRider)
+        {
+            // 5 040 real riders whose fares brought half the costs, counted as 5 040, 210, 30 or 7 simulated ones.
+            var day = new LineDayStats { FaresCents = 500_000 };
+            day.Boardings[8] = 5_040 / tripsPerRider;
+            day.Denied[8] = 1;
+            LineDayReport r = LineDayReport.Of(day, null, 0, tripsPerRider);
+            r.CostCents = 1_000_000;
+            Assert.That(r.HasAverageFare, Is.True);
+            Assert.That(r.Riders, Is.EqualTo(5_040));
+            Assert.That(r.RidersLeftBehind, Is.EqualTo(tripsPerRider));
+            Assert.That(r.BreakEvenBoardings(200), Is.EqualTo(10_080));
+            Assert.That(r.ShortOfBreakEven(200), Is.True);
+        }
+
+        [Test]
+        public void TheMarkForTooFewRidersComparesRealRidersWithRealRiders()
+        {
+            // No fares yet: 40 000 cents at 200 a ticket take 200 real riders. Ten simulated ones are 240, five are 120.
+            Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, CostCents = 40_000 }.ShortOfBreakEven(200), Is.False);
+            Assert.That(new LineDayReport { Boardings = 5, TripsPerRider = 24, CostCents = 40_000 }.ShortOfBreakEven(200), Is.True);
+            // With fares: short exactly while they are below the costs.
+            Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, FaresCents = 40_000, CostCents = 40_000 }.ShortOfBreakEven(200), Is.False);
+            Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, FaresCents = 39_999, CostCents = 40_000 }.ShortOfBreakEven(200), Is.True);
+            Assert.That(new LineDayReport { Boardings = 10, TripsPerRider = 24, CostCents = 40_000 }.ShortOfBreakEven(0), Is.False, "free travel: no number of riders to fall short of");
+        }
+
         // ------------------------------------------------------------ cargo flow lens (#723)
 
         static Shipment Load(long id, int fromX, int fromZ, int toX, int toZ, long kg, TransportMode mode = TransportMode.Road, int fromFirm = 1, int toFirm = 2) =>

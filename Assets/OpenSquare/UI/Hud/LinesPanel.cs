@@ -498,13 +498,12 @@ namespace OpenSquare.UI
             // One too big for the track's loading gauge is left out of these and shown greyed below, with the reason (#966).
             IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
                 t.Id == info.Type.Id || ((!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) && TransitVehicleCatalog.LoadingGaugeRefusal(t) == null));
-            // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
-            long averageFare = 0;
-            int ridersScale = service?.Book.TripsPerRider ?? 1;
+            // The price of a single ticket, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
+            long ticketCents = 0;
             if (TryWorld(out EntityManager fareEm, out _))
             {
                 FareRules fares = FareState.Effective(fareEm, TransitRules.Current.Fares);
-                averageFare = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
+                ticketCents = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
             }
 
             foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
@@ -514,7 +513,7 @@ namespace OpenSquare.UI
                     current = e;
                 }
 
-                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, averageFare, ridersScale));
+                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, ticketCents));
             }
 
             foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
@@ -682,7 +681,7 @@ namespace OpenSquare.UI
             return card;
         }
 
-        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen, long averageFareCents = 0, int ridersScale = 1)
+        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen, long ticketCents)
         {
             TransitVehicleType t = e.Type;
             string id = t.Id;
@@ -699,14 +698,8 @@ namespace OpenSquare.UI
             Hud.MarkCustomVehicle(card, id); // M13 w3 B4: the custom mark, as on the dock's tiles
             card.Add(Figure(IconKind.Money, Short(e.YearlyCents)));
             card.Add(Figure(IconKind.Environment, DisplayUnits.Number(e.YearlyCo2Tonnes, "0")));
-            long needs = LineDayReport.BreakEvenRidersPerWeekday(e, averageFareCents);
-            if (needs >= 0)
-            {
-                // The riders a weekday it takes for fares to cover this vehicle's year (#725).
-                var pays = Figure(IconKind.Ticket, DisplayUnits.Count(needs * Math.Max(1, ridersScale)));
-                pays.tooltip = Translations.T("Riders a weekday it needs for fares to cover its year, at today's average fare");
-                card.Add(pays);
-            }
+            VisualElement pays = BreakEvenFigure(e, ticketCents);
+            if (pays != null) card.Add(pays);
 
             // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the seats; {2} is the capacity; {3} is the comfort capacity; {4} is the fleet; {5} is the vehicles; {6} is a number; {7} is an amount of money; {8} is an amount of money; {9} is an amount of money; {10} is a mass; {11} is an amount of money; {12} is the cents per place distance
             card.tooltip = Translations.T(
@@ -722,6 +715,20 @@ namespace OpenSquare.UI
             }
 
             return card;
+        }
+
+        /// <summary>
+        /// On a vehicle's card: the riders a weekday it takes for fares to cover this vehicle's year (#725), or
+        /// null with free travel. They are real riders already, as on the line wizard's card, so the pace's
+        /// trips per simulated rider have no part in it (#1627).
+        /// </summary>
+        public static VisualElement BreakEvenFigure(FleetEstimate e, long ticketCents)
+        {
+            long needs = LineDayReport.BreakEvenRidersPerWeekday(e, ticketCents);
+            if (needs < 0) return null;
+            VisualElement pays = Figure(IconKind.Ticket, DisplayUnits.Count(needs));
+            pays.tooltip = Translations.T("Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket");
+            return pays;
         }
 
         /// <summary>
@@ -1624,30 +1631,33 @@ namespace OpenSquare.UI
             LineDayStats day = service == null ? null
                 : yesterday ? service.Book.Yesterday[m_Selected]
                 : service.Book.Today.TryGetValue(m_Selected, out LineDayStats today) ? today : null;
-            LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses));
-            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
             int scale = service?.Book.TripsPerRider ?? 1;
+            LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses), scale);
+            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
 
             // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too
             m_Stats.Add(SectionTitle(IconKind.Statistics, yesterday ? "Yesterday" : "Today so far"));
             var tiles = Ui.Box("os-lines-tiles");
             // TRANSLATORS: A text in the lines panel, beside the residents icon. Short text: keep the translation short too
-            Tile(tiles, IconKind.Residents, DisplayUnits.Count((long)r.Boardings * scale), "Riders");
+            Tile(tiles, IconKind.Residents, DisplayUnits.Count(r.Riders), "Riders");
             Tile(tiles, IconKind.Pace, DisplayUnits.Permille(r.LoadFactorBp / 10), "Load: the share of the places offered that passengers filled, over the distance run");
             // TRANSLATORS: A text in the lines panel, beside the wait icon. {0} is a number
             Tile(tiles, IconKind.Wait, Translations.T("{0} min", DisplayUnits.Number(r.AverageWaitSeconds / 60.0, "0.#")), "Average wait at the stop");
-            Tile(tiles, IconKind.Ban, DisplayUnits.Count((long)r.LeftBehind * scale), "Left behind by a full vehicle");
+            Tile(tiles, IconKind.Ban, DisplayUnits.Count(r.RidersLeftBehind), "Left behind by a full vehicle");
             // TRANSLATORS: A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Ticket, MunicipalBudget.Money(r.FaresCents), "Fares");
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");
             VisualElement recovery = Tile(tiles, IconKind.Tax, DisplayUnits.Permille(r.CostRecoveryBp / 10), "Fares cover this share of the costs");
             recovery.EnableInClassList("os-lines-warn", r.CostCents > 0 && r.CostRecoveryBp < 2_500);
             FareRules inForce = FareState.Effective(em, TransitRules.Current.Fares);
-            long breakEven = r.BreakEvenBoardings(inForce.Kind == FareKind.Free ? 0 : inForce.SingleCents);
+            long ticketCents = inForce.Kind == FareKind.Free ? 0 : inForce.SingleCents;
+            long breakEven = r.BreakEvenBoardings(ticketCents);
             if (breakEven >= 0 && r.CostCents > 0)
             {
-                VisualElement pays = Tile(tiles, IconKind.Residents, DisplayUnits.Count(breakEven * scale), "Riders a day it needs for fares to cover the costs, at today's average fare");
-                pays.EnableInClassList("os-lines-warn", r.Boardings < breakEven);
+                VisualElement pays = Tile(tiles, IconKind.Residents, DisplayUnits.Count(breakEven), r.HasAverageFare
+                    ? "Riders a day it needs for fares to cover the costs, at today's average fare"
+                    : "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket");
+                pays.EnableInClassList("os-lines-warn", r.ShortOfBreakEven(ticketCents));
             }
 
             // TRANSLATORS: A text in the lines panel, beside the clock icon. Short text: keep the translation short too
