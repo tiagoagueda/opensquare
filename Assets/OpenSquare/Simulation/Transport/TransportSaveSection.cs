@@ -42,13 +42,15 @@ namespace OpenSquare.Simulation.Transport
     /// version 17 a line's own stops for the way back (<see cref="BusLineReturnStop"/>, issue #1321; older
     /// lines find the stops across the street when the lines are built, as new ones do);
     /// version 18 the lines the player turned headway holding off for (<see cref="BusLine.HoldingOff"/>,
-    /// issue #718; older lines hold, as they did).
+    /// issue #718; older lines hold, as they did);
+    /// version 19 the platform each line calls at at each stop and which the player pinned (<see cref="LineCall"/>,
+    /// issue #1392; older lines have none chosen, and the game picks them when the lines are next built).
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 18;
+        public override int Version => 19;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -211,6 +213,28 @@ namespace OpenSquare.Simulation.Transport
 
             w.Out.Write(notHolding.Count);
             foreach (Entity e in notHolding) w.WriteEntity(e);
+
+            // Version 19: the platform of each call (#1392), in line order, only lines that have any.
+            var atPlatforms = new List<Entity>();
+            foreach (Entity e in lines)
+            {
+                if (em.HasBuffer<LineCall>(e) && em.GetBuffer<LineCall>(e, true).Length > 0) atPlatforms.Add(e);
+            }
+
+            w.Out.Write(atPlatforms.Count);
+            foreach (Entity e in atPlatforms)
+            {
+                DynamicBuffer<LineCall> calls = em.GetBuffer<LineCall>(e, true);
+                w.WriteEntity(e);
+                w.Out.Write(calls.Length);
+                foreach (LineCall c in calls)
+                {
+                    w.WriteEntityOrGone(c.Stop);
+                    w.WriteEntityOrGone(c.Platform);
+                    w.WriteEntityOrGone(c.PlatformBack);
+                    w.Out.Write((byte)c.Flags);
+                }
+            }
         }
 
         static void WriteFares(SaveWriter w, EntityManager em)
@@ -413,6 +437,11 @@ namespace OpenSquare.Simulation.Transport
                 ReadHoldingOff(r);
             }
 
+            if (r.Version >= 19)
+            {
+                ReadLineCalls(r);
+            }
+
             if (r.Version < 11)
             {
                 // The roads (and landmark decks) load before this section, so each stop's deck is there (#824).
@@ -472,6 +501,36 @@ namespace OpenSquare.Simulation.Transport
                 BusLine line = em.GetComponentData<BusLine>(e);
                 line.HoldingOff = 1;
                 em.SetComponentData(e, line);
+            }
+        }
+
+        /// <summary>
+        /// The platform of each line's calls (#1392). The platforms load after this section (<c>transport.platforms</c>),
+        /// so they are kept as read and checked when the lines are built (<c>LinePlatforms.Refresh</c>: one gone or no
+        /// platform is chosen again); an entry on what is no line is dropped.
+        /// </summary>
+        static void ReadLineCalls(SaveReader r)
+        {
+            EntityManager em = r.EntityManager;
+            int count = r.ReadCount(12, what: "the lines' platforms");
+            for (int i = 0; i < count; i++)
+            {
+                Entity e = r.ReadEntity();
+                int length = r.ReadCount(25, what: "a line's platforms");
+                var calls = new List<LineCall>(length);
+                for (int k = 0; k < length; k++)
+                {
+                    Entity stop = r.ReadEntity();
+                    Entity there = r.ReadEntity();
+                    Entity back = r.ReadEntity();
+                    var flags = (LineCallFlags)(r.In.ReadByte() & (byte)(LineCallFlags.Pinned | LineCallFlags.PinnedBack));
+                    calls.Add(new LineCall { Stop = stop, Platform = there, PlatformBack = back, Flags = flags });
+                }
+
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<BusLine>(e)) continue;
+                DynamicBuffer<LineCall> buffer = em.HasBuffer<LineCall>(e) ? em.GetBuffer<LineCall>(e) : em.AddBuffer<LineCall>(e);
+                buffer.Clear();
+                foreach (LineCall c in calls) buffer.Add(c);
             }
         }
 

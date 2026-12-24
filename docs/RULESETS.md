@@ -977,6 +977,7 @@ platforms = {
   stairs = { step_rise = 0.15, ... },
   crowding = { comfortable = 0.93, ... },
   street_stops = { berth_gap = 3, ... },
+  fares = { bus = "on_board_front", metro = "gates", evasion_gates = 0.02, ... },
   regions = { eu = { countries = { "IT", ... }, danger_zone = { [120] = 0.6, [160] = 1.1 } }, spain = { countries = { "ES" }, inherits = "eu", ... } },
 }
 ```
@@ -984,7 +985,10 @@ platforms = {
 The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 `guided_tram`, `light_rail`, `metro`, `commuter`, `heavy`, `high_speed`,
 `narrow_gauge`, `rack`, `funicular`, `monorail`, `maglev` and
-`vacuum_tube`. Each takes:
+`vacuum_tube`. Each takes the fields below. The `monorail` kind's radius and
+grade also lay out new monorail lines (#1400): a station may turn only as far
+as its length allows at `min_radius` (warned below `preferred_min_radius`),
+and the beam is held to `max_grade` along a station.
 
 | Field | What it sets |
 |---|---|
@@ -1002,22 +1006,26 @@ The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 | `clear_large`, `clear_small` | the clear width beside a large obstacle (a stair, a lift, a building) and a small one (a column, a bench) |
 | `clear_from_danger_zone` | those widths are measured from the danger zone's edge, not the platform's |
 | `psd_radius`, `psd_clear_width` | with platform screen doors: the tightest curve and the clear width behind the doors (estimates, P1) |
+| `psd_dwell` | seconds screen doors add to a stop's dwell (#1393; default 6) |
 | `heights` | the platform heights allowed, mm, the first the default; or `"vehicle"`: as the vehicles' floors |
 | `legacy_heights` | old heights still allowed where platforms are kept, not built new |
 | `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
 | `ramp_min_kerb` | the lowest kerb a ramp boards from, mm |
 | `foot_crossings` | people may cross this kind's tracks on the level |
+| `box_depth`, `box_extra_width` | the cut-and-cover box a platform drawn on tunnel track brings (#1390): its height from the base slab under the rails to the roof's top, and what it adds across beside the platform's width (the track, the gap, the walls), m; it runs 15 m past each platform end, and is priced per m³ (`station_part_costs.station_box`) with the station's systems per metre. Kinds that set none take 12 m and 7 m; core.rules sets metro 12 / 6, commuter and main line 14 / 7.5, high speed 15 / 8, trams and light rail 11 / 6, maglev and vacuum tube 14 / 8; Portugal's metro 14 m (a concourse over the platforms), France's 10 m (estimates) |
 
 The other sections:
 
 | Section | Fields |
 |---|---|
-| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14) |
+| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14), `share` (the share of travellers who need step-free access and take only step-free routes, B2, #1391; 0.05) |
 | `foot_crossing` | `max_speed` (no crossings on the level above this), `warning_min`, `preferred_warning`, `warning_min_gates` (seconds of warning before a train, with gates the last), `walk_speed`, `walk_speed_step_free` (m/s across the tracks), `margin` (seconds added to the walk) |
 | `ramp` | `preferred_max_grade`, `max_grade`, `end_max_grade` (the ramp at a platform's end), `landing_every`, `landing_length` |
 | `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |
 | `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
-| `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway`, `median_min_width`, `berth_gap` (metres between two vehicles at one stop) |
+| `structures` | what carries a drawn platform (#1398, A12): `cavern_below` (m of ground over the rails past which a platform on tunnel track gets a mined cavern, priced by `station_part_costs.cavern`, instead of a cut-and-cover box; 30), `max_cut` (the most ground above the rails a platform in a cutting may cut back, m; deeper is refused; 20). Estimates |
+| `street_stops` | `junction_crossing_distance` (#1402, C3: a signalled junction this many metres from an island stop's end gives it its crossing; 30), `pedestrian_max_wait` (the longest people wait for green at an island's new signalled crossing, s; 60), `clearance_walk_speed` (m/s its people's green is cleared at; 1.2, the US 1.07, Japan 1.0), `pedestrian_min_green` (#1402: people's shortest green there before the clearance, s; 7), `zebras` (the region allows a plain zebra to an island, C4), `zebra_max_speed` (a zebra on streets no faster, km/h; 30), `clear_footway` (metres left clear beside a kerbside ramp), `median_min_width`, `berth_gap` (metres between two vehicles at one stop), `stop_line_distance` (metres a drawn stop keeps from a junction's stop line, 15; #1403), `ramp_width` (a kerbside ramp's width beside the clear footway, 1.5 m; #1403) |
+| `fares` | where a new line's fares are checked (#1549; the player changes it per line): a word for each of `bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`, `commuter`, `main_line`, `high_speed`, `rack`, `maglev` and `vacuum_tube`: `gates` (ticket gates at the stations), `validators` (validators at the stops), `on_board_front` (on board, past the driver) or `on_board_all` (on board, a validator at every door); and the share of riders who do not pay under each, 0 to 1 (#1512): `evasion_gates`, `evasion_validators`, `evasion_on_board_front`, `evasion_on_board_all`, `evasion_unchecked` (a line checking at a station without the part it needs). Gates left open at an unstaffed station add 15 % (D5). core.rules: buses and coaches past the driver, trams at every door, light rail and rack lines validators, the rest gates (0.02, 0.06, 0.03, 0.10, 0.30); its `eu` region checks commuter, main-line and high-speed trains at validators, Spain's, Portugal's and France's commuter trains gates, the Netherlands' trains gates, Germany's and Austria's metros validators (Vienna's buses every door), Switzerland everything at validators, the UK's trains gates and trams validators, Japan's trams past the driver, the US's and Canada's commuter and main-line trains validators. Estimates. On-board validators are priced as `station_part_costs.validator` |
 
 `regions` change any of these for some countries: each region names its
 `countries` (ISO codes) and may `inherits` another region, whose values it
@@ -1079,7 +1087,9 @@ The parts are `platform`, `end_ramp`, `end_barrier`, `mini_high`, `canopy`,
 `street_entrance_stairs`, `street_entrance`, `ticket_gate`, `validator`,
 `ticket_machine`, `staff_point`, `control_room`, `screen_doors_half`,
 `screen_doors_full`, `airlock`, `vacuum_plant`, `station_box`, `cavern`,
-`station_systems` and `viaduct_widening`. Besides the parts, the table takes
+`station_systems`, `viaduct_widening` and `cutting` (#1398: per m³ of ground a
+platform in a cutting cuts from the slope, €400, the game's earthworks price).
+Besides the parts, the table takes
 `height_factors` (`{ [mm] = factor }`: a platform's edge and deck price by
 its height, interpolated between the heights named) and
 `spread_track_relay` (track moved apart for an island, at this share of the
@@ -1096,7 +1106,9 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 
 ### Signalling costs
 
-(#1378, #1385; prices only, the game does not build signalling yet.)
+(#1378, #1385, #1395; the track editor charges the turnouts, station
+track is priced by `StationPricing` (see [TRANSIT.md](TRANSIT.md)); the
+rest of the game does not build signalling yet.)
 `signalling_costs` prices signalling with the same fields: `interlocking`,
 `main_signal`, `distant_signal`, `shunting_signal`, `point_end`, `section`,
 `trap_point`, `ground_frame`, `yard_point_motor`, `level_crossing_half`,
@@ -1106,12 +1118,32 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 | Field | What it sets |
 |---|---|
 | `relay_interlocking` | a relay interlocking (before about 1985) at this share of a computer one, to build and to keep |
-| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5); its point end is the `point_end` item |
+| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5, default 2.5; the track editor and `RailSwitches.PriceCents` use it); its point end is the `point_end` item, charged beside it |
 | `turnout_upkeep` | a turnout's yearly upkeep as a share of its price (S5) |
 | `design_markup`, `live_line_markup` | shares added to every signalling job for design, and more where the line has timetabled service (S6) |
 | `half_barrier_max_speed` | road level crossings take half barriers up to this line speed, full barriers above it or where the rules ask (S7) |
 | `ground_frame_hold` | seconds a move through a ground-frame connection holds the main line (S2) |
 | `interlocking_reach` | the switches of a station or yard and this many metres beyond it form one interlocking |
+
+### Station staff
+
+(#1377, #1394.) `station_staff` sets how stations are staffed and run (the
+parts' `posts` are in `station_part_costs`):
+
+| Field | What it sets |
+|---|---|
+| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650; UK 1700, Germany 1600, France 1550, Japan 1900, China 2100, India 2300, US 1850) |
+| `skills` | the staff's skill mix in thousandths: `basic`, `skilled`, `professional`, `expert` (450/400/120/30; adds up to 1000) |
+| `open_before_first` | minutes a station opens before its first call (30) |
+| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep, no jobs) |
+| `cleaning_m2_open`, `cleaning_m2_enclosed` | m² of open platform and of enclosed hall one cleaning post covers |
+| `manager_from_posts` | posts from which a station has a manager |
+| `passengers_per_counter`, `passengers_per_guard` | riders a day per extra counter post and per security post |
+| `legacy_underground_jobs` | jobs an old underground station hires (X10) |
+| `kwh_m2_open`, `kwh_m2_enclosed`, `kwh_m2_underground` | kWh a year per m²; `cooling` multiplies the underground one (1.0 temperate, 2 to 3 in hot climates) |
+
+Wages are the labour market's, so need no factor; energy is the ruleset's one
+electricity price. See "Station staff" in [TRANSIT.md](TRANSIT.md).
 
 ### Tunnels
 

@@ -1,0 +1,389 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Stations;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// Puts a station preset down in one go (#1381, #1362), as <see cref="PlaceHubCommand"/> puts several stops down
+    /// as one and <see cref="PasteBlueprintCommand"/> a blueprint: first its other pieces (<see cref="Pieces"/>: the
+    /// tracks a preset that brings its own lays, then lines, buildings and props, each priced and refused as by its own
+    /// tool), then its transport facilities, then its stations, platforms and parts through <see cref="StationEditor"/>
+    /// (<see cref="StationPresets"/>): every platform checked against its track and the region's rules (X1: only a
+    /// landmark preset a package ships is exempt), the whole priced as the sum of its parts (X3) with no throat (X4),
+    /// refused whole with <see cref="Reason"/> when a platform does not fit or the city cannot pay. What it built is
+    /// undone as one (<see cref="StationPresetUndo"/>, <see cref="UndoPresetCommand"/>).
+    /// </summary>
+    public sealed class PlacePresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    {
+        public const int MaxStations = 16;
+
+        /// <summary>The preset's catalogue key (<c>core.stations/presets/main</c>), for the exemption check; empty for one read from text.</summary>
+        public readonly string PresetKey;
+
+        /// <summary>Its other pieces as a paste (own track first), or null.</summary>
+        public readonly PasteBlueprintCommand Pieces;
+
+        public readonly PlaceTransportFacilityCommand[] Transport;
+        public readonly PresetPlatformOrder[] Platforms;
+        public readonly PresetPartOrder[] Parts;
+        public readonly string[] StationNames;
+
+        /// <summary>Asks for exempt platforms (a landmark preset, X1): granted only when <see cref="PresetKey"/> is a landmark a package ships.</summary>
+        public readonly bool Exempt;
+
+        [Net.RulesOnly] public readonly bool Editor;
+
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>What the city paid for its stations, platforms and parts, cents (the pieces pay their own).</summary>
+        public long CostCents { get; private set; }
+
+        /// <summary>Why the station was not built, marked for translation; null when it was.</summary>
+        public string Reason { get; private set; }
+
+        /// <summary>What it made, by persistent id, for the undo (never sent).</summary>
+        [Net.NotSent] public PresetBuilt Built { get; private set; }
+
+        /// <summary>The transport facilities placed, for the undo (never sent).</summary>
+        [Net.NotSent] public IReadOnlyList<ISimCommand> TransportDone { get; private set; } = System.Array.Empty<ISimCommand>();
+
+        public PlacePresetCommand(string presetKey, PasteBlueprintCommand pieces, PlaceTransportFacilityCommand[] transport,
+            PresetPlatformOrder[] platforms, PresetPartOrder[] parts, string[] stationNames, bool exempt)
+            : this(presetKey, pieces, transport, platforms, parts, stationNames, exempt, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public PlacePresetCommand(string presetKey, PasteBlueprintCommand pieces, PlaceTransportFacilityCommand[] transport,
+            PresetPlatformOrder[] platforms, PresetPartOrder[] parts, string[] stationNames, bool exempt, bool editor)
+        {
+            PresetKey = presetKey ?? string.Empty;
+            Pieces = pieces;
+            Transport = transport ?? System.Array.Empty<PlaceTransportFacilityCommand>();
+            Platforms = platforms ?? System.Array.Empty<PresetPlatformOrder>();
+            Parts = parts ?? System.Array.Empty<PresetPartOrder>();
+            StationNames = stationNames ?? System.Array.Empty<string>();
+            Exempt = exempt;
+            Editor = editor;
+        }
+
+        /// <summary>The limits a peer's copy must keep to (issue #500): counts, links within the preset, places within reach, and each piece's own.</summary>
+        public string Validate()
+        {
+            if (Transport == null || Platforms == null || Parts == null || StationNames == null) return "a list of parts is missing";
+            string problem = CommandLimits.First(
+                CommandLimits.Range("PresetKey length", PresetKey?.Length ?? 0, 0, Core.Blueprints.Blueprint.MaxText),
+                Platforms.Length > Core.Blueprints.Blueprint.MaxPlatforms ? $"{Platforms.Length} platforms is more than {Core.Blueprints.Blueprint.MaxPlatforms}" : null,
+                Parts.Length > Core.Blueprints.Blueprint.MaxParts ? $"{Parts.Length} parts is more than {Core.Blueprints.Blueprint.MaxParts}" : null,
+                StationNames.Length > MaxStations ? $"{StationNames.Length} stations is more than {MaxStations}" : null,
+                Transport.Length > PasteBlueprintCommand.MaxPieces ? $"{Transport.Length} transport facilities is more than {PasteBlueprintCommand.MaxPieces}" : null,
+                Pieces == null ? null : Pieces.Validate());
+            if (problem != null) return problem;
+            foreach (string name in StationNames)
+            {
+                if (name == null || name.Length > Core.Blueprints.Blueprint.MaxText) return "a station name is missing or too long";
+            }
+
+            foreach (PresetPlatformOrder p in Platforms)
+            {
+                if (!Within(p.A) || !Within(p.B)) return "a platform is not a place";
+                if (p.Side != 1 && p.Side != -1) return $"platform side {p.Side} is not 1 or -1";
+                if (!(p.Width >= 0f && p.Width <= 100f) || !(p.EndWidth >= 0f && p.EndWidth <= 100f)) return "a platform's width is not between 0 and 100 m";
+                if (p.Station < 0 || p.Station >= System.Math.Max(1, StationNames.Length)) return "a platform names a station the preset does not have";
+            }
+
+            foreach (PresetPartOrder p in Parts)
+            {
+                if (!StationPartKinds.IsKnown(p.Kind)) return $"part kind {(int)p.Kind} is not one the game knows";
+                if (StationPricing.IsThroatItem(StationPartKinds.Key(p.Kind))) return "a preset holds no throat";
+                if (p.Platform < -1 || p.Platform >= Platforms.Length) return "a part names a platform the preset does not have";
+                if (p.Platform < 0 && (p.Relative || StationPartKinds.IsAlongPlatform(p.Kind))) return "a part placed by its platform names none";
+                if (!Within(p.Position) || !math.isfinite(p.Yaw)) return "a part is not a place";
+                if ((p.Unit?.Length ?? 0) > 60) return "a unit's asset id is too long";
+                if (!Finite(p.Along, p.Out, p.Length, p.Width, p.Rise, p.From, p.To) || math.abs(p.Along) > 4000f || math.abs(p.Out) > 4000f) return "a part's size or place is out of reach";
+                if ((p.LinkPlatforms?.Length ?? 0) + (p.LinkParts?.Length ?? 0) > Core.Blueprints.Blueprint.MaxLinks) return "a part has too many links";
+                if (p.LinkPlatforms != null) foreach (int l in p.LinkPlatforms) if (l < 0 || l >= Platforms.Length) return "a part links a platform the preset does not have";
+                if (p.LinkParts != null) foreach (int l in p.LinkParts) if (l < 0 || l >= Parts.Length) return "a part links a part the preset does not have";
+            }
+
+            foreach (PlaceTransportFacilityCommand t in Transport)
+            {
+                if (t == null) return "a transport facility is missing";
+                if (CommandLimits.Problem(t) is string bad) return bad;
+            }
+
+            return null;
+        }
+
+        static bool Within(float3 p) => math.all(math.isfinite(p)) && math.all(math.abs(p) < 1e7f);
+
+        static bool Finite(params float[] values)
+        {
+            foreach (float v in values)
+            {
+                if (!math.isfinite(v)) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Every permission it needs: transport facilities for the station, and each piece's own.</summary>
+        public IEnumerable<string> PermissionsIn(EntityManager em)
+        {
+            var seen = new HashSet<string> { Permissions.TransportFacilities };
+            yield return Permissions.TransportFacilities;
+            if (Pieces != null)
+            {
+                foreach (string p in Pieces.PermissionsIn(em))
+                {
+                    if (seen.Add(p)) yield return p;
+                }
+            }
+
+            foreach (PlaceTransportFacilityCommand t in Transport)
+            {
+                if (t == null) continue;
+                foreach (string p in CommandPermissions.AllFor(t, em))
+                {
+                    if (seen.Add(p)) yield return p;
+                }
+            }
+        }
+
+        /// <summary>Where it builds, for the municipalities' check (<see cref="LandPlaces"/>).</summary>
+        public IEnumerable<float2> Places()
+        {
+            if (Pieces != null)
+            {
+                foreach (float2 p in Pieces.Places()) yield return p;
+            }
+
+            foreach (PlaceTransportFacilityCommand t in Transport)
+            {
+                if (t != null) yield return t.Position.xz;
+            }
+
+            foreach (PresetPlatformOrder p in Platforms)
+            {
+                yield return p.A.xz;
+                yield return p.B.xz;
+            }
+
+            foreach (PresetPartOrder p in Parts)
+            {
+                if (!p.Relative && p.Platform < 0) yield return p.Position.xz;
+            }
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Built = new PresetBuilt();
+            if (Validate() is string invalid)
+            {
+                Reason = invalid;
+                return;
+            }
+
+            // Its own track first, so its platforms find it; the pieces pay their own and are undone with it.
+            if (Pieces != null)
+            {
+                Pieces.Issuer = Issuer;
+                Pieces.Apply(entityManager, tick);
+            }
+
+            var done = new List<ISimCommand>();
+            foreach (PlaceTransportFacilityCommand t in Transport)
+            {
+                t.Apply(entityManager, tick);
+                if (t.Placed != Entity.Null) done.Add(t);
+                else Reason ??= t.Reason;
+            }
+
+            TransportDone = done;
+            if (Platforms.Length == 0) return;
+
+            bool exempt = Exempt && StationPresets.MayBeExempt(PresetKey);
+            PresetPlan plan = StationPresets.Plan(entityManager, Platforms, Parts, exempt);
+            if (!plan.Allowed)
+            {
+                Reason = plan.Reason;
+                return;
+            }
+
+            long cost = Editor ? 0 : plan.Cents;
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (cost > 0 && budget != null && !budget.CanAfford(cost))
+            {
+                Reason = Translations.Mark("The city cannot afford it.");
+                return;
+            }
+
+            Built = StationPresets.Build(entityManager, plan, StationNames, exempt);
+            if (cost > 0 && budget != null) budget.Pay("construction:transport", cost);
+            CostCents = cost;
+        }
+    }
+
+    /// <summary>
+    /// Takes back what one preset put down (#1381): its parts and platforms (a station left with none goes), what was paid
+    /// for them, its transport facilities and its other pieces (each undo as it would be alone). Proved from the undo
+    /// proof every machine noted as the preset was put down (<see cref="UndoLedger"/>, issue #1094): only its own player's,
+    /// once, within the minute.
+    /// </summary>
+    public sealed class UndoPresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    {
+        public readonly ulong BuiltTick;
+        public readonly ulong[] Platforms;
+        public readonly ulong[] Parts;
+
+        /// <summary>What was paid for the station, cents: what comes back.</summary>
+        public readonly long PaidCents;
+
+        public readonly UndoBuildCommand[] Transport;
+        public readonly UndoBlueprintCommand Pieces;
+
+        [Net.RulesOnly] public readonly bool Editor;
+
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        public int Undone { get; private set; }
+        public long RefundCents { get; private set; }
+        public string Reason { get; private set; }
+
+        public UndoPresetCommand(ulong builtTick, ulong[] platforms, ulong[] parts, long paidCents, UndoBuildCommand[] transport, UndoBlueprintCommand pieces)
+            : this(builtTick, platforms, parts, paidCents, transport, pieces, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public UndoPresetCommand(ulong builtTick, ulong[] platforms, ulong[] parts, long paidCents, UndoBuildCommand[] transport, UndoBlueprintCommand pieces, bool editor)
+        {
+            BuiltTick = System.Math.Max(1UL, builtTick);
+            Platforms = platforms ?? System.Array.Empty<ulong>();
+            Parts = parts ?? System.Array.Empty<ulong>();
+            PaidCents = paidCents;
+            Transport = transport ?? System.Array.Empty<UndoBuildCommand>();
+            Pieces = pieces;
+            Editor = editor;
+        }
+
+        public string Validate()
+        {
+            if (Platforms == null || Parts == null || Transport == null) return "a list is missing";
+            if (Platforms.Length > Core.Blueprints.Blueprint.MaxPlatforms) return "too many platforms";
+            if (Parts.Length > Core.Blueprints.Blueprint.MaxParts) return "too many parts";
+            if (Transport.Length > PasteBlueprintCommand.MaxPieces) return "too many transport facilities";
+            if (PaidCents < 0) return "PaidCents is negative";
+            foreach (UndoBuildCommand t in Transport)
+            {
+                if (t == null) return "a part is missing";
+                if (t.Validate() is string bad) return bad;
+            }
+
+            return Pieces?.Validate();
+        }
+
+        public IEnumerable<string> PermissionsIn(EntityManager em)
+        {
+            var seen = new HashSet<string> { Permissions.TransportRemove };
+            yield return Permissions.TransportRemove;
+            foreach (UndoBuildCommand t in Transport)
+            {
+                if (t == null) continue;
+                foreach (string p in t.PermissionsIn(em))
+                {
+                    if (p != null && seen.Add(p)) yield return p;
+                }
+            }
+
+            if (Pieces == null) yield break;
+            foreach (string p in Pieces.PermissionsIn(em))
+            {
+                if (p != null && seen.Add(p)) yield return p;
+            }
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
+            {
+                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            {
+                Reason = UndoLedger.NotYours;
+                return;
+            }
+
+            int undone = StationPresets.Remove(entityManager, Platforms, Parts);
+            long refund = 0;
+            if (undone > 0)
+            {
+                refund = BuildRecords.Refund(PaidCents, Editor);
+                if (refund > 0) EconomySession.Current?.Budget?.Receive("refund:transport", refund);
+            }
+
+            for (int i = Transport.Length - 1; i >= 0; i--)
+            {
+                UndoBuildCommand t = Transport[i];
+                t.Issuer = Issuer;
+                t.Apply(entityManager, tick);
+                undone += t.Undone;
+                refund += t.RefundCents;
+            }
+
+            if (Pieces != null)
+            {
+                Pieces.Issuer = Issuer;
+                Pieces.Apply(entityManager, tick);
+                undone += Pieces.Undone;
+                refund += Pieces.RefundCents;
+            }
+
+            Undone = undone;
+            RefundCents = refund;
+            Reason = undone == 0 ? Translations.Mark("Nothing of the station is left to undo.") : null;
+        }
+    }
+
+    /// <summary>The undo of a preset put down (#1381), registered with <see cref="BuildUndo"/>: one entry for everything it built.</summary>
+    public static class StationPresetUndo
+    {
+        public static UndoEntry<ISimCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now)
+        {
+            if (!(command is PlacePresetCommand preset)) return null;
+            int count = preset.Built?.Count ?? 0;
+            long cost = preset.CostCents;
+
+            var transport = new List<UndoBuildCommand>();
+            foreach (ISimCommand t in preset.TransportDone)
+            {
+                UndoEntry<UndoBuildCommand> e = BuildUndo.EntryFor(t, builtMs, builtTick, now);
+                if (e == null) continue;
+                transport.Add(e.Inverse);
+                count += e.Count;
+                cost += e.CostCents;
+            }
+
+            UndoBlueprintCommand pieces = null;
+            if (preset.Pieces != null && BlueprintUndo.EntryFor(preset.Pieces, builtMs, builtTick, now) is UndoEntry<ISimCommand> paste)
+            {
+                pieces = paste.Inverse as UndoBlueprintCommand;
+                count += paste.Count;
+                cost += paste.CostCents;
+            }
+
+            if (count == 0) return null;
+            var undo = new UndoPresetCommand(builtTick, preset.Built?.Platforms.ToArray(), preset.Built?.Parts.ToArray(), preset.CostCents, transport.ToArray(), pieces, preset.Editor);
+            return new UndoEntry<ISimCommand>(UndoKind.StationPreset, count, now, cost, undo);
+        }
+    }
+}

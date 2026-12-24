@@ -397,6 +397,8 @@
     <Compile Include="MathematicsShim.cs" />
     <Compile Include="EntitiesShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
+    <!-- Distance along a curve and its t, both ways, for drawn platforms (#1387). -->
+    <Compile Include="$(OsDir)Core\Roads\ArcLength.cs" />
     <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />

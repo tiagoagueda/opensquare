@@ -85,9 +85,9 @@ What the choice changes, all from the vehicle's asset:
 
 - **Capacity and comfort**: seats and standing room; crowding above the
   comfort load slows boarding.
-- **Stops**: door channels and boarding seconds set the dwell, so a
-  one-door minibus stands longer per passenger than a three-door bus, and
-  the round takes longer.
+- **Stops**: door channels (from the doors' width, #1368) and boarding
+  seconds set the dwell, so a one-door minibus stands longer per passenger
+  than a three-door bus, and the round takes longer.
 - **Traffic**: the buses take the vehicle's length in the lane and its
   acceleration (`BusService.ProfileOf`), and are drawn as its model. Buses
   out on the road when the vehicle changes finish their leg as they were.
@@ -822,10 +822,39 @@ Each bus leaves its depot for the first terminus and serves the round:
    this line in this direction get on, first come first served, up to the
    bus's capacity. The rest stay and wait for the next bus (counted as *left
    behind*).
-2. **Dwell**: door time plus the longer of everyone getting off and everyone
-   getting on, spread over the door channels (`DwellModel`, after TCRP Report
-   165). Buses without all-door boarding take people on through the front
-   door only; above comfort load boarding takes half as long again.
+2. **Dwell** (`DwellModel`, after TCRP Report 165; #1368, #1393): the doors'
+   fixed time (opening, closing, kneeling, pulling out) plus the time of the
+   busiest door. A door's time is everyone who gets off, then everyone who
+   gets on, each at their own seconds, shared by the door's **channels**:
+   max(1, floor(clear width ÷ 650 mm)), so a single-leaf door passes one
+   person at a time and a double door two (`VehicleSpec.BoardingChannels`;
+   `doors` counts doorways a side). Getting off and getting on do not run at
+   once: a door of one channel serves them one after the other, a door of
+   two or more overlaps a quarter of the shorter stream. The busiest door
+   takes a fifth more than an even share on the road, two fifths more on
+   rails. Where fares are paid on board (a bus or tram without all-door
+   boarding) everyone gets on at the front door, one queue at the driver,
+   while the others get off at the rest; with tickets checked off the
+   vehicle, or on rails or with four doors or more, every door serves both. Above comfort load boarding takes half as long again.
+   **Steps:** each step between the vehicle's floor (`floor_mm`, less its
+   kneel) and the platform (180 mm a step, none within 50 mm) adds 0.25 s to
+   each person getting on and 0.3 s to each getting off, the same for every
+   vehicle (flat until tuned in play, V3). A stop with no platform height of
+   its own (every stop today: `StopBoarding.PlatformHeightMm` is null) keeps
+   its old answer: a vehicle whose file says `step_free`, and every rail
+   vehicle, boards level; others take one step. **Screen doors** add their
+   opening and closing time (`psd_dwell` in the platform rules, 6 s) to the
+   doors' fixed time. **Timetables** plan each stop for the busiest hour:
+   a tenth of the vehicle's comfortable load getting off and on
+   (`DwellModel.PlannedSeconds`), and never under the kind's shortest stop
+   (bus 8 s, tram 12, metro and light rail 15, commuter 20, main line 30,
+   coach, high speed and maglev 60). Dwells are therefore two to three times
+   the old figures at busy stops: check headways of busy lines. Not yet:
+   fares by medium, luggage and prams, the crowding curve, regional pace and
+   wheelchair times at the door (left out of the simplified model); the
+   +60 s of assisted boarding (X14) waits for the lines lane to read the
+   station's staff state (#1377). At a drawn platform the line passes its
+   height and screen-door time in `StopBoarding` (#1392, "Lines at drawn platforms").
 3. **At a terminus** a bus rests at least its layover, then leaves only at the
    headway the timetable gives for the current calendar hour. Extra buses
    wait there off-peak; nobody leaves while the line is not running (at
@@ -865,7 +894,12 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
 - A stop beside tram track (`TransportEditor.BesideTramTrack`, on the street,
   not a lay-by or interchange) is drawn as the `core.europe-transit/tram-stop`
   platform with its shelter, whatever stop type was placed (`TransportView`, #436).
-- Only buses and trolleybuses (and coaches) use bays; trams keep to their
+- A vehicle whose line has ended its service for the day (or is suspended) leaves
+  its bay once its rest is over, though it stands there until the service starts
+  again: the lines that still run use the bay (#1401). It sets off from where it
+  stands, without a bay. One that finds no way to its next stop leaves its bay too.
+- Only buses and trolleybuses (and coaches) use bays, and trams the berths of a
+  drawn stop (#1401); elsewhere trams keep to their
   track and trains to their signal blocks. Stops the game gave no bays for
   (lines built in tests, the coach terminal so far) take any number.
 - `bus stats` gives the times buses waited for a bay, the minutes waited,
@@ -2131,8 +2165,1132 @@ The rules are `Core/Transit/PlatformRules.cs`, `Limit.cs`, `PartCosts.cs`
 and `PriceFactors.cs`, tested by `PlatformRulesTests` in .NET and
 `PlatformRulesetTests` in Unity. A limit has a preferred value, past which
 the game warns, and a hard one, past which it refuses (`Limit.Judge`). The
-game uses the region of its rail country. Nothing builds platforms from
-them yet: the drawing tool and its entities are phase 2 of #1346.
+game uses the region of its rail country. The platform model below (#1387,
+#1388) judges platforms by them.
+
+## Drawn platforms and stations: the model (#1387, #1388)
+
+A platform is drawn beside one track segment: from one distance to another
+along it (metres, as bridge spans are), on one side (+1 right of the
+segment's direction, −1 left), with a width, an end width it tapers to over
+the last 10 m (a quarter of a short platform), a height in mm (0: its kind's)
+and its kind, which is the track's (A6: rail kinds as the rail kind, light
+rail, tram track, maglev, vacuum tube). Its edge stands 1.7 m from the
+centre of the outermost track on its side (a maglev's at the guideway's own
+offset). A monorail station's platforms stand instead beside its stretch of
+beam (#1400, see "Stations as platforms" under Monorails), kind monorail,
+1.55 m outside each beam. One check judges it, `PlatformPlan.Check` (`Core/Transit/Platforms/`,
+Unity-free, tested by `PlatformPlanTests`), or `StationQueries.Check` on a
+built segment; the drawing tool's preview, its command, the line tool and
+presets all call it, so the preview never promises what the build refuses.
+It returns the platform's edge, back and outline and a judgement for each
+check, refusing or warning as the ruleset's limits say:
+
+- **Track and span**: there must be track beside it (track in a street takes
+  the street stop tool, C5), at least 10 m of platform, on the segment.
+- **Switches and junctions** (A7): none on the platform's stretch, and none
+  within the length of the line's own switch (or the junction's trim, if
+  longer) of either end at a node joining three or more ways.
+- **Radius and grade** over the platform's stretch, against the kind's
+  limits; a terminus (a dead-end segment end) also warns past the parking
+  grade while drawing (the line refuses later).
+- **Width** at the track's speed limit (A8): the EU formula for main-line,
+  commuter and high-speed platforms (A9: the danger zone at that speed plus
+  the clear width), the kind's table elsewhere, and the end width.
+- **Clear width beside obstacles** (`PlatformChecks.ClearBeside`): 1.2 m beside
+  a large obstacle and 0.8 m beside a small one, measured from the danger
+  zone in the EU (2 m and 2 m in the UK).
+- **Height**: a legacy platform keeps whatever height it was.
+- **An edge that folds** (too tight a curve for the offset) is refused.
+
+An exempt platform (only landmark presets, X1) is judged but its refusals are
+waived, except no track, too short and a folding edge.
+
+**Stations** (A2, #1367). Each drawn platform starts as a station of its own;
+one drawn within 50 m (`MergeDistance`) of another station's platform joins
+it, and a joining part (a footbridge, underpass, foot crossing, concourse,
+building, stairs, escalator, lift or ramp) linking platforms of two stations
+merges them. The merged station is the one with the lower number and keeps
+its name. A station's kinds are any mix of its platforms' kinds (a bus bay, a
+tram stop and a metro platform are modules of one hub). A station also keeps
+its name, the old facility it stands for (legacy), its accessibility mark, its
+staffing state and the fare mode of each line calling (gates or validators,
+B4; on board since #1549, which overrides the line's own check there). A
+station with no platform left goes, with its parts.
+
+**Parts** are `StationPart`s of an append-only `StationPartKind`: stairs,
+escalators, lifts, ramps, footbridges, underpasses, foot crossings,
+concourses, buildings, street entrances, canopies, benches, end barriers and
+ramps, mini-highs, airlocks, ticket gates and validators, ticket machines,
+staff points, control rooms, screen doors, the vacuum plant, a station box, a
+cavern, and the pre-modelled unit family (a facade, train shed, clock tower,
+concourse hall, canopy or entrance from an asset). Each has a place (position,
+yaw, level), a size, the platform it stands on or along and the parts and
+platforms it links; its jobs, upkeep and noise come from its kind
+(`station_part_costs`).
+
+**Track edits beside a platform** (A8, X2; `Simulation/Stations/PlatformGuard.cs`):
+
+- A split on a platform's stretch or within a switch's length of it is
+  refused (a junction drawn across it, a toll or filter put on it), and so is a new
+  track end there: the road tool says "This would put a switch or a crossing
+  at a platform". A split elsewhere carries the platform, and the parts along
+  it, over to the part of the track it stands beside.
+- A new cross-section that takes the track away, turns it into another kind
+  of track, or raises the speed past what the platform's width allows is
+  refused; one that changes only buried lines or modules goes ahead.
+- A road or track laid across a platform on the level (a level or grade
+  crossing over the platform itself, road or rail) is refused: "This would
+  cross a platform on the level". A bridge or tunnel passes when it clears
+  the platform's track by 4.5 m (`PlatformGuard.CrossingRefusal`).
+- Bulldozing track beside a platform is refused until the platform is
+  removed, and so is every other edit that would take the track away: a
+  roundabout laid over it, undoing the build of track a platform was drawn
+  beside since, upgrading a structure's deck under a platform, removing or
+  moving a structure whose deck a platform was drawn beside (a landmark
+  preset's own platforms go with it), and the street import's clean-up of
+  stubs, which keeps a stub with a platform. Each says why.
+- Track taken by force (a reservoir's water, the ground giving way) takes
+  its platforms with it, and a notice, "Platforms lost at …", names their
+  stations.
+- The track under an exempt platform cannot change at all along its length.
+- A line whose top speed would make a platform too narrow is refused
+  (`PlatformGuard.SpeedRefusal`, for the lines).
+
+The commands `DrawPlatformCommand`, `ResizePlatformCommand` and
+`RemovePlatformCommand` draw, reshape and remove a platform; drawing and
+reshaping are priced and undone as the station tool's (below). Saved in
+`transport.stations`, `transport.platforms` and `transport.parts`
+([SAVES.md](SAVES.md)). Tested by `PlatformPlanTests` (.NET) and
+`StationPlatformTests` (Unity).
+
+Not yet: converting old stations,
+presets (the rest of #1346's
+phase 2); a platform along more than one segment; joining two segments into
+one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+
+## Station staff (#1377, #1394)
+
+Stations have staff and running costs as ports have (`PortBudget`). Before this
+the `jobs` of a station's type were never hired or paid.
+
+**Posts, not jobs.** A part says how many people are on duty at once while
+the station is open (`station_part_costs.<part>.posts`: a staff point 1, a
+control room 1, a gate 0.1, so one post for a line of ten gates). The
+station's jobs are its posts × the hours it is open in a year ÷ the region's
+full-time hours (`station_staff.fte_hours`, default 1650, D1), rounded, with
+one more job for a manager from four posts (`StationStaffing.Plan`). Cleaning
+posts come from the area (one post for 6 000 m² of open platform, 2 000 m² of
+hall); riders a day, where counted, add a counter post per 20 000 and a guard
+per 30 000. Cleaners and guards are city jobs; `cleaning = "contract"` makes
+them upkeep instead (D4). Signalling has no jobs (S8).
+
+**Hours** come from the lines calling at the station: from 30 minutes before
+the earliest first departure to the latest end of service, for weekdays,
+Saturdays and Sundays (`StationStaffing.Opening`, D2). The staff work those
+hours (`PublicPost.Hours`), so shifts spread over the day as a service's do.
+A station no line calls at has none open and no jobs.
+
+**Wages on top of upkeep** (X11, as ports). The recurring cost
+`transport.stations` ("Stations: upkeep, staff and energy") books the drawn
+stations' parts' upkeep (no staff share), their energy and the wages of the
+staff actually hired (`StationBudget`, worked out by `StationStaffSystem`
+about every two seconds and kept in `StationStaffBook`). Energy is the parts'
+power × duty × the hours open, plus the area's kWh a year (open 20, enclosed
+100, underground 200 × `cooling`) at the ruleset's one electricity price.
+The staff's skill mix is 450/400/120/30 (cleaners, security and platform
+staff; ticket and customer staff and technicians; supervisors and
+controllers; managers). An old station's own upkeep stays in the transport
+facilities' cost; the underground station's and the vacuum-tube station's
+each fell from €1.2 million to €0.45 million a year when their wages came on
+top.
+
+**Old stations hire their flat jobs** (X10): their type's `jobs`, 6 for a
+rail, main and high-speed station and 20 for the vacuum tube's, and
+`legacy_underground_jobs` (10) for an underground station, which sets none.
+They are hired for real and paid until the station is converted to parts.
+
+**Staffed, unstaffed, closed** (`StationStaffState`, saved in the station's
+`Staffing` byte, read with `StationStaffBook.StateOf`). A drawn station is
+staffed when it has a staff point or a control room and somebody is hired for
+it; the gate posts and the rest are hired only then, so a station with gates
+and no staff point has none to check them. An old station is staffed while its
+flat jobs are filled. A station no line calls at has no state (`None`). The
+state decides:
+
+- *assisted step-free* works while the station is staffed, or on a line with a
+  guard or conductor where the region lets the train's crew assist
+  (`PlatformRules.StepFree.OnboardAssist`, X9): `StationStaffing.AssistAvailable`;
+- *an unstaffed underground station is closed* (D3) unless a driverless line
+  with remote supervision calls there; surface stations stay open, and so do
+  old stations not yet converted to parts, underground or not (they are only
+  unstaffed, `StationStaffing.LegacyState`; Tiago, 22 Dec 2026);
+- *gates stay open when nobody is there* (D5): `GatesChecked` is false, and
+  the fares code adds `EvasionBonusBp` (15 %) to the evasion of those lines;
+- *lifts and escalators work whatever the staffing* (D7,
+  `StationStaffing.LiftsNeedStaff`).
+
+A drawn station's lines are those whose stops are the station or whose calls
+stand at its platforms (`LineCall`), and those given a fare mode there. The
+walk reads the state (assisted boarding only while `Staffed`) and the lines do
+(a closed station takes nobody on or off, "Lines at drawn platforms").
+
+Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Fare
+evasion counts `GatesChecked` and `EvasionBonusBp` since #1512 and #1549 ("Fare
+checks per line" below). Not yet: riders a day are not counted per station;
+freight yards' posts (D8, #1363); regional full-time hours beyond the
+ruleset's one figure.
+
+### Fare checks per line (#1549, #1512)
+
+Each bus, tram, metro and train line has a **fare check** (`LineFareCheck`,
+Core/Transit/FareChecks.cs; on the line's entity as `TransitLineFare`,
+Simulation/Transport/LineFares.cs): **gates** (a closed system: ticket gates
+at its stations, staffed), **validators at the stop** (an open system:
+validators at every stop, riders board at every door, inspections) or **on
+board** (no station parts: the vehicles carry the validators), and on board
+where riders board: **past the driver** at the front door or at **every
+door**. A new line takes its mode's default in the game's region
+(`platforms.fares`, [RULESETS.md](RULESETS.md): buses and coaches past the
+driver, trams at every door, light rail validators, metro and main lines gates;
+continental Europe's railways validators, Japan's trams past the driver, …);
+the player changes it in the lines panel (four pictures in the timetable
+section, the name, effect and the validators' cost a year on mouse-over;
+`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one:
+a line checked past the driver whose own vehicle changes to such a one, by the
+player or by auto-replace, is checked at every door (`LineFares.FollowVehicle`).
+
+At each stop (`FareChecks.At`): a station with ticket gates checks every line
+calling there at them, whatever the line's own check (they stand open while
+the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
+counts as gated; a line checking at the stop where a drawn station lacks the
+part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
+lines panel's evasion warns and names those stations on mouse-over
+(`LineFares.UncheckedStops`), and an old station rebuilt from parts warns on
+its card too (a drawn station has no card yet). Old stations not rebuilt from parts and street stops
+have no parts known: they count as fitted, as before. A station's own fare
+mode for a line (B4) wins over the line's.
+
+- **Boarding** (`FareChecks.Boarding`, `StopBoarding.FareCheck`): off board,
+  every door at `DwellModel.OffBoardFareFactor` (0.75) of a bus's boarding
+  time; on board at every door 0.85 (`OnBoardAllDoorFactor`, a tap at the
+  door's validator); past the driver the vehicle's own time, at the front door
+  only. Vehicles that board at every door (trains, wide-door vehicles) take
+  those shares over their own off-board figure, so a gated metro boards as
+  before and a tram validating on board a little slower.
+- **Evasion** (#1512): the share of riders who do not pay under each check
+  (`platforms.fares.evasion_*`: gates 2 %, validators 6 %, past the driver
+  3 %, every door 10 %, unchecked 30 %; open gates add 15 %), the mean over a
+  line's calls (`BusService.EvasionOf`), taken off every fare the line
+  collects (`BusService.ChargeFare`). The lines panel shows it, marked where a
+  station lacks the line's part.
+- **Validators on board** cost each vehicle one by the driver or one at each
+  door, at the price of a station validator (`station_part_costs.validator`),
+  spread over ten years with its upkeep (`FareChecks.ValidatorYearlyCents`):
+  for the city's own company's vehicles in service, in the fleet's monthly
+  line, and in the lines panel's costs.
+
+A line of a save from before #1549 has no check: it runs as before (no
+evasion, no validators, the stop's own boarding) until the player chooses one.
+A load reads the checks before the traffic, which builds the running lines, so
+they run with them from the first tick.
+The stop card shows a picture of each line's check beside its badge
+(`StationFareCard`). Tested by `FareChecksTests` (.NET) and
+`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
+monorail, ferry, cable-car and funicular lines have no fare check (they are
+not bus/rail lines in the code); evasion is worked out when the lines are
+built, so a station's staffing changes it at the next rebuild; a mixed fleet's
+validators are priced by the line's own type; drawn street stops (phase 4,
+base lane) are taken as fitted until they report their validators; the planned
+dwell of the timetable ignores the check.
+
+## The station tool draws platforms (#1389)
+
+There is one station tool (#1362) for every kind of train and tram on track of
+its own (metro, main line, commuter, high-speed, maglev, vacuum tube, light
+rail and trams) at every level: on the ground, on a viaduct or in a tunnel.
+Track inside a road's cross-section takes the street stop tool instead (C5):
+pointed at a street, the tool says so. Its tile is in the Rail tab and is shown
+in the Metro and light rail and the Trams tabs too; its row of pictures, with
+the names on mouse-over, picks drawing, the platform's height (the region's
+heights for the kind of track last pointed at, A5; none where the height is the
+vehicle's floor, as for a maglev), narrower, wider or the kind's preferred
+width again, removing a platform, and station parts (greyed until the parts
+step, #1390, fills that mode: `StationTool.Mode.Parts`).
+
+- **Drawing.** A press beside a track picks its segment and the side (the sign
+  of (pointer − curve) · `Right(t)`, `PlatformGeometry.SideOf`); a drag along
+  it sets the stretch; the release builds it. A platform starts at its kind's
+  preferred width at the track's speed (`PlatformDrawing.StartWidth`); Ctrl and
+  the wheel, or the row's buttons, change the width of the next ones. One width
+  all along; the ends may taper (`EndWidth`).
+- **Handles.** A built platform's outer edge is its width handle: drag it to
+  widen or narrow the platform. Its ends drag along the track. An old
+  station's platforms and landmark platforms are not reshaped.
+- **What the preview says (E3).** The preview is the check the command runs
+  (`StationQueries.Check`). Each stretch is green, amber where it warns and
+  red where it is refused (a tight curve, a grade, a switch, too narrow for
+  the speed, a height the region does not build). The card by the cursor gives
+  the length and width, the price, the upkeep a year and the reason for the
+  stretch under the pointer. Two platforms on one side of a track never overlap.
+- **Price.** `StationPricing.PlatformCents` for the platform's length, its
+  mean width (the tapered ends taken off) and its height, at its level: in a
+  tunnel anywhere along it it pays the station box and systems, on a viaduct
+  the widening (`PlatformBuilds.LevelOf`; the box is sized by the kind's
+  `box_depth` and `box_extra_width`, #1390, `StationBox`). The
+  city pays it; the scenario editor builds for nothing. A bigger platform pays
+  the difference over what was paid; a smaller one gives nothing back.
+- **What carries it (#1398, A12).** The tool and the draw and resize commands
+  work out the platform's offer the same way (`PlatformSites.Offer`, judged
+  and priced in Core by `PlatformOffers.For`): beside track on a **viaduct**
+  the viaduct's deck is widened under it (`viaduct_widening` per mÂ² of the
+  platform; curves are allowed, the platform's own radius limit decides),
+  refused on an arch, cable-stayed, suspension or movable bridge (only
+  viaducts and girder bridges widen) and on a deck shared with another road
+  or railway; the built platform then stands on a slab as deep as the
+  viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
+  rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
+  the ground anywhere along it, and a **mined cavern** deeper (a
+  `StationPartKind.Cavern` part of the same envelope, `cavern` per mÂ³ instead
+  of `station_box`, with the station's systems); either is refused where the
+  roof would not have 2 m of ground over it. Beside track in a **cutting**
+  (ground 0.5 m or more above the rails at the platform's back) the slope is
+  cut back: the ground is lowered to the rails over the platform and 0.5 m
+  past its back, with the 1:1.5 slope beyond and never raised (the road
+  grading's corridor, cut only), priced per mÂ³ dug (`station_part_costs.cutting`,
+  â‚¬400 a mÂ³, the game's earthworks price); refused past
+  `platforms.structures.max_cut` (20 m) of ground above the rails. The card
+  by the cursor names the offer under the size, its price is in the cost and a
+  refusal turns the preview red with its reason. The carrier is kept on the
+  platform (`PlatformStructure`, saved in block `platforms.structure`); a
+  resize beside a cutting counts the ground it dug before. Platforms drawn
+  before, old stations' and presets' have none and are carried as before (a
+  box on tunnel track, nothing else). Tested by `PlatformOfferTests` (.NET)
+  and `PlatformStructureTests` (Unity).
+- **Undo.** Each drag is one undo (`UndoKind.Platform`, 8): a drawn platform
+  goes with its price back (refused while station parts stand on it or link
+  to it); a reshape goes back to the shape before, with what it cost. The
+  undo finds the platform by its deck's middle and the calendar millisecond it
+  was built or reshaped (`NetworkBuilt` and a `PlatformResize` buffer on the
+  platform, not saved: undo lasts a minute and is forgotten on load).
+- **Drawn as a solid.** New platforms are drawn as a deck swept along the
+  edge at their height, with a light coping strip and sides down below the
+  rails (`PlatformSweep`, `PlatformView`), instead of the 20 m model sections,
+  which old stations keep. Beside a maglev the deck stands at the cars' floor;
+  where it is a metre or more above the ground (beside a viaduct, an elevated
+  guideway) concrete columns carry it. Every 20 m of a drawn platform counts as
+  a section for the doors and third rail (`TransportView.PlatformMiddles`,
+  #1192, #1177).
+
+Tested by `PlatformDrawingTests` (.NET: the side, the stretch, the widths, the
+verdict under the pointer, prices by level, resizes, handles, the swept deck)
+and `StationToolCommandTests` (Unity: the charge, the editor, overlaps, the
+undo of a draw and of a reshape, an old station's platform).
+
+## Island platforms and spreading tracks (#1397, plan I1)
+
+The station tool's island button (`StationTool.Mode.Island`) draws an island
+platform between two tracks: a press between them picks the nearer track and
+the side the pointer is on, and the next railway or tram track across from that
+side's platform edge, within 30 m (`IslandBuilds.FarTrack`); a drag along it
+sets the stretch; the release builds it as one `DrawIslandCommand`. Both
+tracks must be of the same kind of track (faces of two kinds, A13, wait for
+later); a press between the two tracks of a double track laid as one segment
+splits it (below).
+
+- **Two faces.** An island is two `Platform`s, one beside each track, each
+  half the island wide and facing the other, in one station; each names the
+  other (`Platform.Island`, `IslandFaces`). Each face is judged by the same
+  checks as any platform (radius, grade, switches, height, end room) but with
+  the kind's island widths, the whole island against them (A9: on main
+  lines, commuter and high-speed track twice the danger zone and the walkway
+  between; `PlatformOptions.Island`, `PlatformPlan.WidthAtSpeed`). The island
+  starts at its kind's preferred island width (`IslandPlan.StartWidth`); Ctrl
+  and the wheel or the row's buttons change it. Where the tracks are further
+  apart than that, the island fills the gap between them.
+- **Spreading the tracks (A11).** Where the gap between the two edges is
+  narrower than the island, the tracks are moved apart: both by half, else
+  the one that can by all of it. Each moved track leaves its line with a
+  reverse curve (an S-bend, d·(3u² − 2u³) across, L = √(6 R d) long, R the
+  line's tightest curve for its speed, `RailRules.MinCurveRadius`), runs
+  along the island and comes back the same way (`TrackSpread`); on curved
+  track the curves are lengthened until they are wide enough. The preview
+  shows the new line live (marked where it fits, red where it does not) and
+  the card adds its price (`StationPricing.SpreadTrackCents`) and the
+  earthworks. It is refused, with the reason, when the curves would run past
+  a junction or the end of the track, would be too tight, or the new line
+  comes too near other track (its track spacing), a road, a platform or a
+  building, when the track is on a bridge, a viaduct or in a tunnel there,
+  and when a platform stands beside the stretch that would move. The old
+  stretch is cut out and the three new pieces laid with the track's own
+  cross-section and vertical mode; if a piece cannot be laid the old stretch
+  is laid again.
+- **A double track as one segment (#1397).** An island between the two
+  tracks of one segment (the usual main-line preset,
+  `RailPresets.Compose(Heavy, 2, …)`) splits that stretch into two single
+  tracks, one per track (`TrackSplit`: the same kind, gauge, power, rack,
+  speed and the rest of the cross-section, `TrackSplit.SectionWith`). Both
+  leave the double track's centre line with S-bends of the same length, so
+  they part and meet again at the same two nodes, where the double track goes
+  on as before and its junctions at the ends stay; each runs along the island
+  at its own track's offset, moved out by half of what the island needs more,
+  else the one that can by all of it (`IslandPlan.CheckSplit`). The island's
+  first face is the right-hand track's. The same refusals as a spread apply
+  (structures, junctions inside the stretch, a platform on it, room). The
+  draw is one undo, as any island; undo leaves the split track as it is. Each
+  single track keeps the direction its track had in the double track
+  (`TrackSplit.TrackDirections`): one way each as before, so running side and
+  signalling stay as they were; a two-way double track's tracks stay two-way.
+  Laying the double track again for a resize keeps them too.
+- **Resizing (#1397).** In island mode the handles reshape an island, both
+  faces together: an end drags the length along the track, the middle the
+  width (`ResizeIslandCommand`), with the same live preview and price as
+  drawing. The tracks are laid again as they were before the island
+  (`IslandBuilds.BaseOf`: the moved pieces back to one line, through plain
+  nodes into the rest of the track where no other platform stands, a split
+  back to the double track) and moved or split again for the new island; an
+  island between tracks as they lie is reshaped in place. It is refused with
+  the reason when parts stand on an island whose tracks are laid again, and
+  when the new island would not fit; if laying again fails part way, the faces
+  are put back on the nearest track (else the island is removed). Shrinking gives nothing back; growing
+  pays the larger faces and any new move. A resize is not undone. Side
+  platforms keep their own handles outside island mode.
+- **Lines.** A line calls at either face; of the two, it picks the one on the
+  track its trains keep to in this game (`CallPlatform.RunningSide`,
+  `LineCalls.OnRunningSide`, the kind's running side from the setup), then
+  as before. Its trains stop by the face beside their track.
+- **Walking and parts.** The two faces are one floor: a staircase or lift
+  reaching one reaches the other (`StationWalks`). A part on an island may
+  stand across both faces and keeps the clear width from both edges
+  (`PartPlatform.Island`); parts and canopy columns go down the middle unless
+  placed elsewhere.
+- **Removing and undo.** Removing either face removes the island (refused
+  while lines call at either face). Each drag is one undo as a platform
+  (`UndoKind.Platform`): the island goes with its faces' price back; the
+  tracks stay where they were moved, and what moving them cost is not given
+  back.
+- **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
+  the other face and whether its track was moved or split, version 2);
+  a face whose other face did not load becomes a side platform.
+
+Tested by `IslandPlanTests` (.NET: the reverse curves, their length, radius and
+price, both tracks or one moved, the far face, the island widths, refusals,
+the line's choice, parts across an island, the split of a double track) and
+`IslandCommandTests` (EditMode: built, saved and removed whole, tracks moved,
+a double track split, resized shorter in place and longer and wider with its
+tracks moved again).
+
+Not yet: faces of two kinds (A13); speed restrictions on the stretch laid
+again are not carried over; a resize is not undone.
+
+## Old stations and imported ones as platforms (#1396)
+
+Every pre-modelled rail station (the 160, 240 and 400 m surface stations and
+the underground ones) has **legacy platforms**, so lines, stopping and walking
+have one code path (A4, E5). `LegacyStations` (`Simulation/Stations`, with the
+Unity-free `Core/Transit/Platforms/LegacyPlatforms.cs`) gives each one a
+`Station` that stands for its facility and platforms worked out from today's
+geometry:
+
+- a **surface** station's are the same 20 m sections the building lays
+  (`StationPlatforms`: beside the track that runs past its front, and the twin
+  across the line where the same track serves it), joined into one platform for
+  each unbroken stretch of one track and side; a section with no track beside
+  it breaks the platform in two or is not there;
+- an **underground** station's are the box's two sides, as long as the type's
+  platform, centred on it, 6 m wide at the box's 1,000 mm; its stair heads
+  become `StreetEntranceStairs` parts of the station, below the street, linked
+  to its platforms (so walking can use them).
+
+They are marked legacy and exempt and have no cost; lines pass no height for
+them, so **an old station keeps today's step-free result** (X18) until the
+player converts it. They are not reshaped, and not drawn by `PlatformView`: the
+building still draws its own sections. The track under them stays free to
+change, as it always was (`PlatformGuard.Guarded` leaves them out: no refusal
+to remove, split or rebuild track, no refusal of a faster train; their
+sections go when their track does). The game works them out when a game opens,
+or when track is laid or a station placed (`LegacyStationSystem`, once for each
+road or facility change, for stations that have none); a station already made
+is never made again, so lines keep their platforms. Removing the station takes
+its platforms, entrances and station with it. They are saved as any platform.
+
+**Import** (E4): a rail stop of an imported line is a station placed beside the
+nearest track (underground where it runs in a tunnel), and its platforms are
+exempt ones of the line's first train's length (the type's, where that is
+shorter), beside the track as the old station lays them. The real outline of
+OpenStreetMap's platform (#1320) still only gives the stop its side; drawing the
+platform on it is later work.
+
+**Convert to preset** (A4, X3, `LegacyStations.Convert`, `ConvertStationCommand`,
+`platform convert`): the pre-modelled building stays until the player converts
+it, free. The preset whose `replaces` names the facility's type
+(`StationPresets.Convert`, #1381) is fitted to the track, the legacy platforms
+go and the preset's platforms and parts stand in their place, their value the
+sum of the parts (X3). The facility entity stays, because lines stop at it: the
+new station keeps standing for it (`Station.Facility`), the building is no
+longer drawn (`TransportView`), staffed or counted (`StationStaffSystem`: the
+parts are), an underground station's box and stair heads are dropped, its price
+is zeroed, and lines pick their platforms again. A station is *converted* when
+it stands for a facility and none of its platforms is legacy. The card action is
+offered where `LegacyStations.CanConvert` (a preset rebuilds the type): one
+picture button on the old station's stop card, beside its step-free mark, its
+name on mouse-over (`StationAccessCard.FillConvert`); a type no preset rebuilds
+is refused. `platform list` lists every station with its platforms, the legacy
+ones marked.
+
+**Walking at old stations** (#1391, X18): an old station not converted keeps
+today's way in, its facility's stair heads (`BusService.StopAccess`), and its
+riders board at any of its platforms, so trips there do not move; its
+`StreetEntranceStairs` parts are kept for the walk graph after conversion. A
+converted station walks through its preset's parts like a drawn one, under its
+facility's stop key (`StationWalks.StopKeyOf`), its calls board at their
+platforms, and it opens only as a drawn one does (the shipped underground
+preset has two stair heads, each linked to both platforms, so two separate ways
+out; `StationPresetTests.ConvertedStationsOpen`).
+
+## Lines at drawn platforms (#1392)
+
+A line's call still names a station: a drawn station, or an old station's
+facility whose station has platforms (the legacy platforms, A4). Clicking a
+drawn platform with the line tool (or giving a command its point) takes its
+station. For each call the line keeps the platform its trains stand at
+(`LineCall`, beside the line's stops and in their order,
+`Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
+`Core/Transit/Platforms/LineCalls.cs`):
+
+- **The game picks** (A1) a platform that takes the line's trains and lies on
+  their route (its track runs the way the trains come through the station:
+  a train going east does not stand at the westbound track's platform), the
+  freest first (fewest other lines), then the shortest that fits (longer
+  ones stay free for longer trains), then the first drawn. It **keeps** it
+  while it still takes the line; one removed, or no longer taking the line
+  (longer trains, a new end), is chosen again when the lines are next built.
+  A line there and back has a platform for each way at every stop but its
+  ends.
+- **The player pins** another (`PinLinePlatformCommand`, `bus pin`): kept
+  whatever happens to the others, until unpinned; a pin the platform refuses
+  is refused with its reason.
+- **What a platform must take** (`LineCalls.Judge`): trains no longer than
+  it (with the 0.5 m allowance for buffers); a line of another kind than the
+  platform's track judged by its own kind's limits too (A6: a high-speed line
+  at a main-line platform on a tighter curve than high-speed platforms take
+  is refused there); where the line ends (its first stop, and the last of a
+  line there and back) the platform no steeper than the parking grade of
+  either kind (A7: a warning while drawing, a refusal now, as for freight);
+  airlocks for a vacuum tube line (A17: an airlock part on or linked to the
+  platform); and screen doors laid out for the platform's first line (P2:
+  the lowest-numbered line calling there; a line whose cars are another
+  length, by more than half a metre, or have another number of doors is
+  refused). A landmark's or imported platform (exempt) warns instead.
+- **The line tool checks every platform** of every stop when a line is made,
+  its stops or vehicle change, a unit is coupled or a mix is set: it says the
+  longest train the line can take and which stop's platform sets it, and
+  refuses longer trains ("Stop 3: The trains are longer than the platform.").
+  The lines panel shows it beside the train's units: a ruler and the length,
+  amber when the line's own trains are longer; the stop that sets it on
+  mouse-over; the button coupling one more unit is refused before the click
+  where that limit is passed. `RailStations.Fits` stays only for stations
+  without drawn platforms.
+- **A raised top speed** (A8) is refused where a platform the line stands at,
+  or another beside that track, would be too narrow for trains passing at
+  the new speed (no faster than the track's own limit).
+- **Where trains stand**: centred on the platform's middle, on the track
+  beside it (its edge's own track), so every door is at the platform
+  (`BusService.Platforms.cs`); not on the station's point. Stops without
+  drawn platforms (bus and tram stops in the street, old stations not yet
+  given platforms) are not touched, so their vehicles stand where they did.
+- **Boarding**: the platform's height (its own, or its kind's default; an
+  old station's platform keeps today's answer, X18) and its screen doors'
+  time (`psd_dwell`) go into each stop's `StopBoarding`, for the steps and the
+  dwell, and into the timetable's planned stop.
+- **A platform lines stop at is not removed** (#1392, Tiago 22 Dec 2026): the
+  remove command, the station tool's remove mode (the platform is marked, not
+  red, and the card names the lines) and the undo of its drawing refuse it
+  while any line's call names it, chosen or pinned, either way ("Lines 3 and
+  7 stop here: re-route or pin them elsewhere first.",
+  `LinePlatforms.RemovalRefusal`). A platform taken by force (water over its
+  track, the ground giving way, `PlatformGuard.NoticeForcedRemoval`) still
+  goes, and its lines pick another when they are next built.
+- `bus platforms <line>` lists the platform of each call and the longest
+  train; `bus pin` pins one ([COMMANDS.md](COMMANDS.md)). Saved with the
+  lines (`transport.facilities` version 19, [SAVES.md](SAVES.md)); older
+  lines pick theirs when the lines are next built. Tested by
+  `LineCallsTests` (.NET) and `LinePlatformTests` (Unity).
+
+Not yet: a panel to pin a platform with the mouse (the console and the
+command do it); trains calling at a drawn station on the way back of a
+street line (the stops across the street are a street stop's, #1321).
+
+**Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
+gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
+by the platform's place in `StationQueries.PlatformsOf`, `PlatformStop.Index`),
+so riders walk to it through the station and board and get off there only.
+Assisted boarding holds the trains there (`PlatformStop.AssistSecondsPerBoarding`,
+set from the walk graph and the worst of the line's vehicles by
+`BusService.SetAssist`, in the planned stop and the dwell), and the access mark
+counts the vehicles of every line calling at each platform.
+
+**Open and closed stations** (#1362, #1377): a line calls only at an open
+station. The line tool refuses a stop whose drawn station is not open (an
+underground platform without a way to the street or a second way out,
+`StationPartPlacer.Opening`: "Stop 2: …", `LinePlatforms.NotOpen`); an old
+station's legacy platforms are not judged (X18). A station that stops being open
+or is closed for want of staff (D3) while lines call there is not taken out of
+the lines: the trains still run through on their timetable, but the journey
+planner has no stop there (`BusService.ClosedStops`), so nobody boards or gets
+off until it opens again. The staff system builds the lines again when a
+station's state changes, and every platform or part drawn, moved, linked or
+removed does too (`StationEditor`), so walk graphs, marks and opening follow.
+
+**Screen doors** (P2): one door layout (`DoorLayout`, shared with the parts):
+each platform's screen doors are laid for its lowest-numbered line
+(`LinePlatforms.LayScreenDoors`, onto the parts with
+`StationPartPlacer.SetScreenDoorLayout`) whenever the lines are built; a line
+whose cars are more than half a metre longer or shorter, have another number of
+doors or wider doors than the openings is refused there.
+
+**Walking inside stations and step-free routes (#1391, plan P5).** Each
+station has a small walk graph (`Core/Transit/Platforms/StationWalk.cs`, built
+from its platforms and parts by `Simulation/Stations/StationWalks.cs`; nothing
+saved, it is built again at each transport rebuild):
+
+- **Nodes:** each platform (at its middle), each way in from the street (a
+  street entrance, a stair head, an end ramp's foot, a unit entrance, and a
+  building, concourse or hall at street level), and the spaces inside
+  (footbridges, underpasses, concourses over the tracks).
+- **Ways**, timed by kind (`WalkTimes`, constants until tuned in play):
+  walking 1.3 m/s on the level; stairs at 0.3 m/s up their rise plus 2.5 m at
+  each end; escalators along their length at 0.75 m/s; a lift's 30 s mean wait
+  and 10 s of doors plus its ride at 1 m/s; ramps at 1 m/s; a foot crossing's
+  walk plus 10 s for its lights. A climb joins the first two things it links;
+  linking one only, it leads from there to the street at its own place (a stair
+  from a platform up to a road bridge). A space joins what it links on the level;
+  a foot crossing joins every pair.
+- **Step-free:** lifts (they stay open, D7), level walks, foot crossings and
+  ramps no steeper than the access ramp (`ramp.max_grade`, 1:12; an end ramp
+  at the 1:8 end grade is not). Stairs and escalators are not.
+- A platform no way reaches has no access (A3): nobody boards there. An old
+  station's platform that no part reaches is reached at its middle, step-free,
+  as today (X18).
+
+**Boarding for step-free riders** (`StepFreeBoarding.At`, A5, X9, X18) at a
+drawn platform: *level* when the platform's height (its own, or the kind's
+first) is within `step_free.vertical` of the vehicle's step-free floor (its
+accessible door group's, less its kneel), on a platform straight or no tighter
+than `step_free.level_min_radius` unless the vehicle has a gap filler or a
+sliding step; a mini-high part makes the platform level for one door. Kinds
+that board by ramp (buses) are level when the vehicle is step-free and the
+kerb reaches `ramp_min_kerb`; kinds that board by lift (coaches) are assisted
+with a lift, else not step-free; kinds whose height is the vehicle's take its
+`step_free`. Otherwise boarding is *assisted* while the station is staffed
+(its staffing state is `Staffed`, #1377; not unstaffed or closed) or where the
+train's crew help (`step_free.onboard_assist`, true in every region of
+core.rules, on a vehicle with crew: a driverless train has nobody to put out the
+ramp, `StationStaffing.AssistAvailable`), and *not step-free* without either. An
+old platform, and every stop that is not a drawn station (street stops, old
+stations, today's underground stations), keeps today's answer: the vehicle's
+own `step_free`.
+
+**The journey planner** (`RouteGraphBuilder`) reaches a drawn station through
+its entrances (linked to the nearest street corners), never at its middle, and
+boards each call at its platform (the lines lane's `LineCall`, given with
+`TransitGraph.SetCallPlatform`; a call without one boards at any platform).
+Changes between platforms of a station run through its graph; in a hub, a
+platform joins the hub's transfer node. A share of travellers,
+`step_free.share` (0.05: about 5 % of trips, B2), need step-free access: the
+same people every time (a hash of household and person). Their trips
+(`RouteQuery.StepFree`) take only step-free ways and level or assisted
+boarding; an assisted boarding adds `step_free.assist_seconds` (60 s, X14) to
+their wait, and they find no route through stations with steps only, so they
+go another way. Each assisted boarding also holds the train: `StopBoarding`'s
+`AssistSecondsPerBoarding` (the share × 60 s for each person boarding) adds to
+the dwell where boarding at the platform is assisted (the lines lane passes it).
+
+**The accessibility mark** on a station's card (`Station.Access`, saved with
+the station; `StationWalks.RefreshMarks` at each rebuild): *step-free* when
+every platform has a step-free way from the street and level boarding for the
+vehicles calling there, *step-free, assisted* when some board assisted,
+*partly step-free* when some platforms do neither, *not step-free* when none
+does. A platform no line calls at yet counts its way only. The stop card shows
+the mark for an old station's facility (`StationAccessCard`). A part standing on
+a platform reaches it only when it is a way off it (stairs, escalator, lift,
+ramp, a crossing, an end ramp), as the station's routes to the street count it
+(`StationPartPlacer.WalksFrom`); anything else reaches a platform by its links. Tested by
+`StationWalkTests` (.NET) and `StationWalksTests` (Unity).
+
+Not yet: capacities on stairs, escalators and lifts and crowding in the walk
+graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
+than refusing them; ticket gates' time on the way in; the wait for the ramp
+counted per door rather than added up; a card for a drawn station (clicking
+one shows nothing yet, so its mark is only on an old station's stop card:
+`StationAccessCard.Fill` is ready for it).
+
+**Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
+turns the tables into prices, in cents at the 2024 EU level made regional
+by `price_factors` (X7, X8); it makes no entities and draws nothing, so the
+tool, the station base and the presets all call it:
+
+- a platform by length, width, height and level (`PlatformCents`): edge and
+  deck by the height factors, a viaduct's widening per m² when elevated,
+  or the station box per m³ and the station systems per metre when
+  underground (`StructureCents`, `StationSystemsCents`; signalling is not in
+  the systems, X6); `PartCents` and `PartUpkeepCentsPerYear` price any other
+  part by its measure; `SpreadTrackCents` prices track moved apart for an
+  island;
+- a turnout (`TurnoutCents`): its track hardware at 2.5 times its length of
+  track (X5; it was 3 times, with the point machine in it) plus a `point_end`
+  with the markups, plus `ohle_over_turnout` on wired track;
+  `TurnoutUpkeepCentsPerYear` keeps 3 % of the hardware (S5) and the items'
+  own upkeep. The track editor charges this when a drawn railway branches
+  off track (`RoadNetworkEditor.TrackRoom.cs`) and adds the upkeep to the
+  plan's;
+- signalling: `StationPricing.Count` counts main, distant and shunting
+  signals, point ends, sections (one per signal and point end) and the one
+  interlocking from lanes described as `SignalLane`, with the rules the
+  signals are drawn by (`TrackEnds`, `HomeSignals`), so the price and the
+  picture agree; `SignallingCents` and `SignallingUpkeepCentsPerYear` price
+  the counts, with a relay interlocking option; `TrainProtectionCents`
+  (ETCS) and `CbtcCents` price per metre;
+- the markups of S6 (`WithMarkups`; inside `SignallingCosts.ItemCents`): 20 %
+  design always, 30 % more where the work is on a line with timetabled
+  service. The track editor does not know the line's service, so a branch
+  off track pays design only;
+- a station preset never includes the throat (X4): `IsThroatItem` names the
+  items a preset must leave to be drawn and paid separately.
+
+`StationPricingTests` tests it in .NET.
+
+## Platform crowding (#1399, A14)
+
+A drawn platform holds only so many people (`Core/Transit/Platforms/PlatformCrowding.cs`,
+Unity-free; tested by `PlatformCrowdingTests`). The waiting area is its length times its
+mean width less the danger zone at its track's speed (`WaitingArea`); 35 % of the
+people waiting stand on the busiest 25 % of it, near the stairs
+(`platforms.crowding.busy_share`, `busy_length`), so that stretch sets the space a person has
+(`CrowdingRules.BusiestSpace`) and with it the band:
+
+| m² a person on the busiest stretch | Band | What happens |
+| --- | --- | --- |
+| 0.93 or more | Comfortable | nothing |
+| 0.93 to 0.45 | Slower | each boarding takes `slower_extra_seconds` longer (0.25 s) |
+| 0.45 to 0.28 | Crowded | `crowded_extra_seconds` longer (0.5 s), and the warning on the station's card |
+| under 0.28 | Full | nobody more goes onto the platform |
+
+`Capacity` is the most people before the platform is full (about 2.5 a m² of waiting area).
+`StopQueues.SetPlatform` gives the places of a line's round that call at a platform its area and its
+station's concourse area (set by `BusService.SetWaitingRooms` whenever a line is built; not saved:
+the queues' contents are saved as before and the capacity is worked out again). Lines calling
+at one platform share it. `StopQueues.TryEnqueue` decides where a rider waits: on the platform
+while it has room; then in the station's concourse (its concourse parts' area at 0.93 m²
+a person; they still board when their train comes); with none, or when that is full too,
+they are not queued and go as people who gave up (`BusService.Strand`). The dwell of a
+stop grows by the band's seconds for each boarding (`StopBoarding.CrowdingSecondsPerBoarding`,
+`BusService.BoardingAt`). An old station's legacy platform has no area and no limit, and stops
+that are not platforms are not touched: they behave as before. The station's stop card shows
+"Crowded platform" or "Platform full" (`StationCrowdingCard`).
+
+Not yet: crowding on the stairs and in the concourse itself (the concourse is a waiting room
+with a size, not a walk graph with flows); the busy stretch's place from the real stairs
+(it is a share of the length); an island platform's two sides counted apart.
+
+## Street stops drawn along a lane (#1401, #1404, C1–C11)
+
+Bus and tram stops in the street are drawn with the street stop tool (`Presentation/Transport/StreetStopTool.cs`; a tile
+in the Buses tab and one in the Trams tab, C5): press on a street and drag along it. The plan is Unity-free
+(`Core/Transit/StreetStops/StreetStopPlan.cs`, tested by `StreetStopPlanTests` in .NET):
+
+- **Buses** (C7) stop in the lane under the pointer (the kerb lane when the pointer is on the pavement), only in a lane
+  buses drive in, and only the kerb lane on its side (parking, a cycle lane or a buffer may lie between it and the kerb)
+  or a lane beside a median they board from (layout Median). A one-way street has a kerb lane on both sides, so its left
+  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; regions
+  override; Tiago, 23 Dec 2026, #1403) from the stop line of a junction (three or more streets) at either end of its
+  street, beside being kept off the junction itself; a bend or a dead end needs no distance.
+- **Trams** take the form under the pointer as the old stop tool did (#1262): at the kerb, a boarding cape, an island
+  beside the track or a platform between the tracks (layouts Kerbside, Cape, Island, Median). A street without tram track
+  refuses.
+- **Berths** (C8): the length divided by the longest vehicle and the gap (`platforms.street_stops.berth_gap`, 3 m); the
+  longest vehicle is the longest of the lines calling at an old stop drawn again, else 12 m for a bus and 30 m for a tram.
+  A stretch shorter than the vehicle warns (its last doors stay shut). Buses stand front to back from the stop's front
+  (the end they run towards, where the pole stands), and further buses queue behind (`StopBays`); trams at a drawn stop
+  take its berths too (`StopBerths.ForTrams`), the first with its front at the far end (`BusLineInput.StopFronts`), not
+  centred as at an old stop.
+- **Judgements** (E3): the waiting room's width against the kind's side platform (A15: the pavement at the kerb, the
+  cape, island or median), a median used from both sides at least `platforms.street_stops.median_min_width` (2.0 m,
+  C10), the street's grade against the kind's on-street limit; green, amber with the reason, red refused, with the
+  price, the form, the length and the berths on the card by the cursor.
+- **Markings** (bus stops): a bar across the lane at each end and a dashed line along its far edge, priced per metre
+  (`street_stop_costs` key `markings`). Not yet drawn on the road surface.
+- **Price** (#1385): the pole or the shelter, the markings, and for a cape, island or median its platform (edge and deck)
+  and an island's extra; old stops stay free.
+
+A drawn stop is still a bus stop `TransportFacility` (lines, fleets, the way back and kerbside holds work as before),
+with a `StreetStop` component (`Simulation/Transport/TransportEditor.DrawnStops.cs`): the road segment, the stretch along
+it, the strip, the side, the way vehicles run, the layout, who calls, the berths, the place across and the waiting
+room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
+drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
+another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
+(`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with
+its sender's proof, `UndoLedger`).
+
+**The street changed under a drawn stop** (#1401; `StreetStopPlan.Refit` in `Core/Transit/StreetStops/StreetStopRefit.cs`,
+tested by `StreetStopRefitTests` in .NET; `TransportEditor.StopChanges.cs`). When the street's cross-section changes in
+place (the lane editor, a street rebuilt as another kind, a landmark's deck, the undo of any of these), the stop keeps its
+lane or track, the parking lane it took and its place across, and moves with its kerb, island or median. The lane is found
+by its rank among the lanes of its kind (buses drive in it, or tram track) and way, counted from the side the stop boards
+on, so a change and its undo come back to the same lane. A change that leaves the stop without its lane, layout, kerb or
+the parking lane it took, that makes its waiting room or the footway beside its ramps too narrow, or that puts traffic
+between the kerb and the track of a stop built without the tram stop signal, is refused with the reason: remove the stop
+first (as drawn platforms refuse theirs, #1388). So is one that brings two stops together that are clear of each other now
+(`StreetStopPlan.RefitTogether`, by the rule of "Beside another drawn stop" below): with a kerb stop and a median stop in
+two lanes of one way, neither lane can go. Two that met already, in an older save, do not stop a change.
+
+**Who calls**: a tram line cannot call at a stop drawn for buses alone, and an old stop trams call at cannot be drawn again
+for buses alone. An old stop bus lines call at can be drawn again for trams alone, with a warning (both at one kerb: #1565).
+The lines that call at an old stop are those it is a stop of and those there and back that find it across the street from
+one of theirs (`TransportEditor.LinesCallingAt`; a line with its own stops for the way back calls at those only). It asks
+the stops and streets, not the running service; the tool keeps the answers while no stop, line or road changes
+(`TransportEditor.StopCallers`), a command always asks afresh. Their vehicles also give the berths, the height and the step-free answer.
+
+The tool's preview is judged as the command judges it (`TransportEditor.AskStreetStop`): the plan, and for a new stop the
+place too (unlocked, on the map, stopping allowed there, nothing in the way). A click without a drag draws the usual
+length round the pointer (12 m for buses, 30 m for trams); where the street's end, a junction's distance or the ramps cut
+it at one end, it moves along the street to keep its length if there is room (`StreetStopStretch`). A drag is drawn as it
+was dragged.
+
+**Beside another drawn stop** (`Core/Transit/StreetStops/StreetStopOverlap.cs`, tested by `StreetStopOverlapTests` in
+.NET): two stops of one street clash when one would stand on the other's platform (the same pavement, or a cape, island
+or median of one over the other's) anywhere along its **raised stretch, ramps included**, or when their boardings meet
+and their vehicles stand in the same strip (track used both ways may have a stop on each side). The other kerb and the
+other half of the street are free. A **median takes a bus stop on each side** (C10): the second is judged as one used
+from both, at least `median_min_width` (2.0 m) wide. A tram platform between the tracks serves both already, so nothing
+else stands on it or stops on either track there. The two stops of a median are not yet found as each other's way back
+(#1321 pairs stops that face each other): a line lists both.
+
+**Who calls is what was drawn**: a stop drawn for buses on a median is a bus stop also where the median lies beside tram
+track and its place alone would read as a tram's island (`TransportEditor.OnBusMedian`): bus lines call there, tram lines
+do not, no lane is bent round it and it is not drawn as a tram stop. A drawn cape, island or central platform is as long
+as drawn, whatever calls there, for the lanes and the model alike (`TransportEditor.PlatformLength`): raised paving
+lengthens the 30 m model, and a shorter platform has it shortened.
+
+**Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
+before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there
+(`StreetStopAccess`, `TransitGraph.Stop.Street`, set for every street stop by `TransportEditor.StreetBoardingOf`; lay-bys,
+interchanges and busway stations with level boarding are as they were). Drawing over one draws it again: it moves to the
+drawn place and keeps its lines, and a pole or a shelter becomes the one picked and paid for (undo puts the old one back).
+A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
+#1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
+height: a bus by its ramp, a tram level; kerbside stops and capes, #1403, and island and median stops, #1402, below).
+Not yet: reshaping a drawn stop. Buses at tram islands and capes (C2): below, #1558.
+
+**Kerbside stops and capes** (#1403, T3; C1, C9; `Core/Transit/StreetStops/StreetStopKerbside.cs`, tested by
+`StreetStopKerbsideTests` in .NET). The street stop tool's options row picks **step-free boarding** (the default) or **a
+plain kerb**:
+
+- **Raised boarding**: a kerbside stop's kerb, or a cape's platform, is raised to a height from the region's street
+  heights for its kind (`platforms` `bus.heights`, `tram.heights`: the one nearest the floors of the vehicles of the lines
+  at an old stop drawn again, else the region's first), with a **ramp beyond each end of the boarding length** (C9), as
+  long as `platforms.ramp` makes the rise (1:12 with landings: 2.2 m for a 180 mm bus kerb, 3.6 m for 300 mm). The ramps
+  lie inside the street between its junctions (they may lie in the stop-line distance): where there is no room the
+  boarding is drawn back. Priced as `boarding_kerb` per metre at the kerb (a cape's platform is its own part) and two
+  `ramp`s. The stop is then step-free (`StreetStopFlags.StepFreeBoarding`, `StreetStop.HeightMm`), judged by
+  `StepFreeBoarding.At` at that height.
+- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m) a footway of
+  `clear_footway` (1.5 m) stays clear, so the pavement needs both. Narrower: refused with the reason, or, with a parking
+  lane between the kerb and the lane or track, the card offers to **take the parking lane** (the pavement brought out over
+  it along the boarding and its ramps, priced as `raised_road` per m²), built on release. No car parks there
+  (`LaneNetwork.ParkingTaken`, `StreetStopParking`: the parking lane's kerb stretches closed, charging bays too).
+- **The tram stop signal** (C1, T1): a kerbside tram stop with traffic lanes between the kerb and the track gets
+  `tram_stop_signal`, which holds those lanes while the tram's doors are open. A drawn kerbside stop holds traffic only
+  with it (`TransportEditor.HoldsTraffic`); old kerbside tram stops keep their hold as before, without a price (C11).
+- **Raised road** (C1): such a stop is step-free only with the road between the kerb and the track raised to the
+  platform along the boarding and its ramps, like a cape (`raised_road` per m²); with a plain kerb it is not step-free.
+  A tram stop at the kerb with no lane before the track needs only the raised kerb.
+
+What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
+parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
+are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
+
+**Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
+platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,
+`Core/Transit/StreetStops/IslandAccess.cs`, tested by `IslandAccessTests` in .NET) and shown on the tool's card (the
+crossing, and "step-free") with the new crossing drawn across the street in the preview:
+
+- **Ramps** at both ends of the island, beyond the boarding length (as C9 for kerbside stops), each as long as its
+  height needs at the ramp rules' steepest grade (`platforms.ramp`: a 300 mm tram island 3.6 m, a
+  180 mm bus kerb 2.2 m). The height is worked out as a cape's is (`StreetStopPlan.HeightFor`: the region's nearest to
+  the floors of the vehicles of the lines at an old stop drawn again, else its first), one for the island, its ramps
+  and what the stop remembers. Where no height of the region suits those vehicles, the card says how they board
+  ("Step-free, assisted", or not step-free) instead of "Step-free", at any layout. A stop drawn
+  up to a junction is shortened to leave room for its ramps; where they still do not fit it warns and the stop is not
+  step-free.
+- **The crossing** (C3): the junction at either end of the street gives it when it has signals in force (the player's
+  or the game's; a light-controlled crossing counts) and a crossing over this street, within
+  `platforms.street_stops.junction_crossing_distance` (30 m) of the foot of the island's ramp. Otherwise the tool adds
+  a crossing over the whole street, kerb to kerb, just beyond the ramp at the end the vehicles leave by (people cross
+  right after the vehicle goes; the other end where that has no room, never splitting another drawn stop, its
+  ramps or a drawn platform, and keeping 8 m from the junctions): the road is split there (`RoadNetworkEditor.NodeAt`, the stop's
+  stretch going onto its piece) and the new in-line node gets one crossing, on the island's side (the other side's set
+  to none). It is a **signalled crossing** (C4: lights by default) unless the region allows zebras
+  (`street_stops.zebras`) or the street is no faster than `zebra_max_speed` (30 km/h), where it is a **plain zebra**
+  (the arm's crossing marked). No crossing may go over a motorway or trunk road: an island there is refused, as it is
+  where no crossing fits.
+- **Its signals** (C3, C6): the node is set to signals, actuated (`SignalMode.Actuated`), with two stages of its own —
+  the traffic and the trams both ways, then the people — so the trams' and the cars' heads stand over every strip the
+  crossing goes over. People get green as soon as the vehicles' stage gaps out, that is right after the vehicle at the
+  stop leaves; the vehicles' green is planned at half what leaves nobody waiting longer than
+  `pedestrian_max_wait` (60 s: actuated signals stretch a green to twice its plan, amber and all-red of both stages
+  counted), and the people's green is `pedestrian_min_green` (7 s) plus the crossing's length at
+  `clearance_walk_speed` (1.2 m/s; the US 1.07, Japan 1.0). The player may change them in the junction panel as at
+  any signals.
+- **Price** (`street_stop_costs`): two `ramp`s, and for a new crossing the `signalled_crossing` or the `zebra` and a
+  `dropped_kerb` on each pavement it lands on; a junction's crossing costs nothing more. Built, the stop has step-free
+  boarding (`StreetStopFlags.StepFreeBoarding`) at its height (`StreetStop.HeightMm`) when its ramps fit; a
+  crossing that could not be built (the road would not split there) leaves it not step-free and its price unpaid.
+- Saved in block `street-stops.island` of the street stop's record (`StreetStopIsland`: the crossing's kind, end, node
+  and ramp length); the crossing's signals, crossings and stages are the junction's, saved with the junctions.
+  Undoing the drawing gives the new crossing's node back to the game (an in-line node without signals or markings has no
+  crossing; the split stays), with what was paid. So does removing the stop, or its road (`ReleaseCrossing`). A road joined
+  at the node since makes it a junction, which keeps its settings; another island stop reached by the same crossing takes
+  it over, and it goes with the last of them.
+- **Losing the crossing** (#1559): an island or median stop is step-free only by its crossing. When the player takes
+  it away (the junction panel's crossing on that street, the signals of a junction or of the new crossing, the in-line
+  node removed or merged), the stop loses `StreetStopFlags.StepFreeBoarding`, and gets it back when the crossing returns.
+  `TransportSystem` checks again whenever the road network or the lane network changes and after a load
+  (`TransportEditor.RecheckIslandAccess`, with `IslandCrossings.Holds`, Unity-free, tested in .NET): a junction's crossing
+  and a new signalled one need signals in force and a crossing over the street; a zebra needs a marked or unmarked
+  crossing (or signals; left to the game, only a junction of three streets or more has one). The stop wanted ramps and
+  a crossing at the start (`StreetStopIsland.RampMetres`, `Crossing`), so the save keeps only the flag it had: no format
+  change. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
+  Not yet: a two-stage crossing on wide roads (pavement to island, island across the track), and the junction's own
+  stages tuned when its crossing serves an island.
+
+**Buses at tram islands and capes** (#1558, C2; `Core/Transit/StreetStops/StreetStopBuses.cs`, tested by
+`StreetStopBusesTests` in .NET and `BusesAtTramStopsTests` in Unity), as at shared tram and bus stops (Vienna, Zürich,
+Lisbon, Melbourne's "super stops"). The street stop tool's Trams tab has two more options: **buses call too, in the
+track lane**, or **trams only** (the default). A stop drawn with buses serves both (`StreetStopServes` buses and trams):
+
+- Only an **island** or a **cape**, on track that runs one way; buses come from a lane they drive in that runs the same
+  way: at a cape the lane it takes nearest the track, at an island the lane beyond it (a tram avenue's 0.6 m buffer
+  beside the track is broken for the stop), with no solid line on its side towards the track. Elsewhere the tool refuses
+  with the reason (a kerbside tram stop: buses have their own stop at the kerb; track used both ways; no lane; a solid line).
+- **At a cape** the lanes it takes already run over the track beside it (#1286): a bus stops in its own lane there, on
+  the track's path, and cars wait behind it as behind a tram.
+- **At an island** the track takes buses along its street (`Lane.TakesBuses`, from `LaneNetwork.BusTracks`, filled by
+  `TransportEditor.BusTracksBySegment`): it becomes the neighbour of the lane beyond the island, buses change into it
+  before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
+  a route calling there), and stop in it (`BusLineInput.TrackStops`, `BusService.TramStops.cs`). Cars never use it;
+  a trolleybus keeps off the tram's wire (on its battery there, when it has one).
+- **Leaving the track** needs no more room than the front of the bus past the boarding. The tool's new crossing stands
+  6.1 m past a step-free boarding (its 3.6 m ramp and 2.5 m) and splits the street there, so neither a 12 m nor an 18 m
+  bus gets its tail past the boarding first: 5.9 m and 11.9 m of it are still beside the island at the line, and the bus
+  is drawn sliding over the island's end. On the avenue the inner lane runs on the outer one's path until 2 m past the
+  boarding, which leaves the last 4.1 m to change in. There, and only for a bus coming off such a track, the change is
+  open with its tail beside the shared stretch, once nobody of the other lane is beside it (`TrafficSim.JoinsPast`).
+  While the bus stands at the line, those coming up to the stretch wait at its start (`BusComesOff`; not where the street
+  runs on for more than the bus's length after the stretch, as it then changes clear of it), a vehicle that has
+  asked for its turn but not got it lets it in, and after 3 s the lane need not have room promised for it
+  (`PushesOffTrack`; away from the views too), so it never waits for a gap that cannot come.
+- **Too little room**: a junction built on the new crossing cuts the street back over the island's end. With less than
+  2 m of track open past the boarding (`StreetStopBuses.LeaveMetres`) buses no longer use the track: they call from the
+  lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
+  on it is taken off with its riders, as by any road edit that leaves no way on.
+- Buses stand from the stop's far end, the next berth behind, as trams do there; a tram and a bus at an island share the
+  berths of the track lane.
+- **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules
+  (`StreetBoarding.BusesToo`: its ramp onto a kerb at least `ramp_min_kerb` high), a tram by a tram's. Without its
+  ramps and crossing (or with a plain kerb at a cape) it is step-free for neither.
+- The cursor's card says "Buses call too, in the track lane"; the stop's card says **Buses call too** or **Trams only**.
+  Bus lines may call there (`TransportEditor.BusesCallAt`); at a trams-only island or cape they are refused as before.
+- Saved as who calls (3: both) in the stop's record; nothing else is saved (the lane buses come from is worked out
+  again from the street).
+
+Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
+(a lower stretch at the bus kerb height); a bus steering clear of the island's end before the new crossing (it is drawn
+sliding over it); the bus box is not painted on the track.
+
+## Station presets (#1381)
+
+A station preset is a blueprint of format 3 ([MODDING.md](MODDING.md),
+"Station presets"): platforms, stations, parts and pre-modelled units, and
+any transport facilities, laid out about a middle. The props menu's
+blueprints row lists them; one held shows rings along where its platforms
+would stand and is put down with a click on a railway (R turns it, M
+mirrors it, right-click lets it go).
+
+- **Fitting** (`StationPresets.PoseAt`, `PresetPose`): a preset that fits
+  its track snaps to the railway segment within 30 m of the cursor. Its
+  platforms run along the track in the direction it is turned, flipped
+  when turned more than a quarter from the track; mirrored, they swap
+  sides. Each platform takes the segment within 8 m of its middle and its
+  span along it (`PresetFit.Span`); a platform with no track there, or
+  whose ends leave the segment, refuses the whole preset.
+- **Checks and price** (`StationPresets.Plan`): each platform is judged by
+  `StationQueries.Check` like a drawn one, at its own width or, left at 0,
+  the width the track's speed needs. Only a landmark preset from a package
+  is exempt (X1); a player's own file asking for it is not. The price is
+  the parts sum (X3): platforms by `StationPricing.PlatformCents`, the box
+  and station systems of underground platforms once per track and level
+  (`PresetPricing.StructureCents`: the longest platform, the platforms'
+  widths summed), each part by its kind's measure and a pre-modelled unit
+  by its footprint at the building, concourse or canopy rate. Pieces of
+  the blueprint that are not station (props, roads, facilities) are priced
+  as pasting them is.
+- **Building** (`PlacePresetCommand`): one command puts down the pieces,
+  the facilities and then the platforms and parts through `StationEditor`
+  (so a platform within 50 m of a station joins it, and joining parts
+  merge stations), pays for the lot under transport construction, and is
+  undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
+  window, refunding what it cost. A preset never has a throat (X4).
+- **Converting an old station** (`StationPresets.Convert`): finds the
+  preset that `replaces` the station facility's type, fits it to the
+  railway within 60 m of the facility (the building on the same side as
+  the old one), and builds it free, its value the parts sum (X3), marking
+  its station as standing for the old facility. A preset that does not fit
+  leaves everything as it was. The facility itself, and the lines calling
+  at it, are the caller's to change.
+
+**The five rebuilt types** (`core.stations`, X1–X4): the ordinary station
+(one 160 m platform, the station building as a facade unit, a canopy,
+benches, ticket machine and validators), the main station (two 240 m side
+platforms, the building, an underpass with stairs and lifts, canopies),
+the high-speed station (two 400 m platforms, the building, a concourse
+over the tracks with escalators and lifts), the underground station (two
+120 m platforms in their box, escalators and lifts to two street
+entrances, ticket gates; no building) and the vacuum-tube station (one
+60 m platform, the concourse hall as a unit, four airlocks and the vacuum
+plant, so it costs about what the old one did). Platforms
+are side platforms (presets with islands, #1397, come later); a preset's
+pre-modelled units show once the parts are drawn.
+
+Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
+shipped files) and `StationPresetPlacingTests` (Unity: placing, undo,
+exemption and converting).
+
+Not yet: the generic presets (G1–G12), real landmark presets, depot
+presets, presets that bring their own track, and copying drawn stations
+into a blueprint.
+
+## Station parts (#1390, #1362)
+
+The station tool's **Parts** mode places the parts of a drawn station: stairs,
+escalators, lifts, ramps, footbridges, underpasses, foot crossings,
+concourses (also over the tracks), the station building, street entrances
+and stairs from the street, canopies, benches, end barriers and end ramps,
+mini-high sections, airlocks, half- and full-height screen doors, ticket
+gates, validators, ticket machines, staff points, the control room and the
+vacuum plant (`StationPartChecks.Placeable`). The HUD row shows them as
+pictures, with the name on mouse-over; the card by the cursor gives the
+price and upkeep, or why the part cannot go there. Every rule is a check
+returning R1 judgements (`Core/Transit/Platforms/StationPartChecks.cs`,
+Unity-free), and the preview and the command both ask
+`StationPartPlacer.Plan`, so the preview never promises what the build
+refuses:
+
+- **On a platform** a part stands in its walkway: stairs and escalators as
+  long as their rise needs with 2.5 m free at each end, the rise to the
+  footbridge, underpass or hall they link, else to the street (a raised or
+  sunk platform) or over the tallest clearance of the track (catenary
+  included, B7); against the back unless the player gives the distance from
+  the edge.
+- **The clear width** beside it to the edge (A10: 1.2 m beside a large
+  obstacle and 0.8 m beside a small one, from the danger zone in the EU;
+  2 m and 2 m in the UK): a part that leaves less is **refused, not
+  widened**. A landmark's platform only warns.
+- Parts do not stand on each other (a canopy stands over them; its columns
+  are small obstacles on a line 1 m in from the back).
+- **A platform's end** takes a ramp only where it is reached at track level
+  (on the ground, with a foot crossing or a building or entrance at ground
+  level linked to it); elsewhere a barrier closes it.
+- **Foot crossings** (B8) have lights and an audible warning; they are
+  refused on kinds that forbid them, over third-rail track and above
+  160 km/h, and warn at least 20 s, never less than the walk across + 2 s.
+  Footbridges, underpasses and crossings join platforms on the ground (two
+  ends, at least one a platform); a concourse over the tracks needs two.
+- **Airlocks** stand only on vacuum tube platforms, and a tube line calls
+  only where there is one (A17, `StationPartPlacer.JudgeLineAt`).
+- **Screen doors** take the stricter radius over the whole platform; their
+  door layout is set by the first line calling
+  (`StationPartPlacer.SetScreenDoorLayout`), and a line whose trains' doors
+  do not line up (cars within 0.5 m, as many doors a car, doors no wider
+  than the openings, 300 mm wider than the first line's) is refused (P1,
+  P2). A line's fares need gates or validators (B4, `JudgeFares`): since
+  #1549 a line checking at the stop where they are missing runs unchecked
+  there, with a warning ("Fare checks per line").
+- **Underground** (P4): a platform drawn on tunnel track brings a
+  cut-and-cover box (`StationBoxes`, a `StationBox` part on the platform),
+  as long as the platform with 15 m end rooms, as wide as the platform with
+  the kind's `box_extra_width`, as deep as its `box_depth` (ruleset keys,
+  [RULESETS.md](RULESETS.md)); it is fitted again when the platform is
+  reshaped or carried over a track edit, goes with it, is an underground
+  volume ("76 drawn station boxes") and is in the platform's price
+  (`StationPricing.PlatformCents` with the kind). The player builds the way
+  to the street: a station opens (`StationPartPlacer.Opening`, `IsOpen`)
+  only when every underground platform has a way to the street and two
+  separate ways out (B3: lifts are not escape ways; ways may share a hall).
+  A part that is the last way out of a raised or sunk platform cannot be
+  removed (B11).
+
+The mode finds what a part links: a way up or down links the nearest
+footbridge, underpass, hall or entrance; a hall or entrance the nearest
+platform and hall; gates and machines the hall they stand in; a footbridge,
+underpass, crossing or concourse over the tracks goes from the first click
+to the second. `PlacePartCommand` prices a part with
+`StationPricing.PartCents` (by rise, area or length), pays it from the
+budget (the scenario editor builds for nothing) and is one undo
+(`UndoKind.StationPart`, 9); `RemovePartCommand` removes one (the tool's
+remove mode takes the part under the pointer before its platform). A part's
+distance from the edge, a crossing's warning, the screen doors' layout and
+its build record are saved in the `parts.detail` block of `transport.parts`
+([SAVES.md](SAVES.md)).
+
+**Models** (#1390). Each part's model is `core.stations/station-part-`
+and its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
+`station-part-street-entrance-stairs`…), made by
+`Tools/assets/transit_station_parts.py` ([ASSETS.md](ASSETS.md)) in plain
+steel, glass, concrete and paving with pictograms and no lettering, so they
+suit any region. A model's origin is the part's floor in the middle of its
+footprint, its length along +Z, and on a platform the edge on its +X (an end
+ramp's top is its -Z end, put at the platform's end). Furniture and the low
+parts (ramps, the crossing, benches, barriers, mini-highs, half-height screen
+doors, gates and machines) are props; the rest are transport models, dated.
+`StationPartModels` (Unity-free) keeps the size each is built for and fits
+it to the placed part (`Pieces`):
+
+- **footprint**: halls, the building and entrances, gates, machines, the
+  staff point, control room and vacuum plant, benches, end barriers,
+  mini-highs, airlocks and the foot crossing are stretched to the part's
+  length and width, their height kept;
+- **rise**: stairs (built for 4.8 m), escalators (4.8 m) and ramps (1 m) are
+  stretched in height as well, so their slope stays the rules'; one going
+  down (to a linked floor below it, or from a raised platform with nothing
+  linked, `StationPartModels.Descends`) is turned half round and lowered by
+  its rise; an end ramp is stretched down the platform's height and turned
+  to run out from the platform's start;
+- **shaft**: a lift's shaft reaches its rise and 3 m over the top landing;
+- **sections**: footbridges (4 m sections), underpasses (5 m), canopies
+  (10 m, its column 1 m from the back) and screen doors (5 m, a 2 m opening
+  each) repeat one section along the part, each stretched a little so a
+  whole number fit (`SectionCount`).
+
+On a platform on the track's right (`Platform.Side` +1) a part turns half
+round so its edge faces the track. A footbridge and a concourse over the
+tracks stand on a steel trestle (`station-part-support`) at each end,
+stretched down to the ground; a foot crossing gets its warning lights and
+sounder (`station-part-crossing-light`) at each end, on the right of the
+people about to cross and facing them. `StationPartsView` draws them, and a
+plain box the part's size while a part's own model is missing or loading.
+Tested by `StationPartChecksTests`, `StationPartModelsTests` (.NET: every
+placed kind has the model the catalog names, shipped at its size, built for
+the rules' stair, escalator, ramp and lift sizes, and the fitting) and
+`StationPartTests` (Unity).
+
+Not yet: walking through the parts (the walk graph is
+`StationRoutes`), lines calling only at open stations and checking screen
+doors, airlocks and fares (the lines lane calls the functions above). Mined
+caverns for deep stations came with #1398 (see "What carries it" above); not
+yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
+envelope), undoing a platform puts back the ground its cutting dug, and the
+presets' platforms getting offers.
 
 ## Underground stations
 
@@ -2196,8 +3354,8 @@ time. A station whose stair heads are far from its middle so serves a wider
 catchment, and a deep one costs its riders minutes.
 
 **Price.** The ruleset's fit-out (`transport_facilities.rail_station_underground`;
-by default €25 million: platforms, systems, signalling; upkeep €1.2 million
-a year), plus the box at €600 a m³ scaled by the ground from its roof to its
+by default €25 million: platforms, systems, signalling; upkeep €0.45 million
+a year, the staff's wages on top: see "Station staff"), plus the box at €600 a m³ scaled by the ground from its roof to its
 base (`Excavation.GroundFactorBp`: rock and water dearer), plus €1.5 million
 a stair head (stairs, escalators, lift), plus moving the lines in its way.
 A shallow two-track station is some €60 million.
@@ -2261,7 +3419,7 @@ from them. Moving blocks for metros come with #205.
   tunnel" when hovered.
 - Stair heads are kept, not moved, when roads change later; a road drawn
   over one is not refused yet. No lifts or step-free routes are told apart.
-- No station staff (the stair head model has no jobs), no ticket halls
+- The station hires 10 staff (#1377, "Station staff"); no ticket halls
   shared between lines, no transfers between stations by passage beyond the
   transfer walk.
 
@@ -4982,8 +6140,9 @@ the beam curves round (the first and last points are stations). The beam
 runs straight between the points and round each bend on an arc of the
 type's least radius; a bend may turn at most 120 degrees and its curve must
 fit its legs (with half a platform's length straight beside a station),
-and a station stands on a straight stretch (it may turn 15 degrees at
-most). Stations are at least the type's spacing apart along the beam and at
+and a station where the beam turns stands on its own arc over its length,
+as tight as the monorail platforms' radius allows (#1400, A16: the old
+15 degrees went; below). Stations are at least the type's spacing apart along the beam and at
 most 6 km (`MonorailLayout.Plan`). A pier stands at every station and
 evenly between them, no further apart than a beam may span. Each pier is
 tall enough for the beam to keep its height over the highest ground (or
@@ -5001,6 +6160,45 @@ loops at its ends and any switches (below) and the trains
 `RemoveMonorailLineCommand`, `transport.remove`; paid as
 `construction:transport`, reported as a transport and transit project). The
 line is kept as built: later terraforming does not move its piers.
+
+**Stations as platforms** (#1400, plan I4; `Core/Transit/Platforms/MonorailPlatforms.cs`,
+`Simulation/Stations/MonorailStations.cs`; `MonorailPlatformTests`,
+`MonorailStationsTests`). A monorail station is a station of the platform
+model ("Drawn platforms and stations: the model" above): a `Station` with a platform beside each
+beam, of the monorail kind, standing beside the station's stretch of beam
+(`MonorailStationBeam`: from half the station's length before its point to
+half after, along the middle line between the beams; where the beam turns
+there, the arc tangent to the beam at both ends). The platforms' edge is
+1.55 m outside each beam's centre (straddle cars about 3 m wide), and they
+are as wide as the station's footprint leaves (5.2 m on a straddle line,
+2.95 m on a suspended one). The line is laid out to the monorail kind's
+`platforms` rules: the turn at a station is judged as that arc's radius,
+(L / 2) / tan(θ / 2), against the kind's limit (300 m refuses, below 400 m
+warns: the tool builds the line and says so; A16, in place of the old
+15 degrees, which allowed about 266 m), and the beam is no steeper along a
+station than the kind's platform grade (1 %), the piers there raised as
+needed. A line's calls are a `LineCall` buffer on the line, as a train
+line's (#1392): each station, the platform beside the beam its trains take
+going out (to the right of the line's way) and the one coming back; a
+branch calls at its host's station there. A platform a monorail calls at
+cannot be removed ("Monorail 3 stops here: take the line down first."), and
+the platforms a station was built with keep their shape (its model draws
+them); the station tool finds the stretch of beam, draws further platforms
+beside it under the monorail rules where there is room (drawn by the
+platform view), and the parts tool puts stairs, lifts and the rest on its
+platforms, which the walk graph and the accessibility mark then read. The
+stations, their platforms and parts go with their line. An old save's lines
+get theirs when the game opens it, as legacy, exempt platforms
+(`MonorailStations.AdoptAll`, as #1396 for old rail stations), so lines
+built under the 15 degrees keep running as they were. Saved in
+`transport.monorails` v5 (the stretches and each line's calls).
+
+Not yet (#1400): the journey planner still reaches a monorail stop at the
+station's point, not through its walk graph's entrances; monorail stations
+are not staffed by `StationStaffSystem` (their upkeep stays the type's
+`station_upkeep_cents`); a station tool cannot add a station to a built
+line (stations come with the line from the monorail tool); island
+platforms between the beams need the islands work and a wider beam gauge.
 
 **Switches and branches** (issue #1145). A straddle beam switches by
 sliding or flexing a whole section of beam sideways; a suspended line

@@ -118,6 +118,31 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The player turned headway holding off for the line (#718, <see cref="BusLine.HoldingOff"/>).</summary>
         public bool HoldingOff;
+
+        /// <summary>
+        /// The drawn platform of each stop that has one (#1392, <see cref="PlatformStop"/>), by key: the way there's (and
+        /// the termini's), and the way back's where it differs. Trains stand at it (BusService.Platforms.cs); stops not here
+        /// are found by their place, as before.
+        /// </summary>
+        public readonly Dictionary<long, (PlatformStop there, PlatformStop? back)> Platforms = new Dictionary<long, (PlatformStop, PlatformStop?)>();
+
+        /// <summary>
+        /// Drawn tram stops (#1401), by key: how far past the stop's point a tram's front stands, metres (half the stop
+        /// drawn, so the first tram stands at its far end and the berths behind it). Stops not here centre a tram (#1322). May be shared.
+        /// </summary>
+        public Dictionary<long, float> StopFronts;
+
+        /// <summary>
+        /// Drawn tram islands buses call at too (#1558, C2), by key: a bus stops there in the track lane, at the island's
+        /// edge (BusService.TramStops.cs); elsewhere a bus never stops on track. Null for none. May be shared.
+        /// </summary>
+        public HashSet<long> TrackStops;
+
+        /// <summary>The line's fare check (#1549, <see cref="LineFares"/>); <see cref="LineFareCheck.Legacy"/>: a line of an older save, as before.</summary>
+        public LineFareCheck Fare;
+
+        /// <summary>What each drawn station the line calls at offers its fare check, by stop key (#1549); stops not here are taken as fitted.</summary>
+        public readonly Dictionary<long, StopFareEquipment> FareStops = new Dictionary<long, StopFareEquipment>();
     }
 
     /// <summary>
@@ -577,7 +602,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             rider.StartTick = tick;
-            Queues.Enqueue(rider, tick);
+            // A full platform (#1399, A14): they wait in the concourse, or, with none, go elsewhere.
+            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) Strand(new List<Rider> { rider }, tick);
             return true;
         }
 
@@ -595,6 +621,8 @@ namespace OpenSquare.Simulation.Transport
 
             Line line = LineByNumber(lineNumber);
             TransitOperator op = line?.Operator ?? TransitRules.Current.DefaultOperatorFor(TransitMode.Bus);
+            cents = FareChecks.Collected(cents, EvasionOf(line)); // fare evasion by the line's check (#1512, #1549)
+            if (cents <= 0) return;
             Book.Line(lineNumber).FaresCents += cents;
             NoteStateMoney(lineNumber, op, 0, cents); // the national operator's: to the state's ledger (#893)
             NoteCompanyFare(op, cents); // the operator's company's books (#1411)
@@ -845,6 +873,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     m_Lines.Add(line);
+                    SetWaitingRooms(line); // crowding at drawn platforms (#1399): BusService.Platforms.cs
                 }
 
                 sim.TripEnded += OnTripEnded;
@@ -1258,6 +1287,7 @@ namespace OpenSquare.Simulation.Transport
                 TopSpeedKmh = input.TopSpeedKmh,
                 HoldingOff = input.HoldingOff, // #718
             };
+            TakeFare(line, input); // fare checks (#1549): BusService.Fares.cs
             MakeProfiles(line);
             KeepOffTightCorners(line, input, locator.Network); // #1258
             line.Depot = Locate(locator, line, input.Depot.key, input.Depot.gate, DepotReach);
@@ -1292,13 +1322,18 @@ namespace OpenSquare.Simulation.Transport
             }
 
             KeepToSides(line, input, locator);
-            CentreOnPlatforms(line, locator); // trams (#1322): BusService.WayBack.cs
+            CentreOnPlatforms(line, input, locator); // trams (#1322): BusService.WayBack.cs
+            CallAtTramStops(line, input, locator); // buses at tram islands and capes (#1558): BusService.TramStops.cs
+            StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
                 float metres = math.max(1f, math.distance(line.Round[i].Position, line.Round[(i + 1) % round.Count].Position) * StreetDetour);
                 line.LegMetres.Add(metres);
-                line.LegSeconds.Add(metres / RunningSpeed + dwell);
+                // A drawn platform's height and screen doors change the planned stop (#1392, #1393).
+                float planned = line.PlatformAt(i) is PlatformStop platform
+                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds, platform.AssistSecondsPerBoarding)) : dwell;
+                line.LegSeconds.Add(metres / RunningSpeed + planned);
             }
 
             // The trip beyond the map counts in the leg back from the edge, as the coach's rest there does (see Serve).
@@ -1319,11 +1354,14 @@ namespace OpenSquare.Simulation.Transport
                 if (line.Freight || CarriesVehicles(line)) continue;
                 foreach (Point p in line.Round)
                 {
-                    // The map edge is no stop people in town walk to (riders from outside: #212).
-                    if (!CoachLinks.IsEdgeKey(p.Key)) g.AddStop(p.Key, p.Position.x, p.Position.y, p.DeckHeight ?? float.NaN);
+                    // The map edge is no stop people in town walk to (riders from outside: #212); a closed station (D3, #1377) takes nobody on or off.
+                    if (!CoachLinks.IsEdgeKey(p.Key) && !ClosedStops.Contains(p.Key)) g.AddStop(p.Key, p.Position.x, p.Position.y, p.DeckHeight ?? float.NaN);
                 }
 
-                g.AddLine(TransitGraph.Line.Of(line.Def, line.LegSeconds, line.LegMetres, line.HeadwayNow));
+                TransitGraph.Line graphLine = TransitGraph.Line.Of(line.Def, line.LegSeconds, line.LegMetres, line.HeadwayNow);
+                // What a rider who needs step-free access finds at the door (#1391).
+                graphLine.Boarding = BoardingVehicle.Of(line.Type);
+                g.AddLine(graphLine);
             }
 
             // Underground stations: reached from their stair heads at street level (issue #203).
@@ -1332,6 +1370,20 @@ namespace OpenSquare.Simulation.Transport
                 g.SetEntrances(access.Key, access.Value);
             }
 
+            // Street stops (#1404): an old one, or a drawn one without step-free boarding, is not step-free (C11).
+            foreach (KeyValuePair<long, StreetBoarding> street in StreetBoardings)
+            {
+                g.SetStreetBoarding(street.Key, street.Value);
+            }
+
+            // Drawn stations (#1391): reached through their entrances, parts and platforms.
+            foreach (KeyValuePair<long, StationWalk> station in DrawnStations)
+            {
+                g.SetStationWalk(station.Key, station.Value);
+            }
+
+            // The platform each call boards at (#1391, #1392: the line's LineCall).
+            SetCallPlatforms(g);
             Graph = g;
         }
 
@@ -1341,6 +1393,26 @@ namespace OpenSquare.Simulation.Transport
         /// Stops not here are reached where they stand.
         /// </summary>
         public readonly SortedDictionary<long, List<TransitGraph.StopEntrance>> StopAccess = new SortedDictionary<long, List<TransitGraph.StopEntrance>>();
+
+        /// <summary>
+        /// How each street stop boards riders who need step-free access, by stop key (#1401, #1404; set by the transport
+        /// system before each rebuild, <see cref="TransportEditor.StreetBoardingOf"/>). Stops not here board as their vehicles do.
+        /// </summary>
+        public readonly SortedDictionary<long, StreetBoarding> StreetBoardings = new SortedDictionary<long, StreetBoarding>();
+
+        /// <summary>
+        /// The walk graphs of drawn stations, by stop key (set by the transport system before each rebuild, from the
+        /// stations' platforms and parts; #1391). The platform each call boards at is the lines lane's (LineCall), set
+        /// with <c>TransitGraph.SetCallPlatform</c> (<see cref="PlatformStop.Index"/>); a call without one boards at any of the station's platforms.
+        /// </summary>
+        public readonly SortedDictionary<long, StationWalk> DrawnStations = new SortedDictionary<long, StationWalk>();
+
+        /// <summary>
+        /// The stop keys of stations closed to the public (#1377, D3: underground, nobody on duty, no driverless line with
+        /// remote supervision), set by the transport system before each rebuild from the station staff book. Trains still
+        /// run through on their timetable, but the journey planner has no stop there: nobody boards or gets off.
+        /// </summary>
+        public readonly HashSet<long> ClosedStops = new HashSet<long>();
 
         /// <summary>
         /// The agent profiles of a line's vehicles: the model and its length,
@@ -1398,7 +1470,7 @@ namespace OpenSquare.Simulation.Transport
             }
             else if (type.UsesWire)
             {
-                profile.LaneFilter = lane => lane.Wired;
+                profile.LaneFilter = lane => lane.Wired && lane.Kind != LaneKind.Tram; // a tram's wire is not a trolleybus's (#1558: buses on track at islands)
                 if (type.BatteryRangeMetres > 0)
                 {
                     line.OffWire = profile.Clone();
@@ -2351,7 +2423,7 @@ namespace OpenSquare.Simulation.Transport
 
                 foreach (Run run in line.Runs)
                 {
-                    if (run.Agent >= 0 || run.ReadyTick > tick)
+                    if (run.Agent >= 0 || run.ReadyTick > tick && !RestsSuspended(line, run, tick))
                     {
                         continue;
                     }
@@ -2437,6 +2509,8 @@ namespace OpenSquare.Simulation.Transport
                     // Leave a terminus only at the headway, and not while the line is not running.
                     if (line.HeadwayNow <= 0)
                     {
+                        // Out of service, maybe until morning: its bay is left for the lines that still run.
+                        LeaveBay(run, tick);
                         run.ReadyTick = tick + (ulong)RetryTicks;
                         return;
                     }
@@ -2460,8 +2534,9 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 Point from = line.Round[run.At];
-                fromLane = run.Lane >= 0 ? run.Lane : from.Lane;
-                fromDistance = run.Lane >= 0 ? run.Distance : from.Distance;
+                bool fromThere = run.Lane >= 0 && MaySetOffFrom(line, run.Lane); // not from track buses use no more (#1558): BusService.TramStops.cs
+                fromLane = fromThere ? run.Lane : from.Lane;
+                fromDistance = fromThere ? run.Distance : from.Distance;
                 to = line.Round[(run.At + 1) % line.Round.Count];
                 run.FromDepot = false;
                 if (line.Travel == TravelMode.Tram && ReverseHere(line, run.At) && fromLane >= 0 && to.Reachable)
@@ -2504,6 +2579,7 @@ namespace OpenSquare.Simulation.Transport
                 run.ReadyTick = tick + (ulong)RetryTicks;
                 run.ShortLeg = false;
                 run.InSiding = false;
+                LeaveBay(run, tick); // it calls there no more, and may find no way on for long
                 if (run.At >= 0)
                 {
                     int skipped = (run.At + 1) % line.Round.Count;
@@ -2644,7 +2720,8 @@ namespace OpenSquare.Simulation.Transport
             m_Boarded.Clear();
             bool outside = QueueOutsideRiders(line, index, tick, hour);
             // A bus rapid transit station's level platform and ticket gates shorten the dwell (#421).
-            StopBoarding boarding = index >= 0 && index < line.Round.Count ? BerthsOf(line.Round[index].Key).Boarding : default;
+            // A drawn platform's height and screen doors too (#1392, #1393: BusService.Platforms.cs).
+            StopBoarding boarding = BoardingAt(line, index);
             StopCall call = Boarding.Serve(line.TypeOf(run), run.Load, Queues, line.Number, index, tick, m_Alighted, m_Boarded, boarding);
             if (outside)
             {
@@ -2668,7 +2745,7 @@ namespace OpenSquare.Simulation.Transport
                 else
                 {
                     r.LegIndex++;
-                    Queues.Enqueue(r, tick);
+                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) Strand(new List<Rider> { r }, tick); // #1399
                 }
             }
 
@@ -3472,7 +3549,7 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public void DropRiders()
         {
-            Queues.Clear();
+            Queues.ClearWaiting(); // the waiting rooms of drawn platforms (#1399) stay with their lines
             m_Finished.Clear();
             foreach (Line l in m_Lines)
             {

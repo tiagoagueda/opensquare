@@ -4727,7 +4727,7 @@ def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None)
         lines.append(f"cargo_kind = {quote(f['cargo_kind'])}")
     board = vehicle_boarding.resolve(v["id"], v["role"], passengers, f["carries"], f["board"])  # #1382
     lines += [
-        f"doors = {f['doors']}",
+        f"doors = {vehicle_boarding.doors(v['id'], f['doors'])}",
         f"boarding_s = {fnum(f['boarding'])}",
         f"step_free = {'true' if vehicle_boarding.step_free(v['id'], f['step_free']) else 'false'}",
     ] + vehicle_boarding.vehicle_lines(board) + [
@@ -4816,7 +4816,7 @@ def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None)
         f"wear_pct_per_year = {fnum(wear_year)}",
         f"wear_pct_per_100k_km = {fnum(wear_100k)}",
         "",
-    ] + list(sections) + vehicle_boarding.door_group_lines(board, f["doors"])
+    ] + list(sections) + vehicle_boarding.door_group_lines(board, vehicle_boarding.doors(v["id"], f["doors"]))
     if parts:
         lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)

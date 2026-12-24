@@ -220,19 +220,26 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>
         /// Boarding channels on one side (#1382, X15): every door group's count times its channels, or
-        /// <see cref="Doors"/> times the channels of <see cref="DoorWidthMm"/>. Data for the boarding model of
-        /// #1368 and #1393; today's dwell still counts <see cref="Doors"/>.
+        /// <see cref="Doors"/> times the channels of <see cref="DoorWidthMm"/>. The dwell model
+        /// (#1368, #1393) takes its door streams from here.
         /// </summary>
         public int BoardingChannels
         {
             get
             {
+                if (ChannelsOfTrain > 0) return ChannelsOfTrain;
                 if (DoorGroups.Length == 0) return Math.Max(0, Doors) * ChannelsOf(DoorWidthMm);
                 int channels = 0;
                 foreach (VehicleDoorGroup g in DoorGroups) channels += g.Count * ChannelsOf(g.WidthMm);
                 return channels;
             }
         }
+
+        /// <summary>
+        /// The channels of a whole train or coupled set (#1368): its cars' <see cref="BoardingChannels"/> added up, set by
+        /// <c>TransitVehicleType.Consist</c> and <c>Coupled</c>; 0 for a single vehicle, which counts its own doors.
+        /// </summary>
+        public int ChannelsOfTrain;
 
         /// <summary>The floor a step-free rider boards at: an accessible door group's, else the lowest group's, else <see cref="FloorMm"/>.</summary>
         public int StepFreeFloorMm

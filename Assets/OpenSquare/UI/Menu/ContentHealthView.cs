@@ -159,7 +159,7 @@ namespace OpenSquare.UI
 
         VisualElement Header()
         {
-            var row = Ui.Box("os-row");
+            var row = Ui.Box("os-row", "os-wrap-items");   // long labels (pt-PT at 160 %) wrap to a second line
             // TRANSLATORS: A label in the content health view (element os-h3). Short text: keep the translation short too
             row.Add(Ui.Text("Content health", "os-h3"));
             Label overall = HealthBadge(Diagnosis.Overall);

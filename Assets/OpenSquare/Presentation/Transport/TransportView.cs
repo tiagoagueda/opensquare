@@ -53,6 +53,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>How far in from the cape's pavement end the furniture on it stands, metres.</summary>
         const float CapeFurnitureIn = 1.2f;
 
+        /// <summary>How long the furniture on a cape is (the kerbside stop's model), and the share of the cape's slab that is level between its ramps: on a short drawn cape it is made shorter to stand on it.</summary>
+        const float FurnitureMetres = 12f, CapeLevelShare = 0.8f;
+
         /// <summary>The road network the tram stops' forms were read on: a road edit can change them.</summary>
         uint m_FormRoads = uint.MaxValue;
 
@@ -73,6 +76,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Rail stations' platform sections and the canopies over them, laid along their track (#1121), and the road network and map they were laid on.</summary>
         readonly List<Matrix4x4> m_Platforms = new(), m_Canopies = new();
         uint m_PlatformRoads = uint.MaxValue;
+        int m_DrawnPlatforms = -1;
         TerrainMap m_PlatformMap;
 
         static readonly List<(float x, float z)> s_PlatformMiddles = new();
@@ -104,7 +108,8 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             uint version = TransportEditor.Version(em);
             uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
-            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
+            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap
+                || PlatformView.Version != m_DrawnPlatforms; // the station tool's platforms (#1389)
             if (version != m_Version || roads != m_FormRoads)
             {
                 m_Version = version;
@@ -112,8 +117,10 @@ namespace OpenSquare.Presentation.Transport
                 m_Facilities.Clear();
                 m_TramStops.Clear();
                 Dictionary<Entity, float> trams = null; // the longest at each stop (#1322)
+                HashSet<Entity> converted = Simulation.Stations.LegacyStations.ConvertedFacilities(em); // old stations rebuilt from parts: no old building (#1396)
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
+                    if (converted.Contains(e)) continue;
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                     if (type != null && type.IsUndergroundStation)
                     {
@@ -152,6 +159,7 @@ namespace OpenSquare.Presentation.Transport
                 // The platforms follow the track: laid again when the railways change, or the map (#1121).
                 m_PlatformRoads = roads;
                 m_PlatformMap = MapSession.Current;
+                m_DrawnPlatforms = PlatformView.Version;
                 LayPlatforms(em);
             }
 
@@ -172,10 +180,12 @@ namespace OpenSquare.Presentation.Transport
         /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
         /// One longer than its model (#1322) has its raised paving stretched to <paramref name="length"/>:
         /// a cape is that paving, an island or a central platform keeps its model in the middle of it.
+        /// One drawn shorter than its model has the model shortened (<see cref="Core.Transit.TramStops.ModelShare"/>).
         /// </summary>
         static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth, float length, float lean)
         {
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, lean);
+            float share = Core.Transit.TramStops.ModelShare(length);
             switch (form)
             {
                 case Core.Transit.TramStopForm.Kerbside:
@@ -186,12 +196,12 @@ namespace OpenSquare.Presentation.Transport
                     Vector3 aside = turn * Vector3.forward * (half * 0.5f - UnderModel);
                     DrawLonger(position + aside, turn, half, length);
                     DrawLonger(position - aside, turn * Quaternion.Euler(0f, 180f, 0f), half, length);
-                    return DrawLeaning(CentralStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(CentralStopModel, position, turn, share) || DrawLeaning(TramStopModel, position, turn, share);
                 case Core.Transit.TramStopForm.Cape:
                     CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
                     if (slab == null || depth <= 0f)
                     {
-                        return DrawLeaning(TramStopModel, position, turn);
+                        return DrawLeaning(TramStopModel, position, turn, share);
                     }
 
                     if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(length / Core.Transit.TramStops.PlatformMetres, 1f, depth / CapeModelDepth))))
@@ -201,13 +211,13 @@ namespace OpenSquare.Presentation.Transport
 
                     // The shelter, totem and sign on the cape, near its pavement end.
                     Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + turn * Vector3.up * CapeHeight;
-                    DrawLeaning(KerbsideStopModel, back, turn);
+                    DrawLeaning(KerbsideStopModel, back, turn, math.min(1f, length * CapeLevelShare / FurnitureMetres));
                     return true;
                 case Core.Transit.TramStopForm.Pavement:
                     return AssetModels.Draw(TramStopModel, position, yaw);
                 default:
                     DrawLonger(position, turn, depth, length);
-                    return DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(TramStopModel, position, turn, share);
             }
         }
 
@@ -228,10 +238,11 @@ namespace OpenSquare.Presentation.Transport
         static float Lean(EntityManager em, Entity street, float along, float yaw, float length) =>
             math.degrees(math.atan(TransportEditor.SlopeAlong(em, street, along, yaw, length > Core.Transit.TramStops.PlatformMetres ? length : LeanOver)));
 
-        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn)
+        /// <summary>A model leaning with its street, drawn at <paramref name="share"/> of its length along it.</summary>
+        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn, float share = 1f)
         {
             CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
-            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, Vector3.one));
+            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, new Vector3(share, 1f, 1f)));
         }
 
         /// <summary>
@@ -278,6 +289,8 @@ namespace OpenSquare.Presentation.Transport
             var underground = new List<Core.Underground.UndergroundVolume>();
             Simulation.Underground.UndergroundStationEditor.AddPlatformVolumes(em, underground);
             s_PlatformMiddles.AddRange(Core.Underground.UndergroundStations.PlatformSectionMiddles(underground));
+            // And the platforms drawn with the station tool (#1389): every 20 m of them, as a section.
+            s_PlatformMiddles.AddRange(PlatformView.Middles);
 
             PlatformVersion++;
         }

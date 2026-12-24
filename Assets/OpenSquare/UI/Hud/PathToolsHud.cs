@@ -437,13 +437,15 @@ namespace OpenSquare.UI
                 string reason = MonorailEditor.Check(em, type, points, stops, Editor, out MonorailLayout layout);
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
+                // #1400: a station on a tighter curve than its platforms should have (A16) is built, with the warning.
+                string warned = layout.Warnings.Count > 0 ? " " + Translations.T(layout.Warnings[0]) : "";
                 if (layout.Shared > 0 && layout.EndShared > 0)
                 {
                     // A line linking two others at its ends (#1145).
                     layout.CountSwitches(type, out int linking, out int _);
                     // TRANSLATORS: a monorail line starting on one line and ending on another; {0} and {1} the other lines' numbers, {2} a length such as "1.2 km", {3} to {5} counts, {6} a price.
                     return (null, Translations.T("Joins monorails {0} and {1}: {2} of its own beam, {3} switches, {4} stations, {5} trains, {6}.", layout.Host, layout.EndHost,
-                        DisplayUnits.Length(layout.OwnBeamMetres), linking, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
+                        DisplayUnits.Length(layout.OwnBeamMetres), linking, layout.Stations, trains, Money(layout.BuildCents(type, trains))) + warned);
                 }
 
                 if (layout.Shared > 0)
@@ -452,12 +454,12 @@ namespace OpenSquare.UI
                     layout.CountSwitches(type, out int switches, out int _);
                     // TRANSLATORS: a monorail line starting on another; {0} the other line's number, {1} a length such as "1.2 km", {2} to {4} counts, {5} a price.
                     return (null, Translations.T("Branches from monorail {0}: {1} of its own beam, {2} switches, {3} stations, {4} trains, {5}.", layout.Host,
-                        DisplayUnits.Length(layout.OwnBeamMetres), switches, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
+                        DisplayUnits.Length(layout.OwnBeamMetres), switches, layout.Stations, trains, Money(layout.BuildCents(type, trains))) + warned);
                 }
 
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the stations; {2} is the trains; {3} is an amount of money
                 return (null, Translations.T("{0} of beam, {1} stations, {2} trains, {3}.", DisplayUnits.Length(layout.BeamMetres), layout.Stations, trains,
-                    Money(layout.BuildCents(type, trains))));
+                    Money(layout.BuildCents(type, trains))) + warned);
             },
             // The switches, crossovers and loops already built: where a branch may and may not start.
             Overlay = (em, _) => MonorailSwitchMarks(em),

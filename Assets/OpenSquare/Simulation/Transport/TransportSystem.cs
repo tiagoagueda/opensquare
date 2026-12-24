@@ -31,6 +31,10 @@ namespace OpenSquare.Simulation.Transport
     {
         TrafficSim m_Sim;
         uint m_Version = uint.MaxValue;
+
+        /// <summary>The road network's version and lane network the island stops' crossings were last checked at (#1559).</summary>
+        uint m_RoadVersion = uint.MaxValue;
+        object m_IslandLanes;
         uint m_BuildingsVersion = uint.MaxValue;
         TransportRules m_Rules;
         MunicipalBudget m_Budget;
@@ -77,6 +81,7 @@ namespace OpenSquare.Simulation.Transport
             ulong tick = SystemAPI.GetSingleton<SimClock>().Tick;
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             TrafficSim sim = TrafficSystem.Of(World);
+            RecheckIslandStops();
             uint version = TransportEditor.Version(EntityManager);
             TransportRules rules = TransportRules.Current;
             uint buildings = BuildingPlacement.Version(EntityManager);
@@ -176,6 +181,21 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
+        /// An island or median stop is step-free only by its crossing (#1559): when the roads or the lane network change
+        /// (the junction panel's crossings and signals, a node removed or merged) and after a load, each such stop is
+        /// checked again, losing step-free boarding with its crossing and getting it back with it.
+        /// </summary>
+        void RecheckIslandStops()
+        {
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(EntityManager);
+            object lanes = Simulation.Roads.LaneNetworkSystem.Get(EntityManager)?.Network;
+            if (roads == m_RoadVersion && ReferenceEquals(lanes, m_IslandLanes)) return;
+            m_RoadVersion = roads;
+            m_IslandLanes = lanes;
+            TransportEditor.RecheckIslandAccess(EntityManager);
+        }
+
+        /// <summary>
         /// The bays of every finished building with parking (<see cref="Building.ParkingSurface"/>
         /// in the yard, <see cref="Building.ParkingUnderground"/> in the basement), in persistent-id
         /// order, entered from the front of the plot.
@@ -244,10 +264,25 @@ namespace OpenSquare.Simulation.Transport
                 freight.Parking = () => Parking.Supply;
             }
 
+            // Drawn tram stops (#1401): a tram's front stands at the stop's far end, half the stop past its middle, not half the tram.
+            var fronts = new Dictionary<long, float>();
+            var onTrack = new HashSet<long>(); // #1558
+            foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
+            {
+                if (!keys.TryGetValue(e, out long key) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
+                StreetStop drawn = em.GetComponentData<StreetStop>(e);
+                if ((drawn.Serves & StreetStopServes.Trams) != 0) fronts[key] = drawn.Length * 0.5f;
+                // A tram island buses call at (#1558): they stop in the track lane there.
+                if (StreetStopBuses.OnTheTrack(drawn.Layout, drawn.Serves)) onTrack.Add(key);
+            }
+
             var lines = new List<BusLineInput>();
+            var lineVehicles = new List<(BusLineInput input, List<BoardingVehicle> vehicles)>(); // for assisted boarding at drawn platforms (#1391)
+            var vehiclesAt = new Dictionary<Entity, List<BoardingVehicle>>(); // the vehicles calling at each drawn platform, for its access mark (#1391)
             var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
+            Dictionary<Entity, Entity> oldStations = null; // old stations by facility, for the fare checks (#1549)
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
@@ -282,16 +317,34 @@ namespace OpenSquare.Simulation.Transport
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                     HoldingOff = !line.HoldsHeadways, // #718
+                    StopFronts = fronts, // #1401
+                    TrackStops = onTrack, // #1558
+                    Fare = LineFares.Get(em, e), // #1549
                 };
+                // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.
+                Stations.LinePlatforms.Refresh(em, e);
                 var called = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
-                    if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    if (em.Exists(s.Stop) && em.HasComponent<Stations.Station>(s.Stop) && Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 stationAt))
+                    {
+                        // A drawn station (#1392): its trains stand at the platforms added below.
+                        called.Add(s.Stop);
+                        long stationKey = (long)PersistentIds.Of(em, s.Stop);
+                        keys[s.Stop] = stationKey;
+                        input.Stops.Add((stationKey, stationAt.xz));
+                        if (input.Fare.IsSet) input.FareStops[stationKey] = LineFares.Equipment(em, s.Stop, e); // its gates and validators (#1549)
+                    }
+                    else if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
                         called.Add(s.Stop);
                         TransportFacility stop = em.GetComponentData<TransportFacility>(s.Stop);
                         long stopKey = keys.TryGetValue(s.Stop, out long k) ? k : 0;
                         input.Stops.Add((stopKey, stop.Position.xz));
+                        if (input.Fare.IsSet && (oldStations ??= LineFares.StationsByFacility(em)).TryGetValue(s.Stop, out Entity oldStation))
+                        {
+                            input.FareStops[stopKey] = LineFares.Equipment(em, oldStation, e); // an old station: the line's mode set there (#1549)
+                        }
                         if (TransportCatalog.Type(stop.Type.ToString())?.Kind == TransportFacilityKind.BusStop)
                         {
                             input.Levels[stopKey] = (stop.Position.y, TransportEditor.StopOffGround(stop.Position)); // issue #824
@@ -313,10 +366,38 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
-                TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
+                // Stops across the street are a street stop's (#1321): a line calling at a drawn station keeps to its platforms.
+                if (called.TrueForAll(c => em.HasComponent<TransportFacility>(c)))
+                {
+                    TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
+                }
+
+                if (em.HasBuffer<LineCall>(e))
+                {
+                    var calls = new List<LineCall>();
+                    var callStops = new List<Entity>();
+                    foreach (LineCall c in em.GetBuffer<LineCall>(e, true))
+                    {
+                        calls.Add(c);
+                        callStops.Add(c.Stop);
+                    }
+
+                    Stations.LinePlatforms.AddPlatformStops(em, input, callStops, calls, i => keys.TryGetValue(callStops[i], out long ck) ? ck : 0);
+                    var vehicles = new List<BoardingVehicle>();
+                    foreach (TransitVehicleType t in Stations.LinePlatforms.TypesOf(em, e)) vehicles.Add(BoardingVehicle.Of(t));
+                    lineVehicles.Add((input, vehicles));
+                    foreach (LineCall c in calls)
+                    {
+                        AddVehiclesAt(vehiclesAt, c.Platform, vehicles);
+                        AddVehiclesAt(vehiclesAt, c.PlatformBack, vehicles);
+                    }
+                }
+
                 lines.Add(input);
             }
 
+            // Screen doors laid for each platform's lowest-numbered line (P2, #1390, #1392).
+            Stations.LinePlatforms.LayScreenDoors(em);
             m_FleetDirty = false;
             m_Demands.Clear();
             foreach (BusLineInput input in lines) m_Demands.Add(new FleetDemand(input.Number, input.VehicleType, input.Operator, input.Buses, input.Mix));
@@ -331,17 +412,23 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            KeepValidatorUpkeep(lines); // the validators on board of the city's vehicles (#1549)
+
             // Freight trains between the railways leaving the map and a freight yard in town (#207, #208); not the city's fleet.
             AddFreightServices(sim, keys, lines);
 
             // Each stop's bays (#194), by its key.
             var berths = new Dictionary<long, StopBerths>();
+            Buses.StreetBoardings.Clear();
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 if (type != null && type.Kind == TransportFacilityKind.BusStop && keys.TryGetValue(e, out long key))
                 {
                     berths[key] = StopBerths.Of(type);
+                    // A drawn street stop (#1401, C8): the berths its length holds, for trams too; how it boards riders who need step-free access (#1404).
+                    if (TransportEditor.IsDrawnStreetStop(em, e)) berths[key] = StopBerths.Drawn(em.GetComponentData<StreetStop>(e).Berths, berths[key].Boarding);
+                    if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
                 }
             }
 
@@ -373,9 +460,38 @@ namespace OpenSquare.Simulation.Transport
             // Underground malls' passages into their stations (issue #572): their stair pavilions are ways in too.
             Underground.UndergroundMallEditor.AddPassageAccess(em, keys, Buses.StopAccess);
 
+            // Drawn stations' walk graphs and the accessibility mark on every station's card (#1391).
+            Buses.DrawnStations.Clear();
+            global::OpenSquare.Simulation.Stations.StationWalks.AddTo(em, Buses.DrawnStations);
+            global::OpenSquare.Simulation.Stations.StationWalks.RefreshMarks(em, vehiclesAt);
+            // Assisted boarding holds the trains at each drawn platform (X14), by the line's vehicles there.
+            foreach ((BusLineInput input, List<BoardingVehicle> vehicles) in lineVehicles) BusService.SetAssist(input, Buses.DrawnStations, vehicles);
+            // Stations closed for want of staff (#1377, D3) take nobody on or off.
+            Buses.ClosedStops.Clear();
+            foreach (global::OpenSquare.Simulation.Stations.StationStaffEntry staff in global::OpenSquare.Simulation.Stations.StationStaffBook.Entries)
+            {
+                if (!StationStaffing.IsClosed(staff.State) || !em.Exists(staff.Entity)) continue;
+                if (staff.Legacy) { if (keys.TryGetValue(staff.Entity, out long closedKey)) Buses.ClosedStops.Add(closedKey); }
+                else if (global::OpenSquare.Simulation.Stations.StationWalks.StopKeyOf(em, staff.Entity) is long closedStation) Buses.ClosedStops.Add(closedStation);
+            }
+
+            // A drawn station not open yet (#1362, B3: an underground platform without its ways out) takes nobody either.
+            foreach (Entity drawnStation in global::OpenSquare.Simulation.Stations.StationQueries.Stations(em))
+            {
+                if (!(global::OpenSquare.Simulation.Stations.StationWalks.StopKeyOf(em, drawnStation) is long drawnKey)) continue;
+                if (Buses.DrawnStations.ContainsKey(drawnKey) && !global::OpenSquare.Simulation.Stations.StationPartPlacer.IsOpen(em, drawnStation)) Buses.ClosedStops.Add(drawnKey);
+            }
+
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
+        }
+
+        static void AddVehiclesAt(Dictionary<Entity, List<BoardingVehicle>> into, Entity platform, List<BoardingVehicle> vehicles)
+        {
+            if (platform == Entity.Null) return;
+            if (!into.TryGetValue(platform, out List<BoardingVehicle> list)) into[platform] = list = new List<BoardingVehicle>();
+            list.AddRange(vehicles);
         }
 
         /// <summary>Yards a freight service tries for each railway end: freight yards nearest the railway end first, then rail stations nearest the middle of the map.</summary>
@@ -1403,7 +1519,7 @@ namespace OpenSquare.Simulation.Transport
             m_Budget = budget;
             m_Upkeep = TransportEditor.MonthlyUpkeepCents(EntityManager);
             budget.SetRecurring(UpkeepId, Translations.Mark("Car parks, bus depots and stops"), m_Upkeep);
-            budget.SetRecurring(FleetId, Translations.Mark("Transit vehicles: maintenance and insurance"), FleetMonthlyCents());
+            budget.SetRecurring(FleetId, Translations.Mark("Transit vehicles: maintenance and insurance"), FleetMonthlyCents() + m_ValidatorMonthlyCents);
         }
 
         /// <summary>

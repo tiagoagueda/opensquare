@@ -1028,6 +1028,82 @@ namespace OpenSquare.Tests
             Assert.That(TransitLineNames.Get(Em, NamedLineKind.Transit, 1), Is.Empty);
         }
 
+        /// <summary>#1549: a new bus line checks fares past the driver (the default); the command changes it; it is saved, and a line without one (an older save's) stays without.</summary>
+        [Test]
+        public void ALinesFareCheckIsItsModesDefaultAndKeptThroughASave()
+        {
+            Street();
+            Entity depot = Depot();
+            float3 a = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(-150, 0, 15)).Placed).Position;
+            float3 b = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(150, 0, -15)).Placed).Position;
+            Apply(new AddBusLineCommand(Em.GetComponentData<TransportFacility>(depot).Position, new[] { a, b }, 2));
+            Entity line = TransportEditor.FindLine(Em, 1);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(FareChecks.Default(TransitMode.Bus)));
+
+            var none = new SetLineFareCheckCommand(99, LineFareCheck.Gates);
+            Apply(none);
+            Assert.That(none.Reason, Is.Not.Null, "no such line");
+            Assert.That(new SetLineFareCheckCommand(1, StationFare.Unset).Validate(), Is.Not.Null);
+            var all = new SetLineFareCheckCommand(1, LineFareCheck.AllDoors);
+            Assert.That(all.Validate(), Is.Null);
+            Apply(all);
+            Assert.That(all.Reason, Is.Null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors));
+
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using (var loaded = new World("Loaded"))
+            {
+                Entity clock = loaded.EntityManager.CreateEntity(typeof(SimClock));
+                loaded.EntityManager.SetComponentData(clock, SimClock.Create(7, GameCalendar.ToMilliseconds(2027, 4, 14, 12)));
+                WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, warnings);
+                Assert.That(warnings, Is.Empty);
+                Assert.That(LineFares.Get(loaded.EntityManager, TransportEditor.FindLine(loaded.EntityManager, 1)), Is.EqualTo(LineFareCheck.AllDoors));
+            }
+
+            Em.RemoveComponent<TransitLineFare>(line);
+            chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using (var old = new World("Old"))
+            {
+                Entity clock = old.EntityManager.CreateEntity(typeof(SimClock));
+                old.EntityManager.SetComponentData(clock, SimClock.Create(7, GameCalendar.ToMilliseconds(2027, 4, 14, 12)));
+                WorldSaver.Restore(old.EntityManager, chunks, SaveRegistry.Sections, warnings);
+                Assert.That(LineFares.Get(old.EntityManager, TransportEditor.FindLine(old.EntityManager, 1)).IsSet, Is.False, "an older save's line runs as before");
+            }
+        }
+
+        /// <summary>#1549: a line checked past the driver given a driverless vehicle, by the player or by auto-replace, is checked at every door; a line without a check stays without.</summary>
+        [Test]
+        public void ALineGivenADriverlessVehicleIsNotCheckedPastTheDriver()
+        {
+            Street();
+            Entity depot = Depot();
+            float3 a = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(-150, 0, 15)).Placed).Position;
+            float3 b = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(150, 0, -15)).Placed).Position;
+            Apply(new AddBusLineCommand(Em.GetComponentData<TransportFacility>(depot).Position, new[] { a, b }, 2));
+            Entity line = TransportEditor.FindLine(Em, 1);
+            LineFares.Set(Em, line, LineFareCheck.FrontDoor);
+
+            TransportEditor.SetLineTypes(Em, 1, "bus.midi", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.FrontDoor), "a midibus has a driver");
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors), "auto-replace");
+
+            // The line runs it already, so the vehicle market is not asked.
+            LineFares.Set(Em, line, LineFareCheck.FrontDoor);
+            Assert.That(TransportEditor.SetLineService(Em, 1, null, "bus.autonomous", null, null, null), Is.Null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors), "the lines panel");
+
+            LineFares.Set(Em, line, LineFareCheck.Validators);
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.Validators), "a check that needs no driver stays");
+
+            Em.RemoveComponent<TransitLineFare>(line);
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(TransportEditor.SetLineService(Em, 1, null, "bus.autonomous", null, null, null), Is.Null);
+            Assert.That(Em.HasComponent<TransitLineFare>(line), Is.False, "an older save's line runs as before");
+        }
+
         [Test]
         public void ACableCarAndAFunicularKeepTheirNamesAndColoursThroughASave()
         {

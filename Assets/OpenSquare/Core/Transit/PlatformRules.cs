@@ -155,6 +155,8 @@ namespace OpenSquare.Core.Transit
         public float PsdMinRadius;
         /// <summary>Clear width beside obstacles measured from the screen doors (Japan: 1.2 m).</summary>
         public float PsdClearWidth;
+        /// <summary>Seconds screen doors add to a stop, opening and closing with the train's doors (#1393; research 4-15 s, estimate 6; China 10).</summary>
+        public float PsdDwellSeconds = 6f;
 
         // ---- heights (heights decision) ----------------------------------
 
@@ -172,6 +174,16 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Whether people may cross this kind's track on the level at a station (never on metro, high speed, monorail, maglev or tube).</summary>
         public bool FootCrossings = true;
+
+        // ---- underground (#1390, Tiago 22 Dec 2026: box size from the ruleset) ----
+
+        /// <summary>
+        /// A platform drawn on tunnel track brings a cut-and-cover box (#1390): this tall from the base slab's underside
+        /// to the roof's top, m (the platform level, a concourse over it and the slabs; the cover over the roof is not dug).
+        /// </summary>
+        public float BoxDepth = 12f;
+        /// <summary>What the box adds across beside the platform's own width, m: the track it stands beside, the gap and the two walls.</summary>
+        public float BoxExtraWidth = 7f;
 
         public PlatformKindRules Clone()
         {
@@ -259,6 +271,12 @@ namespace OpenSquare.Core.Transit
         public bool OnboardAssist = true;
         /// <summary>Seconds each assisted boarding adds at its door (X14).</summary>
         public float AssistSeconds = 60f;
+        /// <summary>
+        /// Share of travellers who need step-free access and use only step-free routes (#1391, B2: a fixed share by
+        /// region; numbers research §3: about 5 % of trips are by disabled people in London, about 1 % of people use a
+        /// wheelchair).
+        /// </summary>
+        public float Share = 0.05f;
 
         public StepFreeRules Clone() => (StepFreeRules)MemberwiseClone();
 
@@ -373,6 +391,22 @@ namespace OpenSquare.Core.Transit
         public float UnderpassDrop(float platformHeight) => UnderpassHeadroom + UnderpassSlab + platformHeight;
     }
 
+    /// <summary>
+    /// What carries a platform drawn beside track on a structure or in the ground (#1398, A12): on tunnel track a
+    /// cut-and-cover box while the rails lie no deeper than <see cref="CavernBelow"/> below the ground, a mined cavern
+    /// deeper; beside track in a cutting the slope is cut back for it, up to <see cref="MaxCut"/> of ground above the
+    /// rails. The <c>platforms.structures</c> table; prices in <c>station_part_costs</c>.
+    /// </summary>
+    public sealed class StructureRules
+    {
+        /// <summary>Rails deeper than this below the ground, m, get a mined cavern instead of a cut-and-cover box (estimate: boxes are dug to about 30 m).</summary>
+        public float CavernBelow = 30f;
+        /// <summary>The most ground above the rails a platform's back may cut into, m; deeper is refused (estimate).</summary>
+        public float MaxCut = 20f;
+
+        public StructureRules Clone() => (StructureRules)MemberwiseClone();
+    }
+
     /// <summary>Waiting space on a platform (A14, Network Rail and London Underground bands).</summary>
     public sealed class CrowdingRules
     {
@@ -425,6 +459,8 @@ namespace OpenSquare.Core.Transit
         public float PedestrianMaxWait = 60f;
         /// <summary>Walking speed for the crossing's clearance time, m/s (C3: 1.0 to 1.2 by region).</summary>
         public float ClearanceWalkSpeed = 1.2f;
+        /// <summary>Shortest pedestrian green at an island's new signalled crossing before its clearance, s (#1402; the research: 5–7 s, Munich 10 s).</summary>
+        public float PedestrianMinGreen = 7f;
         /// <summary>Plain zebras without lights to island stops: only where the region allows, or on roads this slow, km/h (C4).</summary>
         public bool Zebras;
         public float ZebraMaxSpeedKmh = 30f;
@@ -434,6 +470,10 @@ namespace OpenSquare.Core.Transit
         public float MedianMinWidth = 2.0f;
         /// <summary>Gap between vehicles in the berths of a stop, m (C8: stop length ÷ (longest vehicle + gap)).</summary>
         public float BerthGap = 3f;
+        /// <summary>A drawn street stop keeps this far from a junction's stop line, every layout, m (C7, #1403: Tiago, 23 Dec 2026, 15 m; regions override).</summary>
+        public float StopLineDistance = 15f;
+        /// <summary>The width of a kerbside stop's ramp up to its raised kerb, beside which <see cref="ClearFootway"/> stays clear, m (C9, #1403).</summary>
+        public float RampWidth = 1.5f;
 
         public StreetStopRules Clone() => (StreetStopRules)MemberwiseClone();
 
@@ -497,6 +537,10 @@ namespace OpenSquare.Core.Transit
         public StairRules Stairs = new StairRules();
         public CrowdingRules Crowding = new CrowdingRules();
         public StreetStopRules StreetStops = new StreetStopRules();
+        /// <summary>What carries a platform on a viaduct, in a tunnel or in a cutting (#1398).</summary>
+        public StructureRules Structures = new StructureRules();
+        /// <summary>Each mode's default fare check and the evasion under each (#1549, <c>platforms.fares</c>).</summary>
+        public FareCheckRules Fares = new FareCheckRules();
 
         public IReadOnlyList<PlatformRegion> Regions => m_Regions;
 
@@ -593,26 +637,27 @@ namespace OpenSquare.Core.Transit
             {
                 Straight = StraightRule.Preferred, MinRadius = 80f, PreferredMaxGrade = 0.03f, MaxGrade = 0.08f, ParkingMaxGrade = 0.003f, MaxCantMm = 50,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 4.8f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
-                PsdMinRadius = 300f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 250, 350, 200 },
+                PsdMinRadius = 300f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 250, 350, 200 }, BoxDepth = 11f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.GuidedTram, r.Kind(PlatformKind.Tram).Clone());
             r.Set(PlatformKind.LightRail, new PlatformKindRules
             {
                 PreferredMinRadius = 600f, MinRadius = 100f, PreferredMaxGrade = 0.02f, MaxGrade = 0.06f, ParkingMaxGrade = 0.003f, MaxCantMm = 50,
                 SideMinWidth = 3f, SidePreferredWidth = 4.3f, IslandMinWidth = 5f, IslandPreferredWidth = 5.5f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
-                PsdMinRadius = 600f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 350, 900 },
+                PsdMinRadius = 600f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 350, 900 }, BoxDepth = 11f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.Metro, new PlatformKindRules
             {
                 PreferredMinRadius = 600f, MinRadius = 130f, PreferredMaxGrade = 0.002f, MaxGrade = 0.04f, ParkingMaxGrade = 0.003f, MaxCantMm = 110,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 6f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 1100, 1050, 1080, 960, 1135 }, FootCrossings = false,
+                BoxDepth = 12f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.Commuter, new PlatformKindRules
             {
                 PreferredMinRadius = 500f, MinRadius = 160f, PreferredMaxGrade = 0.01f, MaxGrade = 0.04f, ParkingMaxGrade = 0.0025f, MaxCantMm = 110,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 6f, SideEndWidth = 1.5f, IslandEndWidth = 2f, EuFormula = true,
-                PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 760, 550, 1100, 920, 960 },
+                PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 760, 550, 1100, 920, 960 }, BoxDepth = 14f, BoxExtraWidth = 7.5f,
             });
             r.Set(PlatformKind.Heavy, With(r.Kind(PlatformKind.Commuter), k => k.HeightsMm = new[] { 760, 550, 915, 1100, 1250 }));
             r.Set(PlatformKind.HighSpeed, new PlatformKindRules
@@ -620,6 +665,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 300f, PreferredMaxGrade = 0.003f, MaxGrade = 0.01f, ParkingMaxGrade = 0.0025f, MaxCantMm = 110,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f, EuFormula = true,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsMm = new[] { 760, 550, 1250 }, FootCrossings = false,
+                BoxDepth = 15f, BoxExtraWidth = 8f,
             });
             r.Set(PlatformKind.NarrowGauge, new PlatformKindRules
             {
@@ -651,6 +697,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 400f, MaxCantMm = 89,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsFromVehicle = true, FootCrossings = false,
+                BoxDepth = 14f, BoxExtraWidth = 8f,
             });
             // No rule anywhere: copied from high-speed maglev (estimates).
             r.Set(PlatformKind.VacuumTube, new PlatformKindRules
@@ -658,6 +705,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 400f, PreferredMaxGrade = 0.003f, MaxGrade = 0.005f, ParkingMaxGrade = 0.003f, MaxCantMm = 89,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f, ClearSmall = 1.5f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsFromVehicle = true, FootCrossings = false,
+                BoxDepth = 14f, BoxExtraWidth = 8f,
             });
             return r;
         }
@@ -687,6 +735,8 @@ namespace OpenSquare.Core.Transit
                 Stairs = Stairs.Clone(),
                 Crowding = Crowding.Clone(),
                 StreetStops = StreetStops.Clone(),
+                Structures = Structures.Clone(),
+                Fares = Fares.Clone(),
                 m_Regions = new List<PlatformRegion>(m_Regions),
             };
             for (int i = 0; i < m_Kinds.Length; i++) c.m_Kinds[i] = m_Kinds[i].Clone();
@@ -771,7 +821,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Every field outside the kinds, by section: "" for the table's own (<c>platforms.merge_distance</c>), and
-        /// <c>step_free</c>, <c>foot_crossing</c>, <c>ramp</c>, <c>stairs</c>, <c>crowding</c>, <c>street_stops</c>.
+        /// <c>step_free</c>, <c>foot_crossing</c>, <c>ramp</c>, <c>stairs</c>, <c>crowding</c>, <c>street_stops</c>, <c>structures</c>.
         /// </summary>
         public static IReadOnlyDictionary<string, IReadOnlyList<RuleField>> SectionFields => s_SectionFields;
 
@@ -809,6 +859,7 @@ namespace OpenSquare.Core.Transit
             RuleField.Flag("clear_from_danger_zone", (k, v) => k.ClearFromDangerZone = v.Flag),
             RuleField.Number("psd_radius", 0, 100_000, (k, v) => k.PsdMinRadius = (float)v.Number),
             RuleField.Number("psd_clear_width", 0, 10, (k, v) => k.PsdClearWidth = (float)v.Number),
+            RuleField.Number("psd_dwell", 0, 60, (k, v) => k.PsdDwellSeconds = (float)v.Number),
             RuleField.Heights("heights", (k, v) =>
             {
                 k.HeightsFromVehicle = v.Word == "vehicle";
@@ -818,7 +869,31 @@ namespace OpenSquare.Core.Transit
             RuleField.Word("boarding", s_BoardingWords, (k, v) => k.Boarding = (BoardingKind)Array.IndexOf(s_BoardingWords, v.Word)),
             RuleField.Number("ramp_min_kerb", 0, 2000, (k, v) => k.RampMinKerbMm = (int)Math.Round(v.Number), whole: true),
             RuleField.Flag("foot_crossings", (k, v) => k.FootCrossings = v.Flag),
+            RuleField.Number("box_depth", 3, 60, (k, v) => k.BoxDepth = (float)v.Number),
+            RuleField.Number("box_extra_width", 0, 60, (k, v) => k.BoxExtraWidth = (float)v.Number),
         };
+
+        /// <summary>The <c>fares</c> section (#1549): a word per mode for its default check, and the evasion shares (0 to 1).</summary>
+        static RuleField[] FareFields()
+        {
+            var fields = new List<RuleField>();
+            foreach ((string key, TransitMode[] modes) in FareCheckRules.ModeKeys)
+            {
+                TransitMode[] set = modes;
+                fields.Add(RuleField.SettingWord(key, FareCheckRules.Words, (r, v) =>
+                {
+                    foreach (TransitMode m in set) r.Fares.Set(m, FareCheckRules.CheckOfWord(v.Word));
+                }));
+            }
+
+            int Bp(RuleValue v) => (int)Math.Round(v.Number * 10_000);
+            fields.Add(RuleField.Setting("evasion_gates", 0, 1, (r, v) => r.Fares.EvasionGatesBp = Bp(v)));
+            fields.Add(RuleField.Setting("evasion_validators", 0, 1, (r, v) => r.Fares.EvasionValidatorsBp = Bp(v)));
+            fields.Add(RuleField.Setting("evasion_on_board_front", 0, 1, (r, v) => r.Fares.EvasionFrontDoorBp = Bp(v)));
+            fields.Add(RuleField.Setting("evasion_on_board_all", 0, 1, (r, v) => r.Fares.EvasionAllDoorsBp = Bp(v)));
+            fields.Add(RuleField.Setting("evasion_unchecked", 0, 1, (r, v) => r.Fares.EvasionUncheckedBp = Bp(v)));
+            return fields.ToArray();
+        }
 
         static readonly IReadOnlyDictionary<string, IReadOnlyList<RuleField>> s_SectionFields = new Dictionary<string, IReadOnlyList<RuleField>>(StringComparer.Ordinal)
         {
@@ -838,6 +913,7 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("level_min_radius", 0, 100_000, (r, v) => r.StepFree.LevelMinRadius = (float)v.Number),
                 RuleField.SettingFlag("onboard_assist", (r, v) => r.StepFree.OnboardAssist = v.Flag),
                 RuleField.Setting("assist_seconds", 0, 3600, (r, v) => r.StepFree.AssistSeconds = (float)v.Number),
+                RuleField.Setting("share", 0, 1, (r, v) => r.StepFree.Share = (float)v.Number),
             },
             ["foot_crossing"] = new[]
             {
@@ -880,16 +956,25 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("slower_extra_seconds", 0, 60, (r, v) => r.Crowding.SlowerExtraSeconds = (float)v.Number),
                 RuleField.Setting("crowded_extra_seconds", 0, 60, (r, v) => r.Crowding.CrowdedExtraSeconds = (float)v.Number),
             },
+            ["structures"] = new[]
+            {
+                RuleField.Setting("cavern_below", 0, 500, (r, v) => r.Structures.CavernBelow = (float)v.Number),
+                RuleField.Setting("max_cut", 0, 200, (r, v) => r.Structures.MaxCut = (float)v.Number),
+            },
+            ["fares"] = FareFields(),
             ["street_stops"] = new[]
             {
                 RuleField.Setting("junction_crossing_distance", 0, 1000, (r, v) => r.StreetStops.JunctionCrossingDistance = (float)v.Number),
                 RuleField.Setting("pedestrian_max_wait", 0, 600, (r, v) => r.StreetStops.PedestrianMaxWait = (float)v.Number),
                 RuleField.Setting("clearance_walk_speed", 0.1, 5, (r, v) => r.StreetStops.ClearanceWalkSpeed = (float)v.Number),
+                RuleField.Setting("pedestrian_min_green", 0, 60, (r, v) => r.StreetStops.PedestrianMinGreen = (float)v.Number), // #1402
                 RuleField.SettingFlag("zebras", (r, v) => r.StreetStops.Zebras = v.Flag),
                 RuleField.Setting("zebra_max_speed", 0, 200, (r, v) => r.StreetStops.ZebraMaxSpeedKmh = (float)v.Number),
                 RuleField.Setting("clear_footway", 0, 10, (r, v) => r.StreetStops.ClearFootway = (float)v.Number),
                 RuleField.Setting("median_min_width", 0, 20, (r, v) => r.StreetStops.MedianMinWidth = (float)v.Number),
                 RuleField.Setting("berth_gap", 0, 50, (r, v) => r.StreetStops.BerthGap = (float)v.Number),
+                RuleField.Setting("stop_line_distance", 0, 200, (r, v) => r.StreetStops.StopLineDistance = (float)v.Number), // #1403
+                RuleField.Setting("ramp_width", 0, 10, (r, v) => r.StreetStops.RampWidth = (float)v.Number), // #1403
             },
         };
     }
@@ -979,6 +1064,7 @@ namespace OpenSquare.Core.Transit
         internal static RuleField Setting(string key, double min, double max, Action<PlatformRules, RuleValue> set, bool whole = false) => new RuleField(key, RuleFieldType.Number, min, max, whole, null, null, set);
         internal static RuleField Flag(string key, Action<PlatformKindRules, RuleValue> set) => new RuleField(key, RuleFieldType.Flag, 0, 0, false, null, set, null);
         internal static RuleField SettingFlag(string key, Action<PlatformRules, RuleValue> set) => new RuleField(key, RuleFieldType.Flag, 0, 0, false, null, null, set);
+        internal static RuleField SettingWord(string key, string[] words, Action<PlatformRules, RuleValue> set) => new RuleField(key, RuleFieldType.Word, 0, 0, false, words, null, set);
         internal static RuleField Word(string key, string[] words, Action<PlatformKindRules, RuleValue> set) => new RuleField(key, RuleFieldType.Word, 0, 0, false, words, set, null);
         internal static RuleField Millimetres(string key, Action<PlatformKindRules, RuleValue> set) => new RuleField(key, RuleFieldType.Millimetres, 0, 5000, true, null, set, null);
         internal static RuleField Heights(string key, Action<PlatformKindRules, RuleValue> set) => new RuleField(key, RuleFieldType.Heights, 0, 5000, true, new[] { "vehicle" }, set, null);

@@ -339,10 +339,11 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   has. How many people pass it side by side comes from its width: boarding
   channels = max(1, floor(`door_width_mm` ÷ 650)), so 800 mm gives 1,
   1,300–1,900 mm 2 and 1,950 mm 3 (X15; `VehicleSpec.BoardingChannels`).
-  Today's dwell still counts `doors`; the boarding model of #1368 and #1393
-  will use the channels, and the door counts the research found wrong
-  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) change with it,
-  so dwell times shift once (X16).
+  The dwell model uses the channels (#1368, #1393; docs/TRANSIT.md), and
+  the door counts the research found wrong
+  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) landed with it, so
+  dwell times shifted once (X16): a train or coupled set adds its cars'
+  channels (`VehicleSpec.ChannelsOfTrain`).
 - `floor_mm` is the floor at the doors. A file without it gets its role's
   default (V4): bus and trolleybus 330, coach 370 (its first step), tram 350,
   metro 1,100, train 1,150, a double-deck train (4.25 m or taller) 600, a
@@ -3222,6 +3223,27 @@ sizes, the `.osmod` reads back).
   down to the ground as boxes of the same section. Cabins and cars have a
   `line_livery` material (neutral grey in the file) that the views draw in
   the line's colour.
+- **`core.stations`**: the station presets (#1381, kept by hand) and the
+  parts of drawn stations, written into its `assets/` folder by
+  `Tools/assets/transit_station_parts.py` with europe_transit.py's helpers
+  (#1390, docs/TRANSIT.md "Station parts"): `station-part-<key>` for the 26
+  parts the station tool places (stairs, escalator, lift, ramp, footbridge,
+  underpass, foot crossing, concourse, concourse over the tracks, building,
+  street entrance, stairs from the street, canopy, bench, end barrier, end
+  ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
+  validator, ticket machine, staff point, control room, vacuum plant) and two
+  pieces the view adds (`station-part-support`, a trestle under a deck's end;
+  `station-part-crossing-light`); type `transport` (dated) but for the
+  furniture and the low parts, which are props (`PROPS`). They are drawn in
+  the game's axes and mirrored for the glTF X the game negates (on a
+  platform the edge is the game's +X); origin on the part's floor in the
+  middle of its footprint, length along +Z (an end ramp's top at -Z). The
+  props among them show in the props menu too. Each is built for one size, the
+  module's `DESIGN` table, which `StationPartModels` repeats and
+  `StationPartModelsTests` checks against the asset.toml: the view stretches
+  them to the placed part (stairs, escalators and ramps by their rise too)
+  or repeats a section along it (footbridge 4 m, underpass 5 m, canopy 10 m,
+  screen doors 5 m).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that

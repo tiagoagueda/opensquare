@@ -289,5 +289,25 @@ namespace OpenSquare.Tests
             Assert.That(v["pt-lisbon-articulated-tram"].Spec.StepFreeFloorMm, Is.EqualTo(350));
             Assert.That(v["fr-rer-ng-6"].Spec.DoorGroups.Select(g => g.WidthMm), Is.EquivalentTo(new[] { 1300, 1950 }));
         }
+
+        [Test]
+        public void DoorCountsAreTheRealDoorwaysASide()
+        {
+            // #1371 with the dwell fix (#1368, X16): doors counts doorways a side, as the research found them.
+            Dictionary<string, AssetDefinition> v = Shipped();
+            var doors = new Dictionary<string, int>
+            {
+                ["jp-shinkansen-car"] = 2, ["es-commuter-emu"] = 2, ["pt-riverside-emu"] = 3, ["jp-regional-dmu"] = 3,
+                ["it-metro-car"] = 4, ["cn-metro-car"] = 5, ["uk-tram"] = 4, ["coach"] = 2, ["fr-articulated-bus"] = 4,
+                ["uk-tube-car"] = 3, ["translohr-ste3"] = 3, ["translohr-ste4"] = 4, ["translohr-ste5"] = 5, ["translohr-ste6"] = 6,
+            };
+            foreach (KeyValuePair<string, int> d in doors)
+            {
+                Assert.That(v[d.Key].Spec.Doors, Is.EqualTo(d.Value), d.Key);
+            }
+
+            // The tube car's two double doors pass two people each, its single-leaf door one.
+            Assert.That(v["uk-tube-car"].Spec.BoardingChannels, Is.EqualTo(2 * 2 + 1));
+        }
     }
 }

@@ -94,8 +94,15 @@ namespace OpenSquare.Core.Routing
         /// <summary>For boarding and getting off, the place in the line's round (as <see cref="TransitLeg"/>); -1 otherwise.</summary>
         public readonly int Place;
 
-        public RouteEdge(int from, int to, RouteEdgeKind kind, float seconds, float metres, float cents = 0f, int line = -1, int place = -1)
+        /// <summary>
+        /// Seconds more a traveller who needs step-free access takes on the edge (#1391): 0 for a step-free way, the wait
+        /// for a ramp on an assisted boarding, +∞ for stairs, escalators and boarding with steps, which they do not use.
+        /// </summary>
+        public readonly float StepFreeSeconds;
+
+        public RouteEdge(int from, int to, RouteEdgeKind kind, float seconds, float metres, float cents = 0f, int line = -1, int place = -1, float stepFreeSeconds = 0f)
         {
+            StepFreeSeconds = float.IsNaN(stepFreeSeconds) || stepFreeSeconds < 0f ? 0f : stepFreeSeconds;
             From = from;
             To = to;
             Kind = kind;

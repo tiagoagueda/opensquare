@@ -520,7 +520,11 @@ namespace OpenSquare.Tests
             Assert.That(language, Is.Not.Null);
             var choices = (IReadOnlyList<(string name, bool enabled)>)language.userData;
             Assert.That(choices.Any(c => c.enabled), "at least English can be chosen");
-            Assert.That(choices.Any(c => !c.enabled), "languages with no translation are listed greyed");
+            // Which languages are greyed changes with every translation update, so the rule is asked, not a fixed answer.
+            string inUse = UserSettings.Current.Language;
+            List<string> available = Translations.AvailableFrom(Translations.Shares(UserSettings.LanguageSources),
+                includePseudo: inUse == Translations.Pseudo, chosen: inUse);
+            Assert.That(choices.Count(c => c.enabled), Is.EqualTo(available.Count), "only languages translated enough can be chosen, the others are greyed");
             Assert.That(page.Q<ToggleButtonGroup>("units"), Is.Not.Null);
         }
 

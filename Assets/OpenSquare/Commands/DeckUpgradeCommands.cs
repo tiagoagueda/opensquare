@@ -154,6 +154,8 @@ namespace OpenSquare.Commands
             if (becomes == null) return reason;
             segments = RoadNetworkEditor.LandmarkDeckSegments(em, Id, Deck);
             if (segments.Count == 0) return Translations.Mark("This deck is not built.");
+            if (Simulation.Stations.PlatformGuard.SectionRefusal(em, segments, becomes) is string platform) return platform;   // #1388
+            if (Simulation.Transport.TransportEditor.StopSectionRefusal(em, segments, becomes) is string stop) return stop;   // #1401
 
             CrossSection old = SegmentCrossSection.Read(em, segments[0]);
             RailCrossSection oldRail = RailSections.RailOf(old), newRail = RailSections.RailOf(becomes);

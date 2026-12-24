@@ -47,6 +47,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\IntercityLocomotiveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineKindsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlatformRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformCrowdingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\IslandPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformDrawingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformOfferTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LineCallsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LegacyPlatformsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitSystemsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CommandWireTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CommandWireTrustTests.cs" />
@@ -536,6 +543,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SeaplaneBaseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunwaysTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MonorailPlatformTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailJunctionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailDepotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MaglevGuidewayTests.cs" />
@@ -576,6 +584,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\GeologyOverridesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSpecTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleBoardingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DwellBoardingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FareChecksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedCouplersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiTests.cs" />
@@ -692,6 +702,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\RealLineFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopShapeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopKerbsideTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopStretchTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopOverlapTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopRefitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WayBackStopsTests.cs" />
@@ -818,6 +835,12 @@
     <Compile Include="$(OsDir)Scripting\PluginPlaceRules.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationPlatformsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPricingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPresetTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationStaffingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationWalkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPartChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPartModelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapEdgeClipTests.cs" />
     <Reference Include="Lua">
       <HintPath>$(AssetsDir)ThirdParty\LuaCSharp\Lua.dll</HintPath>

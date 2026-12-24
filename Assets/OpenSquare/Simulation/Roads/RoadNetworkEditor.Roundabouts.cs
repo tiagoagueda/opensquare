@@ -281,6 +281,13 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 plan.StateLineRefusal ??= OpenSquare.Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(lost);
+
+                // Track cut or taken in goes, and a drawn platform beside it would go with it (#1388): remove the platform first.
+                if (plan.Valid && Stations.PlatformGuard.RemovalRefusal(em, cut.Segment) is string platform)
+                {
+                    plan.Issue = RoundaboutPlan.Problem.Platform;
+                    plan.PlatformRefusal = platform;
+                }
             }
             float round = 2f * math.PI * rc;
             plan.Construction = RoadCosts.Build(ring, round);

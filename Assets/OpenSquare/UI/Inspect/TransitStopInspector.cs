@@ -76,15 +76,27 @@ namespace OpenSquare.UI
             view.Lens("transit.lines");
             NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
             ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
+            StationAccessCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // step-free or not (#1391)
+            StationCrowdingCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // crowded platforms (#1399)
+            StationAccessCard.FillConvert(em, stop, view); // convert to preset (#1396)
+            if (TransportEditor.IslandStepFreeNote(em, stop) is string notStepFree) // an island stop whose crossing is gone (#1559)
+            {
+                // TRANSLATORS: Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
+                view.Row(IconKind.Warning, Translations.T("Not step-free"), Translations.T(notStepFree), FactTone.Warning);
+            }
+            WhoCalls(em, stop, view); // a tram island or cape: buses call too, or trams only (#1558)
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);
             lines.Sort((a, b) => a.line.Number.CompareTo(b.line.Number));
             int calling = 0;
+            Dictionary<Entity, Entity> oldStations = LineFares.StationsByFacility(em); // fare checks here (#1549)
+            var callingLines = new List<Entity>();
             foreach ((Entity e, BusLine line) in lines)
             {
                 if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 calling++;
+                callingLines.Add(e);
                 (float r, float g, float b) = LineColours.Rgb(line.ColourRgb);
                 string label = LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e));
                 var chip = Ui.Raw(label, "os-line-badge");
@@ -93,8 +105,12 @@ namespace OpenSquare.UI
                 chip.style.color = UiColours.OnGround(LineColours.Dark(line.ColourRgb));
                 var row = Ui.Box("os-row", "os-inspect-row");
                 row.Add(chip);
+                VisualElement fare = StationFareCard.Mark(LineFares.AtStop(em, e, stop, oldStations)); // how its fares are checked here (#1549)
+                if (fare != null) row.Add(fare);
                 view.Add(row);
             }
+
+            StationFareCard.Fill(em, stop, callingLines, view); // a part the lines need is missing (#1549)
 
             if (calling == 0)
             {
@@ -104,6 +120,31 @@ namespace OpenSquare.UI
 
             Departures(em, stop, lines, view);
             Changes(em, stop, facility, lines, view);
+        }
+
+        /// <summary>
+        /// Whether buses call at a drawn tram island or cape (#1558, C2): one row, a picture and a word, the reason on
+        /// mouse-over. Nothing for other stops (a kerbside stop's buses have their own, and a bus stop is a bus stop).
+        /// </summary>
+        static void WhoCalls(EntityManager em, Entity stop, InspectView view)
+        {
+            if (!TransportEditor.IsDrawnStreetStop(em, stop)) return;
+            StreetStop drawn = em.GetComponentData<StreetStop>(stop);
+            if ((drawn.Serves & StreetStopServes.Trams) == 0 || (drawn.Layout != StreetStopLayout.Island && drawn.Layout != StreetStopLayout.Cape)) return;
+            if (StreetStopBuses.Both(drawn.Serves))
+            {
+                // TRANSLATORS: On a tram island's or cape's card (#1558): bus lines may call here too. Short text: keep the translation short too
+                view.Row(IconKind.BusShelter, Translations.T("Buses call too"),
+                    // TRANSLATORS: Mouse-over of "Buses call too" on a tram stop's card (#1558).
+                    Translations.T("Buses stop in the tram track lane at its edge, as trams do"));
+            }
+            else
+            {
+                // TRANSLATORS: On a tram island's or cape's card (#1558): only tram lines may call here. Short text: keep the translation short too
+                view.Row(IconKind.Tram, Translations.T("Trams only"),
+                    // TRANSLATORS: Mouse-over of "Trams only" on a tram stop's card (#1558).
+                    Translations.T("It was drawn for trams: bus lines cannot call here"));
+            }
         }
 
         /// <summary>The most ways to change a card lists.</summary>

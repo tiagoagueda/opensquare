@@ -1104,9 +1104,94 @@ said; a file of a newer format, or one that is not a blueprint, is refused
 with the reason. Zoned land, the buildings that grew on it, real
 landmarks and transit lines are not in blueprints.
 
-The next format, which holds these and much more (stations, landmarks
-of several models, ground, water, layouts from parameters), is specified
-in [design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
+**Station presets: blueprint format 3** (issues #1381, #1590). A blueprint may
+also hold a station: its transport facilities, platforms, stations and
+station parts, pre-modelled units among them. Such a file is written as
+`"format": 3`; one without them, and without a landmark block, is still written
+as format 1. Format 1 files load as before (any station keys in them are
+ignored), and so do files of format 2, which no release wrote. The props
+menu's blueprints row shows them beside the others; one held is put down
+on a railway, its platforms snapping to the track under the cursor.
+
+```json
+{
+  "format": 3,
+  "name": "Ordinary station",
+  "preset": {"tracks": "fit", "replaces": ["rail.station"]},
+  "stations": [{"name": ""}],
+  "platforms": [{"a": [-80, 0], "b": [80, 0], "side": 1, "width": 0, "end_width": 0,
+                 "height_mm": 0, "station": 0}],
+  "parts": [{"kind": "canopy", "platform": 0, "from": 60, "to": 100, "width": 3},
+            {"kind": "bench", "platform": 0, "along": 30, "out": 1.5, "yaw": 0},
+            {"kind": "underpass", "platform": 0, "on_track": true, "along": 80,
+             "level": -1, "length": 25, "width": 3, "links": [{"platform": 1}]},
+            {"kind": "unit_facade", "asset": "rail-station", "platform": 0,
+             "along": 80, "out": 7, "yaw": 180, "length": 13, "width": 18.8}]
+}
+```
+
+- `preset.tracks`: `fit` (the platforms snap to the railway it is put on:
+  a platform's `a` to `b` runs along the track, `side` +1 on the right of
+  that direction, −1 on the left; turned more than a quarter it runs the
+  other way, mirrored it swaps sides) or `own` (the file's `roads` bring
+  the track; not yet used by a shipped preset). `replaces` names the old station facility
+  types it stands for, so "convert to preset" finds it.
+- `transport`: transport facilities put down with it (`type`, `x`, `y`,
+  `z`, `yaw`, and `levels` for a car park), as the transport tool would.
+- `platforms`: ends in metres from the middle (along the track when
+  fitted), width and end width in metres and height in mm, 0 for the
+  rules' own (the width the track's speed needs), and the index of its
+  station in `stations`.
+- `parts`: `kind` is a `StationPartKind` key (`stairs`, `lift`,
+  `canopy`, `unit_facade`, …, as in the model); a unit (`unit_*`) needs an
+  `asset`. A part is placed on its `platform` by `from`/`to` (along it),
+  by `along` and `out` (metres out from the platform's back), by
+  `on_track` (over or under the track at `along`), or by `x`, `y`, `z`;
+  `level` is −1 below, 0 on and 1 above the platform, `rise` the height a
+  stair, escalator, lift or ramp climbs. `links` join it to other
+  platforms or parts.
+- A platform or part may have an `id` no other piece of the file has:
+  letters, digits, `-` and `_`, at most 60 characters. A part's `platform` and its `links` name a piece by its index (a
+  number, from 0) or by its `id`. The game writes indices.
+- No turnout, crossover or signal is ever in a preset (X4): the throat is
+  drawn and paid for separately, and a file with one is refused.
+
+**Landmark block and required features** (format 3, issue #1590). Any
+blueprint may say which real thing it is:
+
+```json
+"requires": ["landmark"],
+"landmark": {"real_name": "Estação do Rossio", "unique": true, "exempt": ["platforms"],
+             "location": {"latitude": 38.7143, "longitude": -9.1409, "elevation_m": 20, "osm": "way/1"},
+             "stands_in_for": [], "hold_from_release": "",
+             "since": "1890", "until": "", "attraction": {"kind": "landmark"}},
+"former_ids": []
+```
+
+- `exempt` lists the sets of limits it is free of. The game knows
+  `platforms`, the platform rules (X1), and keeps other names; `true` is
+  read as `["platforms"]`. It counts only
+  for a blueprint a package ships, never for one in the player's own
+  `blueprints/`. It is the only key the game acts on so far; the others are
+  read and written back unchanged.
+- The keys mean what they mean in an asset's `[landmark]` and `[location]`;
+  `since` and `until` are from when until when it stands, as asset dates are written (`"1998"`, `"1998-03"`). `attraction` is the visitor data of the
+  whole, an object of at most 16 KB.
+- `"preset": {"landmark": true}` of format 2 is read as `{"exempt": ["platforms"]}`.
+- `former_ids`, beside the block, lists the ids the blueprint was shipped
+  under before. It is read and written back too.
+- `requires` names the features the file cannot do without. This game knows
+  `landmark`; a file that names any other is refused, with the names.
+
+At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
+preset put down costs the sum of its parts (platforms, structure, parts
+and facilities at the ruleset's prices) and is undone in one step. The
+shipped presets are in `core.stations`: the ordinary, main, high-speed,
+underground and vacuum-tube stations rebuilt from platforms and parts.
+
+The rest of format 3 (landmarks of several models, ground, water, layouts
+from parameters) is specified in
+[design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

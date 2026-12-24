@@ -538,6 +538,10 @@ airport and helicopter service type (`FerryHud`, `RopewayHud`,
 "How a package's types reach the HUD"). Beside them are the line tool with
 its kinds of line, car sharing bays, ski runs, robotaxi service areas,
 helicopter flight corridors and the tools that remove each of these.
+The one station tool (#1389, `StationHud`, `StationTool`) draws platforms
+beside track of every kind and level; its tile is in the Rail tab and shown
+in the Metro and light rail and Trams tabs too ([TRANSIT.md](TRANSIT.md),
+"The station tool draws platforms").
 
 Each Transport tab is a set of named rows, one for each kind of line it holds
 (bus, coaches, tram, metro, light rail, monorail, passenger and freight rail,

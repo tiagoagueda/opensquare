@@ -200,12 +200,23 @@ namespace OpenSquare.Commands
             // Transport.
             { typeof(PlaceTransportFacilityCommand), Permissions.TransportFacilities },
             { typeof(RemoveTransportFacilityCommand), Permissions.TransportRemove },
+            { typeof(DrawPlatformCommand), Permissions.TransportFacilities }, // drawn platforms (#1388)
+            { typeof(DrawStreetStopCommand), Permissions.TransportFacilities }, // drawn street stops (#1401)
+            { typeof(DrawIslandCommand), Permissions.TransportFacilities }, // island platforms, tracks moved apart (#1397)
+            { typeof(ResizeIslandCommand), Permissions.TransportFacilities }, // island platforms resized, tracks moved again (#1397)
+            { typeof(RemovePlatformCommand), Permissions.TransportRemove },
+            { typeof(ResizePlatformCommand), Permissions.TransportFacilities }, // the station tool's handles (#1389)
+            { typeof(ConvertStationCommand), Permissions.TransportFacilities }, // an old station rebuilt as a preset (#1396)
+            { typeof(PlacePartCommand), Permissions.TransportFacilities }, // station parts (#1390)
+            { typeof(RemovePartCommand), Permissions.TransportRemove },
             { typeof(AddBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
             { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
+            { typeof(PinLinePlatformCommand), Permissions.TransportLines }, // drawn platforms (#1392)
             { typeof(SetLineHeadwayHoldingCommand), Permissions.TransportLines }, // issue #718
+            { typeof(SetLineFareCheckCommand), Permissions.TransportLines }, // issue #1549
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },

@@ -401,7 +401,7 @@ namespace OpenSquare.Commands
             }
 
             // A station its trains do not fit is passed over (#209): a longer one goes beside it.
-            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || TransportEditor.BesideTramTrack(em, e)) && ThisWays(e));
+            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || (TransportEditor.BesideTramTrack(em, e) && TransportEditor.TramsMayCall(em, e))) && ThisWays(e));
             if (stop != Entity.Null && !rail && !tram && !TransportEditor.BusesCallAt(em, stop))
             {
                 // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
@@ -436,13 +436,21 @@ namespace OpenSquare.Commands
                     TransportFacilityType below = UndergroundStationFor(mode);
                     if (below == null) return Entity.Null;
                     placed = TransportEditor.Place(em, below, At(p), 0f, 0, true, out _, out _);
-                    if (placed != Entity.Null) StopsPlaced++;
+                    if (placed != Entity.Null)
+                    {
+                        StopsPlaced++;
+                        Simulation.Stations.LegacyStations.Adopt(em, placed, TransitVehicleCatalog.DefaultFor(mode)?.LengthMetres ?? 0f); // an exempt platform of the line's train length (E4, #1396)
+                    }
+
                     return placed;
                 }
 
                 TransportFacilityType type = RailStations.ForMode(mode); // long enough for the line's trains (#209)
                 if (type == null || !TransportEditor.BesideNearestRoad(em, type, At(p), TrackReach, out float3 position, out float yaw)) return Entity.Null;
                 placed = TransportEditor.Place(em, type, position, yaw, 0, true, out _, out _);
+                // An exempt platform of the line's train length beside the node (E4, #1396); the real outline of OpenStreetMap's
+                // platform (#1320) is not drawn: the platform lies where the old station's sections lie, beside the nearest track.
+                if (placed != Entity.Null) Simulation.Stations.LegacyStations.Adopt(em, placed, TransitVehicleCatalog.DefaultFor(mode)?.LengthMetres ?? 0f);
             }
             else
             {

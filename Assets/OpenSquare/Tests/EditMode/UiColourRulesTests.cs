@@ -33,6 +33,11 @@ namespace OpenSquare.Tests
         // preview, a highlight, good or bad) goes through ViewColours and a ViewTone instead, so it follows the palette.
         static readonly Dictionary<string, (string why, string[] lines)> ArtInViews = new Dictionary<string, (string, string[])>
         {
+            ["Transport/StationPartsView.cs"] = ("station parts' placeholder boxes until their models land (#1390): concrete grey, glass", new[]
+            {
+                @"if (s_Placeholder == null) s_Placeholder = CityMaterials.Lit(new Color(0.62f, 0.64f, 0.66f));",
+                @"if (s_Glass == null) s_Glass = CityMaterials.Lit(new Color(0.55f, 0.7f, 0.78f), 0.6f);",
+            }),
             ["Assets/AssetModels.cs"] = ("lamp and beacon halos; a model's default material and emission off", new[]
             {
                 @"s_LampHalo = Halo(glow, ""Lamp halo"", new Color(1f, 0.86f, 0.66f), 1.6f);",

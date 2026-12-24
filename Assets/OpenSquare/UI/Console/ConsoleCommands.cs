@@ -345,6 +345,7 @@ namespace OpenSquare.UI
             AudioConsole.Register();
             TrafficConsoleCommands.Register();
             TransportConsoleCommands.Register();
+            StationConsoleCommands.Register();
             UndergroundConsoleCommands.Register();
             TunnelConsoleCommands.Register();
             MallConsoleCommands.Register();

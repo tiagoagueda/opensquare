@@ -242,9 +242,6 @@ namespace OpenSquare.Core.Transit
         /// <summary>The sharpest turn at a bend, radians (more turns the line back on itself).</summary>
         public const float MaxBendTurn = (float)(2.0 * Math.PI / 3.0);
 
-        /// <summary>The most the beam may turn at a station, radians: the platforms stand on a straight stretch.</summary>
-        public const float MaxStationTurn = (float)(Math.PI / 12.0);
-
         /// <summary>The angle between points drawn along a curve, radians.</summary>
         public const float ArcStep = (float)(Math.PI / 36.0);
 
@@ -264,6 +261,12 @@ namespace OpenSquare.Core.Transit
         public int ProblemSection = -1;
 
         public bool Ok => Problem == null;
+
+        /// <summary>
+        /// What it may be built with but should not have (English, marked for translation; #1400): a station on a tighter
+        /// curve than the monorail kind's platforms should have (A16). Each named once.
+        /// </summary>
+        public readonly List<string> Warnings = new List<string>();
 
         /// <summary>
         /// Supports at the start that are another line's (issue #1145): the
@@ -663,18 +666,23 @@ namespace OpenSquare.Core.Transit
 
             var turn = new float[n];
             var tangent = new float[n];
+            // A station where the beam turns stands on its own arc over its length (#1400, A16: the platforms' radius limit decides).
+            var stationArc = new bool[n];
             for (int i = 1; i + 1 < n; i++)
             {
                 float dot = Math.Max(-1f, Math.Min(1f, ux[i - 1] * ux[i] + uz[i - 1] * uz[i]));
                 turn[i] = (float)Math.Acos(dot);
                 if (points[i].Station)
                 {
-                    if (turn[i] > MaxStationTurn + 1e-4f)
+                    Judgement judged = MonorailPlatforms.JudgeTurn(type, turn[i]);
+                    if (judged.IsRefused)
                     {
-                        layout.Fail(Translations.Mark("A station must stand on a straight stretch of beam."), section[i + 1]);
+                        layout.Fail(judged.Reason, section[i + 1]);
                         return layout;
                     }
 
+                    if (judged.IsWarning && !layout.Warnings.Contains(judged.Reason)) layout.Warnings.Add(judged.Reason);
+                    stationArc[i] = turn[i] > 1e-4f;
                     continue;
                 }
 
@@ -690,8 +698,8 @@ namespace OpenSquare.Core.Transit
             float halfStation = type.StationLength * 0.5f;
             for (int i = 0; i + 1 < n; i++)
             {
-                float need = tangent[i] + tangent[i + 1] + (points[i].Station && tangent[i + 1] > 0f ? halfStation : 0f)
-                    + (points[i + 1].Station && tangent[i] > 0f ? halfStation : 0f);
+                float need = tangent[i] + tangent[i + 1] + (points[i].Station && (tangent[i + 1] > 0f || stationArc[i]) ? halfStation : 0f)
+                    + (points[i + 1].Station && (tangent[i] > 0f || stationArc[i + 1]) ? halfStation : 0f);
                 if (need > length[i] + 0.01f)
                 {
                     layout.Fail(Translations.Mark("A bend is too tight for the monorail: move the points further apart."), section[i + 1]);
@@ -725,6 +733,28 @@ namespace OpenSquare.Core.Transit
             for (int i = 1; i + 1 < n; i++)
             {
                 MonorailWaypoint p = points[i];
+                if (stationArc[i])
+                {
+                    // The station's arc, tangent to both legs half its length from the point; the station at its middle.
+                    float st = halfStation, sr = MonorailPlatforms.StationRadius(type.StationLength, turn[i]);
+                    float sax = p.X - ux[i - 1] * st, saz = p.Z - uz[i - 1] * st;
+                    float sdot = ux[i - 1] * ux[i] + uz[i - 1] * uz[i];
+                    float spx = ux[i] - ux[i - 1] * sdot, spz = uz[i] - uz[i - 1] * sdot;
+                    float spl = (float)Math.Sqrt(spx * spx + spz * spz);
+                    spx /= spl;
+                    spz /= spl;
+                    float scx = sax + spx * sr, scz = saz + spz * sr;
+                    int sm = 2 * Math.Max(1, (int)Math.Ceiling(turn[i] / (2f * ArcStep)));
+                    for (int k = 0; k <= sm; k++)
+                    {
+                        double phi = turn[i] * k / sm;
+                        float c = (float)Math.Cos(phi), sn = (float)Math.Sin(phi);
+                        Add(scx + (sax - scx) * c + ux[i - 1] * sr * sn, scz + (saz - scz) * c + uz[i - 1] * sr * sn, k == sm / 2, k <= sm / 2 ? section[i] : section[i + 1]);
+                    }
+
+                    continue;
+                }
+
                 if (p.Station || tangent[i] < 0.01f)
                 {
                     Add(p.X, p.Z, p.Station, section[i]);
@@ -892,17 +922,31 @@ namespace OpenSquare.Core.Transit
 
             bool stuck = false;
 
+            // Along a station the beam climbs no steeper than its platforms may (#1400: the monorail kind's platform grade).
+            var spanGrade = new float[piers.Count];
+            float stationGrade = MonorailPlatforms.StationGrade(type) * 0.99f; // a hair inside, so the platforms' own check (float sums) agrees
+            for (int j = 1; j < piers.Count; j++)
+            {
+                float a = entries[piers[j - 1]].S, b = entries[piers[j]].S;
+                spanGrade[j] = type.MaxGradient;
+                foreach (int at in stationAt)
+                {
+                    float sAt = path[at].S;
+                    if (b > sAt - halfStation + 0.01f && a < sAt + halfStation - 0.01f) spanGrade[j] = stationGrade;
+                }
+            }
+
             // Raising only: forwards then backwards, so the lower end of every span too steep comes up.
             void Ease()
             {
                 for (int j = 1; j < piers.Count; j++)
                 {
-                    y[j] = Math.Max(y[j], y[j - 1] - type.MaxGradient * (entries[piers[j]].S - entries[piers[j - 1]].S));
+                    y[j] = Math.Max(y[j], y[j - 1] - spanGrade[j] * (entries[piers[j]].S - entries[piers[j - 1]].S));
                 }
 
                 for (int j = piers.Count - 2; j >= 0; j--)
                 {
-                    y[j] = Math.Max(y[j], y[j + 1] - type.MaxGradient * (entries[piers[j + 1]].S - entries[piers[j]].S));
+                    y[j] = Math.Max(y[j], y[j + 1] - spanGrade[j + 1] * (entries[piers[j + 1]].S - entries[piers[j]].S));
                 }
             }
 

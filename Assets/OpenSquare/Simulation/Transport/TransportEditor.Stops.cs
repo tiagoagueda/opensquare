@@ -178,6 +178,14 @@ namespace OpenSquare.Simulation.Transport
 
         static Entity StopRoadOf(EntityManager em, Entity stop, out float t)
         {
+            // A drawn street stop (#1401) is its drawing's: the middle of its stretch.
+            if (IsDrawnStreetStop(em, stop))
+            {
+                StreetStop drawn = em.GetComponentData<StreetStop>(stop);
+                t = new ArcLength(em.GetComponentData<RoadSegment>(drawn.Segment).Curve).TAt(drawn.Middle);
+                return drawn.Segment;
+            }
+
             TransportFacility f = em.GetComponentData<TransportFacility>(stop);
             return StopRoadOf(em, TransportCatalog.Type(f.Type.ToString()), f.Position, f.Yaw, out t);
         }

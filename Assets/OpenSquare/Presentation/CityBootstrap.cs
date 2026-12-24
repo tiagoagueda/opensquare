@@ -82,6 +82,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<DamView>(city);   // dams and the dam tool's preview (#394)
             AddIfMissing<DamTool>(city);
             AddIfMissing<TransportView>(city);
+            AddIfMissing<StationPartsView>(city);   // station parts (#1390)
             AddIfMissing<FunicularView>(city);
             AddIfMissing<BoatView>(city);   // boats on the water network (#214)
             AddIfMissing<CargoShipView>(city);   // the sea services' cargo ships on it (#216)
@@ -93,6 +94,9 @@ namespace OpenSquare.Presentation
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
             AddIfMissing<TransportTool>(city);
+            AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
+            AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
+            AddIfMissing<StreetStopTool>(city);   // bus and tram stops drawn along a lane (#1401)
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)

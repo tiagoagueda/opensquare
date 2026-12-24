@@ -52,6 +52,8 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(district.Centre, district.Radius);
                 case PasteBlueprintCommand paste:
                     return paste.Places(); // every place its parts build on (#688)
+                case PlacePresetCommand preset:
+                    return preset.Places(); // its platforms, parts and pieces (#1381)
                 default:
                     return null;
             }
