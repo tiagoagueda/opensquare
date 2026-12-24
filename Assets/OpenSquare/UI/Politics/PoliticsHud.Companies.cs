@@ -178,11 +178,11 @@ namespace OpenSquare.UI
             {
                 if (line.Operator == null || !org.OwnsKey(Owners.TransitOperator(line.Operator.Id))) continue;
                 buses.Book.Yesterday.TryGetValue(line.Number, out LineDayStats stats);
-                LineDayReport report = LineDayReport.Of(stats, line.Type, line.Runs.Count);
+                LineDayReport report = LineDayReport.Of(stats, line.Type, line.Runs.Count, buses.Book.TripsPerRider);
                 var badge = Ui.Raw(line.Number.ToString(Translations.Culture), "os-stat-value", "os-lead");
                 // TRANSLATORS: A tooltip in the companies tab (issue #1411). {0} is the line; {1} is a count of riders; {2} is a percentage
                 badge.tooltip = Translations.T("Line {0} yesterday: {1} riders, fares covered {2} of its cost", line.Number,
-                    DisplayUnits.Count(report.Boardings), Percent(report.CostRecoveryBp));
+                    DisplayUnits.Count(report.Riders), Percent(report.CostRecoveryBp));
                 lines.Add(badge);
             }
 

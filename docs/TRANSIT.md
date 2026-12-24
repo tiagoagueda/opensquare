@@ -3996,19 +3996,28 @@ Not yet: timed connections.
 A line's statistics (the lines panel's day block) show a tile beside the cost
 recovery: the **riders a day the line needs** for fares to cover that day's
 costs, at the day's average fare (the day's riders times costs over fares,
-rounded up), in the same scaled units as the riders tile. It turns amber while
-the day's riders are fewer. A quiet day with no fares yet is worked out at
-the single fare in force; with free fares there is no tile, as no number of
+rounded up), in real riders like the riders tile. It turns amber while
+the day's riders are fewer and fares do not cover the costs. A day with no
+riders or no fares yet is worked out at the price of a single ticket, and the
+tile's tooltip says so; with free fares there is no tile, as no number of
 riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
 `LineDayReport.BreakEvenRidersPerWeekday` does the same for a planned fleet
 (`FleetEstimate`) from its year's costs.
 
 Each vehicle's card in the lines panel's comparison has the same figure for a
 weekday: the riders it needs for fares to cover its year (running and fleet
-costs over the days of a year) at the fare in force, in the riders tile's
-scaled units; nothing while fares are free.
+costs over the days of a year) if each pays the price of a single ticket;
+nothing while fares are free. That price leaves out discounts, passes, charges
+by distance or zone, and fare evasion.
 
-The line wizard's card shows the same figure before the line is built (#715).
+All these figures are in real riders at every pace (#1627). Every real trip
+pays its fare and the costs are those of the calendar, so costs over a fare
+already give real trips. Only counts of simulated riders (`Boardings`) are
+multiplied by `TripsPerRider`; `LineDayReport.Riders` is the scaled count to
+compare with.
+
+The line wizard's card shows the same figure before the line is built (#715);
+with fares by distance it adds the charge for a sixth of the round.
 
 ### Departures from a terminus (#1332)
 
