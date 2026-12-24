@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Europaturm", "unique": true, "location": {"latitude": 50.1353244, "longitude": 8.6546342, "osm": "way/673138931"}},
+  "landmark": {"real_name": "Europaturm", "unique": true, "location": {"latitude": 50.1353244, "longitude": 8.6546342, "osm": "way/673138931"}, "since": "1979", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-34.16, -34.16], [34.16, -34.16], [34.16, 34.16], [-34.16, 34.16]], "blend_m": 6.0}
   ],

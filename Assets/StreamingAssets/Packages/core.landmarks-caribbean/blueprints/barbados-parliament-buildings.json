@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Parliament Buildings", "unique": true, "location": {"latitude": 13.0972934, "longitude": -59.6140979, "osm": "way/385175774"}},
+  "landmark": {"real_name": "Parliament Buildings", "unique": true, "location": {"latitude": 13.0972934, "longitude": -59.6140979, "osm": "way/385175774"}, "since": "1874", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[43.87, 50.88], [-48.79, 46.19], [-43.87, -50.88], [48.79, -46.19]], "blend_m": 7.7}
   ],

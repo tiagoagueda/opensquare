@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Todai-ji Great Buddha Hall", "unique": true, "location": {"latitude": 34.6889764, "longitude": 135.8398732, "osm": "way/43558119"}},
+  "landmark": {"real_name": "Todai-ji Great Buddha Hall", "unique": true, "location": {"latitude": 34.6889764, "longitude": 135.8398732, "osm": "way/43558119"}, "since": "1709", "build_price_eur": 170000000, "rebuild_price_eur": 170000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[43.6, 41.71], [-43.89, 41.41], [-43.6, -41.71], [43.89, -41.41]], "blend_m": 6.9}
   ],

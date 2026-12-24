@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Brandenburger Tor", "unique": true, "location": {"latitude": 52.5162749, "longitude": 13.3777024, "osm": "way/518071791"}},
+  "landmark": {"real_name": "Brandenburger Tor", "unique": true, "location": {"latitude": 52.5162749, "longitude": 13.3777024, "osm": "way/518071791"}, "since": "1791-08", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-16.95, 35.45], [-7.87, -38.5], [16.95, -35.45], [7.87, 38.5]], "blend_m": 6.0}
   ],

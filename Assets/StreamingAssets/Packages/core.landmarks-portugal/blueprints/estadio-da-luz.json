@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Estádio da Luz", "unique": true, "location": {"latitude": 38.7526904, "longitude": -9.1846893, "osm": "way/71229178"}},
+  "landmark": {"real_name": "Estádio da Luz", "unique": true, "location": {"latitude": 38.7526904, "longitude": -9.1846893, "osm": "way/71229178"}, "since": "2003-10", "build_price_eur": 245000000, "rebuild_price_eur": 245000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-61.16, -202.5], [191.42, -90.05], [61.16, 202.5], [-191.42, 90.05]], "blend_m": 20.0}
   ],

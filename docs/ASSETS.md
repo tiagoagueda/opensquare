@@ -2311,7 +2311,15 @@ landmark gets its own without a line in its generator:
   the heights and bands from the elevation data the maps use;
 - `WHOLES` makes the pieces of one bridge one landmark. Their decks must meet
   to 10 cm on the game's map, which has 111,320 m to a degree: lay the pieces
-  out with `landmark_kit.GAME_SCALE` (issue #1594).
+  out with `landmark_kit.GAME_SCALE` (issue #1594);
+- `Tools/assets/landmark_figures.py` has a row for each at a real place: the
+  date it was built (`since`) and its price (`build_price_eur` and
+  `rebuild_price_eur`, the same sum), and the generator stops without one
+  (issue #1669). Prices are in euros of 2025. One built since about 1900
+  whose cost is on record has that cost, brought to 2025 with its country's
+  consumer prices, and the row says the original sum. The others are
+  estimates of building them today, from their size, kind and finish. The
+  game counts years from 1, so one built before our era has `"0001"`.
 
 `LandmarkBlueprintTests` checks all of them.
 

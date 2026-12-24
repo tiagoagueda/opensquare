@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Phare de Cordouan", "unique": true, "location": {"latitude": 45.5863198, "longitude": -1.1733254, "osm": "way/100219438"}},
+  "landmark": {"real_name": "Phare de Cordouan", "unique": true, "location": {"latitude": 45.5863198, "longitude": -1.1733254, "osm": "way/100219438"}, "since": "1611", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-27.29, -27.39], [27.29, -27.39], [27.29, 27.39], [-27.29, 27.39]], "blend_m": 6.0}
   ],

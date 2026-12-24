@@ -98,6 +98,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALandmarkAtARealPlaceSaysWhenItWasBuiltAndWhatItCosts()
+        {
+            // The dates and prices of Tools/assets/landmark_figures.py (#1669); the prices are read from the files, as what uses them comes with #1665.
+            var located = OfLandmarks().Where(e => e.Blueprint.Landmark.Latitude != null).ToList();
+            Assert.That(located.Count, Is.GreaterThanOrEqualTo(238));
+            foreach (BlueprintEntry e in located)
+            {
+                Assert.That(e.Blueprint.Landmark.Since, Is.Not.Null, $"{e.Key}: when it was built");
+                Assert.That(e.Blueprint.Landmark.Since.Value.Year, Is.LessThan(2026), $"{e.Key}: a new game of today has it");
+                string file = File.ReadAllText(Path.Combine(PackagesFolder(), e.Key.Substring(0, e.Key.IndexOf('/')), e.Key.Substring(e.Key.IndexOf('/') + 1) + ".json"));
+                foreach (string price in new[] { "build_price_eur", "rebuild_price_eur" })
+                {
+                    System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(file, "\"" + price + "\": ([0-9]+)[,}]");
+                    Assert.That(m.Success && long.Parse(m.Groups[1].Value) >= 100_000 && long.Parse(m.Groups[1].Value) <= 10_000_000_000, Is.True, $"{e.Key}: {price}");
+                }
+            }
+        }
+
+        [Test]
         public void ALandmarkInOnePieceBringsAPadUnlessItSpansSomething()
         {
             foreach (BlueprintEntry e in OfLandmarks())

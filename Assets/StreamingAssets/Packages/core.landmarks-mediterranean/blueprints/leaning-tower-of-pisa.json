@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre pendente di Pisa", "unique": true, "location": {"latitude": 43.7229986, "longitude": 10.3966324, "osm": "relation/12982355"}},
+  "landmark": {"real_name": "Torre pendente di Pisa", "unique": true, "location": {"latitude": 43.7229986, "longitude": 10.3966324, "osm": "relation/12982355"}, "since": "1372", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[15.14, 16.04], [-15.14, 16.03], [-15.14, -16.04], [15.14, -16.03]], "blend_m": 6.0}
   ],

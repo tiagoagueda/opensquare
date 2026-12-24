@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Penang Bridge", "unique": true, "location": {"latitude": 5.353987, "longitude": 100.3464456, "osm": "way/601267471"}},
+  "landmark": {"real_name": "Penang Bridge", "unique": true, "location": {"latitude": 5.353987, "longitude": 100.3464456, "osm": "way/601267471"}, "since": "1985-08", "build_price_eur": 700000000, "rebuild_price_eur": 700000000},
   "units": [
     {"id": "west-1", "asset": "core.landmarks-south-east-asia/penang-bridge-west-1", "at": {"latitude": 5.357091, "longitude": 100.3263156, "heading_deg": 98.74}},
     {"id": "west-2", "asset": "core.landmarks-south-east-asia/penang-bridge-west-2", "at": {"latitude": 5.3552328, "longitude": 100.3384278, "heading_deg": 98.82}},

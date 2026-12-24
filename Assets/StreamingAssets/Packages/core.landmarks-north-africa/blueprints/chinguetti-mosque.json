@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Chinguetti Mosque", "unique": true, "location": {"latitude": 20.4548455, "longitude": -12.3636692, "osm": "way/312611332"}},
+  "landmark": {"real_name": "Chinguetti Mosque", "unique": true, "location": {"latitude": 20.4548455, "longitude": -12.3636692, "osm": "way/312611332"}, "since": "1300", "build_price_eur": 2000000, "rebuild_price_eur": 2000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[21.99, -25.92], [29.53, 16.83], [-21.99, 25.92], [-29.53, -16.83]], "blend_m": 6.0}
   ],

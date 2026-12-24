@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ponte 25 de Abril", "unique": true, "location": {"latitude": 38.6894977, "longitude": -9.1770581, "elevation_m": 0.0, "osm": "way/485215103"}},
+  "landmark": {"real_name": "Ponte 25 de Abril", "unique": true, "location": {"latitude": 38.6894977, "longitude": -9.1770581, "elevation_m": 0.0, "osm": "way/485215103"}, "since": "1966-08", "build_price_eur": 800000000, "rebuild_price_eur": 800000000},
   "units": [
     {"id": "viaduto-norte", "asset": "core.landmarks-portugal/ponte-25-de-abril-viaduto-norte", "at": {"latitude": 38.7042343, "longitude": -9.1786786, "heading_deg": 170.2}},
     {"id": "main", "asset": "core.landmarks-portugal/ponte-25-de-abril", "at": {"latitude": 38.6894977, "longitude": -9.1770581, "heading_deg": 170.2}}

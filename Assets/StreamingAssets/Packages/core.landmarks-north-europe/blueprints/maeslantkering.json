@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Maeslantkering", "unique": true, "location": {"latitude": 51.9547084, "longitude": 4.1634302, "osm": "relation/279919"}},
+  "landmark": {"real_name": "Maeslantkering", "unique": true, "location": {"latitude": 51.9547084, "longitude": 4.1634302, "osm": "relation/279919"}, "since": "1997-05", "build_price_eur": 780000000, "rebuild_price_eur": 780000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-148.04, -415.79], [379.91, 224.65], [148.04, 415.79], [-379.91, -224.65]], "blend_m": 20.0}
   ],

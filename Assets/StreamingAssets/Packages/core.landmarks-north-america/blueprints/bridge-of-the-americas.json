@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Bridge of the Americas", "unique": true, "location": {"latitude": 8.9432286, "longitude": -79.5649256, "osm": "way/745707421"}},
+  "landmark": {"real_name": "Bridge of the Americas", "unique": true, "location": {"latitude": 8.9432286, "longitude": -79.5649256, "osm": "way/745707421"}, "since": "1962-10", "build_price_eur": 190000000, "rebuild_price_eur": 190000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-north-america/bridge-of-the-americas", "at": {"latitude": 8.9432286, "longitude": -79.5649256, "heading_deg": 67.16}}
   ]

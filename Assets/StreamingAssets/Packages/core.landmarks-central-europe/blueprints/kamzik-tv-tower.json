@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Televizna vez Kamzik", "unique": true, "location": {"latitude": 48.1825739, "longitude": 17.0947305, "osm": "way/230944086"}},
+  "landmark": {"real_name": "Televizna vez Kamzik", "unique": true, "location": {"latitude": 48.1825739, "longitude": 17.0947305, "osm": "way/230944086"}, "since": "1975", "build_price_eur": 28000000, "rebuild_price_eur": 28000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-17.4, -17.4], [17.4, -17.4], [17.4, 17.4], [-17.4, 17.4]], "blend_m": 6.0}
   ],

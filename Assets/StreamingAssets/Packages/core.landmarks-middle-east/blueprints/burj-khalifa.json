@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Burj Khalifa", "unique": true, "location": {"latitude": 25.1970388, "longitude": 55.2741995, "osm": "way/446646206"}},
+  "landmark": {"real_name": "Burj Khalifa", "unique": true, "location": {"latitude": 25.1970388, "longitude": 55.2741995, "osm": "way/446646206"}, "since": "2010-01", "build_price_eur": 1950000000, "rebuild_price_eur": 1950000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-94.8, -89.63], [94.8, -89.63], [94.8, 89.63], [-94.8, 89.63]], "blend_m": 14.9}
   ],

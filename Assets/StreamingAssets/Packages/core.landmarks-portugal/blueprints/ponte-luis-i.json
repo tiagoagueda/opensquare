@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ponte Luiz I", "unique": true, "location": {"latitude": 41.1401159, "longitude": -8.6095425, "elevation_m": 0.0, "osm": "way/835566871"}},
+  "landmark": {"real_name": "Ponte Luiz I", "unique": true, "location": {"latitude": 41.1401159, "longitude": -8.6095425, "elevation_m": 0.0, "osm": "way/835566871"}, "since": "1886-10", "build_price_eur": 90000000, "rebuild_price_eur": 90000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-portugal/ponte-luis-i", "at": {"latitude": 41.1401159, "longitude": -8.6095425, "heading_deg": 166.2}}
   ]

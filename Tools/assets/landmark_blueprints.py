@@ -13,6 +13,7 @@ reads the asset.toml files back, so the blueprint always says what its asset say
 - A work in several pieces (WHOLES): the pieces as units, each at its own place; its ground stays as it is.
 
 The asset's tile is how a landmark is put down by hand, so none of the blueprints is offered beside it ("offered": false).
+The date and the prices of one at a real place are landmark_figures.py's.
 Offline and byte-stable. The heights and bands were measured with survey/landmark_ground.py.
 """
 
@@ -21,6 +22,7 @@ import math
 import os
 import tomllib
 
+import landmark_figures
 from europe_starter import REPO, num, write_metas
 
 PACKAGES = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -117,7 +119,8 @@ def place(at):
     return f'"at": {{"latitude": {degrees(at["latitude"])}, "longitude": {degrees(at["longitude"])}, "heading_deg": {num(at.get("heading_deg", 0.0))}}}'
 
 
-def landmark_block(real_name, unique, at):
+def landmark_block(key, real_name, unique, at):
+    """The landmark block. One that stands at a real place has its date and prices too (landmark_figures.py), and fails without."""
     fields = []
     if real_name:
         fields.append(f'"real_name": {text(real_name)}')
@@ -130,6 +133,9 @@ def landmark_block(real_name, unique, at):
         if at.get("osm"):
             where.append(f'"osm": {text(at["osm"])}')
         fields.append('"location": {' + ", ".join(where) + "}")
+        if key not in landmark_figures.FIGURES:
+            raise SystemExit(f"{key}: a landmark at a real place needs a row in landmark_figures.py: its date and its price")
+        fields += [f'"{k}": {json.dumps(v)}' for k, v in landmark_figures.of(key).items()]
     return "{" + ", ".join(fields) + "}"
 
 
@@ -173,7 +179,7 @@ def one_piece(pack_id, t):
     unit = f'{{"id": "whole", "asset": "{pack_id}/{t["id"]}", ' + (place(at) if at else '"x": 0, "z": 0') + "}"
     # A real map that holds only a part of it places it all the same, as it did the asset by itself (#1110).
     return blueprint(t["name"], "", (structure or {}).get("datum", "ground"), "clip" if at else "",
-                     landmark_block(own.get("real_name"), own.get("unique"), at), [unit], ground(t))
+                     landmark_block(t["id"], own.get("real_name"), own.get("unique"), at), [unit], ground(t))
 
 
 def whole(pack_id, key, assets):
@@ -186,7 +192,7 @@ def whole(pack_id, key, assets):
     datums = {assets[piece]["structure"].get("datum", "ground") for piece in pieces}
     if len(datums) != 1:
         raise SystemExit(f"{key}: its pieces are not by one datum: {sorted(datums)}")
-    return blueprint(name, description, datums.pop(), "clip", landmark_block(real_name, True, assets[main]["location"]), units, None)
+    return blueprint(name, description, datums.pop(), "clip", landmark_block(key, real_name, True, assets[main]["location"]), units, None)
 
 
 def is_ours(path):

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Qutb Minar", "unique": true, "location": {"latitude": 28.5244177, "longitude": 77.1854504, "osm": "way/369140381"}},
+  "landmark": {"real_name": "Qutb Minar", "unique": true, "location": {"latitude": 28.5244177, "longitude": 77.1854504, "osm": "way/369140381"}, "since": "1368", "build_price_eur": 22000000, "rebuild_price_eur": 22000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-13.02, -13.08], [13.02, -13.08], [13.02, 13.08], [-13.02, 13.08]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ponte Vecchio", "unique": true, "location": {"latitude": 43.768023, "longitude": 11.2531475, "osm": "relation/5342094"}},
+  "landmark": {"real_name": "Ponte Vecchio", "unique": true, "location": {"latitude": 43.768023, "longitude": 11.2531475, "osm": "relation/5342094"}, "since": "1345", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-mediterranean/ponte-vecchio", "at": {"latitude": 43.768023, "longitude": 11.2531475, "heading_deg": 25.0}}
   ]

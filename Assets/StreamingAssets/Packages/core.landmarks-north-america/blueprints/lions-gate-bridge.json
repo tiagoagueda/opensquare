@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Lions Gate Bridge", "unique": true, "location": {"latitude": 49.3152239, "longitude": -123.1387673, "osm": "way/497479013"}},
+  "landmark": {"real_name": "Lions Gate Bridge", "unique": true, "location": {"latitude": 49.3152239, "longitude": -123.1387673, "osm": "way/497479013"}, "since": "1938-11", "build_price_eur": 250000000, "rebuild_price_eur": 250000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-north-america/lions-gate-bridge", "at": {"latitude": 49.3152239, "longitude": -123.1387673, "heading_deg": 30.95}}
   ]

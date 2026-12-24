@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "San Agustin Church", "unique": true, "location": {"latitude": 14.5889192, "longitude": 120.9753414, "osm": "way/89571506"}},
+  "landmark": {"real_name": "San Agustin Church", "unique": true, "location": {"latitude": 14.5889192, "longitude": 120.9753414, "osm": "way/89571506"}, "since": "1607", "build_price_eur": 35000000, "rebuild_price_eur": 35000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[10.26, -45.09], [43.39, -15.99], [-10.26, 45.09], [-43.39, 15.99]], "blend_m": 6.0}
   ],

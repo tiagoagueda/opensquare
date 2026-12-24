@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Pont du Gard", "unique": true, "location": {"latitude": 43.947266, "longitude": 4.5352948, "osm": "way/143771287"}},
+  "landmark": {"real_name": "Pont du Gard", "unique": true, "location": {"latitude": 43.947266, "longitude": 4.5352948, "osm": "way/143771287"}, "since": "0050", "build_price_eur": 55000000, "rebuild_price_eur": 55000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-france/pont-du-gard", "at": {"latitude": 43.947266, "longitude": 4.5352948, "heading_deg": 131.9}}
   ]

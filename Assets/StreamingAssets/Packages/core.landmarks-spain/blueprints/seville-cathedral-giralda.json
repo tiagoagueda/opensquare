@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Catedral de Sevilla y la Giralda", "unique": true, "location": {"latitude": 37.3859254, "longitude": -5.9931194, "osm": "relation/5641600"}},
+  "landmark": {"real_name": "Catedral de Sevilla y la Giralda", "unique": true, "location": {"latitude": 37.3859254, "longitude": -5.9931194, "osm": "relation/5641600"}, "since": "1519", "build_price_eur": 800000000, "rebuild_price_eur": 800000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[96.45, -87.34], [78.74, 103.59], [-96.45, 87.34], [-78.74, -103.59]], "blend_m": 14.7}
   ],

@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Padma Bridge", "unique": true, "location": {"latitude": 23.4435368, "longitude": 90.2612278, "osm": "way/821981466"}},
+  "landmark": {"real_name": "Padma Bridge", "unique": true, "location": {"latitude": 23.4435368, "longitude": 90.2612278, "osm": "way/821981466"}, "since": "2022-06", "build_price_eur": 3600000000, "rebuild_price_eur": 3600000000},
   "units": [
     {"id": "south", "asset": "core.landmarks-south-asia/padma-bridge-south", "at": {"latitude": 23.4258589, "longitude": 90.2605843, "heading_deg": 4.22}},
     {"id": "main", "asset": "core.landmarks-south-asia/padma-bridge", "at": {"latitude": 23.4435368, "longitude": 90.2612278, "heading_deg": 1.92}},

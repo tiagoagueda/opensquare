@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Fasilides' Castle", "unique": true, "location": {"latitude": 12.6074567, "longitude": 37.4699825, "osm": "way/267159704"}},
+  "landmark": {"real_name": "Fasilides' Castle", "unique": true, "location": {"latitude": 12.6074567, "longitude": 37.4699825, "osm": "way/267159704"}, "since": "1645", "build_price_eur": 18000000, "rebuild_price_eur": 18000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-34.85, 15.98], [-5.45, -37.95], [34.85, -15.98], [5.45, 37.95]], "blend_m": 6.0}
   ],

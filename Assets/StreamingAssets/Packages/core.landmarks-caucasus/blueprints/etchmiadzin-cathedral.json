@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Etchmiadzin Cathedral", "unique": true, "location": {"latitude": 40.1618374, "longitude": 44.2911002, "osm": "way/133909119"}},
+  "landmark": {"real_name": "Etchmiadzin Cathedral", "unique": true, "location": {"latitude": 40.1618374, "longitude": 44.2911002, "osm": "way/133909119"}, "since": "0483", "build_price_eur": 30000000, "rebuild_price_eur": 30000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[30.27, -28.18], [37.12, 18.23], [-30.27, 28.18], [-37.12, -18.23]], "blend_m": 6.0}
   ],

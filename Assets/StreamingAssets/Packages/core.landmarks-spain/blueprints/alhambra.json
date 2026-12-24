@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Alhambra", "unique": true, "location": {"latitude": 37.1765203, "longitude": -3.5887375, "osm": "way/92528618"}},
+  "landmark": {"real_name": "Alhambra", "unique": true, "location": {"latitude": 37.1765203, "longitude": -3.5887375, "osm": "way/92528618"}, "since": "1391", "build_price_eur": 650000000, "rebuild_price_eur": 650000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 776.2, "outline": [[-301.24, 348.08], [-459.9, 19.87], [301.24, -348.08], [459.9, -19.87]], "blend_m": 50.0}
   ],
