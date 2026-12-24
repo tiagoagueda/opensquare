@@ -11,7 +11,8 @@ it changes) and a few plain solids, rendered by Blender's Workbench engine
 on a transparent background: the dock, managers, advisors and lenses in a
 three-quarter view at 256 pixels, the glyphs flat and seen from above at 64
 pixels (shown at 16 to 32), each with a dark rim so it reads on the dark and
-the high-contrast ground.
+the high-contrast ground. The assets named in asset_pictures.py (the airport parts, the airport vehicles, some
+aircraft; issue #1431) get a picture of their own, picture.png in their folder, seen from the side they are served from.
 
 --only renders just the pictures whose key starts with one of the given
 prefixes (glyph/, dock/transport/rail); --previews also writes each glyph at
@@ -44,6 +45,7 @@ sys.path.insert(0, HERE)
 from europe_starter import REPO, write_metas  # noqa: E402
 import glyph_shapes  # noqa: E402
 import pictures_sources  # noqa: E402
+import asset_pictures  # noqa: E402
 from glyph_shapes import ACCENT, DANGER, INFO, INK, ON, RIM, circle_points, rounded_rect  # noqa: E402,F401
 
 PACKAGES = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -231,10 +233,12 @@ _imported = {}
 _used_models = []  # 'package/asset' of every model a picture imports, for pictures-sources.json (#1036)
 
 
-def model(package, asset, at=(0, 0, 0), rot=0.0, scale=1.0):
+def model(package, asset, at=(0, 0, 0), rot=0.0, scale=1.0, mirror=True):
     """
     A core model, from its model.glb, standing at `at` and turned rot degrees about Z. Mirrored in X as the game
     draws it (glTF is right-handed, the game's axes left-handed), so a picture shows what the player sees.
+    mirror=False keeps the model's own sides, which are the game's too: negating X into left-handed axes keeps a
+    vehicle's right on its right, so an asset's own picture must not be mirrored again (issue #1431).
     """
     path = os.path.join(PACKAGES, package, "assets", asset, "model.glb")
     _used_models.append(package + "/" + asset)
@@ -249,7 +253,7 @@ def model(package, asset, at=(0, 0, 0), rot=0.0, scale=1.0):
         if o.type == "MESH":
             for slot in o.material_slots:
                 _workbench_colour(slot.material)
-    root.scale = (-scale, scale, scale)
+    root.scale = (-scale if mirror else scale, scale, scale)
     root.location = tuple(at) + (0.0,) * (3 - len(at))
     root.rotation_euler = (0, 0, math.radians(rot))
     return root
@@ -483,6 +487,19 @@ def picture(*keys):
 
 for _name, _builder in glyph_shapes.GLYPHS.items():
     PICTURES["glyph/" + _name] = ("glyph", _builder)
+
+
+def _asset_builder(key):
+    package, asset, azimuth, elevation = asset_pictures.view(key)
+
+    def build():
+        model(package, asset, mirror=False)
+        return {"azimuth": azimuth, "elevation": elevation}
+    return build
+
+
+for _key in asset_pictures.keys():
+    PICTURES[_key] = ("picture", _asset_builder(_key))
 
 
 # ---------------------------------------------------------------- scenes: patches of ground with core models
@@ -1657,7 +1674,7 @@ def main():
             made_glyphs[name] = make_glyph(builder)
             files = glyph_files(name, made_glyphs[name])
         else:
-            files = {os.path.join(OUT, "pictures", *key.split("/")) + ".png": make_picture(builder)}
+            files = {pictures_sources.picture_path(key): make_picture(builder)}
         sources["pictures"][key] = pictures_sources.entry(_used_models)
         for path, px in files.items():
             write_png(path, px)
@@ -1674,6 +1691,8 @@ def main():
 
     pictures_sources.save(sources)
     write_metas(OUT)
+    for package in sorted({k.split("/")[1] for k in keys if k.startswith(asset_pictures.KEY)}):
+        write_metas(os.path.join(PACKAGES, package))
 
 
 # Blender runs this file as a script; it is not a plain-Python generator (see the docstring).

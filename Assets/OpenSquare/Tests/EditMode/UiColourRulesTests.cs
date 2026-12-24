@@ -263,6 +263,10 @@ namespace OpenSquare.Tests
             {
                 @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
             }),
+            ["Transport/LightAircraftView.cs"] = ("a stand-in light aircraft's paint", new[]
+            {
+                @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
+            }),
             ["Transport/FerryView.cs"] = ("piers, and the ferry route on the water", new[]
             {
                 @"m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));",

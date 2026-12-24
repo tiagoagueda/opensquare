@@ -7,6 +7,7 @@ type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
+picture = "picture.png"
 width_m = 60.0
 depth_m = 19.0
 height_m = 1.55

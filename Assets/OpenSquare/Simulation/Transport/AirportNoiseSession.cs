@@ -101,13 +101,19 @@ namespace OpenSquare.Simulation.Transport
             s_BuiltClimate = climate;
             NumberLayer layer = AirportNoise.Layer(layers);
             var sources = new List<AirportNoiseSource>();
+            double FromAShare(Runway r)
+            {
+                r.Direction(true, out double ux, out double uz);
+                return RunwayPerformance.FromAShare(climate, FlightPlans.BearingOf(ux, uz));
+            }
+
             foreach (Airfield f in AirTrafficSession.Airfields)
             {
-                sources.AddRange(AirportMovements.Sources(f, types, s_Curfew, s_Profile, AirTrafficSession.Traffic.StateOf(f.Id), r =>
-                {
-                    r.Direction(true, out double ux, out double uz);
-                    return RunwayPerformance.FromAShare(climate, FlightPlans.BearingOf(ux, uz));
-                }));
+                sources.AddRange(AirportMovements.Sources(f, types, s_Curfew, s_Profile, AirTrafficSession.Traffic.StateOf(f.Id), FromAShare));
+                // Its light aircraft (#1430), once for the airport: the airliners' sources, one a runway, do not count them.
+                LightNoiseSource light = LightAircraftSession.NoiseOf(f, types, s_Curfew, calendarMs);
+                if (light == null || f.Runways.Count == 0) continue;
+                sources.Add(new AirportNoiseSource { Field = f, Movements = new List<TypeMovements>(), Light = light, FromAShare = FromAShare(f.Runways[System.Math.Max(0, f.LongestRunway)]) });
             }
 
             SeaplaneSystem.AddNoiseSources(World.DefaultGameObjectInjectionWorld, sources); // the seaplane bases' movements (#1438)

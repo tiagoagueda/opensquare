@@ -555,6 +555,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportFuelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportToolsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportFuelSupplyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LightTrafficTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaplaneBaseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaplaneWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunwaysTests.cs" />

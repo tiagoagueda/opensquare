@@ -1930,6 +1930,8 @@ namespace OpenSquare.Core.Air
             // Clear of planes turning off it and crossing it (issue #955).
             RunwayBlock ground = RunwayBlockOf(plane.AirfieldId, plane.Runway);
             if (ground != null && !ground.IsFreeFor(plane)) return false;
+            // Clear of the light aircraft (issue #1430).
+            if (RunwayOccupancy != null && RunwayOccupancy.ClearAt(plane.AirfieldId, plane.Runway, Clock) > Clock) return false;
             for (int j = 0; j < f.Runways.Count; j++)
             {
                 if (j == plane.Runway) continue;

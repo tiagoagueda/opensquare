@@ -566,7 +566,9 @@ The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop`
 bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
 main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
 (D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
-plane), the `flying-boat` (a twin-turboprop amphibian for 30, code C by its 28.6 m span, 290 km/h), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
+plane), the `flying-boat` (a twin-turboprop amphibian for 30, code C by its 28.6 m span, 290 km/h),
+the `light-aircraft` and `light-trainer` (code A, with a `field_length_m`, so they fly
+as light traffic: docs/AVIATION.md "Light aircraft"), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
 typical aircraft of the kind, rounded; those the makers do not publish are estimates.
 
 ### Body sections of articulated vehicles (#1330)
@@ -1279,7 +1281,13 @@ texture or `asset.toml` and the picture is rendered again the next time the
 game runs; deleting the folder is always safe. A few are made each frame,
 newest request first, so opening a menu never stalls the game; until then
 a plain placeholder shows. A game without a GPU (a dedicated server) makes
-none. Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
+none. The base game's airport parts and ground vehicles, its light aircraft,
+floatplane, wide-body and freighter ship pictures of their own (issue #1431):
+`Tools/assets/asset_pictures.py` lists them and the side each is seen from
+(ground vehicles from their right, where they serve; aircraft from their left,
+where they board), their generators write the `picture` line, and
+`Tools/assets/render_pictures.py -- --only asset/` renders them.
+Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
 `Core/Assets/PictureQueue.cs` (queue and cache names, Unity-free),
 `Presentation/Thumbnails/` (service, renderer, cache).
 
@@ -2270,7 +2278,8 @@ giant 360 m: hull and portholes, lifeboats hung along a recess above it,
 decks of balcony cabins, bridge wings, a sun deck with pools, funnel and
 mast, each the length, beam and air draught of its class); narrow-body
 airliner, regional turboprop, a code E wide-body airliner and freighter
-(64.8 m span, 18.5 m tail, #1425), a floatplane, a twin-engine flying boat (#1439), helicopter, police helicopter,
+(64.8 m span, 18.5 m tail, #1425), a floatplane, a twin-engine flying boat (#1439), a high-wing light aircraft and a low-wing trainer
+(11 and 10 m span, #1430), helicopter, police helicopter,
 hot-air balloon and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
 stand at the waterline, their hulls below it; every boat type and cruise
 class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical European dimensions and EU road limits (2.55 m

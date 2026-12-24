@@ -50,6 +50,376 @@
     "core.europe-people/walker-man-coat": "ee01c63afa01539a1eb1653ef2e1026700b34fc1839816c4df344a0d83f04fa5"
    }
   },
+  "asset/core.europe-airports/adsb-mlat-mast": {
+   "models": {
+    "core.europe-airports/adsb-mlat-mast": "3028e66cc3e325511b06708465974d02ef409e87afeb84c8f6e0f34659f43b4a"
+   }
+  },
+  "asset/core.europe-airports/afis-hut": {
+   "models": {
+    "core.europe-airports/afis-hut": "e8aaad7b85adeb3c60dbd5c2b4c5359c911eefd09e12fb7c2504c7fa2cdef676"
+   }
+  },
+  "asset/core.europe-airports/airport-fire-station-small": {
+   "models": {
+    "core.europe-airports/airport-fire-station-small": "65cab2fd0b5eb04855f0d19aa907b1f0f4e764afcab94992a4dcd9dd163f838a"
+   }
+  },
+  "asset/core.europe-airports/approach-lights": {
+   "models": {
+    "core.europe-airports/approach-lights": "c1a9af524b897efa25c1a25219f52245a3aeb115538074405e3768b7761527bd"
+   }
+  },
+  "asset/core.europe-airports/bowser-bay": {
+   "models": {
+    "core.europe-airports/bowser-bay": "93a474678d7528b1d3a1f461c780cb0e044b3cc3670046bcc4a868d91e7fd893"
+   }
+  },
+  "asset/core.europe-airports/cargo-shed": {
+   "models": {
+    "core.europe-airports/cargo-shed": "7587dc89fb21df5e5ff3d60adac4264b306e05cf45609f932a0e696c9d03d5b6"
+   }
+  },
+  "asset/core.europe-airports/control-tower-small": {
+   "models": {
+    "core.europe-airports/control-tower-small": "ca1ed6bf2b8e0d682575ce0c308421808643d9dabd7091a1ae579c7c6d1891f7"
+   }
+  },
+  "asset/core.europe-airports/fuel-farm": {
+   "models": {
+    "core.europe-airports/fuel-farm": "a22e2665cb6e5398eeb4a38fcb1bfa5b77baf8a48b7c9955882039e9359c75e9"
+   }
+  },
+  "asset/core.europe-airports/fuel-tank": {
+   "models": {
+    "core.europe-airports/fuel-tank": "73fbfff712d734574895f95cc1a842fb92cd5460edc6cd3ee7ba99acd57e307d"
+   }
+  },
+  "asset/core.europe-airports/ground-radar": {
+   "models": {
+    "core.europe-airports/ground-radar": "3c530bde184ed237fbc307eb00efc95df194110ae34f5c9fc3b1ccfdbac5afdc"
+   }
+  },
+  "asset/core.europe-airports/gse-chocks-cones": {
+   "models": {
+    "core.europe-airports/gse-chocks-cones": "a128ad6781bea88801cb261006b47ccd2751e8d9d1844e36166ba7851a05c0ea"
+   }
+  },
+  "asset/core.europe-airports/gse-tail-stand": {
+   "models": {
+    "core.europe-airports/gse-tail-stand": "4e3659270b95adf615a63c9bdc3e389eb4d700af9c4321846af915841336fc97"
+   }
+  },
+  "asset/core.europe-airports/hydrant-pit": {
+   "models": {
+    "core.europe-airports/hydrant-pit": "b41b1bfc6042f53a8bf6ba1b0cd937e47e00028f78954d8dc47494c67533fd02"
+   }
+  },
+  "asset/core.europe-airports/ils-glide-path": {
+   "models": {
+    "core.europe-airports/ils-glide-path": "65c86816abcdb70120d201310440312ac0ef98cbc983d2680adef18b30d5efe9"
+   }
+  },
+  "asset/core.europe-airports/ils-localiser": {
+   "models": {
+    "core.europe-airports/ils-localiser": "a85b1db7c27a54a7e42c0b46a6df6749b95cbbea927875d3082927368a0422cd"
+   }
+  },
+  "asset/core.europe-airports/met-station": {
+   "models": {
+    "core.europe-airports/met-station": "3550c477baa141ae0a004217232558a189f6b95bd1e3a640e3dab1301b30f90c"
+   }
+  },
+  "asset/core.europe-airports/papi": {
+   "models": {
+    "core.europe-airports/papi": "95ba90ba4b400ad0f7fb6d374e68729b39424a73b3b103d78531264bcd954a2d"
+   }
+  },
+  "asset/core.europe-airports/remote-tower-mast": {
+   "models": {
+    "core.europe-airports/remote-tower-mast": "3c9a2a2491ef9a20d6831b890b57ddd35483fa9c6b2529bc63835b692c2883fc"
+   }
+  },
+  "asset/core.europe-airports/rvr-sensor": {
+   "models": {
+    "core.europe-airports/rvr-sensor": "0b678f00183f0935da349b9640b99fb8396e28f3755f64d26a72938ad705ae68"
+   }
+  },
+  "asset/core.europe-airports/surveillance-radar": {
+   "models": {
+    "core.europe-airports/surveillance-radar": "d8920c6cab6d82126cad5738ff5081d912ca2bcffdb805084f039b19b458c003"
+   }
+  },
+  "asset/core.europe-airports/terminal-pier": {
+   "models": {
+    "core.europe-airports/terminal-pier": "76b4ea705865855151ab76aa70145b5c8722fbdbaeeb8228a89ba9205f26abd4"
+   }
+  },
+  "asset/core.europe-airports/terminal-pier-wide": {
+   "models": {
+    "core.europe-airports/terminal-pier-wide": "3993771be9b6757565764def93365f3d4c26d61a99ca4cd9320720fb753f9291"
+   }
+  },
+  "asset/core.europe-airports/vor-beacon": {
+   "models": {
+    "core.europe-airports/vor-beacon": "6363c546a9d57a38aee8282932ba4a94b55de2cc47290d01f9ba4ef2b8f9fe59"
+   }
+  },
+  "asset/core.europe-airports/windsock-mast": {
+   "models": {
+    "core.europe-airports/windsock-mast": "aec3be15b484e475d8ded25e262f604b24d63238b8d93c8e0e2fa61910839f56"
+   }
+  },
+  "asset/core.europe-vehicles/air-freighter": {
+   "models": {
+    "core.europe-vehicles/air-freighter": "c2a386dc7974ae11bee85e158f5c590ff30e7953b9c05c6b654250d3e32f2535"
+   }
+  },
+  "asset/core.europe-vehicles/floatplane": {
+   "models": {
+    "core.europe-vehicles/floatplane": "3c6ce97c763da804095fb482465d45853f226fe4330aa81e5edc06ec5dab62f9"
+   }
+  },
+  "asset/core.europe-vehicles/light-aircraft": {
+   "models": {
+    "core.europe-vehicles/light-aircraft": "2ccf6b252cb1a817ca0ec19db6f00ae9e60e20a7c4134720cf4ea891f9183db0"
+   }
+  },
+  "asset/core.europe-vehicles/light-trainer": {
+   "models": {
+    "core.europe-vehicles/light-trainer": "b9b47e4114aa992e954d0c67f6ff14a0ed91e51262628193081b1c7fb0ab7834"
+   }
+  },
+  "asset/core.europe-vehicles/wide-body-airliner": {
+   "models": {
+    "core.europe-vehicles/wide-body-airliner": "7fc6b0b6746d68515750fb70d700f119455365f94f82126e615f2ce9a9a941ae"
+   }
+  },
+  "asset/core.vehicles-airport/gse-ambulift": {
+   "models": {
+    "core.vehicles-airport/gse-ambulift": "24d3ee578a50c6118667bdc2985e0445f95323348041b5046b94e576f7bfde33"
+   }
+  },
+  "asset/core.vehicles-airport/gse-ambulift-e": {
+   "models": {
+    "core.vehicles-airport/gse-ambulift-e": "0c1e98a7f375007af0d4be235db1a42afa15c7901c830ed63d9231bb7bcadc03"
+   }
+  },
+  "asset/core.vehicles-airport/gse-apron-bus": {
+   "models": {
+    "core.vehicles-airport/gse-apron-bus": "026cab3bb32b079b8754a8dd5444eab04af648d5cb8d3e5c40c371ac627ecd80"
+   }
+  },
+  "asset/core.vehicles-airport/gse-apron-bus-e": {
+   "models": {
+    "core.vehicles-airport/gse-apron-bus-e": "eaa83dbfc280f357ba08c4ff754bb030c8e2cd18b30ea967761c26c33d1071cd"
+   }
+  },
+  "asset/core.vehicles-airport/gse-baggage-cart": {
+   "models": {
+    "core.vehicles-airport/gse-baggage-cart": "5273d1f5b89c68232ee1b4242add3bc01b31477d5830e2e345e35c624625a89b"
+   }
+  },
+  "asset/core.vehicles-airport/gse-baggage-tractor": {
+   "models": {
+    "core.vehicles-airport/gse-baggage-tractor": "e18ec7a8b8bdee87c0a5c21f530c490956ea8aa8bf94951e8f7447dfc2abe0d7"
+   }
+  },
+  "asset/core.vehicles-airport/gse-baggage-tractor-e": {
+   "models": {
+    "core.vehicles-airport/gse-baggage-tractor-e": "d13562b5dee43adc9e455ed8620c39c6f7e17fbb95a38c20212a7a2fbae81162"
+   }
+  },
+  "asset/core.vehicles-airport/gse-belt-loader": {
+   "models": {
+    "core.vehicles-airport/gse-belt-loader": "41c878853d5c96aa22a232e0781f48779dcee14eef0b9088ccc700d71b1d7db1"
+   }
+  },
+  "asset/core.vehicles-airport/gse-belt-loader-e": {
+   "models": {
+    "core.vehicles-airport/gse-belt-loader-e": "e9ca0421b9e1073801c35cc6a3f2596a02371df65cb321a03ecaf7ecc935e258"
+   }
+  },
+  "asset/core.vehicles-airport/gse-catering-truck": {
+   "models": {
+    "core.vehicles-airport/gse-catering-truck": "8c8125dece609fa499a79efd238137579036d4b1f2c108e16ea376afd4ec132f"
+   }
+  },
+  "asset/core.vehicles-airport/gse-catering-truck-a380": {
+   "models": {
+    "core.vehicles-airport/gse-catering-truck-a380": "3bfa131196e94f75022edb08abf4329355c5a7b29e8002b76df2f6e743b3741f"
+   }
+  },
+  "asset/core.vehicles-airport/gse-catering-truck-a380-e": {
+   "models": {
+    "core.vehicles-airport/gse-catering-truck-a380-e": "ecc3dcf49004865d96e340f3032b35fd6545f65183a328739cafb1d01ba32626"
+   }
+  },
+  "asset/core.vehicles-airport/gse-catering-truck-e": {
+   "models": {
+    "core.vehicles-airport/gse-catering-truck-e": "9bea8677f354e12af039a7475acbc8976f5e9bb538ddb5fa2fab3ed617492f64"
+   }
+  },
+  "asset/core.vehicles-airport/gse-cleaning-van": {
+   "models": {
+    "core.vehicles-airport/gse-cleaning-van": "1698e1eaec0cdb92b8da3b252d95961ff88c173a9e5a7abdcdb20a57373ef899"
+   }
+  },
+  "asset/core.vehicles-airport/gse-cleaning-van-e": {
+   "models": {
+    "core.vehicles-airport/gse-cleaning-van-e": "9bda13a4a27e58e247f41ddd3b222ed00de0f951336d613b54949aee8f179dc4"
+   }
+  },
+  "asset/core.vehicles-airport/gse-deicer": {
+   "models": {
+    "core.vehicles-airport/gse-deicer": "e93042703396057440260632c0d8aee53c144499ed31638822dd0390e8701680"
+   }
+  },
+  "asset/core.vehicles-airport/gse-deicer-e": {
+   "models": {
+    "core.vehicles-airport/gse-deicer-e": "f65cb769f95a6e2b7de286297dbc3195d19a84acaf879c87a8683ff7d533136e"
+   }
+  },
+  "asset/core.vehicles-airport/gse-follow-me": {
+   "models": {
+    "core.vehicles-airport/gse-follow-me": "7aea71195272c8c5e02a3cc9e6f0ce306c95da2915ab37ba489b947ca32e8a53"
+   }
+  },
+  "asset/core.vehicles-airport/gse-follow-me-e": {
+   "models": {
+    "core.vehicles-airport/gse-follow-me-e": "a627f9e20c5c3acbc915558fd446ad8a0c124d23310b2a098933ce5d596d1a2a"
+   }
+  },
+  "asset/core.vehicles-airport/gse-fuel-truck": {
+   "models": {
+    "core.vehicles-airport/gse-fuel-truck": "d954ea4ee7fb0317370a7a8ac1a9d21f1c38534c7174cec19ed82ef4365de088"
+   }
+  },
+  "asset/core.vehicles-airport/gse-fuel-truck-e": {
+   "models": {
+    "core.vehicles-airport/gse-fuel-truck-e": "9a9d976406cd3fc7508af2699b9a7633328ebbdd1134959beb11b5004e3cbf88"
+   }
+  },
+  "asset/core.vehicles-airport/gse-gpu": {
+   "models": {
+    "core.vehicles-airport/gse-gpu": "1bb5c1605e36db212e0dea1b01e2e21a635950bad5f93f9f288b33c6dcb8ef0c"
+   }
+  },
+  "asset/core.vehicles-airport/gse-gpu-e": {
+   "models": {
+    "core.vehicles-airport/gse-gpu-e": "a558107de4cc5fd70807547134a53a914b853c9dcaca6e5443ea00118ec7e4a9"
+   }
+  },
+  "asset/core.vehicles-airport/gse-hold-loader": {
+   "models": {
+    "core.vehicles-airport/gse-hold-loader": "9ef15390721b6c0ad4f01ff5b1d98f2128ac85cf61db325398a6e2c9c638a730"
+   }
+  },
+  "asset/core.vehicles-airport/gse-hold-loader-e": {
+   "models": {
+    "core.vehicles-airport/gse-hold-loader-e": "5cb3ed54b63ce9e62e266338a92613121fbed0c73e5a112051cb2f9d0b242a38"
+   }
+  },
+  "asset/core.vehicles-airport/gse-hydrant-dispenser": {
+   "models": {
+    "core.vehicles-airport/gse-hydrant-dispenser": "345de923e27a30650882f7e8f12e795d8d4d6df8d53ce59f353cadf1b7413f38"
+   }
+  },
+  "asset/core.vehicles-airport/gse-hydrant-dispenser-e": {
+   "models": {
+    "core.vehicles-airport/gse-hydrant-dispenser-e": "f51b228b0ae6b47e891d1f5f4c400cdf90dfcad1520a312d41f20c43039d572f"
+   }
+  },
+  "asset/core.vehicles-airport/gse-lav-truck": {
+   "models": {
+    "core.vehicles-airport/gse-lav-truck": "0dad6039b59960cc89244b6b76e22e39174d10c7e4e760442b197b1e803c0d8c"
+   }
+  },
+  "asset/core.vehicles-airport/gse-lav-truck-e": {
+   "models": {
+    "core.vehicles-airport/gse-lav-truck-e": "50049796bf9fea1cb1b4b319490fe86a52af3ee5a305f1a617c0c4aef08cec3b"
+   }
+  },
+  "asset/core.vehicles-airport/gse-main-deck-loader": {
+   "models": {
+    "core.vehicles-airport/gse-main-deck-loader": "5262b8f61d98e963203c53230ac9bbb650ad129dbfadfb5f235ac588ab6ea64b"
+   }
+  },
+  "asset/core.vehicles-airport/gse-main-deck-loader-e": {
+   "models": {
+    "core.vehicles-airport/gse-main-deck-loader-e": "ad3439fb0f333236f388ead327475abce998bad63580b22ed847c2d2614f19ef"
+   }
+  },
+  "asset/core.vehicles-airport/gse-pallet-dolly": {
+   "models": {
+    "core.vehicles-airport/gse-pallet-dolly": "903f1ea95f8a177185b0e3c86afd03483efd20497c8c97c27765c9e47a56a887"
+   }
+  },
+  "asset/core.vehicles-airport/gse-pca": {
+   "models": {
+    "core.vehicles-airport/gse-pca": "cd4f387b50a87720af572b6421aa276f8608fda72e23ef421c5b8317c119b867"
+   }
+  },
+  "asset/core.vehicles-airport/gse-pca-e": {
+   "models": {
+    "core.vehicles-airport/gse-pca-e": "a4078c548401bf39ccdc62f73bb2aac094dd8b8b12351abce97ff42f0a330301"
+   }
+  },
+  "asset/core.vehicles-airport/gse-stairs": {
+   "models": {
+    "core.vehicles-airport/gse-stairs": "3dba979100b7f6e3692c8307a9fa6406e12c4f17aa94593362b3dfa08872fe5d"
+   }
+  },
+  "asset/core.vehicles-airport/gse-stairs-e": {
+   "models": {
+    "core.vehicles-airport/gse-stairs-e": "c85569ec026a2510916df299215e55f822def4ca5c2e149fc2b9718406cc640c"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbar": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbar": "b61312800118035b26e7f1b9c7abf34bcf86846b4b81a2d25a1fb20776bc9d24"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbar-e": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbar-e": "ec88b26b9b107b0122c58472203161ce8b5cd80154a592d98d70ca7bb7b94f60"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbarless": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbarless": "2ad440ef8f16faad3e866f0eeb2a54c68d7d881b6db95d0980fbed9d410d8c67"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbarless-e": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbarless-e": "9ce0b2da552186ccdb95e01e087bfc96ca06fff67a5818f2ca2a4832dd1d533f"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbarless-heavy": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbarless-heavy": "9562fd84d1c1bc660dd3eaa252cde254e4b25bab756f1250aec82d28ef411546"
+   }
+  },
+  "asset/core.vehicles-airport/gse-tug-towbarless-heavy-e": {
+   "models": {
+    "core.vehicles-airport/gse-tug-towbarless-heavy-e": "f1eaf04d04445372b6d86fe4e6fc9cf84907b3a4a7fa279b9ed4827b766c06ca"
+   }
+  },
+  "asset/core.vehicles-airport/gse-uld-dolly": {
+   "models": {
+    "core.vehicles-airport/gse-uld-dolly": "56a69d05396ea5d2cbce9315f99db1e9424f6639a4ae771477f7abbd5dfb0e76"
+   }
+  },
+  "asset/core.vehicles-airport/gse-water-truck": {
+   "models": {
+    "core.vehicles-airport/gse-water-truck": "c2ab032173c8ef7949327d62d11cbf2a2eb80f23afbe32fb510041a48cdef981"
+   }
+  },
+  "asset/core.vehicles-airport/gse-water-truck-e": {
+   "models": {
+    "core.vehicles-airport/gse-water-truck-e": "54d0b344bb22239335a8feb826cef64d59c0a3fb44f834d3db7ac9559868c87c"
+   }
+  },
   "dock/landscape": {
    "models": {
     "core.europe-starter/tree-birch": "5e4e4abdc8fa5d9c1bc487c4499fb93ca01325f7ec8e9c18e68bbcc000be34a5",

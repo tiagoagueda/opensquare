@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Each type's take-offs and landings by hour of the day on the runway (issue #1436, <see cref="AirportMovements.Sources"/>); null: <see cref="MovementsPerHour"/> shared evenly by the types.</summary>
         public List<TypeMovements> Movements;
+
+        /// <summary>Its light aircraft (issue #1430), or null.</summary>
+        public LightNoiseSource Light;
     }
 
     /// <summary>
@@ -43,7 +46,7 @@ namespace OpenSquare.Core.Air
     /// out along the runway, as the contours of noise maps do. Deterministic: sources in order,
     /// pieces in order, one thread.
     /// </summary>
-    public static class AirportNoise
+    public static partial class AirportNoise
     {
         /// <summary>The layer's name (dB, Lden or DNL); land value, wellbeing and the overlays read it through <see cref="Traffic.TrafficNoise.LevelAt"/>.</summary>
         public const string LayerName = "airport-noise";
@@ -284,7 +287,9 @@ namespace OpenSquare.Core.Air
             {
                 foreach (AirportNoiseSource source in sources)
                 {
-                    if (source?.Field != null) Pieces(source, rules, pieces);
+                    if (source?.Field == null) continue;
+                    Pieces(source, rules, pieces);
+                    LightPieces(source, rules, pieces);
                 }
             }
 

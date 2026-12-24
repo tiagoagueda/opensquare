@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import NORMAL_DIGITS, Mesh, _cross, _dot, _norm, _qp, _sub, write_glb  # noqa: E402
+from asset_pictures import with_picture  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
@@ -1502,6 +1503,65 @@ def flying_boat(m):
     fin(m, "awning_blue", -hl + 4.0, 3.8, 2.0, 5.6, 1.9, 2.5, 0.35)
 
 
+def light_gear(m, track, z_main, z_nose, axle_y, width_at, belly):
+    """A light aircraft's tricycle gear: two sprung main legs with small wheels and a nose leg."""
+    for sx in (-1, 1):
+        m.beam("paint_silver", (sx * width_at, belly, z_main), (sx * (track / 2 - 0.08), axle_y, z_main), 0.07)
+        spin_wheel(m, "tyre", sx * track / 2, axle_y, z_main, axle_y, 0.15, seg=8)
+    m.beam("paint_silver", (0, belly + 0.05, z_nose), (0, axle_y, z_nose), 0.07)
+    spin_wheel(m, "tyre", 0, axle_y, z_nose, axle_y, 0.13, seg=8)
+
+
+def light_propeller(m, y, z):
+    """A two-bladed propeller at rest and its spinner."""
+    m.box("paint_black", -0.07, 0.07, y - 0.95, y + 0.95, z - 0.02, z + 0.03)
+    m.tube("paint_silver", (0, y, z - 0.02), (0, y, z + 0.28), 0.16, 0.03, seg=8)
+
+
+@vehicle("light-aircraft", "Light aircraft", "A high-wing single-engine tourer with four seats, for flying clubs and private pilots: ICAO code A, 11 m span, off a 500 m runway.", "air", 230, passengers=3, cargo=0.05)
+def light_aircraft(m):
+    # Issue #1430: the four-seat high-wing tourer of every small airfield, on a tricycle gear.
+    L, span = 8.3, 11.0
+    hl = L / 2
+    yc = 1.25  # fuselage axis above the ground on the gear
+    m.taper("paint_white", 1.0, 1.0, 0.78, 1.95, hl - 3.7, hl - 1.7, hl - 3.5, hl - 2.35)      # cabin, the windscreen raked
+    m.taper("paint_white", 0.95, 0.72, 0.8, 1.55, hl - 1.75, hl - 0.3, hl - 1.75, hl - 0.42)     # engine cowling
+    m.box("paint_black", -0.3, 0.3, 1.0, 1.2, hl - 0.32, hl - 0.27)                               # its air intakes
+    m.tube("paint_white", (0, yc + 0.12, hl - 3.6), (0, yc + 0.25, -hl + 0.3), 0.5, 0.12, seg=8)  # tail cone
+    m.box("glass", -0.46, 0.46, 1.5, 1.88, hl - 2.42, hl - 2.16)                                  # windscreen
+    for sx in (-1, 1):
+        m.box("window", sx * 0.5 - 0.02, sx * 0.5 + 0.02, 1.42, 1.82, hl - 3.35, hl - 2.5)        # cabin windows
+        m.box("red_paint", sx * 0.5 - 0.02, sx * 0.5 + 0.02, 1.12, 1.24, hl - 3.65, hl - 1.8)     # cheat line
+        swept_wing(m, "paint_white", hl - 2.1, 1.6, 1.15, span / 2, 0.2, 1.92, 2.05, 0.18, sx)
+        m.box("red_paint", sx * (span / 2 - 0.02) - 0.04, sx * (span / 2 - 0.02) + 0.04, 2.04, 2.16, hl - 3.4, hl - 2.35)  # wing tip
+        m.beam("paint_white", (sx * 0.48, 0.95, hl - 2.7), (sx * 2.4, 1.98, hl - 2.75), 0.08)     # wing strut
+        swept_wing(m, "paint_white", -hl + 1.1, 0.95, 0.65, 1.7, 0.2, 1.42, 1.42, 0.08, sx)
+    fin(m, "red_paint", -hl + 1.35, 1.25, 0.6, 1.15, 0.7, 1.5, 0.12)
+    light_gear(m, 2.5, hl - 3.3, hl - 1.15, 0.22, 0.45, 0.85)
+    light_propeller(m, 1.2, hl - 0.28)
+
+
+@vehicle("light-trainer", "Training aircraft", "A low-wing single-engine two-seat trainer, for the circuits of flying schools: ICAO code A, 10 m span, off a 450 m runway.", "air", 215, passengers=1)
+def light_trainer(m):
+    # Issue #1430: a two-seat school aircraft, with a bubble canopy over the low wing.
+    L, span = 8.0, 10.0
+    hl = L / 2
+    yc = 1.2
+    m.taper("paint_white", 1.05, 0.95, 0.75, 1.5, hl - 4.0, hl - 1.6, hl - 4.0, hl - 1.7)         # cockpit
+    m.taper("paint_white", 1.0, 0.7, 0.8, 1.42, hl - 1.7, hl - 0.3, hl - 1.75, hl - 0.4)          # engine cowling
+    m.box("paint_black", -0.28, 0.28, 0.95, 1.12, hl - 0.32, hl - 0.27)
+    m.taper("glass", 0.92, 0.6, 1.5, 2.0, hl - 3.8, hl - 1.75, hl - 3.3, hl - 2.4)                # canopy
+    m.tube("paint_white", (0, yc, hl - 3.9), (0, yc + 0.2, -hl + 0.3), 0.45, 0.12, seg=8)         # tail cone
+    for sx in (-1, 1):
+        m.box("awning_blue", sx * 0.515 - 0.02, sx * 0.515 + 0.02, 1.15, 1.28, hl - 3.95, hl - 1.7)  # cheat line
+        swept_wing(m, "paint_white", hl - 1.9, 1.5, 1.05, span / 2, 0.2, 0.78, 1.02, 0.18, sx)    # low wing, raised to the tips
+        m.box("awning_blue", sx * (span / 2 - 0.02) - 0.04, sx * (span / 2 - 0.02) + 0.04, 1.0, 1.14, hl - 3.1, hl - 2.15)
+        swept_wing(m, "paint_white", -hl + 1.0, 0.9, 0.6, 1.5, 0.2, 1.35, 1.35, 0.08, sx)
+    fin(m, "awning_blue", -hl + 1.3, 1.2, 0.6, 1.1, 0.65, 1.38, 0.12)
+    light_gear(m, 2.6, hl - 2.9, hl - 1.1, 0.2, 1.0, 0.85)
+    light_propeller(m, 1.13, hl - 0.28)
+
+
 @vehicle("helicopter", "Helicopter", "A light twin-engine helicopter for air ambulance or police work.", "air", 280, passengers=6)
 def helicopter(m):
     helicopter_body(m, "red_paint")
@@ -1717,6 +1777,8 @@ CAPACITY = {
     "air-freighter":        (0, 0, 0, 3, 650.0, "general", 0, 0, False, 90, 1),
     "floatplane":           (6, 0, 0, 1, 1.0, "general", 1, 8, False, 15, 1),
     "flying-boat":          (30, 0, 0, 3, 8.0, "general", 1, 8, False, 20, 1),
+    "light-aircraft":       (3, 0, 0, 1, 0.5, "general", 2, 10, False, 5, 1),
+    "light-trainer":        (1, 0, 0, 1, 0.1, "general", 1, 10, False, 5, 1),
     "helicopter":           (6, 0, 0, 1, 0, "", 2, 8, False, 0, 1),
     "evtol-air-taxi":       (4, 0, 0, 1, 0.3, "", 2, 8, False, 0, 1),
     "hot-air-balloon":      (4, 0, 0, 1, 0, "", 1, 20, False, 0, 1),
@@ -1789,6 +1851,8 @@ PERFORMANCE = {
     "air-freighter":        (1.7, 1.8, 3.5, 55000, 144.0, 347.0, 0, 38.0, 0),
     "floatplane":           (1.2, 1.0, 2.0, 340, 1.0, 2.4, 0, 0, 0),
     "flying-boat":          (1.3, 1.2, 2.0, 3500, 12.9, 19.7, 0, 0, 0),
+    "light-aircraft":       (1.5, 1.5, 2.5, 134, 0.77, 1.16, 3, 6.0, 0),
+    "light-trainer":        (1.5, 1.5, 2.5, 75, 0.53, 0.8, 3, 6.0, 0),
     "helicopter":           (2.0, 2.0, 3.0, 940, 1.9, 3.0, 0, 0, 0),
     "evtol-air-taxi":       (2.0, 2.0, 3.0, 600, 1.6, 2.2, 0, 0, 0),
     "hot-air-balloon":      (0.2, 0.2, 0.5, 0, 0.4, 0.85, 0, 0, 0),
@@ -1863,6 +1927,8 @@ ENERGY = {
     "air-freighter":        ("kerosene", 9.8, 9000, None, 0, 0, "single", 24800, 105, 210, 128),
     "floatplane":           ("avgas", 0.55, 700, None, 0, 0, "single", 1400, 8, 40, 95),
     "flying-boat":          ("kerosene", 3.2, 2000, None, 0, 0, "single", 8100, 26, 90, 104),
+    "light-aircraft":       ("avgas", 0.18, 1200, None, 0, 0, "single", 400, 1.0, 12, 100),
+    "light-trainer":        ("avgas", 0.12, 900, None, 0, 0, "single", 270, 0.7, 8, 97),
     "helicopter":           ("kerosene", 1.1, 650, None, 0, 0, "single", 2800, 8, 40, 105),
     "evtol-air-taxi":       ("battery", 1.2, 150, None, 0, 0, "single", 0, 0, 0, 70),
     "hot-air-balloon":      ("lpg", 2.7, 30, None, 0, 0, "single", 8100, 5, 0, 85),
@@ -1937,6 +2003,8 @@ COSTS = {
     "air-freighter":        (160_000_000, 30, 90_000_000, "straight_line", 10, 5.5, 1_500_000, 3, 120_000, 0.4),
     "floatplane":           (2_200_000, 30, 6_000_000, "straight_line", 10, 0.6, 40_000, 3, 30_000, 0.4),
     "flying-boat":          (35_000_000, 35, 10_000_000, "straight_line", 10, 3.0, 450_000, 3, 40_000, 0.4),
+    "light-aircraft":       (420_000, 30, 3_000_000, "straight_line", 20, 0.25, 6_000, 3, 20_000, 0.4),
+    "light-trainer":        (200_000, 25, 2_500_000, "straight_line", 20, 0.2, 5_000, 3, 20_000, 0.4),
     "helicopter":           (7_000_000, 25, 3_000_000, "straight_line", 15, 8.0, 150_000, 4, 20_000, 0.4),
     "evtol-air-taxi":       (4_500_000, 15, 2_000_000, "straight_line", 10, 3.0, 120_000, 4, 15_000, 0.4),
     "hot-air-balloon":      (50_000, 10, 5_000, "straight_line", 5, 2.0, 3000, 5, 1_000, 0.5),
@@ -2079,6 +2147,7 @@ def spec_toml(v):
 #   boarding_doors   doors the stand serves with bridges, stairs or ambulifts
 #   holds            cargo compartments a loader serves (a freighter's main deck counts)
 #   fuel_l_per_km    fuel burned per km on a typical flight (the same as [vehicle_energy] primary_per_km)
+#   field_length_m   take-off field length; a slower aircraft than the airliners that gives it flies as light traffic (#1430)
 # Helicopters and eVTOL:
 #   d_m              largest dimension with the rotors turning; rd_m rotor diameter; ucw_m undercarriage contact width
 #   perf_class_capable  can fly performance class 1 (twin-engine or equivalent redundancy); perf_class its best class
@@ -2108,6 +2177,10 @@ AIRCRAFT = {
     "flying-boat": dict(code_letter="C", omgws_m=5.3, omgws_band=2, tail_height_m=8.1, approach_speed_kt=90, wake_category="M",
                         length_m=19.8, fuselage_width_m=2.6, boarding_doors=1, holds=1, fuel_l_per_km=3.2,
                         tod50_water_m=815.0, min_depth_m=1.8, max_wave_m=1.2, amphibian=True),
+    "light-aircraft": dict(code_letter="A", omgws_m=2.65, omgws_band=1, tail_height_m=2.7, approach_speed_kt=65, wake_category="L",
+                           length_m=8.3, fuselage_width_m=1.0, boarding_doors=1, holds=1, fuel_l_per_km=0.18, field_length_m=500.0),
+    "light-trainer": dict(code_letter="A", omgws_m=2.75, omgws_band=1, tail_height_m=2.5, approach_speed_kt=60, wake_category="L",
+                          length_m=8.0, fuselage_width_m=1.05, boarding_doors=1, holds=0, fuel_l_per_km=0.12, field_length_m=450.0),
     "hot-air-balloon": dict(length_m=25.0, fuselage_width_m=16.7, boarding_doors=1),
     "airship": dict(code_letter="B", length_m=76.7, fuselage_width_m=21.8, tail_height_m=17.5, wake_category="L", boarding_doors=1),
 }
@@ -2145,6 +2218,7 @@ ROLES = {
     "high-speed-coach": "train", "electric-locomotive": "locomotive", "container-wagon": "wagon",
     "tank-wagon": "wagon", "hopper-wagon": "wagon", "ro-pax-ferry": "ship", "container-feeder": "ship",
     "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
+    "light-aircraft": "aircraft", "light-trainer": "aircraft",
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",
@@ -2246,7 +2320,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)))
+            f.write(with_picture(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)), PACKAGE_ID, v["id"]))
         if args.list:
             print(f"{v['id']:24} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(args.out)
