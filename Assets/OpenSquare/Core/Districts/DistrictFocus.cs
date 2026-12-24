@@ -174,6 +174,7 @@ namespace OpenSquare.Core.Districts
                 case DistrictFocusKind.Port: return Translations.Mark("Port");
                 // TRANSLATORS: What a district specialises in. Short text: keep the translation short too
                 case DistrictFocusKind.Farming: return Translations.Mark("Farming");
+                // TRANSLATORS: A district that specialises in nothing. Short text: keep the translation short too
                 default: return Translations.Mark("No focus");
             }
         }
