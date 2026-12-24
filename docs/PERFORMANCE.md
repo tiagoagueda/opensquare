@@ -619,7 +619,9 @@ Also in #1124:
   road edit, and every junction of the map was drawn again for the track
   and paint through it (14 144 on the motorway map). Now only those whose
   lanes changed are (`JunctionDrawStamp`: their arms' lanes and turns by
-  content, not by their place in the network).
+  content, not by their place in the network). A roundabout's entries also
+  count whether their lane comes from another roundabout, on which their
+  give-way line depends (#1625).
 - **Overhead wires and third rail** were built twice per road edit, the
   second time when the lanes followed a tick later. They now wait for the
   lanes (`LaneLag`, at most 8 frames) and build once.

@@ -3633,7 +3633,8 @@ them on the road.
 - **At a junction:** a stop line across each approach lane at signals, all-way
   stops and the stop approaches of a priority junction; a give-way line (dashed,
   or sharks' teeth where the style has them) across each yielding approach, and
-  across a roundabout's entries. Set back from the junction's edge, further
+  across a roundabout's entries (not on a short link between two of them, see
+  "Where vehicles wait"). Set back from the junction's edge, further
   where a crossing lies there: always behind the crossing's paint, with half a
   metre clear (`CrossingPaint.LineBack`, #1175). A road coming up to a level crossing (railway or
   tram track of its own) has a stop line 3.2 m back, behind the barrier or the
