@@ -35,16 +35,35 @@ namespace OpenSquare.Simulation.Transport
             return false;
         }
 
-        /// <summary>The rolling road of the terminal with this key, as its card and the view show it; false when none runs there.</summary>
-        public bool RollingRoadOf(long terminalKey, out ShuttleLine line)
+        /// <summary>
+        /// The rolling road of the terminal with this key, its end there and its figures with all its staff, as the card
+        /// and the view show them; false when none runs there.
+        /// </summary>
+        public bool RollingRoadOf(long terminalKey, out ShuttleLine line, out int end, out RollingRoadFigures figures)
         {
-            foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites)
+            foreach ((RollingRoadSite site, RollingRoadFigures f) in RollingRoadSites)
             {
                 line = Shuttles.Find(site.Line);
-                if (line != null && m_Ends.TryGetValue(site.Line, out var e) && (e.key0 == terminalKey || e.key1 == terminalKey)) return true;
+                if (line == null || !m_Ends.TryGetValue(site.Line, out var e) || (e.key0 != terminalKey && e.key1 != terminalKey)) continue;
+                end = e.key0 == terminalKey ? 0 : 1;
+                figures = f;
+                return true;
             }
 
             line = null;
+            end = 0;
+            figures = default;
+            return false;
+        }
+
+        /// <summary>Whether a line is a rolling road that runs, by its number.</summary>
+        public bool IsRollingRoad(int lineNumber)
+        {
+            foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites)
+            {
+                if (site.Line == lineNumber) return true;
+            }
+
             return false;
         }
 

@@ -173,7 +173,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         // The shuttle lines among the lines, and the work at their terminals.
-        void Step(BusService buses, ulong now)
+        internal void Step(BusService buses, ulong now)
         {
             int tps = SimConstants.TicksPerSecond;
             foreach (BusService.Line line in buses.Lines)

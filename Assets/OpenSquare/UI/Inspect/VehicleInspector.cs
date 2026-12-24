@@ -456,6 +456,12 @@ namespace OpenSquare.UI
         {
             BusService.Line line = spot.Line;
             BusService.Run run = spot.Run;
+            if (BusService.IsRollingRoad(line))
+            {
+                RollingRoadCard.Train(world, line, run, view);
+                return;
+            }
+
             if (line.Freight)
             {
                 // A freight train (#207): the goods it carries, not a line's passengers.

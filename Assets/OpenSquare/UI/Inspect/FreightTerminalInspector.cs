@@ -126,9 +126,11 @@ namespace OpenSquare.UI
             TerminalTrains trains = null;
             if (buses != null) buses.TryTerminalTrains(m_Model.Key, out trains);
 
-            if (m_Model.Missing != null) view.Row(IconKind.Warning, Translations.T(m_Model.Missing), null, FactTone.Warning);
+            string missing = RollingRoadLines.GoodsMissing(m_Model);
+            if (missing != null) view.Row(IconKind.Warning, Translations.T(missing), null, FactTone.Warning);
             FillUses(em, work, view);
-            FillTrains(em, work, runs, yard, trains, view);
+            if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
+            RollingRoadCard.Fill(em.World, work, view);
             FillStaff(terminal, view);
 
             string shape = Shape(em, terminal, t, trains);
@@ -320,8 +322,10 @@ namespace OpenSquare.UI
             TransitVehicleType standard = (loco.Length == 0 ? trains?.Default : null) ?? FreightTrains.DefaultTrain(AssetCatalog.Current, track, today) ?? RailFreight.Train;
             // The train goes with the hours in one command: the ones it has stay.
             void Send(string l, string w) => CommandQueue.Enqueue(new SetTerminalTrainCommand(t.Number, l, w, hours.OpenMinute, hours.CloseMinute, hours.Days));
-            m_Page.Add(FreightYardInspector.LocomotiveRow(standard, locos, loco, wagon, wagons, Send));
-            if (loco.Length > 0) m_Page.Add(FreightYardInspector.WagonRow(wagons, loco, wagon, Send));
+            // Where only lorries board there is no goods train to choose.
+            bool goods = !RollingRoadLines.OnlyRamp(m_Model);
+            if (goods) m_Page.Add(FreightYardInspector.LocomotiveRow(standard, locos, loco, wagon, wagons, Send));
+            if (goods && loco.Length > 0) m_Page.Add(FreightYardInspector.WagonRow(wagons, loco, wagon, Send));
 
             m_Page.Add(PartsRow(em, terminal, t, trains));
             PartOf picked = m_Parts.Find(p => p.Id == m_Picked);
