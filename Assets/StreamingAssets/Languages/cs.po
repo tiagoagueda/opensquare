@@ -1289,6 +1289,7 @@ msgstr "Dohoda s tímto číslem neexistuje."
 #: Assets/OpenSquare/Commands/GalleryCommands.cs
 #: Assets/OpenSquare/Commands/HeliportCommands.cs
 #: Assets/OpenSquare/Commands/HubCommands.cs
+#: Assets/OpenSquare/Commands/IslandCommands.cs
 #: Assets/OpenSquare/Commands/MallCommands.cs
 #: Assets/OpenSquare/Commands/MonorailCommands.cs
 #: Assets/OpenSquare/Commands/NationalAssetCommands.cs
@@ -1299,7 +1300,11 @@ msgstr "Dohoda s tímto číslem neexistuje."
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 #: Assets/OpenSquare/Commands/SkiRunCommands.cs
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs
+#: Assets/OpenSquare/Commands/StationCommands.cs
+#: Assets/OpenSquare/Commands/StationPartCommands.cs
+#: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/StreetLiftCommands.cs
+#: Assets/OpenSquare/Commands/StreetStopCommands.cs
 #: Assets/OpenSquare/Commands/TerraformCommand.cs
 #: Assets/OpenSquare/Commands/TerraformSlopeCommand.cs
 #: Assets/OpenSquare/Commands/TransportCommands.cs
@@ -1355,6 +1360,7 @@ msgstr "Cheaty, ukázky a vlastní události scénáře vyžadují zapnutý chea
 #: Assets/OpenSquare/Commands/AreaClearUndoWorks.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
+#: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 msgid "Too late to undo: it was built too long ago."
 msgstr "Na vrácení je pozdě: bylo postaveno příliš dávno."
@@ -1634,6 +1640,10 @@ msgstr ""
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
 msgid "The ground here is clean."
 msgstr "Půda je tady čistá."
+
+#: Assets/OpenSquare/Commands/ConvertStationCommand.cs
+msgid "There is no old station there."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/DamCommands.cs
 msgid "Proposed: a contested project, the dam is built once it is approved."
@@ -1975,6 +1985,16 @@ msgstr "Není v žádném přestupním uzlu."
 msgid "No irrigation scheme there."
 msgstr "Tady není žádný zavlažovací systém."
 
+#. What a drawn island platform is called in the city's list of projects (#1397).
+#: Assets/OpenSquare/Commands/IslandCommands.cs
+msgid "Island platform"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/IslandCommands.cs
+#: Assets/OpenSquare/Commands/PlatformUndo.cs
+msgid "Parts stand on it now: remove them first."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
 #: Assets/OpenSquare/Commands/ModalFilterCommands.cs
@@ -2122,7 +2142,9 @@ msgid "The town's contract asks for more vehicles on this line."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LineContracts.cs
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
+#: Assets/OpenSquare/Simulation/Transport/LineFares.cs
 #: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
@@ -2142,12 +2164,17 @@ msgstr ""
 msgid "The town changed the contract for line {0}, run by {1}."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LinePlatformCommands.cs
+msgid "There is no such platform."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
 msgstr "Stát se žádá jen o státní silnice a železnice."
 
 #. "{0}, {1}": A heading in the lobby for works command. {0} is a value; {1} is a value | "road": A heading in the lobby for works command. Short text: keep the translation short too
 #. A text in the chat roles. {0} is the office; {1} is the where
+#. Joining a list of numbers (#1392): {0} the list so far, {1} the next one; ", " between all but the last two
 #. A heading in the hud. {0} is the title; {1} is the price
 #. A row in a panel in the harvest cards, beside the farm icon. {0} is the crop; {1} is the stage
 #. A text in the household inspector. {0} is the tc; {1} is the age on
@@ -2160,6 +2187,7 @@ msgstr "Stát se žádá jen o státní silnice a železnice."
 #. A text in the multiplayer players hud. {0} is the text; {1} is the municipality name
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Submenus.cs
 #: Assets/OpenSquare/UI/Inspect/FieldInspector.cs
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -2992,6 +3020,33 @@ msgstr "Stát nemohl linku provozovat."
 msgid "The state could not run the line it granted"
 msgstr "Stát nemohl provozovat linku, kterou schválil"
 
+#. What a drawn platform is called in the city's list of projects (#1389).
+#. A row in a panel in the underground hud. Short text: keep the translation short too
+#: Assets/OpenSquare/Commands/StationCommands.cs
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Platform"
+msgstr "Nástupiště"
+
+#: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "There is no platform there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "This platform belongs to a station as it was built: it cannot be reshaped."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "An island platform is resized with the island tool."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationPartCommands.cs
+msgid "There is no station part there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationPresetCommands.cs
+msgid "Nothing of the station is left to undo."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "A street needs a name."
 msgstr "Ulice potřebuje název."
@@ -3023,6 +3078,16 @@ msgstr "Vyberte křižovatku nebo zatáčku na konci silnice."
 #: Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "The street does not go on past that point."
 msgstr "Ulice za tímto bodem nepokračuje."
+
+#. What a bus or tram stop drawn along a street is called in the city's list of projects (#1401).
+#: Assets/OpenSquare/Commands/StreetStopCommands.cs
+msgid "Street stop"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StreetStopCommands.cs
+#: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
+msgid "A line uses it now: remove the line first."
+msgstr "Teď to používá vedení: nejprve ho odstraňte."
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -3233,10 +3298,6 @@ msgstr "Vrátit lze jen to, co jste postavili před chvílí."
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "Lines join it now: undo or remove them first."
 msgstr "Teď se na to napojují vedení: nejprve je vraťte nebo odstraňte."
-
-#: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
-msgid "A line uses it now: remove the line first."
-msgstr "Teď to používá vedení: nejprve ho odstraňte."
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -5646,6 +5707,10 @@ msgstr "Obrázek modelu má {0} x {1} pixelů; povoleno je nejvýše {2} na stra
 #, csharp-format
 msgid "The model's images hold more than {0} million pixels."
 msgstr "Obrázky modelu obsahují víc než {0} milionů pixelů."
+
+#: Assets/OpenSquare/Core/Blueprints/BlueprintStations.cs
+msgid "presets never include a throat: turnouts, signals and interlockings are drawn and paid apart"
+msgstr ""
 
 #. A text in the pace explanation. {0} is the count
 #: Assets/OpenSquare/Core/Calendar/PaceExplanation.cs
@@ -14042,6 +14107,10 @@ msgstr "Metro zde nelze postavit."
 msgid "The road cannot be built there."
 msgstr "Silnici zde nelze postavit."
 
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "A platform stands in the way: remove the platform first."
+msgstr ""
+
 #. why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -16678,6 +16747,18 @@ msgstr "Jednotky mají různé napájení."
 msgid "Their couplers do not match."
 msgstr "Jejich spřáhla k sobě nepasují."
 
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "Choose how the line's fares are checked."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "Freight trains carry no riders."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "These vehicles have no driver: riders cannot board past one."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/FareZones.cs
 msgid "Too many fare zones."
 msgstr "Příliš mnoho tarifních pásem."
@@ -17077,10 +17158,6 @@ msgid "Too many stations for this monorail."
 msgstr "Příliš mnoho stanic pro tuto jednokolejku."
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
-msgid "A station must stand on a straight stretch of beam."
-msgstr "Stanice musí stát na rovném úseku nosníku."
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "The new line cannot leave the beam here: the ground ahead rises too steeply."
 msgstr "Nová linka tu nemůže opustit nosník: terén před ní stoupá příliš prudce."
 
@@ -17106,6 +17183,472 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/PlatformRules.cs
 msgid "Trains pass too fast for people to cross on the level"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "No room to move the tracks apart: the curves would run past a junction or the end of the track."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The curves to move the tracks apart would be too tight here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "Other track is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A road is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A platform is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A building is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "Track on a bridge, a viaduct or in a tunnel is not moved apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A platform stands beside the track that would move: remove it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "An island needs track on both sides: draw it between two tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The two tracks do not run side by side along the island."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The other track does not run beside this stretch."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The tracks are too close for an island."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The two tracks are of different kinds: an island serves one kind for now."
+msgstr ""
+
+#. Refusing to remove a drawn platform that lines stop at (#1392). {1} is the line numbers, e.g. "3" or "3 and 7"
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+#, csharp-format
+msgid "Line {1} stops here: re-route or pin it elsewhere first."
+msgid_plural "Lines {1} stop here: re-route or pin them elsewhere first."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Joining a list of numbers (#1392): {0} the list so far, {1} the next one; ", " between all but the last two
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+#, csharp-format
+msgid "{0} and {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+msgid "The trains are longer than the platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+msgid "Too steep for trains to stand: a line cannot end at this platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+msgid "A vacuum tube line calls only at platforms with airlocks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+msgid "The platform's screen doors are laid out for other trains' doors."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+msgid "The trains cannot stand at this platform going this way."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/MonorailPlatforms.cs
+msgid "A station needs a gentler curve: its platforms cannot stand on so sharp a turn of the beam."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The viaduct's deck is widened for it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The slope beside it is cut back."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "A cut-and-cover station box is dug round it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The track is too deep for a box: a station cavern is mined round it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "This bridge's deck cannot be widened for a platform: only viaducts and girder bridges can."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The cutting is too deep to make room for a platform here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "A platform needs track beside it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Track in a street gets a street stop: use the street stop tool."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "The platform runs off the end of the track."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too short for a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Platforms cannot stand over a switch, a crossing or a junction."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too tight a bend for a platform this wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "A tighter curve than platforms should have: trains stand away from the edge."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too tight a curve for a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Steeper than platforms should be."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too steep for a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too steep for trains to stand: no line may end here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Narrower than platforms should be."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too narrow for trains passing at this speed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "The platform's ends are too narrow."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Platforms of this kind are not built at this height here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Too close to the platform edge: people need room to pass."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
+msgid "Does not fit on the platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationBox.cs
+#: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
+msgid "The track is too shallow here for a station box."
+msgstr "Kolej je zde pro hloubenou stanici příliš mělko."
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationBox.cs
+#: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
+msgid "The track is too deep here for a station box."
+msgstr "Kolej je zde pro hloubenou stanici příliš hluboko."
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Stairs"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-escalator.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-escalator/asset.toml
+msgid "Escalator"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. A button label in the emergency panel (element os-quiet). Short text: keep the translation short too
+#. A button label in the evacuation hud (element os-frame-action). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#: Assets/OpenSquare/UI/Hud/EvacuationHud.cs
+msgid "Lift"
+msgstr "Zrušit"
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Ramp"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.europe-railways/footbridge.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/footbridge/asset.toml
+msgid "Footbridge"
+msgstr "Lávka"
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Underpass"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-foot-crossing.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-foot-crossing/asset.toml
+msgid "Foot crossing"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-concourse.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
+msgid "Concourse"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-concourse-over-tracks.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse-over-tracks/asset.toml
+msgid "Concourse over the tracks"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-building.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-building/asset.toml
+msgid "Station building"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-street-entrance.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance/asset.toml
+msgid "Street entrance"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-street-entrance-stairs.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
+msgid "Stairs from the street"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Canopy"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Bench"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "End barrier"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "End ramp"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-mini-high.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-mini-high/asset.toml
+msgid "Mini-high platform"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-airlock.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-airlock/asset.toml
+msgid "Airlock"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-screen-doors-half.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-half/asset.toml
+msgid "Half-height screen doors"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-screen-doors-full.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-full/asset.toml
+msgid "Full-height screen doors"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Ticket gates"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-validator.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-validator/asset.toml
+msgid "Validator"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-ticket-machine.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ticket-machine/asset.toml
+msgid "Ticket machine"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-staff-point.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-staff-point/asset.toml
+msgid "Staff point"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Control room"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#. name of the asset core.stations/station-part-vacuum-plant.
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-vacuum-plant/asset.toml
+msgid "Vacuum plant"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Station box"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Station cavern"
+msgstr ""
+
+#. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
+msgid "Station part"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "This part does not stand on a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "This part cannot be placed by hand."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Only vacuum tube platforms have airlocks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "People need room to pass behind it: widen the platform first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Bus and coach stops have no screen doors."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Something stands there already."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Nobody reaches this end at track level: close it with a barrier."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "People may not cross third-rail track on the level."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "A short warning for people crossing."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Too short a warning for people to cross before a train."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "A vacuum tube line calls only at platforms with an airlock."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "The line's riders pass ticket gates: the station has none."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "The line's riders use validators: the station has none."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "The trains' doors do not line up with the screen doors."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Place it on a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "It must reach a platform on each side of the tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
+msgid "Only underground stations have street entrances down to them."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
+msgid "An underground platform has no way to the street: build stairs, escalators or a lift to an entrance."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
+msgid "An underground platform needs two separate ways out to the street."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
+msgid "That is the last way to a platform: build another first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
+msgid "Only a double track can be split for an island between its tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
+msgid "This track cannot be split into two single tracks."
 msgstr ""
 
 #. A text in the power stops. {0} is the vehicles; {1} is the to string
@@ -17345,6 +17888,135 @@ msgstr "Převýšení je pro tento výtah příliš velké."
 #: Assets/OpenSquare/Core/Transit/StreetLifts.cs
 msgid "The upper street is too far from the shaft for a footbridge."
 msgstr "Horní ulice je od šachty na lávku příliš daleko."
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Nobody may cross this road on foot to reach an island"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "No room for a crossing to the island between the junctions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "No room for the island's ramps: it is not step-free"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Not step-free: nobody can cross the road to this island any more"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "Buses call only at a tram island or cape"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "Buses cannot call where the track runs both ways"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "No lane buses drive in leads onto the track here"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "A solid line keeps buses off the track here"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
+msgid "The pavement is too narrow for the ramps and a clear footway: draw it with a plain kerb"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
+msgid "The pavement is too narrow for the ramps and a clear footway: the stop can take the parking lane"
+msgstr ""
+
+#. A kind of street stop (#1401): the pavement brought out to the tram track.
+#. name of the asset core.europe-transit/tram-stop-cape.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
+msgid "Boarding cape"
+msgstr "Zastávkový mys"
+
+#. A kind of street stop (#1401): a raised island in the street beside the track or lane.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Island stop"
+msgstr ""
+
+#. A kind of street stop (#1401): a platform on the street's median.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Stop on the median"
+msgstr ""
+
+#. A kind of street stop (#1401): at the kerb, the pavement as its platform.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
+msgid "Kerbside stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "There is no tram track in this street"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A stop is drawn along a street"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Buses do not drive in this lane"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A bus stops at the kerb lane or beside a boarding platform"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "There is no pavement on this side to wait on"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too short for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "No room for a stop between the junctions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Shorter than the longest vehicle: its last doors stay shut"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Narrower than a stop's preferred waiting room"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too narrow to wait on"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "A median used from both sides is too narrow for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Steeper than a stop should be"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+msgid "Too steep for a stop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "There is a stop here already."
+msgstr "Zastávka tu už je."
+
+#. Why a street's lanes cannot be changed as the player asked: a drawn bus or tram stop needs what the change takes away.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
+msgid "A stop drawn along this street would lose its lane, its track or its kerb: remove the stop first."
+msgstr ""
+
+#. Why a street's lanes cannot be changed as the player asked: two bus or tram stops drawn along it would then need the same lane or the same platform.
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
+msgid "Two stops drawn along this street would end up in the same place: remove one of them first."
+msgstr ""
 
 #. A text in the transit hub. {0} is a value
 #: Assets/OpenSquare/Core/Transit/TransitHubs.cs
@@ -18082,14 +18754,6 @@ msgstr "Odříznout terén do zvolené hloubky"
 msgid "Above ground"
 msgstr "Nad zemí"
 
-#: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
-msgid "The track is too shallow here for a station box."
-msgstr "Kolej je zde pro hloubenou stanici příliš mělko."
-
-#: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
-msgid "The track is too deep here for a station box."
-msgstr "Kolej je zde pro hloubenou stanici příliš hluboko."
-
 #: Assets/OpenSquare/Core/Underground/UtilityGalleries.cs
 msgid "Compact utility gallery"
 msgstr "Kompaktní kolektor"
@@ -18169,6 +18833,15 @@ msgstr "objekt inženýrských sítí"
 msgid "the stop, depot or car park"
 msgstr "zastávka, depo nebo parkoviště"
 
+#. A text in the undo button's mouse-over: what undo takes back, a platform drawn or reshaped (#1389)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the platform"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the station part"
+msgstr ""
+
 #. A text in the undo text. {0} is the count
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 #, csharp-format
@@ -18235,6 +18908,20 @@ msgid_plural "the blueprint ({0} pieces)"
 msgstr[0] "šablona ({0} díl)"
 msgstr[1] "šablona ({0} díly)"
 msgstr[2] "šablona ({0} dílů)"
+
+#. A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the station ({0} piece)"
+msgid_plural "the station ({0} pieces)"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the street stop"
+msgstr ""
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -19923,6 +20610,12 @@ msgstr "Podržte tlačítko pro sázení stromů, s Ctrl je proředíte na nasta
 msgid "{0} across, {1} trees a hectare, {2}"
 msgstr "Šířka {0}, stromů na hektar: {1}, {2}"
 
+#. Hint of the prop tool while a station preset is held (#1381). {0} is the preset's name.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "Click a railway to put the station {0} beside it. Turned more than a quarter with R it runs the other way along the track; M puts it on the other side; right-click lets it go."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go."
 msgstr "Klikněte pro položení kopie, kolikrát chcete. R ji otočí o 15°, Shift+R o 1°, M ji zrcadlí; kliknutím pravým tlačítkem ji pustíte."
@@ -20918,6 +21611,125 @@ msgstr "{0}: délka {1}, převýšení {2}, {3}."
 #: Assets/OpenSquare/Presentation/Transport/SkiRunTool.cs
 msgid "Click a ski run to remove it."
 msgstr "Klikněte na sjezdovku pro její odstranění."
+
+#. The length and width of a platform being drawn, by the cursor (#1389). {0} is a length; {1} is a width
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+#, csharp-format
+msgid "{0} long, {1} wide"
+msgstr ""
+
+#. Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "The tracks are moved apart for it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Drag an island's middle to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Click a platform to remove it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Pick a part to place: stairs, a lift, a footbridge, a canopy."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Click the platform it starts from."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Click the platform it goes to. Right click to start again."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Click a platform to place it. R turns a part standing on its own."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, {2} at once"
+msgstr ""
+
+#. By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Draws the old stop again: its lines keep it."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Takes the parking lane for its ramps and a clear footway."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1403): it has a raised kerb with ramps (and, for a tram at the kerb, a raised road), so people in wheelchairs can board. {0} is the kerb's height
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "Step-free, raised to {0}"
+msgstr ""
+
+#. By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "A signal holds the traffic while doors are open."
+msgstr ""
+
+#. By the cursor while drawing a tram island or cape (#1558): buses call there too, stopping in the tram track lane at its edge.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Buses call too, in the track lane"
+msgstr ""
+
+#. On the card while drawing a tram or bus stop again: the vehicles that call do not board level, but the crew put out a ramp. Short text: keep the translation short too
+#. The accessibility mark on a station's card: step-free with a ramp put out by staff or the train's crew. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Step-free, assisted"
+msgstr ""
+
+#. On the card while drawing a tram or bus stop again: the platform is raised, but the floors of the vehicles that call there are too high or too low for it
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Not step-free: the vehicles that call do not match its height"
+msgstr ""
+
+#. On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Crossing at the junction's lights"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): a new crossing with traffic lights (and tram signals) is built with it.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "New crossing with lights"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): a new zebra crossing without lights is built with it.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "New zebra crossing"
+msgstr ""
+
+#. On the card while drawing an island stop (#1402): it has ramps and a crossing, so wheelchair users can use it.
+#. The accessibility mark on a station's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Step-free"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Press on a street with tram track and drag along it to draw a tram stop: on the pavement at the kerb, over the lanes a cape, beside the track an island."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Press in the kerb lane, or the lane beside a median, and drag along it to draw a bus stop."
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Ask the state to run a line instead: click its stations in order."
@@ -22668,6 +23480,124 @@ msgstr "Kanálu chybí voda"
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr "Plavební komory kanálu {0} spotřebují denně {1}, ale zdroj vody dává jen {2} denně: zdrže klesají a lodě čekají u komor, než se znovu naplní. Pomohlo by méně proplavení nebo napájení kanálu z větší řeky."
 
+#: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
+msgid "This is not an island platform."
+msgstr ""
+
+#. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
+#. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why no platform there takes the line's trains.
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
+#, csharp-format
+msgid "Stop {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
+msgid "The line has no such stop."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
+msgid "The line calls there only one way."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
+msgid "That platform is not at this stop."
+msgstr ""
+
+#. Refusing to remove a monorail station's platform its lines stop at (#1400). {1} is the line numbers, e.g. "3" or "3 and 7"
+#: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
+#, csharp-format
+msgid "Monorail {1} stops here: take the line down first."
+msgid_plural "Monorails {1} stop here: take the lines down first."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
+msgid "A monorail station's own platforms keep the shape it was built with."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformBuilds.cs
+msgid "Another platform stands there."
+msgstr ""
+
+#. A notification's heading when water or subsidence takes drawn platforms. {0} is a list of station names, comma-separated
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+#, csharp-format
+msgid "Platforms lost at {0}"
+msgstr ""
+
+#. The text of the notification "Platforms lost at …"
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "The track beside them was destroyed, and their platforms went with it."
+msgstr ""
+
+#. The name of a drawn station the player has not named. {0} is its number
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#, csharp-format
+msgid "Station {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "This would cross a platform on the level: bridge over it or tunnel under it, or remove the platform first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "A platform stands beside this structure's track: remove the platform first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "A platform stands beside this track: remove the platform first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "This would put a switch or a crossing at a platform: remove the platform first, or join further along."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "The track under this station's platforms cannot be changed."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
+msgid "A platform stands beside this track: it cannot become another kind of track until the platform is removed."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
+msgid "The station box goes with its platform."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
+msgid "Join it to a platform or a hall."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
+msgid "Place it on a platform or in a hall."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
+msgid "Only vacuum tube stations have a vacuum plant."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
+msgid "Footbridges, underpasses and crossings join platforms on the ground or in a cutting."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
+msgid "That is not a station preset."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
+msgid "No preset rebuilds this station."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
+msgid "The preset needs track to stand beside: put it on a railway."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/StationStaffSystem.cs
+msgid "Stations: upkeep, staff and energy"
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Traffic/RoadSnowSystem.cs
 msgid "Winter service: ploughs and gritters"
 msgstr "Zimní údržba: pluhy a sypače"
@@ -23082,6 +24012,21 @@ msgstr "Stát žádnou takovou linku neprovozuje."
 msgid "No vehicle for this kind of line is made yet."
 msgstr "Pro tento druh linky se zatím nevyrábí žádné vozidlo."
 
+#. Why a tram line cannot call at a stop: it was drawn along a bus lane or kerb lane, for buses.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Only buses call at this stop: it was drawn for buses."
+msgstr ""
+
+#. Why an old stop cannot be drawn again as a bus stop: a tram line calls there.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Trams call at this stop: draw it for trams, or take it off their lines first."
+msgstr ""
+
+#. A warning while drawing an old stop again for trams: bus lines call there too.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
+msgid "Bus lines call at this stop, and it is drawn for trams only"
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
 msgid "Only a train line has a top speed of its own."
 msgstr "Vlastní nejvyšší rychlost má jen vlaková linka."
@@ -23153,10 +24098,6 @@ msgstr "Toto staví a provozuje stát, ne obec."
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Private operators build and run this, not the municipality."
 msgstr "Toto stavějí a provozují soukromí provozovatelé, ne obec."
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "There is a stop here already."
-msgstr "Zastávka tu už je."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Too close to another car park, depot or stop."
@@ -29110,6 +30051,76 @@ msgstr "Zimní údržba: vozů {0}, {1} měsíčně."
 msgid "Winter service {0}: {1} trucks · {2} roads with snow, {3} slowed by snow or ice · last hour {4} ploughed, {5} gritted"
 msgstr "Zimní údržba {0}: vozů {1} · silnice se sněhem {2}, zpomalené sněhem nebo náledím {3} · za poslední hodinu protaženo {4}, posypáno {5}"
 
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "Platforms: platform list shows every station with its platforms (length, side, kind, height, and whether it is an old station's legacy platform or exempt); platform convert <station #> rebuilds an old station as its preset's parts (free), where a preset stands for its type."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "Use: platform list or platform convert <station #>."
+msgstr ""
+
+#. Console output of platform list. {0} is the station's number; {1} its name.
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#, csharp-format
+msgid "Station {0}: {1}"
+msgstr ""
+
+#. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "old station"
+msgstr ""
+
+#. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "exempt"
+msgstr ""
+
+#. Console output of platform list. {0} is the platform's number at its station; {1} its length; {2} its side of the track; {3} its kind; {4} its height in millimetres; {5} what it is, if old or exempt.
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#, csharp-format
+msgid "  Platform {0}: {1} long, {2}, {3}, {4} mm {5}"
+msgstr ""
+
+#. "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
+#. "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
+msgid "left"
+msgstr "vlevo"
+
+#. "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
+#. "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
+msgid "right"
+msgstr "vpravo"
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "There are no stations with platforms."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "Use: platform convert <station #>, numbers from platform list."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "This station is already drawn from parts."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "No preset rebuilds this old station, or it is converted already."
+msgstr ""
+
+#. Console reply when an old station is rebuilt from station parts; {0} is the station's number in "platform list".
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+#, csharp-format
+msgid "Converting station {0} to its preset."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
+msgid "There is no such station."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/StormConsole.cs
 msgid "Lists the storms forecast or blowing, the power lines they brought down and the city's storm readiness; or keeps the trees trimmed back from the overhead lines, or line crews on standby for storm warnings."
 msgstr "Vypíše předpovídané nebo probíhající bouře, elektrická vedení, která strhly, a připravenost města na bouře; nebo udržuje stromy prořezané od venkovních vedení či čety v pohotovosti při výstrahách před bouří."
@@ -29329,8 +30340,8 @@ msgid "Parking: bays on the kerb and in car parks and how full they are, electri
 msgstr "Parkování: stání u chodníku a na parkovištích a jejich obsazenost, elektromobily a nabíječky, parkoviště, umístění parkoviště tam, kam se dívá kamera, nebo jeho odebrání; parking zones vypíše pravidla parkování u chodníku ve čtvrtích, parking zone nastaví poplatek, časový limit a rezidentní karty ve čtvrti (totéž dělá panel čtvrti)."
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms."
-msgstr "Autobusy: depa, zastávky a linky; umístění depa nebo zastávky tam, kam se dívá kamera, otevření linky přes číslované zastávky (viz bus list), nastavení jejích autobusů, tvaru, jízdního řádu (po obdobích), typu autobusu (nebo kombinace typů: bus mix), zastávek či dopravce, nebo její zrušení; bus vehicles porovná, co by které vozidlo na lince potřebovalo a stálo; bus fleet vypíše vlastněná vozidla (stáří, nájezd, stav, poruchy, hodnota), bus buy a bus sell je kupují a prodávají; bus lines ukáže nabídku a poptávku na každé lince. Totéž dělá panel linek (B) pomocí piktogramů."
+msgid "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus platforms lists the drawn platform a train line stands at at each stop and the longest train it takes, bus pin chooses another (or off: the game's choice again); bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Public transport and deliveries: how today's trips were made, riders, fares and costs, and vans and lorries at loading bays; import opens the map's real lines (GTFS feeds in its gtfs folder, else OpenStreetMap routes)."
@@ -29590,6 +30601,55 @@ msgstr "{0} ({1}): v provozu {2}, vozový park {3} · míst za hodinu ve špičc
 #, csharp-format
 msgid "(range needs {0})"
 msgstr "(dojezd vyžaduje {0})"
+
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "Use: bus platforms <line>"
+msgstr ""
+
+#. Console output of bus platforms. {0} is the number of a stop on the line.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Stop {0}: no drawn platforms"
+msgstr ""
+
+#. "pinned": the player chose this platform for the line's stop, so the game will not pick another. A short tag in a console list.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "pinned"
+msgstr ""
+
+#. Console output of bus platforms. {0} is the number of a stop on the line; {1} its number of drawn platforms; {2} the platform the line's trains stand at; {3} the one on the way back.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Stop {0}, {1} platforms: {2}, way back {3}"
+msgstr ""
+
+#. Console output of bus platforms. {0} is the length of the longest train the line takes; {1} the stop that sets it.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Trains up to {0} long: stop {1} sets it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "Use: bus pin <line> <stop #> <platform #>|off [back], numbers from bus platforms."
+msgstr ""
+
+#. Console output of bus pin. {0} is what was typed.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "'{0}' is not a number from bus platforms."
+msgstr ""
+
+#. Console output of bus pin. {0} is the line; {1} the stop.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} will stand where the game chooses at stop {1}."
+msgstr ""
+
+#. Console output of bus pin. {0} is the line; {1} the stop; {2} the platform's number there.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} will stand at platform {2} at stop {1}."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Use: bus stops <line> <stop #> <stop #>..., numbers from bus list."
@@ -34454,13 +35514,6 @@ msgstr "{0}: domácnosti {1}, osoby {2}"
 msgid "{0} to shelters, {1} elsewhere, {2} stayed."
 msgstr "Do úkrytů: {0}, jinam: {1}, zůstalo: {2}."
 
-#. A button label in the emergency panel (element os-quiet). Short text: keep the translation short too
-#. A button label in the evacuation hud (element os-frame-action). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#: Assets/OpenSquare/UI/Hud/EvacuationHud.cs
-msgid "Lift"
-msgstr "Zrušit"
-
 #. A text in the emergency panel. {0} is the t; {1} is a number; {2} is a number
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 #, csharp-format
@@ -37063,6 +38116,49 @@ msgstr ""
 msgid "The town's contract allows every {0} to {1} minutes."
 msgstr ""
 
+#. A tooltip in the lines panel: a line's fares are checked at ticket gates in its stations (a closed system)
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Ticket gates at the stations: few ride without paying, but each station needs gates, and staff to keep them shut"
+msgstr ""
+
+#. A tooltip in the lines panel: a line's fares are checked at validators at its stops (an open system)
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Validators at the stops: riders board at every door without delay; inspectors keep evasion down. Each stop needs validators"
+msgstr ""
+
+#. A tooltip in the lines panel: riders board at the front door and show their ticket to the driver. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "On board, past the driver: riders board at the front door, slower but few evade. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel: a validator at every door of the vehicles. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+msgstr ""
+
+#. A tooltip in the lines panel: share of riders who do not pay, and why it is high
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
+msgstr ""
+
+#. A tooltip in the lines panel: share of riders who do not pay
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)"
+msgstr ""
+
+#. A tooltip in the lines panel for a line from an older save: no fare check chosen yet
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Fares are checked as before: choose how, to plan gates, validators and evasion"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
 msgid "Fares: what a ticket and a monthly pass cost"
 msgstr "Jízdné: kolik stojí jízdenka a měsíční kupón"
@@ -37530,6 +38626,18 @@ msgstr "Připojit vzadu jednotku jiného modelu"
 msgid "Couple a unit of {0} behind"
 msgstr "Připojit vzadu jednotku {0}"
 
+#. Tooltip in the line panel. {0} is the length of the longest train the line can run, with its unit; {1} the number of the stop on the line whose drawn platform sets it.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "Trains up to {0} long: the platform at stop {1} sets it"
+msgstr ""
+
+#. Tooltip in the line panel. {0} is the length of the longest train the line can run, with its unit; {1} the number of the stop on the line whose station's platform sets it.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "Trains up to {0} long: the station at stop {1} sets it"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 msgid "A lower top speed for the line's trains"
 msgstr "Nižší nejvyšší rychlost vlaků linky"
@@ -37549,6 +38657,12 @@ msgstr "Vlaky linky jezdí tak rychle, jak dovolí ony i trať: nejvýše {0}"
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 msgid "A higher top speed for the line's trains"
 msgstr "Vyšší nejvyšší rychlost vlaků linky"
+
+#. Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of the longest train its platforms take; both lengths with their unit.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "The trains would be {0} long; at stop {1} the platforms take {2}."
+msgstr ""
 
 #. Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of its platform; both lengths with their unit.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
@@ -38884,18 +39998,6 @@ msgstr "Hloubka kotviště u nábřeží: kliknutím vyberete další"
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 msgid "Retaining walls hold the high ground on the left of their line (lit) or the right"
 msgstr "Opěrné zdi drží vyšší terén vlevo od své linie (zvýrazněno), nebo vpravo"
-
-#. "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
-#. "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-msgid "left"
-msgstr "vlevo"
-
-#. "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
-#. "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-msgid "right"
-msgstr "vpravo"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 msgid "Width of a canal: click for the next"
@@ -41057,6 +42159,49 @@ msgstr "Požádat stát o provoz této linky: koupí vlaky, zaplatí jejich prov
 msgid "The share of the cost the city offers to pay: the more, the likelier the state agrees. The city pays it if the state does. Click for another."
 msgstr "Podíl nákladů, který město nabízí zaplatit: čím vyšší, tím spíš stát souhlasí. Město ho zaplatí, pokud stát souhlasí. Klikněte pro jiný."
 
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Stations: draw platforms beside track"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Draw a platform"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Draw an island platform between two tracks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Platform height above the rails"
+msgstr ""
+
+#. Tooltip of a button of the station tool: new platforms half a metre narrower (#1389).
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Narrower platforms"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "The width new platforms are drawn at; the kind's preferred width when not set"
+msgstr ""
+
+#. The width shown in the station tool's row when none is set: each kind of platform's usual width (#1389).
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Usual"
+msgstr ""
+
+#. Tooltip of a button of the station tool: new platforms half a metre wider (#1389).
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Wider platforms"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Remove a platform"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Station parts: stairs, lifts, footbridges, canopies"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs
 msgid "Mark the city, change it, then compare: the day after the mark is played twice, without and with your changes, and its figures are set side by side."
 msgstr "Označte město, změňte ho a pak porovnejte: den po označení se přehraje dvakrát, bez vašich změn a s nimi, a jeho čísla se postaví vedle sebe."
@@ -41709,6 +42854,36 @@ msgstr "Odpojené odběry"
 msgid "Buildings without water"
 msgstr "Budovy bez vody"
 
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Bus stops: draw along a lane"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Tram stops: draw along street track"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "With a shelter"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "A pole only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Step-free: a raised kerb with ramps"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "A plain kerb, not step-free"
+msgstr ""
+
+#. On a tram island's or cape's card (#1558): only tram lines may call here. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Trams only"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "merged into the municipality"
 msgstr "sloučeno s obcí"
@@ -42215,11 +43390,6 @@ msgstr "Parkoviště"
 #: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Tunnel"
 msgstr "Tunel"
-
-#. A row in a panel in the underground hud. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
-msgid "Platform"
-msgstr "Nástupiště"
 
 #. A row in a panel in the underground hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
@@ -47885,6 +49055,112 @@ msgstr "Jednat o tom s vládou ({0} od strany)"
 msgid "Withdraw the request"
 msgstr "Stáhnout žádost"
 
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Every platform has a step-free way from the street, and the trains board level"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Every platform has a step-free way from the street; where the trains do not board level, staff or the crew put out a ramp, which takes about a minute"
+msgstr ""
+
+#. The accessibility mark on a station's card. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Partly step-free"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Some platforms have no step-free way from the street, or their trains do not board level: add lifts or ramps"
+msgstr ""
+
+#. The accessibility mark on a station's card. Short text: keep the translation short too
+#. Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Not step-free"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "No platform has a step-free way from the street: people who need one go elsewhere. Add lifts or ramps"
+msgstr ""
+
+#. A button's tooltip on an old station's card: rebuilds it from platforms and station parts (free). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+msgid "Rebuild from station parts (free)"
+msgstr ""
+
+#. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+msgid "Crowded platform"
+msgstr ""
+
+#. The reason under "Crowded platform". {0} is an area, such as "0.45 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on the busiest part of a platform: boarding is slower. Widen it, add stairs or run more trains"
+msgstr ""
+
+#. A warning on a station's card: a platform is full. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+msgid "Platform full"
+msgstr ""
+
+#. The reason under "Platform full". {0} is an area, such as "0.28 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on a platform: nobody more goes onto it, they wait in the concourse. Widen it, add stairs or run more trains"
+msgstr ""
+
+#. The reason under "Platform full". {0} is an area, such as "0.28 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on a platform: nobody more goes onto it, they leave. Widen it, add a concourse or run more trains"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Through the ticket gates"
+msgstr ""
+
+#. A tooltip on a station's card: the station is unstaffed, so its ticket gates stand open
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "The gates stand open while the station is unstaffed: more ride without paying"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "At validators at the stop"
+msgstr ""
+
+#. A tooltip on a station's card: the line needs gates or validators the station does not have
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Unchecked: the station lacks the gates or validators this line needs"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "On board, past the driver"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "On board, at every door"
+msgstr ""
+
+#. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Fares unchecked"
+msgstr ""
+
+#. The reason under "Fares unchecked"
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at ticket gates, and the station has none: add gates"
+msgstr ""
+
+#. The reason under "Fares unchecked"
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at validators at the stop, and the station has none: add validators"
+msgstr ""
+
 #. A tooltip in the track power page. {0} is the what of; {1} is an amount of money
 #. A tooltip in the utility line inspector. {0} is the carries; {1} is an amount of money
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
@@ -47908,6 +49184,21 @@ msgstr "Odpojit napájení: jezdí jen dieselové, vodíkové a bateriové vlaky
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "No line calls here yet."
 msgstr "Zatím tu nezastavuje žádná linka."
+
+#. On a tram island's or cape's card (#1558): bus lines may call here too. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Buses call too"
+msgstr ""
+
+#. Mouse-over of "Buses call too" on a tram stop's card (#1558).
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Buses stop in the tram track lane at its edge, as trams do"
+msgstr ""
+
+#. Mouse-over of "Trams only" on a tram stop's card (#1558).
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "It was drawn for trams: bus lines cannot call here"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "Waits and changes"
@@ -56376,11 +57667,6 @@ msgstr "Zarážedlo"
 msgid "The end of a track: a friction buffer stop with its red-and-white beam, two buffers and a red lamp, its frame standing on the last metres of rails."
 msgstr "Konec koleje: třecí zarážedlo s červenobílým trámem, dvěma nárazníky a červenou svítilnou, jehož rám stojí na posledních metrech kolejnic."
 
-#. name of the asset core.europe-railways/footbridge.
-#: Assets/StreamingAssets/Packages/core.europe-railways/assets/footbridge/asset.toml
-msgid "Footbridge"
-msgstr "Lávka"
-
 #. description of the asset core.europe-railways/footbridge.
 #: Assets/StreamingAssets/Packages/core.europe-railways/assets/footbridge/asset.toml
 msgid "A steel footbridge over two electrified tracks, its deck 7 m up behind lattice sides, with a stair at each end."
@@ -58712,7 +59998,9 @@ msgid "A car of a suspended monorail for 90 people, hanging from two bogies that
 msgstr "Vůz visuté jednokolejky pro 90 osob, zavěšený na dvou podvozcích, které jezdí po kolejnici nad ním, se dvěma páry posuvných dveří na straně nástupiště."
 
 #. name of the asset core.europe-transit/platform-canopy.
+#. name of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/platform-canopy/asset.toml
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
 msgid "Platform canopy"
 msgstr "Přístřešek nástupiště"
 
@@ -58865,11 +60153,6 @@ msgstr "Tramvajová zastávka"
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop/asset.toml
 msgid "A low platform for low-floor trams, 30 m long with ramps at both ends, a glass shelter, a ticket machine, a departure screen and the stop's totem."
 msgstr "Nízké nástupiště pro nízkopodlažní tramvaje, 30 m dlouhé s rampami na obou koncích, skleněný přístřešek, jízdenkový automat, odjezdová obrazovka a označník zastávky."
-
-#. name of the asset core.europe-transit/tram-stop-cape.
-#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
-msgid "Boarding cape"
-msgstr "Zastávkový mys"
 
 #. description of the asset core.europe-transit/tram-stop-cape.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
@@ -74008,6 +75291,206 @@ msgstr "Den obnovení nezávislosti"
 msgid "Immaculate Conception Day"
 msgstr "Neposkvrněné početí Panny Marie"
 
+#. description of the asset core.stations/station-part-airlock.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-airlock/asset.toml
+msgid "A vacuum tube's airlock between the pod and the platform: a sealed white chamber 6 x 3 m with a docking ring and its door on the tube side (+X), a pressure door on the platform side and lights showing when it is safe."
+msgstr ""
+
+#. name of the asset core.stations/station-part-bench.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-bench/asset.toml
+msgid "Platform bench"
+msgstr ""
+
+#. description of the asset core.stations/station-part-bench.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-bench/asset.toml
+msgid "A slatted timber bench on steel legs, 2 m long, facing the track (+X)."
+msgstr ""
+
+#. description of the asset core.stations/station-part-building.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-building/asset.toml
+msgid "A plain station building, 20 x 12 m and one tall storey: rendered walls with tall windows, doors on both long sides, a flat roof behind a parapet, the clock and a board with a train on each side."
+msgstr ""
+
+#. description of the asset core.stations/station-part-canopy.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
+msgid "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
+msgstr ""
+
+#. description of the asset core.stations/station-part-concourse.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
+msgid "A station's hall: a glazed hall 20 x 10 m on a steel frame under a flat roof, with wide doorways at both ends, where the ticket gates and machines stand. The game stretches it to the hall drawn."
+msgstr ""
+
+#. description of the asset core.stations/station-part-concourse-over-tracks.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse-over-tracks/asset.toml
+msgid "A glazed hall on a deck over the tracks, 20 x 12 m, its floor the origin and its 0.9 m deck beneath; stairs and lifts go down to the platforms. The game stretches it between the platforms and stands it on trestles."
+msgstr ""
+
+#. name of the asset core.stations/station-part-control-room.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-control-room/asset.toml
+msgid "Station control room"
+msgstr ""
+
+#. description of the asset core.stations/station-part-control-room.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-control-room/asset.toml
+msgid "The station's control room, 2 x 2 m: a closed office with dark windows, a door, the screens of the station's cameras and fire alarms inside, and a roof unit."
+msgstr ""
+
+#. name of the asset core.stations/station-part-crossing-light.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-crossing-light/asset.toml
+msgid "Foot crossing warning lights"
+msgstr ""
+
+#. description of the asset core.stations/station-part-crossing-light.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-crossing-light/asset.toml
+msgid "Two red lights side by side on a black board with a sounder over them, on a post, facing +Z: they flash and sound before a train comes."
+msgstr ""
+
+#. name of the asset core.stations/station-part-end-barrier.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-end-barrier/asset.toml
+msgid "Platform end barrier"
+msgstr ""
+
+#. description of the asset core.stations/station-part-end-barrier.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-end-barrier/asset.toml
+msgid "A steel mesh barrier 1.2 m high across the end of a platform, with a locked gate for staff in the middle. The game stretches it across the platform."
+msgstr ""
+
+#. name of the asset core.stations/station-part-end-ramp.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-end-ramp/asset.toml
+msgid "Platform end ramp"
+msgstr ""
+
+#. description of the asset core.stations/station-part-end-ramp.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-end-ramp/asset.toml
+msgid "A ramp down from a platform's end to the ground at 1 in 8 for staff and for a crossing at track level, with handrails at both sides. Its top, at the origin's height, is at -Z, where the platform ends; it falls towards +Z. The game stretches it to the platform's width and height."
+msgstr ""
+
+#. description of the asset core.stations/station-part-escalator.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-escalator/asset.toml
+msgid "An escalator between levels of a station at 30 degrees, its steps between glass balustrades with black handrails, the truss clad in brushed steel. Built for a 4.8 m rise; the game stretches it to the rise."
+msgstr ""
+
+#. description of the asset core.stations/station-part-foot-crossing.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-foot-crossing/asset.toml
+msgid "A crossing for people over the tracks at rail level: black rubber panels between white edge lines with tactile strips at each end. Its warning lights stand at each end. The game stretches it across the tracks."
+msgstr ""
+
+#. name of the asset core.stations/station-part-footbridge.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-footbridge/asset.toml
+msgid "Station footbridge"
+msgstr ""
+
+#. description of the asset core.stations/station-part-footbridge.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-footbridge/asset.toml
+msgid "A section of a covered footbridge over the tracks, 3 m clear between glass sides on steel posts, under a light roof; its floor is the origin, its deck 0.9 m deep below. The game repeats it along the span."
+msgstr ""
+
+#. name of the asset core.stations/station-part-lift.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-lift/asset.toml
+msgid "Station lift"
+msgstr ""
+
+#. description of the asset core.stations/station-part-lift.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-lift/asset.toml
+msgid "A glazed lift shaft on a steel frame, a car with doors at both ends for step-free access between levels, and its machine head over the top landing. Built for a 4.8 m rise; the game stretches the shaft to the rise."
+msgstr ""
+
+#. description of the asset core.stations/station-part-mini-high.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-mini-high/asset.toml
+msgid "A short raised section at the platform's edge (+X) at a train's floor for step-free boarding at one door: a level deck with tactile and white edges, a ramp at 1 in 12 along the back up to it, and railings."
+msgstr ""
+
+#. name of the asset core.stations/station-part-ramp.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ramp/asset.toml
+msgid "Station ramp"
+msgstr ""
+
+#. description of the asset core.stations/station-part-ramp.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ramp/asset.toml
+msgid "A step-free ramp at 1 in 12 with a level landing part way and at each end, 2 m wide between kerbs, handrails at two heights on both sides. Built for a 1 m rise; the game stretches it to the rise."
+msgstr ""
+
+#. description of the asset core.stations/station-part-screen-doors-full.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-full/asset.toml
+msgid "A 5 m section of full-height platform screen doors along the edge: sliding glass leaves opening 2 m between fixed glass panels, under a header with the door drives and a screen, 3 m high. The game repeats it along the doors."
+msgstr ""
+
+#. description of the asset core.stations/station-part-screen-doors-half.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-half/asset.toml
+msgid "A 5 m section of half-height platform screen doors along the edge: a pair of sliding glass leaves opening 2 m between fixed glass panels on steel posts, 1.55 m high. The game repeats it along the doors."
+msgstr ""
+
+#. description of the asset core.stations/station-part-staff-point.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-staff-point/asset.toml
+msgid "A staffed help point: a small booth with a counter window, a light roof and a blue help sign, 2 x 2 m."
+msgstr ""
+
+#. name of the asset core.stations/station-part-stairs.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-stairs/asset.toml
+msgid "Station stairs"
+msgstr ""
+
+#. description of the asset core.stations/station-part-stairs.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-stairs/asset.toml
+msgid "A fixed stair between levels of a station, 1.9 m wide, in two flights with a landing, between low concrete strings with glass balustrades and steel handrails. Built for a 4.8 m rise; the game stretches it to the rise."
+msgstr ""
+
+#. description of the asset core.stations/station-part-street-entrance.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance/asset.toml
+msgid "A glazed pavilion over the way down to the station, 9 x 4.2 m: glass walls on a steel frame, doors at the street end, a flat roof with its fascia, stairs and an escalator going down inside, and a sign with a train on blue over the doors."
+msgstr ""
+
+#. description of the asset core.stations/station-part-street-entrance-stairs.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
+msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts."
+msgstr ""
+
+#. name of the asset core.stations/station-part-support.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-support/asset.toml
+msgid "Footbridge trestle"
+msgstr ""
+
+#. description of the asset core.stations/station-part-support.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-support/asset.toml
+msgid "A steel trestle of two columns and a cross head that carries the end of a footbridge or of a concourse over the tracks. Built 6 m tall and 3 m wide; the game stretches it down to the ground and across to the deck."
+msgstr ""
+
+#. name of the asset core.stations/station-part-ticket-gate.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ticket-gate/asset.toml
+msgid "Ticket gate"
+msgstr ""
+
+#. description of the asset core.stations/station-part-ticket-gate.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ticket-gate/asset.toml
+msgid "One ticket gate: a steel cabinet with a reader and a screen at each end and glass paddles across the 0.6 m passage beside it; gates stand in a row across a hall."
+msgstr ""
+
+#. description of the asset core.stations/station-part-ticket-machine.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ticket-machine/asset.toml
+msgid "A ticket machine with a touch screen, card reader and ticket tray, facing +Z."
+msgstr ""
+
+#. name of the asset core.stations/station-part-underpass.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-underpass/asset.toml
+msgid "Station underpass"
+msgstr ""
+
+#. description of the asset core.stations/station-part-underpass.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-underpass/asset.toml
+msgid "A section of a pedestrian subway under the tracks, 3 m wide and 2.5 m high inside, tiled walls, a light strip down the ceiling and the slab over it. The game repeats it along its length."
+msgstr ""
+
+#. description of the asset core.stations/station-part-vacuum-plant.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-vacuum-plant/asset.toml
+msgid "The plant that keeps a vacuum tube's air out: two pump drums on a frame, their manifold and pipes into the floor, and a control cabinet with its lights."
+msgstr ""
+
+#. description of the asset core.stations/station-part-validator.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-validator/asset.toml
+msgid "A card and ticket validator on a post, its reader facing +Z with a light that turns green."
+msgstr ""
+
 #. name of the transport type lift (line-needs).
 #: Assets/StreamingAssets/Packages/core.transport/transport/line-needs.toml
 msgid "Street lift"
@@ -79794,6 +81277,12 @@ msgstr "Kapsový vůz pro kontejnery ve dvou vrstvách"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "40stopý kapsový vůz nesoucí dva kontejnery nad sebou, horní až 45stopý: vejde se jen do velkého severoamerického průjezdného profilu."
+
+#~ msgid "A station must stand on a straight stretch of beam."
+#~ msgstr "Stanice musí stát na rovném úseku nosníku."
+
+#~ msgid "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms."
+#~ msgstr "Autobusy: depa, zastávky a linky; umístění depa nebo zastávky tam, kam se dívá kamera, otevření linky přes číslované zastávky (viz bus list), nastavení jejích autobusů, tvaru, jízdního řádu (po obdobích), typu autobusu (nebo kombinace typů: bus mix), zastávek či dopravce, nebo její zrušení; bus vehicles porovná, co by které vozidlo na lince potřebovalo a stálo; bus fleet vypíše vlastněná vozidla (stáří, nájezd, stav, poruchy, hodnota), bus buy a bus sell je kupují a prodávají; bus lines ukáže nabídku a poptávku na každé lince. Totéž dělá panel linek (B) pomocí piktogramů."
 
 #~ msgid "Passenger doors on the platform or kerb side; a wide double door counts as two"
 #~ msgstr "Dveře pro cestující na straně nástupiště nebo obrubníku; široké dvoukřídlé dveře se počítají jako dvoje"
