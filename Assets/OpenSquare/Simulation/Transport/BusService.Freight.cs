@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach (Line line in m_Lines)
             {
-                if (line.Freight && line.Round.Count > 0 && line.Round[0].Key == key) return TrainSentFrom(key, line.Number);
+                if (line.Freight && !IsRollingRoad(line) && line.Round.Count > 0 && line.Round[0].Key == key) return TrainSentFrom(key, line.Number);
             }
 
             return null;
@@ -115,7 +115,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (KeyValuePair<int, Line> kv in old)
             {
                 Line l = kv.Value;
-                if (!l.Freight || l.OutsideIndex <= 0 || l.Round[0].Key != line.Round[0].Key || (!IsDrawn(line) && l.Number < FreightRouting.LineBase)) continue;
+                if (!l.Freight || l.Service != line.Service || l.OutsideIndex <= 0 || l.Round[0].Key != line.Round[0].Key || (!IsDrawn(line) && l.Number < FreightRouting.LineBase)) continue;
                 if (!Metres(l.Round[l.OutsideIndex].Position).Equals(Metres(line.Round[line.OutsideIndex].Position))) continue;
                 bool stays = false;
                 for (int i = 0; !stays && i < inputs.Count; i++) stays = inputs[i].Number == l.Number;
@@ -232,7 +232,7 @@ namespace OpenSquare.Simulation.Transport
             var routes = new List<FreightRoute>();
             foreach (Line line in m_Lines)
             {
-                if (!line.Freight || line.Suspended || line.OutsideIndex <= 0 || line.Round.Count < 2)
+                if (!line.Freight || IsRollingRoad(line) || line.Suspended || line.OutsideIndex <= 0 || line.Round.Count < 2)
                 {
                     continue;
                 }
@@ -263,7 +263,11 @@ namespace OpenSquare.Simulation.Transport
             Stats.StopCalls++;
             int seconds = 0;
             RailFreightBook book = FreightBook;
-            if (book != null && IsDrawn(line) && (index == 0 || index == line.OutsideIndex))
+            if (IsRollingRoad(line))
+            {
+                seconds = ServeRollingRoad(line, run, index); // no goods: BusService.RollingRoad.cs
+            }
+            else if (book != null && IsDrawn(line) && (index == 0 || index == line.OutsideIndex))
             {
                 seconds = ServeTerminal(line, run, index, tick);
             }
@@ -360,7 +364,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A freight train leaving a terminus takes the goods handed in there since it was loaded, as far as it has room.</summary>
         void LoadLateFreight(Line line, Run run, ulong tick)
         {
-            if (FreightBook == null || run.At < 0 || run.At >= line.Round.Count)
+            if (FreightBook == null || IsRollingRoad(line) || run.At < 0 || run.At >= line.Round.Count)
             {
                 return;
             }
@@ -412,6 +416,6 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>
         public long FreightAboardKg(Line line, Run run) =>
-            FreightBook == null || line == null || !line.Freight ? 0 : FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run));
+            FreightBook == null || line == null || !line.Freight || IsRollingRoad(line) ? 0 : FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run));
     }
 }

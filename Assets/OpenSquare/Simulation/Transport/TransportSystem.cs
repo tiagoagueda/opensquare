@@ -517,9 +517,11 @@ namespace OpenSquare.Simulation.Transport
             var timber = new Dictionary<long, TransitVehicleType>();
             Dictionary<long, Core.Freight.TerminalModel> terminals = Terminals(em, sim, keys, yards, info, trains, out Dictionary<long, Core.Freight.TerminalTrains> made);
             List<(long key, float2 at)> stations = FreightYards(em, sim, keys, yards, info, trains, timber, terminals);
-            Buses.SetFreightYards(info);
             Buses.SetTimberTrains(timber);
             Buses.SetTerminalTrains(made);
+            Dictionary<long, RollingRoadTerminal> rolling = RollingRoadTerminals(em, sim, terminals, info);
+            Buses.SetFreightYards(info);
+            if (rolling.Count == 0) CarShuttleSystem.Of(World)?.SetRollingRoads(null);
             if (sim == null || (yards.Count == 0 && stations.Count == 0))
             {
                 return;
@@ -563,8 +565,18 @@ namespace OpenSquare.Simulation.Transport
             foreach (BusLineInput input in lines) used.Add(input.Number);
             // Whether trains run between the two does not depend on the line's number: any stands in for it.
             List<Core.Freight.FreightLinePlan> plan = Core.Freight.FreightServicePlan.Lines(yards.ConvertAll(Place), stations.ConvertAll(Place), ends, used,
-                (yard, end) => BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _));
-            foreach (Core.Freight.FreightLinePlan p in plan) lines.Add(Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds));
+                (yard, end) => BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _),
+                // A rolling road (#1363, TransportSystem.RollingRoad.cs): its own train, from its ramp.
+                (yard, end) => rolling.TryGetValue(yard, out RollingRoadTerminal t)
+                    && BusService.Reachable(sim, AsRollingRoad(Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), t, RailFreight.HeadwaySeconds), out _, out _));
+            foreach (Core.Freight.FreightLinePlan p in plan)
+            {
+                BusLineInput input = Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds);
+                if (p.Service == Core.Freight.TerminalServiceKind.RollingRoad) AsRollingRoad(input, rolling[p.Yard], RollingRoadHeadway(p, rolling[p.Yard], edges[p.End]));
+                lines.Add(input);
+            }
+
+            PublishRollingRoads(plan, rolling, edges);
         }
 
         /// <summary>

@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Freight
         public long End;
         public int Trains;
         public int HeadwaySeconds;
+
+        /// <summary>What it carries: goods, or whole lorries with their drivers (<see cref="RollingRoadLines"/>).</summary>
+        public TerminalServiceKind Service;
     }
 
     /// <summary>
@@ -40,8 +43,9 @@ namespace OpenSquare.Core.Freight
         /// <param name="ends">The railway ends, in order.</param>
         /// <param name="used">Line numbers taken already; those given here are added.</param>
         /// <param name="reaches">Whether trains run between a yard and an end, by their keys.</param>
+        /// <param name="lorriesReach">The same for a rolling road's train and its ramp; null: as <paramref name="reaches"/>.</param>
         public static List<FreightLinePlan> Lines(IReadOnlyList<FreightPlace> yards, IReadOnlyList<FreightPlace> stations, IReadOnlyList<(long id, MapPoint at)> ends,
-            HashSet<int> used, Func<long, long, bool> reaches)
+            HashSet<int> used, Func<long, long, bool> reaches, Func<long, long, bool> lorriesReach = null)
         {
             var lines = new List<FreightLinePlan>();
             var open = new List<FreightPlace>();
@@ -62,7 +66,7 @@ namespace OpenSquare.Core.Freight
                 return yes;
             }
 
-            // A rolling road's line is phase 2's (#1363).
+            // The rolling roads' lines come last (RollingRoadLines): they share neither trains nor numbers with these.
             List<TerminalService> services = FreightRouting.Services(terminals, null, ends, Reaches);
             services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
             foreach ((long id, MapPoint at) in ends)
@@ -97,6 +101,7 @@ namespace OpenSquare.Core.Freight
             }
 
             foreach (TerminalModel t in terminals) ShareTrains(lines, t);
+            RollingRoadLines.Add(lines, yards, ends, used, lorriesReach ?? Reaches);
             return lines;
         }
 

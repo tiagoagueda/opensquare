@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Transport
+{
+    /// <summary>
+    /// Rolling roads (#1363, 2.18) as car shuttles: the end on the map is a freight terminal's gate, lorry park and ramps, not
+    /// a building, and only lorries with goods to or from beyond the map ride, chosen by <see cref="RollingRoads.Best"/>.
+    /// The railway keeps the fare: it only weighs in that choice, so no line and no budget is charged.
+    /// </summary>
+    public sealed partial class CarShuttleSystem
+    {
+        /// <summary>
+        /// The end of a rolling road at its terminal: where lorries drive on and off, and its booths, lanes and loading lanes,
+        /// none outside its hours. False when the terminals no longer have it.
+        /// </summary>
+        bool RollingRoadEnd(BusService buses, BusService.Line line, out float2 gate, out (int booths, int laneMetres, int loadingLanes) figures)
+        {
+            gate = default;
+            figures = default;
+            foreach ((RollingRoadSite site, RollingRoadFigures f) in RollingRoadSites)
+            {
+                if (site.Line != line.Number) continue;
+                gate = new float2(site.Gate.X, site.Gate.Z);
+                if (buses.RollingRoadOpen(line)) figures = (f.Booths, f.LaneMetres, f.LoadingLanes);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The rolling road of the terminal with this key, as its card and the view show it; false when none runs there.</summary>
+        public bool RollingRoadOf(long terminalKey, out ShuttleLine line)
+        {
+            foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites)
+            {
+                line = Shuttles.Find(site.Line);
+                if (line != null && m_Ends.TryGetValue(site.Line, out var e) && (e.key0 == terminalKey || e.key1 == terminalKey)) return true;
+            }
+
+            line = null;
+            return false;
+        }
+
+        /// <summary>
+        /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
+        /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
+        /// as every lorry does while no rolling road runs. Vans, motorcycles and dangerous goods never ride.
+        /// </summary>
+        public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, FreightDirection direction,
+            TrafficTravelTimes driving, ulong now)
+        {
+            if (RollingRoadSites.Count == 0 || driving == null || good == null || good.UnClasses != 0 || !RollingRoadLines.MayRide(vehicle)) return false;
+            var sites = new List<RollingRoadSite>(RollingRoadSites.Count);
+            foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites) sites.Add(site);
+            System.Func<float, float, float, float, float> seconds = DriveTimes(driving);
+            ShuttleQuote q = RollingRoads.Best(Shuttles, sites, firm, gateway, direction, good.UnClass, (a, b) => (int)seconds(a.X, a.Z, b.X, b.Z),
+                TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour, null, now, SimConstants.TicksPerSecond);
+            ShuttleLine line = q.Ok ? Shuttles.Find(q.Line) : null;
+            if (line == null || line.Beyond < 0 || !(GateOf(q.Line, 1 - line.Beyond) is float2 gate)) return false;
+            Journeys.StartRollingRoad(Shuttles, shipment, vehicle, handlingSeconds, q, new float2(firm.X, firm.Z), gate, direction == FreightDirection.Import, now);
+            return true;
+        }
+    }
+}
