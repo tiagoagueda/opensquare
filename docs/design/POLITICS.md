@@ -97,6 +97,9 @@ In normal play the player stays local government only.
 - Out of office, the player can propose motions, vote in the assembly with
   their party's seats, start petitions, negotiate coalitions and campaign
   for the next election.
+  Built (issue #764): four goals for winning the office back, and the record
+  of every mayor's term (issue #656); see [POLITICS.md](../POLITICS.md),
+  "Winning the office back".
 - An AI mayor governs according to their party's ideology and promises.
   Built (issue #317): it moves taxes by its party line and builds social
   housing and public services from its agenda, promises first (see
