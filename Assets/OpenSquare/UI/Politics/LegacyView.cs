@@ -32,10 +32,13 @@ namespace OpenSquare.UI
             var totals = Ui.Box("os-row", "os-wrap-items");
             totals.name = "legacy.totals";
             totals.Add(Stat(IconKind.Mayor, DisplayUnits.Number(s.Terms), "Your terms as mayor"));
+            // TRANSLATORS: A mouse-over on a count of campaign promises, beside a tick. Short text: keep the translation short too
             totals.Add(Stat(IconKind.CheckCircle, DisplayUnits.Number(s.Kept), "Promises kept"));
+            // TRANSLATORS: A mouse-over on a count of campaign promises, beside a cross. Short text: keep the translation short too
             totals.Add(Stat(IconKind.Close, DisplayUnits.Number(s.Broken), "Promises broken"));
             totals.Add(Stat(IconKind.Opinion, s.BestApprovalBp < 0 ? "-" : Percent(s.BestApprovalBp), "Your best approval"));
             totals.Add(Stat(IconKind.Statistics, DisplayUnits.Number(s.Landmarks), "Big builds in your terms"));
+            // TRANSLATORS: A mouse-over on a count: how often the player won the office of mayor back after losing it. Short text: keep the translation short too
             if (s.Comebacks > 0) totals.Add(Stat(IconKind.Trophy, DisplayUnits.Number(s.Comebacks), "Comebacks"));
             box.Add(totals);
 
@@ -74,7 +77,9 @@ namespace OpenSquare.UI
                 : Translations.T("Approval: {0} on average, {1} at best, {2} at the end", Percent(t.ApprovalBp), Percent(t.BestApprovalBp), Percent(t.EndApprovalBp));
             row.Add(track);
 
+            // TRANSLATORS: A mouse-over on a count of campaign promises, beside a tick. Short text: keep the translation short too
             row.Add(Stat(IconKind.CheckCircle, DisplayUnits.Number(t.Kept), "Promises kept"));
+            // TRANSLATORS: A mouse-over on a count of campaign promises, beside a cross. Short text: keep the translation short too
             row.Add(Stat(IconKind.Close, DisplayUnits.Number(t.Broken), "Promises broken"));
 
             List<ChronicleEvent> built = MayorLegacy.Landmarks(events, t);
