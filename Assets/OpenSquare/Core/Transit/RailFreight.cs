@@ -541,7 +541,7 @@ namespace OpenSquare.Core.Transit
         public bool TryRoute(MapPoint link, GoodDef good, MapPoint firm, FreightDirection direction, out FreightRoute route)
         {
             List<RouteCandidate> at = CandidatesAt(link);
-            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
+            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, -1, direction, null) : -1;
             return best < 0 ? TryRoute(link, out route) : TryLine(at[best].Line, out route);
         }
 

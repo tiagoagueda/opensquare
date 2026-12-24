@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Simulation.Traffic;
@@ -14,11 +12,6 @@ namespace OpenSquare.Simulation.Freight
     public sealed class FreightTerminalRooms : TerminalRooms
     {
         readonly TrafficFreightCarrier m_Carrier;
-        readonly Dictionary<long, long> m_Buildings = new Dictionary<long, long>();
-        bool m_BuildingsKnown;
-
-        /// <summary>Fills in the building of every site that has a siding of its own (<see cref="FirmSidingCosts"/>). Null: a site is its building.</summary>
-        public Action<Dictionary<long, long>> Sites { get; set; }
 
         internal FreightTerminalRooms(TrafficFreightCarrier carrier)
             : base(carrier.Rail, LinkOf, () => EconomySession.Current?.Tuning.HandlingCentsPerTonne ?? 0) => m_Carrier = carrier;
@@ -36,25 +29,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return false;
-        }
-
-        public override void Refresh(ulong now)
-        {
-            m_BuildingsKnown = false;
-            base.Refresh(now);
-        }
-
-        public override long BuildingOf(long site)
-        {
-            if (Sites == null) return site;
-            if (!m_BuildingsKnown)
-            {
-                m_Buildings.Clear();
-                Sites(m_Buildings);
-                m_BuildingsKnown = true;
-            }
-
-            return m_Buildings.TryGetValue(site, out long building) ? building : 0;
         }
 
         protected override void Count(TerminalStock into, ulong now)

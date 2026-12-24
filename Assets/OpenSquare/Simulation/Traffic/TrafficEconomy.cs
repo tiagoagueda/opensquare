@@ -846,27 +846,28 @@ namespace OpenSquare.Simulation.Traffic
             Consignment goods = off.Goods;
             if (!off.Released && !goods.IsImport) return false;
             EconomyWorld economy = EconomySession.Current;
-            bool known = Core.Freight.RailDispatch.TryEnds(economy, goods, out MapPoint firm, out MapPoint link);
             GoodDef good = GoodOf(goods.Good);
             Core.Underground.AdrTunnelCode adr = good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo);
             int left = m_Remaining.TryGetValue(goods.Shipment, out int l) ? l : 1;
             if (!off.Released)
             {
                 ulong at = math.max(now, off.Tick);
-                if (!known || Core.Freight.RailDispatch.AtItsDoor(Rail, goods, Rooms.BuildingOf(economy.Firms[goods.Firm].SiteId)))
+                Firm buyer = economy != null && goods.Firm < economy.Firms.Count ? economy.Firms[goods.Firm] : null;
+                if (buyer == null || Core.Freight.RailDispatch.AtItsDoor(Rail, goods, buyer.SiteId))
                 {
                     m_Arrivals.Add((at, m_Sequence++, goods.Shipment));
                     return true;
                 }
 
-                int lorries = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, firm, goods.ToFirm, goods.LinkId, goods.Cargo, goods.MassKg, at, null, adr, good, goods.Stock, goods.AlightKey);
+                int lorries = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, buyer.Position, goods.ToFirm, goods.LinkId, goods.Cargo, goods.MassKg, at, null, adr, good, goods.Stock, goods.AlightKey);
                 m_Remaining[goods.Shipment] = left + lorries - 1;
                 return true;
             }
 
-            if (!known) return false;
+            if (!Core.Freight.RailDispatch.TryEnds(economy, goods, out MapPoint firm, out MapPoint link)) return false;
             if (!Core.Freight.RailDispatch.TryOnward(Rail, goods, good, firm, link, now, out Consignment onward))
             {
+                Stats.Estimated++;
                 m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(firm, link, TransportMode.Rail) * SimConstants.TicksPerSecond), m_Sequence++, goods.Shipment));
                 return true;
             }

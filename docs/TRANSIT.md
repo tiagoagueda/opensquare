@@ -5403,7 +5403,7 @@ with these differences. Old yards keep everything above.
   (`TerminalLayouts.BuiltUpkeepCents`). The tracks are kept with every other railway. A firm's own siding is
   paid by its firm (below).
 - **A firm's own siding** (`TerminalModel.Firm`: the building's persistent
-  id): once open it has a line of its own with one train an hour, never a
+  id; `FirmSite`: the premises there, by which the economy asks for it): once open it has a line of its own with one train an hour, never a
   railway end's, and only the firm in that building may use it.
   - Its goods get on and off the train there, with no lorry at either end
     (`Consignment.AtSiding`), at €2.50 a tonne for handling instead of €5.00

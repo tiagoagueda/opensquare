@@ -121,7 +121,7 @@ namespace OpenSquare.Tests
 
                 if (u.Released) ReleasedKg += u.Goods.MassKg;
                 else OutKg += u.Goods.MassKg;
-                bool lorry = u.Goods.IsImport && !(!u.Released && u.Goods.AtSiding && RailDispatch.AtItsDoor(Book, u.Goods, Rooms.BuildingOf(World.Firms[u.Goods.Firm].SiteId)));
+                bool lorry = u.Goods.IsImport && !(!u.Released && u.Goods.AtSiding && RailDispatch.AtItsDoor(Book, u.Goods, World.Firms[u.Goods.Firm].SiteId));
                 if (lorry) Lorries++;
                 Arrive(u.Goods.Shipment, Math.Max(Now, u.Tick) + (lorry ? LorryTicks : 0ul));
             }

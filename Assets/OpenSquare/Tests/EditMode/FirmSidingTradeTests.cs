@@ -15,7 +15,7 @@ namespace OpenSquare.Tests
     /// A firm's own railway siding in trade (#1363): its goods get on and off there without a lorry at the cheaper handling,
     /// nobody else's do, the firm pays for it, and closing it loses no goods.
     /// </summary>
-    public class FirmSidingTests
+    public class FirmSidingTradeTests
     {
         const int Grain = 0, Coal = 1;
         const long Gate = 11, FarmsOwn = 21, MillsOwn = 22;
@@ -46,8 +46,11 @@ namespace OpenSquare.Tests
                 running ??= withPublic ? new[] { Gate, FarmsOwn, MillsOwn } : new[] { FarmsOwn, MillsOwn };
                 m_Running = running.Select(k => m_Routes[k]).ToList();
                 City = new FreightCity(new[] { Rail(1, NearEnd) }, m_Running, true, saved);
-                Farms.Firm = City.Farm.SiteId;
-                Mills.Firm = City.Mill.SiteId;
+                // The buildings' ids are not the premises' the economy asks by: here each is the other firm's, which must not matter.
+                Farms.Firm = City.Mill.SiteId;
+                Mills.Firm = City.Farm.SiteId;
+                Farms.FirmSite = City.Farm.SiteId;
+                Mills.FirmSite = City.Mill.SiteId;
             }
 
             /// <summary>These terminals alone are served from now on.</summary>
@@ -153,6 +156,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheNextFirmInTheBuildingHasTheSiding()
+        {
+            var t = new Town();
+            t.City.Farm.Stock[Grain] = 200_000;
+            t.Run(24);
+            Assert.That(Sent(t.City, FarmsOwn, Grain), Is.GreaterThan(0));
+
+            // The farm has left it: closed, and its goods go by the terminal.
+            t.Farms.FirmGone = true;
+            t.Serve(Gate, MillsOwn);
+            long before = Sent(t.City, FarmsOwn, Grain);
+            t.City.Farm.Stock[Grain] = 200_000;
+            t.Run(24);
+            Assert.That(Sent(t.City, FarmsOwn, Grain), Is.EqualTo(before));
+            Assert.That(Sent(t.City, Gate, Grain), Is.GreaterThan(0));
+
+            // The mill has moved into that building: its coal comes there now, and the farm's grain does not go there.
+            t.Farms.FirmGone = false;
+            t.Farms.FirmSite = t.City.Mill.SiteId;
+            t.Mills.FirmSite = -1;
+            t.Mills.FirmGone = true;
+            t.Serve(Gate, FarmsOwn);
+            t.City.Farm.Stock[Grain] = 200_000;
+            t.Run(72);
+            Assert.That(Sent(t.City, FarmsOwn, Coal), Is.GreaterThan(0));
+            Assert.That(Sent(t.City, FarmsOwn, Grain), Is.EqualTo(before));
+            t.CheckNothingLost();
+        }
+
+        [Test]
         public void WithNothingButItsOwnFullSidingTheGoodsWait()
         {
             var t = new Town(100, withPublic: false);
@@ -243,9 +276,9 @@ namespace OpenSquare.Tests
             Consignment c = RailDispatch.Goods(new Shipment { Id = 4, FromFirm = -1, ToFirm = t.City.Mill.Id, LinkId = 1, MassKg = 5_000, From = NearEnd, To = t.City.Mill.Position, Mode = TransportMode.Rail, Terminal = MillsOwn },
                 Catalog.Goods[Coal], CargoClass.Bulk, Route(3, NearEnd, t.Mills), 0);
             Assert.That((c.AtSiding, c.IsImport, c.Firm), Is.EqualTo((true, true, t.City.Mill.Id)));
-            Assert.That(RailDispatch.AtItsDoor(t.Book, c, t.Mills.Firm), Is.True);
-            Assert.That(RailDispatch.AtItsDoor(t.Book, c, 0), Is.False);
-            Assert.That(RailDispatch.AtItsDoor(t.Book, c, t.Farms.Firm), Is.False);
+            Assert.That(RailDispatch.AtItsDoor(t.Book, c, t.City.Mill.SiteId), Is.True);
+            Assert.That(RailDispatch.AtItsDoor(t.Book, c, -1), Is.False);
+            Assert.That(RailDispatch.AtItsDoor(t.Book, c, t.City.Farm.SiteId), Is.False);
         }
 
         [Test]
@@ -330,6 +363,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFirmInTheBuildingPaysAndWithoutOneTheCity()
+        {
+            var siding = new TerminalModel { Firm = 501, FirmSite = 3 };
+            Assert.That(FirmSidingBook.PayingSite(siding), Is.EqualTo(3), "the premises, not the building");
+            siding.FirmGone = true;
+            Assert.That(FirmSidingBook.PayingSite(siding), Is.EqualTo(-1), "also where the firm there has no goods");
+            Assert.That(FirmSidingBook.PayingSite(new TerminalModel { FirmSite = 3 }), Is.EqualTo(-1), "a terminal for all");
+        }
+
+        [Test]
         public void ATownWithoutSidingsKeepsItsBudgetLine()
         {
             var c = new FreightCity(new ExternalLinkView[0], new FreightRoute[0]);
@@ -345,6 +388,7 @@ namespace OpenSquare.Tests
         {
             TerminalModel siding = Bulk(FarmsOwn, 120, 1_000);
             siding.Firm = 5;
+            siding.FirmSite = 3;
             siding.GateLanes = 0; // it needs no gate
             var places = new[] { new FreightPlace { Key = FarmsOwn, At = siding.Gate, Work = siding } };
             List<FreightLinePlan> Lines() => FreightServicePlan.Lines(places, new FreightPlace[0], new[] { (100L, NearEnd) }, new HashSet<int>(), (y, e) => true);

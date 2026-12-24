@@ -45,7 +45,8 @@ namespace OpenSquare.Core.Freight
         /// room (<paramref name="roomKg"/>, by terminal key; null: no caps); ties by the lowest key. Other firms' sidings and
         /// parcel terminals are passed over, and so are terminals not open yet (<see cref="TerminalModel.Missing"/>); an old yard always has room. -1: none takes it, or none has room.
         /// </summary>
-        public static int Choose(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, long building, FreightDirection direction, Func<long, GoodDef, long> roomKg)
+        /// <param name="site">The firm's premises (<see cref="Firm.SiteId"/>), whose own siding comes first; -1: no firm's.</param>
+        public static int Choose(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, long site, FreightDirection direction, Func<long, GoodDef, long> roomKg)
         {
             int best = -1;
             bool bestOwn = false;
@@ -56,7 +57,7 @@ namespace OpenSquare.Core.Freight
                 bool own = false;
                 if (c.Work != null)
                 {
-                    own = c.Work.Firm != 0 && c.Work.Firm == building;
+                    own = c.Work.IsOwnOf(site);
                     if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || !c.Work.Takes(good, direction)) continue;
                     if (roomKg != null && roomKg(c.Key, good) <= 0) continue;
                 }

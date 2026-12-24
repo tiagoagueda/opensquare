@@ -70,13 +70,16 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalBill bill in bills)
             {
                 TerminalBill b = bill;
-                if (!trading.Contains(b.PayingSite)) b.PayingSite = -1; // no firm is charged there: the city bears it
+                if (b.PayingSite < 0 || !trading.Contains(b.PayingSite)) b.PayingSite = -1; // no firm is charged there: the city bears it
                 else m_Due[b.PayingSite] = MonthlyCents(b.PayingSite) + b.MonthlyCents(wages);
                 shared.Add(b);
             }
 
             BookCity(economy, shared);
         }
+
+        /// <summary>The premises whose firm pays for a terminal and hires there; -1: the city does, or for a siding without a firm nobody hires.</summary>
+        public static int PayingSite(TerminalModel terminal) => terminal.Firm != 0 && !terminal.FirmGone ? terminal.FirmSite : -1;
 
         public long MonthlyCents(int siteId) => m_Due.TryGetValue(siteId, out long cents) ? cents : 0;
 

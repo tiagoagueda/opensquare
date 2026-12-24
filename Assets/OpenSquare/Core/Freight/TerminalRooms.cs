@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>Counts what lies at the terminals and is on its way, from the book and the lorries, and takes over the services as they are now.</summary>
-        public virtual void Refresh(ulong now)
+        public void Refresh(ulong now)
         {
             m_Stock.Clear();
             Count(m_Stock, now);
@@ -111,12 +111,6 @@ namespace OpenSquare.Core.Freight
             return work.StockOf(m_Good, m_Direction, m_RoomFor);
         }
 
-        /// <summary>
-        /// The building a firm is in as the sidings know it (<see cref="TerminalModel.Firm"/>), from the site the economy knows
-        /// its premises by; 0 where no siding is.
-        /// </summary>
-        public virtual long BuildingOf(long site) => site;
-
         static readonly Predicate<RouteCandidate> s_ForAll = c => c.Work == null || c.Work.Firm == 0;
 
         List<RouteCandidate> At(int linkId)
@@ -137,12 +131,12 @@ namespace OpenSquare.Core.Freight
             if (at.Count == 0) return false;
             m_Good = good;
             m_Direction = direction;
-            int i = FreightRouting.Choose(at, good, firm, building == 0 ? 0 : BuildingOf(building), direction, withRoom ? m_RoomAt : null);
+            int i = FreightRouting.Choose(at, good, firm, building, direction, withRoom ? m_RoomAt : null);
             taken = i >= 0;
             if (taken) chosen = at[i];
             if (taken || at.Exists(s_ForAll)) return true;
             // Its own siding would have them but is full: they wait, or go another way.
-            return withRoom && FreightRouting.Choose(at, good, firm, building == 0 ? 0 : BuildingOf(building), direction, null) >= 0;
+            return withRoom && FreightRouting.Choose(at, good, firm, building, direction, null) >= 0;
         }
 
         /// <summary>A full terminal still carries the good: the goods wait for room, and nobody is told that nothing brings them.</summary>
@@ -174,7 +168,7 @@ namespace OpenSquare.Core.Freight
         }
 
         public int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
-            building != 0 && Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken && c.Work != null && c.Work.Firm != 0
+            Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken && c.Work != null && c.Work.Firm != 0
                 ? (int)Math.Max(0, m_HandlingCents() - FreightPlaceRules.Current.SidingHandlingCents)
                 : 0;
     }

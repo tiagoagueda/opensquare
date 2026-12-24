@@ -89,6 +89,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>No firm is in the building of a firm's siding (<see cref="Firm"/>): it is closed, nobody is hired there and the city pays its upkeep.</summary>
         public bool FirmGone;
 
+        /// <summary>The premises in that building, as the economy names them (<see cref="Core.Economy.Firm.SiteId"/>); -1 for none. Never saved: <see cref="Firm"/> is the building's persistent id.</summary>
+        public int FirmSite = -1;
+
         public YardConnection Connection;
 
         /// <summary>
@@ -406,6 +409,9 @@ namespace OpenSquare.Core.Freight
             while (parts < longestFirst.Count && (parts == 0 || stood + 0.01f < trainMetres)) stood += longestFirst[parts++];
             return Math.Max(0, parts - 1);
         }
+
+        /// <summary>Whether it is the own siding of the firm at some premises (<see cref="Core.Economy.Firm.SiteId"/>, never the building's id); below 0: no firm in particular.</summary>
+        public bool IsOwnOf(long site) => Firm != 0 && site >= 0 && FirmSite == site;
 
         // Whether its trains stand on a track of a role: a firm's own on its siding too.
         bool Stands(FreightTrackRole role) => FreightTrackRoles.HoldsTrains(role) || (Firm != 0 && role == FreightTrackRole.Siding);

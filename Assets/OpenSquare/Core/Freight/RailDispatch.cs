@@ -95,13 +95,13 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// Whether goods off a train at a firm's siding are at the buyer's door: not when it has moved away since and the
-        /// siding is another's. <paramref name="building"/>: the one the buyer is in (<see cref="TerminalRooms.BuildingOf"/>).
+        /// siding is another's. <paramref name="site"/>: the premises the buyer is in now (<see cref="Firm.SiteId"/>).
         /// </summary>
-        public static bool AtItsDoor(RailFreightBook book, in Consignment goods, long building)
+        public static bool AtItsDoor(RailFreightBook book, in Consignment goods, long site)
         {
             foreach (FreightRoute r in book.Routes)
             {
-                if (r.YardKey == goods.AlightKey) return r.IsSiding && r.Work.Firm == building;
+                if (r.YardKey == goods.AlightKey) return r.IsSiding && r.Work.IsOwnOf(site);
             }
 
             return true;

@@ -27,8 +27,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Those hired so far; -1 without an economy.</summary>
         public int Workers;
 
-        /// <summary>For a firm's own siding, the building it belongs to; and the premises there whose firm pays for all of it, -1 when the city does (<see cref="FirmSidingCosts"/>).</summary>
-        public Entity Building;
+        /// <summary>For a firm's own siding, the premises whose firm pays for all of it (<see cref="FirmSidingBook.PayingSite"/>); -1 when the city does.</summary>
         public int PayingSite = -1;
 
         /// <summary>Its places, stores, gate and sorting a year, cents, without its staff's wages.</summary>
@@ -78,7 +77,7 @@ namespace OpenSquare.Simulation.Freight
         public static void Refresh(EntityManager em, EconomyWorld economy)
         {
             var from = (em.World.SequenceNumber, FreightQueries.Version, Count(em), FreightPartCosts.Current, FreightPlaceRules.Current, StationStaffRules.Current);
-            if (s_Known && from.Equals(s_From) && s_Entries.TrueForAll(e => em.Exists(e.Terminal) && e.PayingSite == FirmSidingCosts.PayingSite(em, e.Building)))
+            if (s_Known && from.Equals(s_From) && s_Entries.TrueForAll(e => em.Exists(e.Terminal)))
             {
                 foreach (FreightStaffEntry e in s_Entries) e.Workers = Hired(economy, e.PostId);
                 return;
@@ -162,19 +161,17 @@ namespace OpenSquare.Simulation.Freight
             Dictionary<int, Entity> terminals = Numbered(em);
             Dictionary<Entity, long> parts = PartsUpkeep(em);
             FreightPartCosts costs = FreightPartCosts.Current;
-            Dictionary<long, Entity> buildings = FirmSidingCosts.Buildings(em, models);
             foreach (TerminalModel m in models)
             {
                 if (m.PostId == 0 || !terminals.TryGetValue(m.Number, out Entity e)) continue;
                 parts.TryGetValue(e, out long upkeep);
-                Entity building = m.Firm != 0 && buildings.TryGetValue(m.Firm, out Entity b) ? b : Entity.Null;
-                int payingSite = FirmSidingCosts.PayingSite(em, building);
+                int payingSite = FirmSidingBook.PayingSite(m);
                 bool worked = m.Firm == 0 || payingSite >= 0; // nobody works at a siding whose firm has left
                 int jobs = worked ? TerminalBudget.JobsOf(m, costs) : 0;
                 result.Add(new FreightStaffEntry
                 {
                     Terminal = e, Number = m.Number, PostId = m.PostId, Position = m.Gate, Hours = m.Hours, Posts = worked ? TerminalBudget.PostsAt(m, costs, TerminalBudget.HoursPerYear(m.Hours)) : 0f, Jobs = jobs,
-                    Workers = Hired(economy, m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs), Building = building, PayingSite = payingSite,
+                    Workers = Hired(economy, m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs), PayingSite = payingSite,
                 });
             }
 

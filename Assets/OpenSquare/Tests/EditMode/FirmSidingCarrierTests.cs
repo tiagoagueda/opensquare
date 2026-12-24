@@ -4,41 +4,80 @@ using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
-using OpenSquare.Core.Saving;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
-using OpenSquare.Core.Zoning;
-using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Traffic;
-using Unity.Entities;
 using static OpenSquare.Tests.FreightFixtures;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>The game's own carrier at a firm's siding (#1363): no lorry drives for its goods; and which firm a siding's building has, and so who pays.</summary>
+    /// <summary>The game's own carrier at a firm's siding (#1363): no lorry drives for its goods, but one does when the buyer has moved or the siding goes, and each shipment arrives once.</summary>
     public class FirmSidingCarrierTests
     {
         const long Key = 11, Edge = 1_001;
-        const int Line = 1;
+        const int Line = 1, Premises = 3;
         static readonly MapPoint Link = new MapPoint(-4_000, 0), At = new MapPoint(190, 150), Firm = new MapPoint(197, 150);
 
         TrafficFreightCarrier m_Carrier;
+        TrafficSim m_Sim;
+        TerminalModel m_Work;
         ulong m_Tick;
 
         [SetUp]
         public void SetUp()
         {
             FreightPlaceRules.Set(AllKinds());
-            TerminalModel work = Terminal(Key, At, 410f, Place(LoadingPlaceKind.ContainerPad));
-            work.Firm = 77;
-            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { FourWayControl = IntersectionControl.Signal }));
+            EconomySession.Reset();
+            m_Work = Terminal(Key, At, 410f, Place(LoadingPlaceKind.ContainerPad));
+            m_Work.Firm = 77;
+            m_Work.FirmSite = Premises;
+            m_Sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { FourWayControl = IntersectionControl.Signal }));
             m_Tick = 0;
-            m_Carrier = new TrafficFreightCarrier(() => sim, () => m_Tick);
-            m_Carrier.Rail.SetRoutes(new[] { new FreightRoute { Line = Line, YardKey = Key, Yard = At, EdgeKey = Edge, Edge = Link, Trains = 1, LorryGates = 1, Work = work } });
+            m_Carrier = new TrafficFreightCarrier(() => m_Sim, () => m_Tick);
+            m_Carrier.Rail.SetRoutes(new[] { Route(Line, Key, At, m_Work) });
         }
 
         [TearDown]
-        public void TearDown() => ResetRules();
+        public void TearDown()
+        {
+            EconomySession.Reset();
+            ResetRules();
+        }
+
+        static FreightRoute Route(int line, long key, MapPoint at, TerminalModel work) =>
+            new FreightRoute { Line = line, YardKey = key, Yard = at, EdgeKey = Edge, Edge = Link, Trains = 1, LorryGates = 1, Work = work };
+
+        // A running economy with one firm, id 0, at those premises.
+        static void Town(int premises)
+        {
+            var catalog = new GoodsCatalog();
+            catalog.Add(new GoodDef { Id = "parts", Name = "Machine parts", Cargo = CargoClass.General, Containerised = true, WorldPriceCents = 100_00 });
+            var works = new IndustryDef { Id = "works", Name = "Machine works" };
+            works.Outputs.Add(new GoodRate(0, 1_000));
+            catalog.Add(works);
+            EconomySession.Prepare(catalog, new FixedFiscalRules());
+            EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Found(works, new FirmSite { Id = premises, Position = Firm, LandUse = "industrial", FloorAreaM2 = 2_000 });
+        }
+
+        // The traffic goes on, with a train of a line at each end by turns, until a shipment is in or three hours have gone.
+        List<long> RunUntilDelivered(int line, long yard)
+        {
+            List<long> delivered = Delivered();
+            while (delivered.Count == 0 && m_Tick < 3 * 60 * 60 * SimConstants.TicksPerSecond)
+            {
+                m_Sim.Step(++m_Tick);
+                if (m_Tick % 600 == 0)
+                {
+                    long here = m_Tick % 1_200 == 0 ? yard : Edge;
+                    m_Carrier.Rail.Unload(line, 0, here, m_Tick);
+                    m_Carrier.Rail.Load(line, 0, here, m_Tick, RailFreight.TrainKg);
+                }
+
+                delivered.AddRange(Delivered());
+            }
+
+            return delivered;
+        }
 
         List<long> Delivered()
         {
@@ -70,29 +109,48 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ASitesBuildingIsKnownOnlyWhereItHasASidingAndItsFirmPays()
+        public void GoodsForAFirmThatMovedGoOnByLorry()
         {
-            using var world = new World("firm sidings");
-            EntityManager em = world.EntityManager;
-            Entity building = em.CreateEntity(), other = em.CreateEntity(), terminal = em.CreateEntity();
-            em.AddComponentData(building, new PersistentId { Value = 77 });
-            em.AddComponentData(building, new FirmSiteSlot { Id = 3, FirmId = 5 });
-            em.AddComponentData(other, new PersistentId { Value = 78 });
-            em.AddComponentData(other, new FirmSiteSlot { Id = 4, FirmId = 6 });
-            em.AddComponentData(terminal, new PersistentId { Value = 79 });
-            em.AddComponentData(terminal, new FreightTerminal { Number = 1, FirmBuilding = 77 });
-            m_Carrier.Rooms.Sites = into => FirmSidingCosts.Buildings(em, into);
-            m_Carrier.Rooms.Refresh(0);
-            Assert.That(m_Carrier.Rooms.BuildingOf(3), Is.EqualTo(77));
-            Assert.That(m_Carrier.Rooms.BuildingOf(4), Is.Zero);
+            Town(Premises + 1);
+            m_Carrier.Dispatch(new Shipment { Id = 7, FromFirm = -1, ToFirm = 0, LinkId = 1, MassKg = 60_000, From = Link, To = Firm, Mode = TransportMode.Rail, Terminal = Key, Stock = StockClass.Box });
+            m_Carrier.Rail.Load(Line, 0, Edge, m_Tick, RailFreight.TrainKg);
+            m_Carrier.Rail.Unload(Line, 0, Key, m_Tick);
+            Assert.That(Delivered(), Is.Empty);
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.GreaterThan(1), "more than one lorry's load");
+            Assert.That(RunUntilDelivered(Line, Key), Is.EqualTo(new[] { 7L }), "once, with the last lorry");
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.Zero);
+        }
 
-            Assert.That(FirmSidingCosts.PayingSite(em, building), Is.EqualTo(3));
-            Assert.That(FirmSidingCosts.Bills(em, null).Single().PayingSite, Is.EqualTo(3));
-            em.SetComponentData(building, new FirmSiteSlot { Id = 3, FirmId = -1 });
-            Assert.That(FirmSidingCosts.PayingSite(em, building), Is.EqualTo(-1));
-            Assert.That(FirmSidingCosts.Bills(em, null).Single().PayingSite, Is.EqualTo(-1));
-            em.SetComponentData(terminal, new FreightTerminal { Number = 1 });
-            Assert.That(FirmSidingCosts.Bills(em, null), Is.Null, "no firm's siding: nothing to share");
+        [Test]
+        public void ExportsOfASidingThatWentGoByTheTerminal()
+        {
+            const long Gate = 12;
+            const int GateLine = 2;
+            Town(Premises);
+            var at = new MapPoint(3, 50);
+            FreightRoute other = Route(GateLine, Gate, at, Terminal(Gate, at, 410f, Place(LoadingPlaceKind.ContainerPad)));
+            m_Carrier.Rail.SetRoutes(new[] { Route(Line, Key, At, m_Work), other });
+            m_Carrier.Dispatch(new Shipment { Id = 8, FromFirm = 0, ToFirm = -1, LinkId = 1, MassKg = 60_000, From = Firm, To = Link, Mode = TransportMode.Rail, Terminal = Key, Stock = StockClass.Box });
+            // Part of them is on the train already when the siding goes.
+            Assert.That(m_Carrier.Rail.Load(Line, 0, Key, m_Tick, 20_000), Is.EqualTo(20_000));
+            m_Carrier.Rail.SetRoutes(new[] { other });
+            Assert.That(Delivered(), Is.Empty);
+            Assert.That(m_Carrier.Rail.LorryAgents.Count(), Is.GreaterThan(1));
+            Assert.That(RunUntilDelivered(GateLine, Gate), Is.EqualTo(new[] { 8L }), "once, with the last of them");
+            Assert.That(m_Carrier.Rail.Waiting, Is.Empty);
+            Assert.That(m_Carrier.Rail.AboardKg(GateLine, 0), Is.Zero);
+            Assert.That(m_Carrier.Rail.LorryAgents, Is.Empty);
+        }
+
+        [Test]
+        public void ExportsOfASidingThatWentArriveByEstimateWithoutATerminal()
+        {
+            Town(Premises);
+            m_Carrier.Dispatch(new Shipment { Id = 9, FromFirm = 0, ToFirm = -1, LinkId = 1, MassKg = 900, From = Firm, To = Link, Mode = TransportMode.Rail, Terminal = Key, Stock = StockClass.Box });
+            m_Carrier.Rail.SetRoutes(new FreightRoute[0]);
+            Assert.That(Delivered(), Is.Empty, "the way takes its time");
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.Zero);
+            Assert.That(RunUntilDelivered(Line, Key), Is.EqualTo(new[] { 9L }));
         }
     }
 }
