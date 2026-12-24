@@ -21,6 +21,8 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AerodromeCode.cs` | The ICAO Annex 14 code scale: letters A–F by span (FAA ADG I–VI accepted), numbers 1–4 by field length, runway and taxiway widths, separations (Table 3-1), holding positions (Table 3-2), stand sizes and clearances, the fire category (Table 9-1) |
 | `Core/Air/AerodromeRules.cs` | The `aerodrome_rules` table of the ruleset, with regional overrides |
 | `Core/Air/NoiseRules.cs`, `AirportNoise.cs`, `AirportNoiseZoning.cs`, `AirportCurfew.cs` | The noise sub-table, the Lden/DNL contours, zoning and insulation, the curfew and its gate (#1422) |
+| `Core/Air/AirportMovements.cs` | The daily traffic profile, the movement log by hour and type, and the contours' sources made of them (#1436) |
+| `Core/Air/ApproachPaths.cs`, `AirTraffic.Diversions.cs` | The approach paths by category, and where a diverted plane goes (#1449) |
 | `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[vehicle_aircraft]` table, else derived |
 | `Core/Air/RunwayPerformance.cs` | Field length corrected for elevation, heat and slope; crosswind usability from the climate's winds; frost days |
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
@@ -931,11 +933,17 @@ the visibility and a ceiling (`AtcWeather.From`: in fog its top, a tenth of
 the visibility, at least 15 m; with more than half the sky clouded,
 125 m for each degree between the air and its dew point; else none).
 Below an end's landing minima the arrivals hold in their stacks and divert
-after `divert_after_min` (they leave the game; `AirTraffic.Diversions`
-counts them; the flights ask `AirTraffic.RunwayGate`, an `AtcGate`, beside
+after `divert_after_min` ("Diversions" under Flights; the flights ask
+`AirTraffic.RunwayGate`, an `AtcGate`, beside
 the curfew's `AirTraffic.Gate`); below its take-off minima departures wait at their stands; at
 night where the airport does not work at night no arrivals come and none
 leave. A visual end needs PAPI to land at night.
+
+**Paths by category** (issue #1449, `ApproachPaths`). A runway end's
+category also says how its approach is flown: a visual end by a circuit, a
+non-precision one (VOR, RNAV) by a satellite procedure with a longer final,
+CAT I to III down the instrument landing system as before ("Approaches by
+category" under Flights).
 
 **Arrival gaps** (`AtcStatus.GapS`): 150 s procedural, 90 s with a radar or
 ADS-B/MLAT, 75 s with both (5, 3 and 2.5 NM at about 140 kt); 20 % more in
@@ -1151,9 +1159,8 @@ counted, not walked by people; processors are not drawn inside the hall.
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
-works the layer `airport-noise` (dB, 50 m cells) from each airport's traffic: the movements an hour of
-the day, the planes it takes (those its longest runway suits, each as often as another, as the flights
-pick them) and the way the runway is used. Along each way of the runway it cuts four tracks into pieces
+works the layer `airport-noise` (dB, 50 m cells) from each airport's traffic: each runway's take-offs and
+landings by aircraft type and hour of the day ("Movements" below) and the way the runway is used. Along each way of the runway it cuts four tracks into pieces
 of 100 m near the runway end and up to 8 % of the distance farther off: the take-off run, a straight
 climb out to 20 km at the climb gradient (8 %) up to the route height, a straight final approach from
 15 km down the 3° slope, and the landing run. Each piece is a line of sound at its height, with the
@@ -1172,8 +1179,29 @@ energies, so quality of life, land value and politics read it with no change; th
 feed the 500 m layer (helicopter shuttles still do).
 
 **Rebuilding.** `AirportNoiseSession.BuildContours` runs when the noise layers are built (`NoiseSystem`),
-but works the contours only when the airports, the planes on offer, a policy or the rules changed, or the
-layer is empty, not with every road edit.
+but works the contours only when the airports, the planes on offer, a policy, the rules, the climate or the
+movement logs changed, or the layer is empty, not with every road edit.
+
+**Movements (issue #1436, `Core/Air/AirportMovements.cs`).** Each take-off and landing is logged by runway,
+hour of the calendar's day and aircraft type (`MovementLog`), with the seconds each hour was watched: the
+calendar runs faster than the planes, so an hour's rate is its movements over the time watched. Every six
+hours of the movement clock (`AirTraffic.LogPeriodS`) the log is folded into the one the contours read, what
+was there before counting half, and the contours are built again. Until enough is logged they lean on an
+estimate, which counts as 900 s of watching in each hour (a full log outweighs it two to one): the busy hour's
+movements (`Airfield.MovementsPerHour`) over the daily profile, every type the airport takes as often as
+another, spread over the runways meant for them. The hours a curfew bans are silent and a cap or a quota holds
+at once, whatever was logged before it.
+
+**The day (`DailyTraffic`).** An airport's traffic follows the hours: a peak in the morning, a lower one in the
+early evening, a quiet night (from 8 % of the busy hour at 2 to 100 % at 7 and 8 o'clock; estimate [E]). The
+shares sum to 16 busy hours, what `FlightPlans.FlyingHoursPerDay` has always divided a day by. The flights
+follow it: an arrival due comes with the hour's share as its chance (`AirTraffic.ArrivalShare`), less what the
+curfew's quota and the cap leave of it. `daily_profile_bp` turns it down (0: the same traffic every hour).
+
+**Runway ends.** The share of the movements from each end follows the climate's wind over the year
+(`RunwayPerformance.FromAShare`, the wind rose of the crosswind survey): the flights turn a runway round when
+the wind from behind passes 2.5 m/s and leave it as it is otherwise, so each end's share is its share of those
+turns. Parallel runways are used the same way.
 
 **Zoning (AX6).** `AirportNoiseZoning.Verdict`: new homes are refused from `zone_refuse_db` (65 dB) and
 warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn). `ZoningSystems.Place`
@@ -1205,9 +1233,11 @@ under the climb-out gain land value (`TrafficNoise.LandValuePermille`). The resi
 (noise up, jobs and the commute down). **The flights keep to it**: `AirTraffic.Gate`
 (`IMovementGate`, held by `AirportNoiseSession.Gate`) closes an airport like a volcanic ash closing
 does while its hour is banned or the hour's allowance (the usual movements times the quota's share,
-at most the cap) is used up: no new arrivals, departures held, planes on the approach still land.
+at most the cap, never under one movement) is used up: no new arrivals, departures held, planes on the approach still land.
 The gate counts the movements of the hour from the calendar's hour and does not save them, so a game
-loaded part way through an hour starts that hour's count afresh.
+loaded part way through an hour starts that hour's count afresh. The usual movements are the hour's by the
+daily profile. The calendar's hour is only a few minutes of flying, so on its own the count would let more
+through than the quota: the arrivals are thinned to it as well (`AirportNoiseSession.ArrivalShare`).
 
 **Hook for integrator night waves (#1421).** `AirportCurfew.Allows(hour, MovementClass.NightWave)`
 is what the cargo lane asks: a curfew stops the wave unless the ruleset sets `night_waves_exempt`
@@ -1227,7 +1257,8 @@ region of the country applies, `AerodromeRules.NoiseNow`):
 | `ban_from_h`, `ban_to_h` | 23, 6 | curfew 1 |
 | `shoulder_ban_from_h`, `shoulder_ban_to_h`, `shoulder_hours`, `shoulder_share_bp` | 23, 5, 1, 5 000 | curfew 2 |
 | `long_ban_from_h`, `long_ban_to_h` | 22, 7 | curfew 3 |
-| `cap_min_per_hour`, `cap_max_per_hour`, `cap_default_per_hour` | 10, 200, 0 | the cap's bounds, and a cap before the city sets one (read; no region sets one yet) |
+| `cap_min_per_hour`, `cap_max_per_hour`, `cap_default_per_hour` | 10, 200, 0 | the cap's bounds, and the cap that holds until the city sets its own (0: none; no built-in region sets one) |
+| `daily_profile_bp` | 10 000 | how much of the daily traffic profile the flights and the contours follow (0: the same traffic every hour) |
 | `night_waves_exempt` | false | integrators' night waves pass a curfew |
 
 The numbers marked [E] in the research (the €15 000 a home, the half of a busy hour as the shoulder
@@ -1253,8 +1284,8 @@ the old layout. A save without the section has no airports.
 `air.restricted` (`RestrictedAreaSaveSection`, version 1, Order 165; issue
 #1418): the next number, then each restricted area's number, kind, middle,
 radius, floor, ceiling and name. A save without it has none. The
-survey, the staffing, the gate and the diversions are not saved: they are
-worked out again from the saved city.
+survey, the staffing and the gate are not saved: they are worked out again
+from the saved city. The diversions are saved with the flights (`air.flights`).
 
 `transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
 the system ran, then the next number and each heliport's number, preset id, price,
@@ -1287,9 +1318,7 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   old fixed values.
 - Air traffic control (issue #1418): the tools do not place navigation aids
   one by one (the presets and `atc kit` do, or `AddAirportPartCommand`);
-  the airspace overlay is worked out but not drawn on the map yet; the
-  flights fly the same approach whatever the category (only when and how
-  often they may); a diverted plane simply leaves.
+  the airspace overlay is worked out but not drawn on the map yet.
 
 ### Seaplane bases (issue #1424)
 
@@ -1385,6 +1414,10 @@ them, plane types, the geometry of every leg in `FlightPlans`, and the
 traffic itself in `AirTraffic`; all plain C#, tested by `FlightsTests`),
 `Core/Air/Holding.cs` and `GoAround.cs` (holding stacks and go-arounds,
 issue #955, tested by `ArrivalHoldingTests`),
+`Core/Air/ApproachPaths.cs` and `AirTraffic.Diversions.cs` (approaches by
+category and diversions, issue #1449, tested by `FlightDiversionTests`),
+`Core/Air/AirportMovements.cs` (the day's profile and the movement log,
+issue #1436, tested by `AirportMovementsTests`),
 `Simulation/Transport/AirTrafficSystem.cs` (`AirTrafficSession` and the
 system that flies them every tick), `AirTrafficSaveSection.cs`,
 `Presentation/Transport/AircraftView.cs` (the models, nose up as they
@@ -1439,8 +1472,10 @@ phase, the place and speed on it and the time left parked are saved:
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
 | GoAround | from where it went around, straight ahead over the runway and 2.5 km beyond at 8 %, then a turn back out along its air route to its stack, joined at 1 500 m | climb speed |
+| Diverting | from where it left its stack, 5 km on at its height, then climbing at 8 % to over the stacks' top level: to the other airport's stack, or 15 km out along its air route and gone | climb speed |
 
-The table is an old airport's. At an airport of parts the ways in and out
+The approach in the table is the instrument one ("Approaches by category" below), and
+the ways on the ground are an old airport's. At an airport of parts the ways in and out
 are the network's ("Taxi routes" above): the plane leaves the runway at its
 exit's speed, and the line for the runway is on the taxiway itself.
 
@@ -1491,7 +1526,7 @@ apart (each is let onto its approach only when its time to touchdown,
 `AirTraffic.ApproachSeconds`, keeps that gap after the one before, so
 longer and shorter routes do not bunch at the runway). Each
 airport's arrivals come half its movements an hour apart on average (60 to
-140 % of the gap, by chance), each to a free stand that takes a plane that
+140 % of the gap, by chance, and fewer in the day's quieter hours, issue #1436), each to a free stand that takes a plane that
 uses the runway (the longest one), the plane picked among those by chance;
 with every stand taken it looks again a minute later. A new airport starts
 with planes on every other stand, part way through their turnaround. A
@@ -1515,6 +1550,29 @@ first. With its stack full, a new arrival comes a minute later instead.
 Waiting planes keep their stand, and they are drawn where they fly, so the
 camera sees them when it looks out past the edge.
 
+**Approaches by category** (issue #1449). All start at the stack's fix at
+the route's height and end at the aiming point on the 3° slope, so stacks,
+spacing and go-arounds are the same for each (`ApproachProcedure`):
+
+| Procedure | For | Path |
+| --- | --- | --- |
+| Instrument | CAT I to III; old airports and airfields that say nothing | the table's: a final of 6 km |
+| Rnav | non-precision (VOR, RNAV) | by an initial fix 3 km beside the approach onto a final of 9 km |
+| Visual | visual ends | a downwind leg 2.5 km beside the runway, at most 450 m above it (higher on a map too small to be down by then), a base leg and a final of 3 km; straight in when it comes from behind the runway's end |
+
+A plane is given its procedure with its runway and keeps it, also when the
+airport's kit changes while it is on its way. The airspace book plans the
+paths as they are flown.
+
+**Diversions** (issues #1418 and #1449). A plane held `divert_after_min` in
+its stack with every runway it may use below the landing minima diverts: to
+the other airport of the map whose stack is nearest, if that one is open,
+takes the plane, has a runway above its minima, a free stand (kept for it
+from then on) and room in the stack. It joins that stack on top and lands in
+its turn. With no such airport it flies off the map. A plane diverts once:
+if the second airport closes in too, it leaves the map. `Diversions` counts
+them all, `DivertedAway` those that left; both are saved.
+
 **Go-arounds** (issue #955). From 20 s before touchdown, a landing plane
 checks that the runway will be clear by then: no plane still on its landing
 run (and 15 s to turn off), lining up or rolling for take-off, and nothing
@@ -1535,7 +1593,7 @@ flies. Where two airports' paths cross on the ground they are kept apart:
   side of the crossing, joined to its path at 8 %: a climb is held under
   the other path, else an approach is kept over it, else an approach is
   brought down under it, else a climb is kept over it. The final approach
-  (from the fix 6 km out) and a climb's first 300 m are never moved, no
+  (from its fix, 6 km out on an instrument approach) and a climb's first 300 m are never moved, no
   level is lower than 300 m above the runway or higher than 600 m above the
   air route, and a level must not undo a crossing already kept apart.
 - **Else by time.** Each plane books a slot of 25 s either side of its time
@@ -1586,7 +1644,7 @@ over an hour of the movement clock) and `AirTraffic.NoiseLines` still gives nois
 airliner's paths, but the noise layers no longer take them: their reach is 500 m. The contours do not
 follow the flown routes after the climb-out.
 
-**Saving.** Section `air.flights` (version 4): the clock, the next id, the
+**Saving.** Section `air.flights` (version 5): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
 last take-off and arrival, the noise and what was last heard); every plane;
 then the go-arounds so far and each plane's stack level and height and
@@ -1597,7 +1655,7 @@ for life, never reused, so taking a stand away moves no other plane; an
 old airport's stand is its place plus one, which is also the id its stand
 part gets when the airport is converted (the stands become its first
 parts), so its planes stay put. A version 1 or 2 save's places are read as
-those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids.
+those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids. Since version 5 (issues #1449 and #1436) it also keeps the diversions so far, how each plane flies its approach, whether it has diverted and, on its way, from where, and each runway's movement logs, appended; an older save's planes fly the instrument approach, and its logs start empty.
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
@@ -1615,5 +1673,4 @@ for a typical airliner (a slower climb is a little lower); emergency
 helicopters (police, air ambulance) do not ask the airspace; air routes are bearings, not the
 neighbours' airports (#223); a curfew is a city policy (#1422) and there are no passengers boarding
 (the airport's capacity, #219, carries the economy); no air pollution from
-the engines; the movements are even round the clock (a curfew cuts them, but no hour is busier than
-another); the contours follow the runway's axis, not the routes flown.
+the engines; the contours follow the runway's axis, not the routes flown.
