@@ -184,6 +184,11 @@
     "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
    }
   },
+  "dock/transport/air/seaplanes": {
+   "models": {
+    "core.europe-vehicles/floatplane": "3c6ce97c763da804095fb482465d45853f226fe4330aa81e5edc06ec5dab62f9"
+   }
+  },
   "dock/transport/air/tours": {
    "models": {
     "core.europe-vehicles/hot-air-balloon": "68b3c28deec76fe94f6b7edd2c6d3c9fed69a46465dd363b8c095fd1d60536fa"

@@ -147,8 +147,13 @@ namespace OpenSquare.Simulation.Transport
             return list;
         }
 
-        /// <summary>Every runway of the airports as a site for the airspace overlay.</summary>
-        public List<AtcAirspace.Site> AirspaceSites() => AtcAirspace.SitesOf(Book.All);
+        /// <summary>Every runway of the airports, and the water aerodromes (#1438), as sites for the airspace checks and the overlay.</summary>
+        public List<AtcAirspace.Site> AirspaceSites()
+        {
+            List<AtcAirspace.Site> sites = AtcAirspace.SitesOf(Book.All);
+            SeaplaneSystem.AddAirspaceSites(World, sites);
+            return sites;
+        }
 
         /// <summary>Forgets the survey and the gate (a new or loaded game).</summary>
         void ResetAtc()
@@ -179,6 +184,8 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (a != self) others.Add(new AtcAirspace.Site(a.Number, a.Runway));
             }
+
+            SeaplaneSystem.AddAirspaceSites(em.World, others, self); // water aerodromes (#1438)
 
             AtcAirspace.Check(new AtcAirspace.Site(self?.Number ?? 0, layout.Runway), others, system.Restricted, found);
             return found;

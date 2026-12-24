@@ -153,6 +153,7 @@ namespace OpenSquare.Commands
             { typeof(RenameHeliCorridorCommand), Permissions.TransportLines }, // a corridor's name (#592)
             { typeof(AddSeaplaneLineCommand), Permissions.TransportLines }, // seaplane lines, the twin of the helicopter lines (#1424)
             { typeof(RemoveSeaplaneLineCommand), Permissions.TransportLines },
+            { typeof(SetSeaplaneLineColourCommand), Permissions.TransportLines },
             // A robotaxi service's service area (issue #423): where the operator may pick up and drop off.
             { typeof(SetServiceAreaCommand), Permissions.TransportLines },
             { typeof(TakeIntoSocialHousingCommand), Permissions.ServicesBuild },

@@ -350,7 +350,7 @@ namespace OpenSquare.Tests
             double[] limits = { 15, 24, 36, 52, 65, 80 };
             using ModPackage package = ModPackage.Open(PackageFolder());
             Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
-            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane" })
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane", "flying-boat" })
             {
                 Dictionary<string, object> t = AircraftTable(id);
                 string letter = (string)t["code_letter"];
@@ -396,6 +396,14 @@ namespace OpenSquare.Tests
             Assert.That(Number(f, "floatplane", "tod50_water_m"), Is.InRange(300, 800));
             Assert.That(Number(f, "floatplane", "min_depth_m"), Is.InRange(0.5, 2.0));
             Assert.That(f["amphibian"], Is.False);
+
+            // The flying boat (#1439): a longer, deeper lane, rougher water, and a ramp ashore; it flies no runway line.
+            Dictionary<string, object> boat = AircraftTable("flying-boat");
+            Assert.That(v["flying-boat"].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh));
+            Assert.That(Number(boat, "flying-boat", "tod50_water_m"), Is.InRange(700, 1500));
+            Assert.That(Number(boat, "flying-boat", "min_depth_m"), Is.GreaterThan(Number(f, "floatplane", "min_depth_m")));
+            Assert.That(Number(boat, "flying-boat", "max_wave_m"), Is.GreaterThan(Number(f, "floatplane", "max_wave_m")));
+            Assert.That(boat["amphibian"], Is.True);
         }
 
         [Test]

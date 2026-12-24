@@ -110,6 +110,7 @@ namespace OpenSquare.Simulation.Transport
                 }));
             }
 
+            SeaplaneSystem.AddNoiseSources(World.DefaultGameObjectInjectionWorld, sources); // the seaplane bases' movements (#1438)
             AirportNoise.Build(sources, layer, AerodromeRules.NoiseNow);
         }
 

@@ -117,6 +117,8 @@ namespace OpenSquare.Tests
             Assert.That(dock.Resolve("transport.ferry.remove", "Buses"), Is.EqualTo(new DockPlace("transport", "water", "ferries")));
             Assert.That(dock.Resolve("transport.ski.run.piste", "Buses"), Is.EqualTo(new DockPlace("transport", "cable-cars", "ski")));
             Assert.That(dock.Resolve("transport.heli.corridor", "Buses"), Is.EqualTo(new DockPlace("transport", "air", "helicopters")));
+            Assert.That(dock.Resolve("transport.sea.berth", "Buses"), Is.EqualTo(new DockPlace("transport", "air", "seaplanes")));
+            Assert.That(dock.Resolve("transport.sea.shuttle", "Buses", "transport", "air"), Is.EqualTo(new DockPlace("transport", "air", "seaplanes")));
             Assert.That(dock.Resolve("transport.airport.remove", "Buses"), Is.EqualTo(new DockPlace("transport", "air", "airports")));
             Assert.That(dock.Resolve("transport.robotaxi.area.draw", "Buses"), Is.EqualTo(new DockPlace("transport", "individual", "taxis")));
             Assert.That(dock.Resolve("transport.lift.remove", "Buses"), Is.EqualTo(new DockPlace("transport", "funiculars", "lifts")));
@@ -133,7 +135,7 @@ namespace OpenSquare.Tests
             DockPlace line = dock.Resolve("transport.lines.panel", "Buses");
             Assert.That(line, Is.EqualTo(new DockPlace("transport", "buses")));
             Assert.That(dock.PlacesOf("transport.lines.panel", line).Select(p => p.Tab),
-                Is.EqualTo(new[] { "buses", "rail", "metro-and-light-rail", "trams" }));
+                Is.EqualTo(new[] { "buses", "rail", "metro-and-light-rail", "trams", "air" }));
 
             DockPlace track = dock.Resolve("track.curved", "Tracks");
             Assert.That(dock.PlacesOf("track.curved", track).Select(p => p.Tab), Is.EqualTo(new[] { "rail", "metro-and-light-rail", "trams" }));

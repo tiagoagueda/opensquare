@@ -462,7 +462,7 @@ namespace OpenSquare.Commands
         }
 
         public string Validate() => CommandLimits.First(
-            Kind <= NamedLineKind.Helicopter ? null : "Kind is not one the game knows",
+            Kind <= NamedLineKind.Seaplane ? null : "Kind is not one the game knows",
             Name != null && Name.Length <= MaxSentChars ? null : "Name is missing or too long",
             Name == Core.Roads.StreetNames.Clean(Name) ? null : "Name has characters a line name may not");
 
