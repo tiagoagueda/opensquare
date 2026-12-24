@@ -21,8 +21,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] [level] | presets | parts | check | fuel [disrupt pipeline|road <days>] | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] [level] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
-                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there.",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] [level] | presets | parts | check | fuel [disrupt pipeline|road <days>] | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] [level] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | terminal | processors [<kind> <count> [building]] | staff | inside off|1|2|3 | remove]",
+                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there.",
                 Run = Run,
             });
         }
@@ -85,6 +85,9 @@ namespace OpenSquare.UI
                 case "handling":
                 case "handler":
                 case "yard":
+                case "terminal":
+                case "processors":
+                case "staff":
                 {
                     float3 at = ViewCentre();
                     Airport a = AirportEditor.Book(Em).FindAt(at.x, at.z);
@@ -93,9 +96,11 @@ namespace OpenSquare.UI
                         return Translations.T("No airport where the camera looks.");
                     }
 
-                    return IsHandling(word) ? Handling(word, a, args) : Here(word, a, args);
+                    return IsHandling(word) ? Handling(word, a, args) : IsTerminal(word) ? Terminal(word, a, args) : Here(word, a, args);
                 }
 
+                case "inside":
+                    return Inside(args);
                 case "regional":
                 case "international":
                 {
@@ -123,7 +128,7 @@ namespace OpenSquare.UI
                 }
 
                 default:
-                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], or airport remove.");
+                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3, or airport remove.");
             }
         }
 

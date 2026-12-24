@@ -34,6 +34,12 @@
 #                   control (#1416, decision AT2)
 #   rail_hub        a rail hub under the hall, for a station (#1416)
 #   car_park_spaces the car park's spaces (0: sized to the terminal)
+#   piers           piers reaching out from the hall (#1450): the contact and
+#                   MARS stands stand along both sides of each
+#   satellites      satellites in rows on the apron before the hall instead,
+#                   the stands along both sides of each
+#   people_mover    underground people movers to the satellites (true), or
+#                   walkways under the apron (false)
 # The terminal (#1416) is a processor hall with its check-in, bag drops,
 # security, passport desks, reclaim belts and shops sized for
 # terminal_passengers_per_hour, a gate at each contact and MARS stand, ground
@@ -154,6 +160,68 @@ fire_category = 10
 international = true
 rail_hub = true
 fuel_farm_m3 = 20_000
+fuel_tankers = 8
+fuel_pipeline = true
+hydrant = true
+refuellers = 4
+de_icing_pad = true
+hangar = true
+navaids = "cat3"
+radar = true
+
+# Two piers reaching out from the hall, stands along both sides, a taxiway shared between them (issue #1450).
+["pier-airport"]
+name = "Airport with two piers"
+type_id = "airport.international"
+min_runway_m = 2700
+max_runway_m = 4200
+default_runway_m = 3300
+letter = "e"
+approach = "precision"
+rapid_exits = 2
+piers = 2
+contact_stands = 16
+mars_stands = 4
+remote_stands = 4
+terminal_passengers_per_hour = 3500
+car_park_spaces = 5000
+tower_m = 60
+fire_category = 9
+international = true
+rail_hub = true
+fuel_farm_m3 = 16_000
+fuel_tankers = 6
+fuel_pipeline = true
+hydrant = true
+refuellers = 3
+de_icing_pad = true
+hangar = true
+navaids = "cat2"
+radar = true
+
+# Two long satellites in rows before the hall, an underground people mover to each (issue #1450).
+["satellite-hub"]
+name = "Linear satellites with underground train"
+type_id = "airport.international"
+min_runway_m = 3000
+max_runway_m = 4200
+default_runway_m = 3600
+letter = "f"
+approach = "precision"
+rapid_exits = 2
+satellites = 2
+people_mover = true
+contact_stands = 20
+mars_stands = 8
+remote_stands = 4
+remote_letter = "e"
+terminal_passengers_per_hour = 4500
+car_park_spaces = 6000
+tower_m = 80
+fire_category = 10
+international = true
+rail_hub = true
+fuel_farm_m3 = 30_000
 fuel_tankers = 8
 fuel_pipeline = true
 hydrant = true

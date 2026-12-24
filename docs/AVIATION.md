@@ -349,8 +349,24 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 | `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 6 tankers, 4 refuellers | |
 | `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, pipeline, 4 tankers, hydrants, 3 refuellers | de-icing pad, hangar |
 | `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | de-icing pad, hangar |
+| `pier-airport` | international | 2 700–4 200 m (3 300) | E, precision, 2 rapid exits | 2 piers: 16 contact, 4 MARS; 4 remote | 3 500 | 60 m, 9 | 16 000 m³, pipeline, 6 tankers, hydrants, 3 refuellers | rail hub, de-icing pad, hangar |
+| `satellite-hub` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 2 satellites: 20 contact, 8 MARS; 4 remote E | 4 500 | 80 m, 10 | 30 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | underground people mover, rail hub, de-icing pad, hangar |
 
 "Shown as" is the old type it charges landing fees by and is listed with.
+
+**Piers and satellites** (issue #1450, `AirportPresets.Concourses.cs`) take the
+contact and MARS stands, shared out evenly along their sides, the MARS stands
+first. Piers reach from the hall towards the runway, a taxiway down each side
+from the parallel one, two piers sharing the one between them; remote stands
+stand either side of them. Satellites are rows parallel to the runway between it
+and the hall, a taxiway behind each joined to the parallel one at both ends,
+remote stands before the hall; a connector in a tunnel, a people mover or a
+walkway, runs from the hall to the nearest and on to the next. Every distance is
+the code tables' for the widest stand, the first building stands back under the
+transitional surface, each stand's lounge is at its head, and the apron roads
+follow the heads: one round each satellite with its own yards, one along the
+hall's face and up each side of every pier with the yards beyond the hall's ends.
+
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
 four seats), which do not fly yet.
 
@@ -378,6 +394,7 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `radar`, `afis` | a surveillance radar and ADS-B/MLAT; an AFIS unit where there is no tower (true or false) |
 | `international`, `rail_hub` | true or false: the hall takes international flights (passport control), and a rail hub is laid out under it (#1416) |
 | `car_park_spaces` | the car park's spaces; 0 or left out: sized for the busy hour |
+| `piers`, `satellites`, `people_mover` | how many piers (at most 8) or satellites (at most 6) the contact and MARS stands are at, not both (#1450); true: people movers to the satellites, else walkways |
 
 A preset is refused, and left out, when a key is not one of these (a part
 the format does not know) or it breaks the code's rules
@@ -386,6 +403,8 @@ letter the shortest runway's code number has no Table 3-1 separation for
 (letter E on a code 2 runway); stands of a bigger letter than the runway;
 MARS stands below letter E; rapid exits off a code 3 or 4 runway; a hydrant
 without a fuel farm or the stands it reaches; no stands or more than 200;
+piers and satellites at once, a side of one without a stand, walk-out stands
+beside piers, or more of them than fit along the shortest runway;
 a fire category past 10. A `type_id` no airports type has is reported when
 the game's types are put together. The price is still the sum of the parts
 a preset lays out, worked out where it is placed.
@@ -1281,6 +1300,7 @@ same fields in a `terminals` table of their own):
 | `kerb_m_per_thousand`, `car_park_pax_h_per_space` | 120, 0.4 | landside capacity |
 | `park_share_pct`, `park_stay_days`, `parking_cents_per_day` | 25, 2.5, 1 500 | who parks, for how long, at what fee |
 | `rail_share_pct`, `metro_share_pct`, `bus_share_pct`, `transit_share_max_pct` | 40, 25, 8, 70 | the mode share of what serves the terminal |
+| `hotel_guest_permille` | 20 | of a thousand passengers who land, how many stay at the airport's hotels |
 
 **Seams.** The hall is a footprint with counted processors and the gates
 are boarding places as parts, the shape station parts (#1362) and modular
@@ -1289,9 +1309,48 @@ building whose processors are its modules without changing the chain. Air
 cargo's loading places are the documented extension point
 `ICargoLoadingPlaces` (#1363, for #1421); nothing implements it yet.
 
-**Not yet.** Presets lay out linear terminals only (piers and satellites are
-drawn by hand); hotel guests are not modelled as visitors; the walk is
-counted, not walked by people; processors are not drawn inside the hall.
+**Inside the terminal** (#1450). Processors are counts (AT1), so where each
+stands is worked out (`TerminalInterior`), not placed: in rows from the
+landside face in the order passengers meet them (check-in and bag drops,
+security, passport desks, shops) on the top level, then the one below, the
+reclaim belts on the ground from the airside face, an aisle of 6 m through
+the middle of every row. Each takes the floor its count takes; if the rows
+do not fit, all are drawn smaller together. The inside view (`TerminalView`)
+draws the halls, satellites, piers and connectors as open floors with low
+walls and plain blocks in place of their models, up to the floor chosen in
+the airport submenu or with `airport inside`; it is on by itself while the
+processors tool is in hand. The view of the whole city is unchanged.
+
+**Passengers on foot** (#1451). While a plane is at its stand, one in six of
+its passengers, at most 30 each way, is drawn walking
+(`TerminalWalkers`): out from the gate past the reclaim belts to the
+kerb, a car park, the rail hub or the hotel in its deplaning time, and in from there
+through check-in, security and passport control to the gate, aboard in its
+boarding time. They take the way the walk is measured on
+(`AirportTerminals.Paths`), ride the people movers out of sight (the cars of
+those above the ground run to and fro in the inside view), and at a walk-out
+stand cross the apron. Those indoors are drawn in the inside view only. Their
+places follow from the minute of the turn: nothing is simulated or
+saved, a flight's walks are worked out once, for planes within 1 200 m of the
+camera, and at most 600 people are drawn. They are looks only; the capacity is the
+chain's. A passenger who could not reach the gate in time from the kerb after
+the plane has parked is not drawn.
+
+**Hotel guests** (#1451, AT6). A few of the passengers who land
+(`hotel_guest_permille`) stay one to three nights at the hotels on the
+airport's land, as many as 85 % of the rooms take, and spend their days in
+town as the city's hotel guests do (`AirportHotels`, `Tourism.PlanDays`):
+sights, meals, shops and events, counted among the tourists. They come and leave by
+plane. The parties are drawn again from the seed and the day, so nothing is
+saved. Their room price is the hotel firm's and pays the city no tax yet.
+
+**Staff by employer** (#1452). `airport staff` and a row of the airport
+submenu show the posts of the airport in view by employer, with an icon and
+a name for each (`AirportEmployers`), the firms on airport land and the border and customs
+officers among them.
+
+**Not yet.** An airport with the old single terminal part has no walkers and
+no inside; no passengers are drawn on the buses to remote stands.
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`

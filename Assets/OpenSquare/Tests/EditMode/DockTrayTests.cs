@@ -54,6 +54,10 @@ namespace OpenSquare.Tests
             Assert.That(DockTray.KindOf(new[] { click }), Is.EqualTo(DockOptionKind.Action));
             Assert.That(DockTray.KindOf(new[] { click, click }), Is.EqualTo(DockOptionKind.Action));
             Assert.That(DockTray.KindOf(new[] { value }), Is.EqualTo(DockOptionKind.Readout));
+            Assert.That(DockTray.KindOf(new[] { value, value }), Is.EqualTo(DockOptionKind.Readout));
+            Assert.That(DockTray.SharedLabel(new[] { "Jobs in view: shops", "Jobs in view: air cargo" }), Is.EqualTo("Jobs in view"), "named once");
+            Assert.That(DockTray.SharedLabel(new[] { "Jobs in view: shops", "Brush size" }), Is.Null);
+            Assert.That(DockTray.SharedLabel(new[] { "Brush size" }), Is.Null);
         }
 
         [Test]

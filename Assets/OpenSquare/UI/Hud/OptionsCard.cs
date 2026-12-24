@@ -86,6 +86,13 @@ namespace OpenSquare.UI
 
                     box.Add(controls);
                     break;
+                case DockOptionKind.Readout when DockTray.SharedLabel(row.ConvertAll(o => o.Title())) is string shared:
+                    // Several figures of one thing (an airport's jobs by employer, #1452): its name once, each one's own on mouse-over.
+                    var figures = Ui.Box("os-dock-option-controls");
+                    foreach (HudMenuOption o in row) figures.Add(element(o));
+                    box.Add(Caption(shared));
+                    box.Add(figures);
+                    break;
                 default:
                     // A switch, buttons or a read-out: each with its own name beside it.
                     foreach (HudMenuOption o in row)

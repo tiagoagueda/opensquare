@@ -59,6 +59,9 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public double RailSharePct = 40, MetroSharePct = 25, BusSharePct = 8, TransitShareMaxPct = 70;
 
+        /// <summary>Of a thousand passengers who land, how many stay at the hotels on the airport's land where it has any (issue #1451) [E].</summary>
+        public double HotelGuestPermille = 20;
+
         /// <summary>The terminals' sub-table field names, as the ruleset writes them (<c>terminals.</c> and the name), in a fixed order.</summary>
         public static readonly string[] TerminalKeys =
         {
@@ -67,6 +70,7 @@ namespace OpenSquare.Core.Air
             "terminals.bridge_reach_m", "terminals.usable_floor_share", "terminals.retail_cents_per_pax", "terminals.retail_m2_per_million",
             "terminals.kerb_m_per_thousand", "terminals.car_park_pax_h_per_space", "terminals.park_share_pct", "terminals.park_stay_days",
             "terminals.parking_cents_per_day", "terminals.rail_share_pct", "terminals.metro_share_pct", "terminals.bus_share_pct", "terminals.transit_share_max_pct",
+            "terminals.hotel_guest_permille",
         };
 
         /// <summary>Sets one of the terminals' fields by its name; false for a name that is not one of them.</summary>
@@ -97,6 +101,7 @@ namespace OpenSquare.Core.Air
                 case "terminals.metro_share_pct": MetroSharePct = Num(key, value, 0, 100); return true;
                 case "terminals.bus_share_pct": BusSharePct = Num(key, value, 0, 100); return true;
                 case "terminals.transit_share_max_pct": TransitShareMaxPct = Num(key, value, 0, 100); return true;
+                case "terminals.hotel_guest_permille": HotelGuestPermille = Num(key, value, 0, 1_000); return true;
                 default: return false;
             }
         }

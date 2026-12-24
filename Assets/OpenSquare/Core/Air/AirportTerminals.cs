@@ -123,7 +123,7 @@ namespace OpenSquare.Core.Air
     /// <see cref="ICargoLoadingPlaces"/>. Plain arithmetic in the parts' order,
     /// the same on every machine.
     /// </summary>
-    public static class AirportTerminals
+    public static partial class AirportTerminals
     {
         /// <summary>A hall's bay, metres: across its front and deep (research §8.2, decision AC15).</summary>
         public const float BayM = 18f, BayDepthM = 36f;
@@ -586,6 +586,9 @@ namespace OpenSquare.Core.Air
             public bool Mover;
             public (float x, float z) Entry;
             public bool Done;
+
+            /// <summary>The area it is entered from (null: a hall, where the walks start).</summary>
+            public AreaState From;
         }
 
         /// <summary>
@@ -602,6 +605,39 @@ namespace OpenSquare.Core.Air
         {
             var result = new List<GateWalk>();
             if (plan == null) return result;
+            List<AreaState> areas = Explore(plan, day);
+            foreach (AirportPart g in plan.Parts)
+            {
+                if (!IsGate(g.Kind) || !Open(g, day)) continue;
+                AreaState best = AreaOf(areas, g, out double walk);
+                if (best != null) result.Add(new GateWalk { GateId = g.Id, WalkM = walk, PeopleMover = best.Mover });
+            }
+
+            return result;
+        }
+
+        /// <summary>The area a gate is walked to through (the shortest way), and the walk; null when none joined to a hall holds it.</summary>
+        static AreaState AreaOf(List<AreaState> areas, AirportPart gate, out double walk)
+        {
+            walk = double.MaxValue;
+            AreaState best = null;
+            foreach (AreaState s in areas)
+            {
+                if (!s.Done || s.Part.Kind == AirportPartKind.Connector || !Holds(s.Part, gate.At)) continue;
+                double w = s.Walk + Within(s, gate.At);
+                if (w < walk)
+                {
+                    walk = w;
+                    best = s;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>The halls, piers, connectors and satellites open on a day, each with its shortest walk from a hall and the area it is entered from.</summary>
+        static List<AreaState> Explore(AirportPlan plan, long day)
+        {
             var areas = new List<AreaState>();
             foreach (AirportPart p in plan.Parts)
             {
@@ -642,30 +678,12 @@ namespace OpenSquare.Core.Air
                         other.Walk = walk;
                         other.Entry = at;
                         other.Mover = mover;
+                        other.From = next;
                     }
                 }
             }
 
-            foreach (AirportPart g in plan.Parts)
-            {
-                if (!IsGate(g.Kind) || !Open(g, day)) continue;
-                double best = double.MaxValue;
-                bool mover = false;
-                foreach (AreaState s in areas)
-                {
-                    if (!s.Done || s.Part.Kind == AirportPartKind.Connector || !Holds(s.Part, g.At)) continue;
-                    double w = s.Walk + Within(s, g.At);
-                    if (w < best)
-                    {
-                        best = w;
-                        mover = s.Mover;
-                    }
-                }
-
-                if (best < double.MaxValue) result.Add(new GateWalk { GateId = g.Id, WalkM = best, PeopleMover = mover });
-            }
-
-            return result;
+            return areas;
         }
 
         /// <summary>Whether an area (a building, or a pier's side) holds a point.</summary>
