@@ -34,9 +34,10 @@ namespace OpenSquare.Core.Freight
         /// <summary>The ground two rectangles share, m².</summary>
         public static double Shared(in Rect2 a, in Rect2 b)
         {
-            // The first cut to the second's four edges, one after the other; each cut adds one corner at most.
-            var from = new float2[8];
-            var to = new float2[8];
+            // The first cut to the second's four edges, one after the other; each cut adds one corner at most, and rounding on
+            // an edge a few more.
+            var from = new float2[64];
+            var to = new float2[64];
             a.Corners(from);
             int n = 4;
             for (int side = 0; side < 4 && n > 0; side++)
@@ -86,6 +87,12 @@ namespace OpenSquare.Core.Freight
         /// <summary>Whether a building is one for firms with goods, whoever is in it: a factory, a mine, a farm, a warehouse or shops, not one that is mostly homes, and not offices.</summary>
         public static bool ForGoods(float housingArea, float shopsArea, float officesArea, float industryArea, float farmingArea) =>
             shopsArea + industryArea + farmingArea >= LeastFloorArea && !MostlyHomes(housingArea, shopsArea, officesArea, industryArea, farmingArea);
+
+        /// <summary>
+        /// Whether firms can ever move into a building: it has premises, or lost them to a fire or to neglect and gets them back
+        /// (<paramref name="zone"/>). A real place's buildings outside any zone have none, now or later.
+        /// </summary>
+        public static bool TakesFirms(bool premises, byte zone) => premises || zone != 0;
 
         /// <summary>Whether homes are the main use of a building, as <see cref="Building.MainUse"/> counts.</summary>
         public static bool MostlyHomes(float housingArea, float shopsArea, float officesArea, float industryArea, float farmingArea) =>

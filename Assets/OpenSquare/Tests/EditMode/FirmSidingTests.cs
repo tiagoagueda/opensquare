@@ -28,12 +28,15 @@ namespace OpenSquare.Tests
     public class FirmSidingTests
     {
         const long Rich = 1_000_000_000_00;
+        // Where shorter places are needed than a container pad, which is 100 m at least.
+        const LoadingPlaceKind Dock = LoadingPlaceKind.GoodsDockRail;
         const int Me = 0;
         static readonly float3 OnTrack = new float3(375f, 0f, 0f);
 
         World m_World;
         bool m_Editor;
         MunicipalBudget m_Budget;
+        long m_Start;
         FirmSidingWatch m_Watch;
         IndustryDef m_Works, m_Hair;
 
@@ -60,6 +63,7 @@ namespace OpenSquare.Tests
             EconomySession.Prepare(catalog, new FixedFiscalRules());
             m_Budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
             m_Budget.Receive("grants:test", Rich);
+            m_Start = m_Budget.BalanceCents;
             m_Watch = new FirmSidingWatch();
         }
 
@@ -176,7 +180,7 @@ namespace OpenSquare.Tests
             Assert.That(FreightQueries.BringsConnection(Em, segment, Pad().Request), Is.EqualTo(YardConnection.GroundFrame), "as the cursor says");
 
             Assert.That(Drawn(Pad()).CostCents, Is.EqualTo(plan.CostCents));
-            Assert.That(m_Budget.BalanceCents, Is.EqualTo(Rich - plan.CostCents), "the city pays to build it");
+            Assert.That(m_Budget.BalanceCents, Is.EqualTo(m_Start - plan.CostCents), "the city pays to build it");
             Assert.That(Em.GetComponentData<LoadingPlace>(Only<LoadingPlace>()).Flags & PlaceFlags.FirmOwned, Is.EqualTo(PlaceFlags.FirmOwned));
             FreightTerminal t = Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>());
             Assert.That(t.FirmBuilding, Is.EqualTo(IdOf(factory)));
@@ -193,13 +197,13 @@ namespace OpenSquare.Tests
             Entity factory = Factory(280f, 400f);
             Track();
             MoveIn(factory, m_Works);
-            Drawn(Pad(285f, 335f));
+            Drawn(Pad(285f, 335f, Dock));
             long first = m_Budget.BalanceCents;
-            DrawLoadingPlaceCommand second = Drawn(Pad(340f, 390f));
+            DrawLoadingPlaceCommand second = Drawn(Pad(340f, 390f, Dock));
             Entity siding = Only<FreightTerminal>();
             Assert.That(second.CostCents, Is.EqualTo(first - m_Budget.BalanceCents));
             Assert.That(FreightQueries.Of<LoadingPlace>(Em, siding).Count, Is.EqualTo(2));
-            Drawn(Pad(405f, 455f));
+            Drawn(Pad(405f, 455f, Dock));
             Assert.That(FreightQueries.All<FreightTerminal>(Em).Count, Is.EqualTo(2), "a public terminal of its own, though it lies next to it");
             Assert.That(FreightQueries.Of<LoadingPlace>(Em, siding).Count, Is.EqualTo(2));
         }
@@ -211,6 +215,13 @@ namespace OpenSquare.Tests
             Entity homes = Factory(homes: 3_000f, industry: 100f);
             Assert.That(FreightQueries.Check(Em, segment, Pad().Request).Allowed, Is.False, "homes");
             PullDown(homes);
+            Entity real = Factory();
+            Building unzoned = Em.GetComponentData<Building>(real);
+            unzoned.Zone = 0;
+            Em.SetComponentData(real, unzoned);
+            Em.RemoveComponent<FirmSiteSlot>(real);
+            Assert.That(FreightQueries.Check(Em, segment, Pad().Request).Allowed, Is.False, "a real place's building no firm can move into");
+            PullDown(real);
 
             Entity factory = Factory();
             MoveIn(factory, m_Hair);
@@ -316,9 +327,9 @@ namespace OpenSquare.Tests
         {
             Entity factory = Factory();
             Track();
-            Drawn(Pad(285f, 335f));
-            Drawn(Pad(340f, 390f));
-            Drawn(Pad(400f, 450f));
+            Drawn(Pad(285f, 335f, Dock));
+            Drawn(Pad(340f, 390f, Dock));
+            Drawn(Pad(400f, 450f, Dock));
             Entity siding = Only<FreightTerminal>();
             m_Watch.Follow(Em);
             PullDown(factory);
@@ -346,7 +357,7 @@ namespace OpenSquare.Tests
             UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(draw, Now, 1, 0.0);
             Assert.That(entry.Kind, Is.EqualTo(UndoKind.LoadingPlace));
             Assert.That(Do((UndoBuildCommand)entry.Inverse).RefundCents, Is.EqualTo(draw.CostCents));
-            Assert.That(m_Budget.BalanceCents, Is.EqualTo(Rich));
+            Assert.That(m_Budget.BalanceCents, Is.EqualTo(m_Start));
             Assert.That(FreightQueries.Any(Em), Is.False);
             Assert.That(FreightQueries.RoleOf(Em, segment), Is.EqualTo(FreightTrackRole.None));
         }
@@ -403,7 +414,7 @@ namespace OpenSquare.Tests
         public void ACutThroughItsTrackLeavesBothHalvesTheFirms()
         {
             Entity factory = Factory(), segment = Track();
-            Drawn(Pad());
+            Drawn(Pad(kind: Dock));   // seven positions: a container pad this long has one, which cannot be cut in two
             // Two other tracks stand for the pieces, as in FreightTrackEditTests.
             Entity left = Track(300f, 0f, 375f), right = Track(300f, 400f, 625f);
             FreightEditor.CarryOverSplit(Em, FreightEditor.TakeFrom(Em, segment), 375f, 600f, left, 375f, right, 225f);
@@ -429,6 +440,9 @@ namespace OpenSquare.Tests
             All(Pad());
             Drawn(Pad());
             All(new ResizeLoadingPlaceCommand(FreightQueries.Middle(Em, Only<LoadingPlace>()), 300f, 460f, 20f));
+            RemoveLoadingPlaceCommand remove = Do(new RemoveLoadingPlaceCommand(FreightQueries.Middle(Em, Only<LoadingPlace>())));
+            var back = new List<float2>(remove.Remake.PlacesIn(Em));
+            foreach (float2 corner in FreightQueries.PlacesOf(lot)) Assert.That(back.Exists(p => math.distance(p, corner) < 0.1f), Is.True, "put back: " + corner);
         }
 
         [Test]

@@ -10,7 +10,7 @@ namespace OpenSquare.Simulation.Freight
     /// Follows the firms at their sidings (#1363). A firm moves in or out without any edit of the city, so each tick looks at
     /// the premises of the buildings with a siding, and only at those; whoever keeps something worked out from the terminals
     /// works it out again (<see cref="FreightQueries.Version"/>) when one of them changed. The buildings themselves are looked
-    /// up again only after an edit of a terminal or a building. A city without a firm's siding pays for one comparison.
+    /// up again only after an edit of a terminal, when one of them is gone, and while one is gone after an edit of any building. A city without a firm's siding pays for one comparison.
     /// </summary>
     internal sealed class FirmSidingWatch
     {
@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Freight
             bool edited = m_Terminals != FreightQueries.Version;
             if (!edited && m_Sidings.Count == 0) return;
             uint buildings = BuildingPlacement.Version(em);
-            if (edited || buildings != m_Buildings || Stale(em))
+            if (edited || Stale(em, out bool closed) || (closed && buildings != m_Buildings))
             {
                 FreightEditor.FollowLots(em);
                 Find(em);
@@ -40,12 +40,14 @@ namespace OpenSquare.Simulation.Freight
             m_Terminals = FreightQueries.Version;
         }
 
-        // A load puts other entities in the place of those found before.
-        bool Stale(EntityManager em)
+        // Whether a building found before is not there any more: pulled down, or another entity since a load. Closed: a siding has no building.
+        bool Stale(EntityManager em, out bool closed)
         {
+            closed = false;
             foreach ((long terminal, long building, Entity entity) in m_Sidings)
             {
-                if (entity != Entity.Null && (long)PersistentIds.Of(em, entity) != building) return true;
+                if (entity == Entity.Null) closed = true;
+                else if ((long)PersistentIds.Of(em, entity) != building) return true;
             }
 
             return false;

@@ -4,6 +4,7 @@ using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Freight
 {
@@ -23,6 +24,23 @@ namespace OpenSquare.Simulation.Freight
             building = FreightQueries.NextLotUnder(em, ground);
             if (building != Entity.Null) t.FirmBuilding = PersistentIds.Of(em, building);
             return building;
+        }
+
+        /// <summary>Adds the lots the firms' places of a record would take when they come back.</summary>
+        static void AddLots(EntityManager em, FreightTerminalState record, List<float2> points)
+        {
+            foreach (FreightTerminalState.Place p in record.Places)
+            {
+                if ((p.Flags & PlaceFlags.FirmOwned) == 0) continue;
+                foreach (FreightTerminalState.Terminal its in record.Terminals)
+                {
+                    if (its.Id != p.Terminal) continue;
+                    FreightTerminalState.Terminal t = its;
+                    Entity lot = LotFor(em, p, ref t);
+                    if (lot != Entity.Null) points.AddRange(FreightQueries.PlacesOf(em.GetComponentData<Building>(lot).Plot));
+                    break;
+                }
+            }
         }
 
         /// <summary>The siding of the record's building to put a place in; null when it has to be built again under its own number. A new one when the old was taken over by another building meanwhile.</summary>

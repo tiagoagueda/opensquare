@@ -119,7 +119,7 @@ namespace OpenSquare.Simulation.Freight
             return one;
         }
 
-        /// <summary>Where the parts of a record stand on the map; one beside track that is gone is left out.</summary>
+        /// <summary>Where the parts of a record stand on the map, with the lots of firms' sidings, as for drawing one; one beside track that is gone is left out.</summary>
         public static List<float2> PointsOf(EntityManager em, FreightTerminalState record)
         {
             var points = new List<float2>();
@@ -129,6 +129,7 @@ namespace OpenSquare.Simulation.Freight
                 else if (TrackOf(em, p, out _) is PlatformTrack track) points.Add(track.Curve.Position(track.Arc.TAt((p.From + p.To) * 0.5f)).xz);
             }
 
+            AddLots(em, record, points);
             foreach (FreightTerminalState.Store s in record.Stores) points.Add(new float2(s.CentreX, s.CentreZ));
             foreach (FreightTerminalState.Part p in record.Parts) points.Add(new float2(p.CentreX, p.CentreZ));
             return points;

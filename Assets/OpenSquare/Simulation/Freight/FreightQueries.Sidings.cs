@@ -20,7 +20,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>
         /// The building on whose lot at least half of a place's ground lies and whose firm it would serve; null for none. The
         /// larger share wins, then the lower id. Not one being pulled down, nor one of homes or offices, unless a firm with
-        /// goods is in the offices.
+        /// goods is in the offices, nor one that no firm can move into.
         /// </summary>
         /// <param name="refusal">Why it is nobody's though it lies on a firm's lot: the firm there has no goods.</param>
         internal static Entity LotUnder(EntityManager em, List<Rect2> ground, out string refusal) => LotUnder(em, ground, false, out refusal);
@@ -60,6 +60,7 @@ namespace OpenSquare.Simulation.Freight
 
             if (best == Entity.Null) return Entity.Null;
             Building at = em.GetComponentData<Building>(best);
+            if (!FirmLots.TakesFirms(em.HasComponent<FirmSiteSlot>(best), at.Zone)) return Entity.Null;
             bool goods = FirmLots.ForGoods(at.HousingArea, at.ShopsArea, at.OfficesArea, at.IndustryArea, at.FarmingArea);
             if (byUse) return goods ? best : Entity.Null;
             if (FirmLots.MostlyHomes(at.HousingArea, at.ShopsArea, at.OfficesArea, at.IndustryArea, at.FarmingArea)) return Entity.Null;

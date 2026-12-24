@@ -5060,7 +5060,8 @@ the lot of one building for firms with goods, is that firm's
 - **Which buildings**: a factory, a mine, a farm, a warehouse or shops: 20 m² of
   such floors at least, and not mostly homes. With a firm in it, that firm must
   make, use or sell some good; the offices of such a firm count too. An empty
-  building may have a siding; it is closed until a firm comes. Services and the
+  building may have a siding; it is closed until a firm comes. A real place's
+  building outside any zone may not, for no firm moves into it. Services and the
   city's own buildings have none.
 - **Which places**: any kind beside a track but the trailer transfer and the lorry
   ramp, on a track for loading, a firm's siding (`FreightTrackRole.Siding`) or
@@ -5080,7 +5081,8 @@ the lot of one building for firms with goods, is that firm's
   building's. A siding under two new buildings is shared out place by place, and a
   place under none stays closed (`FreightEditor.FollowLots`).
 - `FreightQueries.Version` rises when one of these changes, and not otherwise: each
-  tick looks only at the premises of the buildings with a siding.
+  tick looks only at the premises of the buildings with a siding, and at the city's
+  other buildings only while a siding has none.
 - The player may take it away at any time, as any other place.
 
 **What stands there.** Nothing is built on a part (`FreightZones.BuildingRefusal`),

@@ -48,12 +48,30 @@ namespace OpenSquare.UI
             view.Add(tiles);
         }
 
+        static Entity s_Known;
+        static int s_Version;
+        static uint s_Roads;
+        static string s_Missing;
+
+        // What a siding still needs, worked out once for each edit of a terminal or a road: the cards are filled again and again.
+        static bool TryMissing(EntityManager em, Entity terminal, out string missing)
+        {
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            missing = s_Missing;
+            if (s_Known == terminal && s_Version == FreightQueries.Version && s_Roads == roads) return true;
+            if (!FreightQueries.TryModel(em, terminal, out TerminalModel siding)) return false;
+            s_Known = terminal;
+            s_Version = FreightQueries.Version;
+            s_Roads = roads;
+            s_Missing = missing = siding.Missing;
+            return true;
+        }
+
         /// <summary>A row on the card of a building or its firm that opens its siding's; nothing without one.</summary>
         public static void Link(EntityManager em, Entity building, InspectView view)
         {
             Entity terminal = FreightQueries.SidingAt(em, building);
-            if (terminal == Entity.Null || !FreightQueries.TryModel(em, terminal, out TerminalModel siding)) return;
-            string missing = siding.Missing;
+            if (terminal == Entity.Null || !TryMissing(em, terminal, out string missing)) return;
             VisualElement row = view.Row(IconKind.Train, FirmSidingFacts.Has(missing == null), FirmSidingFacts.HasTip(missing), missing == null ? FactTone.Normal : FactTone.Warning);
             row.Add(new Icon(IconKind.Next).Classes("os-lead-sm"));
             row.RegisterCallback<ClickEvent>(_ =>

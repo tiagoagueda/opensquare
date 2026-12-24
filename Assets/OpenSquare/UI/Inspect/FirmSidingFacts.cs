@@ -31,6 +31,8 @@ namespace OpenSquare.UI
         /// <summary>What a tonne costs to load or unload there, and at a public terminal.</summary>
         public static string Handling(long cents, long elsewhereCents)
         {
+            // Never dearer than a terminal: only what is saved is taken off there.
+            if (elsewhereCents > 0 && cents > elsewhereCents) cents = elsewhereCents;
             // TRANSLATORS: On the card of a firm's own railway siding: loading or unloading goods. {0} is money.
             string text = Translations.T("Handling: {0} a tonne, and no lorry", MunicipalBudget.Money(cents));
             // TRANSLATORS: On the card of a firm's own railway siding, under what loading a tonne costs there. {0} is money.

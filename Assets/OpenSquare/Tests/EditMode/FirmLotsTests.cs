@@ -61,6 +61,14 @@ namespace OpenSquare.Tests
             Assert.That(FirmLots.ForGoods(0, 0, 0, 19, 0), Is.False, "too small for premises");
         }
 
+        [Test]
+        public void OnlyABuildingThatFirmsCanMoveIntoCounts()
+        {
+            Assert.That(FirmLots.TakesFirms(true, 0), Is.True);
+            Assert.That(FirmLots.TakesFirms(false, 3), Is.True, "burnt out or left empty: its premises come back");
+            Assert.That(FirmLots.TakesFirms(false, 0), Is.False, "a real place's building outside any zone never gets a firm");
+        }
+
         static GoodsCatalog Catalog()
         {
             var c = new GoodsCatalog();
@@ -172,6 +180,7 @@ namespace OpenSquare.Tests
             Assert.That(FirmSidingFacts.Upkeep(true), Is.Not.EqualTo(FirmSidingFacts.Upkeep(false)));
             Assert.That(FirmSidingFacts.Handling(250, 500), Does.Contain("\n"), "with what a terminal asks");
             Assert.That(FirmSidingFacts.Handling(500, 500), Does.Not.Contain("\n"), "nothing saved, nothing to compare");
+            Assert.That(FirmSidingFacts.Handling(900, 500), Is.EqualTo(FirmSidingFacts.Handling(500, 500)), "never dearer than a terminal");
             Assert.That(FirmSidingFacts.Goods(new[] { "Coal" }, new[] { "Machine parts" }), Does.Contain("Coal").And.Contain("Machine parts"));
             Assert.That(FirmSidingFacts.HasTip("Its loading track does not reach a railway line"), Does.StartWith("Its loading track"));
             string line = FirmSidingFacts.Line(4, "Machine works", true, true, "Its loading track does not reach a railway line");
