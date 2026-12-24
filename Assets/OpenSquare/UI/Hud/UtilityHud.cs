@@ -278,6 +278,7 @@ namespace OpenSquare.UI
                     var follow = new HudMenuOption
                     {
                         Id = "utility.follow." + remove.ToString().ToLowerInvariant(), Group = group, Row = "precision", Order = 100_000,
+                        // TRANSLATORS: A switch in the utility menus: a line drawn beside a road runs along it. Short text: keep the translation short too
                         Name = "Follow roads", LucideIcon = "route",
                         IsSelected = () => tool.FollowRoads, Select = () => tool.FollowRoads = !tool.FollowRoads,
                         Shown = () => tool != null && tool.CurrentMode == UtilityTool.Mode.Line,
