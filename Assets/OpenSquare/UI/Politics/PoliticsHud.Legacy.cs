@@ -10,6 +10,7 @@ namespace OpenSquare.UI
     {
         PoliticsWorld m_WatchedWorld;
         int m_WatchedElections;
+        float m_ElectionCheckAt;
 
         static void LegacyTab(VisualElement into, PoliticsWorld w) => into.Add(LegacyView.Build(w));
 
@@ -28,6 +29,8 @@ namespace OpenSquare.UI
         /// </summary>
         void WatchElections()
         {
+            if (Time.unscaledTime < m_ElectionCheckAt) return;
+            m_ElectionCheckAt = Time.unscaledTime + 1f;
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null || !w.Started) return;
