@@ -240,7 +240,10 @@ namespace OpenSquare.Tests
             // As the flights work it out: the same turn is longer without a tug at the stand's yard.
             a.Today = 0;
             double with = GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited;
+            var jet = new AircraftType { FullId = "test/jet", Wingspan = 35.8, Length = 37.57, Seats = 180 };
+            double seconds = a.ToAirfield().TurnaroundSeconds(jet, contact.Id, 0);
             a.Layout.Ground.YardOf(contact.Id).Available[(int)GroundPool.Tug] = 0;
+            Assert.That(a.ToAirfield().TurnaroundSeconds(jet, contact.Id, 0), Is.GreaterThan(seconds + 60), "the flights' own turn");
             Assert.That(GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited, Is.GreaterThan(with));
         }
 
