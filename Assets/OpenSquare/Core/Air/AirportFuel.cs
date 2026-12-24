@@ -61,6 +61,14 @@ namespace OpenSquare.Core.Air
         /// <summary>Litres delivered by each way and landings whose planes brought their own fuel: for the reports.</summary>
         public long DeliveredPipelineL, DeliveredRoadL, OwnFuelLandings;
 
+        // ---- worked out by the simulation, not saved (issue #1442) ----
+
+        /// <summary>What each pipeline part (by id) comes out at, as <see cref="FuelMap.Link"/> last found it; null before (every pipeline then counts at its full flow).</summary>
+        public Dictionary<int, FuelLink> Links;
+
+        /// <summary>The road tankers are driven (<see cref="AirportTankers"/>): the day's step then brings no fuel by road, the tankers do as they arrive.</summary>
+        public bool RoadDriven;
+
         public AirportFuelState Clone() => (AirportFuelState)MemberwiseClone();
 
         public void Write(BinaryWriter w)
@@ -233,6 +241,17 @@ namespace OpenSquare.Core.Air
         public static long PipelineLitresPerDay(AirportPart pipeline, AerodromeRules rules) =>
             (long)Math.Round((pipeline.Value > 0 ? pipeline.Value : rules.FuelPipelineM3PerHour) * 24.0 * LitresPerM3);
 
+        /// <summary>Whether a pipeline is open on <paramref name="day"/> with an end at an open farm.</summary>
+        public static bool Brings(AirportPlan plan, AirportPart pipeline, long day, AerodromeRules rules) =>
+            pipeline.IsOpenOn(day) && pipeline.Points.Count >= 2 && (Joins(plan, pipeline.Points[0], day, rules) || Joins(plan, pipeline.Points[pipeline.Points.Count - 1], day, rules));
+
+        /// <summary>What a pipeline can bring a day, litres: its flow, and no more than its source gives (<see cref="FuelLink.LitresPerDay"/>, once looked up).</summary>
+        static long PipelineReceipt(AirportPlan plan, AirportPart pipeline, AerodromeRules rules)
+        {
+            long flow = PipelineLitresPerDay(pipeline, rules);
+            return plan.Fuel.Links != null && plan.Fuel.Links.TryGetValue(pipeline.Id, out FuelLink link) ? Math.Min(flow, link.LitresPerDay) : flow;
+        }
+
         /// <summary>The loads a rack and its tankers bring in a day: the fewer of what its racks unload and what its fleet carries.</summary>
         public static long RoadLitresPerDay(AirportPart rack, AerodromeRules rules)
         {
@@ -256,7 +275,7 @@ namespace OpenSquare.Core.Air
                 case FuelReceiptMode.Pipeline:
                     foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
                     {
-                        if (p.IsOpenOn(day) && p.Points.Count >= 2 && (Joins(plan, p.Points[0], day, r) || Joins(plan, p.Points[p.Points.Count - 1], day, r))) sum += PipelineLitresPerDay(p, r);
+                        if (Brings(plan, p, day, r)) sum += PipelineReceipt(plan, p, r);
                     }
 
                     break;
@@ -274,13 +293,16 @@ namespace OpenSquare.Core.Air
             return sum;
         }
 
+        /// <summary>Whether a way of supply is down on <paramref name="day"/> (<see cref="Disrupt"/>).</summary>
+        public static bool IsDown(AirportPlan plan, FuelReceiptMode mode, long day) => Down(plan.Fuel, mode, day);
+
         static bool Down(AirportFuelState st, FuelReceiptMode mode, long day)
         {
             long until = mode == FuelReceiptMode.Pipeline ? st.PipelineDownUntil : mode == FuelReceiptMode.Road ? st.RoadDownUntil : long.MinValue;
             return until != long.MinValue && day <= until;
         }
 
-        /// <summary>Takes a way of supply down until day <paramref name="untilDay"/> (a pipeline break, a drivers' strike); a hook for events and the console.</summary>
+        /// <summary>Takes a way of supply down until day <paramref name="untilDay"/> (a pipeline break, a drivers' strike); <see cref="long.MinValue"/> ends it. <see cref="AirportFuelSupply"/> sets it off and tells the player.</summary>
         public static void Disrupt(AirportPlan plan, FuelReceiptMode mode, long untilDay)
         {
             if (mode == FuelReceiptMode.Pipeline) plan.Fuel.PipelineDownUntil = untilDay;
@@ -327,7 +349,7 @@ namespace OpenSquare.Core.Air
             long stock = StockL(plan, day, r);
             long free = Math.Max(0, capacity - stock);
             long pipe = Down(st, FuelReceiptMode.Pipeline, day) ? 0 : Math.Min(free, ReceiptLitresPerDay(plan, FuelReceiptMode.Pipeline, day, r));
-            long road = Down(st, FuelReceiptMode.Road, day) ? 0 : Math.Min(free - pipe, ReceiptLitresPerDay(plan, FuelReceiptMode.Road, day, r));
+            long road = st.RoadDriven || Down(st, FuelReceiptMode.Road, day) ? 0 : Math.Min(free - pipe, ReceiptLitresPerDay(plan, FuelReceiptMode.Road, day, r));
             st.StockL = stock + pipe + road;
             st.DeliveredPipelineL += pipe;
             st.DeliveredRoadL += road;
@@ -436,7 +458,7 @@ namespace OpenSquare.Core.Air
         /// general check), below the transitional surface (refused) and the rules'
         /// distance from the terminal (warns); the supply must reach a farm and the
         /// days of cover must not be short. The public areas outside the airport
-        /// are the site check's, not this one's.
+        /// are <see cref="AirportFuelSurroundings"/>'s, which needs the map.
         /// </summary>
         public static List<AirportFinding> Check(AirportLayout layout, AerodromeRules rules = null)
         {
@@ -509,6 +531,7 @@ namespace OpenSquare.Core.Air
             bool supplied = false;
             foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
             {
+                if (OpenEnd(plan, p) is string open) Warn(open, p.Id);   // no source on the map at its far end (issue #1442)
                 bool joins = p.Points.Count >= 2 && (Joins(plan, p.Points[0], long.MaxValue, r) || Joins(plan, p.Points[p.Points.Count - 1], long.MaxValue, r));
                 supplied |= joins;
                 // TRANSLATORS: A check of the airport tool: a fuel pipeline's end does not reach a fuel farm.
@@ -535,6 +558,23 @@ namespace OpenSquare.Core.Air
             }
 
             return found;
+        }
+
+        /// <summary>What to say of a pipeline whose far end reaches no source on the map, so only the assumed supplier's share comes (issue #1442); null when it does, or the map was not looked at yet.</summary>
+        public static string OpenEnd(AirportPlan plan, AirportPart pipeline)
+        {
+            if (plan.Fuel.Links == null || !plan.Fuel.Links.TryGetValue(pipeline.Id, out FuelLink link)) return null;
+            switch (link.Kind)
+            {
+                case FuelSourceKind.Assumed:
+                    // TRANSLATORS: A check of the airport tool: a fuel pipeline ends in the open, so only a little fuel comes from a supplier outside the map.
+                    return Translations.Mark("This pipeline ends at no refinery, tank farm, oil products pipeline or map edge: a distant supplier sends little.");
+                case FuelSourceKind.DryNetwork:
+                    // TRANSLATORS: A check of the airport tool: a fuel pipeline joins an oil products pipeline that nothing puts fuel into.
+                    return Translations.Mark("The oil products pipeline this one joins has no refinery, tank farm or map edge on it.");
+                default:
+                    return null;
+            }
         }
 
         /// <summary>The gap between two convex outlines in the same frame, metres (0 when a corner of one is inside the other).</summary>

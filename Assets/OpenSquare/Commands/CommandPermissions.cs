@@ -458,6 +458,8 @@ namespace OpenSquare.Commands
             "StartHighWaterCommand",
             // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
             "StartTunnelFireCommand",
+            // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
+            "DisruptAirportFuelCommand",
             // How big storm surges get on the map's sea (issue #345): the scenario's or the console's setting.
             "SetSurgeClimateCommand",
             // An epidemic of a chosen type (issue #353): the console's and the scenario's, like an outbreak.
@@ -505,6 +507,7 @@ namespace OpenSquare.Commands
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
+            { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.

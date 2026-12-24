@@ -222,7 +222,7 @@ namespace OpenSquare.UI
         static string Quote(EntityManager em, Core.Air.Airport a, AirportPart part, string grading)
         {
             PlacingCheck check = AirportPlacing.Check(a, part, AirportPlacing.Surveyed(part.Kind) ? City(em) : null);
-            return Money(AirportPartCatalog.PriceCents(part)) + grading + PairLines(a, part) + WarningLines(check.Warnings);
+            return Money(AirportPartCatalog.PriceCents(part)) + grading + PairLines(a, part) + WarningLines(check.Warnings) + FuelPartWarnings(em, a, part);
         }
 
         /// <summary>For a runway: how it would work with each of the airport's others (issue #1447), one a line.</summary>

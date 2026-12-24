@@ -706,11 +706,53 @@ they hold:
   and warns; a farm with neither warns "it will run dry".
 - Rail and barge supply (decision AF4) wait for #1363's loading places. The
   seam is `AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode, day)`: give
-  each mode its part kind and a case there; `Step` is the only reader. The
-  pipeline's far end is the regional supplier, not a refinery or a depot of the
-  map; a source in the city would report its availability there.
-- `AirportFuel.Disrupt` takes a supply down for some days (a pipeline break, a
-  tanker drivers' strike). Nothing sets it off by itself yet.
+  each mode its part kind and a case there; `Step` is the only reader.
+
+**Where a pipeline's fuel comes from** (issue #1442, `Core/Air/AirportFuelSources.cs`).
+The far end of a pipeline (the one not at a farm) joins, within 250 m, whichever
+gives most:
+
+- the city's **oil products pipelines** (issue #255), when a refinery, a depot
+  or the map's edge is on the same network: no more than the network has room
+  for that day, shared with the city's trade, and than its refineries make;
+- a **refinery** at work (a firm that makes a good carried by products
+  pipelines): no more than its workers make a day, shared by the airports;
+- a **depot**: a tank farm or jetty that takes tankers of liquids;
+- the **map's edge**, within 40 m: its whole flow, from the supplier outside.
+
+A pipeline that reaches none of them, or a network nothing feeds, gets 25 % of
+its flow from an assumed distant supplier (`fuel.assumed_supplier_pct`), and
+the checks and the tool say so. A source that gives less than that is topped up
+to it. The fuel is not bought from the refinery in the economy. The links are
+worked out again each day and when something changes, not saved.
+
+**Road tankers** (issue #1442, `Core/Air/AirportFuelTankers.cs`). Each day a rack
+sends for whole loads, as many as the tanks have room for beside what is on the
+way and with what the planes will use, beyond the pipelines' share, while the
+tankers drive; one that finds the tanks full waits at the rack. The tankers drive on the city's roads as traffic (tank lorries with
+dangerous goods, so they keep out of tunnels closed to those) from the nearest
+refinery or depot, or from where the nearest road comes into the map; they unload
+at the rack (45 calendar minutes a load, at least ten seconds of play) and drive
+back empty. The fuel is in the tanks only then, so a jam delays it. The calendar
+runs much faster than traffic, so one drive may bring several loads. Without a
+road within 500 m of both ends, with no traffic, or when a road edit takes a
+tanker off, it arrives by an estimate: fuel never vanishes.
+
+**Disruptions** (issue #1440, `Core/Air/AirportFuelSupply.cs`). By the region's
+rules a tanker drivers' strike stops the road tankers of every airport (once in
+ten years, 2 to 7 days), and an airport's pipeline breaks (once in twenty years,
+3 to 10 days). Each day's draw depends only on the world's seed, the day and the
+airport, so it is the same on every machine and after a load. Tankers already on
+the road still arrive. `airport fuel disrupt pipeline|road <days>` on the console
+or a scenario sets one off (`DisruptAirportFuelCommand`, with the god-mode
+disasters cheat in a game); 0 days ends it. A pipeline brings a day's fuel as the
+day begins, so one broken by hand misses that many days from the next.
+
+**Notices** on the timeline, source `airport_fuel` (a plugin hears them as the
+`notification` event): a strike or a break and its days, the supply back, and
+the stock going low (below `fuel.days_warn`), below the airlines' own-fuel limit,
+and empty. Each level is told once, until the cover is back half way between
+the warning and the preferred days.
 
 **Running out** — below 1 day of cover (`fuel.days_own_fuel`) the airlines
 bring their own fuel: nothing is drawn and the city sells none. With the tanks
@@ -725,7 +767,11 @@ without it; an older save's farms count as bunded); at least 3 tanks
 (`fuel.min_tanks`, warns); outside the runway strip and the end safety area
 (refused, as for any building); not through the transitional surface (refused);
 and `fuel.public_distance_m` (100 m; the US asks 30.5 m) from the terminal
-(warns). Public areas outside the airport are the site check's, not this one's.
+(warns). `AirportFuelSurroundings.Check` looks at the map round the farm (issue
+#1442): homes, and public places (shops, service buildings, stations), within
+`fuel.public_distance_m`, and surface roads and railways within
+`fuel.road_distance_m`. It warns, naming the nearest of each: in the tool before the
+farm is built and in `airport check`.
 
 **The farm drawn** — the farm's model (three tanks, pump house and tanker
 gantry) stands unstretched at the back of its site; each tank beyond three is a
@@ -736,7 +782,12 @@ site grows 30 m for each row.
 | --- | --- | --- |
 | `days_preferred`, `days_warn`, `days_own_fuel` | 3, 2, 1 | days of cover: preferred, warn below, airlines bring their own below |
 | `min_tanks`, `bund_share`, `tank_m3` | 3, 1.10, 3 000 | tanks a farm needs, the bund's share of the largest tank, a tank's storage when the part gives no count |
-| `public_distance_m` | 100 | the farm's distance from the terminal |
+| `public_distance_m` | 100 | the farm's distance from the terminal, homes and public places |
+| `road_distance_m` | 30 | the farm's distance from public roads and railways |
+| `assumed_supplier_pct` | 25 | share of its flow a pipeline gets when it reaches no source (0: none, 100: all) |
+| `rack_unload_min` | 45 | calendar minutes to unload a load at the rack |
+| `strikes_per_year`, `strike_days_min`, `strike_days_max` | 0.1, 2, 7 | tanker drivers' strikes and their days (0 a year: none) |
+| `pipeline_breaks_per_year`, `pipeline_break_days_min`, `pipeline_break_days_max` | 0.05, 3, 10 | breaks of an airport's pipeline and their days |
 | `initial_fill_pct` | 60 | what a new farm holds |
 | `pipeline_m3_per_hour`, `join_m` | 250, 80 | a pipeline's flow; how near it must come to a farm |
 | `tanker_m3`, `tanker_trips_per_day`, `rack_unloads_per_day` | 36, 4, 20 | road tanker supply |
@@ -1317,6 +1368,13 @@ and each vehicle yard's part id, handler, electric share and fleet share; a part
 reused, and planes keep their stand by it. A plan before version 3 has counted vehicles and only the airport company). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
+
+`transport.airport-fuel` (`AirportFuelSaveSection`, version 1, Order 587; issues #1440
+and #1442): whether the system ran and its tankers drove on the traffic, then the
+low-stock level told of each airport, the notices not posted yet, and each road
+tanker's trip (airport, rack, litres, loads, phase, traffic agent, tick, ends). The
+days a supply is down are in the airport's fuel state. A save without it has no
+tankers out.
 
 `air.restricted` (`RestrictedAreaSaveSection`, version 1, Order 165; issue
 #1418): the next number, then each restricted area's number, kind, middle,

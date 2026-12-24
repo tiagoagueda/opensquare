@@ -339,6 +339,9 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public long Day { get; private set; } = long.MinValue;
 
+        /// <summary>Moves an airport's fuel to a day (<see cref="AirportFuelSupply.StepTo"/>: disruptions, sources on the map, driven tankers); null: <see cref="AirportFuel.Step"/> alone. Set by the simulation, not saved.</summary>
+        public Action<Airport, long> FuelDay;
+
         public IReadOnlyList<Airport> All => m_Airports;
 
         /// <summary>The airports open today, by number.</summary>
@@ -372,7 +375,9 @@ namespace OpenSquare.Core.Air
                 }
 
                 a.Today = day;
-                if (a.Plan != null) AirportFuel.Step(a.Plan, day);   // the day's fuel deliveries and demand (#1420)
+                // The day's fuel deliveries and demand (#1420), by the simulation's supply when it runs (#1440, #1442).
+                if (a.Plan != null && FuelDay != null) FuelDay(a, day);
+                else if (a.Plan != null) AirportFuel.Step(a.Plan, day);
             }
 
             if (changed) Revision++;
