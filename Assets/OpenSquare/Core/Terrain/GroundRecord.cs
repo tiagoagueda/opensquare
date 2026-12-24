@@ -51,7 +51,8 @@ namespace OpenSquare.Core.Terrain
     /// <summary>
     /// What a grading changed (#1536), sample by sample, so an undo puts the ground back as it was: noted while
     /// <see cref="TerrainMap.Recording"/> is set, and put back by <see cref="PutBack"/>. Ground somebody has moved since
-    /// stays as it is now. Plain data: tested without the game.
+    /// stays as it is now; where a later record holds it, that one goes back to what this one found (#1645). Plain data:
+    /// tested without the game.
     /// </summary>
     public sealed class GroundRecord
     {
@@ -133,41 +134,39 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// Puts back every sample that still stands as the grading left it. Where the ground was moved since it keeps
         /// the height it has now, and so does a whole cell worked finer than it was noted, so no spikes are left between its
-        /// samples; the map's own ground goes back under both.
+        /// samples; the map's own ground goes back under both. The cells of the records in <paramref name="later"/> (the gradings
+        /// since that can still be undone, oldest first) are left as they stand, edges too, and those
+        /// take over what this one found there (#1645, <see cref="HandOn"/>), so the ground comes back whichever is undone first.
+        /// A cell beside one that has to stay finer until then is noted by it, or by one of the <paramref name="earlier"/>.
         /// Returns whether anything was put back.
         /// </summary>
-        public bool PutBack(IRecordedGround ground)
+        public bool PutBack(IRecordedGround ground, IReadOnlyList<GroundRecord> later = null, IReadOnlyList<GroundRecord> earlier = null)
         {
             if (Samples.Count == 0) return false;
-
-            // How fine each cell was noted: the finest grid with a sample inside it, not on its edge.
-            var cells = new SortedDictionary<(int z, int x), int>();
-            foreach (GroundSample s in Samples)
-            {
-                int x = s.X * s.Grid, z = s.Z * s.Grid;
-                if (s.Grid == 0 || x % Cell == 0 || z % Cell == 0) continue;
-                var cell = (z / Cell * Cell, x / Cell * Cell);
-                if (!cells.TryGetValue(cell, out int spacing) || s.Grid < spacing) cells[cell] = s.Grid;
-            }
-
-            var noted = new Dictionary<(int x, int z), GroundSample>();
-            foreach (GroundSample s in Samples)
-            {
-                if (s.Grid != 0) noted[(s.X * s.Grid, s.Z * s.Grid)] = s;
-            }
+            var mine = new Lookup(Samples);
+            SortedDictionary<(int z, int x), int> cells = mine.Cells;
+            Dictionary<(int x, int z), GroundSample> noted = mine.Noted;
+            var held = new HashSet<(int z, int x)>();
+            var heldCoarse = new HashSet<(int i, int j)>();
+            List<GroundRecord> since = HandOn(mine, later, held, heldCoarse);
 
             // Cells that are finer now than they were noted: worked since where a sample between the noted ones has left the
             // ground they stood for. (Another grading's undo leaves cells finer without moving them.)
             var worked = new HashSet<(int z, int x)>();
+            var touching = new List<(int z, int x)>(4);
             foreach (KeyValuePair<(int z, int x), int> cell in cells)
             {
                 int spacing = ground.CellSpacing(cell.Key.x, cell.Key.z);
-                if (spacing >= cell.Value) continue;
+                if (spacing >= cell.Value || held.Contains(cell.Key)) continue;
                 for (int z = cell.Key.z; z <= cell.Key.z + Cell; z += spacing)
                 for (int x = cell.Key.x; x <= cell.Key.x + Cell; x += spacing)
                 {
                     if (noted.ContainsKey((x, z)) || !Between(noted, cell.Key.x, cell.Key.z, cell.Value, x, z, out _, out float after)) continue;
-                    if (Math.Abs(ground.FineAt(TerrainDetail.HalfMetre, x, z) - after) > Same) worked.Add(cell.Key);
+                    if (Math.Abs(ground.FineAt(TerrainDetail.HalfMetre, x, z) - after) <= Same) continue;
+                    // On the edge it may only follow a later grading's ground: a sample of that one, or a line to it.
+                    int grid = TerrainDetail.GridOf(x, z);
+                    Touching(x, z, touching);
+                    if (!touching.Exists(held.Contains) && !ground.Follows(grid, x / grid, z / grid)) worked.Add(cell.Key);
                 }
             }
 
@@ -175,38 +174,31 @@ namespace OpenSquare.Core.Terrain
             foreach (KeyValuePair<(int z, int x), int> cell in cells)
             {
                 // As coarse as can be is what no detail at all reads as too: dug exactly level, its tile was dropped and is made again.
+                if (held.Contains(cell.Key)) continue;
                 if (ground.CellSpacing(cell.Key.x, cell.Key.z) >= cell.Value) ground.SetCellSpacing(cell.Key.x, cell.Key.z, cell.Value);
+                // Beside one that stays: as fine as can be, so no more than its edge is drawn towards that one's ground.
+                if (held.Count > 0 && Beside(cell.Key.z, cell.Key.x, held.Contains)) ground.SetCellSpacing(cell.Key.x, cell.Key.z, TerrainDetail.HalfMetre);
+            }
+
+            // Nor may the ground of a later grading dug level (no detail left) follow the map's own as that goes back.
+            foreach ((int z, int x) in held)
+            {
+                if (ground.CellSpacing(x, z) == TerrainDetail.CoarsestSpacing) ground.SetCellSpacing(x, z, TerrainDetail.CoarsestSpacing);
             }
 
             // What every detail sample there is to stand at, read before anything moves.
             var fine = new List<(int grid, int sx, int sz, float height)>();
             bool any = false;
-            var touching = new List<(int z, int x)>(4);
             foreach ((int grid, int sx, int sz) in ground.FineOver(Samples))
             {
                 int x = grid * sx, z = grid * sz;
                 float now = ground.FineAt(grid, sx, sz), height = now;
-                touching.Clear();
-                for (int cz = (z - 1) / Cell * Cell; cz <= z; cz += Cell)
-                for (int cx = (x - 1) / Cell * Cell; cx <= x; cx += Cell)
+                Touching(x, z, touching);
+                if (!touching.Exists(worked.Contains) && !touching.Exists(held.Contains) &&
+                    mine.Known(x, z, out float before, out float after) && Math.Abs(now - after) <= Same)
                 {
-                    if (cells.ContainsKey((cz, cx))) touching.Add((cz, cx));
-                }
-
-                if (!touching.Exists(worked.Contains))
-                {
-                    bool known = noted.TryGetValue((x, z), out GroundSample s);
-                    float before = s.Before, after = s.After;
-                    foreach ((int cz, int cx) in touching)
-                    {
-                        if (!known) known = Between(noted, cx, cz, cells[(cz, cx)], x, z, out before, out after);
-                    }
-
-                    if (known && Math.Abs(now - after) <= Same)
-                    {
-                        height = before;
-                        any = true;
-                    }
+                    height = before;
+                    any = true;
                 }
 
                 fine.Add((grid, sx, sz, height));
@@ -215,7 +207,7 @@ namespace OpenSquare.Core.Terrain
             // The map's own ground first: a detail sample is kept as what it stands over it.
             foreach (GroundSample s in Samples)
             {
-                if (s.Grid != 0 || Math.Abs(ground.CoarseAt(s.X, s.Z) - s.After) > Same) continue;
+                if (s.Grid != 0 || heldCoarse.Contains((s.X, s.Z)) || Math.Abs(ground.CoarseAt(s.X, s.Z) - s.After) > Same) continue;
                 ground.SetCoarse(s.X, s.Z, s.Before);
                 any = true;
             }
@@ -229,14 +221,208 @@ namespace OpenSquare.Core.Terrain
             }
 
             // And as coarse as they were, so building the same again digs the same.
+            var kept = new List<(int z, int x, int spacing)>();
             foreach (GroundSample s in Samples)
             {
                 if (s.Spacing == 0) continue;
                 int hx = s.X * s.Grid / Cell * Cell, hz = s.Z * s.Grid / Cell * Cell;
-                if (!worked.Contains((hz, hx)) && ground.CellSpacing(hx, hz) < s.Spacing) ground.SetCellSpacing(hx, hz, s.Spacing);
+                if (!worked.Contains((hz, hx)) && !held.Contains((hz, hx)) && ground.CellSpacing(hx, hz) < s.Spacing) ground.SetCellSpacing(hx, hz, s.Spacing);
+                if (!held.Contains((hz, hx)) && ground.CellSpacing(hx, hz) < s.Spacing) kept.Add((hz, hx, s.Spacing));
             }
 
+            // One that another grading beside it keeps finer is that one's to make coarse again.
+            foreach (GroundRecord next in since) next.TakeBeside(ground, kept);
+            for (int n = (earlier?.Count ?? 0) - 1; n >= 0; n--) earlier[n].TakeBeside(ground, kept);
             return any;
+        }
+
+        /// <summary>
+        /// Notes the cells of <paramref name="kept"/> beside this record's own as they stand, with how fine they are to be
+        /// once its ground is put back, and takes them from the list.
+        /// </summary>
+        void TakeBeside(IRecordedGround ground, List<(int z, int x, int spacing)> kept)
+        {
+            if (kept.Count == 0) return;
+            var mine = new Lookup(Samples);
+            foreach ((int cz, int cx, int was) in kept.ToArray())
+            {
+                if (!Beside(cz, cx, mine.Cells.ContainsKey)) continue;
+                kept.Remove((cz, cx, was));
+                if (mine.Cells.ContainsKey((cz, cx))) continue;   // its own already
+                int spacing = ground.CellSpacing(cx, cz);
+                for (int z = cz; z <= cz + Cell; z += spacing)
+                for (int x = cx; x <= cx + Cell; x += spacing)
+                {
+                    int grid = TerrainDetail.GridOf(x, z);
+                    if (mine.Noted.ContainsKey((x, z))) continue;
+                    if (!mine.Known(x, z, out float before, out float after)) before = after = ground.FineAt(grid, x / grid, z / grid);
+                    var s = new GroundSample { Grid = grid, Spacing = x == cx + Cell / 2 && z == cz + Cell / 2 ? was : 0, X = x / grid, Z = z / grid, Before = before, After = after };
+                    Samples.Add(s);
+                    mine.Noted.Add((x, z), s);
+                }
+
+                Took = true;
+            }
+        }
+
+        /// <summary>Whether a cell or one of the eight round it is one of <paramref name="those"/>.</summary>
+        static bool Beside(int cz, int cx, Predicate<(int z, int x)> those)
+        {
+            for (int n = 0; n < 9; n++)
+            {
+                if (those((cz + (n / 3 - 1) * Cell, cx + (n % 3 - 1) * Cell))) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether <see cref="PutBack"/> of an older record changed what this one goes back to (<see cref="HandOn"/>).</summary>
+        public bool Took { get; private set; }
+
+        /// <summary>
+        /// Has the next grading at each place go back to what this one found there (#1645), where it found the ground as this
+        /// one left it; where something else had moved it in between, that stays what it found. Only the next one: a third
+        /// goes back to what the second left. Fills <paramref name="held"/> and <paramref name="heldCoarse"/> with the cells
+        /// and the map's own samples of those that share ground with this one, and returns them.
+        /// </summary>
+        static List<GroundRecord> HandOn(Lookup mine, IReadOnlyList<GroundRecord> later, HashSet<(int z, int x)> held, HashSet<(int i, int j)> heldCoarse)
+        {
+            var since = new List<GroundRecord>();
+            if (later == null) return since;
+            foreach (GroundRecord record in later)
+            {
+                if (!mine.Shares(record.Samples)) continue;
+                var next = new Lookup(record.Samples);
+                record.Take(mine, next, held, heldCoarse);
+                held.UnionWith(next.Cells.Keys);
+                heldCoarse.UnionWith(next.Coarse.Keys);
+                since.Add(record);
+            }
+
+            return since;
+        }
+
+        /// <summary>Takes over what <paramref name="older"/> found where this record (<paramref name="mine"/>) found what it left, but in the cells <paramref name="held"/> by one between them.</summary>
+        void Take(Lookup older, Lookup mine, HashSet<(int z, int x)> held, HashSet<(int i, int j)> heldCoarse)
+        {
+            var worked = new HashSet<(int z, int x)>();   // finer by something else, before this one
+            var touching = new List<(int z, int x)>(4);
+            var added = new HashSet<(int x, int z)>();
+            foreach (KeyValuePair<(int z, int x), int> cell in mine.Cells)
+            {
+                (int cz, int cx) = cell.Key;
+                if (held.Contains(cell.Key) || !older.Cells.TryGetValue(cell.Key, out int finer)) continue;
+                bool all = true;
+                // Inside only: a sample on the edge may have followed the cell beside it.
+                for (int z = cz + cell.Value; z < cz + Cell; z += cell.Value)
+                for (int x = cx + cell.Value; x < cx + Cell; x += cell.Value)
+                {
+                    if (!mine.Noted.TryGetValue((x, z), out GroundSample s) || !older.Known(x, z, out _, out float left)) continue;
+                    if (Math.Abs(s.Before - left) <= Same) continue;
+                    all = false;
+                    if (!older.Noted.ContainsKey((x, z))) worked.Add(cell.Key);
+                }
+
+                // The older one noted the cell finer: so does this one now, or the ground between its samples would be lost.
+                if (!all) continue;
+                for (int z = cz; z <= cz + Cell; z += finer)
+                for (int x = cx; x <= cx + Cell; x += finer)
+                {
+                    if (mine.Noted.ContainsKey((x, z)) || !Between(mine.Noted, cx, cz, cell.Value, x, z, out float before, out float after) || !added.Add((x, z))) continue;
+                    int grid = TerrainDetail.GridOf(x, z);
+                    Samples.Add(new GroundSample { Grid = grid, X = x / grid, Z = z / grid, Before = before, After = after });
+                    Took = true;
+                }
+            }
+
+            for (int n = 0; n < Samples.Count; n++)
+            {
+                GroundSample s = Samples[n];
+                if (s.Grid == 0)
+                {
+                    if (heldCoarse.Contains((s.X, s.Z)) || !older.Coarse.TryGetValue((s.X, s.Z), out GroundSample was) || Math.Abs(s.Before - was.After) > Same) continue;
+                    s.Before = was.Before;
+                }
+                else
+                {
+                    int x = s.X * s.Grid, z = s.Z * s.Grid;
+                    if (!older.Known(x, z, out float before, out float after) || Math.Abs(s.Before - after) > Same) continue;
+                    Touching(x, z, touching);
+                    if (touching.Exists(held.Contains) || touching.Exists(worked.Contains)) continue;
+                    s.Before = before;
+                    if (s.Spacing != 0 && older.Noted.TryGetValue((x, z), out GroundSample middle) && middle.Spacing != 0) s.Spacing = middle.Spacing;
+                }
+
+                Samples[n] = s;
+                Took = true;
+            }
+        }
+
+        /// <summary>The corners of the cells a detail sample lies in or on the edge of, half-metres.</summary>
+        static void Touching(int x, int z, List<(int z, int x)> into)
+        {
+            into.Clear();
+            for (int cz = (z - 1) / Cell * Cell; cz <= z; cz += Cell)
+            for (int cx = (x - 1) / Cell * Cell; cx <= x; cx += Cell) into.Add((cz, cx));
+        }
+
+        /// <summary>A record's samples by place, as they are when it is made.</summary>
+        sealed class Lookup
+        {
+            /// <summary>How fine each cell was noted: the finest grid with a sample inside it, not on its edge.</summary>
+            public readonly SortedDictionary<(int z, int x), int> Cells = new SortedDictionary<(int z, int x), int>();
+
+            /// <summary>The detail samples by half-metres from the map's corner.</summary>
+            public readonly Dictionary<(int x, int z), GroundSample> Noted = new Dictionary<(int x, int z), GroundSample>();
+
+            /// <summary>The map's own samples.</summary>
+            public readonly Dictionary<(int i, int j), GroundSample> Coarse = new Dictionary<(int i, int j), GroundSample>();
+
+            readonly List<(int z, int x)> m_Touching = new List<(int z, int x)>(4);
+
+            public Lookup(List<GroundSample> samples)
+            {
+                foreach (GroundSample s in samples)
+                {
+                    if (s.Grid == 0)
+                    {
+                        Coarse[(s.X, s.Z)] = s;
+                        continue;
+                    }
+
+                    int x = s.X * s.Grid, z = s.Z * s.Grid;
+                    Noted[(x, z)] = s;
+                    if (x % Cell == 0 || z % Cell == 0) continue;
+                    var cell = (z / Cell * Cell, x / Cell * Cell);
+                    if (!Cells.TryGetValue(cell, out int spacing) || s.Grid < spacing) Cells[cell] = s.Grid;
+                }
+            }
+
+            /// <summary>Whether any of <paramref name="samples"/> lies where this record has one.</summary>
+            public bool Shares(List<GroundSample> samples)
+            {
+                foreach (GroundSample s in samples)
+                {
+                    if (s.Grid == 0 ? Coarse.ContainsKey((s.X, s.Z)) : Noted.ContainsKey((s.X * s.Grid, s.Z * s.Grid))) return true;
+                }
+
+                return false;
+            }
+
+            /// <summary>The ground before and after the grading at a sample of a noted cell, noted itself or between those that are.</summary>
+            public bool Known(int x, int z, out float before, out float after)
+            {
+                bool known = Noted.TryGetValue((x, z), out GroundSample s);
+                (before, after) = (s.Before, s.After);
+                if (known) return true;
+                Touching(x, z, m_Touching);
+                foreach ((int cz, int cx) in m_Touching)
+                {
+                    if (Cells.TryGetValue((cz, cx), out int spacing) && Between(Noted, cx, cz, spacing, x, z, out before, out after)) return true;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>The ground before and after the grading at a point between the noted samples of a cell noted at <paramref name="spacing"/>; false where they are not all noted (the map's edge).</summary>

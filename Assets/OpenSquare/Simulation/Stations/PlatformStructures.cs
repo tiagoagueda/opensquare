@@ -101,7 +101,7 @@ namespace OpenSquare.Simulation.Stations
         /// Builds a platform's offer (#1398) once the platform stands: cuts the slope back beside it (the ground lowered to
         /// the rails over the platform and <see cref="CutMargin"/> past its back, the 1:1.5 slope beyond; never raised),
         /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>). The ground dug is
-        /// kept under <paramref name="step"/> for the undo (#1536: 0 the platform drawn, else its resize's number).
+        /// kept under <paramref name="step"/> for the undo (#1536: 0 the platform drawn, which gets the next number, else its resize's).
         /// </summary>
         public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer, int step = 0)
         {

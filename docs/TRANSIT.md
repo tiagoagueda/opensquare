@@ -2665,7 +2665,12 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   too (#1536), so the price refunded is what drawing it again costs: what its
   cutting changed is kept on it, sample by sample (`GroundRecord`,
   `PlatformCuttings`), for as long as the build can be undone, and ground that
-  something else has moved or worked finer since stays as it is now. Both are
+  something else has moved or worked finer since stays as it is now. Where
+  another platform's cutting has moved the ground since, those 8 m cells stay
+  as they are until that one is undone, which then goes back to what this one
+  found: two players may undo overlapping cuttings in any order (#1645). A cutting whose undo has run out,
+  or whose platform was bulldozed, is there for good, and a later one over it
+  goes back to it. Both are
   saved while they can be undone (block `platforms.undo`), so a player who
   joins within the minute undoes the same as the others. Tested by
   `GroundRecordTests` (.NET) and `PlatformCuttingTests` (Unity).

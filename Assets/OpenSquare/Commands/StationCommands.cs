@@ -222,7 +222,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth, Step = PlatformCuttings.NextStep(entityManager, platform) };
+            var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth, Step = PlatformCuttings.NextStep(entityManager) };
             before.Carried = entityManager.HasComponent<PlatformStructure>(platform);
             if (before.Carried) before.Structure = entityManager.GetComponentData<PlatformStructure>(platform);
             StationEditor.Reshape(entityManager, platform, plan.From, plan.To, plan.Width, plan.EndWidth);

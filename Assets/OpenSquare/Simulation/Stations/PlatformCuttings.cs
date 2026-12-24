@@ -13,7 +13,8 @@ namespace OpenSquare.Simulation.Stations
 {
     /// <summary>
     /// One sample of the ground a platform's cutting changed (#1536), as <see cref="GroundSample"/>, with the build that
-    /// changed it: 0 the platform drawn, else its resize (<see cref="PlatformResize.Step"/>). Kept while the build can be undone.
+    /// changed it: numbered over every platform in the order they were built (<see cref="PlatformCuttings.NextStep"/>, #1645), a
+    /// resize's being <see cref="PlatformResize.Step"/>. Kept while the build can be undone.
     /// </summary>
     [InternalBufferCapacity(0)]
     public struct PlatformCutSample : IBufferElementData
@@ -24,33 +25,43 @@ namespace OpenSquare.Simulation.Stations
 
     /// <summary>
     /// The ground platforms' cuttings dug (#1536), kept sample by sample so undoing the platform puts it back
-    /// (<see cref="PutBack"/>), and forgotten when no build of the platform can be undone any more.
+    /// (<see cref="PutBack"/>), and forgotten when no build of the platform can be undone any more: its cutting is then there
+    /// for good, and a later one over it goes back to it.
     /// </summary>
     public static class PlatformCuttings
     {
         /// <summary>How long after a build its ground is kept, calendar ms: at least the longest an undo is taken (a minute at the fastest speed and pace, twice over).</summary>
         public const long KeptMs = (long)(UndoHistory<int>.WindowSeconds * SimConstants.TicksPerSecond * 16 * 2) * GameCalendar.MsPerTickPerDayOfPace * (long)CalendarPace.QuarterPerHour;
 
-        /// <summary>The number of a platform's next resize: past every one noted or still holding ground.</summary>
-        public static int NextStep(EntityManager em, Entity platform)
+        /// <summary>
+        /// The number of the next build that may dig: past every one noted or still holding ground on any platform, so the
+        /// numbers give the order the cuttings were dug in (#1645; the calendar does not: it stands still while paused).
+        /// </summary>
+        public static int NextStep(EntityManager em)
         {
+            Forget(em);
             int last = 0;
-            if (em.HasBuffer<PlatformResize>(platform))
+            using EntityQuery resized = em.CreateEntityQuery(ComponentType.ReadOnly<PlatformResize>());
+            using NativeArray<Entity> resizes = resized.ToEntityArray(Allocator.Temp);
+            foreach (Entity p in resizes)
             {
-                foreach (PlatformResize r in em.GetBuffer<PlatformResize>(platform, true)) last = math.max(last, r.Step);
+                foreach (PlatformResize r in em.GetBuffer<PlatformResize>(p, true)) last = math.max(last, r.Step);
             }
 
-            if (em.HasBuffer<PlatformCutSample>(platform))
+            using EntityQuery cut = em.CreateEntityQuery(ComponentType.ReadOnly<PlatformCutSample>());
+            using NativeArray<Entity> cuttings = cut.ToEntityArray(Allocator.Temp);
+            foreach (Entity p in cuttings)
             {
-                foreach (PlatformCutSample s in em.GetBuffer<PlatformCutSample>(platform, true)) last = math.max(last, s.Step);
+                foreach (PlatformCutSample s in em.GetBuffer<PlatformCutSample>(p, true)) last = math.max(last, s.Step);
             }
 
             return last + 1;
         }
 
-        /// <summary>Keeps what a cutting changed on its platform.</summary>
+        /// <summary>Keeps what a cutting changed on its platform, under the number of its resize, or the next one (<paramref name="step"/> 0: the platform drawn).</summary>
         public static void Keep(EntityManager em, Entity platform, int step, GroundRecord record)
         {
+            if (step == 0) step = NextStep(em);
             Forget(em);
             if (record == null || record.Samples.Count == 0) return;
             DynamicBuffer<PlatformCutSample> kept = em.HasBuffer<PlatformCutSample>(platform) ? em.GetBuffer<PlatformCutSample>(platform) : em.AddBuffer<PlatformCutSample>(platform);
@@ -59,32 +70,63 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Puts back the ground the platform's cuttings dug from build <paramref name="from"/> on, the newest first: 0 for
-        /// all of it (the drawing undone), a resize's number for that one with <paramref name="only"/>.
+        /// all of it (the drawing undone), a resize's number for that one with <paramref name="only"/>. The cuttings dug
+        /// over them since then go back to what these found, on this platform or another (#1645, <see cref="GroundRecord.PutBack"/>).
         /// </summary>
         public static void PutBack(EntityManager em, Entity platform, int from, bool only = false)
         {
-            if (!em.HasBuffer<PlatformCutSample>(platform)) return;
-            var steps = new SortedDictionary<int, GroundRecord>();
-            DynamicBuffer<PlatformCutSample> kept = em.GetBuffer<PlatformCutSample>(platform);
-            var left = new List<PlatformCutSample>();
-            foreach (PlatformCutSample s in kept)
+            if (!em.HasBuffer<PlatformCutSample>(platform) || !MapSession.HasMap) return;
+            List<(int step, ulong id, Entity platform, GroundRecord record)> standing = Standing(em, platform);
+            for (int n = standing.Count - 1; n >= 0; n--)
             {
-                if (s.Step < from || only && s.Step != from)
-                {
-                    left.Add(s);
-                    continue;
-                }
-
-                if (!steps.TryGetValue(s.Step, out GroundRecord record)) steps.Add(s.Step, record = new GroundRecord());
-                record.Samples.Add(s.Ground);
+                if (standing[n].platform != platform || standing[n].step < from || only && standing[n].step != from) continue;
+                GroundRecord gone = standing[n].record;
+                standing.RemoveAt(n);
+                List<GroundRecord> records = standing.ConvertAll(s => s.record);
+                MapSession.Current.PutBack(gone, records.GetRange(n, records.Count - n), records.GetRange(0, n));
             }
 
-            kept.Clear();
-            foreach (PlatformCutSample s in left) kept.Add(s);
-            if (!MapSession.HasMap) return;
-            var newestFirst = new List<GroundRecord>(steps.Values);
-            newestFirst.Reverse();
-            foreach (GroundRecord record in newestFirst) MapSession.Current.PutBack(record);
+            // What the others hold now, each platform's in the order it was dug.
+            var rewritten = new HashSet<Entity> { platform };
+            foreach ((int _, ulong _, Entity p, GroundRecord record) in standing)
+            {
+                if (record.Took) rewritten.Add(p);
+            }
+
+            foreach (Entity p in rewritten) em.GetBuffer<PlatformCutSample>(p).Clear();
+            foreach ((int step, ulong _, Entity p, GroundRecord record) in standing)
+            {
+                if (!rewritten.Contains(p)) continue;
+                DynamicBuffer<PlatformCutSample> buffer = em.GetBuffer<PlatformCutSample>(p);
+                foreach (GroundSample s in record.Samples) buffer.Add(new PlatformCutSample { Step = step, Ground = s });
+            }
+        }
+
+        /// <summary>
+        /// The ground <paramref name="platform"/> holds and that of the others whose builds can still be undone (what a save
+        /// has, so a machine that joined since goes by the same), in the order they were dug, then by persistent id.
+        /// </summary>
+        static List<(int step, ulong id, Entity platform, GroundRecord record)> Standing(EntityManager em, Entity platform)
+        {
+            long now = PlatformBuilds.CalendarMs(em);
+            var all = new List<(int step, ulong id, Entity platform, GroundRecord record)>();
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<PlatformCutSample>());
+            using NativeArray<Entity> platforms = q.ToEntityArray(Allocator.Temp);
+            foreach (Entity p in platforms)
+            {
+                if (p != platform && !Recent(em, p, now)) continue;
+                var steps = new SortedDictionary<int, GroundRecord>();
+                foreach (PlatformCutSample s in em.GetBuffer<PlatformCutSample>(p, true))
+                {
+                    if (!steps.TryGetValue(s.Step, out GroundRecord record)) steps.Add(s.Step, record = new GroundRecord());
+                    record.Samples.Add(s.Ground);
+                }
+
+                foreach (KeyValuePair<int, GroundRecord> step in steps) all.Add((step.Key, PersistentIds.Of(em, p), p, step.Value));
+            }
+
+            all.Sort((a, b) => a.step != b.step ? a.step.CompareTo(b.step) : a.id.CompareTo(b.id));
+            return all;
         }
 
         /// <summary>Whether a build of the platform may still be undone at <paramref name="nowMs"/>.</summary>

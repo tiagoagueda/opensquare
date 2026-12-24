@@ -9,12 +9,16 @@ namespace OpenSquare.Core.Terrain
         /// <summary>While set, a corridor's grading notes in it every sample it writes (<see cref="Terraformer.GradeCorridor"/>).</summary>
         public GroundRecord Recording { get; set; }
 
-        /// <summary>Puts back what <paramref name="record"/> noted (<see cref="GroundRecord.PutBack"/>) and tells the views; false when nothing was.</summary>
-        public bool PutBack(GroundRecord record)
+        /// <summary>
+        /// Puts back what <paramref name="record"/> noted (<see cref="GroundRecord.PutBack"/>), hands it on to the other
+        /// gradings that can still be undone (<paramref name="later"/> and <paramref name="earlier"/> than it, each oldest first, #1645) and tells the views; false when nothing was put back.
+        /// </summary>
+        public bool PutBack(GroundRecord record, IReadOnlyList<GroundRecord> later = null, IReadOnlyList<GroundRecord> earlier = null)
         {
-            if (record == null || !record.PutBack(this)) return false;
-            CommitDeltas(AreaOf(record.Samples));
-            return true;
+            if (record == null || record.Samples.Count == 0) return false;
+            bool any = record.PutBack(this, later, earlier);
+            CommitDeltas(AreaOf(record.Samples));   // the detail's spacing may have changed though no ground moved
+            return any;
         }
 
         /// <summary>The rectangle recorded samples lie in (min.xy, max.xy).</summary>
