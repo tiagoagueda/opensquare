@@ -266,23 +266,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AClosedTerminalTakesNobodyAndKeepsNobody()
+        public void AClosedTerminalSendsNobodyAwayAndTakesNobodyNew()
         {
             var site = new Site(m_Worlds);
             site.RunUntil(() => site.Service.Lines[0].IsAway(site.Service.Lines[0].Runs[0]), 240, "the train is beyond the map");
             site.Send(1, false);
             site.RunUntil(() => site.Line.Ends[0].Vehicles == 2, 60, "both queue");
             site.Closed = true;
-            site.Run(2);
-            Assert.That(site.Line.Ends[0].Vehicles, Is.Zero, "the lanes are cleared for the night");
-            site.RunUntil(() => site.Delivered.Count > 0, 60, "and the goods go by road");
-            Assert.That(site.Delivered, Is.EqualTo(new[] { 1L }));
+            site.Run(60);
+            Assert.That((site.Line.Ends[0].Vehicles, site.Line.Stranded), Is.EqualTo((2, 0L)), "they wait for the morning");
+            Assert.That(site.Shuttles.RollingRoadClosed(site.Line.Number), Is.True);
             site.Send(2, false);
-            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.Zero);
+            site.Send(3, true);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2), "the next ones drive");
             site.Closed = false;
             site.Run(2);
-            site.Send(3, false);
-            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2), "open again");
+            site.Send(4, false);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(4), "open again");
+            site.RunUntil(() => site.Delivered.Contains(1L), 480, "those who waited rode");
+            Assert.That(site.Line.Stranded, Is.Zero);
         }
 
         [Test]

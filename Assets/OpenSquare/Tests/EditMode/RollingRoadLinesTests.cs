@@ -82,6 +82,43 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GoodsTrainsShareOnlyWithARollingRoadThatRuns()
+        {
+            TerminalModel t = Ramp(3, true);
+            int alone = FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current, lorries: false);
+            List<FreightLinePlan> both = Plan(t);
+            Assert.That(both[0].Trains, Is.LessThan(alone));
+            Assert.That(both[0].Trains + both[1].Trains, Is.EqualTo(alone), "one number for both");
+            FreightLinePlan goods = Plan(t, (_, __) => false).Single();
+            Assert.That((goods.Service, goods.Trains), Is.EqualTo((TerminalServiceKind.Goods, alone)), "no train takes its lorries: the goods lose none");
+        }
+
+        [Test]
+        public void AClosedTerminalUnloadsButBoardsNobodyAndKeepsItsQueue()
+        {
+            const int tps = 30;
+            var shuttles = new CarShuttles();
+            ShuttleTrain train = ShuttleTrain.Of(new VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 2);
+            ShuttleLine line = shuttles.Keep(7, train, 0f, 0f, 1_000f, 0f, 600f, 600f, 3_600, 0);
+            shuttles.SetEnds(line, (1, 200, 1), default, 1, 0);
+            Assert.That(shuttles.Book(7, 1, ShuttleVehicle.Lorry, 1, 0, tps, ticket: 5), Is.True);
+            ulong tick = 10_000;
+            Assert.That(shuttles.CarryBeyond(line, 0, tick), Is.EqualTo(1));
+            Assert.That(shuttles.Book(7, 0, ShuttleVehicle.Lorry, 1, tick, tps, ticket: 6), Is.True);
+            for (int i = 0; i < 100; i++) shuttles.Work(line, 0, 0, tick += tps, tps, departsTick: 0);
+            Assert.That((line.DrivenOff, line.Runs[0].Aboard, line.Ends[0].Vehicles), Is.EqualTo((1L, 0, 1)), "closed");
+            for (int i = 0; i < 100; i++) shuttles.Work(line, 0, 0, tick += tps, tps);
+            Assert.That((line.Runs[0].Aboard, line.Ends[0].Vehicles, line.Stranded), Is.EqualTo((1, 0, 0L)), "open again");
+        }
+
+        [Test]
+        public void ALorryRidesHalfOfTheTripBeyondTheMap()
+        {
+            Assert.That(RollingRoadLines.RideSeconds(6_000f, 4_000), Is.EqualTo(2_500f).Within(0.01f), "500 s to the edge and half of there and back");
+            Assert.That(RollingRoadLines.RideSeconds(0f, 0), Is.Zero);
+        }
+
+        [Test]
         public void NoLineWithoutAGateAConnectionOrAWay()
         {
             TerminalModel gateless = Ramp(3), apart = Ramp(3);
@@ -122,6 +159,9 @@ namespace OpenSquare.Tests
             int wagons = train.Cars - train.EndCars;
             Assert.That(wagons, Is.GreaterThan(5));
             Assert.That((places.Carriers, places.Places, places.PlacesFor(ShuttleVehicle.Lorry), places.PlacesFor(ShuttleVehicle.Car)), Is.EqualTo((wagons, wagons, wagons, 0)));
+
+            // A save makes the same train up again.
+            Assert.That(FreightRunRecord.Of(0, 0, TerminalServiceKind.RollingRoad, train, StockClass.None, 0).OwnTrain(catalog)?.Id, Is.EqualTo(train.Id));
 
             RollingRoadFigures f = RollingRoadLines.Figures(catalog, t, train, ShuttleRules.Default);
             Assert.That(f.Lorries, Is.EqualTo(wagons), "the figures are the train's own");

@@ -451,6 +451,16 @@ namespace OpenSquare.UI
             ServiceCallPanel.Rows(em, dispatcher, vehicle, view);
         }
 
+        // A freight train standing on the running line for a ground frame (#1363).
+        static void HeldAtPoints(BusService.Run run, InspectView view)
+        {
+            if (run.HeldUntil == 0) return;
+            // TRANSLATORS: A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
+            view.Row(IconKind.Clock, Translations.T("Waiting for the points to be set by hand"),
+                // TRANSLATORS: A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
+                Translations.T("No other train can use the line here meanwhile"));
+        }
+
         /// <summary>A line's vehicle: the line, the next stop and the terminus it heads for, the load, a trolleybus's battery.</summary>
         static void Transit(World world, in Spot spot, InspectView view)
         {
@@ -459,6 +469,7 @@ namespace OpenSquare.UI
             if (BusService.IsRollingRoad(line))
             {
                 RollingRoadCard.Train(world, line, run, view);
+                HeldAtPoints(run, view);
                 return;
             }
 
@@ -484,14 +495,7 @@ namespace OpenSquare.UI
                         Translations.T("Its wagons take only these goods; it is made up afresh at each end for what waits"));
                 }
 
-                if (run.HeldUntil != 0)
-                {
-                    // TRANSLATORS: A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
-                    view.Row(IconKind.Clock, Translations.T("Waiting for the points to be set by hand"),
-                        // TRANSLATORS: A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
-                        Translations.T("No other train can use the line here meanwhile"));
-                }
-
+                HeldAtPoints(run, view);
                 return;
             }
 

@@ -42,7 +42,7 @@ namespace OpenSquare.UI
             {
                 if (system.IsRollingRoad(l.Number))
                 {
-                    sb.Append(RollingRoadFacts.Line(l)).Append('\n');
+                    sb.Append(RollingRoadFacts.Line(l, system.RollingRoadClosed(l.Number))).Append('\n');
                     continue;
                 }
 

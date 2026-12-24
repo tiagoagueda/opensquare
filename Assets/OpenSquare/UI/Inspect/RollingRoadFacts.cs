@@ -73,8 +73,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains: how many drove on, drove off, and were left behind when it stopped running (their goods come by road).
             Translations.T("Lorries driven on {0}, driven off {1}, left behind {2}", DisplayUnits.Count(line.Boarded), DisplayUnits.Count(line.DrivenOff), DisplayUnits.Count(line.Stranded));
 
-        /// <summary>Its line of the <c>shuttle</c> console command.</summary>
-        public static string Line(ShuttleLine line)
+        /// <summary>Its line of the <c>shuttle</c> console command. <paramref name="closed"/>: its terminal is outside its hours.</summary>
+        public static string Line(ShuttleLine line, bool closed)
         {
             int on = line.Beyond == 0 ? 1 : 0, aboard = 0;
             foreach (ShuttleRun r in line.Runs) aboard += r.Aboard;
@@ -84,7 +84,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: added to a line of the shuttle console command when the trains do not run now; starts with a space.
                 !line.Running ? Translations.T(" (not running now)")
                 // TRANSLATORS: added to a line of the shuttle console command for trains that carry lorries, outside the terminal's opening hours; starts with a space.
-                : !line.Ends[on].IsTerminal ? Translations.T(" (closed now)") : string.Empty);
+                : closed ? Translations.T(" (closed now)") : string.Empty);
         }
     }
 }

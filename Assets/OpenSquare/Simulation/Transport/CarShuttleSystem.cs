@@ -211,6 +211,8 @@ namespace OpenSquare.Simulation.Transport
                 float2 gate0 = t0 ? term0.gate : p0, gate1 = t1 ? term1.gate : p1;
                 (int, int, int) at0 = Figures(t0, term0.type);
                 if (line.Freight && !RollingRoadEnd(buses, line, out gate0, out at0)) continue; // #1363: CarShuttleSystem.RollingRoad.cs
+                // The time its legs take has the train's long stand in it, and the trip beyond the map all in the way back.
+                if (line.Freight) total = 2f * (outward = Core.Freight.RollingRoadLines.RideSeconds(math.distance(p0, p1), line.OutsideSeconds));
                 m_Ends[line.Number] = (gate0, gate1, key0, key1);
                 // Its ends for the quotes: where vehicles drive on and off.
                 ShuttleLine shuttle = Shuttles.Keep(line.Number, train, gate0.x, gate0.y, gate1.x, gate1.y, outward, total - outward, line.Suspended ? 0 : line.HeadwayNow, now);
@@ -249,7 +251,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     shuttle.Train = own;
-                    Shuttles.Work(shuttle, i, end, now, tps, DepartsAt(line, run, now));
+                    Shuttles.Work(shuttle, i, end, now, tps, line.Freight && RollingRoadClosed(line.Number) ? 0 : DepartsAt(line, run, now)); // closed: off, but nobody on
                     shuttle.Train = train;
                 }
             }

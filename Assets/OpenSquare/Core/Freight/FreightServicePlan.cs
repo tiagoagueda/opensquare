@@ -66,7 +66,7 @@ namespace OpenSquare.Core.Freight
                 return yes;
             }
 
-            // The rolling roads' lines come last (RollingRoadLines): they share neither trains nor numbers with these.
+            // The rolling roads' lines come last (RollingRoadLines), under numbers of their own.
             List<TerminalService> services = FreightRouting.Services(terminals, null, ends, Reaches);
             services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
             foreach ((long id, MapPoint at) in ends)
@@ -100,8 +100,9 @@ namespace OpenSquare.Core.Freight
                 lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds });
             }
 
-            foreach (TerminalModel t in terminals) ShareTrains(lines, t);
+            int goodsLines = lines.Count;
             RollingRoadLines.Add(lines, yards, ends, used, lorriesReach ?? Reaches);
+            foreach (TerminalModel t in terminals) ShareTrains(lines, goodsLines, t);
             return lines;
         }
 
@@ -109,16 +110,20 @@ namespace OpenSquare.Core.Freight
         public static bool OpenForGoods(TerminalModel t) => t.Firm == 0 && !t.Parcels && t.HasGoodsPlaces && t.Missing == null;
 
         // Its trains are the terminal's (2 to 6 by what it holds), also where several ends have their line to it: at least one each, the first lines the rest.
-        static void ShareTrains(List<FreightLinePlan> lines, TerminalModel t)
+        // The lines from goodsLines on are the rolling roads': a terminal's goods trains share with its own, where that runs.
+        static void ShareTrains(List<FreightLinePlan> lines, int goodsLines, TerminalModel t)
         {
             var mine = new List<int>();
+            bool lorries = false;
             for (int i = 0; i < lines.Count; i++)
             {
-                if (lines[i].Yard == t.Key) mine.Add(i);
+                if (lines[i].Yard != t.Key) continue;
+                if (i < goodsLines) mine.Add(i);
+                else lorries = true;
             }
 
             if (mine.Count == 0) return;
-            int trains = FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current);
+            int trains = FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current, lorries);
             for (int k = 0; k < mine.Count; k++)
             {
                 FreightLinePlan line = lines[mine[k]];

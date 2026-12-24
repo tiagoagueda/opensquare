@@ -34,7 +34,7 @@ namespace OpenSquare.UI
             }
 
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, outside its opening hours.
-            if (!line.Ends[end].IsTerminal) view.Note(Translations.T("Closed now: lorries go by road until it opens."));
+            if (system.RollingRoadClosed(line.Number)) view.Note(Translations.T("Closed now: lorries go by road until it opens, and those queueing wait."));
             string ramp = FreightGlyphs.Of(LoadingPlaceKind.RollingRoadRamp), park = FreightGlyphs.Of(FreightStorageKind.LorryPark);
             VisualElement queue = Ui.Box("os-dock-option-row");
             (int here, int coming) = RollingRoadLines.Queue(line.Ends[end], world.GetExistingSystemManaged<TrafficSystem>()?.Tick ?? 0);

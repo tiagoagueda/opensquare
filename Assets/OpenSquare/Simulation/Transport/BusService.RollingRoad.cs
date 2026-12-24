@@ -15,8 +15,8 @@ namespace OpenSquare.Simulation.Transport
         public static bool IsRollingRoad(Line line) => line.Freight && line.Service == TerminalServiceKind.RollingRoad;
 
         /// <summary>
-        /// Whether lorries may check in at a rolling road's terminal now: it is there, and within its hours. Trains that
-        /// come in at night are unloaded, but nobody boards.
+        /// Whether lorries may set out for a rolling road's terminal and board there now: it is there, and within its hours.
+        /// Trains that come in at night are unloaded, but nobody boards.
         /// </summary>
         public bool RollingRoadOpen(Line line)
         {

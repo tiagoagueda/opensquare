@@ -126,6 +126,12 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>
+        /// Seconds a lorry rides, the same out and in: between the terminal and the map edge, and half of the train's trip
+        /// beyond (<paramref name="outsideSeconds"/> is there and back), which the way by road counts too.
+        /// </summary>
+        public static float RideSeconds(float metresToEdge, int outsideSeconds) => Math.Max(0f, metresToEdge) * Detour / RunMetresPerSecond + Math.Max(0, outsideSeconds) * 0.5f;
+
+        /// <summary>
         /// Seconds between a terminal's trains: an hour shared among them, but no more often than they come round again
         /// from the world beyond the map.
         /// </summary>
@@ -138,7 +144,7 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// Adds a line for each terminal lorries can board at, from the nearest railway end that reaches its ramp, by the
-        /// terminal's own number (<see cref="FreightRouting.LineOf"/>). No goods line changes for it.
+        /// terminal's own number (<see cref="FreightRouting.LineOf"/>). No goods line changes for it, but where a terminal has both they share its trains.
         /// </summary>
         /// <param name="reaches">Whether the rolling road's train runs between a terminal's ramp and an end, by their keys.</param>
         public static void Add(List<FreightLinePlan> lines, IReadOnlyList<FreightPlace> yards, IReadOnlyList<(long id, MapPoint at)> ends, HashSet<int> used, Func<long, long, bool> reaches)

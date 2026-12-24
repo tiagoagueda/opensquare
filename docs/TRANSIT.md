@@ -6884,7 +6884,8 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   (`LoadingPlaceKind.RollingRoadRamp`) and a gate; dock doors do not let lorries
   in. The ramp is 30 m at the dead end of a straight loading track, and the tool
   puts it there wherever on the track the pointer is. It is refused at firms'
-  sidings. A lorry waiting area (`FreightStorageKind.LorryPark`) adds a bay for
+  sidings, and no track can be built on from the end it stands at. A lorry
+  waiting area (`FreightStorageKind.LorryPark`) adds a bay for
   each 125 m2. The terminal may work goods too.
 - **Figures** (`RollingRoads.Figures`): a check-in booth a gate lane, 200 m of
   queueing lane and 20 m more a bay, a loading lane a ramp. The train is a
@@ -6892,20 +6893,24 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   together, 500 m at most, one lorry a wagon.
 - **Its line** (`TerminalServiceKind.RollingRoad`) runs beside the terminal's
   goods trains to the nearest railway end that its train reaches from the ramp,
-  under a number of its own. Goods lines do not change for it. Its trains share
+  under a number of its own. Goods lines do not change for it, but a terminal
+  with both shares its trains between them. The rolling road's trains share
   an hour, but leave no more often than they come back from beyond the map
   (`RollingRoadLines.HeadwaySeconds`).
 - **At the terminal** a train stands 45 minutes, or as long as its lorries take
   to drive off and on when that is longer, 10 minutes more for each cut, and
-  longer when the terminal is short of staff. Outside its hours nobody checks
-  in; the lorries still queueing leave, and their goods come by road, by
-  estimate. A train that comes in at night is unloaded.
+  longer when the terminal is short of staff. Outside its hours nobody
+  sets out for it and nobody boards; the lorries queueing wait (a night is under
+  a minute of their clock, and trains are an hour apart), and a train that comes
+  in is unloaded.
 - **Who rides**: rigid and articulated lorries (`RollingRoadLines.MayRide`) with
   a load to or from beyond the map by road, both ways. Vans, motorcycles and
   goods with a UN class drive, and so does the lorry between a port and a firm.
 - **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
   the value of time, kilometres and the fare by train, against time and
-  kilometres by road, beyond the map too. A refused quote (full lanes, closed,
+  kilometres by road, beyond the map too. The ride is the way to the map edge
+  and half of the train's trip beyond it, both ways
+  (`RollingRoadLines.RideSeconds`). A refused quote (full lanes, closed,
   no train) means the lorry drives.
 - **The journey** is a car shuttle's (`CarShuttleJourneys.StartRollingRoad`): out,
   the lorry drives to the gate and its load is delivered beyond the map; in, it is
