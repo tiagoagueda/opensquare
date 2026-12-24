@@ -78,6 +78,15 @@ namespace OpenSquare.Core.Undo
         /// <summary>Ticket validators put on a drawn street stop (#1557).</summary>
         StreetStopValidators = 58,
 
+        /// <summary>A ready-made seaplane base (issue #1437).</summary>
+        SeaplaneBase = 80,
+
+        /// <summary>A part drawn at a seaplane base: a waterlane, a berth, a fuel dock (issue #1437).</summary>
+        SeaplanePart = 81,
+
+        /// <summary>A seaplane line opened between two bases (issue #1437).</summary>
+        SeaplaneLine = 82,
+
         /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
         SurfacePaint = 26,
 
@@ -266,6 +275,12 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
                 case UndoKind.StreetStopValidators: return Translations.T("the stop's ticket validators");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
+                case UndoKind.SeaplaneBase: return Translations.T("the seaplane base");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437), a waterlane, a berth or another part of a seaplane base. Short text: keep the translation short too
+                case UndoKind.SeaplanePart: return Translations.T("the part of the seaplane base");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
+                case UndoKind.SeaplaneLine: return Translations.T("the seaplane line");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
                 case UndoKind.SurfacePaint: return Translations.T("the painted ground");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
@@ -305,6 +320,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";
                 case UndoKind.StreetStopValidators: return "nfc";
+                case UndoKind.SeaplaneBase: return "ship";
+                case UndoKind.SeaplanePart: return "ship";
+                case UndoKind.SeaplaneLine: return "plane";
                 case UndoKind.SurfacePaint: return "paintbrush";
                 case UndoKind.TransitLine: return "waypoints";
                 case UndoKind.AreaReplace: return "repeat";

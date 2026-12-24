@@ -149,7 +149,8 @@ namespace OpenSquare.Simulation.Transport
                         return null;
                     }
 
-                    reason ??= why;
+                    // The first reason, but a track too steep before one that names no cause (#1339).
+                    if (reason == null || (SteepOf(why) != null && SteepOf(reason) == null)) reason = why;
                 }
             }
 

@@ -14,3 +14,11 @@ paths = ['''Tools/report-relay/secrets/''']
 description = "LockstepSession's iteration count, not a key"
 regexTarget = "line"
 regexes = ['''KeyIterations\s*=\s*Spake2\.Iterations''']
+
+# The checksums of the models a picture shows: the model of the PAPI lights reads as an "api" key.
+[[allowlists]]
+description = "Model checksums in pictures-sources.json"
+condition = "AND"
+paths = ['''^Tools/assets/pictures-sources\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[\w./-]+":\s*"[0-9a-f]{64}",?\s*$''']

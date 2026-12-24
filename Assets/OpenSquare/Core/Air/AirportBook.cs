@@ -169,7 +169,8 @@ namespace OpenSquare.Core.Air
             if (Plan == null) f.Runways.Add(Runway.ToFlightRunway());
             else
             {
-                // Every runway (issue #1419): the first always, the others once built, each with its taxi line.
+                // Every runway (issue #1419): the first always, the others once built, each with its taxi line and how its ends' approaches are flown (issue #1449).
+                AtcStatus atc = Atc;
                 foreach (LaidRunway r in layout.Runways)
                 {
                     if (!r.Primary && !r.Open) continue;
@@ -181,6 +182,8 @@ namespace OpenSquare.Core.Air
                     }
 
                     f.RunwayTaxiways.Add(line);
+                    for (int end = 0; end < 2; end++) f.Procedures.Add(ApproachPaths.Of(atc.End(r.PartId, end).Category));
+                    f.HoldingM.Add(r.Primary ? layout.HoldingM : AerodromeCode.HoldingPosition(AerodromeCode.NumberOfLength(r.Geometry.LengthM), r.BestApproach));
                 }
             }
 
@@ -194,6 +197,7 @@ namespace OpenSquare.Core.Air
 
             if (Plan != null)
             {
+                f.Network = layout.Network;   // each plane's own way over it (issue #1427)
                 foreach ((float x, float z) q in layout.Spine) f.Taxiway.Add(new FlightPoint(q.x, y, q.z));
                 AirportCapacity capacity = Capacity;
                 f.MovementsPerHour = capacity.MovementsPerHour;
@@ -264,6 +268,7 @@ namespace OpenSquare.Core.Air
                 if (stand != null)
                 {
                     here.Stand = AirportTerminals.BoardsAs(plan, stand, day);   // by bus when its bridges reach no gate (#1416)
+                    here.NoseIn = GroundVehicles.NoseIn(stand);   // its tug all the same (#1455)
                     here.Bridges = stand.Bridges;
                     here.Fuel = supply[stand.Id];
                 }
@@ -339,6 +344,9 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public long Day { get; private set; } = long.MinValue;
 
+        /// <summary>Moves an airport's fuel to a day (<see cref="AirportFuelSupply.StepTo"/>: disruptions, sources on the map, driven tankers); null: <see cref="AirportFuel.Step"/> alone. Set by the simulation, not saved.</summary>
+        public Action<Airport, long> FuelDay;
+
         public IReadOnlyList<Airport> All => m_Airports;
 
         /// <summary>The airports open today, by number.</summary>
@@ -372,7 +380,9 @@ namespace OpenSquare.Core.Air
                 }
 
                 a.Today = day;
-                if (a.Plan != null) AirportFuel.Step(a.Plan, day);   // the day's fuel deliveries and demand (#1420)
+                // The day's fuel deliveries and demand (#1420), by the simulation's supply when it runs (#1440, #1442).
+                if (a.Plan != null && FuelDay != null) FuelDay(a, day);
+                else if (a.Plan != null) AirportFuel.Step(a.Plan, day);
             }
 
             if (changed) Revision++;

@@ -240,6 +240,7 @@ namespace OpenSquare.Simulation.People
             var plan = new TourismPlan();
             var parties = new List<TouristParty>();
             Tourism.InTown(economy, day, parties);
+            Core.Air.AirportHotels.InTown(Transport.AirportEditor.Book(em), day, clock.WorldSeed, parties);   // the guests of the hotels on airport land (#1451)
             int weatherPercent = 100;
             if (Core.Sky.WeatherOutlook.TryForDay(em, day, clock.WorldSeed, out Core.Sky.WeatherState outlook))
                 weatherPercent = Core.Sky.WeatherEffects.LeisureTripPercent(outlook);

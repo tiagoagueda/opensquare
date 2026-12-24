@@ -89,6 +89,31 @@ def kawara(m, w, d, y, rise, over=0.6, hip=0.0, along="x", mat="ea_kawara"):
     m.gable_roof(mat, -w / 2 - over, w / 2 + over, -d / 2 - over, d / 2 + over, y, rise, along=along, hip=hip)
 
 
+def giwa_roof(m, x0, x1, z0, z1, y, rise, gable, along="x", ends=(True, True), mat="ea_kawara", wall="ea_plaster"):
+    """A hip-and-gable roof over a rectangle, one pitch all round: a tiled skirt `gable` deep across each end, and above
+    it a plastered gable under the ridge. ends: which ends (the lower coordinate's, the higher's) are finished; one that
+    is not runs on square, into another roof."""
+    half = ((z1 - z0) if along == "x" else (x1 - x0)) / 2
+    a0, a1 = (x0, x1) if along == "x" else (z0, z1)
+    c = (z0 + z1) / 2 if along == "x" else (x0 + x1) / 2
+    knee = y + rise * gable / half      # where the skirt meets the gable
+    inner = half - gable
+
+    def at(a, yy, b):
+        return (a, yy, c + b) if along == "x" else (c + b, yy, a)
+
+    mid = at((a0 + a1) / 2, y + rise / 3, 0.0)
+    m.face(mat, [at(a0, y, -half), at(a1, y, -half), at(a1, y, half), at(a0, y, half)], mid)     # the soffit
+    g0, g1 = (a0 + gable if ends[0] else a0), (a1 - gable if ends[1] else a1)
+    for s in (-1, 1):
+        m.face(mat, [at(a0, y, s * half), at(a1, y, s * half), at(g1, knee, s * inner), at(g0, knee, s * inner)], mid)
+        m.face(mat, [at(g0, knee, s * inner), at(g1, knee, s * inner), at(g1, y + rise, 0.0), at(g0, y + rise, 0.0)], mid)
+    for end, a, g in ((ends[0], a0, g0), (ends[1], a1, g1)):
+        if end:
+            m.face(mat, [at(a, y, -half), at(a, y, half), at(g, knee, inner), at(g, knee, -inner)], mid)
+            m.face(wall, [at(g, knee, -inner), at(g, knee, inner), at(g, y + rise, 0.0)], mid)
+
+
 def signboard(m, side, hw, hd, a0, a1, y0, y1, mat="ea_board_red", proud=0.15):
     """A plain coloured shop sign (no lettering, no brand)."""
     m.facade_box(mat, side, hw, hd, a0, a1, y0, y1, proud)
@@ -206,8 +231,8 @@ def hanok(m):
         m.box("ea_hinoki", x + 0.3, x + 1.9, 0.9, 2.8, -1.32, -1.26)    # paper-screened doors
     for z in (0.5, 3.0):
         m.box("timber_dark", -2.36, -2.24, 0.5, 3.2, z - 0.12, z + 0.12)
-    m.gable_roof("ea_kawara", -7.8, 7.8, -6.8, -0.2, 3.2, 2.0, along="x", hip=1.0)
-    m.gable_roof("ea_kawara", -7.8, -1.2, -1.2, 5.8, 3.0, 2.0, along="z", hip=1.0)
+    giwa_roof(m, -7.8, 7.8, -6.8, -0.2, 3.2, 2.0, 1.1)
+    giwa_roof(m, -7.8, -1.2, -3.5, 5.8, 3.2, 2.0, 1.1, along="z", ends=(False, True))      # the wing's, run into the main roof
     m.box("ea_plaster", 6.5, 7.0, 0.0, 1.8, -1.0, 6.0)              # the yard wall, tiled on top
     m.box("ea_plaster", -2.0, 7.0, 0.0, 1.8, 5.5, 6.0)
     m.box("ea_kawara", -2.1, 7.1, 1.8, 2.1, 5.4, 6.1)
@@ -246,11 +271,25 @@ def apaato(m):
         x = -hw + 2.2 + i * 4.3
         for y in (0.0, st):
             m.facade_box("door", "front", hw, hd, x - 0.4, x + 0.4, y, y + 2.0, 0.06)
-            m.facade_box("window", "front", hw, hd, x + 0.8, x + 2.2, y + 1.0, y + 1.9, 0.05)
+            m.facade_box("window", "front", hw, hd, x + 0.7, x + 2.0, y + 1.0, y + 1.9, 0.05)
     m.windows("window", "back", hw, hd, [0.9, st + 0.9], 1.6, 1.1, 4.3)
-    m.box("paint_grey", -hw, hw, st - 0.15, st, hd, hd + 1.2)             # the upper walkway
-    m.box("paint_grey", -hw, hw, st + 0.9, st + 1.0, hd + 1.15, hd + 1.2)
-    m.beam("paint_grey", (hw + 0.6, 0.0, hd + 1.2), (hw + 0.6, st, hd - 2.8), 0.9)   # the stair down the end
+    out = hw + 1.05
+    m.box("paint_grey", -hw, out, st - 0.15, st, hd, hd + 1.2)            # the upper walkway, on to the stair's head
+    m.box("paint_grey", -hw, out, st + 0.9, st + 1.0, hd + 1.15, hd + 1.2)
+    for i in range(7):
+        x = -hw + i * (out - 0.06 + hw) / 6
+        m.box("paint_grey", x, x + 0.06, 0.0, st + 0.9, hd + 1.14, hd + 1.2)
+    m.box("paint_grey", out - 0.05, out, st + 0.9, st + 1.0, hd, hd + 1.2)
+    steps, foot = 13, hd - 3.25                                            # the open stair up the end wall
+    for i in range(1, steps):
+        z = foot + 0.25 * i
+        m.box("paint_grey", hw + 0.19, out - 0.04, st * i / steps - 0.04, st * i / steps, z, z + 0.27)
+    for x in (hw + 0.19, out - 0.08):
+        m.beam("paint_grey", (x, 0.05, foot + 0.12), (x, st - 0.1, hd), 0.12)
+    m.beam("paint_grey", (out - 0.03, 0.95, foot + 0.2), (out - 0.03, st + 0.95, hd + 0.02), 0.06)      # its handrail
+    for i in (1, 7):
+        z = foot + 0.25 * i
+        m.box("paint_grey", out - 0.05, out - 0.01, st * i / steps, st * i / steps + 0.92, z, z + 0.04)
     m.windows("window", "left", hw, hd, [0.9, st + 0.9], 1.0, 0.9, 3.0)
 
 
@@ -391,7 +430,7 @@ def butterfly_block(m):
         banded_tower(m, 12.0, 14.0, 0.0, n, st, "ea_tile_beige", cx=x)
         m.cbox("ea_tile_white", x, 0, 12.2, 14.2, top, top + 1.0)
     m.cbox("concrete_light", 0, -1.5, 3.2, 8.0, 0.0, top + 3.0)               # the core
-    m.cbox("ea_tile_white", 0, 0, 27.0, 14.2, 0.0, 3.0)
+    m.cbox("ea_tile_white", 0, 0, 27.2, 14.2, 0.0, 3.0)
 
 
 # =============================================================================
@@ -443,7 +482,7 @@ def konbini(m):
     hw, hd = w / 2, d / 2
     m.cbox("ea_plaster", 0, 0, w, d, 0.0, h)
     shopfront(m, "front", hw, hd, -9.5, 9.5, 3.0)
-    m.facade_box("paint_teal", "front", hw, hd, -hw, hw, 3.2, 4.1, 0.1)    # one plain band: no chain's stripes
+    m.facade_box("paint_teal", "front", hw, hd, -hw, hw, 3.2, 4.1, 0.1, back=0.0)    # one plain band: no chain's stripes
     m.facade_box("glass", "left", hw, hd, 1.0, 6.0, 0.1, 2.8, 0.05)
     parapet(m, w, d, h, "ea_plaster", 0.3)
     m.box("steel", hw - 1.0, hw - 0.6, 0.0, 6.0, hd + 1.0, hd + 1.4)       # the pole sign, blank
@@ -476,8 +515,8 @@ def amusement_hall(m):
     shopfront(m, "front", hw, hd, -6.0, 6.0, 3.0)
     for i, mat in enumerate(("ea_board_red", "ea_board_yellow", "ea_board_blue", "ea_board_red", "ea_board_yellow")):
         x = -hw + i * 6.0
-        m.facade_box(mat, "front", hw, hd, x, x + 6.0, 3.4, top + 1.5, 0.3)
-    m.facade_box("light_warm", "front", hw, hd, -hw, hw, 3.1, 3.4, 0.4)
+        m.facade_box(mat, "front", hw, hd, x, x + 6.0, 3.4, top + 1.5, 0.3, back=0.0)      # back=0: its ends must not share the side walls' plane
+    m.facade_box("light_warm", "front", hw, hd, -hw, hw, 3.1, 3.4, 0.4, back=0.0)
     m.cbox("concrete_dark", 0, 0, w + 0.2, d + 0.2, top, top + 1.2)
     m.cbox("light_warm", 0, 0, w + 0.24, d + 0.24, top + 1.2, top + 1.4)
 
@@ -580,7 +619,7 @@ def office_mid(m):
     w, d, st, n = 30.0, 20.0, 3.6, 6
     hw, hd = w / 2, d / 2
     top = curtain_tower(m, w, d, 0.0, n, st, "ea_glass_green")
-    m.facade_box("stone_masonry", "front", hw, hd, -hw, hw, 0.0, 4.0, 0.3)
+    m.facade_box("stone_masonry", "front", hw, hd, -hw, hw, 0.0, 4.0, 0.3, back=0.0)
     m.facade_box("glass", "front", hw, hd, -6.0, 6.0, 0.0, 3.6, 0.35)
     parapet(m, w, d, top, "aluminium", 0.8)
     m.cbox("concrete_light", 0, -3.0, 8.0, 6.0, top, top + 1.8)
@@ -926,9 +965,9 @@ def fire_station(m):
     for x in (-8.0, 0.0, 8.0):
         m.facade_box("red_paint", "front", hw, hd, x - 3.2, x + 3.2, 0.0, 4.6, 0.06)
     m.windows("window", "front", hw, hd, [5.4, 5.4 + 3.4], 1.8, 1.4, 3.2)
-    m.facade_box("red_paint", "front", hw, hd, -hw, hw, 4.7, 5.0, 0.1)
+    m.facade_box("red_paint", "front", hw, hd, -hw, hw, 4.7, 5.0, 0.1, back=0.0)
     parapet(m, w, d, top, "ea_tile_white", 0.8)
-    m.cbox("concrete_light", hw + 2.5, -hd + 2.5, 4.0, 4.0, 0.0, 22.0)       # the hose tower
+    m.cbox("concrete_light", hw + 2.5, -hd + 2.5, 4.0, 4.0, 0.0, 21.5)       # the hose tower
     m.cbox("red_paint", hw + 2.5, -hd + 2.5, 4.2, 4.2, 21.0, 22.0)
     for y in (6.0, 10.0, 14.0, 18.0):
         m.box("window", hw + 1.5, hw + 3.5, y, y + 1.4, -hd + 4.48, -hd + 4.56)
@@ -941,7 +980,7 @@ def shrine(m):
     m.cbox("gravel", 0, 0, 20.0, 28.0, 0.0, 0.05)
     m.cbox("stone_masonry", 0, -6.0, 10.0, 8.0, 0.0, 0.8)
     m.cbox("ea_hinoki", 0, -6.0, 8.0, 6.0, 0.8, 4.0)
-    m.box("ea_vermilion", -4.0, 4.0, 0.8, 4.0, -3.02, -2.95)
+    m.box("ea_vermilion", -3.98, 3.98, 0.8, 4.0, -3.02, -2.95)
     m.gable_roof("timber_dark", -5.6, 5.6, -10.4, -1.2, 4.0, 3.0, along="x")
     m.box("timber_dark", -5.6, 5.6, 6.9, 7.2, -5.9, -5.7)                    # the ridge
     for x in (-2.6, 2.6):                                                    # the torii
@@ -969,7 +1008,7 @@ def temple(m):
     m.cbox("ea_plaster", 0, -8.0, 18.0, 12.0, 1.2, 7.0)
     for x in (-8.0, -4.0, 0.0, 4.0, 8.0):
         m.frustum("ea_vermilion", x, -1.6, 0.3, 0.3, 1.2, 7.0, seg=8)
-    m.box("ea_dancheong", -9.0, 9.0, 6.2, 7.0, -14.2, -1.8)
+    m.box("ea_dancheong", -9.1, 9.1, 6.2, 7.0, -14.2, -1.8)
     m.gable_roof("ea_kawara", -12.5, 12.5, -16.5, 0.5, 7.0, 5.0, along="x", hip=4.0)
     m.gable_roof("ea_kawara", -10.0, 10.0, -14.5, -1.5, 9.5, 4.5, along="x", hip=3.0)
     m.cbox("ea_plaster", 0, 16.0, 10.0, 5.0, 0.0, 5.0)                       # the gate hall
@@ -1051,8 +1090,8 @@ def bus_stop(m):
     m.box("paint_grey", -2.1, 2.1, 2.5, 2.6, -0.8, 0.8)
     m.box("timber", -1.4, 1.4, 0.45, 0.5, -0.5, -0.15)
     m.box("ea_board_blue", 1.6, 1.8, 1.0, 2.2, 0.62, 0.7)                    # the timetable panel, blank
-    m.frustum("steel", 2.3, 0.7, 0.04, 0.04, 0.0, 2.4, seg=6)
-    m.cbox("ea_board_green", 2.3, 0.7, 0.5, 0.05, 2.0, 2.4)
+    m.frustum("steel", 2.3, 0.7, 0.04, 0.04, 0.0, 2.45, seg=6)
+    m.cbox("ea_board_green", 2.3, 0.77, 0.5, 0.05, 2.0, 2.4)
 
 
 @bld("ea-vending-machines", "Vending machines",

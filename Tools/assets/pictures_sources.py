@@ -28,6 +28,14 @@ def model_path(model, packages=PACKAGES):
     return os.path.join(packages, package, "assets", asset, "model.glb")
 
 
+def picture_path(key, packages=PACKAGES):
+    """Where a picture's PNG is: an asset's own (asset/<package>/<asset>, issue #1431) in the asset's folder, the HUD's in core.pictures."""
+    if key.startswith("asset/"):
+        _, package, asset = key.split("/", 2)
+        return os.path.join(packages, package, "assets", asset, "picture.png")
+    return os.path.join(packages, "core.pictures", "pictures", *key.split("/")) + ".png"
+
+
 def file_hash(path):
     """SHA-256 of a file, or of the real file behind a Git LFS pointer; None when the file is missing."""
     if not os.path.isfile(path):

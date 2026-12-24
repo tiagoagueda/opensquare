@@ -350,7 +350,7 @@ namespace OpenSquare.Tests
             double[] limits = { 15, 24, 36, 52, 65, 80 };
             using ModPackage package = ModPackage.Open(PackageFolder());
             Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
-            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane" })
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane", "flying-boat", "light-aircraft", "light-trainer" })
             {
                 Dictionary<string, object> t = AircraftTable(id);
                 string letter = (string)t["code_letter"];
@@ -379,6 +379,15 @@ namespace OpenSquare.Tests
             Assert.That(v["wide-body-airliner"].HeightMetres, Is.InRange(17, 20), "the tail of a 777-class aircraft");
             Assert.That(v["floatplane"].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh), "a seaplane needs water, not a runway");
 
+            // The light aircraft of #1430: code A, too slow for an airliner, off a small airfield's runway, on avgas.
+            foreach (string id in new[] { "light-aircraft", "light-trainer" })
+            {
+                Assert.That(v[id].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh), id);
+                Assert.That(v[id].WidthMetres, Is.InRange(9, 12), id);
+                Assert.That(Number(AircraftTable(id), id, "field_length_m"), Is.InRange(300, 600), id);
+                Assert.That(v[id].Spec.Primary, Is.EqualTo(EnergySource.Avgas), id);
+            }
+
             // Helicopters and eVTOL: the dimension that sizes the pad (D) and the rotor, and the performance class.
             foreach (string id in new[] { "helicopter", "police-helicopter", "evtol-air-taxi" })
             {
@@ -396,6 +405,14 @@ namespace OpenSquare.Tests
             Assert.That(Number(f, "floatplane", "tod50_water_m"), Is.InRange(300, 800));
             Assert.That(Number(f, "floatplane", "min_depth_m"), Is.InRange(0.5, 2.0));
             Assert.That(f["amphibian"], Is.False);
+
+            // The flying boat (#1439): a longer, deeper lane, rougher water, and a ramp ashore; it flies no runway line.
+            Dictionary<string, object> boat = AircraftTable("flying-boat");
+            Assert.That(v["flying-boat"].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh));
+            Assert.That(Number(boat, "flying-boat", "tod50_water_m"), Is.InRange(700, 1500));
+            Assert.That(Number(boat, "flying-boat", "min_depth_m"), Is.GreaterThan(Number(f, "floatplane", "min_depth_m")));
+            Assert.That(Number(boat, "flying-boat", "max_wave_m"), Is.GreaterThan(Number(f, "floatplane", "max_wave_m")));
+            Assert.That(boat["amphibian"], Is.True);
         }
 
         [Test]

@@ -12,6 +12,7 @@ depth_m = 0.1
 height_m = 3.0
 storeys = 1
 icon = "signpost"
+props_menu = true
 available = "1983"
 
 [capacity]

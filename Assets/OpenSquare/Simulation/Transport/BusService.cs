@@ -431,6 +431,9 @@ namespace OpenSquare.Simulation.Transport
             /// </summary>
             public float CutCornerRadius;
 
+            /// <summary>Set with <see cref="CutLeg"/> when a street too steep for its vehicles cuts the line (#1339): where, how steep and their limit.</summary>
+            public SteepStretch CutSteep;
+
             /// <summary>Tick a bus last left each terminus.</summary>
             public readonly Dictionary<int, ulong> LastDeparture = new Dictionary<int, ulong>();
 
@@ -735,6 +738,7 @@ namespace OpenSquare.Simulation.Transport
                         line.CutLeg = (cutFrom, cutTo);
                         line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
                         line.CutCornerRadius = BlockingCorner(sim, input, cutFrom, cutTo); // #1258
+                        if (line.CutPower.IsNone && line.CutCornerRadius <= 0f) line.CutSteep = BlockingGrade(sim, input, cutFrom, cutTo); // #1339
                     }
                     old.TryGetValue(input.Number, out Line before);
                     bool same = before != null && SameRound(before, line);
@@ -1249,7 +1253,7 @@ namespace OpenSquare.Simulation.Transport
             points.Add(path.PointAt(b));
         }
 
-        static Line Build(LaneLocator locator, BusLineInput input)
+        static Line Build(LaneLocator locator, BusLineInput input, TransitVehicleType type = null)
         {
             var def = new TransitLine
             {
@@ -1277,7 +1281,7 @@ namespace OpenSquare.Simulation.Transport
                 positions[input.Outside.Value.key] = input.Outside.Value.at;
             }
 
-            TransitVehicleType type = TransitVehicleCatalog.Type(input.VehicleType) ?? TransitVehicleCatalog.DefaultFor(TransitMode.Bus);
+            type ??= TransitVehicleCatalog.Type(input.VehicleType) ?? TransitVehicleCatalog.DefaultFor(TransitMode.Bus);
             var sides = new Line();
             TakeCalls(sides, def, input, positions); // the stops each way (#1321)
             var line = new Line

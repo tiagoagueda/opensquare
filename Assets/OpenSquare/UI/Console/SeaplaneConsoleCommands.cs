@@ -96,12 +96,12 @@ namespace OpenSquare.UI
                     if (word == "night")
                     {
                         if (args.Length != 2 || (args[1] != "on" && args[1] != "off")) return Translations.T("Use: sea night on|off.");
-                        here.NightOps = args[1] == "on";
-                        system.Book.Touch();
-                        return here.NightOps ? Translations.T("Night flights are on at this base: its lines may fly after dark when both bases are lit.") : Translations.T("Night flights are off at this base: day only.");
+                        bool on = args[1] == "on";
+                        CommandQueue.Enqueue(new SetSeaplaneBaseCommand(here.Id, here.Name, on, here.DesignAircraft));
+                        return on ? Translations.T("Night flights are on at this base: its lines may fly after dark when both bases are lit.") : Translations.T("Night flights are off at this base: day only.");
                     }
 
-                    List<AirportFinding> found = SeaplaneReview.Check(here, SeaplaneSystem.DepthAt, SeaplaneSystem.Channels(), SeaplaneSystem.NeedsOfAsset(here.DesignAircraft));
+                    List<AirportFinding> found = SeaplaneSystem.Findings(Em, here);
                     if (found.Count == 0) return Translations.T("Nothing wrong with this seaplane base.");
                     var sb = new StringBuilder();
                     foreach (AirportFinding f in found) sb.Append(f.Level == FindingLevel.Refuse ? "! " : "- ").Append(Translations.T(f.Message, f.Args)).Append('\n');

@@ -70,7 +70,7 @@ def asset(id, name, description, type="prop", icon="landmark", storeys=1, jobs=0
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type=type, zones=[], storeys=storeys,
             households=0, jobs=jobs, visitors=visitors, basement_levels=0, depth_m=depth_m,
-            footing=footing, centred=True, icon=icon, build=fn))
+            footing=footing, centred=True, icon=icon, props_menu=type == "prop", build=fn))
         return fn
     return wrap
 

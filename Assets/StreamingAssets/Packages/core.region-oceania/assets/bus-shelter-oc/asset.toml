@@ -13,6 +13,7 @@ height_m = 3.0
 storeys = 1
 available = "1960"
 icon = "bus"
+props_menu = true
 regions = ["oceania"]
 
 [capacity]

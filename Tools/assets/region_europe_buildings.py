@@ -18,13 +18,15 @@ SMALL_FLAT = 62.0   # panel blocks of small flats
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, basement_levels=1, depth_m=None,
-          footing=None, icon=None, centred=False, placement="", available=None, discontinued=None, countries=(), real_height=False):
+          footing=None, icon=None, centred=False, placement="", available=None, discontinued=None, countries=(), real_height=False,
+          props_menu=False):
+    """Registers a builder. props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                            households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing, icon=icon,
                            centred=centred, recentre=not centred, footing_at=None, placement=placement, available=available,
-                           discontinued=discontinued, countries=tuple(countries), build=fn, tower=real_height))
+                           discontinued=discontinued, countries=tuple(countries), props_menu=props_menu, build=fn, tower=real_height))
         return fn
     return wrap
 
@@ -907,7 +909,7 @@ def house_of_culture(m):
 # =============================================================================
 
 @asset("concrete-bus-shelter", "Concrete bus shelter", "A bus shelter of two concrete slabs and a curved roof with a bench, painted in bright bands, the stop of every road in the east.",
-       "prop", basement_levels=0, depth_m=1.0, footing=(4.4, 1.6), icon="bus", countries=EAST, available="1960")
+       "prop", basement_levels=0, depth_m=1.0, footing=(4.4, 1.6), icon="bus", countries=EAST, available="1960", props_menu=True)
 def concrete_shelter(m):
     for sx in (-1, 1):
         m.box("concrete_light", sx * 2.0 - 0.1, sx * 2.0 + 0.1, 0.0, 2.4, -0.7, 0.7)
@@ -918,7 +920,7 @@ def concrete_shelter(m):
 
 
 @asset("glazed-wind-shelter", "Glazed wind shelter", "A glazed bus shelter with a heated bench, closed on three sides against the wind and snow.",
-       "prop", basement_levels=0, depth_m=1.0, footing=(3.8, 1.8), icon="bus", countries=NORDIC + ("EE", "LV", "LT", "RU", "CA"), available="1990")
+       "prop", basement_levels=0, depth_m=1.0, footing=(3.8, 1.8), icon="bus", countries=NORDIC + ("EE", "LV", "LT", "RU", "CA"), available="1990", props_menu=True)
 def wind_shelter(m):
     m.box("glass", -1.8, 1.8, 0.3, 2.3, -0.8, -0.74)
     for sx in (-1, 1):
@@ -931,7 +933,7 @@ def wind_shelter(m):
 
 
 @asset("concrete-lamp-post", "Concrete lamp post", "A tapered concrete lamp post with a long curved arm and a lantern, as along the avenues and housing estates of the east.",
-       "prop", basement_levels=0, depth_m=1.0, footing=(0.6, 0.6), icon="lamp-floor", centred=True, countries=EAST, available="1955")
+       "prop", basement_levels=0, depth_m=1.0, footing=(0.6, 0.6), icon="lamp-floor", centred=True, countries=EAST, available="1955", props_menu=True)
 def concrete_lamp(m):
     m.frustum("concrete", 0, 0, 0.22, 0.12, 0.0, 8.0, seg=8)
     m.beam("concrete", (0, 7.9, 0), (0, 8.6, 0.4), 0.09)
@@ -941,7 +943,7 @@ def concrete_lamp(m):
 
 
 @asset("courtyard-play-frame", "Courtyard play frame", "A steel frame of bars to climb on with a slide and a swing, painted in bright colours, in the courtyard of a block of flats.",
-       "prop", basement_levels=0, depth_m=0.5, footing=(5.0, 3.0), countries=EAST, available="1960")
+       "prop", basement_levels=0, depth_m=0.5, footing=(5.0, 3.0), countries=EAST, available="1960", props_menu=True)
 def play_frame(m):
     for x in (-2.0, 2.0):
         for z in (-1.0, 1.0):
@@ -958,7 +960,7 @@ def play_frame(m):
 
 
 @asset("wayside-cross", "Wayside cross", "A tall timber cross under a small shingle roof beside a road or a field, put up to mark a place or a vow.",
-       "prop", basement_levels=0, depth_m=0.8, footing=(0.8, 0.8), centred=True, countries=("PL", "UA", "SK", "CZ", "HU", "RO", "LT", "AT", "DE", "IT", "BY", "SI", "HR", "RU"), available="1500")
+       "prop", basement_levels=0, depth_m=0.8, footing=(0.8, 0.8), centred=True, countries=("PL", "UA", "SK", "CZ", "HU", "RO", "LT", "AT", "DE", "IT", "BY", "SI", "HR", "RU"), available="1500", props_menu=True)
 def wayside_cross(m):
     m.box("timber_dark", -0.1, 0.1, 0.0, 3.2, -0.1, 0.1)
     m.box("timber_dark", -0.5, 0.5, 2.4, 2.6, -0.08, 0.08)
@@ -967,7 +969,7 @@ def wayside_cross(m):
 
 
 @asset("bike-shelter", "Bicycle shelter", "A covered rack for twenty bicycles with a curved roof, at a station or a school.",
-       "prop", basement_levels=0, depth_m=0.5, footing=(5.2, 2.2), icon="bike", countries=("NL", "DK", "DE", "BE", "SE", "NO", "FI", "CH", "AT", "PL", "CZ"), available="1990")
+       "prop", basement_levels=0, depth_m=0.5, footing=(5.2, 2.2), icon="bike", countries=("NL", "DK", "DE", "BE", "SE", "NO", "FI", "CH", "AT", "PL", "CZ"), available="1990", props_menu=True)
 def bike_shelter(m):
     for x in (-2.4, 0.0, 2.4):
         m.box("steel", x - 0.04, x + 0.04, 0.0, 2.2, -1.0, -0.92)

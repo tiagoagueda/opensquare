@@ -57,7 +57,9 @@ def sign(id, name, description):
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=0.8,
-            footing=(0.3, 0.3), centred=True, icon="signpost", build=fn))
+            footing=(0.3, 0.3), centred=True, icon="signpost",
+            # A road sign is put up from the props menu (#1476); the railway finds its speed boards by their prefix.
+            props_menu=not id.startswith("rail-speed-"), build=fn))
         return fn
     return wrap
 

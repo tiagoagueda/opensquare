@@ -160,6 +160,23 @@ namespace OpenSquare.Core.Dock
         }
 
         /// <summary>
+        /// The label a row of read-outs has in common, written once beside them (the part of their names before the
+        /// colon: "Jobs at the airport in view: ground handler"); null when they are not two or more of one label,
+        /// so each is named on its own. What each one is stays on its mouse-over.
+        /// </summary>
+        public static string SharedLabel(IReadOnlyList<string> names)
+        {
+            if (names == null || names.Count < 2) return null;
+            string label = SplitKey(names[0]).label;
+            for (int i = 1; i < names.Count; i++)
+            {
+                if (!string.Equals(SplitKey(names[i]).label, label, StringComparison.Ordinal)) return null;
+            }
+
+            return string.IsNullOrEmpty(label) ? null : label;
+        }
+
+        /// <summary>
         /// A name split from the key it ends with: "Smaller brush ([)" is
         /// "Smaller brush" and "["; "Turn 15° (R; Shift+R turns 1°)" is
         /// "Turn 15°" and "R"; "Brush size" has no key. A part before a colon

@@ -43,7 +43,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Extra taxiway-to-runway separation for a visual code 3 runway, metres: EASA adds 20 m to ICAO's Table 3-1.</summary>
         public float VisualCode3TaxiwayExtraM = 20f;
 
-        /// <summary>The steepest a runway may climb end to end, percent (code 3 and 4: 1; code 1 and 2: 2), and how far the ground may stand off its straight grade, metres.</summary>
+        /// <summary>The steepest a runway should climb end to end, percent (Annex 14 §3.1.13: code 3 and 4: 1; code 1 and 2: 2; steeper warns, past the limits of AerodromeRules.Gradients.cs it is refused), and how far the ground may stand off its straight grade, metres.</summary>
         public double MaxGradientPct = 1, MaxGradientSmallPct = 2, MaxGradingM = 4;
 
         // ---------------------------------------------------------------- taxiways and stands
@@ -54,7 +54,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The staging strip at the head of each stand where the turn's vehicles wait, metres (decision AC2; handling research ≈ 7 m [E]).</summary>
         public float StagingStripM = 7f;
 
-        /// <summary>A stand's slope, percent: at most (ICAO 1), at least (FAA 0.5 for drainage; 0 elsewhere).</summary>
+        /// <summary>A stand's slope, percent: at most (Annex 14 §3.13.6: 1; steeper is refused), at least (the FAA's 0.5 for drainage, 0 elsewhere; flatter warns).</summary>
         public double StandSlopeMaxPct = 1, StandSlopeMinPct = 0;
 
         // ---------------------------------------------------------------- rescue and fire-fighting
@@ -119,25 +119,68 @@ namespace OpenSquare.Core.Air
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
         public static AerodromeRules Default { get; } = new AerodromeRules();
 
+        // The ruleset's table and country, and the rules of the region in force, worked out again when the country changes.
+        static AerodromeRules s_Base;
+        static string s_RulesetCountry = string.Empty;
         static AerodromeRules s_Current;
-        static string s_Country = string.Empty;
-        static NoiseRules s_Noise;
+        static NoiseRules s_Noise = NoiseRules.Default;
+        static string s_Country = string.Empty, s_Said;
 
         /// <summary>The noise sub-table (<c>aerodrome_rules.noise</c>, issue #1422); null for the defaults. Read apart from the fields above: <see cref="NoiseNow"/> is the one in force.</summary>
         public NoiseRules Noise;
 
+        /// <summary>
+        /// The country whose region applies: the ruleset's (<paramref name="rulesetCountry"/>), else the game's
+        /// (<see cref="Setup.GameSetup.RailCountry"/>: the map's when the ruleset has none, saved with the game; issue #1445). Upper case, or empty.
+        /// </summary>
+        public static string CountryInForce(string rulesetCountry) =>
+            !string.IsNullOrEmpty(rulesetCountry) ? rulesetCountry : (Setup.GameSetup.Current?.RailCountry ?? string.Empty).Trim().ToUpperInvariant();
+
+        static void Refresh()
+        {
+            // The rules are read in loops: nothing is worked out while the game names the same country (the same string).
+            string said = Setup.GameSetup.Current?.RailCountry;
+            if (ReferenceEquals(said, s_Said)) return;
+            string country = CountryInForce(s_RulesetCountry);
+            if (!string.Equals(country, s_Country, StringComparison.Ordinal)) Work(country);
+            s_Said = said;
+        }
+
+        static void Work(string country)
+        {
+            s_Current = s_Base?.ForCountry(country);
+            s_Noise = (s_Base?.Noise ?? NoiseRules.Default).ForCountry(country);
+            s_Country = country;
+        }
+
         /// <summary>The noise rules in force for the city: the ruleset's <c>noise</c> table (or the defaults) with its region's fields applied for the country, so the US gets DNL.</summary>
-        public static NoiseRules NoiseNow => s_Noise ?? NoiseRules.Default;
+        public static NoiseRules NoiseNow
+        {
+            get
+            {
+                Refresh();
+                return s_Noise;
+            }
+        }
 
         /// <summary>The rules in force for the city: the ruleset's, its region's fields applied for the ruleset's (or the map's) country; the defaults when none.</summary>
-        public static AerodromeRules Current => s_Current ?? Default;
+        public static AerodromeRules Current
+        {
+            get
+            {
+                if (s_Base == null) return Default;
+                Refresh();
+                return s_Current;
+            }
+        }
 
-        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for a country (empty: the base table).</summary>
+        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for the ruleset's country (empty: the game's, <see cref="CountryInForce"/>).</summary>
         public static void Set(AerodromeRules rules, string country)
         {
-            s_Country = (country ?? string.Empty).Trim().ToUpperInvariant();
-            s_Current = rules?.ForCountry(s_Country);
-            s_Noise = (rules?.Noise ?? NoiseRules.Default).ForCountry(s_Country);
+            s_Base = rules;
+            s_RulesetCountry = (country ?? string.Empty).Trim().ToUpperInvariant();
+            s_Said = Setup.GameSetup.Current?.RailCountry;
+            Work(CountryInForce(s_RulesetCountry));
         }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
@@ -196,7 +239,7 @@ namespace OpenSquare.Core.Air
                 return;
             }
 
-            if (ApplyRunways(key, value)) return;
+            if (ApplyRunways(key, value) || ApplyGradients(key, value)) return;
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;
@@ -257,7 +300,8 @@ namespace OpenSquare.Core.Air
                     // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>"; the terminals' (#1416).
                     if (ApplyHandling(key, value)) break;
                     if (ApplyTerminals(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
+                    if (ApplyLight(key, value)) break;
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, {string.Join(", ", GradientKeys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)}, or {string.Join(", ", LightKeys)})");
             }
         }
 

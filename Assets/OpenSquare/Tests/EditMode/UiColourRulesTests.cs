@@ -288,10 +288,18 @@ namespace OpenSquare.Tests
             {
                 @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
             }),
+            ["Transport/LightAircraftView.cs"] = ("a stand-in light aircraft's paint", new[]
+            {
+                @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
+            }),
             ["Transport/FerryView.cs"] = ("piers, and the ferry route on the water", new[]
             {
                 @"m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));",
                 @"m_Route = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));",
+            }),
+            ["Transport/GroundVehicleView.cs"] = ("each ground handler's own colour (data)", new[]
+            {
+                @"material = CityMaterials.Lit(new Color32((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour, 255), 0.5f);",
             }),
             ["Transport/LineMapView.cs"] = ("the stops' white rim, the fare zones' grey rings and each line's own colour (data)", new[]
             {
@@ -314,11 +322,22 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.12f, 0.12f, 0.13f)),",
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
             }),
+            ["Transport/SeaplaneView.cs"] = ("a seaplane base's orange and yellow buoys, timber docks and concrete ramps", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),",
+                @"CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),",
+            }),
             ["Transport/SkiRunTool.cs"] = ("pistes in the usual difficulty colours, lifts and huts", new[]
             {
                 @"CityMaterials.Lit(new Color(0.55f, 0.85f, 0.55f)), CityMaterials.Lit(new Color(0.45f, 0.62f, 0.95f)),",
                 @"CityMaterials.Lit(new Color(0.92f, 0.42f, 0.40f)), CityMaterials.Lit(new Color(0.25f, 0.25f, 0.28f)),",
                 @"CityMaterials.Lit(new Color(0.55f, 0.45f, 0.35f)),",
+            }),
+            ["Transport/TerminalView.cs"] = ("an airport terminal's plain walls, people mover tracks and floors", new[]
+            {
+                @"TerminalBlockKind.Wall => new Color(0.88f, 0.89f, 0.9f),",
+                @"TerminalBlockKind.Track => new Color(0.4f, 0.4f, 0.42f),",
+                @"_ => new Color(0.72f, 0.7f, 0.66f),",
             }),
             ["Underground/MallPresenter.cs"] = ("an underground mall's glass, floors and lights", new[]
             {

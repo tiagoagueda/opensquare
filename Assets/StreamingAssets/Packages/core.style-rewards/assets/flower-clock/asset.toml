@@ -12,6 +12,7 @@ depth_m = 7.0
 height_m = 2.12
 storeys = 1
 icon = "flower-2"
+props_menu = true
 available = "1903"
 
 [capacity]

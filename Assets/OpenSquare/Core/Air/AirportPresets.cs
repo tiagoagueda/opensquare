@@ -83,6 +83,20 @@ namespace OpenSquare.Core.Air
         public bool International, RailHub;
         public int CarParkSpaces;
 
+        /// <summary>
+        /// Concourses (issue #1450; <c>AirportPresets.Concourses.cs</c>): how many
+        /// piers reach out from the hall towards the runway, or how many satellites
+        /// stand in rows on the apron before it, the contact and MARS stands shared
+        /// out along their sides (0 of both: they stand along the hall). The
+        /// satellites are reached by underground people movers, or by walkways
+        /// under the apron without <see cref="PeopleMover"/>.
+        /// </summary>
+        public int Piers, Satellites;
+        public bool PeopleMover;
+
+        /// <summary>Whether its contact stands are at piers or satellites.</summary>
+        public bool HasConcourses => Piers > 0 || Satellites > 0;
+
         // ---- Seaplane bases (kind = "seaplane-base", #1424): see SeaplanePresets. The lane's range is min_runway_m, max_runway_m and default_runway_m.
 
         /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
@@ -123,7 +137,8 @@ namespace OpenSquare.Core.Air
     /// a parallel taxiway at the Annex 14 separation with a link at each end
     /// and its rapid exits; the stands in a row beyond the taxiway's object
     /// clearance, contact stands in the middle and the rest either side; the
-    /// terminal behind them; the tower and the fire station at the apron's
+    /// terminal behind them (or piers and satellites between them,
+    /// <c>AirportPresets.Concourses.cs</c>); the tower and the fire station at the apron's
     /// ends; the fuel, de-icing pad and hangar beyond.
     /// </summary>
     public static partial class AirportPresets
@@ -206,6 +221,7 @@ namespace OpenSquare.Core.Air
             if (p.Afis && p.TowerM > 0) problems.Add("'afis' is for an airport without a tower ('tower_m' 0)");
             if (p.CarParkSpaces < 0 || p.CarParkSpaces > 100_000) problems.Add("'car_park_spaces' is 0 to 100000");
             if ((p.International || p.RailHub || p.CarParkSpaces > 0) && p.TerminalPassengersPerHour <= 0) problems.Add("'international', 'rail_hub' and 'car_park_spaces' need a terminal (terminal_passengers_per_hour)");
+            CheckConcourses(p, problems);
             if (p.FuelTankers < 0 || p.FuelTankers > 100) problems.Add("'fuel_tankers' is 0 to 100");
             if ((p.FuelTankers > 0 || p.FuelPipeline) && p.FuelFarmM3 <= 0) problems.Add("'fuel_tankers' and 'fuel_pipeline' bring fuel to a farm: set 'fuel_farm_m3'");
         }
@@ -286,10 +302,18 @@ namespace OpenSquare.Core.Air
 
             // The stands in a row: contact and MARS in the middle, walk-out and remote either side in turn.
             float paved = AerodromeCode.TaxiwayWithShoulders(preset.Letter) * 0.5f;
-            float rowTail = sep + Math.Max(paved, AerodromeCode.TaxiwayToObject(preset.Letter));
+            float front = sep + Math.Max(paved, AerodromeCode.TaxiwayToObject(preset.Letter));
+
+            // Piers or satellites (issue #1450) take the contact and MARS stands; the row then stands either side of the piers, or behind the satellites.
+            Concourses concourses = preset.HasConcourses ? LayOutConcourses(preset, rw, code, sep, paved, front, across, facing, P, Add, plan) : null;
+            float rowTail = concourses?.RowTail ?? front;
             var row = new List<(StandKind kind, CodeLetter letter)>();
-            for (int i = 0; i < preset.ContactStands; i++) row.Add((StandKind.Contact, preset.ContactLetter));
-            for (int i = 0; i < preset.MarsStands; i++) row.Add((StandKind.Mars, CodeLetter.E));
+            if (concourses == null)
+            {
+                for (int i = 0; i < preset.ContactStands; i++) row.Add((StandKind.Contact, preset.ContactLetter));
+                for (int i = 0; i < preset.MarsStands; i++) row.Add((StandKind.Mars, CodeLetter.E));
+            }
+
             var outer = new List<(StandKind kind, CodeLetter letter)>();
             for (int i = 0; i < preset.WalkOutStands; i++) outer.Add((StandKind.WalkOut, preset.ContactLetter));
             for (int i = 0; i < preset.RemoteStands; i++) outer.Add((StandKind.Remote, preset.RemoteLetter));
@@ -306,14 +330,14 @@ namespace OpenSquare.Core.Air
             }
 
             foreach (var k in outer) rowDepth = Math.Max(rowDepth, Depth(k));
-            if (rowDepth <= 0f) rowDepth = AerodromeCode.StandDepth(preset.ContactLetter);
+            if (rowDepth <= 0f && concourses == null) rowDepth = AerodromeCode.StandDepth(preset.ContactLetter);
 
             (float w, float d) terminal = (0f, 0f);
             TerminalPlan hall = default;
             if (preset.TerminalPassengersPerHour > 0)
             {
                 // The processor hall (issue #1416), sized for the terminal's passengers and as wide as the contact stands' row.
-                hall = PlanHall(preset, rowWidth);
+                hall = PlanHall(preset, concourses?.HallWidth ?? rowWidth);
                 terminal = (hall.Width, hall.Depth);
             }
 
@@ -325,7 +349,7 @@ namespace OpenSquare.Core.Air
                 a0 += Width(k);
             }
 
-            float right = Math.Max(rowWidth, terminal.w) * 0.5f, left = -right;
+            float right = concourses?.RowFrom ?? Math.Max(rowWidth, terminal.w) * 0.5f, left = -right;
             for (int i = 0; i < outer.Count; i++)
             {
                 float wd = Width(outer[i]);
@@ -356,26 +380,31 @@ namespace OpenSquare.Core.Air
             }
 
             // The apron under them, from the taxiway's shoulder to the stands' heads.
-            if (standAt.Count > 0)
+            if (preset.Piers > 0) PierRowAprons(preset, standAt, sep + paved, rowTail + rowDepth, Width, P, Add);
+            else if (standAt.Count > 0)
             {
                 float lo = standAt[0].along - Width(standAt[0].k) * 0.5f, hi = standAt[standAt.Count - 1].along + Width(standAt[standAt.Count - 1].k) * 0.5f;
                 var apron = new AirportPart { Kind = AirportPartKind.Apron, Letter = preset.Letter };
-                apron.Points.Add(P(lo, sep + paved));
-                apron.Points.Add(P(hi, sep + paved));
+                float from = concourses?.RowApronFrom ?? sep + paved;
+                apron.Points.Add(P(lo, from));
+                apron.Points.Add(P(hi, from));
                 apron.Points.Add(P(hi, rowTail + rowDepth));
                 apron.Points.Add(P(lo, rowTail + rowDepth));
                 Add(apron);
             }
 
-            float behind = rowTail + rowDepth;
-            float apronHalf = Math.Max(Math.Abs(left), Math.Abs(right));
+            float behind = Math.Max(concourses?.Behind ?? 0f, rowTail + rowDepth);
+            float apronHalf = Math.Max(concourses?.HalfWidth ?? 0f, Math.Max(Math.Abs(left), Math.Abs(right)));
             // The head-of-stand apron road and the yards beyond the terminal's ends (#1417 follow-up).
-            float roadBand = HeadRoad(preset, plan, standParts, standAt, rowTail, Width, Depth, terminal.w, P, Add, facing);
+            float roadBand = preset.Piers > 0
+                ? PierRoads(preset, plan, concourses, standAt, rowTail, behind, Width, Depth, terminal.w, P, Add, facing)
+                : HeadRoad(preset, plan, standParts, standAt, rowTail, Width, Depth, terminal.w, P, Add, facing);
             if (preset.TerminalPassengersPerHour > 0)
             {
                 var stands = new List<(float along, AirportPart stand)>();
                 for (int i = 0; i < standParts.Count; i++) stands.Add((standAt[i].along, standParts[i]));
-                LayOutTerminal(preset, hall, stands, behind + 5f + roadBand, facing, P, Add);
+                LayOutTerminal(preset, hall, stands, behind + 5f + roadBand, facing, YardsReach(plan, rw, concourses?.Behind ?? 0f), P, Add);
+                if (concourses != null) JoinConcourses(preset, concourses, behind + 5f + roadBand, hall, facing, P, Add);
             }
 
             AirportPart Building(AirportPartKind kind, float along, float acrossM, Action<AirportPart> fill = null)
@@ -387,7 +416,7 @@ namespace OpenSquare.Core.Air
                 return Add(b);
             }
 
-            float clear = rowTail;
+            float clear = front;
             if (preset.TowerM > 0) Building(AirportPartKind.Tower, apronHalf + 60f, clear + 10f, b => b.Value = preset.TowerM);
             if (preset.FireCategory > 0) Building(AirportPartKind.FireStation, -(apronHalf + 60f), clear, b => b.Value = preset.FireCategory);
             float fuelAlong = -(apronHalf + 140f);
@@ -418,6 +447,7 @@ namespace OpenSquare.Core.Air
                     line.Points.Add(P(fuelAlong - 60f, behind - 5f));
                     line.Points.Add(P(apronHalf, behind - 5f));
                     Add(line);
+                    if (concourses != null) ConcourseHydrants(concourses, behind - 5f, P, Add);
                 }
             }
 

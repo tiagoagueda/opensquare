@@ -44,6 +44,8 @@ namespace OpenSquare.Simulation.Transport
         public static string Get(EntityManager em, NamedLineKind kind, int number) =>
             kind == NamedLineKind.Helicopter
                 ? HeliShuttleSystem.Of(em.World)?.Lines.Line(number)?.Name ?? string.Empty
+                : kind == NamedLineKind.Seaplane
+                ? SeaplaneSystem.Of(em.World)?.Lines.Line(number)?.Name ?? string.Empty // #1437
                 : Get(em, Find(em, kind, number));
 
         /// <summary>Names a line's entity (cleaned; empty takes the name off). Returns whether anything changed.</summary>
@@ -82,6 +84,11 @@ namespace OpenSquare.Simulation.Transport
             if (kind == NamedLineKind.Helicopter)
             {
                 return HeliShuttleSystem.Of(em.World)?.Lines.SetName(number, name) == true ? null : Core.Localization.Translations.Mark("There is no such line.");
+            }
+
+            if (kind == NamedLineKind.Seaplane) // #1437
+            {
+                return SeaplaneSystem.Of(em.World)?.Lines.SetName(number, name) == true ? null : Core.Localization.Translations.Mark("There is no such line.");
             }
 
             Entity line = Find(em, kind, number);

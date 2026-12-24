@@ -671,12 +671,14 @@ namespace OpenSquare.UI
             LandValueOverlay.Register(); // land value per plot (#109)
             AirPollutionOverlay.Register();
             NoiseOverlay.Register();
+            AirportNoiseOverlay.Register(); // the airports' noise rings (#1435)
             ServiceCoverageOverlay.Register();
             ResponseTimeOverlay.Register(); // emergency response times by district (#741)
             OpinionOverlay.Register();
             AccessibilityOverlay.Register(); // jobs within 30 minutes by mode, and walkability (#117)
             ContaminationOverlay.Register();
             HeightLimitOverlay.Register(); // airport cones and protected views (#119)
+            AirspaceOverlay.Register(); // control zones, terminal and restricted areas, the runways' pairs (#1447)
             Presentation.Tools.ProtectedViewTool views = FindAnyObjectByType<Presentation.Tools.ProtectedViewTool>();
             if (views != null)
             {

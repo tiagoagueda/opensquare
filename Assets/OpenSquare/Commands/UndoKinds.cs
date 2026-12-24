@@ -78,6 +78,9 @@ namespace OpenSquare.Commands
             new StreetStopValidatorsUndo(), // validators put on them (#1557)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
+            new SeaplaneUndo(UndoKind.SeaplaneBase),
+            new SeaplaneUndo(UndoKind.SeaplanePart),
+            new SeaplaneUndo(UndoKind.SeaplaneLine),
             new SurfaceUndo(), // painted ground and plazas (#701, #702)
             new TransitLineUndo(),
         };
