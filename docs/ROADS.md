@@ -1801,6 +1801,20 @@ nothing. The player sets them on the junction's card, on its Rules page
 the junction it picks, on that page, and so does the card's Edit. A point the
 tool picks along a road opens the road's card on a "Toll or crossing" page.
 
+Splitting a road keeps these settings (#1626). When a new road joins or
+crosses it, or a roundabout cuts it, the junctions at its two far ends keep
+what was set there for it: right of way, crossing, turn on red and stop line,
+lane connections and turn bans, and the player's signal stages. They name the
+road by its entity, so `JunctionEditor.CarryOverSplit` hands them to the piece
+that still meets each junction (`JunctionCarryOver`, Core); the pieces keep the
+road's direction and lane order, so lane rules keep their lanes. A road with
+both ends at one junction becomes two roads there: a lane connection goes to the
+piece its lane is on, and what is set for the whole road to both. The new
+junction starts with the game's choices. Undoing the new road takes it away and
+leaves the old one split, settings and all. A settings buffer is read only at
+the two end nodes, so big imports are not slowed. Lost still: settings of a
+junction the roundabout replaces, and at the nodes of a ring that is redesigned.
+
 - **Control**: no control (give way to the right, or the ruleset's rule),
   priority road, all-way stop, traffic lights, toll barrier, toll gantry
   (`NetJunction.PlayerControl` marks a player's choice). Lights also work

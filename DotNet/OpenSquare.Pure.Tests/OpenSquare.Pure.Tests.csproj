@@ -528,6 +528,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ZoneSelectionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneStripChoicesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneConnectionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionCarryOverTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TurnBansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModalFiltersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EvChargingTests.cs" />

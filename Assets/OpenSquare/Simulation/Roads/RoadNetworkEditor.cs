@@ -2389,6 +2389,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             LaneControlEditor.CarryOverSplit(em, controls, leftSegment, rightSegment);
+            JunctionEditor.CarryOverSplit(em, segment, data, section, controls, leftSegment, rightSegment); // #1626: the junctions at its ends keep what was set there
 
             foreach (Entity piece in new[] { leftSegment, rightSegment })
             {
