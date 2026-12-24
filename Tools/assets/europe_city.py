@@ -1165,10 +1165,10 @@ def recentre(m):
         pos[:] = [(round(x - dx, 4), y, round(z - dz, 4)) for x, y, z in pos]
 
 
-# Growables that fit no plot of one of the zone groups they list, and why. Everything else
-# must grow on some plot of every zone group it lists (issue #30).
+# (growable, zone group it lists) pairs that fit no plot of that group, and why. Every other
+# growable must grow on some plot of every zone group it lists (issue #30).
 NOT_IN_EVERY_GROUP = {
-    "office-tower": "grows in the business district (commercial), but no mixed zone of the default rules allows a building over 35 m",
+    ("office-tower", "mixed"): "grows in the business district (commercial), but no mixed zone of the default rules allows a building over 35 m",
 }
 
 
@@ -1200,7 +1200,7 @@ def refuse_what_never_grows(pack):
     from europe_workplaces import ZONES
     refused = []
     for a in pack["assets"]:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["id"] in NOT_IN_EVERY_GROUP:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
             continue
         m = Mesh()
         a["build"](m)
@@ -1210,7 +1210,11 @@ def refuse_what_never_grows(pack):
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
         share = growth(a, w, d, h)
         for group in a["zones"]:
-            if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group):
+            grows = any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group)
+            if (a["id"], group) in NOT_IN_EVERY_GROUP:
+                if grows:
+                    refused.append(f"{a['id']}: grows in a '{group}' zone now, so take it out of NOT_IN_EVERY_GROUP")
+            elif not grows:
                 refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m, {a['storeys']} storeys, "
                                f"fits no plot of the '{group}' zones under the default rules")
     if refused:

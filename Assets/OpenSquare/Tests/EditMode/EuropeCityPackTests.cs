@@ -150,9 +150,9 @@ namespace OpenSquare.Tests
                 ("commercial", 350, 15.0, 0.7, 5, 5, 8, 40, 90, 40, 90),
             };
             // It grows in the business district, but no mixed zone of the default rules takes a building over 35 m.
-            var waiting = new HashSet<string> { "office-tower" };
+            var waiting = new HashSet<(string id, string group)> { ("office-tower", "mixed") };
             var problems = new List<string>();
-            foreach (AssetDefinition d in Assets(City).Values.Where(a => AssetDefinition.IsGrowable(a.Type) && !waiting.Contains(a.Id)))
+            foreach (AssetDefinition d in Assets(City).Values.Where(a => AssetDefinition.IsGrowable(a.Type)))
             {
                 double footprint = d.WidthMetres * d.DepthMetres, floor = footprint * Math.Max(1, d.Storeys);
                 foreach (string group in d.Zones)
@@ -166,7 +166,11 @@ namespace OpenSquare.Tests
                                d.HeightMetres <= z.h + 0.01 && footprint <= z.cov * z.f1 * z.d1 + 0.01 &&
                                floor <= z.far * z.f1 * z.d1 + 0.01 && floor >= 0.25 * z.far * minFrontage * minDepth - 0.01;
                     });
-                    if (!grows)
+                    if (waiting.Contains((d.Id, group)))
+                    {
+                        if (grows) problems.Add($"{d.Id} grows in a '{group}' zone now: take it off the waiting list");
+                    }
+                    else if (!grows)
                     {
                         problems.Add($"{d.Id}: {d.WidthMetres} x {d.DepthMetres} x {d.HeightMetres} m, {d.Storeys} storeys, fits no '{group}' plot");
                     }
