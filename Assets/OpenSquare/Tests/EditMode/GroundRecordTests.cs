@@ -58,7 +58,7 @@ namespace OpenSquare.Tests
                 return s == 0 ? TerrainDetail.CoarsestSpacing : s;
             }
 
-            public void RefineCell(int hx, int hz, int spacing) => Detail.RefineAt(hx * 0.5f + 4f, hz * 0.5f + 4f, spacing);
+            public void SetCellSpacing(int hx, int hz, int spacing) => Detail.SetCellSpacing(hx, hz, spacing);
 
             public List<(int grid, int sx, int sz)> FineOver(IReadOnlyList<GroundSample> samples)
             {
@@ -162,7 +162,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ADigUndoneOnTopLeavesTheFirstOneToGoBack()
         {
-            // The newer dig works a cell finer; its undo puts the ground back but leaves the cell as fine, which is nobody's work.
+            // The newer dig works a cell finer; its undo puts the ground back, and the cell as coarse as it was.
             var ground = new Ground();
             ground.SetCoarse(3, 1, 4f);
             float[] before = ground.Heights();
@@ -175,7 +175,8 @@ namespace OpenSquare.Tests
             second.NoteCells(ground);
             second.PutBack(ground);
             Same(ground.Heights(), between);
-            Assert.That(ground.CellSpacing(48, 48), Is.EqualTo(TerrainDetail.HalfMetre));
+            Assert.That(ground.CellSpacing(48, 48), Is.EqualTo(TerrainDetail.OneMetre));
+            ground.Detail.SetCellSpacing(48, 48, TerrainDetail.HalfMetre);   // finer again without moving: nobody's work
             first.PutBack(ground);
             Same(ground.Heights(), before);
         }

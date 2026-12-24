@@ -25,8 +25,11 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The detail's spacing in the 8 m cell (<see cref="TerrainDetail.CellHalves"/>) whose corner is at (hx, hz) half-metres, half-metres; the coarsest there is where there is no detail.</summary>
         int CellSpacing(int hx, int hz);
 
-        /// <summary>Works the detail of that cell at least as fine as <paramref name="spacing"/>; the ground does not move.</summary>
-        void RefineCell(int hx, int hz, int spacing);
+        /// <summary>
+        /// Works the detail of that cell alone at <paramref name="spacing"/>. The ground does not move: a cell is made coarser
+        /// only where its samples lie on straight lines between the coarser ones.
+        /// </summary>
+        void SetCellSpacing(int hx, int hz, int spacing);
 
         /// <summary>Every detail sample there is where <paramref name="samples"/> lie, coarse grids first.</summary>
         List<(int grid, int sx, int sz)> FineOver(IReadOnlyList<GroundSample> samples);
@@ -37,6 +40,9 @@ namespace OpenSquare.Core.Terrain
     {
         /// <summary>0 for one of the map's own samples (heights are then what was added to the map's ground); else the detail grid it is on, half-metres.</summary>
         public int Grid;
+
+        /// <summary>In the middle of a cell: how fine the cell's detail was before the grading, half-metres; else 0.</summary>
+        public int Spacing;
 
         public int X, Z;
         public float Before, After;
@@ -98,7 +104,8 @@ namespace OpenSquare.Core.Terrain
                 int cx = m_X0 + n % across * Cell, cz = m_Z0 + n / across * Cell;
                 int ex = Math.Min(cx + Cell, m_X1), ez = Math.Min(cz + Cell, m_Z1);
                 int before = m_Spacings[n], now = ground.CellSpacing(cx, cz), spacing = Math.Min(before, now);
-                bool moved = now > before;
+                // Finer than any grading asks for: another would dig here by finer samples than before, so it goes back too.
+                bool moved = now > before || now < Math.Min(before, TerrainDetail.TwoMetres);
                 for (int z = cz; z <= ez && !moved; z += spacing)
                 for (int x = cx; x <= ex && !moved; x += spacing)
                 {
@@ -113,7 +120,7 @@ namespace OpenSquare.Core.Terrain
                     int grid = TerrainDetail.GridOf(x, z), sx = x / grid, sz = z / grid;
                     Samples.Add(new GroundSample
                     {
-                        Grid = grid, X = sx, Z = sz,
+                        Grid = grid, Spacing = x == cx + Cell / 2 && z == cz + Cell / 2 ? before : 0, X = sx, Z = sz,
                         Before = m_Heights[(z - m_Z0) * wide + x - m_X0], After = ground.FineAt(grid, sx, sz),
                     });
                 }
@@ -165,7 +172,10 @@ namespace OpenSquare.Core.Terrain
             }
 
             // The cells as fine as they were noted again, while the ground still stands: writing a sample then never makes new ones.
-            foreach (KeyValuePair<(int z, int x), int> cell in cells) ground.RefineCell(cell.Key.x, cell.Key.z, cell.Value);
+            foreach (KeyValuePair<(int z, int x), int> cell in cells)
+            {
+                if (ground.CellSpacing(cell.Key.x, cell.Key.z) > cell.Value) ground.SetCellSpacing(cell.Key.x, cell.Key.z, cell.Value);
+            }
 
             // What every detail sample there is to stand at, read before anything moves.
             var fine = new List<(int grid, int sx, int sz, float height)>();
@@ -215,6 +225,14 @@ namespace OpenSquare.Core.Terrain
             {
                 if (ground.Follows(grid, sx, sz)) continue;
                 if (Math.Abs(ground.FineAt(grid, sx, sz) - height) > 1e-5f) ground.SetFine(grid, sx, sz, height);
+            }
+
+            // And as coarse as they were, so building the same again digs the same.
+            foreach (GroundSample s in Samples)
+            {
+                if (s.Spacing == 0) continue;
+                int hx = s.X * s.Grid / Cell * Cell, hz = s.Z * s.Grid / Cell * Cell;
+                if (!worked.Contains((hz, hx)) && ground.CellSpacing(hx, hz) < s.Spacing) ground.SetCellSpacing(hx, hz, s.Spacing);
             }
 
             return any;

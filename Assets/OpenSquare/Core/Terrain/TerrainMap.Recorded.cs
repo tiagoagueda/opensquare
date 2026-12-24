@@ -59,11 +59,7 @@ namespace OpenSquare.Core.Terrain
             return spacing == 0 ? TerrainDetail.CoarsestSpacing : spacing;
         }
 
-        void IRecordedGround.RefineCell(int hx, int hz, int spacing)
-        {
-            const float middle = TerrainDetail.CellHalves * 0.25f;
-            Detail.RefineAt(Detail.MinX + hx * 0.5f + middle, Detail.MinZ + hz * 0.5f + middle, spacing);
-        }
+        void IRecordedGround.SetCellSpacing(int hx, int hz, int spacing) => Detail.SetCellSpacing(hx, hz, spacing);
 
         /// <summary>Has the record look at the ground over an area (min.xy, max.xy) and a little beyond, before a grading writes there.</summary>
         internal void LookBefore(GroundRecord record, float4 area)
