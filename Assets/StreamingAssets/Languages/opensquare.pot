@@ -38119,10 +38119,6 @@ msgstr ""
 msgid "Remove a loading place, a store or a lorry gate"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid "."
-msgstr ""
-
 #. Tooltip of a button of the freight yard tool: one track less.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
 msgid "Fewer tracks"
@@ -38173,15 +38169,6 @@ msgstr ""
 msgid "What this track is for"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".track."
-msgstr ""
-
-#. Tooltip of a button of the tool that draws loading places at a goods terminal: narrower.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".narrower"
-msgstr ""
-
 #. Tooltip of a button of the tool that draws loading places at a goods terminal: narrower.
 #. A button label in the lane editor view, beside the minus icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
@@ -38190,17 +38177,7 @@ msgstr ""
 
 #. Tooltip of the width new loading places at a goods terminal are drawn at.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".width"
-msgstr ""
-
-#. Tooltip of the width new loading places at a goods terminal are drawn at.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
 msgid "How wide new places are drawn"
-msgstr ""
-
-#. Tooltip of a button of the tool that draws loading places at a goods terminal: wider.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".wider"
 msgstr ""
 
 #. Tooltip of a button of the tool that draws loading places at a goods terminal: wider.
@@ -38224,10 +38201,6 @@ msgstr ""
 msgid "For food only"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".for-"
-msgstr ""
-
 #. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: oil and fuel.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
 msgid "For oil and fuel"
@@ -38243,18 +38216,9 @@ msgstr ""
 msgid "For milk and other food"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".size."
-msgstr ""
-
 #. Tooltip of a button with a size of silo or storage tank to build; the size is on the button.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
 msgid "How much it holds"
-msgstr ""
-
-#. Tooltip of a button of the lorry gate tool: one lane less.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".fewer"
 msgstr ""
 
 #. Tooltip of a button of the lorry gate tool: one lane less.
@@ -38264,17 +38228,7 @@ msgstr ""
 
 #. Tooltip of the number of lanes the lorry gate tool builds.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".lanes"
-msgstr ""
-
-#. Tooltip of the number of lanes the lorry gate tool builds.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
 msgid "Lanes at the gate"
-msgstr ""
-
-#. Tooltip of a button of the lorry gate tool: one lane more.
-#: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid ".more"
 msgstr ""
 
 #. Tooltip of a button of the lorry gate tool: one lane more.
