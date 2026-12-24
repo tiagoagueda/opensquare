@@ -333,6 +333,7 @@ namespace OpenSquare.UI
                 }
 
                 HouseholdInspector.Residents(em, e, b, view);
+                HomeNeedsCard.Add(em, e, b, view); // how well served they are and what they need next (#660)
             }
 
             if (b.Jobs <= 0 && !em.HasComponent<FirmSiteSlot>(e))

@@ -849,6 +849,7 @@ any by id.
 | `airport_curfew` | Airport curfew | town | night ban, night ban with shoulder quota, long night ban | `policy` | Mechanism `airport_curfew` (issue #1422): the city's airports take no new movements in the banned hours (`AirTraffic.Gate`), and the contours lose their night weight; see AVIATION.md "Noise, curfews and zoning" |
 | `airport_movement_cap` | Airport movement cap | town | 10 to 200 movements an hour (80) | `policy` | Mechanism `airport_movement_cap`: no more than this many take-offs and landings an hour at each airport |
 | `airport_insulation` | Airport noise insulation | town | 10 to 100 % of the homes inside the refusal level (50) | `policy` | Mechanism `airport_insulation`: a recurring cost (`transport.airports.insulation`), and half the loss from noise taken off those homes |
+| `district_focus` | District focus | district | tourism, technology, port or farming | `policy` | Mechanism `district_focus` (issue #751): what developers build there, see "District focus" below |
 
 Speed limits, parking rules, property taxes and lorry bans read the book
 where they apply, so they follow it at once (and after a load); the lanes
@@ -865,6 +866,30 @@ already put up are left as they are; the policy notes the ones it put up
 when repealed or changed. A one-way street cannot take a filter and is left
 open. Streets built after the policy are not filtered until it is enacted
 again with another value or repealed and enacted.
+
+**District focus** (issue #751; `Core/Districts/DistrictFocus.cs`, tested by
+`DistrictFocusTests`; `Simulation/Zoning/DistrictFocusSession.cs`). A
+district can have one focus, voted like any other policy. It changes how
+likely developers are to build for each use there, never how much the city
+wants in all:
+
+| Focus | Housing | Shops | Offices | Industry | Farming | Also |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tourism | 90 % | 150 % | 110 % | 60 % | 100 % | Its attractions count for a quarter more |
+| Technology | 100 % | 100 % | 150 % | 80 % | 80 % | Broadband matters half as much again; homes let for 5 % more |
+| Port | 80 % | 100 % | 100 % | 150 % | 80 % | |
+| Farming | 70 % | 90 % | 80 % | 80 % | 150 % | Developers leave farm buildings standing |
+
+What residents feel differs by focus (`PolicyDefinition.ResidentChoiceBp`,
+on top of the policy's own `residents`). The district panel shows the four
+as pictures, and the policies that go with the one in force, each proposed
+and voted on its own: parking charges and 30 km/h for tourism, a car
+sharing zone and driverless vehicles for technology, repealing a
+heavy-traffic ban for a port. A port district with no water near says so.
+The focus is drawn on the district's map label, and on banners in the
+district's colour on every second lamp post of its streets
+(`Presentation/Districts/DistrictBannersView.cs`). Nothing new is saved: the
+policy is.
 
 **Scope.** A definition says whether it may hold across the town, in a
 district, or both (a mechanism may allow only districts). A policy can be in
@@ -917,7 +942,7 @@ return {
       scopes = { "district" },            -- "city", "district" or both (default: what the mechanism allows)
       decision = "policy",                -- the ruleset's approvals kind (default "policy")
       mechanism = "speed_limit",          -- none (default), speed_limit, parking_charge, parking_time_limit,
-                                          -- residents_parking, property_tax, lorry_ban, low_traffic
+                                          -- residents_parking, property_tax, lorry_ban, low_traffic, district_focus
       value = { default = 20, min = 20, max = 30, step = 10, neutral = 50, unit = "km/h" },
       -- or a choice: value = { choices = { "Bollards", "Bus gates" }, default = 1 } (values from min, default 1)
       stance = { economy = 0, environment = 40, growth = -10, social = 10 },  -- -100 to 100
@@ -955,7 +980,8 @@ Not built yet: a policies panel (the console's `policy` does it for now),
 policies by time of day, the AI mayor and the opposition proposing
 policies, a low-traffic neighbourhood following streets built after it,
 and parking and tax policies across the whole town (the town's own charge
-and tax rates do that).
+and tax rates do that); focuses of a package's own, and buildings only a
+focus district gets (issue #751).
 
 ## For other systems
 

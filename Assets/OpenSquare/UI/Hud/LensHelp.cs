@@ -41,6 +41,7 @@ namespace OpenSquare.UI
             ["parking"] = Translations.Mark("To improve: where it is full, add car parks or kerb parking, charge for the kerb, or give drivers good public transport."),
             ["parking-walk"] = Translations.Mark("To improve: add a car park or kerb parking near the doors with long walks or no space."),
             ["phone-coverage"] = Translations.Mark("To improve: add mobile masts near weak or busy streets, and move to newer generations as they arrive."),
+            ["home-standard"] = Translations.Mark("To improve: click a building where homes lag behind, and bring what its card says they need."),
             ["rent"] = Translations.Mark("To improve: zone more homes so rents ease, bring better paid jobs within reach, or add social housing."),
             ["pollution"] = Translations.Mark("To improve: keep industry and burning power plants away and downwind from homes, and take traffic off the streets people live on."),
             ["resource-amounts"] = Translations.Mark("To use: survey before you build, and open new works where plenty is left."),

@@ -721,7 +721,9 @@ stand-in was there) and refreshes it whenever the buildings change
   bedrooms (350 € plus 200 € a bedroom), scaled by the plot's land value,
   the building's condition and the housing rent index, which follows the
   vacancy month by month (issue #273; [LAND.md](design/LAND.md), "Rents and
-  prices").
+  prices"). The homes' standard adds up to 5 % to the rent and 10 points to
+  the home's quality (issue #660; [LAND.md](design/LAND.md), "Home
+  standards"), and a technology district 5 % to the rent (issue #751).
 - **Moving in.** The smallest home that fits and that the household can
   afford, nearest to `HomeSearch.NearPosition` when the search gives one,
   then the lowest number. The household keeps the number (`HomeId`), the

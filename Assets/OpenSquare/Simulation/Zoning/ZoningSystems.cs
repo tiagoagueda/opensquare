@@ -843,8 +843,11 @@ namespace OpenSquare.Simulation.Zoning
                 if (broadband != null)
                 {
                     float2 c = plots[i].Area.Centre;
-                    chance = chance * broadband.FactorPermille(c.x, c.y, BroadbandSensitivity(zone), expected) / 1000f;
+                    chance = chance * broadband.FactorPermille(c.x, c.y, Core.Districts.DistrictFocus.BroadbandSensitivity(DistrictFocusSession.At(map, c), BroadbandSensitivity(zone)), expected) / 1000f;
                 }
+
+                // What the district specialises in (issue #751): more of one use, less of another.
+                chance = chance * DistrictFocusSession.DevelopmentPermille(map, plots[i].Area.Centre, Weights(zone)) / 1000f;
 
                 // Contaminated ground (issue #113) puts off developers of homes and farms, less those of shops and offices.
                 chance = chance * GroundContaminationSystem.DevelopmentPermille(map, zone, plots[i].Area.Centre) / 1000f;
