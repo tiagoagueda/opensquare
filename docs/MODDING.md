@@ -30,6 +30,7 @@ policies = ["policies/transport.lua"]     # policy definitions (see POLITICS.md 
 plugins = ["plugins/hello.lua"]       # general Lua plugins, run in load order (see "Plugins")
 roads = ["roads/presets.toml"]       # road and railway presets (see "Road and rail presets")
 blueprints = ["blueprints"]          # blueprint files, or folders of them (see "Blueprint files")
+parallel_templates = ["parallel"]    # parallel-network templates, files or folders of them (see "Parallel template files")
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
@@ -1054,6 +1055,18 @@ A road's id carries the package's: saved roads are "player.<your-name>.my-conten
 two players' roads of one name do not clash. Roads saved before keep the old id and load as they did. When a
 package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
 replacing it. The custom mark also shows on custom vehicle models in the lines panel.
+
+**Parallel template files** (issue #708). A template lays several networks
+side by side along one path (a street, trees and a cycle track). A package
+lists its templates under `parallel_templates` in `manifest.toml`: a path
+ending in `.json` is one file, any other path a folder whose `.json` files
+(not those of its subfolders) are each one, at most 200 a package and 64 KB
+each. The format is that of the player's saved templates
+([PARALLEL.md](PARALLEL.md) "Templates"). The template's id is
+`<package id>/<file name>`, whatever the file's `id` says, so a package
+cannot replace the game's templates or another's; two files of one name in a
+package are one too many. A broken file is left out and reported in the log.
+`parallel reload` reads them again.
 
 **Blueprint files** (issue #688). A blueprint is a copy kept as a file:
 props, trees and placed buildings, roads and tracks with their

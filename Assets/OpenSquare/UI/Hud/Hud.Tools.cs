@@ -732,6 +732,7 @@ namespace OpenSquare.UI
             MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)
             JourneyPlannerCard.Register(FindAnyObjectByType<JourneyPlannerTool>()); // how a resident would go from A to B (#717)
             NetworkDiagramPanel.Register(); // the lines as a metro map, opened from the lines panel (#675)
+            ReferenceImageHud.Register(FindAnyObjectByType<ReferenceImageTool>()); // plans and old maps to trace (#700)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
             PreparednessHud.Register(); // how ready the city is for each risk (#770)
         }

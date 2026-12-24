@@ -94,6 +94,7 @@ namespace OpenSquare.UI
         {
             RoadConsoleCommands.Register();
             ParallelConsoleCommands.Register();
+            ReferenceConsoleCommands.Register();
             RailConsoleCommands.Register();
             ZoningConsole.Register();
             AssetConsole.Register();

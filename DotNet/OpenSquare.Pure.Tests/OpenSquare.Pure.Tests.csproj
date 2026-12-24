@@ -335,6 +335,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ParallelLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadVergeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AlongPathTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ParallelTemplateCatalogTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReferenceImageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SiteStagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />

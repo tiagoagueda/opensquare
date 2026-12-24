@@ -130,6 +130,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<MeasureTool>(city);   // distances, heights and areas (#705)
             AddIfMissing<MapPinTool>(city);   // notes on the map (#806)
             AddIfMissing<JourneyPlannerTool>(city);   // how a resident would go from A to B (#717)
+            AddIfMissing<ReferenceImageTool>(city);   // plans and old maps under the city to trace (#700)
             AddIfMissing<DevCommandLine>(city);
             AddIfMissing<GameSpeedControls>(city);
             AddIfMissing<SkyPresenter>(city);
