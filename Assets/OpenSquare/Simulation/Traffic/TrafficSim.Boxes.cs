@@ -90,7 +90,7 @@ namespace OpenSquare.Simulation.Traffic
         bool MayStandOnTurn(TrafficAgent agent, Intersection node, Turn turn)
         {
             if (!QueuesBlockJunctions || !IsRoadVehicle(agent.Mode) || HasBox(node.Id) || node.Control == IntersectionControl.Roundabout || node.RingGivesWay ||
-                node.TollCents > 0 || m_Reserved[turn.ToLane] > RoomOf(turn.ToLane) || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
+                node.TollCents > 0 || m_Reserved[turn.ToLane] > RoomOf(turn.ToLane) || LineTakesItsPlace(agent, turn.ToLane) || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
             {
                 return false;
             }
@@ -106,6 +106,19 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             return crossed;
+        }
+
+        /// <summary>
+        /// Whether the last place of a lane, clear of the junction behind it, went to the line at its other end (#1625): the
+        /// vehicle would now stand there with its tail in the junction, so it waits before the junction. Else short streets
+        /// between lights and roundabouts, which held it clear when the queue stood at the lane's end, block both.
+        /// </summary>
+        bool LineTakesItsPlace(TrafficAgent agent, int lane)
+        {
+            float back = m_Lengths[lane] - m_Lines[lane];
+            if (back <= 0f) return false;
+            float beyond = m_Reserved[lane] + agent.Profile.Length - RoomOf(lane);
+            return beyond > 0f && beyond <= back;
         }
 
         bool IsTrackLane(int lane)

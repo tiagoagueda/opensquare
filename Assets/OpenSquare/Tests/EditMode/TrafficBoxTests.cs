@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
             public int EastTurn, NorthTurn, LastTurn;
         }
 
-        static Crossroads Make(DetailMode detail)
+        static Crossroads Make(DetailMode detail, float stopBack = 0f)
         {
             var b = new TrafficNetworkBuilder();
             int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(60, 0, 0));
@@ -36,6 +36,7 @@ namespace OpenSquare.Tests
             c.EastTurn = b.AddTurn(c.EastIn, c.EastOut);
             c.NorthTurn = b.AddTurn(c.NorthIn, c.NorthOut);
             c.LastTurn = b.AddTurn(c.EastOut, c.Beyond);
+            b.SetStopBack(c.EastOut, stopBack);
             TrafficNetwork network = b.Build();
             Assert.That(network.Turns[c.EastTurn].ConflictsWith(c.NorthTurn), Is.True);
             c.Sim = new TrafficSim(network);
@@ -81,6 +82,23 @@ namespace OpenSquare.Tests
             Run(c.Sim, tick, 120);
             Assert.That(c.Sim.Agents.All(a => a.Arrived), Is.True, "and all go on when the queue does");
             Assert.That(c.Sim.UsersOf(c.EastTurn), Is.Zero);
+        }
+
+        [TestCase(DetailMode.Everything)]
+        [TestCase(DetailMode.Nothing)]
+        public void NobodyStandsInAJunctionForThePlaceALineTook(DetailMode detail)
+        {
+            // The 40 m hold six cars of 6.5 m clear of the junction. With the line 4 m back five stand before it, and the
+            // sixth would have its last metre in the junction (#1625): it waits before the junction.
+            Crossroads c = Make(detail, 4f);
+            int across = Queue(c);
+            ulong tick = Run(c.Sim, 0, 80);
+            Assert.That(c.Sim.ReservedOn(c.EastOut), Is.EqualTo(5f * AgentProfile.Car.Footprint).Within(0.01f));
+            Assert.That(StandsInTheWay(c), Is.False);
+            Assert.That(c.Sim.Agents[across].Arrived, Is.True, "who crosses goes on");
+            c.Sim.SetLaneBarred(c.Beyond, false);
+            Run(c.Sim, tick, 120);
+            Assert.That(c.Sim.Agents.All(a => a.Arrived), Is.True);
         }
 
         [TestCase(DetailMode.Everything)]

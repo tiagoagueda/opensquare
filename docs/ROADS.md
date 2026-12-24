@@ -3721,7 +3721,10 @@ trains keep their own places.
 
 - **A short lane:** a vehicle longer than the lane has before its line goes on
   past the line until its tail is off the junction behind.
-- **A full lane** holds what stands before its line, not before its end.
+- **A full lane** holds what stands before its line, not before its end. Where
+  that costs its last place, the next vehicle waits before the junction behind: it
+  would stand there with its tail in it. Queues still stand in junctions as
+  before (#1406) once a lane would be full without the line too.
 - **A short link between two roundabouts** (three arms or more at each end)
   has no line, neither paint nor stopping place, when a lane has no room for two
   cars (13 m) before the line: with the usual crossing, lanes of up to about
