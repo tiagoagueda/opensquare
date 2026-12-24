@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
@@ -164,10 +166,17 @@ namespace OpenSquare.UI
                 RoadSegment road = em.GetComponentData<RoadSegment>(piece);
                 cents += type != null
                     ? UtilityEditor.LineCostCents(type, road.Curve, road.Length)
-                    : RoadCosts.Upgrade(now, RoadSupplements.Apply(now, feature, true), road.Length).Total;
+                    : WithTraffic(em, now, RoadSupplements.Apply(now, feature, true), road.Length);
             }
 
             return cents;
+        }
+
+        /// <summary>A rebuild's price with the traffic management of keeping a lane open, as the command pays it (issue #730).</summary>
+        static long WithTraffic(EntityManager em, CrossSection now, CrossSection next, float metres)
+        {
+            long cents = RoadCosts.Upgrade(now, next, metres).Total;
+            return cents + RoadBills.TrafficManagementCents(em, now, next, cents, GameSession.TerraformContext, false);
         }
 
         /// <summary>What the lamps along the pieces cost a year, cents: their electricity and care (<see cref="RoadCostRules.LightingPerYearCents"/>).</summary>

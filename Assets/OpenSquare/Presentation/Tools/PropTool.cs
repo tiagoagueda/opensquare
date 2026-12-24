@@ -6,6 +6,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks.Parallel;
 using OpenSquare.Core.Setup;
 using AreaSelection = OpenSquare.Core.Roads.AreaSelection;
 using OpenSquare.Core.Terrain;
@@ -138,6 +139,78 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Start of the row being drawn, while one is.</summary>
         public float2? LineStart { get; private set; }
 
+        /// <summary>A row runs along a curve: a bend point is clicked between its ends (issue #704).</summary>
+        public bool Curve { get; set; }
+
+        /// <summary>A row started beside a road follows its kerb (issue #704).</summary>
+        public bool FollowKerb { get; set; }
+
+        /// <summary>The bend point of the curved row being drawn.</summary>
+        float2? m_Bend;
+
+        /// <summary>The road a row follows, and the path beside it; no path while the row goes straight or curves.</summary>
+        readonly RoadChain m_Kerb = new RoadChain();
+        List<PlanarCubic> m_KerbPath;
+
+        /// <summary>Whether the row in hand follows a path (a kerb or a curve) rather than a straight line.</summary>
+        bool Pathed => m_KerbPath != null || m_Bend.HasValue;
+
+        /// <summary>Lets go of the row being drawn.</summary>
+        void ClearLine()
+        {
+            LineStart = null;
+            m_Bend = null;
+            m_Kerb.Clear();
+            m_KerbPath = null;
+        }
+
+        /// <summary>Starts a row at a clicked point, on a road's kerb when one is clicked and kerbs are followed.</summary>
+        void StartLine(Unity.Entities.EntityManager em, float2 at, float2 ground)
+        {
+            ClearLine();
+            LineStart = at;
+            if (FollowKerb) RoadFollow.Start(m_Kerb, em, ground);
+        }
+
+        /// <summary>Takes a followed kerb on to the cursor.</summary>
+        void UpdateKerb(float2 ground)
+        {
+            m_KerbPath = null;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (!m_Kerb.Active || world == null || !world.IsCreated) return;
+            RoadFollow.Move(m_Kerb, world.EntityManager, ground);
+            List<PlanarCubic> path = m_Kerb.Beside((road, right) => RoadVerge.Offset(road.HalfWidth, road.Pavement(right), false));
+            if (path != null && PlanarPath.Length(path) >= 1.0) m_KerbPath = path;
+        }
+
+        /// <summary>The points of the row in hand, up to the cursor: along the kerb, round the bend, or straight.</summary>
+        void CurrentRow()
+        {
+            if (m_KerbPath != null) RowAlong(m_KerbPath, m_Points, m_Yaws);
+            else if (m_Bend is float2 bend)
+            {
+                float2 a = LineStart.Value;
+                var curve = PlanarCubic.FromQuadratic(new PlanarPoint(a.x, a.y), new PlanarPoint(bend.x, bend.y), new PlanarPoint(Hover.x, Hover.y));
+                RowAlong(new[] { curve }, m_Points, m_Yaws);
+            }
+            else Row(LineStart.Value, Hover, m_Points, m_Yaws);
+        }
+
+        /// <summary>Points and headings of a row along a path, spaced along it; run pieces end to end (issue #704).</summary>
+        public void RowAlong(IReadOnlyList<PlanarCubic> path, List<float2> points, List<float> yaws)
+        {
+            points.Clear();
+            yaws.Clear();
+            var row = RunPiece(Asset) is float piece
+                ? AlongPath.Run(path, piece, Yaw, PlaceAssetsCommand.MaxCopies)
+                : AlongPath.Row(path, Spacing, Yaw, PlaceAssetsCommand.MaxCopies);
+            foreach ((PlanarPoint point, double heading) in row)
+            {
+                points.Add(new float2((float)point.X, (float)point.Z));
+                yaws.Add((float)heading);
+            }
+        }
+
         readonly List<float2> m_Points = new List<float2>();
         readonly List<float> m_Yaws = new List<float>();
         readonly RoadMeshBuilder m_Ring = new RoadMeshBuilder();
@@ -201,7 +274,7 @@ namespace OpenSquare.Presentation.Tools
         public void SetMode(Mode mode)
         {
             CurrentMode = mode;
-            LineStart = null;
+            ClearLine();
             Drop();
             m_LastMove = null;
             m_Refused = null;
@@ -430,9 +503,12 @@ namespace OpenSquare.Presentation.Tools
                         : Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
                     if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
+                    string shape = m_KerbPath != null ? "\n" + Translations.T("Following the road: move along it, on the side you want, and click.")
+                        : Curve && LineStart.HasValue && !m_Bend.HasValue ? "\n" + Translations.T("Click the bend point.")
+                        : string.Empty;
                     // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
-                           $"\n{row}, {heading}, {grid}";
+                           $"\n{row}, {heading}, {grid}" + shape;
                 case Mode.Move:
                     if (MovingId != 0)
                     {
@@ -663,13 +739,17 @@ namespace OpenSquare.Presentation.Tools
             m_Aim = default;
             if (CurrentMode == Mode.Line && LineStart.HasValue)
             {
-                float2 start = LineStart.Value;
-                float3 anchor = new float3(start.x, 0f, start.y);
-                float3 end = new float3(Hover.x, 0f, Hover.y);
-                m_Aim = LineAids.Apply(anchor, ref end, m_HasPrevRow, new float3(m_PrevRow.x, 0f, m_PrevRow.y), keyboard);
-                Hover = end.xz;
-                LineAids.Show(m_Aim, anchor, end);
-                Row(start, Hover, m_Points, m_Yaws);
+                if (!Pathed)
+                {
+                    float2 start = LineStart.Value;
+                    float3 anchor = new float3(start.x, 0f, start.y);
+                    float3 end = new float3(Hover.x, 0f, Hover.y);
+                    m_Aim = LineAids.Apply(anchor, ref end, m_HasPrevRow, new float3(m_PrevRow.x, 0f, m_PrevRow.y), keyboard);
+                    Hover = end.xz;
+                    LineAids.Show(m_Aim, anchor, end);
+                }
+
+                CurrentRow();
                 RefreshSiting();
                 if (m_Points.Count > 0)
                 {
@@ -710,7 +790,8 @@ namespace OpenSquare.Presentation.Tools
         bool StepBack()
         {
             if (CurrentMode == Mode.None || !MapSession.HasMap) return false;
-            if (LineStart.HasValue) LineStart = null;
+            if (m_Bend.HasValue) m_Bend = null;
+            else if (LineStart.HasValue) ClearLine();
             else if (MovingId != 0) Drop();
             else if (Held != null) DropCopy();
             else SetMode(Mode.None);
@@ -761,7 +842,8 @@ namespace OpenSquare.Presentation.Tools
                     m_CopyFrom = null;
                     m_CopyDragging = false;
                 }
-                else if (LineStart.HasValue) LineStart = null;
+                else if (m_Bend.HasValue) m_Bend = null;
+                else if (LineStart.HasValue) ClearLine();
                 else if (MovingId != 0) Drop();
                 else if (Held != null) DropCopy();
                 else SetMode(Mode.None);
@@ -793,7 +875,8 @@ namespace OpenSquare.Presentation.Tools
             }
             else if (CurrentMode == Mode.Line && LineStart.HasValue)
             {
-                Row(LineStart.Value, Hover, m_Points, m_Yaws);
+                UpdateKerb(hit.xz);
+                CurrentRow();
             }
 
             ShowCursorCard(keyboard);
@@ -836,10 +919,17 @@ namespace OpenSquare.Presentation.Tools
                     if (asset != null) CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, Hover, Yaw) { Decks = DeckPicks.Texts(asset) }); // #823
                     break;
                 case Mode.Line:
+                    Unity.Entities.World rowWorld = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                    if (rowWorld == null || !rowWorld.IsCreated) break;
                     if (!LineStart.HasValue)
                     {
-                        LineStart = Hover;
+                        StartLine(rowWorld.EntityManager, Hover, hit.xz);
                         m_HasPrevRow = false;
+                    }
+                    else if (Curve && !Pathed && math.distance(LineStart.Value, Hover) > 1f)
+                    {
+                        m_Bend = Hover;   // the next click ends the curve
+                        m_Kerb.Clear();   // bent by hand: it no longer follows the road it started beside
                     }
                     else if (asset != null)
                     {
@@ -847,7 +937,15 @@ namespace OpenSquare.Presentation.Tools
                         m_PrevRow = Hover - LineStart.Value;
                         m_HasPrevRow = math.lengthsq(m_PrevRow) > 1e-4f;
                         // The next row carries on from where this one ended, at the spacing; a fence or hedge from the end of the line (#703).
-                        LineStart = m_Points.Count > 0 && RunPiece(asset) == null ? m_Points[m_Points.Count - 1] : Hover;
+                        float2 end = Hover;
+                        if (m_Points.Count > 0 && RunPiece(asset) == null) end = m_Points[m_Points.Count - 1];
+                        else if (m_KerbPath != null)
+                        {
+                            PlanarPoint edge = m_KerbPath[m_KerbPath.Count - 1].D;
+                            end = new float2((float)edge.X, (float)edge.Z);
+                        }
+
+                        StartLine(rowWorld.EntityManager, end, end);
                     }
 
                     break;

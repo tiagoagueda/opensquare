@@ -19,8 +19,7 @@ namespace OpenSquare.UI
     {
         public static ChallengeRule RuleOf(string id)
         {
-            IReadOnlyList<ChallengeRule> rules = Rules.Current?.Challenges;
-            if (rules == null) return null;
+            IReadOnlyList<ChallengeRule> rules = ChallengeSystem.RulesNow();
             foreach (ChallengeRule r in rules)
             {
                 if (r.Id == id) return r;
@@ -32,7 +31,7 @@ namespace OpenSquare.UI
         public static string Words(string id)
         {
             ChallengeRule r = RuleOf(id);
-            return r != null && r.Name.Length > 0 ? Translations.T(r.Name) : id;
+            return ChallengeCommandUtil.Words(r?.Name, id);
         }
 
         static string Picture(string id) => RuleOf(id)?.Picture ?? "trophy";
@@ -45,26 +44,10 @@ namespace OpenSquare.UI
         }
 
         /// <summary>"March 2031": a month number (months since January 1970).</summary>
-        public static string Month(int month) =>
-            Translations.T("{0} {1}", GameDates.MonthName(month % 12 + 1), (1970 + month / 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
-
-        /// <summary>One part of the goal: where the figure is and where it must get to.</summary>
-        static string Part(GoalPart part)
+        public static string Month(int month)
         {
-            double? now = ChallengeSystem.Read(part.Stat);
-            string Show(double v) => RuleStats.UnitOf(part.Stat) switch
-            {
-                StatUnit.ShareBp => DisplayUnits.Number(v * 100.0, "0.#") + " %",
-                StatUnit.MoneyCents => DisplayUnits.Money(v),
-                _ => DisplayUnits.Number(v, "#,0.#"),
-            };
-            string target = Show(part.Target);
-            string have = now.HasValue ? Show(now.Value) : "?";
-            return part.AtMost
-                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
-                ? Translations.T("{0}: {1} now, at most {2}", part.Stat, have, target)
-                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
-                : Translations.T("{0}: {1} now, at least {2}", part.Stat, have, target);
+            int inYear = (month % 12 + 12) % 12; // before 1970 the number is negative
+            return Translations.T("{0} {1}", GameDates.MonthName(inYear + 1), (1970 + (month - inYear) / 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>The mouse-over: the words, the reward, the deadline, the figures.</summary>
@@ -96,7 +79,7 @@ namespace OpenSquare.UI
             ChallengeRule rule = RuleOf(e.Id);
             if (rule != null && e.IsOpen)
             {
-                foreach (GoalPart part in rule.Goal) lines.Add(Part(part));
+                foreach (GoalPart part in rule.Goal) lines.Add(ChallengeSystem.Describe(part));
                 if (HasServedShare(rule)) lines.Add(Translations.T("\"Within reach\" means served by a building of the service with a place free."));
             }
 

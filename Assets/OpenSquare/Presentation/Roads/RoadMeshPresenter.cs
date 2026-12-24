@@ -59,6 +59,9 @@ namespace OpenSquare.Presentation.Roads
         EntityQuery m_WeatherQuery;
         uint m_BuiltVersion;
         Material[] m_Materials;
+
+        /// <summary>The roads' materials by <see cref="RoadMeshBuilder"/> submesh, wet when they are: painted ground is laid in the same (#702).</summary>
+        public Material[] Materials => m_Materials;
         Transform m_ChunkRoot;
 
         public int SegmentViewCount => m_Segments.Count;
@@ -90,7 +93,11 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),          // block pavers (#1134): warmer than concrete
             CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),          // calçada: pale limestone, its basalt in the pattern
             TubeGlass(),                                                // the glass tube's glass (#1179)
+            LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.RedColour), LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.GreenColour),
+            LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.BlueColour), // coloured lanes (#1406)
         });
+
+        static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);
 
         static Material s_TubeGlass;
 
@@ -275,6 +282,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // Paint alone (#1406, RoadMeshPresenter.Paint.cs): another region's style, a line chosen, a coloured stretch.
+            if (PaintChanged(em))
+            {
+                m_BuiltVersion = 0;
+            }
+
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_BuiltVersion)
             {
                 TintSnow(false);
@@ -435,6 +448,7 @@ namespace OpenSquare.Presentation.Roads
                 m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
                 pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
+                pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -458,6 +472,7 @@ namespace OpenSquare.Presentation.Roads
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                TintsTo(m_Builder, em, entities[i], s, section);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
                 // Not while the lanes still lag a change of the street's cross-section: it is drawn again with them.

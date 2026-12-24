@@ -82,12 +82,14 @@
 # Roads.
 BuildRoadCommand = "city.road.build"
 BuildRoadGridCommand = "city.road.build"
+BuildFreePathCommand = "city.road.build"
 BuildRoundaboutCommand = "city.road.build"
 BuildParallelCommand = "city.road.build"
 SetCrossSectionCommand = "city.road.build"
 SetJunctionRoundaboutCommand = "city.road.build"
 AddStructureDeckCommand = "city.road.build"
 StateWorksCommand = "city.road.build"
+PlaceLowTrafficSchemeCommand = "city.road.build"
 BulldozeRoadCommand = "city.bulldoze"
 # The ground, water and the map editor's rock.
 TerraformCommand = "city.terraform"
@@ -114,6 +116,7 @@ PlaceUndergroundMallCommand = "city.build"
 BuildDamCommand = "city.build"
 BuildWallCommand = "city.build"
 RepairWallCommand = "city.build"
+PaintSurfaceCommand = "city.build"
 CloseTunnelForWorksCommand = "city.build"
 # Services.
 PlaceServiceBuildingCommand = "city.service"
@@ -188,6 +191,7 @@ RemoveMonorailLineCommand = "city.remove"
 RemoveSkiRunCommand = "city.remove"
 RemoveAirTourSiteCommand = "city.remove"
 RemoveHubCommand = "city.remove"
+RemoveLowTrafficSchemeCommand = "city.remove"
 RemoveUtilityCommand = "city.remove"
 RemoveUtilityGalleryCommand = "city.remove"
 RemoveOilPipelineCommand = "city.remove"
@@ -195,6 +199,7 @@ RemoveIrrigationCommand = "city.remove"
 DeleteDistrictCommand = "city.remove"
 RemoveProtectedViewCommand = "city.remove"
 RemoveViewpointCommand = "city.remove"
+RemoveSurfaceCommand = "city.remove"
 
 [music]
 # CC BY: the author's name stays in the title, so the player sees it.

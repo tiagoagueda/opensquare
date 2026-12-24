@@ -21,6 +21,13 @@ namespace OpenSquare.Core.Districts
         /// <summary>District layer cells it covers.</summary>
         public int Cells;
 
+        /// <summary>The homes looked at for the home standard (issue #660), and their levels added up.</summary>
+        public int StandardHomes;
+        public long StandardLevels;
+
+        /// <summary>The average home standard, 0 to <c>Core.Zoning.HomeStandards.Top</c>; <see cref="double.NaN"/> with no home looked at.</summary>
+        public readonly double HomeStandard => StandardHomes > 0 ? StandardLevels / (double)StandardHomes : double.NaN;
+
         public static DistrictFigures operator +(DistrictFigures a, DistrictFigures b) => new DistrictFigures
         {
             Residents = a.Residents + b.Residents,
@@ -30,6 +37,8 @@ namespace OpenSquare.Core.Districts
             Buildings = a.Buildings + b.Buildings,
             BuildingSites = a.BuildingSites + b.BuildingSites,
             Cells = a.Cells + b.Cells,
+            StandardHomes = a.StandardHomes + b.StandardHomes,
+            StandardLevels = a.StandardLevels + b.StandardLevels,
         };
     }
 
@@ -54,6 +63,14 @@ namespace OpenSquare.Core.Districts
             m_ByValue[district].Homes += homes;
             m_ByValue[district].Jobs += jobs;
             if (underConstruction) m_ByValue[district].BuildingSites++;
+        }
+
+        /// <summary>The homes of a building and the level they are on (issue #660).</summary>
+        public void AddHomeStandard(byte district, int homes, int level)
+        {
+            if (homes <= 0) return;
+            m_ByValue[district].StandardHomes += homes;
+            m_ByValue[district].StandardLevels += (long)homes * level;
         }
 
         public void AddCells(byte district, int cells) => m_ByValue[district].Cells += cells;

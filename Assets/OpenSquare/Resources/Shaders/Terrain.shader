@@ -74,6 +74,15 @@ Shader "OpenSquare/Terrain"
             TEXTURE2D(_OsCoverTex);
             SAMPLER(sampler_linear_clamp);
 
+            // The bare ground of the climate and the rock (GroundLookPresenter, issue #961): desert sand and stone, salt,
+            // lava and red earth. rgb the colour, a how much of the grass it hides; laid out as the cover's tint.
+            // _OsGroundActive is 0 until it is filled. _OsPerennialSnow is the height over which snow lies all year,
+            // metres above the sea; 0 when not known, and _SnowLine is used.
+            float _OsGroundActive;
+            float4 _OsGroundRect;
+            TEXTURE2D(_OsGroundTex);
+            float _OsPerennialSnow;
+
             TEXTURE2D(_OverlayTex);
             SAMPLER(sampler_point_clamp);
 
@@ -144,9 +153,19 @@ Shader "OpenSquare/Terrain"
                 // The season's grass (green when wet, straw in a dry summer) and the weather's snow line.
                 grass *= sky ? _OsGrassTint.rgb : half3(1, 1, 1);
                 highGrass *= sky ? lerp(half3(1, 1, 1), _OsGrassTint.rgb, 0.5) : half3(1, 1, 1);
-                float snowLine = sky ? min(_SnowLine, max(_OsSnowLine, 0.0)) : _SnowLine;
+                float perennial = _OsPerennialSnow > 0.5 ? _OsPerennialSnow : _SnowLine;
+                float snowLine = sky ? min(perennial, max(_OsSnowLine, 0.0)) : perennial;
 
-                half3 albedo = lerp(grass, highGrass, saturate(h / max(_SnowLine, 1.0)));
+                half3 albedo = lerp(grass, highGrass, saturate(h / max(perennial, 1.0)));
+                // The bare ground of the climate and the rock (#961), on the level and, paler, in its cliffs.
+                if (_OsGroundActive > 0.5 && h > 0.0)
+                {
+                    half4 bare = SAMPLE_TEXTURE2D(_OsGroundTex, sampler_linear_clamp, (xz - _OsGroundRect.xy) * _OsGroundRect.zw);
+                    half3 earth = bare.rgb * (0.86 + 0.24 * variation);
+                    albedo = lerp(albedo, earth, bare.a);
+                    rock = lerp(rock, earth * 0.85, bare.a * 0.6);
+                }
+
                 albedo = lerp(sand, albedo, smoothstep(0.5, 3.0 + variation * 2.0, h));
                 albedo = lerp(albedo, rock, smoothstep(0.35, 0.55, slope + variation * 0.08));
                 float snowAmount = smoothstep(snowLine - 150.0, snowLine + 150.0, h + variation * 120.0) * (1.0 - smoothstep(0.45, 0.65, slope));

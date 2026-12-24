@@ -85,7 +85,7 @@ namespace OpenSquare.Simulation.Shipping
             var rivers = new List<WaterwayCentreline>();
             foreach (Core.Terrain.Import.WaterLine line in map.WaterLines)
             {
-                if (line?.Points == null || line.Points.Length < 2)
+                if (line?.Points == null || line.Points.Length < 2 || line.IsDry)
                 {
                     continue;
                 }

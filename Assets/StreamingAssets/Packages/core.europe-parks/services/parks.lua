@@ -10,6 +10,8 @@
 -- The town square and the town park are also attractions for hotel guests
 -- (issue #308, attraction = { kind, points, capacity, stay, hours }; see
 -- docs/ECONOMY.md "Tourists and attractions").
+-- holds = "square" or "park": the city's own events (issue #761: markets,
+-- festivals, concerts, runs) may be held there.
 -- All are walked to. Amounts are euros (upkeep a month, build cost once).
 return {
   categories = {
@@ -27,14 +29,14 @@ return {
       assets = { "core.europe-parks/pocket-park" },
       demand = "residents", capacity = 1500, staff = 1,
       upkeep = 900, build_cost = 120000,
-      range = 500, travel = "walk",
+      range = 500, travel = "walk", holds = "park",
       effects = { leisure = 40, quality = 6, ["green-space"] = 85 } },
 
     { id = "parks.plaza", name = "Town square", category = "parks",
       assets = { "core.europe-parks/town-square" },
       demand = "residents", capacity = 3000, staff = 2,
       upkeep = 2500, build_cost = 600000,
-      range = 600, travel = "walk",
+      range = 600, travel = "walk", holds = "square",
       effects = { leisure = 35, quality = 10, ["green-space"] = 8 },
       attraction = { kind = "park", points = 12, capacity = 2000, stay = 45,
                      hours = { open = 0, close = 24, days = "daily" } } },
@@ -43,7 +45,7 @@ return {
       assets = { "core.europe-parks/town-park" },
       demand = "residents", capacity = 12000, staff = 8,
       upkeep = 9000, build_cost = 2500000,
-      range = 1500, travel = "walk",
+      range = 1500, travel = "walk", holds = "park",
       effects = { leisure = 70, quality = 15, ["green-space"] = 85 },
       attraction = { kind = "park", points = 25, capacity = 4000, stay = 90,
                      hours = { open = 7, close = 22, days = "daily" } } },

@@ -1,5 +1,6 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Simulation.Disasters;
@@ -92,9 +93,15 @@ namespace OpenSquare.Commands
             Frequency = frequency;
         }
 
+        /// <summary>The least often disasters may come in this game: often under the challenge modifier "Frequent disasters" (#654), which also keeps them on.</summary>
+        public static float LeastNow => KeptOn ? GoalModifiers.DisasterFrequency : MinFrequency;
+
+        /// <summary>Disasters may not be turned off, or a kind made rarer than usual, in this game (#654).</summary>
+        public static bool KeptOn => GoalRunSession.Has(GoalModifiers.FrequentDisasters);
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (Validate() != null) return;
+            if (Validate() != null || KeptOn && (!Natural || Frequency < LeastNow)) return;
             GameSetup setup = GameSetup.Current;
             setup.Disasters = Natural ? DisasterSetting.On : DisasterSetting.Off;
             setup.DisasterFrequency = Frequency;
@@ -127,6 +134,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if (Validate() != null || !DisasterChoices.Offered(DisasterRegistry.Default.Get(KindId))) return;
+            if (SetDisastersCommand.KeptOn && Percent < DisasterChoices.Usual) return; // #654
             GameSetup setup = GameSetup.Current;
             setup.DisasterKinds = DisasterChoices.With(setup.DisasterKinds, KindId, Percent);
             DisasterSession.Configure();

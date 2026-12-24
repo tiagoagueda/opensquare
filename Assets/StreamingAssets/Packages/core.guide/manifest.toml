@@ -11,6 +11,7 @@ category = "other"
 guide = [
   "guide/approval-and-elections.toml",
   "guide/calendar-and-pace.toml",
+  "guide/calendar.toml",
   "guide/city-problems.toml",
   "guide/demand-and-zoning.toml",
   "guide/department-shares.toml",
@@ -34,6 +35,7 @@ guide = [
   "guide/politics.toml",
   "guide/pollution-and-noise.toml",
   "guide/power-and-water.toml",
+  "guide/preparedness.toml",
   "guide/repairs.toml",
   "guide/services-and-coverage.toml",
   "guide/statistics.toml",

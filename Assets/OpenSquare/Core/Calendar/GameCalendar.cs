@@ -164,6 +164,13 @@ namespace OpenSquare.Core.Calendar
             return (long)(year - 1970) * 12 + (month - 1);
         }
 
+        /// <summary>The first moment of a month counted since January 1970 (<see cref="MonthNumber"/>), before 1970 too.</summary>
+        public static long MonthStartMs(int month)
+        {
+            int inYear = (month % 12 + 12) % 12;
+            return ToMilliseconds(1970 + (month - inYear) / 12, inYear + 1, 1);
+        }
+
         public static int YearOf(long calendarMs)
         {
             CivilFromDays(DayNumber(calendarMs), out int year, out _, out _);

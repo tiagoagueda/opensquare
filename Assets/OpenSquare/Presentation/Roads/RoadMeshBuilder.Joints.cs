@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Markings;
 using Unity.Mathematics;
 using V2 = System.Numerics.Vector2;
 
@@ -141,8 +142,12 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
-                float oIn = m_Carried[k].EdgeIn.x, oOut = m_Carried[k].EdgeOut.x;
-                AddDashedPolyline(pIn + rIn * oIn, corner + across * ((oIn + oOut) * 0.5f), pOut + rOut * oOut);
+                CarriedStrokes(k, outArm.Section);
+                foreach (MarkingStroke stroke in m_Strokes)
+                {
+                    float oIn = m_Carried[k].EdgeIn.x + stroke.Offset, oOut = m_Carried[k].EdgeOut.x + stroke.Offset;
+                    AddStrokedPolyline(pIn + rIn * oIn, corner + across * ((oIn + oOut) * 0.5f), pOut + rOut * oOut, stroke);
+                }
             }
 
             return true;
@@ -310,27 +315,53 @@ namespace OpenSquare.Presentation.Roads
             AddLaneSlice(l0, r0 - l0, l1, r1 - l1, new float2(0f, 1f), raised, leftRaised, rightRaised, outerLeft, outerRight, subMesh);
         }
 
-        /// <summary>A dashed lane line along two straight pieces, a to m to b, fitted as a segment's are (<see cref="StripJoints.Dashes"/>).</summary>
-        void AddDashedPolyline(float3 a, float3 m, float3 b)
+        /// <summary>
+        /// The strokes of the line at carried strip <paramref name="k"/>'s left edge, into m_Strokes: what the region's rules give
+        /// the road that leaves the joint (#1406), so its dashes, bans and colour run on through the node.
+        /// </summary>
+        void CarriedStrokes(int k, CrossSection section)
         {
+            m_Facts.Clear();
+            float carriageway = 0f;
+            foreach (CarriedStrip s in m_Carried)
+            {
+                m_Facts.Add(new LaneFacts(s.Out.Type, s.Out.Direction, s.Out.Surface, s.Out.Change));
+                if (s.Out.Type == LaneType.Driving || s.Out.Type == LaneType.Bus) carriageway += s.Out.Width;
+            }
+
+            m_Strokes.Clear();
+            RoadLineRules.Between(MarkingStyle ?? CurrentStyle(), section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes, section.CentreLine, section.EdgeLine);
+        }
+
+        /// <summary>A lane line along two straight pieces, a to m to b: continuous, or in dashes fitted as a segment's are (<see cref="StripJoints.Dashes"/>).</summary>
+        void AddStrokedPolyline(float3 a, float3 m, float3 b, in MarkingStroke stroke)
+        {
+            int subMesh = PaintSubMesh(stroke.Colour);
+            if (!stroke.Dashed)
+            {
+                AddMarkingLine(a, m, MarkingHalfWidth, subMesh);
+                AddMarkingLine(m, b, MarkingHalfWidth, subMesh);
+                return;
+            }
+
             float first = math.distance(a.xz, m.xz), second = math.distance(m.xz, b.xz), length = first + second;
-            foreach ((float from, float to) in StripJoints.Dashes(length, DashLength, DashGap))
+            foreach ((float from, float to) in StripJoints.Dashes(length, stroke.Dash, stroke.Gap))
             {
                 float d0 = from * length, d1 = to * length;
                 if (d0 < first)
                 {
-                    AddMarkingLine(math.lerp(a, m, d0 / math.max(first, 1e-4f)), math.lerp(a, m, math.min(d1, first) / math.max(first, 1e-4f)));
+                    AddMarkingLine(math.lerp(a, m, d0 / math.max(first, 1e-4f)), math.lerp(a, m, math.min(d1, first) / math.max(first, 1e-4f)), MarkingHalfWidth, subMesh);
                 }
 
                 if (d1 > first)
                 {
-                    AddMarkingLine(math.lerp(m, b, math.max(0f, d0 - first) / math.max(second, 1e-4f)), math.lerp(m, b, (d1 - first) / math.max(second, 1e-4f)));
+                    AddMarkingLine(math.lerp(m, b, math.max(0f, d0 - first) / math.max(second, 1e-4f)), math.lerp(m, b, (d1 - first) / math.max(second, 1e-4f)), MarkingHalfWidth, subMesh);
                 }
             }
         }
 
-        /// <summary>A painted line from a to b, <see cref="MarkingHalfWidth"/> to each side, <paramref name="halfWidth"/> wider where asked.</summary>
-        void AddMarkingLine(float3 a, float3 b, float halfWidth = MarkingHalfWidth)
+        /// <summary>A painted line from a to b, <see cref="MarkingHalfWidth"/> to each side, <paramref name="halfWidth"/> wider where asked, in the paint of <paramref name="subMesh"/> (white unless told).</summary>
+        void AddMarkingLine(float3 a, float3 b, float halfWidth = MarkingHalfWidth, int subMesh = MarkingSubMesh)
         {
             float3 d = b - a;
             d.y = 0f;
@@ -342,7 +373,7 @@ namespace OpenSquare.Presentation.Roads
             float3 r = Bezier3.RightOf(math.normalize(d)) * halfWidth;
             a.y = m_OnDeck ? a.y + MarkingY : MarkingY;
             b.y = m_OnDeck ? b.y + MarkingY : MarkingY;
-            AddQuadUp(MarkingSubMesh, a - r, a + r, b + r, b - r);
+            AddQuadUp(subMesh, a - r, a + r, b + r, b - r);
         }
     }
 }

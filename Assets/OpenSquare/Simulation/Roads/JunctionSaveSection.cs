@@ -26,15 +26,19 @@ namespace OpenSquare.Simulation.Roads
     /// a player's stage lets go (#1296) is in the byte of its "gives way", with no version of its own (older saves: cars and trams together). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments. Version 15 (#1177) adds per segment the side of its third-rail
     /// track's conductor rail and the shoes' contact as the player chose them (older saves: both as the kind's rules say, so outer and top).
+    /// Version 16 (#935) adds, at each segment's end, its kerbs' bays for motorcycles (older saves: none).
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => ThirdRailVersion;
+        public override int Version => MotorcycleBaysVersion;
 
         /// <summary>The version that adds each segment's conductor rail side and contact (#1177); the gauge in millimetres came the one before.</summary>
         public const int ThirdRailVersion = 15;
+
+        /// <summary>The version that adds the kerbs' motorcycle bays (#935).</summary>
+        public const int MotorcycleBaysVersion = 16;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -165,6 +169,9 @@ namespace OpenSquare.Simulation.Roads
                 // Version 15 (#1177): the conductor rail's side and contact, 0 for the kind's rules.
                 w.Out.Write(info.ThirdRailSide);
                 w.Out.Write(info.ThirdRailContact);
+                // Version 16 (#935): the kerb's motorcycle bays, then the left kerb's own.
+                w.Out.Write(info.Kerb.Motorcycle);
+                w.Out.Write(info.KerbPerSide ? info.LeftKerb.Motorcycle : (byte)0);
             }
         }
 
@@ -320,6 +327,14 @@ namespace OpenSquare.Simulation.Roads
                     railContact = Core.Roads.Lanes.ThirdRailChoices.KnownContact(r.In.ReadByte());
                 }
 
+                // Version 16 (#935): bays for motorcycles on the kerb and on a left kerb of its own; older saves have none.
+                if (r.Version >= MotorcycleBaysVersion)
+                {
+                    kerb.Motorcycle = r.In.ReadByte();
+                    byte left = r.In.ReadByte();
+                    if (perSide) leftKerb.Motorcycle = left;
+                }
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
@@ -350,7 +365,7 @@ namespace OpenSquare.Simulation.Roads
             em.DestroyEntity(lanes);
         }
 
-        /// <summary>A kerb's layout, reserved bays and charger: 8 bytes (version 3).</summary>
+        /// <summary>A kerb's layout, reserved bays and charger: 8 bytes (version 3). Its motorcycle bays come at the segment's end (version 16).</summary>
         static void WriteKerb(SaveWriter w, KerbParking kerb)
         {
             w.Out.Write((byte)kerb.Layout);

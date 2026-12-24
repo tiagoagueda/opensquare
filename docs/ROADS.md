@@ -106,6 +106,27 @@ gravel. Snow whitens a carriageway in its own surface's colour (see
 to look at them in a player build; they have not yet been checked by eye
 there (issue #589).
 
+**Stairs (#701).** The *Stairs* preset (`core.steps`, 2.4 m of setts, footway)
+is a path laid as steps (`CrossSection.Steps`, the preset key `steps`; not
+saved with the road, read from its preset). It may climb 60 % where a footpath
+keeps to its class's limit (`StairRules.MaxGrade`), and is drawn as level
+treads and 17 cm risers from the ground (or the deck's) heights, with walls at
+the sides (`RoadMeshBuilder.Stairs.cs`). People gain 0.3 m of height a second,
+as on the stairs inside stations, so a flight 20 m high takes about 67 s
+(`NetLane.StairPace`, from the road's own saved curve, so every machine agrees);
+only walking lanes exist, so nothing else takes them. Given a lane for vehicles
+it is an ordinary street again (`CrossSection.IsStairs`). Not yet: handrails,
+OpenStreetMap's `highway=steps` imported as stairs, a price of their own beyond
+the paving's.
+
+**Free paths (#701).** The *Path drawn freehand* tool (Landscape, "Plazas, paths
+and paint", and beside the streets) draws a footpath, trail, cycle
+route, shared path or stairs with the pointer held down. The stroke is evened
+out and turned into smooth pieces of 16 to 60 m that share their direction at
+each join (`FreePaths`, plain .NET); a release builds them all with one
+`BuildFreePathCommand`, each priced and joined to the streets it meets like a
+road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
+
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
 left-hand traffic (`CrossSection.Mirrored`, strip order reversed). Built in:
 local street (12 m, the original road), local street with parking, one-way
@@ -233,9 +254,9 @@ below): bays parallel (2.2 m strip, 5.5 m
 per car), angled at 45° (4.8 m strip, 3.5 m per car) or perpendicular (5 m
 strip, 2.5 m per car), and bays reserved per 100 m of kerb for disabled
 drivers (longer or wider bays), charging, loading (10 m parallel), taxis,
-police and ambulances. Reserved bays come first along each kerb (at least one
+police, ambulances and motorcycles (#935, a metre of kerb each). Reserved bays come first along each kerb (at least one
 when set; the least needed dropped first on a short kerb), general bays after;
-private cars only use general bays. `KerbParkingChoices` is the HUD and
+private cars only use general bays, motorcycles also their own. `KerbParkingChoices` is the HUD and
 console's API.
 
 Each kerb can have its own layout (#585): in the lane editor, select a
@@ -551,19 +572,20 @@ holds. A road later built from a preset takes the preset's limit.
 the other roads there has is signed for the traffic turning into it
 (`SpeedZones.NeedsSign`), so a zone is signed where it is entered and left
 and not at the junctions inside it. This holds for every limit change,
-painted or not. Which sign is drawn follows the sign style of the player's units
-(`SpeedSignStyles`): in km/h the Vienna Convention's red ring, from 10 to 130 in
-steps of 10, and in mph the United States' white rectangle reading SPEED LIMIT,
-from 5 to 80 in steps of 5. Entering a lower zone of 20, 30, 40 or 50 km/h from
+painted or not. Which sign is drawn is the region kit's in force (`SpeedSignStyles.InForce`, #962;
+MODDING.md, "Sign conventions"): British signs are the ring in mph, and a real map without a kit has the
+ring in km/h. On an invented map without a kit the player's units choose: in km/h the
+Vienna Convention's red ring, from 10 to 130 in steps of 10, and in mph the United
+States' white rectangle reading SPEED LIMIT, from 5 to 80 in steps of 5. Entering a lower zone of 20, 30, 40 or 50 km/h from
 roads that all have a higher limit is signed with a zone plate ("ZONE 30": the
 ring over the word) instead of the ring; the US style has no plates. Models are
 in `core.europe-signs`, made by `Tools/assets/europe_signs.py`. A limit with no
 whole number in the style's units (45 km/h, or 50 km/h read in mph) has no sign.
-A region's pack adds a style with `SpeedSignStyles.Register`: its units, the
-model prefix, the limits it has signs for and optionally its zone plates.
+So a street of 50 km/h on an American map has none, whatever units the player reads.
+A package adds signs as data: a `[signs]` table in a region kit, or a `signs/*.toml`
+that several kits share.
 
-Not yet: the signs of other regions' packs (only the two styles above), the end
-of a zone sign, traffic calming, and a zone that streets built later inside it
+Not yet: the end of a zone sign, traffic calming, and a zone that streets built later inside it
 join.
 
 ## Heights and slopes
@@ -682,6 +704,11 @@ kind: a bus lane never takes cars.
   docs/design/TRAFFIC.md, "Motorcycles"): in the lane network they count as
   cars, and the traffic closes a lane for motorcycles only to cars
   (`TrafficNetworkAdapter.OwnClosedTo`), a lane for cars only to motorcycles.
+  A bus lane may be signed for motorcycles too (#935, `LaneRules.CanSign`): it
+  stays closed to cars and opens to them alone (`Lane.OpenTo`), as every bus
+  lane with no users of its own does where the country opens them
+  (`traffic.motorcycles_in_bus_lanes`). In OpenStreetMap data only
+  `motorcycle:lanes` opens one.
   A road with no lane rules builds the very same lane network as before.
 - **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
   the Vienna style, not the US one), each lane traffic enters a road by that is
@@ -1531,6 +1558,67 @@ cost. Roundabouts and the other road tools have no undo.
 
 Not yet: putting back other roads and tracks, buildings and the rest.
 
+## Replacing in an area
+
+**Replace in an area** in the roads menu (issue #692; `AreaReplaceTool`,
+`UI/Hud/AreaReplaceHud.cs`) swaps one thing for another over a rectangle,
+dragged and turned as for clearing. The panel shows a picture for each thing the
+rectangle holds with how many of it there are, and under them a picture for
+each thing the one picked may become; the names are on mouse-over. What would
+change lights up, the card by the cursor counts and prices it, and the button
+or Enter confirms. One go replaces at most 500 things.
+
+| What | A row is | It may become |
+| --- | --- | --- |
+| Roads and tracks | One preset, wholly inside. Roads whose strips were changed by hand are a row of their own | Another preset of the same network: a road for a road, tram track for tram track, a railway for one of its kind. A road changed by hand may go back to its preset |
+| Trees | One species of placed tree | Another tree |
+| Props | One model of placed prop | Another prop |
+| Natural woodland | Broadleaf or conifer stands, their centre inside | The other kind |
+
+The choices are the road, track and prop menus' own, greyed there and here for
+the same reasons (the date, an achievement, the state's office). A railway may
+also become the formation the track tool holds, picked there by its rows of
+tracks, power and gauge. Roundabout rings, gauge changers, landmarks' decks,
+landmarks, ports, and props with a shop, a helipad or an opening span of their
+own are left alone.
+
+**Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
+`SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The
+city pays for all of them or, when it cannot, for none. What is the place's
+rather than the type's stays (`AreaReplace.Keeping`): the lines under the road,
+lamps turned off, noise walls, trolleybus wires where buses still run, a slip
+road's mark, tram track's gauge, and the way a one-way street runs. A road the
+player's offices may not change, or may not make what is picked (the state's
+roads and motorways), is counted and left out. The command names the roads by
+points, so every machine changes the very roads that were lit.
+
+**Trees and props** are free, as placing them by hand
+(`ReplacePlacedAssetsCommand`). Each keeps its place, heading and size; where
+the new one may not stand, the old one stays and the reason shows at the
+pointer.
+
+**Natural woodland** needs the permit that clearing it needs, above, at the same
+replanting fee a hectare and with the same limits
+(`LobbyForWoodlandSwapCommand`; the state then does it,
+`StateSwapWoodlandCommand`, saved in a waiting request as the payload
+`state.woodland-swap`). Whoever holds `state.oversight` swaps at once, without
+the fee (`SwapWoodlandCommand`). The wood stays a wood (`WoodlandSwap`): each
+stand keeps its age and how fully it is stocked and leaves no bare ground, so
+the neighbours do not mind. Woods on protected land stay as they are.
+
+**Undo** (Ctrl+Z, for a minute) takes a whole go back at once: the roads to what
+they were, with what the paving cost (not the earthworks), as for the other
+changes of cross-section; the trees and props to their old asset, and woods
+swapped at once to their old kind (`AreaReplaceUndo`, undo kind 25). Woods the
+state swapped on request are the state's doing and have no undo.
+
+The rules are in `Core/Roads/AreaReplace.cs`, what the rectangle holds in
+`AreaReplaceFinder`; tests `AreaReplaceTests` and `AreaReplaceCommandTests`. The
+console's `replace` lists and replaces the same way.
+
+Not yet: replacing buildings, utility lines or stops, and asking the state to
+rebuild its own roads over an area.
+
 ## Roundabouts
 
 A roundabout is a ring of one-way road segments round a central island, with
@@ -1594,6 +1682,27 @@ the map or in water, on a bridge or over a tunnel, on tram track, crossing a roa
 close without joining, with two roads joining too close together (less than
 4 m of ring between their kerbs), or leaving a stub shorter than 8 m between
 the ring and a junction just outside it.
+
+**Redesigning a roundabout** (issue #737, `RoadNetworkEditor.Redesign.cs`,
+`RingGeometry`): the same call at a point within a ring the game built (its
+island included) takes that ring away and builds the design asked for round
+the same centre, so the roundabout tool, the junction page's row on a ring's
+node, `road roundabout <size> here` and a request to the state all do it. The
+centre is that of the circle the ring's segments lie on; a ring whose nodes
+have been moved off a circle by more than 0.75 m is refused, as is the design
+it already has (unless a piece of the ring is missing: it is then built whole again). Its roads are cut back to a bigger ring. To a smaller one they
+are carried on along their own curve; one that would pass the new ring by, or
+meet it at too steep a slant, is drawn anew over its length, keeping its shape and
+moved over towards its end. The design is refused where that road is on a bridge, in a
+tunnel or a landmark's, or would come to lie in water, over another road or more than
+12 m from where it ran (`RingGeometry.MaxStray`). The new stretches are graded,
+and are in the earthworks. The new ring keeps the old one's street name, utility
+lines, trolleybus wires and state ownership; the roads keep their names, age,
+lane controls and the filters at their far ends. The owner pays the new ring
+less what taking the old one down gives back (a demolition's price,
+`RoadCostRules.DemolitionCents`). Settings the player made at the old ring's
+nodes go with them. One-way rings of an imported city are plain road and are
+not recognised.
 
 ## The lane network
 
@@ -1729,8 +1838,8 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
   single-lane or two-lane roundabout (`SetJunctionRoundaboutCommand`), through
   the roundabout tool's own `BuildRoundaboutCommand` centred on the junction,
-  priced and paid the same. It needs a junction of three or more roads, not
-  already on a ring; a size that does not fit (the roundabout tool's checks:
+  priced and paid the same. It needs a junction of three or more roads; on
+  a ring's node the design it has is lit, and another rebuilds it (#737). A size that does not fit (the roundabout tool's checks:
   water, a bridge or tunnel, a road or junction too close, roads joining too
   close together, tram track) is greyed with the reason underneath, and the
   command refuses it with the same reason. Built, the ring replaces the
@@ -1746,6 +1855,33 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
   kept. Beside them, the mean wait at the junction since the roads last
   changed (`JunctionDelays`), and after a design or a reset the wait before
   it, so the player sees what it did (this session only, not saved).
+- **What the traffic suggests** (issue #728, `JunctionAdvice`, Core;
+  `JunctionAdvisor`, Commands): a row with a lightbulb on the junction's card and
+  on its Rules page shows the change that would shorten the waits most, the mean
+  wait now, the one estimated after it, and a tick that does it; what it is,
+  for which road and its price on mouse-over. On the Rules page the button of
+  the change is outlined too. Nothing is suggested on a ring, at a toll, a
+  motorway or a level crossing, with fewer than three roads, or where one road
+  only splits; an hourglass shows until 50 vehicles have been through since the
+  roads last changed, a tick when nothing would help much.
+  - *Read*: each road's vehicles in its busiest 300 s of movement (or the
+    kept hours there are, `WaitHistory`), shared out by the turns taken since the roads
+    last changed (`TurnCounts`, not saved); the lanes, signs and signal timings
+    from the lane network. Flows are per hour of movement, not of the calendar.
+  - *Changes*: another pair of roads as the main road (up to two lanes in each);
+    actuated lights; adaptive timing for fixed-time lights; the inner lane of a
+    road painted for the turn across the oncoming traffic; a road of one lane in rebuilt with a
+    turning lane down its middle, which becomes a pocket
+    (`TurningLaneEdits`); a roundabout, the smallest that does it and fits.
+    Crossings and stages the player set are left as they are.
+  - *Estimate*: gap acceptance with the critical gaps of the Highway Capacity
+    Manual for signs, its headways for a stop on every road, Webster's cycle and delay
+    with opposite roads going together for lights, HCM 2010's entry capacity
+    for a ring; the wait shown is the measured one scaled by the ratio of the
+    two estimates. A change is suggested when it saves 3 s a vehicle and 15 %;
+    works count as 0.5 s (paint), 2 s (turning lane) or 3 s (roundabout, or taking lights away) worse
+    than they are. People crossing, trams and queues from the next junction are
+    not in it: it is an estimate, and the wait measured after the change is the answer.
 
 - **Lane connector** (issue #160, `UI/Hud/LaneConnectorHud.cs`): the
   junction card's Lanes page (#483). Each road's
@@ -1876,14 +2012,63 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
   version, so lanes, traffic and routes rebuild; set many in one tick),
   `ModalFilterEditor.Get`/`KindAt` and `All(em)` (every filter: road, node,
   vehicles); in plain .NET, `ModalFilters.Stops(kind)`, `KindOf`, `Normalize`,
-  `Through` and `CanFilter`. Not yet: filters drawn in the world (bollards,
-  planters and a bus-gate sign at the road end; the starter pack has a bollard
-  prop), a filter part-way along a road in one click (for now, make a node
+  `Through` and `CanFilter`. Not yet: a filter part-way along a road in one click (for now, make a node
   there first with the junction tool, a crossing or a toll along the road, and
   filter one of its two roads: traffic turns back at it from both sides), filters by time
   of day (school streets), camera-enforced bus gates that fine drivers, and the
   hierarchical route layer, which car routes skip once any turn is closed to
   cars (as with turn bans).
+
+### Low-traffic neighbourhoods (#735)
+
+The roads menu's neighbourhood tool (the tree picture) keeps through traffic
+out of an area. Click round it and close it on the first corner; Esc or a right
+click takes the last corner back. While you draw, the streets it takes light up
+with the filters it would put up, and the hint says how many ways through stop
+and how much further residents drive (`LowTrafficEffect`). Two pictures choose
+bollards, with bus gates only on streets a bus line drives, or bus gates on all.
+
+- **Which streets.** The municipality's local streets with their middle in the
+  area. Collectors, main roads and state roads stay as they are. A street can be
+  in one neighbourhood only.
+- **Where the filters go.** As the district policy puts them (`LowTrafficPlan`,
+  [POLITICS.md](POLITICS.md) "Policies"): each street is still reached by car from
+  one side and none leads through. Filters already standing count, so no street
+  is shut in between two. One-way streets take no filter; the hint counts those
+  that still lead through.
+- **A traffic order.** `PlaceLowTrafficSchemeCommand` is the traffic office's
+  (`roads.traffic`) and in force at once, like a single filter; the policy for a
+  whole district goes through the council.
+- **The map mode** (Low-traffic neighbourhoods, with the transport lenses) draws them and
+  lists each with the traffic on its streets before and now, in vehicles an hour.
+  The button beside it (`RemoveLowTrafficSchemeCommand`) takes away the filters it
+  put up; filters changed since stay.
+- Saved in `traffic.low-traffic-schemes` ([SAVES.md](SAVES.md)).
+
+Not yet: changing a neighbourhood's area once made (remove it and draw it
+again), filters by time of day.
+
+### Lorry routes (#736)
+
+The roads menu's lorry brush (the truck picture) paints what lorries may do:
+a lorry route, no through lorries, no lorries, or no order. `[` and `]` size the
+brush, and the roads it would change light up under it
+(`SetLorryRoutesCommand`, the traffic office's; free). The junction panel's
+lorry button goes round the same orders for one road.
+
+- **With no route** in the city, lorries go anywhere they are not banned.
+- **Once there is one**, the municipality's other local streets and collectors
+  become "no through lorries": lorries still deliver there, but do not cut
+  through. Arterials and the state's roads stay open. A road's own order wins
+  over this rule (`LorryBans.UnderRoutes`), and so does a district's ban.
+- **The lorry map mode** colours the routes, the access-only streets and the
+  closed roads, with their lengths. Clicking a row takes up the brush with it.
+- **Signs** stand where a road's order starts: the route sign, no through
+  lorries, no lorries (`JunctionFurniturePresenter`, `LorryBans.NeedsSign`),
+  behind the speed sign and mirrored where traffic keeps left.
+
+How the lanes and routes read the orders is in
+[design/TRAFFIC.md](design/TRAFFIC.md), "Lorry bans".
 
 Commands: `SetJunctionCommand(point, settings, alongRoad)`,
 `SetJunctionArmCommand(point, towards, arm)`, `ResetJunctionCommand(point)`,
@@ -2036,10 +2221,10 @@ changes and pays for it.
 | --- | --- | --- |
 | Build a road (`BuildRoadCommand`) | `roads.build`; a state road needs `state.roads` | Its owner |
 | Rebuild it (`SetCrossSectionCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
-| Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone |
+| Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
-| Make a junction a roundabout from the junction page (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone |
+| Make a junction a roundabout from the junction page (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 
 In normal play only the central government holds `state.roads`, so the
 mayor cannot build, change or remove trunk roads and motorways (their
@@ -2094,7 +2279,8 @@ before earthworks and viaducts, which are priced as before (terraforming,
   it and pays for it (`StatePays`; the `State*` commands, saved as proposal
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
-  asked the same way from the area bulldoze, above), and settles what it really spent; a work it can no longer
+  asked the same way from the area bulldoze, above, and one to swap its trees,
+  `state.woodland-swap`, from "Replacing in an area"), and settles what it really spent; a work it can no longer
   build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
@@ -2792,7 +2978,40 @@ quarter longer than closing it all. `RoadWorksRules.ClosedStrips` decides
 the halves: a direction with two or more running lanes keeps half of them
 open in each phase; everything else (a single lane each way, pavements,
 parking, cycle lanes) is done by halves of the road, the left half first.
-So each phase keeps at least one lane and one pavement open.
+So each phase keeps at least one lane and one pavement open. Where the
+halves would close every lane at once (all of them on one side, beside
+parking or tracks) the lanes are taken by halves of themselves, and a road's
+only lane stays open (#730). A road of one lane each way keeps one direction;
+the other goes round.
+
+**A lane open or the road closed** (#730). The player chooses for each
+rebuild, with two pictures: a row under the upgrade tool, and the same pair in
+the lane editor, where the tooltips give the days and the price.
+
+- *Keep a lane open* (the default): phased, a quarter longer, and a tenth of
+  the rebuild's price more for traffic management
+  (`RoadWorksRules.TrafficManagementPercent`, `RoadBills.TrafficManagementCents`).
+- *Close the road* (`SetCrossSectionCommand.CloseRoad`): sooner, without the
+  charge, and all traffic goes round.
+
+The charge is on the price shown and in what the city must afford, and is not
+part of the road's worth, so taking a new rebuild back does not return it.
+Works that take no time (the scenario editor, the instant-construction cheat),
+rework no strip or are on railway track pay none. Repairs and inspections are
+phased as before.
+
+**What is seen** (#730). `RoadWorksPresenter` draws the works from the same
+`ClosedStrips`: cones along the edge of the closed lanes, 9 m apart (18 m from
+80 km/h), drawn in across them over a taper of a quarter of the width in
+metres times the speed in km/h; barrier boards behind it; barriers round a
+closed pavement; the road works sign for drivers coming in, and no entry at
+the end of a direction that is closed. A closed road has boards from kerb to
+kerb and a closed sign at both ends. The closed strips lie dug up to their
+gravel bed: during a rebuild and repairs, and for the first half of a new
+road's construction, whose surface is then laid. When the works go over to the
+other half, all of it does. `RoadWorksLayout` (Core, tested without the game)
+says what stands where, and mirrors the signs where traffic keeps left.
+Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,
 phased, the half being worked on), saved in `core.roadworks`.
@@ -3443,20 +3662,71 @@ them on the road.
   use them either) and flags the node (`NetJunction.InLine`) for the paint.
 
 White paint is the road material's marking submesh; yellow is submesh 10
-(`RoadMeshBuilder.YellowMarkingSubMesh`).
+(`RoadMeshBuilder.YellowMarkingSubMesh`); coloured lanes are submeshes 14 to 16.
+
+### Changing and adding markings (#1406)
+
+The rules paint every road; the player changes a line where it is set, and
+paints the rest by hand. The tools are in Roads, "Road markings". The first one
+is a picker: a click on a line opens the road's Lanes page at that lane, one on
+a stop line, an arrow or a crossing opens the junction's card.
+
+- **The region decides, not the units.** The style is the one of the map's
+  region kit (`RoadMarkingStyles.Active`): the unit setting changes the numbers
+  shown, never the paint.
+- **Edge lines** (`CrossSection.EdgeLine`): as the rules say, continuous,
+  broken or none, in the lane editor under the centre line.
+- **Lane lines:** with a lane selected, a row for the line on each side of it:
+  broken, continuous, or continuous on one side only. It is the lane change ban
+  of `change:lanes`, so traffic keeps to it.
+- **Stop lines** lie up to 8 m further back, in half metres, on the junction's
+  card (`ArmSettings.StopBack`). Only the paint moves: vehicles still wait where
+  their lane ends.
+- **Lane arrows** show the turns a lane really has: after a turn ban, a filter or
+  hatching the arrow drops the closed ones (`LaneArrows`).
+- **Coloured lanes:** bus, tram and cycle lanes have the region's colour, with
+  its word or a bicycle. The colour tool changes one stretch, or leaves it bare;
+  on any other lane it opens the lane editor.
+- **Parking bays** are lined as their layout says (parallel, angled, square to
+  the kerb), and reserved bays carry their picture or word (`BayLines`). The
+  parking tools beside the markings choose both.
+- **Words and pictures** (`RoadLettering`, `RoadSymbols`) only show. The words
+  offered are the region's; another is typed: A to Z, digits and `- / ! + .`.
+- **Hatched islands** keep vehicles off. On a road one lies beside the lanes and
+  is refused over them; over a junction the turns that cross it are closed
+  (`LaneNetworkBuilder.Hatching.cs`), except where a lane would have no way on.
+- **Box junctions:** where the way out of a junction is full, a road vehicle
+  drives in and stands there, in the way of whoever crosses. With a box painted
+  over the junction it waits before it. Vehicles always wait before
+  roundabouts, tolls and tracks. The box is painted with the tool or on the
+  junction's card.
+- **Stretches kept clear** (3 to 60 m of a lane): nobody comes to a stand on one,
+  and the lane holds that much less traffic.
+
+Painted things are items of the surface layer ([SURFACES.md](SURFACES.md)), so
+they are undone, saved and moved with their road as plazas are. Edge lines and
+stop lines are saved in `core.road-paint` ([SAVES.md](SAVES.md)). A change that
+is only paint draws the road again and leaves its lanes and traffic as they are
+(`RoadNetwork.PaintVersion`).
+
+Queues in junctions are `TrafficSim.Boxes.cs`. A block whose four junctions lock
+is found as a ring of full lanes is, through the vehicles standing in the
+junctions, and broken the same way.
 
 ## Not yet
 
+- Painted by hand (#1406): only Latin capitals and digits; the lines between
+  parking bays run on where a tram's sweep takes the kerb; away from the
+  players' views a stretch kept clear only makes the lane hold less.
 - Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting
   and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).
-- Roadworks drawn as such: a road being built or rebuilt looks finished
-  apart from its lanes, and has no site, barriers or machines yet. The
-  utility lines under a road being built work at once, and buildings along
+- Machines, crews and spoil heaps at road works, and temporary signals that let
+  both directions take turns through one lane (#730): one direction stays open and
+  the other goes round. A bridge deck's rebuild from the deck designer is always
+  phased, with no traffic management charge. The utility lines under a road being built work at once, and buildings along
   it are reached as soon as it opens.
-- Phased works cost nothing more than closing the road (only time), and
-  the player cannot yet choose between phasing and closing it all.
 - A roundabout's ring, the console's test grid and streets imported from
   OpenStreetMap are built at once; so are junctions made where a new road
   crosses an old one (the old road stays open).
@@ -3473,8 +3743,9 @@ White paint is the road material's marking submesh; yellow is submesh 10
   raised entry splitters); a spiral line is drawn wherever a road joins at a
   ring segment's end, even a one-way road that only enters; lights on the
   ring itself are not drawn; and the island is plain grass (no planting,
-  monument or player decoration). An existing ring cannot be changed to another
-  design yet.
+  monument or player decoration). A redesigned ring (#737) loses
+  the settings made at the old one's nodes, and a ring imported from
+  OpenStreetMap cannot be redesigned.
 - On viaducts: ramps leave or join through a junction, not as a lane
   tapering off beside the deck (no auxiliary lanes or gores yet); junctions
   in the air are drawn as a flat deck on the node's pier, without the

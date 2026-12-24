@@ -183,6 +183,28 @@ namespace OpenSquare.Tests
             Assert.That(carrier.TrucksOnTheRoad, Is.EqualTo(0));
         }
 
+        [TestCase(80L, true)]
+        [TestCase(500L, false)]
+        public void WhereCouriersRideTheSmallestLoadsGoByMotorcycleAndBlockNobody(long massKg, bool motorcycle)
+        {
+            MotorcycleRules.SetTreatment(null, null, null, 1000);
+            try
+            {
+                TrafficSim sim = new TrafficSim(Grid());
+                ulong tick = 0;
+                var carrier = new TrafficFreightCarrier(() => sim, () => tick);
+                carrier.Dispatch(ToAShop(1, massKg));
+                Assert.That(carrier.Stats.Vehicles[(int)DeliveryVehicle.Motorcycle], Is.EqualTo(motorcycle ? 1 : 0));
+                Assert.That(carrier.Stats.Vehicles[(int)DeliveryVehicle.Van], Is.EqualTo(motorcycle ? 0 : 1));
+                (_, bool stood) = Deliver(carrier, sim, ref tick, (ulong)(60 * 60 * Second));
+                Assert.That(stood, Is.EqualTo(!motorcycle), "a courier stops at the door, off the lane");
+            }
+            finally
+            {
+                MotorcycleRules.Clear();
+            }
+        }
+
         [Test]
         public void ALoadingBayKeepsTheVanOutOfTheLane()
         {

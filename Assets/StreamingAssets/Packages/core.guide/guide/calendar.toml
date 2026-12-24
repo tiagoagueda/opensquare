@@ -1,0 +1,30 @@
+# Guide page: Calendar (issues #761, #773, #785). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Calendar'; docs/PEOPLE.md 'City events' and 'Rest days'; docs/SKY.md 'Festive lights'
+#   - Core/Festivities/CityEvents.cs (CityEventRecord.CloseBeforeMinutes 60, CloseAfterMinutes 30; Attendance)
+title = "Calendar"
+summary = "Rest days, public holidays, the city's own events and the festive lights, month by month."
+keywords = ["calendar", "holiday", "weekend", "rest day", "event", "festival", "market", "concert", "run", "lights"]
+panels = ["calendar"]
+related = ["calendar-and-pace", "tourism", "services-and-coverage", "weather-forecast"]
+picture = "calendar"
+
+[[section]]
+title = "Open it"
+text = "Click the date on the status bar. Rest days are shaded and public holidays are marked; point at a day to read what it is. Both follow the country of your map and its rules: Friday is the day off in some places, Sunday in others."
+
+[[section]]
+title = "City events"
+text = "Markets, festivals, concerts and runs are held in the town squares and parks. **A city with neither holds none**, and some wait until the city is large enough. Residents and visitors travel there, and the streets close to vehicles from an hour before until half an hour after."
+
+[[section]]
+title = "Your choices"
+text = "Click an event's picture to see its last crowd and what it earned and cost. Switch it off, or pick another square or park for it."
+
+[[section]]
+title = "A half-empty square"
+text = "Bad weather keeps people at home. The large events also need [police and health services](services-and-coverage) near: without them, half of the crowd stays away."
+
+[[section]]
+title = "Festive lights"
+text = "In the region's festive weeks, lights hang on the lamp columns of shopping streets and round the town squares. They cost nothing."

@@ -112,6 +112,7 @@ namespace OpenSquare.Tests
             Assert.That(UnlockHints.Conditions(AchievementCondition.Parse("metro_lines >= 1 or population >= 100").AnyOf),
                 Is.EqualTo("with 1 metro line or at 100 residents"));
             Assert.That(UnlockHints.Conditions(AchievementCondition.Parse("debt <= 0").AnyOf), Is.EqualTo("when debt is at most 0"));
+            Assert.That(UnlockHints.Conditions(AchievementCondition.Parse("transit_share >= 0.45").AnyOf), Is.EqualTo("with 45% of trips by public transport"));
         }
 
         [Test]

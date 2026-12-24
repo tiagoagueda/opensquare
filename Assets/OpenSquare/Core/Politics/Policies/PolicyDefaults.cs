@@ -38,6 +38,7 @@ namespace OpenSquare.Core.Politics.Policies
         public const string AirportCurfew = "airport_curfew";
         public const string AirportMovementCap = "airport_movement_cap";
         public const string AirportInsulation = "airport_insulation";
+        public const string DistrictFocus = "district_focus";
 
         /// <summary>Where each mechanism works and the values it can carry out.</summary>
         public static MechanismLimits LimitsOf(PolicyMechanism m)
@@ -59,6 +60,7 @@ namespace OpenSquare.Core.Politics.Policies
                 case PolicyMechanism.AirportCurfew: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 1, Max = 3 };
                 case PolicyMechanism.AirportMovementCap: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 10, Max = 200 };
                 case PolicyMechanism.AirportInsulation: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 10, Max = 100 };
+                case PolicyMechanism.DistrictFocus: return new MechanismLimits { Scopes = PolicyScopes.District, NeedsValue = true, Min = 1, Max = 4 };
                 default: return new MechanismLimits { Scopes = PolicyScopes.Both, NeedsValue = false, Min = int.MinValue, Max = int.MaxValue };
             }
         }
@@ -207,6 +209,22 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(insulation.ResidentImpactBp, (Topic.Noise, 1_200), (Topic.Taxes, -200));
             Feel(insulation.TownImpactBp, (Topic.Taxes, -200));
             all.Add(insulation);
+
+            // District specialisations (#751): what developers build there, and what comes with it (Core.Districts.DistrictFocus).
+            // TRANSLATORS: A name or label in the policy defaults: what a district specialises in. Short text: keep the translation short too
+            PolicyDefinition focus = Make(DistrictFocus, Translations.Mark("District focus"),
+                Translations.Mark("The district specialises: developers build more of what its focus is about and less of what gets in the way."),
+                "land", PolicyScopes.District, PolicyMechanism.DistrictFocus, new Ideology(10, 0, 20, 0));
+            focus.Value = Choice(1, 1, Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Tourism), Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Technology),
+                Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Port), Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Farming));
+            Feel(focus.ResidentImpactBp, (Topic.Jobs, 300));
+            Feel(focus.TownImpactBp, (Topic.Jobs, 200));
+            focus.ResidentChoiceBp = new[] { new int[Topics.Count], new int[Topics.Count], new int[Topics.Count], new int[Topics.Count] };
+            Feel(focus.ResidentChoiceBp[0], (Topic.Noise, -400), (Topic.Housing, -300));
+            Feel(focus.ResidentChoiceBp[1], (Topic.Housing, -400), (Topic.Jobs, 200));
+            Feel(focus.ResidentChoiceBp[2], (Topic.Noise, -500), (Topic.Pollution, -500), (Topic.Jobs, 400));
+            Feel(focus.ResidentChoiceBp[3], (Topic.Housing, -200), (Topic.Pollution, 200));
+            all.Add(focus);
 
             return all;
         }

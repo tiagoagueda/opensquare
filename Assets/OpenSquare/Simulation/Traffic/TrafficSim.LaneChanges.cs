@@ -220,7 +220,8 @@ namespace OpenSquare.Simulation.Traffic
             // Now: behind its leader, and the follower behind it.
             List<int> queue = m_Queues[lane];
             int index = QueueIndexOf(agent, lane);
-            TrafficAgent leader = index > 0 ? m_Agents[queue[index - 1]] : null;
+            int leading = index > 0 && m_Filter.Allowed ? FilterAhead(agent, lane, index) : index - 1; // not a motorcycle beside it (#935)
+            TrafficAgent leader = leading >= 0 ? m_Agents[queue[leading]] : null;
             TrafficAgent follower = index + 1 < queue.Count ? m_Agents[queue[index + 1]] : null;
             float leadGap = leader != null ? CurrentDistance(leader) - leader.Profile.Length - d : float.PositiveInfinity;
             float leadSpeed = leader != null ? LeaderSpeed(leader) : 0f;
@@ -237,7 +238,8 @@ namespace OpenSquare.Simulation.Traffic
 
             Turn turn = agent.OnLastStep ? null : m_Network.Turns[m_Network.TurnOf(agent.Route.Steps[agent.Step + 1].Traversable)];
             int routeLane = target >= 0 ? target : lane;
-            int hopsNow = Hops(lane, routeLane, agent.Mode);
+            VehicleClasses opened = p.ClassFor(agent.Mode) & m_Network.OpenedClasses; // onto the lanes beyond its mode's (motorcycles on bus lanes, #935)
+            int hopsNow = Hops(lane, routeLane, agent.Mode, opened);
             bool nearIsRight = m_Network.NearSideTurn == TurnKind.Right;
 
             int best = -1;
@@ -257,8 +259,8 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 // From the new lane: the same move onto the same lane if there is one, or back to the route's lane later.
-                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode) : -1;
-                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode);
+                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode, opened) : -1;
+                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode, opened);
                 if (hopsAfter > hopsNow && left < LaneChangeRules.MandatoryLookahead + LaneChangeRules.NoChoiceWithin)
                 {
                     continue; // no room left to come back before the turn
@@ -297,13 +299,13 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode, or -1.</summary>
-        int SameMoveFrom(int lane, Turn turn, TravelMode mode)
+        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode and class, or -1.</summary>
+        int SameMoveFrom(int lane, Turn turn, TravelMode mode, VehicleClasses vehicle)
         {
             foreach (int id in m_Network.Lanes[lane].TurnsAtEnd)
             {
                 Turn other = m_Network.Turns[id];
-                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode))
+                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode, vehicle))
                 {
                     return id;
                 }
@@ -313,12 +315,12 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Lane changes from one lane to another of the same carriageway (0 for the same lane; many when out of reach).</summary>
-        int Hops(int from, int to, TravelMode mode)
+        int Hops(int from, int to, TravelMode mode, VehicleClasses vehicle)
         {
             int hops = 0;
             for (int at = from; at != to; hops++)
             {
-                at = m_Network.ChangeToward(at, to, mode);
+                at = m_Network.ChangeToward(at, to, mode, vehicle);
                 if (at < 0 || hops > 16)
                 {
                     return 99;
@@ -361,14 +363,10 @@ namespace OpenSquare.Simulation.Traffic
             float d = math.clamp(lengthFrom > 0.01f ? distance * lengthTo / lengthFrom : distance, 0f, lengthTo);
 
             List<int> queue = m_Queues[to];
-            int at = queue.Count;
-            for (int i = 0; i < queue.Count; i++)
+            int at = PlaceInQueue(to, d, agent.Profile.Length); // TrafficSim.Filtering.cs
+            if (!ClearInQueue(to, d, d - agent.Profile.Length))
             {
-                if (CurrentDistance(m_Agents[queue[i]]) < d)
-                {
-                    at = i;
-                    break;
-                }
+                return false; // a car beside a motorcycle there, which the vehicles next to its place don't tell of (#935)
             }
 
             TrafficAgent leader = at > 0 ? m_Agents[queue[at - 1]] : null;
@@ -419,7 +417,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float reserved = m_Reserved[lane];
-            return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
+            return reserved <= 0f || RoomOf(lane) - reserved >= agent.Profile.Footprint;
         }
 
         /// <summary>Whether a change is a bus's off the tram track it called on (#1558): it has no other way on.</summary>
@@ -619,7 +617,9 @@ namespace OpenSquare.Simulation.Traffic
                 List<int> mine = m_Queues[from];
                 int myIndex = QueueIndexOf(agent, from);
                 if (!ClearsFollower(queue, i, od - agent.Profile.Length) ||
-                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length))
+                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length) ||
+                    !ClearInQueue(to, od, od - agent.Profile.Length, other) || // nor onto one beside a motorcycle (#935)
+                    !ClearInQueue(from, myDistance, myDistance - other.Profile.Length, agent))
                 {
                     continue;
                 }

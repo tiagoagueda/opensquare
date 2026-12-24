@@ -220,7 +220,8 @@ namespace OpenSquare.Commands
             // A park or a school the city builds keeps the promise of one (issue #316); the editor's do not count.
             if (Placed > 0 && !Editor)
             {
-                Core.Politics.PoliticsSession.Current?.ReportBuilt(Core.Politics.PromiseTags.ForService(type.CategoryId));
+                Core.Politics.PoliticsSession.Current?.ReportBuilt(Core.Politics.PromiseTags.ForService(type.CategoryId),
+                    new Core.Economy.MapPoint((int)System.Math.Round(Position.x), (int)System.Math.Round(Position.y)));
             }
         }
     }

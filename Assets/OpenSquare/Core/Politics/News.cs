@@ -23,6 +23,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>The team's own politics: a member speaking out, quitting in protest, defecting or running against the head (issue #328).</summary>
         Team,
+
+        /// <summary>An interest group: whom it endorses, and its patience or praise for the mayor (issue #756).</summary>
+        Group,
     }
 
     /// <summary>

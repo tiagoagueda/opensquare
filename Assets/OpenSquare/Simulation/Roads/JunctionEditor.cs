@@ -69,6 +69,7 @@ namespace OpenSquare.Simulation.Roads
                 ? em.GetBuffer<JunctionArmSetting>(node)
                 : em.AddBuffer<JunctionArmSetting>(node);
             Prune(em, buffer);
+            arm = arm.WithStopBack(arm.StopBack); // held to its range, whoever sent it (#1406)
             int index = -1;
             for (int i = 0; i < buffer.Length; i++)
             {

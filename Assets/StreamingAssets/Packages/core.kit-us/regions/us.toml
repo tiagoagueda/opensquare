@@ -2,6 +2,7 @@
 # core.region-north-america (regions/ca.toml), as Mexico would: they read km/h.
 id = "us"
 name = "United States"
+calendar = "core.festive/north-america"
 countries = ["US"]
 units = "imperial"
 culture = "us"                  # core.names/names/united-states.toml

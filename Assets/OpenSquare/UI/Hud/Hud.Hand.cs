@@ -109,6 +109,7 @@ namespace OpenSquare.UI
 
         DistrictTool m_HandDistricts;
         MeasureTool m_HandMeasure;
+        JourneyPlannerTool m_HandJourney; // #717
         bool m_HandToolsFound;
 
         /// <summary>
@@ -131,7 +132,7 @@ namespace OpenSquare.UI
         /// Whether a tool that takes clicks on the city is on. Windows such as
         /// statistics do not count, nor do the planning map modes; a land-use
         /// or geology brush does, a permit in hand, the district map (a click
-        /// picks a district) and the measure tool (#705).
+        /// picks a district), the measure tool (#705) and the journey planner (#717).
         /// </summary>
         bool TakesClicks()
         {
@@ -150,9 +151,11 @@ namespace OpenSquare.UI
                 m_HandToolsFound = true;
                 m_HandDistricts = FindAnyObjectByType<DistrictTool>();
                 m_HandMeasure = FindAnyObjectByType<MeasureTool>();
+                m_HandJourney = FindAnyObjectByType<JourneyPlannerTool>();
             }
 
-            return (m_HandDistricts != null && m_HandDistricts.Shown) || (m_HandMeasure != null && m_HandMeasure.Armed);
+            return (m_HandDistricts != null && m_HandDistricts.Shown) || (m_HandMeasure != null && m_HandMeasure.Armed)
+                || (m_HandJourney != null && m_HandJourney.Armed);
         }
     }
 }

@@ -345,11 +345,13 @@ namespace OpenSquare.Commands
                 return placed;
             }
 
-            Dictionary<ulong, Entity> byKey = Streets(em, district, out List<LowTrafficPlan.Street> streets);
+            TerrainMap map = MapSession.Current;
+            LowTrafficStreets streets = LowTrafficStreets.Read(em);
+            streets.Choose(middle => DistrictLayer.At(map, middle) == district);
             VehicleMask mask = FilterOf(value);
-            foreach (PolicyFilter f in LowTrafficPlan.Filters(streets))
+            foreach (PolicyFilter f in LowTrafficPlan.Filters(streets.Streets))
             {
-                Entity segment = byKey[f.Road];
+                Entity segment = streets.ByKey[f.Road];
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 Entity node = f.AtStart ? data.Start : data.End;
                 // A filter the city already put there stays as it is, and stays the city's.
@@ -384,51 +386,6 @@ namespace OpenSquare.Commands
                 Entity node = f.AtStart ? data.Start : data.End;
                 if (ModalFilterEditor.Get(em, node, segment) == mask) ModalFilterEditor.Set(em, node, segment, VehicleMask.None, out _);
             }
-        }
-
-        /// <summary>Every road as the neighbourhood plan sees it, nodes numbered by their persistent ids; and each road by its key.</summary>
-        static Dictionary<ulong, Entity> Streets(EntityManager em, byte district, out List<LowTrafficPlan.Street> streets)
-        {
-            TerrainMap map = MapSession.Current;
-            var byKey = new Dictionary<ulong, Entity>();
-            streets = new List<LowTrafficPlan.Street>();
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
-            using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
-
-            // Node numbers in persistent id order, so the plan (its ties) is the same after a load.
-            var nodeKeys = new SortedSet<ulong>();
-            foreach (Entity s in segments)
-            {
-                RoadSegment data = em.GetComponentData<RoadSegment>(s);
-                nodeKeys.Add(LaneNetworkSystem.SegmentKey(em, data.Start));
-                nodeKeys.Add(LaneNetworkSystem.SegmentKey(em, data.End));
-            }
-
-            var nodeNumber = new Dictionary<ulong, int>();
-            foreach (ulong k in nodeKeys) nodeNumber[k] = nodeNumber.Count;
-
-            foreach (Entity s in segments)
-            {
-                RoadSegment data = em.GetComponentData<RoadSegment>(s);
-                CrossSection section = SegmentCrossSection.Read(em, s);
-                if (section == null || !SetRoadLorryBanCommand.CarriesLorries(section)) continue; // footways and railways are not streets here
-                ulong key = LaneNetworkSystem.SegmentKey(em, s);
-                byte at = DistrictLayer.At(map, data.Curve.Position(0.5f).xz);
-                bool inner = at == district && section.Class == RoadClass.Local && !RoadCosts.IsState(section);
-                var lanes = new List<(LaneType, LaneDirection)>();
-                foreach (LaneSpec lane in section.Lanes) lanes.Add((lane.Type, lane.Direction));
-                byKey[key] = s;
-                streets.Add(new LowTrafficPlan.Street
-                {
-                    Key = key,
-                    Start = nodeNumber[LaneNetworkSystem.SegmentKey(em, data.Start)],
-                    End = nodeNumber[LaneNetworkSystem.SegmentKey(em, data.End)],
-                    Inner = inner,
-                    Filterable = ModalFilters.CanFilter(lanes),
-                });
-            }
-
-            return byKey;
         }
     }
 }

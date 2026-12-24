@@ -235,7 +235,7 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   chance), at most 8 a day, and every site started takes its homes and
   floor area off the day's demand, so developers stop once the need is met.
   A world with no people simulated (tests, demos) wants everything. The
-  player can also start one by hand. `growth off` in the console stops it;
+  player can also start one by hand (next). `growth off` in the console stops it;
   `demand` prints the demand. **The demand indicator**: a legend titled
   Demand, shown while a zoning tool is in hand or the zoning map is on, has
   a row per use with its demand and what is still wanted (farms only when
@@ -266,6 +266,22 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   land value and rents deciding which plots pay best (M4), developers
   choosing what to build on a plot by its return (the building still comes
   from the zone's rules), and demand by district.
+- **A chosen building** (issue #707). "Start a building" puts up what the zone
+  grows on the plot clicked, or one model the player picks: while the tool is
+  in hand the tray shows a tile for each growable model the calendar and the
+  game's regions offer today, after "Any building the zone grows" (the
+  default). A chosen model keeps every rule a grown one keeps, so it goes only
+  on a free plot of a zone it is made for: its size, the zone's coverage,
+  floor area, uses and parking, its place in the row, height limits, slopes,
+  and decks above or tunnels below. Only the preference for denser models and
+  the region's own does not apply (`PackBuildings.Choose`,
+  `BuildingPlacement.PlaceChosen`). The plot under the pointer is marked when
+  the model does not fit it, with the reason in the tool's hint
+  (`GrowableFit`); what only the ground can tell is said once it is clicked.
+  A developer builds it and the city takes the permit fee, whatever the
+  demand, so it may stand empty for a while. From then on it is a grown
+  building like any: a building site, firms and households, ageing,
+  redevelopment. In the console, `build <x> <z> [model]`.
 - **Redevelopment** (issue #259, `Core/Zoning/Redevelopment.cs`,
   `Simulation/Zoning/RedevelopmentSystem.cs`). Buildings level up by being
   replaced, never upgraded in place. Once a day developers look at every
@@ -717,6 +733,47 @@ at their absolute elevations. Old saves without restoration records retain
 their earthworks. Play-time water reads the detail surface at its existing
 grid samples; this does not increase the water simulation's resolution.
 See [Waterworks in MAPS.md](../MAPS.md) for the construction and save rules.
+
+## Home standards (issue #660)
+
+Homes improve when their neighbourhood gives them what they need
+(`Core/Zoning/HomeStandards.cs`, pure, tested by `HomeStandardsTests`;
+`Simulation/Zoning/HomeStandardSystem.cs`, tested by
+`HomeStandardSystemTests`). Every building with homes stands on one of six
+levels, each asking for what the ones below it do and more:
+
+| Level | Needs on top of the level below |
+| --- | --- |
+| 0 | None |
+| 1 | Power, water and drains |
+| 2 | A school and a doctor |
+| 3 | Public transport and shops within 400 m in a straight line |
+| 4 | A park, and a crime index under 20 |
+| 5 | Secondary or higher education, traffic noise of at most 55 dB, and clean air |
+
+- **First look.** A new building, or one from an older save, gets the level
+  it has earned at once, on the next day after the utilities were first
+  worked out.
+- **Each month** a building that has earned a higher level for 3 months has
+  a 25 % chance to go up one, so a street improves house by house. One that
+  has missed a need of its level for 6 months goes down one. Derelict,
+  abandoned and burnt buildings never go up.
+- **What it does.** Each level adds 2 points of home quality (which feeds
+  satisfaction) and 1 % of rent, 5 % at the top. How many homes there are
+  does not change.
+- **Seeing it.** `Presentation/Buildings/HomeImprovementsView.cs` adds to
+  each level what the one below has: a hedge along the front garden (2),
+  flowers at the windows (3), garden trees, and balconies from three floors
+  up (4), a planted terrace on a flat roof without solar panels (5). A
+  building drawn with a package's model, or with an outline of its own
+  shape, gets only what stands in its garden. The building's card shows the
+  level and what is missing for the next one; the "Home standard" map mode
+  and the district panel and comparison show the mean.
+
+The levels are saved (`zoning.home-standards`, see [SAVES.md](../SAVES.md)).
+
+Not yet: models that change with the level, content packages setting the
+ladder, and levels for shops and offices.
 
 ## Rent and affordability map modes (issue #754)
 

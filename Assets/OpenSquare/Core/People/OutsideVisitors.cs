@@ -183,8 +183,8 @@ namespace OpenSquare.Core.People
         public static bool IsCruisePassenger(ulong personId) =>
             (personId & (PersonTag | VisitorBit | CrowdBit | GuestBit)) == (PersonTag | VisitorBit | CrowdBit | GuestBit);
 
-        /// <summary>Monday = 0 ... Sunday = 6 (day 0, 1 January 1970, was a Thursday).</summary>
-        public static int DayOfWeek(int day) => (int)(((long)day + 3) % 7 + 7) % 7;
+        /// <summary>The part a day plays in the week, Monday = 0 ... Sunday = 6 (<see cref="RestDays.Part"/>, issue #773; day 0, 1 January 1970, was a Thursday).</summary>
+        public static int DayOfWeek(int day) => RestDays.Part(day);
 
         /// <summary>
         /// Seconds of a typical trip from <paramref name="metres"/> away: by car at

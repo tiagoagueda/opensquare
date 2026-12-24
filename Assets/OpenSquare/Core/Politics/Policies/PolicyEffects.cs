@@ -218,6 +218,7 @@ namespace OpenSquare.Core.Politics.Policies
             {
                 int bp = d.ResidentImpactBp[(int)topic];
                 if (bp != 0) shift += (long)bp * d.EffectScaleBp(e.Value) / 10_000;
+                shift += d.ResidentChoice(e.Value, topic); // what this choice brings (#751)
             }
 
             return (int)Math.Max(-3_000, Math.Min(3_000, shift));

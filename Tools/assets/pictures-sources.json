@@ -62,6 +62,12 @@
     "core.europe-workplaces/mine-headframe": "5d19696df781eb15ea3614248ef832bdd1ffead04a93360728dae338835bae29"
    }
   },
+  "dock/landscape/paving": {
+   "models": {
+    "core.europe-starter/park-bench": "1389b5f4a37983bd84795b9c562bc1bca3a4bc789d574752a47686e1cf987366",
+    "core.europe-starter/tree-plane": "6759d84922e2f552f8f7ee31738fa7b0fe36d7778547b799c84a61479a88aab9"
+   }
+  },
   "dock/landscape/props": {
    "models": {
     "core.europe-city/tree-lime": "3d63354ceccffa80f6b343091fd702fe9e908003c37face484a746b1815223c6",
@@ -136,6 +142,9 @@
     "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
     "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789"
    }
+  },
+  "dock/roads/markings": {
+   "models": {}
   },
   "dock/roads/parking": {
    "models": {

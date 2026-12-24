@@ -231,14 +231,18 @@ namespace OpenSquare.UI
         /// An invented map, laid out by the seed and worn by water, with its rivers and lakes (issue #959);
         /// <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).
         /// </summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null) =>
-            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName);
+        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null, LandformCatalog landforms = null) =>
+            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName, landforms);
 
-        /// <summary>An invented map made with chosen settings: water level, layout, hills and mountains (issue #892).</summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null)
+        /// <summary>
+        /// An invented map made with chosen settings: water level, layout, hills and mountains (issue #892), and the
+        /// shapes of its climate and rock out of <paramref name="landforms"/>, those of the packages the game will load
+        /// (issue #961; null: the ones loaded now).
+        /// </summary>
+        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null, LandformCatalog landforms = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);
-            TerrainMap map = ProceduralHeightSource.NewMap(definition, settings); // with its rivers, if it has any (issue #892)
+            TerrainMap map = ProceduralHeightSource.NewMap(definition, settings, LandformSet.ForNewMap(settings, climateName, landforms)); // with its rivers, if it has any (issue #892)
             // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
             map.TimeZoneId = Core.Sky.TimeZones.DefaultId;
             map.ClimateName = string.IsNullOrEmpty(climateName) ? null : climateName;
@@ -389,11 +393,12 @@ namespace OpenSquare.UI
         public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel) =>
             PreviewPixels(width, length, ProceduralSettings.Fresh(seed), maxSide, cancel);
 
-        /// <summary>The preview's pixels for chosen settings. Safe on a worker thread.</summary>
-        public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel)
+        /// <summary>The preview's pixels for chosen settings, with the <paramref name="landforms"/> of its climate (issue #961; null for none). Safe on a worker thread.</summary>
+        public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel, LandformSet landforms = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length);
-            using var source = new ProceduralHeightSource(settings);
+            using var source = new ProceduralHeightSource(settings, landforms);
+            LandformField field = source.LandformsFor(definition);
             float aspect = definition.Width / definition.Length;
             int w = aspect >= 1f ? maxSide : Mathf.Max(8, Mathf.RoundToInt(maxSide * aspect));
             int h = aspect >= 1f ? Mathf.Max(8, Mathf.RoundToInt(maxSide / aspect)) : maxSide;
@@ -414,6 +419,7 @@ namespace OpenSquare.UI
             float metresPerPixel = definition.Width / w;
             for (int j = 0; j < h; j++)
             {
+                cancel.ThrowIfCancellationRequested();
                 for (int i = 0; i < w; i++)
                 {
                     float height = heights[j * w + i];
@@ -421,6 +427,15 @@ namespace OpenSquare.UI
                     float dz = heights[Mathf.Min(j + 1, h - 1) * w + i] - heights[Mathf.Max(j - 1, 0) * w + i];
                     float shade = Mathf.Clamp01(0.75f + (-dx + dz) / (4f * metresPerPixel));
                     pixels[j * w + i] = ReliefColour(height - definition.SeaLevel, shade);
+                    if (field == null || height <= definition.SeaLevel) continue;
+                    // Dunes, salt and young lava in their own colours (#961).
+                    float2 at = definition.Min + new float2((i + 0.5f) / w * definition.Width, (j + 0.5f) / h * definition.Length);
+                    GroundLook.Tone tone = field.IsPan(at.x, at.y, height) ? GroundLook.Salt
+                        : field.DunesAt(at.x, at.y) > 0.35f ? GroundLook.Sand
+                        : field.LavaAt(at.x, at.y) > 0.5f ? GroundLook.Lava : default;
+                    if (tone.A == 0) continue;
+                    float light = 0.45f + 0.55f * shade;
+                    pixels[j * w + i] = new Color32((byte)(tone.R * light), (byte)(tone.G * light), (byte)(tone.B * light), 255);
                 }
             }
 

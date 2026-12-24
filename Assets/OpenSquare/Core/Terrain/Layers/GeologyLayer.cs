@@ -55,7 +55,7 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             if (map.Source is ProceduralHeightSource procedural)
             {
-                return procedural.Settings.Seed ^ 0x6E01061Fu;
+                return SeedFor(procedural.Settings);
             }
 
             MapDefinition d = map.Definition;
@@ -66,6 +66,9 @@ namespace OpenSquare.Core.Terrain.Layers
 
             return GeoNoise.Hash((uint)d.Width, (int)d.Length, 0x6E0);
         }
+
+        /// <summary>The seed of an invented map's geology, from its settings alone (issue #961: its landforms follow its rock).</summary>
+        public static uint SeedFor(in ProceduralSettings settings) => settings.Seed ^ 0x6E01061Fu;
 
         /// <summary>The geology of a map, read from its layers and terrain.</summary>
         public static GeologyModel ModelFor(TerrainMap map)

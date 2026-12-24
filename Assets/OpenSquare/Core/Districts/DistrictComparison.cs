@@ -11,6 +11,7 @@ namespace OpenSquare.Core.Districts
         Crime,
         LandValue,
         Coverage,
+        HomeStandard,
     }
 
     /// <summary>One district beside the others. A figure there is nothing to measure it by is <see cref="double.NaN"/>.</summary>
@@ -36,6 +37,9 @@ namespace OpenSquare.Core.Districts
         /// <summary>The share of households served, 0 to 1, averaged over the services the city provides.</summary>
         public double Coverage = double.NaN;
 
+        /// <summary>The average level of its homes, 0 to 5 (issue #660), a home each.</summary>
+        public double HomeStandard = double.NaN;
+
         /// <summary>The share served per service (by the order given to <see cref="DistrictComparison.AddService"/>), NaN where not counted.</summary>
         public double[] ByService = Array.Empty<double>();
 
@@ -45,6 +49,7 @@ namespace OpenSquare.Core.Districts
             DistrictMeasure.Happiness => Happiness,
             DistrictMeasure.Crime => Crime,
             DistrictMeasure.LandValue => LandValue,
+            DistrictMeasure.HomeStandard => HomeStandard,
             _ => Coverage,
         };
     }
@@ -60,6 +65,7 @@ namespace OpenSquare.Core.Districts
         sealed class Sums
         {
             public int Residents, Households, Places;
+            public long StandardHomes, StandardLevels;
             public double Satisfaction, Crime, LandValue;
 
             /// <summary>Households looked at and served, by service.</summary>
@@ -106,6 +112,17 @@ namespace OpenSquare.Core.Districts
             m_All.LandValue += value;
         }
 
+        /// <summary>The homes of a building and the level they are on (issue #660).</summary>
+        public void AddHomeStandard(byte district, int homes, int level)
+        {
+            if (homes <= 0) return;
+            Sums s = Of(district);
+            s.StandardHomes += homes;
+            s.StandardLevels += (long)homes * level;
+            m_All.StandardHomes += homes;
+            m_All.StandardLevels += (long)homes * level;
+        }
+
         /// <summary>Households of one home, and whether service number <paramref name="service"/> reaches them.</summary>
         public void AddService(byte district, int service, int households, bool served)
         {
@@ -137,6 +154,7 @@ namespace OpenSquare.Core.Districts
             if (s.Households > 0) row.Happiness = s.Satisfaction / s.Households;
             if (s.Residents > 0) row.Crime = s.Crime / s.Residents;
             if (s.Places > 0) row.LandValue = s.LandValue / s.Places;
+            if (s.StandardHomes > 0) row.HomeStandard = s.StandardLevels / (double)s.StandardHomes;
             double sum = 0;
             int counted = 0;
             for (int i = 0; i < m_Services; i++)

@@ -1,0 +1,10 @@
+# The United Kingdom and its islands as a region kit (#962): the one part of Europe that signs its
+# roads and railways in mph. It says only that so far: European markings, street furniture and
+# buildings, and the ruleset's money. It names no traffic side, so a new game keeps the one chosen.
+id = "gb"
+name = "United Kingdom"
+countries = ["GB", "GG", "IM", "JE"]
+units = "imperial"
+region = "europe"
+signs = "uk"                    # signs/uk.toml
+packages = ["core.europe-signs"]

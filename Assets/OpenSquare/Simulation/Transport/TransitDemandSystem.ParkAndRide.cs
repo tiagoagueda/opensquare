@@ -59,10 +59,11 @@ namespace OpenSquare.Simulation.Transport
         public ParkAndRideSites ParkAndRide { get; } = new ParkAndRideSites();
 
         /// <summary>Once a tick before the trips choose: the route graph with the car and bike layers, the sites and how full they are; vehicles left too long are fetched.</summary>
-        void BeginParkAndRide(TransitGraph lines, long day)
+        /// <param name="expire">False for a question between ticks (the journey planner, #717): nothing is fetched then.</param>
+        void BeginParkAndRide(TransitGraph lines, long day, bool expire = true)
         {
             m_PrOn = m_PrRoutesNow = false;
-            if (day != m_PrDay)
+            if (expire && day != m_PrDay)
             {
                 m_PrDay = day;
                 ParkAndRide.Expire(day);
@@ -101,7 +102,7 @@ namespace OpenSquare.Simulation.Transport
             // Cars parked in the car parks for their own sake take spaces too.
             foreach ((ParkAndRideSite site, ParkingPlace place) in m_PrCarParks)
             {
-                site.Occupied = place.Parked + place.Reserved;
+                site.Occupied = place.Taken;
             }
 
             m_PrOn = ParkAndRide.SiteCount > 0;

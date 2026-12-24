@@ -45,6 +45,9 @@ namespace OpenSquare.Core.Routing
         /// <summary>The traveller has luggage or a pram (#1520): every way, but stairs and escalators take longer (<see cref="RouteEdge.LuggageSeconds"/>).</summary>
         public bool Luggage;
 
+        /// <summary>Keep the nodes each leg passes (<see cref="RouteResult.PathNodes"/>), to draw the trip (#717); it changes nothing else.</summary>
+        public bool KeepPath;
+
         public RouteQuery(float fromX, float fromZ, float toX, float toZ, RouteModes modes)
         {
             FromX = fromX;
@@ -59,6 +62,7 @@ namespace OpenSquare.Core.Routing
             ToHeight = float.NaN;
             StepFree = false;
             Luggage = false;
+            KeepPath = false;
         }
     }
 
@@ -84,12 +88,19 @@ namespace OpenSquare.Core.Routing
         public int AlightAt;
         public long BoardStop;
         public long AlightStop;
+
+        /// <summary>With <see cref="RouteQuery.KeepPath"/>: its nodes in <see cref="RouteResult.PathNodes"/>, from <see cref="PathStart"/> on.</summary>
+        public int PathStart;
+        public int PathCount;
     }
 
     /// <summary>The best trip a <see cref="RouteSearch"/> found: its legs in order and their totals.</summary>
     public sealed class RouteResult
     {
         public readonly List<RouteLeg> Legs = new List<RouteLeg>();
+
+        /// <summary>The graph nodes the legs pass, leg after leg (<see cref="RouteLeg.PathStart"/>); null unless the query kept them (<see cref="RouteQuery.KeepPath"/>).</summary>
+        public List<int> PathNodes;
 
         /// <summary>Door-to-door seconds, money (no fares) and generalised seconds (what was minimised; a single boarding carries no penalty).</summary>
         public float Seconds;
@@ -337,7 +348,7 @@ namespace OpenSquare.Core.Routing
 
             m_HeapCount = 0;
             LastSettled = settled;
-            return bestEnd < 0 || bestCost > limit ? null : Trace(bestEnd, bestCost, bestSeconds, bestCents, costs);
+            return bestEnd < 0 || bestCost > limit ? null : Trace(bestEnd, bestCost, bestSeconds, bestCents, costs, q.KeepPath);
         }
 
         void AddStarts(RouteLayer layer, RouteEdgeKind kind, float x, float z, float radius, float walkPerMetre, RouteCosts costs, bool ends, float height = float.NaN)
@@ -426,7 +437,7 @@ namespace OpenSquare.Core.Routing
             return c;
         }
 
-        RouteResult Trace(int endNode, float cost, float seconds, float cents, RouteCosts costs)
+        RouteResult Trace(int endNode, float cost, float seconds, float cents, RouteCosts costs, bool keepPath)
         {
             var edges = new List<RouteEdge>();
             int at = endNode;
@@ -441,7 +452,7 @@ namespace OpenSquare.Core.Routing
             edges.Reverse();
             edges.Add(m_Ends[endNode]);
 
-            var r = new RouteResult { Seconds = seconds, Cents = cents };
+            var r = new RouteResult { Seconds = seconds, Cents = cents, PathNodes = keepPath ? new List<int>() : null };
             float total = 0f;
             bool boarded = false;
             for (int i = 0; i < edges.Count; i++)
@@ -490,6 +501,12 @@ namespace OpenSquare.Core.Routing
                     l.Cents += money;
                     l.Cost += c;
                     l.ToNode = door && i == edges.Count - 1 ? -1 : e.To;
+                    if (keepPath && e.To != e.From)
+                    {
+                        r.PathNodes.Add(e.To);
+                        l.PathCount++;
+                    }
+
                     r.Legs[last] = l;
                     continue;
                 }
@@ -521,6 +538,14 @@ namespace OpenSquare.Core.Routing
                     leg.LineId = wait.LineId;
                     leg.BoardAt = wait.BoardAt;
                     leg.BoardStop = wait.BoardStop;
+                }
+
+                if (keepPath)
+                {
+                    leg.PathStart = r.PathNodes.Count;
+                    r.PathNodes.Add(e.From);
+                    if (e.To != e.From) r.PathNodes.Add(e.To);
+                    leg.PathCount = r.PathNodes.Count - leg.PathStart;
                 }
 
                 r.Legs.Add(leg);

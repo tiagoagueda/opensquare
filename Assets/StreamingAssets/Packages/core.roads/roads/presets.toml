@@ -431,3 +431,14 @@ lanes = [
   "driving backward 3.5 concrete",
   "driving forward 3.5 concrete",
 ]
+
+# Outdoor stairs of stone for walking only, up to 60 % steep (#701).
+["core.steps"]
+name = "Stairs"
+class = "footway"
+speed = 5
+lanes = [
+  "sidewalk both 1.2 setts",
+  "sidewalk both 1.2 setts",
+]
+steps = true

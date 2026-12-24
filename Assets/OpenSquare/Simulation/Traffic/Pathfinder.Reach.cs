@@ -25,6 +25,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>For lorries, buses and coaches: lanes at their heavy-vehicle limits (#563).</summary>
         internal bool Heavy;
 
+        /// <summary>The class asked for, for lanes open to it beyond its mode (motorcycles on bus lanes, issue #935).</summary>
+        internal VehicleClasses Vehicle;
+
         /// <summary>Lanes the search settled (for tests and profiling).</summary>
         public int Settled { get; internal set; }
 
@@ -58,7 +61,7 @@ namespace OpenSquare.Simulation.Traffic
         public LaneReach ReachTo(TravelMode mode, float speed, int endLane, float endDist, float maxSeconds, VehicleClasses vehicle = VehicleClasses.None)
         {
             Lane end = m_Network.Lanes[endLane];
-            if (mode == TravelMode.Walk || !TrafficNetwork.Allows(end, mode))
+            if (mode == TravelMode.Walk || !TrafficNetwork.Takes(end, mode, vehicle))
             {
                 return null;
             }
@@ -80,6 +83,7 @@ namespace OpenSquare.Simulation.Traffic
                 Mode = mode,
                 Speed = speed,
                 Heavy = m_Heavy,
+                Vehicle = vehicle,
             };
             for (int i = 0; i < n; i++)
             {
@@ -225,7 +229,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             Lane lane = m_Network.Lanes[laneId];
-            if (!TrafficNetwork.Allows(lane, reach.Mode))
+            if (!TrafficNetwork.Takes(lane, reach.Mode, reach.Vehicle))
             {
                 return float.PositiveInfinity;
             }

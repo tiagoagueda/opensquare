@@ -213,6 +213,19 @@ namespace OpenSquare.UI
                 LucideIcon = "grid-3x3", Value = () => tool.Grid > 0f ? DisplayUnits.Length(tool.Grid) : "–",
                 Select = () => tool.CycleGrid(),
             });
+            // A row along a curve or along a road's kerb (#704).
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.curve", Group = Group, Row = "precision", Order = 120, Name = "Curved row (click a bend point)",
+                LucideIcon = "spline", IsSelected = () => tool.Curve, Select = () => tool.Curve = !tool.Curve,
+                Shown = () => tool.IsOn(PropTool.Mode.Line),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.kerb", Group = Group, Row = "precision", Order = 121, Name = "Follow the kerb of a road",
+                LucideIcon = "route", IsSelected = () => tool.FollowKerb, Select = () => tool.FollowKerb = !tool.FollowKerb,
+                Shown = () => tool.IsOn(PropTool.Mode.Line),
+            });
             HudRegistry.Register(new HudMenuOption
             {
                 // TRANSLATORS: A text in the props hud

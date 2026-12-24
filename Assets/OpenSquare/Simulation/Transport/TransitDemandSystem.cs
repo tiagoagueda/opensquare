@@ -115,31 +115,14 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TransitRules rules = TransitRules.Current;
-            // Rain, snow, ice, heat and wind put people off walking and cycling (issue #339): the simulated weather, saved, so choices replay.
-            float walkWeather = 1f, bikeWeather = 1f;
-            // Street lamps on (#435): at night a walk through streets whose lamps are off feels longer.
-            float lampsOn = 0f;
-            if (SystemAPI.TryGetSingleton(out Core.Sky.WeatherNow weatherNow))
-            {
-                walkWeather = Core.Sky.WeatherEffects.WalkWeatherFactor(weatherNow.State);
-                bikeWeather = Core.Sky.WeatherEffects.BikeWeatherFactor(weatherNow.State);
-                lampsOn = Core.Sky.NightLights.StreetLights(Core.Sky.SkySession.SkyAt(clock.CalendarMs).Sun.ElevationDegrees, weatherNow.State);
-            }
-
-            Core.Roads.StreetLightMap darkStreets = lampsOn > 0f ? Roads.StreetLighting.Map(EntityManager) : null;
-
-            FareRules fares = FaresInForce(rules);
             // Cable cars, funiculars and lifts (IPeopleMover) are planned with the buses, trams and trains.
             List<IPeopleMover> movers = PeopleMoversOf();
             TransitGraph graph = GraphWithMovers(buses, movers);
-            // Multimodal hubs (issue #195): their stops change inside the hub, shorter and with a smaller penalty.
-            TransitHubSystem.Of(World)?.Hubs.ApplyTo(graph);
-            // One route graph for the whole trip (issue #181): the walk through the streets, the waits, rides and changes.
-            RouteNetwork routes = RoutesFor(graph);
-            RouteCosts routeCosts = RouteCosts.From(rules.ModeChoice);
-            // Comfort (issue #178): crowding aboard, the weather on walks and at open stops, hills on foot.
-            routeCosts.TravelComfort = ComfortFor(buses, rules.ModeChoice, walkWeather, bikeWeather);
-            TrafficTravelTimes driving = World.GetExistingSystemManaged<TrafficSystem>()?.TravelTimes;
+            // What every trip of the tick is quoted with: weather, fares, route graph, comfort (the journey planner asks the same way, #717).
+            bool hasWeather = SystemAPI.TryGetSingleton(out Core.Sky.WeatherNow weatherNow);
+            QuoteTick now = QuotesNow(rules, clock, hasWeather, weatherNow, buses, graph);
+            FareRules fares = now.Fares;
+            RouteCosts routeCosts = now.Costs;
             BufferLookup<Person> members = GetBufferLookup<Person>(true);
             // Whose cars are electric: their kilometres cost less (issue #575).
             ComponentLookup<Household> carOwners = GetComponentLookup<Household>(true);
@@ -179,91 +162,22 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                float3 from = t.From.Position, to = t.To.Position;
-                float metres = math.distance(from.xz, to.xz);
+                (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
+                int electricPermille = t.CarAvailable != 0 && carOwners.TryGetComponent(t.Household, out Household carOwner)
+                    ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0;
                 // A share of travellers need step-free access and take only step-free ways (#1391, B2).
                 bool stepFree = StepFreeBoarding.Needs(t.HouseholdId, t.PersonId, stepFreeShare);
                 // Of the others, some have luggage or a pram: slower on stairs and escalators (#1520).
                 bool luggage = !stepFree && StepFreeBoarding.HasLuggage(t.HouseholdId, t.PersonId, luggageShare);
-                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), StepFree = stepFree, Luggage = luggage }, routeCosts)?.ToJourney();
-                (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
-                bool commute = t.Purpose == TripPurpose.Work || t.Purpose == TripPurpose.School
-                    || (t.Purpose == TripPurpose.Home && (t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School));
-                long fare = journey == null ? 0 : fares.FareFor(journey, fares.GroupOf(age, student), commute, graph);
-
-                // A taxi: the nearest waiting one, if any is free and within reach.
-                float taxiWait = 0f;
-                // The no-traffic cheat (issue #894): nobody drives, rides a taxi or hails a ride, so the trip is made on foot, by bike or by transit.
-                bool noTraffic = Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.NoTraffic) ?? false;
-                bool taxi = taxis != null && taxis.Fleet.Quote(from.x, from.z, out taxiWait);
-
-                float carSeconds = 0f;
-                if ((t.CarAvailable != 0 || taxi || onDemand != null) && driving != null)
-                {
-                    int s = driving.DriveSeconds(new MapPoint((int)math.round(from.x), (int)math.round(from.z)), new MapPoint((int)math.round(to.x), (int)math.round(to.z)));
-                    carSeconds = s > 0 ? s : 0f;
-                }
-
-                // A car ferry (issue #215): drive to a pier, cross, drive on, when that beats the road or there is no road.
-                FerryCarQuote ferryCar = default;
-                if (t.CarAvailable != 0 && ferries != null && driving != null)
-                {
-                    FerryCarQuote q = ferries.QuoteCar(from, to, driving, rules.ModeChoice.ValueOfTimeCentsPerHour, clock.CalendarMs);
-                    if (FerryService.BeatsRoad(q, carSeconds, 0, rules.ModeChoice.ValueOfTimeCentsPerHour))
-                    {
-                        ferryCar = q;
-                    }
-                }
-
-                // A car shuttle (issue #1197): onto a train at a road-rail terminal, off at the other end, when that beats the road and the ferry.
-                ShuttleQuote shuttleCar = ShuttleFor(t, from, to, carSeconds, ferryCar, driving, rules.ModeChoice.ValueOfTimeCentsPerHour, clock.Tick);
-                if (shuttleCar.Ok)
-                {
-                    ferryCar = default;
-                }
-
-                var options = new TripOptions
-                {
-                    Metres = metres,
-                    CarAvailable = t.CarAvailable != 0 && !noTraffic,
-                    CarElectricPermille = t.CarAvailable != 0 && carOwners.TryGetComponent(t.Household, out Household carOwner)
-                        ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0,
-                    CarSeconds = shuttleCar.Ok ? shuttleCar.Seconds : ferryCar.Ok ? ferryCar.Seconds : carSeconds,
-                    CarChargesCents = CarChargesFor(t, from, to) + (ferryCar.Ok ? ferryCar.FareCents : 0) + (shuttleCar.Ok ? shuttleCar.FareCents : 0),
-                    Transit = journey,
-                    FareCents = fare,
-                    WalkWeatherFactor = darkStreets == null ? walkWeather
-                        : walkWeather * Core.Roads.StreetLightMap.NightWalkFactor(darkStreets.Darkness(from.x, from.z), darkStreets.Darkness(to.x, to.z), lampsOn),
-                    BikeWeatherFactor = bikeWeather,
-                    TaxiAvailable = taxi && !noTraffic,
-                    TaxiWaitSeconds = taxiWait,
-                    TaxiFareCents = taxi ? rules.Taxis.FareCents(metres * TaxiFleet.DetourFactor, carSeconds > 0f ? carSeconds : ModeChoice.EstimateCarSeconds(metres)) : 0,
-                    // Bikes are owned by household, ridden by those of cycling age (issue #177).
-                    NoOwnBike = !BikeOwnership.HasOwnBike(t.HouseholdId, age, rules.ModeChoice),
-                };
-                CycleOverStreets(ref options, from, to, rules.ModeChoice);
-                options.ClimbMetres = ClimbOf(from, to);
-                AddParkAndRideOptions(ref options, t, from, to, routeCosts, fares, graph, age, student, commute);
-                // A shared bike or scooter: one at a station in reach, a station with room near the door.
-                BikeShareQuote shared = default;
-                if (sharing != null && sharing.StationCount > 1 && metres <= rules.ModeChoice.MaxBikeMetres && BikeOwnership.CyclingAge(age, rules.ModeChoice))
-                {
-                    shared = sharing.QuoteBest(from.x, from.z, to.x, to.z, rules.ModeChoice.ValueOfTimeCentsPerHour);
-                    options.SharedAvailable = shared.Ok;
-                    options.SharedWalkMetres = shared.WalkMetres;
-                    options.SharedRideSeconds = shared.RideSeconds;
-                    options.SharedFareCents = shared.FareCents;
-                }
-
-                // A ride booked by app or a shared car, under the rules where the trip starts (#422 to #424).
-                RideQuote rideQuote = default;
-                CarShareQuote carShareQuote = default;
-                OnDemandPolicy onDemandAt = default;
-                if (!noTraffic)
-                {
-                    AddOnDemandOptions(ref options, onDemand, from, to, age, clock.CalendarMs, rules.ModeChoice.ValueOfTimeCentsPerHour,
-                        out rideQuote, out carShareQuote, out onDemandAt);
-                }
+                // Bikes are owned by household, ridden by those of cycling age (issue #177).
+                TripQuote quote = Quote(t, age, student, BikeOwnership.HasOwnBike(t.HouseholdId, age, rules.ModeChoice), electricPermille, now, stepFree, luggage);
+                TripOptions options = quote.Options;
+                Journey journey = options.Transit;
+                long fare = options.FareCents;
+                float metres = options.Metres;
+                FerryCarQuote ferryCar = quote.FerryCar;
+                ShuttleQuote shuttleCar = quote.ShuttleCar;
+                BikeShareQuote shared = quote.Shared;
 
                 double draw = SimRandom.ForKey(clock.WorldSeed, StreamId, (long)day, t.TripId ^ (t.PersonId * 0x9E3779B97F4A7C15UL)).NextDouble();
                 ModeChoiceResult choice = ModeChoice.Choose(options, rules.ModeChoice, draw);
@@ -305,7 +219,7 @@ namespace OpenSquare.Simulation.Transport
                     buses?.Book.Modes.Add(choice.Mode, weight);
                 }
 
-                if (GoOnDemand(t, choice.Mode, onDemand, options, rideQuote, carShareQuote, onDemandAt, weight, clock.CalendarMs, inbox))
+                if (GoOnDemand(t, choice.Mode, onDemand, options, quote.Ride, quote.CarShare, quote.OnDemandAt, weight, clock.CalendarMs, inbox))
                 {
                     continue;
                 }
@@ -431,13 +345,45 @@ namespace OpenSquare.Simulation.Transport
         /// beats any ride) the straight-line estimate stays. The layer is rebuilt
         /// from the saved traffic network when it changes, so a loaded game chooses the same.
         /// </summary>
-        void CycleOverStreets(ref TripOptions o, float3 from, float3 to, ModeChoiceParams p)
+        /// <returns>The route cycled (its nodes kept with <paramref name="keepPath"/>, on <see cref="m_BikeRoutes"/>'s graph); null when none was searched or found.</returns>
+        RouteResult CycleOverStreets(ref TripOptions o, float3 from, float3 to, ModeChoiceParams p, bool keepPath = false)
         {
             if (o.NoOwnBike || o.Metres > p.MaxBikeMetres)
             {
-                return;
+                return null;
             }
 
+            if (!RefreshBikeStreets())
+            {
+                return null;
+            }
+
+            if (m_BikeCosts == null || m_BikeCostsFor != p)
+            {
+                m_BikeCosts = BikeRouteCosts.From(p, m_BikeComfort);
+                m_BikeCostsFor = p;
+            }
+
+            m_BikeRoutes.Update(m_BikeWalk, m_BikeLayer, null, null);
+            var q = new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Bike) { MaxCost = 2f * 3600f, KeepPath = keepPath };
+            RouteResult r = m_BikeRoutes.Find(q, m_BikeCosts);
+            if (r == null)
+            {
+                o.NoBikeRoute = true;
+            }
+            else if (r.UsesBike)
+            {
+                o.BikeSeconds = r.Seconds;
+                o.BikeGeneralisedSeconds = r.GeneralisedSeconds;
+                return r;
+            }
+
+            return null;
+        }
+
+        /// <summary>Brings the walking and cycling layers up to date with the streets; false when nothing can be cycled on.</summary>
+        bool RefreshBikeStreets()
+        {
             TrafficSystem traffic = World.GetExistingSystemManaged<TrafficSystem>();
             Core.Traffic.TrafficNetwork streets = traffic != null && !traffic.DemoActive ? traffic.Sim?.Network : null;
             if (streets != m_BikeStreets)
@@ -449,29 +395,7 @@ namespace OpenSquare.Simulation.Transport
                 m_BikeCosts = null;
             }
 
-            if (m_BikeLayer == null || m_BikeLayer.EdgeCount == 0)
-            {
-                return;
-            }
-
-            if (m_BikeCosts == null || m_BikeCostsFor != p)
-            {
-                m_BikeCosts = BikeRouteCosts.From(p, m_BikeComfort);
-                m_BikeCostsFor = p;
-            }
-
-            m_BikeRoutes.Update(m_BikeWalk, m_BikeLayer, null, null);
-            var q = new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Bike) { MaxCost = 2f * 3600f };
-            RouteResult r = m_BikeRoutes.Find(q, m_BikeCosts);
-            if (r == null)
-            {
-                o.NoBikeRoute = true;
-            }
-            else if (r.UsesBike)
-            {
-                o.BikeSeconds = r.Seconds;
-                o.BikeGeneralisedSeconds = r.GeneralisedSeconds;
-            }
+            return m_BikeLayer != null && m_BikeLayer.EdgeCount > 0;
         }
 
         readonly RouteComfort m_Comfort = new RouteComfort();
@@ -622,6 +546,14 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
+            RefreshRouteStreets();
+            m_Routes.Update(m_RouteWalk, null, null, lines);
+            return m_Routes;
+        }
+
+        /// <summary>The streets as walked, built again when the traffic network changes.</summary>
+        void RefreshRouteStreets()
+        {
             TrafficSystem traffic = World.GetExistingSystemManaged<TrafficSystem>();
             Core.Traffic.TrafficNetwork streets = traffic != null && !traffic.DemoActive ? traffic.Sim?.Network : null;
             if (streets != m_RouteStreets || m_RouteWalk == null && streets != null)
@@ -629,13 +561,22 @@ namespace OpenSquare.Simulation.Transport
                 m_RouteStreets = streets;
                 m_RouteWalk = AccessGraphBuilder.Build(streets, AccessMode.Walk);
             }
-
-            m_Routes.Update(m_RouteWalk, null, null, lines);
-            return m_Routes;
         }
 
-        /// <summary>The buses' network with the movers' lines added; rebuilt only when one of them is.</summary>
+        /// <summary>
+        /// The buses' network with the movers' lines added; rebuilt only when one of them is. The stops of multimodal
+        /// hubs (issue #195) are marked: they change inside the hub, shorter and with a smaller penalty. Marked for every
+        /// asker, for the marks shape the shared route graph: were it left to some, the economy's commute times would
+        /// depend on whether a trip or a player's journey planner (#717) had asked first.
+        /// </summary>
         TransitGraph GraphWithMovers(BusService buses, List<IPeopleMover> movers)
+        {
+            TransitGraph graph = MergedGraph(buses, movers);
+            TransitHubSystem.Of(World)?.Hubs.ApplyTo(graph);
+            return graph;
+        }
+
+        TransitGraph MergedGraph(BusService buses, List<IPeopleMover> movers)
         {
             TransitGraph own = buses?.Graph;
             bool any = false;

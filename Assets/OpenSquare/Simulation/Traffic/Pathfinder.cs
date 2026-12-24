@@ -172,7 +172,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             Lane start = m_Network.Lanes[startLane];
             Lane end = m_Network.Lanes[endLane];
-            if (!TrafficNetwork.Allows(start, mode) || !TrafficNetwork.Allows(end, mode))
+            if (!TrafficNetwork.Takes(start, mode, vehicle) || !TrafficNetwork.Takes(end, mode, vehicle))
             {
                 return null;
             }

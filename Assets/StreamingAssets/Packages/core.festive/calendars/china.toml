@@ -1,0 +1,56 @@
+# China and places that keep the Lunar New Year with lanterns (issues #761 and #785).
+id = "china"
+countries = ["MO"]
+
+[[festive]]
+name = "Lunar New Year lanterns"
+chinese_new_year = -7
+days = 22
+motifs = ["core.festive/motif-lantern"]
+strings = "core.festive/string-lantern-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 2
+motifs = ["core.festive/motif-lantern", "core.festive/motif-flower"]
+strings = "core.festive/string-lantern-"
+
+[[event]]
+id = "lunar-new-year-fair"
+name = "Lunar New Year fair"
+kind = "festival"
+chinese_new_year = 0
+days = 5
+start = "10:00"
+hours = 12
+stay = 150
+draw = 110
+visitors = 15
+capacity = 40000
+population = 500
+places = ["park", "square"]
+closes = 150
+needs = ["police", "health"]
+cost = 5000
+cost_per_head = 1.5
+income_per_head = 1.2
+
+[[event]]
+id = "lantern-festival"
+name = "Lantern festival"
+kind = "festival"
+chinese_new_year = 14
+start = "18:00"
+hours = 5
+stay = 120
+draw = 140
+visitors = 10
+capacity = 40000
+population = 500
+places = ["square", "park"]
+closes = 150
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1

@@ -103,6 +103,8 @@ namespace OpenSquare.Simulation.Zoning
                 if (zone == null || !zone.AllowsBuildings) continue;
                 // Protected heritage (issue #277) is not the developers' to replace: listed, or in a heritage area.
                 if (HeritageProtection.IsProtected(em, entities[i], map)) continue;
+                // A farming district's farm buildings stay (issue #751).
+                if (b.MainUse == BuildingUse.Farming && Core.Districts.DistrictFocus.KeepsFarms(DistrictFocusSession.At(map, b.Footprint.Centre))) continue;
 
                 int demand = zone.MainUse == BuildingUse.Housing ? housingDemand : businessDemand;
                 // An abandoned building (issue #269) is old enough whatever its age.

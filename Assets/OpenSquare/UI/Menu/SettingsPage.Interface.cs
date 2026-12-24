@@ -65,6 +65,8 @@ namespace OpenSquare.UI
 
             scroll.Add(tickerAreas);
             scroll.Add(Ui.Text("The areas the ticker reads out; a muted area stays on the timeline.", "os-note"));
+            scroll.Add(Ui.Field("Surprises and life events", Check(() => settings.SurprisesAndLifeEvents, v => settings.SurprisesAndLifeEvents = v)));
+            scroll.Add(Ui.Text("Tells now and then of a family moving in, a new business, a graduate or a rare event in town.", "os-note"));
             scroll.Add(Ui.Field("Summary on loading", Check(() => settings.SinceLastPlayed, v => settings.SinceLastPlayed = v)));
             scroll.Add(Ui.Text("Opening a saved city shows what happened while you last played it.", "os-note"));
             BuildContours(scroll); // the contour lines' spacing, strength and heights (#413)

@@ -68,6 +68,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>How far people walk to a stop, metres in a straight line: about 400-500 m to a bus stop, 800 m and more to a railway station.</summary>
         public float WalkReachMetres = 500f;
 
+        /// <summary>How far apart the line wizard puts its stops, metres (issue #715); 0 for four fifths of the walk to one.</summary>
+        public float StopSpacingMetres;
+
         /// <summary>The least time a vehicle rests at the end of the line before it sets off again, seconds.</summary>
         public int MinLayoverSeconds = 180;
 

@@ -33,10 +33,14 @@ namespace OpenSquare.Commands
                     return Flat(feature.Points);
                 case SetLampChoiceCommand lamps:
                     return Flat(lamps.Points); // #1146
+                case ReplaceRoadsCommand replaced:
+                    return Flat(replaced.Points); // #692
                 case BuildRoundaboutCommand roundabout:
                     return CommandPermissions.Circle(roundabout.Point.xz, 40f);
                 case BuildRoadGridCommand grid:
                     return Corners(grid.Grid);
+                case BuildFreePathCommand path:
+                    return Ends(path.Pieces); // #701
                 case PaintZoneCommand zone:
                     return CommandPermissions.Circle(zone.Centre, zone.Radius);
                 case ZoneAreaCommand area:
@@ -46,6 +50,12 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(speedZone.Centre, speedZone.Radius);
                 case SetTrackRestrictionCommand restriction:
                     return restriction.Radius > 0f ? CommandPermissions.Circle(restriction.Point.xz, restriction.Radius) : new[] { restriction.Point.xz }; // #1002
+                case SetLorryRoutesCommand lorries:
+                    return CommandPermissions.Circle(lorries.Centre, lorries.Radius); // #736
+                case PlaceLowTrafficSchemeCommand scheme:
+                    return scheme.Points; // #735
+                case RemoveLowTrafficSchemeCommand ended:
+                    return Corners(ended.SchemeId); // the area it was drawn round (#735)
                 case PlaceBuildingCommand building:
                     return new[] { building.Point };
                 case DemolishBuildingCommand demolish:
@@ -61,10 +71,31 @@ namespace OpenSquare.Commands
             }
         }
 
+        // Both ends and the middle of each curve.
+        static IEnumerable<float2> Ends(OpenSquare.Core.Roads.Bezier3[] curves)
+        {
+            foreach (OpenSquare.Core.Roads.Bezier3 curve in curves ?? System.Array.Empty<OpenSquare.Core.Roads.Bezier3>())
+            {
+                yield return curve.A.xz;
+                yield return curve.Position(0.5f).xz;
+                yield return curve.D.xz;
+            }
+        }
+
         // The map positions of points.
         static IEnumerable<float2> Flat(IEnumerable<float3> points)
         {
             foreach (float3 p in points) yield return p.xz;
+        }
+
+        // The corners of a low-traffic neighbourhood; null when there is none of that number.
+        static IEnumerable<float2> Corners(int schemeId)
+        {
+            Core.Traffic.LowTrafficScheme scheme = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.LowTrafficSchemes.Find(schemeId) : null;
+            if (scheme == null) return null;
+            var corners = new List<float2>(scheme.Points.Count);
+            foreach ((float x, float z) in scheme.Points) corners.Add(new float2(x, z));
+            return corners;
         }
 
         // Every corner and crossing of the grid's blocks.

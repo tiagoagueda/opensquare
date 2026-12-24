@@ -43,6 +43,8 @@ YEAR_NOW = 2026  # the default start date's year (1 January 2026)
 GROUPS = [
     ("Buildings", "Homes, shops, offices, industry and farms that grow on zoned land, and the street blocks they make.",
      ["core.europe-starter", "core.europe-city", "core.europe-blocks", "core.europe-workplaces", "core.region-europe-extra"]),
+    ("Festive lights", "Lights for lamp columns and strings of lights, lanterns and bunting over the streets, hung by each region's calendar.",
+     ["core.festive"]),
     ("Public services and utilities", "Schools, health, safety, parks, waste, and the works behind power, water and sewage.",
      ["core.europe-services", "core.europe-parks", "core.europe-waste", "core.europe-utilities", "core.europe-underground"]),
     ("Landmarks", "Great buildings and unique real structures, some placed where they stand in the real world.",
@@ -64,6 +66,8 @@ GROUPS = [
      ["core.region-south-asia"]),
     ("World regions", "Region packs: a region's own homes, shops, towers, services, vehicles, street furniture and road signs, grown and offered where the region is active.",
      ["core.region-north-america"]),
+    ("Playing-style rewards", "What the achievements of transit, green and walkable cities unlock: a landmark and three street pieces each.",
+     ["core.style-rewards"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]
@@ -294,7 +298,7 @@ def type_page(t):
 # ---------------------------------------------------------------- asset details
 
 SKIP_TOP = {"id", "name", "description", "type", "zones", "model", "model_units", "width_m", "depth_m", "height_m",
-            "storeys", "available", "discontinued", "icon", "placement", "traffic_side", "season", "variant_of"}
+            "storeys", "available", "discontinued", "icon", "placement", "traffic_side", "season", "variant_of", "look_of"}
 SECTION_TITLES = {"transport": "Transport", "port": "Port", "landmark": "Landmark", "location": "Real-world location",
                   "structure": "Structure", "lights": "Lights", "broadcast": "Broadcasting", "movable": "Movable span",
                   "animation": "Animation", "animation-points": "Animation points"}
@@ -339,6 +343,9 @@ def asset_section(a, by_full):
     if "variant_of" in d:
         base = by_full.get(d["variant_of"])
         rows.append(("Variant of", f"[{esc(base.name)}]({base.link})" if base else f"`{d['variant_of']}`"))
+    if "look_of" in d:
+        base = by_full.get(d["look_of"])
+        rows.append(("Region look of", f"[{esc(base.name)}]({base.link})" if base else f"`{d['look_of']}`"))
     if "icon" in d:
         rows.append(("Menu icon", f"[`{d['icon']}`](https://lucide.dev/icons/{d['icon']})"))
     if a.stats:

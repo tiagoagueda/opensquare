@@ -90,6 +90,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AChosenModelKeepsTheZonesRulesAndSaysWhyNot()
+        {
+            // Issue #707.
+            AssetCatalog c = Catalog(out ModPackage package);
+            using (package)
+            {
+                Plot plot = PlotFacingNorth();
+                GrowableRefusal Choose(string id, out Building b)
+                {
+                    var random = new Random(7);
+                    return PackBuildings.Choose(plot, Houses(), new ConstructionRules(), c.Find("test.town/" + id), ref random, out b);
+                }
+
+                Assert.That(Choose("house", out Building house), Is.EqualTo(GrowableRefusal.None));
+                var same = new Random(7);
+                PackBuildings.TryPick(plot, Houses(), new ConstructionRules(), c.Growables, ref same, out Building grown);
+                Assert.That(house.AssetKey, Is.EqualTo(grown.AssetKey));
+                Assert.That(house.Homes, Is.EqualTo(grown.Homes));
+                Assert.That(house.ParkingRequired, Is.EqualTo(grown.ParkingRequired));
+                Assert.That(house.Footprint.Centre.y, Is.EqualTo(grown.Footprint.Centre.y), "on the same building line");
+
+                Assert.That(Choose("tower", out _), Is.EqualTo(GrowableRefusal.TooTall));
+                Assert.That(Choose("shop", out _), Is.EqualTo(GrowableRefusal.WrongZone));
+                Assert.That(Choose("bench", out _), Is.EqualTo(GrowableRefusal.NotGrowable));
+                Assert.That(Choose("nothing", out _), Is.EqualTo(GrowableRefusal.NotGrowable));
+                plot.Area = new Rect2(new float2(0f, -15f), new float2(0f, 1f), new float2(7f, 15f));
+                Assert.That(Choose("house", out _), Is.EqualTo(GrowableRefusal.TooWide));
+            }
+        }
+
+        [Test]
         public void PickingIsTheSameEveryTime()
         {
             AssetCatalog c = Catalog(out ModPackage package);

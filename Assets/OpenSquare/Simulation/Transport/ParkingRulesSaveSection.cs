@@ -6,7 +6,7 @@ namespace OpenSquare.Simulation.Transport
     /// <summary>
     /// The districts' on-street parking rules (issue #183, <see cref="ParkingZoneSet.Write"/>):
     /// each district with rules, by number, with its hourly charge, time limit, permit
-    /// scheme and permit price, then what the rules did (bays passed over, charges and
+    /// scheme, permit price and (version 2, issue #935) where motorcycles park and whether free, then what the rules did (bays passed over, charges and
     /// permits paid). Which bays they cover follows from the district layer and the
     /// parking supply, both rebuilt after a load. A save without it had no parking rules.
     /// </summary>

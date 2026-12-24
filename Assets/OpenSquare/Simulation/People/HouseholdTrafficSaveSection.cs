@@ -13,13 +13,14 @@ namespace OpenSquare.Simulation.People
     /// A save without this section had no household trips in traffic. Version 2
     /// adds parking: the bay each car trip holds and where every household car stands.
     /// Version 3 adds cruising for a space: each car trip's cruise so far and the
-    /// cars stopped between two loops.
+    /// cars stopped between two loops. Version 5 adds which standing vehicles are
+    /// motorcycles (#935); before it all were cars.
     /// </summary>
     [SaveSection]
     public sealed class HouseholdTrafficSaveSection : SaveSection
     {
         public override string Id => "people.trips-in-traffic";
-        /// <summary>2: parking (held bays, where every household car stands); 3: cruising for a space (<see cref="HouseholdTraffic.SaveVersion"/>). Versions 1 and 2 still load.</summary>
+        /// <summary>2: parking (held bays, where every household car stands); 3: cruising for a space (<see cref="HouseholdTraffic.SaveVersion"/>). Older versions still load.</summary>
         public override int Version => HouseholdTraffic.SaveVersion;
 
         /// <summary>After the households (450), the traffic (520) and the transit riders (530).</summary>

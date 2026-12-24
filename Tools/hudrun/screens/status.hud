@@ -27,6 +27,10 @@ press status.weather
 wait 1
 shot weather-forecast.png
 press status.weather
+press status.date
+wait 1
+shot calendar.png
+press status.date
 press status.music#0
 wait 1
 shot status-music.png

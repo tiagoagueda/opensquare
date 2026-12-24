@@ -44,7 +44,7 @@ namespace OpenSquare.UI
                 if (!MapSession.HasMap) return m_Rivers;
                 foreach (WaterLine line in MapSession.Current.WaterLines)
                 {
-                    if (line?.Points == null || line.Points.Length == 0) continue;
+                    if (line?.Points == null || line.Points.Length == 0 || line.IsDry) continue;
                     var points = new TutorialPoint[line.Points.Length];
                     for (int i = 0; i < points.Length; i++) points[i] = new TutorialPoint(line.Points[i].x, line.Points[i].y);
                     m_Rivers.Add(points);

@@ -37,6 +37,10 @@ namespace OpenSquare.UI
 
             /// <summary>Lucide names of pictures shown under it (the tools a career step opens).</summary>
             public string[] Pictures = System.Array.Empty<string>();
+
+            /// <summary>A button under it, and what it opens (the legacy after an election, issue #656); none when null.</summary>
+            public string ActionLabel;
+            public System.Action Action;
         }
 
         static event System.Action<Banner> s_Announced;
@@ -197,6 +201,11 @@ namespace OpenSquare.UI
                     var pictures = Ui.Box("os-row", "os-wrap-items");
                     foreach (string p in custom.Pictures) pictures.Add(new Icon(p).Classes("os-lead-sm"));
                     m_Root.Add(pictures);
+                }
+
+                if (custom.Action != null)
+                {
+                    m_Root.Add(Ui.Box("os-row", "os-celebration-buttons").With(Ui.Box("os-grow"), Ui.Plain(new Button(custom.Action) { text = custom.ActionLabel })));
                 }
             }
             else if (a == null) m_Root.Add(Ui.Text("The ribbon is cut and people come to see it open.", "os-celebration-text"));

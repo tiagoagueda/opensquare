@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -70,6 +71,10 @@ namespace OpenSquare.UI
             {
                 Register();
             }
+            else if (ModelsMoved())
+            {
+                RegisterModels(m_Tool);
+            }
 
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             if (KeyInput.Pressed(KeyIds.ToolZoning, keyboard))
@@ -124,6 +129,7 @@ namespace OpenSquare.UI
             Action("zoning.build", "Start a building", IconKind.Construction, ZoningTool.Mode.Place);
             Action("zoning.demolish", "Demolish a building", IconKind.Demolish, ZoningTool.Mode.Demolish);
 
+            RegisterModels(tool);
             RegisterShapes(tool);
 
             HudRegistry.Register(new HudOverlay
@@ -137,6 +143,73 @@ namespace OpenSquare.UI
             RegisterZoneLegend(tool);
             RegisterDemand(tool);
         }
+
+        /// <summary>The ids of the tiles that pick a building to put on a plot (issue #707): this and the asset's full id.</summary>
+        public const string ModelPrefix = "zoning.build.model.";
+
+        // The buildings listed, and the catalog, day and rules they were listed for.
+        readonly List<string> m_Models = new List<string>();
+        int m_ModelsFor = -1, m_ModelRules = -1;
+        long m_ModelDay = long.MinValue;
+
+        /// <summary>True when the packages, the day or the date rules changed since the buildings were listed.</summary>
+        bool ModelsMoved()
+        {
+            long? now = AssetCalendar.Now();
+            long day = now.HasValue ? Core.Calendar.GameCalendar.DayNumber(now.Value) : long.MinValue;
+            if (m_ModelsFor == AssetCatalog.Generation && m_ModelRules == AssetAvailability.Version && m_ModelDay == day) return false;
+            m_ModelsFor = AssetCatalog.Generation;
+            m_ModelRules = AssetAvailability.Version;
+            m_ModelDay = day;
+            return !Buildings().Select(a => ModelPrefix + a.FullId).SequenceEqual(m_Models);
+        }
+
+        /// <summary>The package buildings that grow in a zone of the ruleset and that the calendar and the regions offer today.</summary>
+        static List<CatalogAsset> Buildings() =>
+            AssetCalendar.Offered(AssetCatalog.Current.Growables.Where(a => ZoneCatalog.Zones.Any(z => z.AllowsBuildings && a.Definition.Zones.Contains(z.Group))));
+
+        /// <summary>
+        /// Which building "Start a building" puts on the plot (issue #707): what the zone grows, or one model, a picture each.
+        /// Shown while that tool is in hand.
+        /// </summary>
+        void RegisterModels(ZoningTool tool)
+        {
+            ModelsMoved();
+            foreach (string old in m_Models) HudRegistry.UnregisterOption(old);
+            m_Models.Clear();
+            bool Placing() => tool != null && tool.CurrentMode == ZoningTool.Mode.Place;
+            HudRegistry.Register(new HudMenuOption
+            {
+                // TRANSLATORS: The first choice of the building to start on a plot: none picked, one that fits the zone is
+                Id = "zoning.build.any", Group = Group, Row = "assets", Order = 100, Name = "Any building the zone grows", LucideIcon = "dices",
+                IsSelected = () => Placing() && tool.ModelId == null, Shown = Placing,
+                Select = () => tool.PickModel(null),
+            });
+            int order = 101;
+            foreach (CatalogAsset asset in Buildings())
+            {
+                string fullId = asset.FullId;
+                m_Models.Add(ModelPrefix + fullId);
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = ModelPrefix + fullId, Group = Group, Row = "assets", Order = order++,
+                    Name = asset.Definition.Name, LucideIcon = ModelIcon(asset.Definition),
+                    Package = Core.Modding.ContentOrigin.PackageOfAsset(fullId),
+                    IsSelected = () => Placing() && tool.ModelId == fullId, Shown = Placing,
+                    Select = () => tool.PickModel(fullId),
+                });
+            }
+        }
+
+        static string ModelIcon(AssetDefinition d) =>
+            !string.IsNullOrEmpty(d.Icon) && GlyphPictures.Has(d.Icon) ? d.Icon : PackBuildings.UseOf(d.Type) switch
+            {
+                BuildingUse.Housing => "house",
+                BuildingUse.Shops => "store",
+                BuildingUse.Industry => "factory",
+                BuildingUse.Farming => "tractor",
+                _ => "building-2",
+            };
 
         static MapLegend s_Zones;
 
@@ -395,12 +468,16 @@ namespace OpenSquare.UI
 
             ConsoleCommands.Register(new ConsoleCommand
             {
-                Name = "build", Usage = "<x> <z>", Help = "Starts a building on the free plot at a map point.",
+                Name = "build", Usage = "<x> <z> [model]", Help = "Starts a building on the free plot at a map point: the package model named (its full id), or what the zone grows.",
                 Run = args =>
                 {
                     if (args.Length < 2 || !TryFloat(args[0], out float x) || !TryFloat(args[1], out float z))
-                        return Translations.T("Usage: build <x> <z>");
-                    CommandQueue.Enqueue(new PlaceBuildingCommand(new float2(x, z)));
+                        return Translations.T("Usage: build <x> <z> [model]");
+                    CatalogAsset model = args.Length > 2 ? AssetCatalog.Current.Find(args[2]) ?? AssetCatalog.Current.FindLoose(args[2]) : null;
+                    if (args.Length > 2 && (model == null || !AssetDefinition.IsGrowable(model.Definition.Type)))
+                        // TRANSLATORS: Console output in the zoning console. {0} is what the player typed
+                        return Translations.T("No building of that name grows here: '{0}'.", args[2]);
+                    CommandQueue.Enqueue(new PlaceBuildingCommand(new float2(x, z), model?.FullId));
                     // TRANSLATORS: Console output in the zoning console. Short text: keep the translation short too
                     return Translations.T("Building queued.");
                 },

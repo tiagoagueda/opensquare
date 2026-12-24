@@ -99,6 +99,7 @@ namespace OpenSquare.UI
                 {
                     Id = "parallel.template." + id, Group = Group, Row = "templates", Order = order++,
                     Name = t.Name, LucideIcon = TemplateIcon(t),
+                    Package = ParallelTemplate.PackageOf(id), // a package's template carries the custom mark (#708)
                     IsSelected = () => ParallelTool.Template.Id == templateId,
                     Select = () =>
                     {

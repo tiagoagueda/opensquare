@@ -11,6 +11,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using JunctionChange = OpenSquare.Core.Traffic.JunctionChange;
 
 namespace OpenSquare.UI
 {
@@ -32,7 +33,7 @@ namespace OpenSquare.UI
     /// card's Edit does the same. The page is kept across the card's refreshes
     /// (<see cref="InspectView.Keep"/>) and redrawn here when the roads change.
     /// </summary>
-    public sealed class JunctionHud : MonoBehaviour
+    public sealed partial class JunctionHud : MonoBehaviour
     {
         const int GreenStepMs = 5_000;
         const int OffsetStepMs = 5_000;
@@ -64,6 +65,15 @@ namespace OpenSquare.UI
         /// <summary>The roundabout asked for, until the simulation has built or refused it.</summary>
         SetJunctionRoundaboutCommand m_PendingRoundabout;
 
+        /// <summary>The junction page of the scene, for the card's suggestion (#728); and what the page shows as suggested.</summary>
+        static JunctionHud s_Instance;
+        JunctionChange m_Advised;
+        int m_AdvisedRoundabout = -1;
+
+        /// <summary>The suggestion drawn on the page, and the box it is drawn in.</summary>
+        JunctionAdvisor.Suggestion m_AdviceShown;
+        VisualElement m_AdviceBox;
+
         /// <summary>Why the last roundabout was refused, in English; null when none was.</summary>
         string m_RoundaboutRefusal;
 
@@ -89,6 +99,7 @@ namespace OpenSquare.UI
 
         void Start()
         {
+            s_Instance = this;
             m_Body = Ui.Box("os-col", "os-junction");
             NetworkPieceCard.AddPage(NetworkPiece.Junction, RulesPage, FillJunctionPage,
                 (em, target) => em.HasBuffer<NodeSegment>(target.Entity) && em.GetBuffer<NodeSegment>(target.Entity, isReadOnly: true).Length >= 2);
@@ -99,6 +110,7 @@ namespace OpenSquare.UI
 
         void OnDestroy()
         {
+            if (s_Instance == this) s_Instance = null;
             RoadTool.PickChanged -= OnPickChanged;
             Translations.Changed -= MarkDirty;
         }
@@ -252,9 +264,13 @@ namespace OpenSquare.UI
             }
 
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_Dirty || version != m_ShownVersion || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May)
+            if (m_Dirty || version != m_ShownVersion || PaintStale(em) || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May || AdviceChanged(em))
             {
                 Redraw(em);
+            }
+            else if (m_AdviceBox != null && m_Node != Entity.Null && em.Exists(m_Node) && JunctionAdviceRow.For(em, m_Node) != m_AdviceShown)
+            {
+                FillAdvice(em, m_Node); // the waits counted since, or enough traffic at last
             }
         }
 
@@ -285,6 +301,7 @@ namespace OpenSquare.UI
         {
             m_Body.Clear();
             m_Header = null;
+            m_AdviceBox = null;
             Entity node = m_Node != Entity.Null && em.Exists(m_Node) && em.HasComponent<RoadNode>(m_Node) && em.HasBuffer<NodeSegment>(m_Node)
                 ? m_Node
                 : Entity.Null;
@@ -310,8 +327,12 @@ namespace OpenSquare.UI
             Core.Roads.Lanes.IntersectionControl effective = EffectiveControl(em, node, settings);
 
             // Ready designs (#727), and going back to the game's choice.
+            ReadAdvice(em, node); // #728
             PresetRow(em, node, at, settings, arms, effective);
             WaitRow(em, node);
+            m_AdviceBox = Ui.Box("os-col");
+            FillAdvice(em, node);
+            m_Body.Add(m_AdviceBox);
 
             // Who goes first.
             var controls = Ui.Box("os-row", "os-junction-row");
@@ -327,6 +348,8 @@ namespace OpenSquare.UI
                         s.Control = control;
                     })));
                 b.EnableInClassList("os-junction-auto", !settings.Override && effective == control);
+                b.EnableInClassList("os-junction-advised", (m_Advised == JunctionChange.PriorityRoad && control == Core.Roads.Lanes.IntersectionControl.Priority) ||
+                                                           (m_Advised == JunctionChange.TrafficLights && control == Core.Roads.Lanes.IntersectionControl.Signal));
                 controls.Add(b);
             }
 
@@ -382,6 +405,8 @@ namespace OpenSquare.UI
                 }
             }
 
+            BoxRow(em, node, at); // a painted box, kept clear (#1406, JunctionHud.Paint.cs)
+
             // Each road: its sign (at priority junctions) and its pedestrian crossing.
             bool priority = effective == Core.Roads.Lanes.IntersectionControl.Priority;
             float yaw = CameraYaw();
@@ -395,6 +420,7 @@ namespace OpenSquare.UI
                 VisualElement armRow = ArmRow(at, towards, direction, yaw, arm, shown, priority,
                     effective == Core.Roads.Lanes.IntersectionControl.Signal); // turn-on-red signs (#563)
                 armRow.Add(Ui.Box("os-junction-gap"));
+                StopBackButtons(armRow, at, towards, arm); // #1406, JunctionHud.Paint.cs
                 armRow.Add(FilterButton(at, towards, ModalFilterEditor.KindAt(em, node, s.Segment))); // issue #168
                 if (SetRoadLorryBanCommand.CarriesLorries(SegmentCrossSection.Read(em, s.Segment)))
                 {
@@ -422,7 +448,8 @@ namespace OpenSquare.UI
         /// <summary>
         /// Rebuild the junction as a roundabout, one button per size: the roundabout
         /// tool's ring, centred on the junction. A size that does not fit is greyed,
-        /// with the reason underneath.
+        /// with the reason underneath. On a roundabout's ring the one it has is lit,
+        /// and another rebuilds it with that design (issue #737).
         /// </summary>
         void RoundaboutRow(EntityManager em, Entity node, float3 at)
         {
@@ -432,15 +459,23 @@ namespace OpenSquare.UI
             void Size(string icon, RoundaboutSize size)
             {
                 RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(em, at, size);
+                if (refusal == null && plan.Issue == RoundaboutPlan.Problem.SameDesign)
+                {
+                    row.Add(ControlButton(icon, RoundaboutDesign.Name(size), true, true, () => { }));
+                    return;
+                }
+
                 bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
                 string why = refusal ?? JunctionArms.RoundaboutProblem(plan.Issue)
                     ?? (asState || Core.GameSession.IsScenarioEditor ? null : plan.StateLineRefusal);   // issue #818
                 problem ??= why;
-                row.Add(ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
+                Button b = ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
                 {
                     RememberWait(em, node);
                     SendRoundabout(at, size);
-                }));
+                });
+                b.EnableInClassList("os-junction-advised", m_AdvisedRoundabout == (int)size);
+                row.Add(b);
             }
 
             Size("circle-dot", RoundaboutSize.Compact);
@@ -454,6 +489,49 @@ namespace OpenSquare.UI
             if (shown != null)
             {
                 m_Body.Add(Ui.Raw(Translations.T(shown), "os-note"));
+            }
+        }
+
+        // ---------------------------------------------------------------- the suggestion (#728)
+
+        /// <summary>Notes what is suggested here, to mark its button on the page.</summary>
+        void ReadAdvice(EntityManager em, Entity node)
+        {
+            Core.Traffic.JunctionAdvice advice = JunctionAdviceRow.For(em, node)?.Advice;
+            m_Advised = advice?.Change ?? JunctionChange.None;
+            m_AdvisedRoundabout = m_Advised == JunctionChange.Roundabout ? (int)advice.Roundabout : -1;
+        }
+
+        /// <summary>Draws the suggestion's row in its box; nothing where there is none to give.</summary>
+        void FillAdvice(EntityManager em, Entity node)
+        {
+            m_AdviceBox.Clear();
+            m_AdviceShown = JunctionAdviceRow.For(em, node);
+            if (JunctionArms.VehicleArms(em, node) >= 3 && JunctionAdviceRow.Build(em, node, s => ApplyAdvice(em, node, s)) is VisualElement row) m_AdviceBox.Add(row);
+        }
+
+        /// <summary>Whether something else is suggested than what the page shows, as the traffic is counted.</summary>
+        bool AdviceChanged(EntityManager em)
+        {
+            if (m_Node == Entity.Null || !em.Exists(m_Node) || !em.HasBuffer<NodeSegment>(m_Node)) return false;
+            Core.Traffic.JunctionAdvice advice = JunctionAdviceRow.For(em, m_Node)?.Advice;
+            JunctionChange change = advice?.Change ?? JunctionChange.None;
+            return change != m_Advised || (change == JunctionChange.Roundabout && (int)advice.Roundabout != m_AdvisedRoundabout);
+        }
+
+        /// <summary>Does what is suggested at a junction with the commands the page's own buttons send, the wait before it kept to compare; a refusal shows by the pointer.</summary>
+        internal static void ApplyAdvice(EntityManager em, Entity node, JunctionAdvisor.Suggestion suggestion)
+        {
+            if (!em.Exists(node)) return;
+            if (s_Instance != null) s_Instance.RememberWait(em, node);
+            foreach (ISimCommand command in JunctionAdvisor.Commands(em, node, suggestion, JunctionAdviceRow.AsState))
+            {
+                SentCommands.Send(command);
+                if (s_Instance != null && command is SetJunctionRoundaboutCommand ring)
+                {
+                    s_Instance.m_PendingRoundabout = ring;
+                    s_Instance.m_RoundaboutRefusal = null;
+                }
             }
         }
 
@@ -651,13 +729,13 @@ namespace OpenSquare.UI
                 {
                     Button b = ControlButton(icon, name, arm.OverrideRule && arm.Rule == rule, true,
                         () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                            new ArmSettings { OverrideRule = true, Rule = rule, Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed })));
+                            new ArmSettings { OverrideRule = true, Rule = rule, Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack })));
                     b.EnableInClassList("os-junction-auto", !arm.OverrideRule && shown == rule);
                     row.Add(b);
                 }
 
                 row.Add(ControlButton("dices", Translations.Mark("Let the game choose"), !arm.OverrideRule, true,
-                    () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards, new ArmSettings { Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed }))));
+                    () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards, new ArmSettings { Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack }))));
                 Rule("diamond", Translations.Mark("Priority road"), ApproachRule.Major);
                 Rule("triangle", Translations.Mark("Give way"), ApproachRule.Yield);
                 Rule("octagon", Translations.Mark("Stop"), ApproachRule.Stop);
@@ -667,7 +745,7 @@ namespace OpenSquare.UI
             void Crossing(string icon, string name, CrossingRule crossing) =>
                 row.Add(ControlButton(icon, name, arm.Crossing == crossing, true,
                     () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                        new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed }))));
+                        new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack }))));
             // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("footprints", Translations.Mark("Zebra crossing"), CrossingRule.Marked);
             Crossing("square-dashed", Translations.Mark("Crossing without markings"), CrossingRule.Unmarked);
@@ -681,7 +759,7 @@ namespace OpenSquare.UI
                 void Sign(string icon, string name, Core.Traffic.TurnOnRedSign sign) =>
                     row.Add(ControlButton(icon, name, arm.TurnOnRed == sign, true,
                         () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                            new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = arm.Crossing, TurnOnRed = sign }))));
+                            new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = arm.Crossing, TurnOnRed = sign, StopBack = arm.StopBack }))));
                 Sign("dices", Translations.Mark("Turning on red as the rules say"), Core.Traffic.TurnOnRedSign.None);
                 Sign("circle-check", Translations.Mark("Sign: turning on red allowed here, after stopping"), Core.Traffic.TurnOnRedSign.Allowed);
                 Sign("octagon-alert", Translations.Mark("Sign: no turn on red"), Core.Traffic.TurnOnRedSign.Forbidden);
@@ -907,8 +985,8 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
-        /// A road's own heavy-traffic ban: clicked in turn, no through lorries, no lorries at all,
-        /// none again. A district's ban is a policy; the button shows it when it is stricter.
+        /// A road's own lorry order: clicked in turn, no through lorries, no lorries at all, a lorry
+        /// route (issue #736), none again. A district's ban is a policy; the button shows it when it is stricter.
         /// </summary>
         VisualElement LorryBanButton(EntityManager em, Entity segment)
         {
@@ -920,24 +998,31 @@ namespace OpenSquare.UI
             {
                 Core.Traffic.LorryBan.None => Core.Traffic.LorryBan.ExceptAccess,
                 Core.Traffic.LorryBan.ExceptAccess => Core.Traffic.LorryBan.All,
+                Core.Traffic.LorryBan.All => Core.Traffic.LorryBan.Route, // #736
                 _ => Core.Traffic.LorryBan.None,
             };
             string name = own switch
             {
                 Core.Traffic.LorryBan.ExceptAccess => Translations.Mark("No through lorries on this road: only to load and unload here. Click to ban lorries altogether."),
-                Core.Traffic.LorryBan.All => Translations.Mark("No lorries on this road: vans serve it. Click to lift the ban."),
+                Core.Traffic.LorryBan.All => Translations.Mark("No lorries on this road: vans serve it. Click to make it a lorry route."),
+                Core.Traffic.LorryBan.Route => Translations.Mark("A lorry route: other streets and collectors take lorries for access only. Click to take it away."),
+                _ when effective == Core.Traffic.LorryBan.ExceptAccess && RoutesOnly(em, segment) => Translations.Mark("Access only for lorries, as the town has lorry routes and this is not one. Click to close it to through lorries for good."),
                 _ when effective != Core.Traffic.LorryBan.None => Translations.Mark("The district's heavy-traffic policy keeps lorries off this road. Click to ban through lorries on it too."),
                 _ => Translations.Mark("Lorries may drive here. Click to ban through lorries (access only)."),
             };
 
             float3 middle = em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f);
-            return ControlButton("truck", name, effective != Core.Traffic.LorryBan.None, true, () =>
+            return ControlButton(own == Core.Traffic.LorryBan.Route ? "route" : "truck", name, effective != Core.Traffic.LorryBan.None, true, () =>
             {
                 m_PendingLorryBan = new SetRoadLorryBanCommand(middle, next);
                 m_LorryBanRefusal = null;
                 SentCommands.Send(m_PendingLorryBan);
             });
         }
+
+        /// <summary>Whether a road without an order of its own is access only because the town has lorry routes, not by its district's policy (issue #736).</summary>
+        static bool RoutesOnly(EntityManager em, Entity segment) =>
+            LaneNetworkSystem.AnyLorryRoute(em) && LaneNetworkSystem.LorryBanOf(em, segment, null, false) == Core.Traffic.LorryBan.None;
 
         // ---------------------------------------------------------------- turn bans (issue #161)
 
@@ -1071,8 +1156,13 @@ namespace OpenSquare.UI
         void SignalModeRow(float3 at, JunctionSettings settings)
         {
             var row = Ui.Box("os-row", "os-junction-row");
-            void Mode(string icon, string name, Core.Traffic.SignalMode mode) =>
-                row.Add(ControlButton(icon, name, settings.Mode == mode, true, () => Send(at, Changed(settings, s => s.Mode = mode))));
+            void Mode(string icon, string name, Core.Traffic.SignalMode mode)
+            {
+                Button b = ControlButton(icon, name, settings.Mode == mode, true, () => Send(at, Changed(settings, s => s.Mode = mode)));
+                b.EnableInClassList("os-junction-advised", m_Advised == JunctionChange.AdaptiveLights && mode == Core.Traffic.SignalMode.Adaptive);
+                row.Add(b);
+            }
+
             Mode("clock", Translations.Mark("Fixed time: every stage in turn, the same each cycle"), Core.Traffic.SignalMode.FixedTime);
             Mode("scan", Translations.Mark("Actuated: detectors extend a green while traffic comes and skip stages nobody waits for"), Core.Traffic.SignalMode.Actuated);
             Mode("refresh-ccw-dot", Translations.Mark("Adaptive: cycle and green times worked out each cycle from the traffic measured"), Core.Traffic.SignalMode.Adaptive);

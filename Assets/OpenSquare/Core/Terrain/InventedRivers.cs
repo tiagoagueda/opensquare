@@ -34,7 +34,6 @@ namespace OpenSquare.Core.Terrain
         public const float FloorAtEnd = MapLayouts.RiverFloorAtEnd;
 
         public readonly WaterFeatures Water = new WaterFeatures();
-        readonly List<WaterArea> m_NoAreas = new List<WaterArea>();
         readonly float m_SeaLevel, m_Width, m_ValleyHalf;
         float4 m_Reach; // every point the valleys touch
 
@@ -179,12 +178,17 @@ namespace OpenSquare.Core.Terrain
         /// higher than the lake it leaves. It widens downstream with the area it drains
         /// (<see cref="MapLayouts.DrainageRiverWidth"/>): a piece of its own each time it is half as wide again.
         /// Null when no water drains enough for a river. <paramref name="worn"/> is the ground before the rivers.
+        /// With <paramref name="landforms"/> (issue #961) the rivers of a dry climate are beds with no water but where
+        /// water from beyond the map runs, and those of a hot, wet one wind over their plains.
         /// </summary>
-        public static InventedRivers FromDrainage(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, Func<float2, float> worn)
+        public static InventedRivers FromDrainage(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, Func<float2, float> worn, LandformField landforms = null)
         {
             if (drainage == null || drainage.Rivers.Count == 0) return null;
             int n = drainage.Rivers.Count;
-            var rivers = new InventedRivers(map.SeaLevel, MapLayouts.DrainageSourceWidth(s));
+            Landform winds = landforms?.Meanders;
+            float widen = winds != null ? winds.Widen : 1f;
+            var rivers = new InventedRivers(map.SeaLevel, MapLayouts.DrainageSourceWidth(s) * widen);
+            var oxbows = new List<Oxbow>();
             ProceduralSettings settings = s;
             float2 origin = map.Min, far = map.Max;
             // A cell's place, kept on the map (the grid's last row and column may lie a little past its edge).
@@ -201,8 +205,17 @@ namespace OpenSquare.Core.Terrain
                 {
                     float ground = drainage.Ground[cells[k]];
                     if (k == cells.Length - 1 && river.End == DrainageEnd.Lake) ground = math.max(ground, drainage.LakeLevels[river.Into]);
+                    if (k == cells.Length - 1 && river.End == DrainageEnd.Sink) ground = math.max(ground, PanAt(cells[k])); // a pan is flat: no bed runs on into it
                     floor = math.min(floor, ground);
                     floors[k] = floor;
+                }
+
+                if (winds != null)
+                {
+                    var course = new float2[cells.Length];
+                    for (int k = 0; k < cells.Length; k++) course[k] = At(cells[k]);
+                    lines.Add(Winding(rivers, Rounded(course), cells, floors, r, winds, Width, settings.Seed, origin, far, oxbows));
+                    continue;
                 }
 
                 for (int k = 1; k < cells.Length; k++)
@@ -217,11 +230,33 @@ namespace OpenSquare.Core.Terrain
                 lines.Add(Rounded(points));
             }
 
+            float PanAt(int cell)
+            {
+                float2 p = At(cell);
+                return landforms == null ? float.NaN : landforms.PanLevelAt(p.x, p.y);
+            }
+
+            // A tributary ends on the river it joins, wherever that one winds to.
+            for (int r = 0; winds != null && r < n; r++)
+            {
+                DrainageRiver river = drainage.Rivers[r];
+                if (river.End == DrainageEnd.Joins && river.Into >= 0 && river.Into != r) lines[r][lines[r].Length - 1] = NearestOn(lines[river.Into], lines[r][lines[r].Length - 1]);
+            }
+
             float2 min = new float2(float.MaxValue), max = new float2(float.MinValue);
             for (int k = 0; k < rivers.m_A.Count; k++)
             {
                 min = math.min(min, math.min(rivers.m_A[k], rivers.m_B[k]));
                 max = math.max(max, math.max(rivers.m_A[k], rivers.m_B[k]));
+            }
+
+            foreach (Oxbow oxbow in oxbows)
+            {
+                foreach (float2 p in oxbow.Ring)
+                {
+                    min = math.min(min, p);
+                    max = math.max(max, p);
+                }
             }
 
             rivers.m_Reach = new float4(min - rivers.m_ValleyHalf, max + rivers.m_ValleyHalf);
@@ -275,32 +310,184 @@ namespace OpenSquare.Core.Terrain
                 WaterLine line = whole.Lines[i];
                 int first = drainage.Rivers[i].FromLake >= 0 ? 1 : 0;
                 float width = Width(cells[first]);
+                bool dry = Dry(cells[first]);
                 WaterLine piece = Piece(line, 0, line.Points.Length - 1, width);
+                if (dry) DryOut(piece);
                 rivers.Water.Lines.Add(piece);
                 rivers.m_RiverOf.Add(i);
                 int from = 0;
                 for (int k = first + 1; k < cells.Length - 1; k++)
                 {
                     float wider = Width(cells[k]);
-                    if (wider < width * 1.5f) continue;
+                    bool dries = Dry(cells[k]);
+                    if (wider < width * 1.5f && dries == dry) continue;
                     int at = SplitAfter(line.Points, At(cells[k]));
                     if (at <= from || at >= line.Points.Length - 1) continue;
                     Trim(piece, line, from, at);
                     from = at;
                     width = wider;
+                    dry = dries;
                     piece = Piece(line, from, line.Points.Length - 1, width);
+                    if (dry) DryOut(piece);
                     extra.Add(piece);
                     extraOf.Add(i);
                 }
             }
 
-            float Width(int cell) => MapLayouts.DrainageRiverWidth(settings, drainage.Accumulation[cell], drainage.Options.RiverArea);
+            float Width(int cell) => widen * MapLayouts.DrainageRiverWidth(settings, drainage.Accumulation[cell], drainage.Options.RiverArea);
+
+            // Water runs all year only where it comes in from beyond the map, or out of a lake that does not dry (#961).
+            bool Dry(int cell) => landforms != null && landforms.DriesRivers && drainage.Fed != null && !drainage.Fed[cell];
 
             rivers.Water.Lines.AddRange(extra);
             rivers.m_RiverOf.AddRange(extraOf);
             rivers.Water.SeaLevel = map.SeaLevel;
             SetBounds(rivers.Water.Lines);
+            foreach (Oxbow oxbow in oxbows) rivers.AddOxbow(oxbow, SurfaceNear(whole.Lines[oxbow.River], oxbow.By), worn);
             return rivers;
+        }
+
+        // A dry bed (#961): shallower than a river's, with no water of its own.
+        static void DryOut(WaterLine line)
+        {
+            line.Kind = WaterLine.WadiKind;
+            line.Depth = math.min(line.Depth, 1.6f);
+        }
+
+        // A bend a winding river has cut off (#961): its outline, the river beside it and the place on the river it lies by.
+        sealed class Oxbow
+        {
+            public float2[] Ring;
+            public int River;
+            public float2 By;
+        }
+
+        /// <summary>
+        /// A river's course winding over the plains (issue #961): bends to one side and the other, each as long as
+        /// half the landform's size in river widths, dying out where the valley is steep and at the river's ends. Some
+        /// bends are cut off: the river runs almost straight past them and the old bend is left beside it. The valley
+        /// follows the course. Drawn with parabolas, so every machine makes the same.
+        /// </summary>
+        static float2[] Winding(InventedRivers rivers, float2[] course, int[] cells, float[] floors, int river, Landform winds, Func<int, float> width,
+            uint seed, float2 min, float2 max, List<Oxbow> oxbows)
+        {
+            float total = 0f;
+            for (int k = 1; k < course.Length; k++) total += math.distance(course[k - 1], course[k]);
+            float spacing = math.max(20f, math.clamp(winds.Size, 6f, 30f) * width(cells[cells.Length / 2]) / 14f);
+            int count = math.max(2, (int)math.ceil(total / spacing) + 1);
+            float step = total / (count - 1);
+            var points = new float2[count];
+            var cell = new float[count]; // where each point lies along the cells
+            int seg = 1;
+            float along = 0f;
+            for (int k = 0; k < count; k++)
+            {
+                float want = math.min(k * step, total);
+                while (seg < course.Length - 1 && along + math.distance(course[seg - 1], course[seg]) < want)
+                {
+                    along += math.distance(course[seg - 1], course[seg]);
+                    seg++;
+                }
+
+                float t = math.saturate((want - along) / math.max(math.distance(course[seg - 1], course[seg]), 1e-3f));
+                points[k] = math.lerp(course[seg - 1], course[seg], t);
+                cell[k] = total > 0f ? want / total * (cells.Length - 1) : 0f;
+            }
+
+            uint salt = Geology.GeoNoise.Hash(seed ^ 0x3EA9D3u, (uint)river);
+            var moved = (float2[])points.Clone();
+            float phase = 0f;
+            for (int k = 1; k < count - 1; k++)
+            {
+                int at = math.min((int)cell[k], cells.Length - 1);
+                float w = width(cells[at]), wave = math.clamp(winds.Size, 6f, 30f) * w;
+                phase += step / (0.5f * wave);
+                int bend = (int)math.floor(phase);
+                float t = phase - bend, side = (bend & 1) == 0 ? 1f : -1f;
+                int lo = math.max(0, at - 4), hi = math.min(cells.Length - 1, at + 4);
+                float fall = (floors[lo] - floors[hi]) / math.max((hi - lo) * total / math.max(cells.Length - 1, 1), 1f);
+                float ends = math.saturate(math.min(k * step, total - k * step) / wave);
+                float free = ends * (1f - math.smoothstep(0.004f, 0.014f, fall));
+                float swing = math.min(winds.Height * w, 0.4f * rivers.m_ValleyHalf) * free * (0.6f + 0.4f * (float)Geology.GeoNoise.Unit(salt, bend, 1));
+                bool cut = Geology.GeoNoise.Unit(salt, bend, 2) < winds.Share;
+                if (cut) swing *= 0.3f;
+                float2 tangent = math.normalizesafe(points[k + 1] - points[k - 1]);
+                float2 normal = new float2(-tangent.y, tangent.x) * side;
+                moved[k] = math.clamp(points[k] + normal * swing * 4f * t * (1f - t), min, max);
+
+                bool middle = t <= 0.5f && t + step / (0.5f * wave) > 0.5f;
+                if (!cut || !middle || free < 0.9f) continue;
+                float radius = 0.19f * wave, half = 0.4f * w;
+                float2 centre = moved[k] + normal * (1.2f * w + 10f);
+                const int Steps = 12;
+                var ring = new float2[2 * (Steps + 1)];
+                bool inside = true;
+                for (int e = 0; e <= Steps; e++)
+                {
+                    float u = 2f * e / Steps - 1f, d = 1f + u * u; // a half circle without sines
+                    float2 way = tangent * (2f * u / d) + normal * ((1f - u * u) / d);
+                    float thick = half * (1f - 0.75f * u * u);
+                    ring[e] = centre + way * (radius + thick);
+                    ring[ring.Length - 1 - e] = centre + way * (radius - thick);
+                    inside &= math.all(ring[e] > min + 20f) && math.all(ring[e] < max - 20f);
+                }
+
+                if (inside) oxbows.Add(new Oxbow { Ring = ring, River = river, By = moved[k] });
+            }
+
+            for (int k = 1; k < count; k++)
+            {
+                rivers.m_A.Add(moved[k - 1]);
+                rivers.m_B.Add(moved[k]);
+                rivers.m_Floor.Add(new float2(FloorAt(cell[k - 1]), FloorAt(cell[k])));
+            }
+
+            return moved;
+
+            float FloorAt(float c)
+            {
+                int i = math.min((int)c, floors.Length - 2);
+                return math.lerp(floors[i], floors[i + 1], c - i);
+            }
+        }
+
+        // A cut-off bend holds water at its river's level where the ground round it lies a little higher, and nothing where it does not or water stands already.
+        void AddOxbow(Oxbow oxbow, float level, Func<float2, float> worn)
+        {
+            if (!(level > m_SeaLevel + 0.5f)) return;
+            float2 lo = new float2(float.MaxValue), hi = new float2(float.MinValue);
+            foreach (float2 p in oxbow.Ring)
+            {
+                float ground = Valley(p, worn(p));
+                if (ground < level + 0.1f || ground > level + 3f) return;
+                lo = math.min(lo, p);
+                hi = math.max(hi, p);
+                foreach (WaterLine line in Water.Lines)
+                {
+                    if (p.x < line.Bounds.x || p.x > line.Bounds.z || p.y < line.Bounds.y || p.y > line.Bounds.w) continue;
+                    if (math.distance(NearestOn(line.Points, p), p) < line.Width * 0.5f + WaterFeatures.BankWidth) return;
+                }
+            }
+
+            var area = new WaterArea { Kind = "oxbow", Surface = level, Bounds = new float4(lo, hi) };
+            area.Rings.Add(oxbow.Ring);
+            Water.Areas.Add(area);
+        }
+
+        static float2 NearestOn(float2[] points, float2 p)
+        {
+            float best = float.MaxValue;
+            float2 nearest = p;
+            for (int k = 1; k < points.Length; k++)
+            {
+                float2 a = points[k - 1], ab = points[k] - a;
+                float2 q = a + ab * math.saturate(math.dot(p - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
+                if (math.distancesq(q, p) >= best) continue;
+                best = math.distancesq(q, p);
+                nearest = q;
+            }
+
+            return nearest;
         }
 
         // A course along grid cells, its corners cut twice (Chaikin), its ends kept.
@@ -492,7 +679,7 @@ namespace OpenSquare.Core.Terrain
         public float GroundAt(in MapDefinition map, float2 p, float raw, out float surface)
         {
             float ground = Valley(p, raw);
-            WaterFeatures.Evaluate(p, ref ground, out surface, Water.Lines, m_NoAreas, map.CellSize);
+            WaterFeatures.Evaluate(p, ref ground, out surface, Water.Lines, Water.Areas, map.CellSize);
             return ground;
         }
 

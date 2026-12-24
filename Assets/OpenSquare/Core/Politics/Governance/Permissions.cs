@@ -214,6 +214,8 @@ namespace OpenSquare.Core.Politics
             ("road.bulldoze", Permissions.RoadsDemolish),
             ("road.junction", Permissions.RoadsTraffic),
             ("road.speedzone", Permissions.RoadsTraffic), // issue #734
+            ("road.lorries", Permissions.RoadsTraffic), // issue #736
+            ("road.low-traffic", Permissions.RoadsTraffic), // issue #735
             ("track.restriction", Permissions.RoadsTraffic), // issue #1002: the speed restriction brush
             ("road.", Permissions.RoadsBuild),
             ("terrain.", Permissions.TerrainShape),
@@ -230,6 +232,12 @@ namespace OpenSquare.Core.Politics
             ("transport.bus.line", Permissions.TransportLines),
             ("transport.", Permissions.TransportFacilities),
             ("props.", Permissions.PropsPlace),
+            ("paint.hatching", Permissions.RoadsBuild), // issue #1406: paint vehicles go by is public works
+            ("paint.box", Permissions.RoadsBuild),
+            ("paint.clear", Permissions.RoadsBuild),
+            ("paint.", Permissions.PropsPlace), // words, pictures and colours only show
+            ("surface.plaza", Permissions.RoadsBuild), // issue #701: a plaza is public works, as a street
+            ("surface.", Permissions.PropsPlace), // issue #702: painted ground, strips and stamps
             ("services.remove", Permissions.ServicesBuild),
             ("services.", Permissions.ServicesBuild),
         };
