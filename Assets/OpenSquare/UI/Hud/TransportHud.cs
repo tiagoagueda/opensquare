@@ -162,6 +162,9 @@ namespace OpenSquare.UI
                 });
             }
 
+            // How lines are drawn: the wizard, stop by stop, and suggestions (#715, #716).
+            LineWizardCard.Register(tool, buses);
+
             foreach (string group in new[] { parking, buses })
             {
                 HudRegistry.Register(new HudTool

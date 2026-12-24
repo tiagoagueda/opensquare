@@ -3,7 +3,6 @@
 id = "sandstone-tenement"
 name = "Sandstone tenement"
 description = "A four-storey tenement of red sandstone with bay windows, chimney stacks and a common stair, the flats of Scottish and northern English towns."
-placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
 model = "model.glb"
@@ -16,6 +15,7 @@ available = "1860"
 discontinued = "1914"
 regions = ["europe"]
 countries = ["GB", "IE"]
+placement = "middle"
 
 [capacity]
 households = 12

@@ -83,6 +83,17 @@ namespace OpenSquare.Presentation.Sky
         readonly List<Matrix4x4> m_Columns = new List<Matrix4x4>();
         AssetModel m_Column;
 
+        /// <summary>The road and the place along it of each lamp of <see cref="Columns"/>, for what hangs on the columns (festive lights, #785).</summary>
+        readonly List<(Entity road, int along)> m_ColumnSites = new List<(Entity road, int along)>();
+
+        /// <summary>Where each lamp column stands: its foot, +Z towards the road.</summary>
+        internal IReadOnlyList<Matrix4x4> Columns => m_Columns;
+
+        internal IReadOnlyList<(Entity road, int along)> ColumnSites => m_ColumnSites;
+
+        /// <summary>Changes when the lamps are placed again.</summary>
+        internal int ColumnsVersion { get; private set; }
+
         /// <summary>
         /// The same instances sorted into map chunks for drawing (issue #1124), set again when the lamps are placed
         /// again (<see cref="m_ListsDirty"/>) or the column model changes.
@@ -265,6 +276,8 @@ namespace OpenSquare.Presentation.Sky
                 m_BuiltVersion = 0;
                 m_Poles.Clear();
                 m_Columns.Clear();
+                m_ColumnSites.Clear();
+                ColumnsVersion++;
                 m_Pools.Clear();
                 m_Heads.Clear();
                 ClearTunnelLights();
@@ -297,6 +310,8 @@ namespace OpenSquare.Presentation.Sky
             m_BuiltOn = map;
             m_Poles.Clear();
             m_Columns.Clear();
+            m_ColumnSites.Clear();
+            ColumnsVersion++;
             m_Pools.Clear();
             m_Heads.Clear();
             ClearTunnelLights();
@@ -334,7 +349,7 @@ namespace OpenSquare.Presentation.Sky
                     IReadOnlyList<LampCoverage.LitSpan> spans = section.LampsAuto ? Simulation.Roads.StreetLighting.LitSpans(em, entity) : null;
                     if (spans == null || spans.Count > 0)
                     {
-                        AddLamps(segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
+                        AddLamps(entity, segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
                     }
                 }
             }
@@ -347,7 +362,7 @@ namespace OpenSquare.Presentation.Sky
         /// and on a viaduct they stand on the deck. With <paramref name="spans"/> (an automatic road's lit
         /// stretches, fractions of its whole curve), only within them.
         /// </summary>
-        void AddLamps(in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
+        void AddLamps(Entity road, in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -399,6 +414,7 @@ namespace OpenSquare.Presentation.Sky
                 m_Poles.Add(Matrix4x4.TRS(basePosition, rotation, Vector3.one));
                 // The column model's arm is its +Z: towards the road.
                 m_Columns.Add(Matrix4x4.TRS(basePosition, Quaternion.LookRotation(new Vector3(-right.x, 0f, -right.z), Vector3.up), Vector3.one));
+                m_ColumnSites.Add((road, i));
 
                 float3 head = pole - right * ArmReach;
                 float roadHeight = onDeck ? centre.y : MapSession.GroundHeight(head.x, head.z);

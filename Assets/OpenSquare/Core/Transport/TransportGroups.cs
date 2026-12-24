@@ -71,6 +71,8 @@ namespace OpenSquare.Core.Transport
 
         public static TransportGroup Of(HelicopterServiceType type) => Or(type.Group, TransportGroup.Air);
 
+        public static TransportGroup Of(SeaplaneServiceType type) => Or(type.Group, TransportGroup.Air);
+
         public static TransportGroup Of(StreetLiftType type) => Or(type.Group, TransportGroup.Funiculars);
 
         public static TransportGroup Of(FunicularType type) => Or(type.Group, TransportGroup.Funiculars);

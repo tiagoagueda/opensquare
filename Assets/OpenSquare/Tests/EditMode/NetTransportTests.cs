@@ -211,7 +211,7 @@ namespace OpenSquare.Tests
                 server.Send(new byte[70_000]);
                 Assert.That(WaitReceive(client).Length, Is.EqualTo(70_000));
                 client.Close();
-                Wait(() => server.State == NetConnectionState.Closed);
+                WaitClosed(server);
                 Assert.That(server.State, Is.EqualTo(NetConnectionState.Closed));
 
                 // A raw peer claiming a 2 GiB frame is cut off; the listener goes on.
@@ -220,7 +220,7 @@ namespace OpenSquare.Tests
                     raw.Connect(IPAddress.Loopback, listener.Port);
                     INetConnection victim = WaitAccept(listener);
                     raw.GetStream().Write(new byte[] { 0xFF, 0xFF, 0xFF, 0x7F, 1, 2 }, 0, 6);
-                    Wait(() => victim.State == NetConnectionState.Closed);
+                    WaitClosed(victim);
                     Assert.That(victim.State, Is.EqualTo(NetConnectionState.Closed));
                     Assert.That(victim.CloseReason, Does.Contain("refused"));
                 }
@@ -245,8 +245,8 @@ namespace OpenSquare.Tests
                 long clientBefore = client.Activity;
 
                 // Nobody sends anything: the writer threads' keepalives still arrive.
-                // Up to 15 s on a slow machine; a run that passes leaves as soon as both have heard one (#1040).
-                Wait(() => server.Activity > before && client.Activity > clientBefore, 15000);
+                // A run that passes leaves as soon as both have heard one (#1040).
+                Wait(() => server.Activity > before && client.Activity > clientBefore);
                 Assert.That(server.Activity, Is.GreaterThan(before));
                 Assert.That(client.Activity, Is.GreaterThan(clientBefore));
                 Assert.That(server.TryReceive(out _), Is.False, "keepalives are not delivered");
@@ -265,12 +265,26 @@ namespace OpenSquare.Tests
             }
 
             INetConnection c = new TcpNetDialer().Dial("127.0.0.1:" + port);
-            Wait(() => c.State == NetConnectionState.Closed, 15_000);
+            WaitClosed(c);
             Assert.That(c.State, Is.EqualTo(NetConnectionState.Closed));
             Assert.That(c.CloseReason, Does.Contain("connect"));
         }
 
-        internal static void Wait(Func<bool> done, int ms = 5000)
+        /// <summary>
+        /// When a wait for something that must happen is called a hang. No
+        /// claim about speed: on a machine busy with other test runs a close
+        /// that takes milliseconds alone took over 5 s (#1526).
+        /// </summary>
+        internal const int HangMs = 60_000;
+
+        /// <summary>Waits until the TCP connection <paramref name="c"/> has closed, on its own event.</summary>
+        internal static void WaitClosed(INetConnection c)
+        {
+            Assert.That(((TcpNetConnection)c).ClosedEvent.Wait(HangMs), Is.True, "it closes; it is " + c.State);
+        }
+
+        /// <summary>Waits until <paramref name="done"/>, looking every 2 ms; the caller checks what it waited for.</summary>
+        internal static void Wait(Func<bool> done, int ms = HangMs)
         {
             var watch = Stopwatch.StartNew();
             while (!done() && watch.ElapsedMilliseconds < ms)

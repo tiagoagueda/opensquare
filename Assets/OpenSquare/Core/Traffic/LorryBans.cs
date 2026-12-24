@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Politics.Policies;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Traffic
@@ -21,6 +22,12 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>No lorries at all: routes never enter the road; places on it are served by vans.</summary>
         All = 2,
+
+        /// <summary>
+        /// A lorry route (issue #736): lorries drive here, and once the town has any route its other
+        /// local streets and collectors are for lorries' access only (<see cref="LorryBans.UnderRoutes"/>).
+        /// </summary>
+        Route = 3,
     }
 
     /// <summary>
@@ -36,6 +43,8 @@ namespace OpenSquare.Core.Traffic
     /// for lorries' access only (<see cref="AccessOnlyOn"/>, <c>Lane.AccessOnlyFor</c>), which the
     /// pathfinder charges a lorry <see cref="AccessPenaltySeconds"/> to enter from a lane that is
     /// not, so lorries drive in only to reach a place there. Vans are cars, never lorries.
+    /// A road may also be a lorry route (<see cref="LorryBan.Route"/>, issue #736): the first one
+    /// makes the town's other local streets and collectors access only for lorries (<see cref="UnderRoutes"/>).
     /// <para>
     /// Kept with the map (<c>TerrainMap.LorryBans</c>) and saved in the
     /// <c>traffic.lorry_bans</c> section, in key order, so it is the same on every machine.
@@ -45,7 +54,7 @@ namespace OpenSquare.Core.Traffic
     public sealed class LorryBans
     {
         /// <summary>The layout <see cref="Write"/> writes (the <c>traffic.lorry_bans</c> section's version).</summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         /// <summary>
         /// What entering a road a lorry may use for access only costs a lorry's route, seconds
@@ -125,11 +134,71 @@ namespace OpenSquare.Core.Traffic
             return any ? (h ^ districtRevision) * 0x100000001B3UL : h;
         }
 
-        /// <summary>The stricter of two bans.</summary>
-        public static LorryBan Stricter(LorryBan a, LorryBan b) => (LorryBan)Math.Max((byte)Clean(a), (byte)Clean(b));
+        /// <summary>The stricter of two bans; a lorry route is no ban, so it gives way to any.</summary>
+        public static LorryBan Stricter(LorryBan a, LorryBan b)
+        {
+            a = Clean(a);
+            b = Clean(b);
+            if (a == LorryBan.Route) return b == LorryBan.None ? a : b;
+            if (b == LorryBan.Route) return a == LorryBan.None ? b : a;
+            return (LorryBan)Math.Max((byte)a, (byte)b);
+        }
 
         /// <summary>A ban as stored: unknown values (a newer save) count as <see cref="LorryBan.All"/>.</summary>
-        public static LorryBan Clean(LorryBan ban) => ban > LorryBan.All ? LorryBan.All : ban;
+        public static LorryBan Clean(LorryBan ban) => ban > LorryBan.Route ? LorryBan.All : ban;
+
+        /// <summary>
+        /// The truck-route rule (issue #736): in a town with lorry routes (<paramref name="anyRoute"/>),
+        /// a local street or collector of its own that nothing else is said about
+        /// (<paramref name="ban"/> none) is for lorries' access only. Its arterials and rural roads,
+        /// and the state's roads (<paramref name="state"/>), stay open to them.
+        /// </summary>
+        public static LorryBan UnderRoutes(LorryBan ban, bool anyRoute, RoadClass roadClass, bool state) =>
+            Clean(ban) == LorryBan.None && anyRoute && !state && (roadClass == RoadClass.Local || roadClass == RoadClass.Collector)
+                ? LorryBan.ExceptAccess
+                : Clean(ban);
+
+        /// <summary>
+        /// Whether a road is signed where it meets <paramref name="others"/> (issue #736): one closed
+        /// to lorries, or to through ones, where some other road lets them come from; a lorry route
+        /// where some other road is not one.
+        /// </summary>
+        public static bool NeedsSign(LorryBan ban, IReadOnlyList<LorryBan> others)
+        {
+            if (ban == LorryBan.None) return false;
+            foreach (LorryBan other in others)
+            {
+                if (ban == LorryBan.Route ? other != LorryBan.Route
+                    : other == LorryBan.None || other == LorryBan.Route || ban == LorryBan.All && other == LorryBan.ExceptAccess) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether any road for which <paramref name="exists"/> holds is a lorry route (a route's road may have been demolished since).</summary>
+        public bool AnyRoute(Func<ulong, bool> exists)
+        {
+            foreach (KeyValuePair<ulong, LorryBan> e in m_Roads)
+            {
+                if (e.Value == LorryBan.Route && exists(e.Key)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether any road, there still or not, is marked as a lorry route.</summary>
+        public bool HasRoutes
+        {
+            get
+            {
+                foreach (LorryBan ban in m_Roads.Values)
+                {
+                    if (ban == LorryBan.Route) return true;
+                }
+
+                return false;
+            }
+        }
 
         /// <summary>Sets or (with <see cref="LorryBan.None"/>) lifts a road's own ban; whether anything changed.</summary>
         public bool SetRoad(ulong roadKey, LorryBan ban)
@@ -213,7 +282,9 @@ namespace OpenSquare.Core.Traffic
             for (int i = 0; i < roads; i++)
             {
                 ulong key = r.ReadUInt64();
-                var ban = Clean((LorryBan)r.ReadByte());
+                var ban = (LorryBan)r.ReadByte();
+                // Version 1 had no lorry routes: whatever lay past its last value was the strictest ban.
+                ban = version < 2 && ban > LorryBan.All ? LorryBan.All : Clean(ban);
                 if (ban != LorryBan.None) readRoads[key] = ban;
             }
 

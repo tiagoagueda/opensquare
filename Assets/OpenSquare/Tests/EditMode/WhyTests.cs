@@ -119,6 +119,7 @@ namespace OpenSquare.Tests
             }
 
             approval += world.LocalProjectEffect(o, v);
+            approval += PoliticsWorld.GroupEffect(o); // the interest groups came later (#756)
             return PMath.Clamp(approval, 0, 10_000);
         }
 

@@ -9,7 +9,7 @@ same on every street. Every growable model must grow on some plot of each
 zone group it lists under the default ruleset: the script runs the game's
 fit test over every plot size (growth(), with europe_workplaces.py's copy
 of PackBuildings.TryFit) and refuses to write one that fits none, except
-those in GROWS_NOWHERE.
+those in NOT_IN_EVERY_GROUP.
 
 core.europe-construction: what stands on a building site or a demolition
 site: site cabins, a toilet, a skip, an excavator, a long-reach demolition
@@ -55,19 +55,20 @@ CITY, SITE = "core.europe-city", "core.europe-construction"
 
 def asset(pack, id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
           zones=None, basement_levels=1, depth_m=None, footing=None, icon=None, centred_footing=False, recentre=False,
-          footing_at=None, regions=None, countries=None):
+          footing_at=None, regions=None, countries=None, props_menu=False):
     """Registers a builder in a pack. footing = (width, depth) of what is
     underground; None means the model's own rectangle. centred_footing puts
     the footing on the origin (masts, trees) instead of the model's middle;
     footing_at = (x, z) puts it there (the tower crane's mast). regions and
-    countries tag it with its world regions and ISO countries (#962)."""
+    countries tag it with its world regions and ISO countries (#962).
+    props_menu: only the props menu puts it up (#618, #1476)."""
     def wrap(fn):
         PACKS[pack]["assets"].append(dict(
             id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
             households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
             depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
             footing=footing, icon=icon, centred=centred_footing, recentre=recentre, footing_at=footing_at,
-            regions=regions, countries=countries, build=fn))
+            regions=regions, countries=countries, props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -801,7 +802,7 @@ def traffic_signal(m):
 
 @city("statue", "Statue on a plinth",
       "A bronze figure on a stone plinth, for the middle of a square.",
-      "prop", basement_levels=0, depth_m=1.5, icon="landmark")
+      "prop", basement_levels=0, depth_m=1.5, icon="landmark", props_menu=True)
 def statue(m):
     m.box("render_grey", -1.5, 1.5, 0.0, 0.4, -1.5, 1.5)
     m.box("render_grey", -1.0, 1.0, 0.4, 2.8, -1.0, 1.0)
@@ -821,7 +822,7 @@ def hedge(m):
 
 @city("tree-oak", "English oak",
       "A broad oak of parks and fields across Europe. About 20 m.",
-      "prop", basement_levels=0, depth_m=2.0, footing=(3.0, 3.0), centred_footing=True, icon="trees")
+      "prop", basement_levels=0, depth_m=2.0, footing=(3.0, 3.0), centred_footing=True, icon="trees", props_menu=True)
 def tree_oak(m):
     m.frustum("bark", 0, 0, 0.5, 0.35, 0.0, 5.0, seg=8)
     m.beam("bark", (0, 4.5, 0), (3.0, 8.0, 0.5), 0.35)
@@ -867,7 +868,7 @@ def tree_palm(m):
 
 @city("tree-poplar", "Lombardy poplar",
       "A column-shaped poplar lining country roads and canals. About 25 m.",
-      "prop", basement_levels=0, depth_m=1.5, footing=(2.0, 2.0), centred_footing=True, icon="tree-pine")
+      "prop", basement_levels=0, depth_m=1.5, footing=(2.0, 2.0), centred_footing=True, icon="tree-pine", props_menu=True)
 def tree_poplar(m):
     m.frustum("bark", 0, 0, 0.3, 0.2, 0.0, 3.0, seg=6)
     m.ellipsoid("leaf_green", 0, 14.0, 0, 2.2, 11.0, 2.2, seg=8, rings=7)
@@ -1100,7 +1101,8 @@ ANIMATION["tower-crane"] = ANIMATION_CRANE
 
 def asset_toml(a, lo, hi, script, regions=None, countries=None):
     """The asset.toml of a building or prop. regions and countries (#962), or the asset's own
-    "regions" and "countries" entries, tag it with its world regions and ISO countries."""
+    "regions" and "countries" entries, tag it with its world regions and ISO countries; its own
+    "placement" entry, if any, says where in a row it stands."""
     width, depth, height = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
     lines = [
         "# OpenSquare asset. Lengths in metres, model axes (+Y up, front faces +Z). See docs/ASSETS.md.",
@@ -1122,7 +1124,8 @@ def asset_toml(a, lo, hi, script, regions=None, countries=None):
     ) + (
         [f"season = {quote(a['season'])}", f"variant_of = {quote(a['variant_of'])}"] if a.get("variant_of") else []
     ) + date_lines(a["id"], a.get("real_name") is not None) + region_lines(
-        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
+        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries"),
+        a.get("placement")
     ) + [
         "",
         "[capacity]",
@@ -1162,11 +1165,10 @@ def recentre(m):
         pos[:] = [(round(x - dx, 4), y, round(z - dz, 4)) for x, y, z in pos]
 
 
-# Growables the default ruleset has no zone for yet, and why. Everything else
-# must grow on some plot of every zone group it lists (issue #30).
-GROWS_NOWHERE = {
-    "office-tower": "no zone of the default rules allows a mainly office building over 25 m; "
-                    "it waits for a high-rise business zone",
+# (growable, zone group it lists) pairs that fit no plot of that group, and why. Every other
+# growable must grow on some plot of every zone group it lists (issue #30).
+NOT_IN_EVERY_GROUP = {
+    ("office-tower", "mixed"): "grows in the business district (commercial), but no mixed zone of the default rules allows a building over 35 m",
 }
 
 
@@ -1198,7 +1200,7 @@ def refuse_what_never_grows(pack):
     from europe_workplaces import ZONES
     refused = []
     for a in pack["assets"]:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["id"] in GROWS_NOWHERE:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
             continue
         m = Mesh()
         a["build"](m)
@@ -1208,7 +1210,11 @@ def refuse_what_never_grows(pack):
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
         share = growth(a, w, d, h)
         for group in a["zones"]:
-            if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group):
+            grows = any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group)
+            if (a["id"], group) in NOT_IN_EVERY_GROUP:
+                if grows:
+                    refused.append(f"{a['id']}: grows in a '{group}' zone now, so take it out of NOT_IN_EVERY_GROUP")
+            elif not grows:
                 refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m, {a['storeys']} storeys, "
                                f"fits no plot of the '{group}' zones under the default rules")
     if refused:

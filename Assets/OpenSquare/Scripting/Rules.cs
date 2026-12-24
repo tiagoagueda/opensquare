@@ -117,6 +117,8 @@ namespace OpenSquare.Scripting
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
+            Core.Traffic.MotorcycleRules.SetTreatment(ruleset?.Traffic?.MotorcyclesInBusLanes, ruleset?.Traffic?.MotorcycleParking,
+                ruleset?.Traffic?.MotorcycleFiltering, ruleset?.Traffic?.CourierMotorcyclePermille); // issue #935
             Core.Traffic.TramSignalRules.Set(ruleset?.Traffic?.TramSignals, ruleset?.Traffic?.TramSignalsByCountry, ruleset?.Country); // #1259
             Core.Air.AerodromeRules.Set(ruleset?.Aerodromes, ruleset?.Country); // issue #1415
             Core.Air.SeaplaneRules.Set(ruleset?.Seaplane, ruleset?.Country); // issue #1424
@@ -130,6 +132,7 @@ namespace OpenSquare.Scripting
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
+            Core.Calendar.RestDays.Set(ruleset?.RestDays, ruleset?.RestDaysByCountry, ruleset?.Country); // issue #773
         }
 
         /// <summary>Who goes first in traffic, from the ruleset's <c>traffic</c> table.</summary>
@@ -451,6 +454,7 @@ namespace OpenSquare.Scripting
             Core.Disasters.EarthquakeRules.Current = null;
             Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = null;
+            Core.Calendar.RestDays.Reset(); // issue #773
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

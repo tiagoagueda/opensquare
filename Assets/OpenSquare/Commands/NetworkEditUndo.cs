@@ -73,6 +73,8 @@ namespace OpenSquare.Commands
                     return Sections(feature.Edits, feature.Context, builtTick, now);
                 case SetLampChoiceCommand lamps when lamps.Edits != null && lamps.Edits.Count > 0:
                     return Sections(lamps.Edits, lamps.Context, builtTick, now); // #1146
+                case ReplaceRoadsCommand replaced when replaced.Edits != null && replaced.Edits.Count > 0:
+                    return Sections(replaced.Edits, replaced.Context, builtTick, now); // #692
                 default:
                     return null;
             }
@@ -202,7 +204,8 @@ namespace OpenSquare.Commands
             bool lines = Kind == UndoKind.LineChange;
             return CommandLimits.First(
                 lines || Kind == UndoKind.SectionChange ? null : $"Kind {(int)Kind} is not a network edit",
-                CommandLimits.Count("Points", Points, NetworkRuns.MaxPieces),
+                // A run or a dragged stretch, or the roads an area held (#692).
+                CommandLimits.Count("Points", Points, lines ? NetworkRuns.MaxPieces : System.Math.Max(NetworkRuns.MaxPieces, AreaSelection.MaxItems)),
                 (lines ? WasTypes?.Length == n && BecameTypes?.Length == n : WasSections?.Length == n && BecameSections?.Length == n)
                     ? null
                     : "The pieces' before and after differ in length",

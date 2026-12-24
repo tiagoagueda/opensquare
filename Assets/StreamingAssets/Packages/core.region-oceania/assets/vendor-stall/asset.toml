@@ -13,6 +13,7 @@ height_m = 2.7
 storeys = 1
 available = "1950"
 icon = "store"
+props_menu = true
 regions = ["oceania"]
 
 [capacity]

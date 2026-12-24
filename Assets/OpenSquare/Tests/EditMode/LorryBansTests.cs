@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Politics.Policies;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Traffic;
 
@@ -59,6 +60,36 @@ namespace OpenSquare.Tests
             Assert.That(LorryBans.AccessOnlyOn(VehicleMask.Bus | VehicleMask.Taxi, LorryBan.ExceptAccess), Is.EqualTo(VehicleMask.None),
                 "a bus lane carries no lorries to let in");
             Assert.That(LorryBans.AccessOnlyOn(VehicleMask.Pedestrian, LorryBan.ExceptAccess), Is.EqualTo(VehicleMask.None));
+        }
+
+        [Test]
+        public void ALorryRouteIsOpenToLorriesAndADistrictsBanStillHolds()
+        {
+            VehicleMask road = VehicleMask.Car | VehicleMask.Lorry | VehicleMask.Bus;
+            Assert.That(LorryBans.AllowedOn(road, LorryBan.Route), Is.EqualTo(road));
+            Assert.That(LorryBans.AccessOnlyOn(road, LorryBan.Route), Is.EqualTo(VehicleMask.None));
+            var bans = new LorryBans();
+            bans.SetRoad(1, LorryBan.Route);
+            Assert.That(bans.For(1, LorryBan.None), Is.EqualTo(LorryBan.Route));
+            Assert.That(bans.For(1, LorryBan.All), Is.EqualTo(LorryBan.All), "the district's policy is decided by politics");
+            Assert.That(bans.AnyRoute(key => key == 1), Is.True);
+            Assert.That(bans.AnyRoute(key => false), Is.False, "a route on a road that is gone makes no rule");
+        }
+
+        [Test]
+        public void OnceThereIsARouteOtherStreetsAndCollectorsAreAccessOnly()
+        {
+            foreach (RoadClass c in new[] { RoadClass.Local, RoadClass.Collector })
+            {
+                Assert.That(LorryBans.UnderRoutes(LorryBan.None, true, c, false), Is.EqualTo(LorryBan.ExceptAccess), c.ToString());
+                Assert.That(LorryBans.UnderRoutes(LorryBan.None, false, c, false), Is.EqualTo(LorryBan.None), "no routes, no rule");
+                Assert.That(LorryBans.UnderRoutes(LorryBan.None, true, c, true), Is.EqualTo(LorryBan.None), "the state's roads stay open");
+                Assert.That(LorryBans.UnderRoutes(LorryBan.Route, true, c, false), Is.EqualTo(LorryBan.Route));
+                Assert.That(LorryBans.UnderRoutes(LorryBan.All, true, c, false), Is.EqualTo(LorryBan.All));
+            }
+
+            Assert.That(LorryBans.UnderRoutes(LorryBan.None, true, RoadClass.Arterial, false), Is.EqualTo(LorryBan.None));
+            Assert.That(LorryBans.UnderRoutes(LorryBan.None, true, RoadClass.Motorway, false), Is.EqualTo(LorryBan.None));
         }
 
         [Test]
@@ -193,6 +224,21 @@ namespace OpenSquare.Tests
             Assert.That(Core.Transport.Deliveries.SplitInVans(0).Count, Is.EqualTo(1), "anything goes in at least one van");
             Assert.That(Core.Transport.Deliveries.SplitInVans(25_000).Count, Is.GreaterThan(Core.Transport.Deliveries.Split(25_000).Count),
                 "a lorry's load takes several vans");
+        }
+
+        [Test]
+        public void ARoadIsSignedWhereItsOrderStarts()
+        {
+            LorryBan[] free = { LorryBan.None }, access = { LorryBan.ExceptAccess }, all = { LorryBan.All }, route = { LorryBan.Route };
+            Assert.That(LorryBans.NeedsSign(LorryBan.None, route), Is.False);
+            Assert.That(LorryBans.NeedsSign(LorryBan.ExceptAccess, free), Is.True);
+            Assert.That(LorryBans.NeedsSign(LorryBan.ExceptAccess, route), Is.True);
+            Assert.That(LorryBans.NeedsSign(LorryBan.ExceptAccess, access), Is.False, "from one closed street into the next");
+            Assert.That(LorryBans.NeedsSign(LorryBan.ExceptAccess, all), Is.False);
+            Assert.That(LorryBans.NeedsSign(LorryBan.All, access), Is.True, "stricter");
+            Assert.That(LorryBans.NeedsSign(LorryBan.All, all), Is.False);
+            Assert.That(LorryBans.NeedsSign(LorryBan.Route, route), Is.False, "along the route");
+            Assert.That(LorryBans.NeedsSign(LorryBan.Route, access), Is.True, "turning into it");
         }
 
         static byte[] Bytes(LorryBans bans)

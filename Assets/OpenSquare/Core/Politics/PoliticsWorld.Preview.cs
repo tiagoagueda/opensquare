@@ -101,7 +101,7 @@ namespace OpenSquare.Core.Politics
                 {
                     VoterHousehold v = voters[i];
                     if (v.Home.DistanceTo(p.Location) >= p.RadiusM) continue;
-                    bool against = Electorate.Stance(opinions[i], v, p) < -1_500;
+                    bool against = Electorate.StatedStance(opinions[i], v, p) < -StanceThreshold; // as Count above has them, with their groups (issue #756)
                     preview.NeighbourHouseholds++;
                     if (against) preview.NeighbourHouseholdsAgainst++;
                     if (preview.Homes.Count < maxHomes)

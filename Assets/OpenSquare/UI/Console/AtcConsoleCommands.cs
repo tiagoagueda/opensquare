@@ -269,15 +269,7 @@ namespace OpenSquare.UI
             _ => Translations.T("open"),
         };
 
-        static string KindName(RestrictedAreaKind k) => k switch
-        {
-            // TRANSLATORS: A kind of airspace no aircraft may enter. Short text: keep the translation short too
-            RestrictedAreaKind.Prohibited => Translations.T("prohibited"),
-            // TRANSLATORS: A kind of airspace aircraft may enter only with leave. Short text: keep the translation short too
-            RestrictedAreaKind.Restricted => Translations.T("restricted"),
-            // TRANSLATORS: A kind of airspace with danger to aircraft (firing ranges). Short text: keep the translation short too
-            _ => Translations.T("danger"),
-        };
+        static string KindName(RestrictedAreaKind k) => AirspaceText.KindName(k);
 
         static float3 ViewCentre()
         {

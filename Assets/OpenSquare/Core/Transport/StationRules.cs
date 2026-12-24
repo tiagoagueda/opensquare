@@ -61,7 +61,8 @@ namespace OpenSquare.Core.Transport
 
     /// <summary>
     /// The reason to give when a new line is refused after several vehicles were tried (#881): the one of
-    /// the vehicle that got furthest along the line, the first tried when none got further.
+    /// the vehicle that got furthest along the line, the first tried when none got further. Of those that got equally
+    /// far, a reason that says what is in the way (a street too steep, #1339) comes before one that only says there is no way.
     /// </summary>
     public struct LineRefusal
     {
@@ -71,14 +72,20 @@ namespace OpenSquare.Core.Transport
         /// <summary>How far the vehicle that gave it got (0: it could not leave the depot).</summary>
         public int Reached { get; private set; }
 
-        /// <summary>Offers the reason of a vehicle that got <paramref name="reached"/> stops along; it is kept when it is the first or got further than the one kept.</summary>
-        public void Offer(string reason, int reached)
+        /// <summary>Whether the reason kept says what is in the way.</summary>
+        bool m_NamesCause;
+
+        /// <summary>
+        /// Offers the reason of a vehicle that got <paramref name="reached"/> stops along; it is kept, and this returns true, when it is the
+        /// first, got further than the one kept, or got as far and alone names the cause (<paramref name="namesCause"/>).
+        /// </summary>
+        public bool Offer(string reason, int reached, bool namesCause = false)
         {
-            if (Reason == null || reached > Reached)
-            {
-                Reason = reason;
-                Reached = reached;
-            }
+            if (Reason != null && reached <= Reached && !(reached == Reached && namesCause && !m_NamesCause)) return false;
+            Reason = reason;
+            Reached = reached;
+            m_NamesCause = namesCause;
+            return true;
         }
     }
 }

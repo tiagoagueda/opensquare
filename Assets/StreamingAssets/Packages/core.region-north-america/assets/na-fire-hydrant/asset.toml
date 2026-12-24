@@ -12,6 +12,7 @@ depth_m = 0.42
 height_m = 0.94
 storeys = 1
 icon = "flame"
+props_menu = true
 available = "1870"
 regions = ["north-america"]
 

@@ -45,9 +45,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <param name="turnOnRed">The ruleset's <c>turn_on_red</c>; the near side follows the lanes' traffic side.</param>
         /// <param name="lifts">Street lifts to join to the walking network (<see cref="StreetLiftLinks"/>), or null.</param>
         /// <param name="halfMap">Half the map's size each way, metres, for the trams' way back beyond its edge (<see cref="TramEdgeLinks"/>, #1323); none: no edge.</param>
+        /// <param name="plazas">Plazas people walk across (<see cref="PlazaLinks"/>, #701), or null.</param>
         public static Result Build(LaneNetwork lanes, PriorityRule priority = PriorityRule.YieldToRight, bool pedestriansFirstAtCrossings = true,
             bool roundaboutEntriesGiveWay = true, TurnOnRedRule turnOnRed = TurnOnRedRule.Never,
-            IReadOnlyList<Transit.StreetLiftSpan> lifts = null, float2 halfMap = default)
+            IReadOnlyList<Transit.StreetLiftSpan> lifts = null, float2 halfMap = default,
+            IReadOnlyList<Surfaces.SurfaceItem> plazas = null)
         {
             var builder = new TrafficNetworkBuilder
             {
@@ -124,6 +126,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
+                if (lane.StairPace > 0f && kind == LaneKind.Sidewalk) builder.SetWalkSpeedLimit(trafficLane[i], lane.StairPace); // #701
                 if (!lane.Type.IsTrack()) builder.SetMud(trafficLane[i], OpenSquare.Core.Sky.RoadMud.ClassOf(lane.Surface)); // mud in the rain (#1138)
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
@@ -132,6 +135,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     builder.SetPocket(trafficLane[i], trafficLane[lane.PocketParent], taperStart);
                 }
 
+                if (kind == LaneKind.Sidewalk) builder.SetPavement(trafficLane[i], lane.Width); // room for motorcycles (issue #935)
                 if (kind == LaneKind.Parking)
                 {
                     builder.SetKerbParking(trafficLane[i], lane.Kerb);
@@ -150,13 +154,20 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     VehicleClasses closed = ClassesOf(lane.Type.Allowed() & ~lane.Allowed) & ~VehicleClasses.Bike;
                     // A lane signed for some users (issue #926): motorcycles count as cars in the lane graph,
-                    // so the class the lane is not for, of the two, is closed here.
-                    closed |= OwnClosedTo(lane.Vehicles);
+                    // so the class the lane is not for, of the two, is closed here. Not on a bus lane: its kind keeps
+                    // both off, and closing one for cars would send every car's route past the route hierarchy (issue #935).
+                    if (kind == LaneKind.Driving) closed |= OwnClosedTo(lane.Vehicles);
                     // Loads a tunnel's dangerous-goods category keeps out (issue #235, TunnelDangerousGoods).
                     closed |= DangerousGoodsClasses.ClosedIn(lane.DangerousGoods);
                     if (closed != VehicleClasses.None)
                     {
                         builder.SetLaneClosedTo(trafficLane[i], closed);
+                    }
+
+                    // Motorcycles on a bus lane signed for them, or where the region opens bus lanes to them (issue #935).
+                    if (kind == LaneKind.Bus && (LaneRules.VehiclesOf(lane.Type, lane.Vehicles) & LaneVehicles.Motorcycle) != 0)
+                    {
+                        builder.SetLaneOpenTo(trafficLane[i], VehicleClasses.Motorcycle);
                     }
 
                     // Lorries drive in only to reach a place on a road banned to through lorries (issue #167, LorryBans).
@@ -289,6 +300,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Then the trams' loops beyond the map's edge (#1323), and the street lifts last, so the roads' lanes and turns keep their numbers.
             TramEdgeLinks.Add(builder, lanes, trafficLane, halfMap);
             StreetLiftLinks.Add(builder, lanes, trafficLane, lifts);
+            PlazaLinks.Add(builder, lanes, trafficLane, plazas); // #701
 
             TrafficNetwork network = builder.Build();
 

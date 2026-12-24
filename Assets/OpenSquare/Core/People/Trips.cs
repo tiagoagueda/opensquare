@@ -250,7 +250,7 @@ namespace OpenSquare.Core.People
                 return 0;
             }
 
-            int dow = DayOfWeek(day);
+            int dow = holiday.PartOf(DayOfWeek(day)); // the region's week (issue #773)
             bool weekday = dow < 5 && !holiday.IsHoliday;
             bool schoolHoliday = calendar.IsSchoolHoliday(day);
             bool dayCareOpen = weekday && !calendar.IsDayCareClosed(day);
@@ -360,7 +360,7 @@ namespace OpenSquare.Core.People
                 }
 
                 // A night out: bars and clubs, home after midnight.
-                if (!wentOut && leisure.IsSet && random.NextInt(0, 1000) < NightOutPermille(age, holiday.NightDayOfWeek(dow)))
+                if (!wentOut && leisure.IsSet && random.NextInt(0, 1000) < NightOutPermille(age, holiday.NightDayOfWeek(DayOfWeek(day))))
                 {
                     int leave = 22 * 60 + random.NextInt(0, 91);
                     int back = leave + 150 + random.NextInt(0, 151);

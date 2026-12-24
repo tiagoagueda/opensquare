@@ -100,7 +100,10 @@ namespace OpenSquare.UI
             int index = (int)target.Id;
             RiverReach reach = flow.Reach(index);
             // TRANSLATORS: A text in the river inspector. Short text: keep the translation short too
-            string name = string.IsNullOrEmpty(reach.KnownName) ? Translations.T("River") : reach.KnownName;
+            string name = string.IsNullOrEmpty(reach.KnownName)
+                // TRANSLATORS: A text in the river inspector: a wadi, a river bed with no water but after storms. Short text: keep the translation short too
+                ? reach.Dry ? Translations.T("Dry river bed") : Translations.T("River")
+                : reach.KnownName;
             // TRANSLATORS: A heading in the river inspector, beside the water icon. {0} is a name; {1} is the index
             view.Title(IconKind.Water, Translations.T("{0}, stretch {1}", name, index + 1),
                 // TRANSLATORS: A heading in the river inspector, beside the water icon. {0} is a length; {1} is a length
@@ -115,7 +118,13 @@ namespace OpenSquare.UI
             view.Lens(RiverFlowOverlay.Id);
 
             double now = reach.FlowM3s, mean = reach.YearlyMeanM3s, lowest = reach.LowestM3s;
-            FactTone tone = mean > 0 && now < mean * 0.25 ? FactTone.Bad
+            if (reach.Dry)
+            {
+                // TRANSLATORS: A row in the river inspector: a wadi, a river bed with no water but after storms
+                view.Row(IconKind.Info, Translations.T("Runs only after hard rain, and then it can flood within hours."));
+            }
+
+            FactTone tone = reach.Dry ? FactTone.Normal : mean > 0 && now < mean * 0.25 ? FactTone.Bad
                 : mean > 0 && now < mean * 0.5 ? FactTone.Warning
                 : mean > 0 && now > mean * 3 ? FactTone.Warning : FactTone.Normal;
             // TRANSLATORS: A row in a panel in the river inspector, beside the water icon. {0} is a flow

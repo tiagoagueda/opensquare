@@ -78,10 +78,12 @@ namespace OpenSquare.UI
                 IconKind.Ticket, () => ProcessorName(s_Processor), () => s_Processor = (s_Processor + 1) % s_Processors.Length);
             WorksOption(group, "airport", 413, "transport.airport.option.step", "How many a click in the hall adds, or takes away: click for the next",
                 IconKind.Plus, () => (s_Steps[s_ProcessorStep] > 0 ? "+" : "") + s_Steps[s_ProcessorStep], () => s_ProcessorStep = (s_ProcessorStep + 1) % s_Steps.Length);
-            WorksOption(group, "airport", 414, "transport.airport.option.connector", "The connector drawn: a walkway, a people mover or a tunnel: click for the next",
-                IconKind.Monorail, () => ConnectorName(s_Connector), () => s_Connector = (s_Connector + 1) % 3);
+            WorksOption(group, "airport", 414, "transport.airport.option.connector", "The connector drawn: a walkway, a people mover, a tunnel or an underground train: click for the next",
+                IconKind.Monorail, () => ConnectorName(s_Connector), () => s_Connector = (s_Connector + 1) % 4);
             WorksOption(group, "airport", 415, "transport.airport.option.support", "The support building drawn: click for the next",
                 IconKind.Briefcase, () => SupportName(s_SupportKinds[s_Support]), () => s_Support = (s_Support + 1) % s_SupportKinds.Length);
+            InsideOption(group);
+            StaffOptions(group);
         }
 
         static string ProcessorName(int index) => index switch
@@ -108,6 +110,8 @@ namespace OpenSquare.UI
             1 => Translations.T("people mover"),
             // TRANSLATORS: A kind of connector between airport terminal buildings, in the airport tool's submenu: a walkway under the apron. Short text: keep the translation short too
             2 => Translations.T("tunnel"),
+            // TRANSLATORS: A kind of connector between airport terminal buildings, in the airport tool's submenu: a people mover in a tunnel under the apron. Short text: keep the translation short too
+            3 => Translations.T("underground train"),
             // TRANSLATORS: A kind of connector between airport terminal buildings, in the airport tool's submenu: a covered walkway. Short text: keep the translation short too
             _ => Translations.T("walkway"),
         };
@@ -180,8 +184,8 @@ namespace OpenSquare.UI
                 AirportPart p = Shape(kind, points);
                 if (kind == AirportPartKind.Connector)
                 {
-                    p.Set(AirportPart.PeopleMover, s_Connector == 1);
-                    p.Set(AirportPart.Tunnel, s_Connector == 2);
+                    p.Set(AirportPart.PeopleMover, s_Connector == 1 || s_Connector == 3);
+                    p.Set(AirportPart.Tunnel, s_Connector >= 2);
                 }
 
                 return p;

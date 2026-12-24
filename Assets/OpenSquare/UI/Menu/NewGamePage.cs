@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Setup;
@@ -21,7 +22,7 @@ namespace OpenSquare.UI
     /// map, or a map already on disk) on the left, how (mode, pace, cheats,
     /// traffic sides, disasters, rules) on the right, and Start.
     /// </summary>
-    public sealed class NewGamePage
+    public sealed partial class NewGamePage
     {
         public enum Source
         {
@@ -104,6 +105,7 @@ namespace OpenSquare.UI
             m_Setup.ScenarioId = scenarioId ?? string.Empty;
             m_Setup.Cheats = Cheats.None; // off by default on every visit, whatever the last game had (issue #616)
             m_Setup.CityName = string.Empty; // each game has its own (#626): see ShownCityName
+            ResetGoals(); // no modifiers and no end (#654, #658)
             m_PackagesStamp = PackagesStamp();
             m_CellSize = MapCreation.CellSizes.Contains(m_Settings.LastCellSize) ? m_Settings.LastCellSize : 8f;
             if (Core.Terrain.Import.GridSpacing.IsRealPlaceChoice(m_Settings.LastCellSize)) m_RealCellSize = m_Settings.LastCellSize;
@@ -160,6 +162,7 @@ namespace OpenSquare.UI
                     m_Source = source;
                     m_Error.text = string.Empty;
                     ShowNameCheck(); // only the real place's tab can meet a map of another place
+                    m_ShowModifiers?.Invoke(); // the island is for a generated map (#654)
                     switch (source)
                     {
                         case Source.RealPlace:
@@ -509,6 +512,7 @@ namespace OpenSquare.UI
             {
                 m_GenClimate = e.newValue;
                 climateNote.text = TypeNote(e.newValue);
+                QueuePreview(); // the climate shapes the land (#961)
             });
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Climate", climate));
@@ -533,7 +537,8 @@ namespace OpenSquare.UI
         {
             float width = m_GenWidth, length = m_GenLength;
             ProceduralSettings ground = GeneratedGround;
-            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel));
+            LandformSet landforms = LandformSet.ForNewMap(ground, m_GenClimate, MenuLandforms(m_Setup.EnabledMods));
+            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel, landforms));
         }
 
         void TakePreview(Image preview)
@@ -573,6 +578,7 @@ namespace OpenSquare.UI
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
                 ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
+                if (IslandChosen) GoalModifiers.ApplyIsland(ref ground); // sea on every side (#654)
                 return ground;
             }
         }
@@ -872,6 +878,22 @@ namespace OpenSquare.UI
             reserves.name = "newgame.reserves";
             // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
             body.Add(Ui.Field("Nature reserves", reserves));
+            // The shapes of the climate and the rock (issue #961): dunes, glacial valleys, volcanoes; off for a plain map.
+            VisualElement landforms = Ui.Segmented(new List<(LandformsChoice, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page: the generated map has no landforms of its climate and rock, plain hills and valleys only.
+                (LandformsChoice.Off, "Off"),
+                // TRANSLATORS: a choice on the new-game page: the generated map gets the landforms of its climate and rock.
+                (LandformsChoice.On, "On"),
+            }, () => m_GenGround.Landforms, v =>
+            {
+                m_GenGround.Landforms = v;
+                changed();
+            });
+            landforms.name = "newgame.landforms";
+            landforms.tooltip = Translations.T("The climate and the rock shape the land: dunes and dry river beds, glacial valleys, sinkholes, volcanoes, winding rivers.");
+            // TRANSLATORS: label of a row of choices on the new-game page: whether the climate and the rock shape the generated map (dunes, glacial valleys, volcanoes...).
+            body.Add(Ui.Field("Landforms", landforms));
             Show();
         }
 
@@ -917,17 +939,28 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The name styles of the packages a game started now would load.</summary>
-        static Core.Naming.CityNameCatalog LoadCityNames(string[] enabledMods)
+        static Core.Naming.CityNameCatalog LoadCityNames(string[] enabledMods) =>
+            FromPackages(enabledMods, packages => Core.Naming.CityNameCatalog.Load(packages, new List<string>()));
+
+        /// <summary>The landforms (#961) of the packages a game started now would load, for the preview and the map made before the game starts.</summary>
+        static LandformCatalog MenuLandforms(string[] enabledMods)
+        {
+            string[] enabled = enabledMods ?? new string[0];
+            return s_Listings.Get("landforms:" + string.Join("\n", enabled), PackagesStamp(),
+                () => FromPackages(enabled, packages => LandformCatalog.Load(packages, new List<string>())));
+        }
+
+        /// <summary>Reads something from the packages a game started now would load: the game's own first, then those switched on, the newest of each.</summary>
+        static T FromPackages<T>(string[] enabledMods, Func<IEnumerable<ModPackage>, T> read)
         {
             var enabled = new HashSet<string>(enabledMods);
             List<ModPackage> installed = GameContent.FindInstalled(new List<string>());
             try
             {
-                return Core.Naming.CityNameCatalog.Load(
+                return read(
                     installed.Where(p => p.Manifest.IsCore || enabled.Contains(p.Id)).GroupBy(p => p.Id)
                         .Select(g => g.OrderByDescending(p => p.Version).First())
-                        .OrderBy(p => p.Manifest.IsCore ? 0 : 1).ThenBy(p => p.Id, StringComparer.Ordinal),
-                    new List<string>());
+                        .OrderBy(p => p.Manifest.IsCore ? 0 : 1).ThenBy(p => p.Id, StringComparer.Ordinal));
             }
             finally
             {
@@ -1061,6 +1094,7 @@ namespace OpenSquare.UI
             BuildModeCards(side);
             side.Add(scenarioPanel);
             BuildScenarioList(scenarioPanel);
+            if (!m_Editor) BuildChallengeCode(side); // another player's, to paste (#658)
 
             // The preset stays in sight; the editor's author builds free, so has none.
             if (!m_Editor)
@@ -1188,6 +1222,7 @@ namespace OpenSquare.UI
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
             BuildChallengeChoice(side);
+            if (!m_Editor) BuildModifiers(side); // and the year the score is taken (#654, #658)
 
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("RULES", "os-h3"));
@@ -1279,6 +1314,7 @@ namespace OpenSquare.UI
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
                 ShowCityName(); // a scenario's ruleset names in its own country's style
+                m_ShowModifiers?.Invoke(); // a scenario's own map is no generated one (#654)
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
@@ -1614,7 +1650,8 @@ namespace OpenSquare.UI
                 setup.CityName = s_Listings.Get("city names:" + string.Join("\n", setup.EnabledMods), stamp, () => LoadCityNames(setup.EnabledMods))
                     .Generate(country, setup.Seed, 0);
 
-                map = MapCreation.Generate(DefaultGeneratedSide, DefaultGeneratedSide, 8f, setup.Seed, Core.Sky.ClimateCatalog.DefaultTypeId);
+                map = MapCreation.Generate(DefaultGeneratedSide, DefaultGeneratedSide, 8f, setup.Seed, Core.Sky.ClimateCatalog.DefaultTypeId,
+                    MenuLandforms(setup.EnabledMods));
                 Core.Tutorials.TutorialCatalog tutorials = s_Listings.Get("tutorials", stamp, () => TutorialsPage.Installed(null));
                 TutorialSession.Next = tutorials.Find(QuickStartTutorial) ?? tutorials.All.FirstOrDefault();
                 // TRANSLATORS: A text in the new game page. {0} is the seed
@@ -1990,7 +2027,7 @@ namespace OpenSquare.UI
                     {
                         ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods));
                         // TRANSLATORS: A text in the new game page. {0} is the seed
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;

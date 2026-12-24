@@ -22,6 +22,10 @@ namespace OpenSquare.UI
         {
             ["accessibility"] = Translations.Mark("To improve: bring workplaces nearer to homes, and link them with public transport and direct paths for walking and cycling."),
             ["accidents"] = Translations.Mark("To improve: where crashes gather, lower the speed limit or change the junction."),
+            // TRANSLATORS: Under the legend of the aircraft noise map mode: what the player can do about the noise. "Cap the flights an hour" is a city rule that allows only so many
+            ["airport-noise"] = Translations.Mark("To improve: ban night flights or cap the flights an hour, turn runways away from homes, or pay to insulate them."),
+            // TRANSLATORS: The advice under the airspace map mode's key. Restricted areas are parts of the sky planes keep out of.
+            ["airspace"] = Translations.Mark("To improve: keep airports far apart and their approaches clear of restricted areas, and lay parallel runways wide enough apart to work on their own."),
             ["contamination"] = Translations.Mark("To improve: clean up dirty ground, and keep heavy industry, waste plants and fuel stores away from homes and farms."),
             ["crime"] = Translations.Mark("To improve: cover the area with police, bring jobs to those looking for work, and restore or replace abandoned and run-down buildings."),
             ["demand"] = Translations.Mark("To improve: zone more land, along roads with services, for the uses wanted most."),
@@ -41,6 +45,7 @@ namespace OpenSquare.UI
             ["parking"] = Translations.Mark("To improve: where it is full, add car parks or kerb parking, charge for the kerb, or give drivers good public transport."),
             ["parking-walk"] = Translations.Mark("To improve: add a car park or kerb parking near the doors with long walks or no space."),
             ["phone-coverage"] = Translations.Mark("To improve: add mobile masts near weak or busy streets, and move to newer generations as they arrive."),
+            ["home-standard"] = Translations.Mark("To improve: click a building where homes lag behind, and bring what its card says they need."),
             ["rent"] = Translations.Mark("To improve: zone more homes so rents ease, bring better paid jobs within reach, or add social housing."),
             ["pollution"] = Translations.Mark("To improve: keep industry and burning power plants away and downwind from homes, and take traffic off the streets people live on."),
             ["resource-amounts"] = Translations.Mark("To use: survey before you build, and open new works where plenty is left."),
@@ -48,6 +53,8 @@ namespace OpenSquare.UI
             ["river-flow"] = Translations.Mark("To improve: dams can hold floods back and release water in dry spells; keep buildings off the flood plain."),
             ["services"] = Translations.Mark("To improve: place service buildings near the homes left out, on roads that reach them, and keep them funded."),
             ["soil"] = Translations.Mark("To improve: rest worn fields or rotate their crops, and keep contamination away from farmland."),
+            ["lorries"] = Translations.Mark("To use: mark the main roads as lorry routes; other streets then take lorries for access only. Pick a row to paint it."),
+            ["low-traffic"] = Translations.Mark("To use: draw round the streets drivers cut through. Filters stop them, and every home is still reached by car."),
             ["traffic"] = Translations.Mark("To improve: give slow places another route or more room, adjust their junctions, and move trips to public transport, walking and cycling."),
             ["trees"] = Translations.Mark("To improve: plant trees along streets and add parks where there is little green."),
             ["walkability"] = Translations.Mark("To improve: put shops, jobs, schools, healthcare and leisure within a 15-minute walk of homes, with direct footpaths."),

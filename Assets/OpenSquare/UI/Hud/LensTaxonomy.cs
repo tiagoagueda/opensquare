@@ -53,12 +53,16 @@ namespace OpenSquare.UI
             ["territory"] = ("land", new uint[] { 0x5B9BD5, 0xA5A5A5, 0xED7D31 }),
             ["protected"] = ("land", new uint[] { 0x9BC87A, 0x4E9A5A, 0xC9A66B }),
             ["rent"] = ("land", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
+            ["home-standard"] = ("land", new uint[] { 0xC94F4F, 0xE8D44D, 0x3E9E5A }),
             ["displacement"] = ("land", new uint[] { 0xFFF0C8, 0xF2A65A, 0xB5301F }),
             ["harvest"] = ("land", new uint[] { 0xE8C547, 0x4E9A5A, 0x2E8B7A }),
 
+            ["lorries"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }), // #736
+            ["low-traffic"] = ("transport", new uint[] { 0x2E9E4F, 0x3B82E2, 0x8E5BB5 }), // #735
             ["traffic"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }),
             ["accidents"] = ("transport", new uint[] { 0xFFE9B0, 0xF08A3C, 0xB5201F }),
             ["parking"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
+            ["airspace"] = ("transport", new uint[] { 0x3FA7D6, 0xE8D44D, 0xD7402E }),
             ["parking-walk"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
             ["transit.lines"] = ("transport", new uint[] { 0xE23B3B, 0x3B82E2, 0x37B26C }),
             ["cargo-flows"] = ("transport", new uint[] { 0xFDE0C5, 0xF59E58, 0x6B1D5C }),
@@ -67,6 +71,7 @@ namespace OpenSquare.UI
 
             ["pollution"] = ("environment", new uint[] { 0x7EC27E, 0xB0A06A, 0x5A4636 }),
             ["noise"] = ("environment", new uint[] { 0x6FB98F, 0xF2C230, 0xA6221F }),
+            ["airport-noise"] = ("environment", new uint[] { 0xF2C230, 0xE0803C, 0xA6221F }),
             ["heat"] = ("environment", new uint[] { 0x4A7EBB, 0xF2E6A0, 0xD7402E }),
             ["trees"] = ("environment", new uint[] { 0xD9E8C0, 0x6FAE5A, 0x24632F }),
             ["contamination"] = ("environment", new uint[] { 0xC8D8A0, 0x9A7B3F, 0x5B2E6E }),
@@ -113,11 +118,11 @@ namespace OpenSquare.UI
         // as its ramp does (NumberRamp.Meaning). The others (kinds of ground, owners, utilities) keep their own colours.
         static readonly HashSet<string> s_GoodToBad = new HashSet<string>
         {
-            "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "crime", "fire-risk", "landslide",
-            "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need",
+            "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "airport-noise", "crime", "fire-risk", "landslide",
+            "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need", "lorries",
         };
 
-        static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees" };
+        static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees", "home-standard" };
 
         /// <summary>
         /// The swatch the table gives a map mode, or <see cref="PlainSwatch"/>. Where the ramp means good and bad,

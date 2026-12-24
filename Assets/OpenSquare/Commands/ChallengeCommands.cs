@@ -22,7 +22,14 @@ namespace OpenSquare.Commands
             : null;
 
         /// <summary>The challenge's words for a notice: its English name translated, else its id.</summary>
-        public static string Words(string name, string id) => string.IsNullOrEmpty(name) ? id : Translations.T(name);
+        public static string Words(string name, string id) => string.IsNullOrEmpty(name) ? id : Translations.TP(PackageOf(id), name);
+
+        /// <summary>The package of a plugin's "package/plugin:goal" (issue #811), whose own translations its words take; empty for the ruleset's.</summary>
+        public static string PackageOf(string id)
+        {
+            int slash = id == null ? -1 : id.IndexOf('/');
+            return slash > 0 ? id.Substring(0, slash) : string.Empty;
+        }
     }
 
     /// <summary>
@@ -114,8 +121,14 @@ namespace OpenSquare.Commands
             else if (Outcome == ChallengeState.Missed)
             {
                 NotificationFeed.Post(now, NotificationArea.Finance, Importance.Info,
-                    // TRANSLATORS: "Challenge missed": A text in the challenge result command. Short text: keep the translation short too | "{0}. It costs nothing; the sta": A text in the challenge result command. {0} is the words
-                    Translations.T("Challenge missed"), Translations.T("{0}. It costs nothing; the state may offer it again in a few years.", words), source: "challenges");
+                    // TRANSLATORS: A text in the challenge result command. Short text: keep the translation short too
+                    Translations.T("Challenge missed"),
+                    // A recovery goal (issue #769) is about one calamity: it does not come again.
+                    settled.CooldownYears >= RecoveryGoalRules.CooldownYears
+                        // TRANSLATORS: A text in the challenge result command. {0} is what the goal asked
+                        ? Translations.T("{0}. It costs nothing.", words)
+                        // TRANSLATORS: A text in the challenge result command. {0} is the words
+                        : Translations.T("{0}. It costs nothing; the state may offer it again in a few years.", words), source: "challenges");
             }
         }
     }

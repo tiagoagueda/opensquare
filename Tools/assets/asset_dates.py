@@ -279,6 +279,9 @@ DATES = {
     "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
     "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
     "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
+    "flying-boat": ("1994", None),              # turboprop amphibian flying boats (#1439)
+    "light-aircraft": ("1956", None),           # all-metal four-seat tourers on a nosewheel (#1430)
+    "light-trainer": ("1969", None),            # two-seat low-wing school aircraft (#1430)
     "helicopter": ("1970", None),
     "hot-air-balloon": ("1960", None),
     "biarticulated-bus": ("1990", None),        # double-articulated buses on busways (#421)
@@ -437,6 +440,16 @@ DATES = {
     "terminal-pier-wide": ("1970", None),       # wide-body piers, from the first jumbo jets
     "gse-chocks-cones": ("1930", None),
     "gse-tail-stand": ("1990", None),
+    "heli-pad": ("1946", None),                 # heliport and vertiport parts, and the GBAS station (#1443)
+    "vertipad": ("2024", None),
+    "heli-stand": ("1946", None),
+    "heli-charger": ("2024", None),
+    "heli-fire-station": ("1950", None),
+    "heli-fire-post": ("1960", None),
+    "heli-deck": ("1950", None),
+    "heli-column": ("1950", None),
+    "heli-core": ("1950", None),
+    "gbas-station": ("2012", None),             # the first in service with airlines (Bremen, 2012)
     "aircraft-stand": ("1960", None),
     "airport-fire-station": ("1960", None),
     "control-tower": ("1960", None),
@@ -562,6 +575,11 @@ DATES = {
     "underground-containers": ("1995", None),
     "wheelie-bin": ("1970", None),
 
+    # --- core.festive (#785): light figures and strings of bulbs, and what hung before them -----
+    **{f"motif-{m}": ("1950", None) for m in ("star", "snowflake", "bell", "flower", "crescent", "lantern", "diya")},
+    **{f"string-{kind}-{span}": ("1900", None) for kind in ("warm", "colour", "lantern") for span in (10, 16, 22, 30)},
+    **{f"bunting-{span}": ("1850", None) for span in (10, 16, 22, 30)},
+
     # --- core.europe-parks ------------------------------------------------------
     "allotments": ("1850", None),
     "bandstand": ("1850", None),
@@ -572,7 +590,22 @@ DATES = {
     "park-railing": ("1800", None),
     "plaza-paving-wave": ("1849", None),        # Lisbon's calcada, Rossio
     "skate-park": ("1976", None),
+    "pedestrian-barrier": ("1985", None),       # plastic barriers with a tapping board (#730)
+    "traffic-cone": ("1958", None),             # on Europe's first motorway openings (#730)
+    "works-barrier": ("1930", None),            # #730
     "tennis-court": ("1880", None),
+
+    # --- core.style-rewards (#659) ------------------------------------------------
+    "chess-tables": ("1950", None),
+    "flower-clock": ("1903", None),             # Edinburgh's
+    "great-glasshouse": ("1845", None),         # the curved palm houses of iron and glass
+    "insect-hotel": ("1990", None),
+    "interchange-hall": ("2000", None),         # glulam vaults with solar cells
+    "lookout-spiral": ("2010", None),           # ramped tree-top towers
+    "platform-clock": ("1880", None),
+    "rain-garden": ("1990", None),              # Prince George's County, Maryland
+    "tram-monument": ("1960", None),            # trams of the 1900s, retired
+    "wheelset-sculpture": ("1850", None),
 
     # --- core.europe-people -----------------------------------------------------
     "waiting-phone": ("2007", None),            # a smartphone
@@ -584,7 +617,7 @@ DATES = {
         "no-stopping", "one-way", "parking", "pedestrian-crossing", "priority-road", "road-closed",
         "roundabout", "roundabout-lh", "speed-limit-100", "speed-limit-120", "speed-limit-20",
         "speed-limit-30", "speed-limit-40", "speed-limit-50", "speed-limit-60", "speed-limit-70",
-        "speed-limit-80", "speed-limit-90", "speed-limit-10", "speed-limit-110", "speed-limit-130", "stop", "turn-left-ahead", "turn-right-ahead",
+        "speed-limit-80", "speed-limit-90", "speed-limit-10", "speed-limit-110", "speed-limit-130", "stop", "lorry-route", "no-lorries", "no-through-lorries", "warning-road-works", "turn-left-ahead", "turn-right-ahead",
         "warning-bend-right", "warning-danger", "warning-pedestrian-crossing", "warning-roundabout",
         "warning-roundabout-lh", "warning-traffic-signals")},
     **{f"speed-limit-mph-{mph}": ("1935", None) for mph in range(5, 85, 5)},     # the US MUTCD's first white speed signs

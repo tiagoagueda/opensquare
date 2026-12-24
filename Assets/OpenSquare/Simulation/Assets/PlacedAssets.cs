@@ -163,6 +163,32 @@ namespace OpenSquare.Simulation.Assets
         }
 
         /// <summary>
+        /// Puts another asset in the place of the placed assets with these ids
+        /// (issue #692): each keeps its id, place, heading and size. Only for
+        /// assets without decks, which a structure would have to build again.
+        /// Returns how many changed.
+        /// </summary>
+        public static int Swap(EntityManager em, ICollection<int> ids, uint assetKey)
+        {
+            if (ids == null || ids.Count == 0) return 0;
+            var wanted = new HashSet<int>(ids);
+            using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAsset));
+            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+            int swapped = 0;
+            for (int i = 0; i < entities.Length; i++)
+            {
+                PlacedAsset a = em.GetComponentData<PlacedAsset>(entities[i]);
+                if (a.AssetKey == assetKey || !wanted.Contains(a.Id)) continue;
+                a.AssetKey = assetKey;
+                em.SetComponentData(entities[i], a);
+                swapped++;
+            }
+
+            if (swapped > 0) Bump(em);
+            return swapped;
+        }
+
+        /// <summary>
         /// Moves one placed asset (issue #591) to a new position and heading,
         /// snapped as when placed; false when there is none with that id. Its
         /// decks are the caller's to rebuild. A moved asset no longer stands at

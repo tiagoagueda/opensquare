@@ -202,15 +202,24 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>World position and heading of an agent for drawing (<see cref="DrawDistance"/>); as <see cref="GetPose"/> otherwise.</summary>
-        public void GetDrawPose(TrafficAgent agent, out float3 position, out float3 direction) =>
+        public void GetDrawPose(TrafficAgent agent, out float3 position, out float3 direction)
+        {
             PoseAt(agent, DrawDistance(agent), out position, out direction);
+            MoveAside(agent, ref position, direction); // a motorcycle between two queues (#935): TrafficSim.Filtering.cs
+        }
 
         /// <summary><see cref="GetPoseBehind"/> for drawing (<see cref="DrawDistance"/>): the cars of a train.</summary>
-        public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction) =>
+        public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction)
+        {
             PoseBehind(agent, DrawDistance(agent), back, out position, out direction);
+            MoveAside(agent, ref position, direction);
+        }
 
         /// <summary>As <see cref="GetDrawPoseBehind(TrafficAgent, float, out float3, out float3)"/>, with the lane or turn it is on (#1329: whether that lies on the ground).</summary>
-        public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction, out int traversable) =>
+        public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction, out int traversable)
+        {
             PoseBehind(agent, DrawDistance(agent), back, out position, out direction, out traversable);
+            MoveAside(agent, ref position, direction);
+        }
     }
 }

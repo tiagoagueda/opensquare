@@ -636,7 +636,8 @@ dock (above) reads it.
   zones, land-use plan, districts, protected areas. Utilities: one tab a
   network, and networks in parallel. Services: the tools, then one tab per
   service category, added by `ServicesHud` from the loaded services.
-  Landscape: terrain, walls and canals, trees and props, geology. More: city,
+  Landscape: terrain, walls and canals, trees and props, geology, and plazas,
+  paths and paint (#701, #702). More: city,
   politics, underground, disasters (god mode), scenario editor, camera,
   plugins.
 - **Transport** has the nine groups of #419 as tabs, each with its
@@ -644,8 +645,8 @@ dock (above) reads it.
   maglev and vacuum tube), Metro and light rail (metro, light rail,
   monorails and people movers), Trams and trolleybuses, Buses (buses, bus
   rapid transit, coaches), Taxis and individual vehicles (parking, car and
-  bike sharing, taxis and robotaxis), Air (airports, helicopters, balloons
-  and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
+  bike sharing, taxis and robotaxis), Air (airports, airport buildings,
+  navigation and airspace, helicopters, seaplanes, balloons and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
   Funiculars and lifts (funiculars, public lifts, rack railways). A section
   with nothing in it is not shown. The track tools are in Rail and also in
   Metro and Trams; the line tool, the lines panel and the stop remover are
@@ -1326,7 +1327,7 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 |---|---|---|
 | Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land), Concessions (`ConcessionsView`) |
 | Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
-| Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
+| Politics | `politics.panel` | Assembly, Parties, Public opinion, Interest groups (#756), Proposals, Campaign, The state, Policies, Agreements, Permits and heritage, Legacy (#656) |
 | Team | `politics.team` | the offices |
 | Lines and timetables | `transport.lines.panel` | the lines |
 | Statistics | `statistics` | a tab per area |
@@ -1679,7 +1680,7 @@ clusters, left to right:
    The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
    saved days for money). In a game with neighbours' governments the bar follows the local player's own
    municipality (#442); the money trend is the home city's only.
-3. **Clock**: the date and time (a click steps the calendar pace, like the pace button), the **four speed
+3. **Clock**: the date and time (a click opens the calendar, below), the **four speed
    buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
    figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
    the forecast), the music mini player and the notifications bell.
@@ -1689,6 +1690,16 @@ pace. In a multiplayer game the buttons are requests (`GameSpeed.RequestPace`, `
 are greyed for a player whose office does not allow it. The command carries who asked (`Issuer`), kept as
 `GameSpeed.SharedRequester` where it applies, so it is the same on every machine; the bar shows a small
 person chip with that player's name while the game is paused, or when another player set the speed.
+
+### Calendar
+
+A click on the date opens it (`UI/Hud/CalendarPanel.cs`, panel `calendar`, issues #761, #773, #785):
+a month as a grid, the region's rest days shaded and public holidays marked, with a picture for each city
+event and for festive lights. Names are on mouse-over. A click on an event shows its
+last crowd and money below, with a switch (whether the city holds it) and the squares and parks that
+can hold it; both are greyed for a player whose office does not run the services. The pace keeps its
+own button. Its controls are `calendar.previous`, `calendar.next`, `calendar.day.<n>`,
+`calendar.event.<id>`, `calendar.on` and `calendar.place`.
 
 ### Weather forecast
 
@@ -1866,6 +1877,12 @@ Unity-free, `NewsTickerTests`):
   on (`UserSettings.TickerMutedAreas`, `TickerRules.Wants`). The timeline
   still shows a muted area.
 
+(#759, #789) The citizens' news (a family moving in, a new business, a
+graduate, a rare surprise) comes as Citizens entries, so the ticker reads it.
+**Settings -> Surprises and life events** stops those lines being posted on
+this machine (`UserSettings.SurprisesAndLifeEvents`); see
+[PEOPLE.md](PEOPLE.md) "News of the city's people".
+
 Not covered: lines of its own beyond the
 timeline's (reporters' stories, residents by name). The News manager (#476)
 is separate.
@@ -1990,7 +2007,9 @@ drag to move the camera.
 
 The Opinion map mode (`OpinionOverlay`) tints the
 ground from households' opinions and hosts its legend (a `MapLegend`) as a
-`HudPanel` (see [POLITICS.md](POLITICS.md)).
+`HudPanel` (see [POLITICS.md](POLITICS.md)). The map button on an open
+proposal's card turns it to that proposal (`OpinionOverlay.ShowProposal`,
+issue #757), with a bar per area under the legend.
 The Accessibility and Walkability map modes (`AccessibilityOverlay`) tint the
 ground from the accessibility number layers: jobs within 30 minutes by one
 mode at a time (the legend's last row steps through on foot, by bike, by
@@ -2256,6 +2275,23 @@ lines, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
 
+**Journey planner** (#717, `Presentation/Tools/JourneyPlannerTool.cs`, card
+`UI/Hud/JourneyPlannerCard.cs`): click where a trip starts and where it ends
+to see how residents would go ([TRANSIT.md](TRANSIT.md), "Journey planner").
+Right click takes the last point back; so does Esc, which then puts the tool
+down. For scripts its rows are named `journey.row.walk`, `journey.row.car` and
+so on, and the traveller's buttons `journey.car` and `journey.bike`.
+
+**Line wizard** (#715) and **suggested lines** (#716), in the line tool
+(`Presentation/Transport/TransportTool.Wizard.cs` and `.Suggestions.cs`, card
+`UI/Hud/LineWizardCard.cs`; [TRANSIT.md](TRANSIT.md), "The line wizard"). The
+row above the kinds of line chooses how a line is drawn: for scripts
+`transport.bus.line.mode.wizard`, `.stops` (a script that clicks each stop
+needs it, as the wizard comes first) and `.suggest`. The card's figures are
+named `line-wizard.stops`, `.length`, `.round`, `.vehicles`, `.price`,
+`.riders` and `.depot`, its button `line-wizard.build`, and the numbers on the
+map `line-suggestion.1` and so on. Right click and Esc go back a step.
+
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
 Click point after point; the card by the cursor gives, with the point under the cursor,
@@ -2293,9 +2329,13 @@ is paused: a minute is a minute. What undo covers:
   only it held, and a utility building (a plant, substation, pump or
   connection), with what the city paid for each (nothing when the state or
   a concessionaire paid). A utility building stays while a line drawn since
-  joins it: undo or remove the line first;
+  joins it: undo or remove the line first. A line that follows a road (#696)
+  goes as a whole, as does a parallel build of nothing but lines;
 - a stop, depot or car park, with its price. It stays while a line opened
-  since runs from it or stops at it: remove the line first.
+  since runs from it or stops at it: remove the line first;
+- a transit line, with the stops the line wizard built with it and their price
+  (#715). A stop another line calls at since stays. The vehicles bought stay
+  in the fleet, idle. A line that politics approved is not undone.
 
 Each utility line and building, stop, depot and car park keeps the day it
 was built and what the city paid (`NetworkBuilt`, saved with them; issue
@@ -2310,8 +2350,8 @@ What it does not cover, and why:
   "Clearing an area");
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
-- road upgrades, junction choices, lanes, the parallel tool, terraforming,
-  lines and anything politics decides: nothing is paid back for them, or
+- road upgrades, junction choices, lanes, the parallel tool (but for lines alone), terraforming
+  and anything politics decides: nothing is paid back for them, or
   there is no single thing to take back. The changes made from a network
   piece's card are the exception (#435): another type or voltage for a
   line, a railway's electrification, noise walls and lines under a road
@@ -2335,7 +2375,7 @@ There is no redo.
 
 The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
 (the pictogram of what it would undo: road, grid, zoning, props, building,
-utility line, utility building, stop)
+utility line, utility building, stop, transit line)
 and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
 the player's currency, with the time left), calls `BuildUndo.Undo()`, and
 listens to `BuildUndo.Changed`, raised when a build is added, undone or
@@ -2349,6 +2389,9 @@ are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
 the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
 of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16 and 36: props and
 trees, stops, walls, canals, parts of freight terminals; see [ROADS.md](ROADS.md), "Clearing an area").
+Replacing in an area (#692) is taken back in one go: its roads as a network
+piece edit, its trees, props and woodland by `AreaReplaceUndo` (kind 25; see
+ROADS.md, "Replacing in an area").
 
 ## Map pins
 
@@ -2372,6 +2415,31 @@ takes it down. The words are text another player wrote: they are cleaned
 `Commands/MapPinCommands.cs`, `Presentation/Tools/MapPinTool.cs`,
 `UI/Hud/MapPinsHud.cs`. Tests: `MapPinTests` (the book, saving, hostile saves),
 `MapPinCommandTests`.
+
+## Reference image
+
+A plan or an old map laid on the ground to trace (#700). The "Reference image" tool
+is in the Land-use plan tab of Zones and plan; its panel shows a thumbnail of each picture
+(at most four, the file's name on mouse-over) and adds one from
+`<persistent data>/ReferenceImages` (the plus lists the folder's PNG and JPEG
+files, the folder button opens it) or from a file path copied to the clipboard.
+A new picture lies in the middle of the view. While the tool is in hand, drag a
+picture to move it. For the picked one the panel has sliders for opacity and
+turn, its width in metres, show or hide, lock (it cannot be dragged), remove,
+and **match to real size**: click two points on the picture, type how far apart
+they really are, and it grows or shrinks about the first. Ctrl+F7 hides or
+shows them all, and the console has `reference`.
+
+The terrain draws the pictures on its own ground and water, so they follow every
+slope, and roads, buildings and all else on the ground cover them. Streams and
+ponds show over a picture, and the underground view's cut-away hides it.
+They are kept inside the save (`planning.reference`, [SAVES.md](SAVES.md)), so
+a save opens with them on any computer; each picture makes the save that much
+larger. They are each computer's own: changes are not commands, co-players do
+not see them (a player who joins starts with the host's), and they need no
+office. Code: `Core/Planning`, `Presentation/Tools/ReferenceImageTool.cs`,
+`UI/Hud/ReferenceImageHud.cs`, `UI/Console/ReferenceConsoleCommands.cs`,
+`Resources/Shaders/ReferenceImage.shader`. Tests: `ReferenceImageTests`.
 
 ## Markers over the city
 
@@ -2543,6 +2611,12 @@ cross of its own that hides it until the city is opened again; the politics
 panel's campaign tab shows every promise the same way. A promise made or
 judged shows at once.
 
+**The way back** (issue #764). In opposition the card also lists the four
+goals for winning the office back (`OppositionGoals`, a `GoalCards` source),
+which the politics panel's campaign tab shows too; see "Winning the office
+back" in [POLITICS.md](POLITICS.md). A goal met is celebrated once for each
+election, however often the polls waver.
+
 What it says is `NextGoals.Suggest` (`UI/Hud/NextGoals.cs`, Unity-free,
 `RewardsTests`), the most pressing first:
 
@@ -2582,6 +2656,17 @@ step's name and the pictures of what it opened, or the challenge's words and
 the reward paid. The card reads the saved book and the rules state every five
 seconds and changes nothing; see [RULESETS.md](RULESETS.md) for how a ruleset
 defines challenges.
+
+**Goals from elsewhere, and the score, on the card** (issues #811, #658).
+Under the challenges come the goals other features and plugins give
+(`GoalCards`, `GoalCardViews`): the picture, the words, a progress bar, the
+figures and the deadline on mouse-over, a tick or a cross for a month once
+settled. The last row is the city's score, with the icons of the challenge
+modifiers in force; a click opens its page, which the pause menu's **Score**
+button opens too (`ScoreView`): a bar for each part, one for each January,
+and **Share this challenge**, which copies the challenge code. A banner tells
+the final score when the challenge's years are over, and a scenario's debrief
+shows it.
 
 ## The guide
 
@@ -2816,6 +2901,7 @@ translations.
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
+| `-oschallenge code` | Play a challenge code at once (#658) |
 | `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit |
 | `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none) |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
@@ -2972,6 +3058,8 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-bus-journey point point [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city. A second point where a stop would stand on a deck is asked at the deck's height |
 | `expect-deck-walk point [s]` | Wait up to s seconds (30) until the walk from the deck or tunnel stop a cursor at the point would place, over the streets and the decks' pavements, comes down to a walkway on the ground |
 | `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
+| `journey point point [mode]` | Plan a trip in the journey planner (#717) and write its rows in the report; with a mode (`Walk`, `PublicTransport`, `Car`…), draw that way, and fail when it is not to be had |
+| `expect-diagram n [s]` | Open the network diagram (#675) and wait up to s seconds (30) until it shows n stations or more |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of that warning's own place offers Evacuate: a notice farther away, such as one about another order, does not count; the failure says how far the nearest notice lay |
 | `expect-notices-placed kind [s]` | Wait for the city's warning of that kind, then judge every warning-level notice of that hazard as it is posted (up to s seconds, 120): within 50 m of the warning with an Evacuate button, or farther with none; fails on the first that is neither, and when none offers Evacuate (`HudScript.Disasters.cs`, rule in `NoticePlacement`) |
@@ -3125,6 +3213,18 @@ the highlighted button while there is no save to continue.
   are fixed for the game. While a game runs with any, the status bar shows a
   **Cheats** badge beside the player's role, whose tooltip names them (god
   mode also shows as the role "God").
+- <a id="challenge-rules"></a>**Challenge rules** (issue #654): under Advanced
+  settings, a row of picture buttons, one a modifier, the name, what it does
+  and what it adds to the score on mouse-over: car-free, island without
+  bridges, tight budget, no motorways, frequent disasters, then those of the
+  plugins switched on. None is chosen on a new visit. The island needs a
+  generated map, and the preview shows its sea. Under them, after how many
+  years the score is taken (no end at first). Fixed for the game.
+- **Challenge code** (issue #658): a fold under the mode cards. A pasted code
+  says what it starts, warns when this game or its packages differ from its
+  maker's, and **Play this challenge** starts it at once, leaving the page's
+  own choices as they were. Greyed with the reason when its scenario or
+  rules are not installed. See [design/GOALS.md](design/GOALS.md).
 - **Construction speed** (issue #633): Realistic, Brisk or Fast, under the
   pace; Fast is offered first and the last choice is remembered. The pace's
   explanation times a house at the chosen speed. The pause menu has the same
@@ -3167,7 +3267,9 @@ the highlighted button while there is no save to continue.
   and **River width** (with the water, narrow, medium, wide,
   `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
   issue #956) and **Nature reserves** (none, a few, many,
-  `newgame.reserves`; a few by default; issue #956). Every change redraws
+  `newgame.reserves`; a few by default; issue #956) and **Landforms** (off,
+  on, `newgame.landforms`; on by default; issue #961: the preview shows sand,
+  salt and lava). Every change redraws
   the preview; since #960 the pictures of the sea sides show the coast
   chosen. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".

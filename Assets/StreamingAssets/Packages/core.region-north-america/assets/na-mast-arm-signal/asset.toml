@@ -12,6 +12,7 @@ depth_m = 0.74
 height_m = 7.2
 storeys = 1
 icon = "traffic-cone"
+props_menu = true
 available = "1960"
 regions = ["north-america"]
 

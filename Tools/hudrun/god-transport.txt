@@ -41,6 +41,7 @@ click 400 862
 click 900 862
 expect-count bus.stop 2
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @bus.depot
 click 400 862
 click 900 862
@@ -73,6 +74,7 @@ tool transport.bus.stop
 click 400 662
 click 900 662
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @tram.depot
 click 400 662
 click 900 662
@@ -97,6 +99,7 @@ click -225 1450
 click -225 1700
 expect-count rail.station 2
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @rail.depot
 click -225 1450
 click -225 1700
@@ -124,6 +127,7 @@ click -625 1900
 click -625 2200
 expect-count rail.station 4
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click -575 1700
 click -625 1900
 click -625 2200

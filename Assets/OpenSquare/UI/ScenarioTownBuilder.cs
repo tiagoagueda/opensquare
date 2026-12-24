@@ -185,7 +185,8 @@ namespace OpenSquare.UI
             string mapFolder = Path.Combine(m_Out, plan.MapPath.Replace('/', Path.DirectorySeparatorChar));
             if (Directory.Exists(mapFolder)) Directory.Delete(mapFolder, recursive: true);
             ProceduralSettings ground = ProceduralSettings.Default(plan.Seed);
-            if (!MapLayoutSpec.TryParse(plan.LayoutParts, 0, ref ground, out string layoutError))
+            string climate = null;
+            if (!MapLayoutSpec.TryParse(plan.LayoutParts, 0, ref ground, out string layoutError) || !MapLayoutSpec.TryParseClimate(plan.LayoutParts, 0, out climate, out layoutError))
             {
                 Fail($"the layout '{plan.Layout}': {layoutError}");
                 yield break;
@@ -193,7 +194,7 @@ namespace OpenSquare.UI
 
             MapDefinition definition = MapDefinition.Create(plan.Width, plan.Length);
             definition.Tide = Tide.WithRange(2f);
-            MapStorage.WriteProcedural(mapFolder, plan.MapName, definition, ground);
+            MapStorage.WriteProcedural(mapFolder, plan.MapName, definition, ground, climate, LandformSet.ForNewMap(ground, climate)); // landforms only where the layout asks (#961)
             TerrainMap map = MapStorage.Load(mapFolder, out string mapName);
 
             // ---- The game: the scenario editor (free, nothing locked) under the scenario's ruleset ----

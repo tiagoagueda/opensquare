@@ -22,7 +22,7 @@ namespace OpenSquare.UI
     /// city. -osuipage new|editor|load|multiplayer|mods|achievements|tutorials|settings|credits opens a page, -osuitab
     /// real|generated|existing a new-game tab (graphics|sound|music a settings
     /// tab, licence|credits|thirdparty a credits tab), -osuiconsole "command" opens the console and runs it, -osuistart presses Start on
-    /// it, and -osuishot file.png saves a screenshot after a few seconds and quits.
+    /// it, -oschallenge code plays another player's challenge (#658), and -osuishot file.png saves a screenshot after a few seconds and quits.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
@@ -115,6 +115,22 @@ namespace OpenSquare.UI
 
         IEnumerator Start()
         {
+            string challenge = DevCommandLine.Value(Core.Setup.ScriptedLaunch.ChallengeFlag); // #658
+            if (challenge != null)
+            {
+                yield return null; // after the menu is drawn, as a click would
+                var errors = new List<string>();
+                if (!NewGamePage.StartChallenge(challenge, errors))
+                {
+                    string why = string.Join(" ", errors);
+                    Debug.LogError("OpenSquare: the challenge code did not start: " + why);
+                    // TRANSLATORS: A label in the main menu. {0} is a list of names, joined with commas
+                    m_QuickStartError.text = Translations.T("Could not start: {0}", why);
+                }
+
+                yield break;
+            }
+
             if (DevCommandLine.Has("-osuistart") && m_NewGamePage != null)
             {
                 yield return new WaitForSecondsRealtime(2f);

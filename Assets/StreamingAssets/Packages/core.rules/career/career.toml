@@ -34,7 +34,7 @@ features = ["service.education_secondary", "service.deathcare", "transport.tram"
 name = "Large town"
 population = 8000
 reward_bp = 500
-features = ["transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives"]
+features = ["transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives", "policy.land"]
 
 [city]
 name = "City"

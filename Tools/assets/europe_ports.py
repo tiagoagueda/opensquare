@@ -98,7 +98,7 @@ def fender(m, x, z_face):
 @asset("quay-section", "Quay section", "A 50 m section of concrete quay: a deck for cargo handling, the rails of a container crane, mooring bollards and fenders, and the quay wall going 14 m down to the berth.",
        "prop", depth_m=QUAY_DEPTH + 0.5, icon="waves",
        port=dict(kind="quay", handles=["general", "bulk", "fish"], berths=1, berth_length_m=50.0, min_depth_m=4.0,
-                 max_draught_m=QUAY_DEPTH - 3.0, keel_clearance_m=1.0, berth_offset_m=3.0, tonnes_per_hour=100.0))
+                 max_draught_m=QUAY_DEPTH - 3.0, keel_clearance_m=1.0, berth_offset_m=3.0, tonnes_per_hour=100.0), props_menu=True)
 def quay_section(m):
     L = 50.0
     edge = 15.0
@@ -122,7 +122,7 @@ def quay_section(m):
 
 
 @asset("mooring-bollard", "Mooring bollard", "A cast-iron bollard on a base plate, for a ship's mooring lines.",
-       "prop", depth_m=1.0, icon="cylinder")
+       "prop", depth_m=1.0, icon="cylinder", props_menu=True)
 def mooring_bollard(m):
     bollard(m, 0.0, 0.0)
 
@@ -244,7 +244,7 @@ def colour_at(i, j, k):
 
 
 @asset("container-block", "Container block", "A yard block of forty-foot containers, three long, five rows wide and up to four high, as straddle carriers and gantry cranes stack them.",
-       "prop", depth_m=0.5, icon="package")
+       "prop", depth_m=0.5, icon="package", props_menu=True)
 def container_block(m):
     length = 12.192
     for i in range(3):
@@ -256,7 +256,7 @@ def container_block(m):
 
 
 @asset("container-row", "Container row", "A short row of twenty-foot containers stacked two high, for a quay corner, a depot or a factory yard.",
-       "prop", depth_m=0.5, icon="package")
+       "prop", depth_m=0.5, icon="package", props_menu=True)
 def container_row(m):
     length = 6.058
     for i in range(6):
@@ -460,7 +460,7 @@ def linkspan(m):
 @asset("marina-pontoon", "Marina pontoon", "A floating pontoon for leisure boats: a 40 m walkway on guide piles with six finger berths of 10 m, cleats and a hinged gangway up to the quay.",
        "prop", depth_m=6.5, icon="waves",
        port=dict(kind="marina", handles=["leisure"], berths=6, berth_length_m=10.0, min_depth_m=1.5,
-                 max_draught_m=2.5, keel_clearance_m=0.3, berth_offset_m=-10.0))
+                 max_draught_m=2.5, keel_clearance_m=0.3, berth_offset_m=-10.0), props_menu=True)
 def marina_pontoon(m):
     L = 40.0
     fb = 0.5                                                      # freeboard: deck above the water line

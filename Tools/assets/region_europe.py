@@ -27,7 +27,7 @@ import europe_city  # noqa: E402
 import region_europe_buildings as rb  # noqa: E402
 import region_europe_rail  # noqa: E402,F401  (registers its vehicles)
 import region_europe_road  # noqa: E402,F401  (registers its vehicles)
-from europe_starter import REPO, quote, write_metas  # noqa: E402
+from europe_starter import REPO, write_metas  # noqa: E402
 from lowpoly import Mesh, write_glb  # noqa: E402
 
 PACK = "core.region-europe-extra"
@@ -53,30 +53,6 @@ VEHICLE_COUNTRIES = (
     ("cz-", ("CZ", "SK")),
     ("ie-", ("IE",)),
 )
-
-# The high-rise zones of the default ruleset (default.lua, #962): europe_workplaces.py's table of the zones, which the
-# fit check reads, does not have them yet, so they are added here with the ruleset's own figures.
-from europe_workplaces import ZONES  # noqa: E402
-ZONES.setdefault("residential_tower", dict(
-    group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-    uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1.0, 0)))
-ZONES.setdefault("business_district", dict(
-    group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-    uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
-
-
-def inject(text, lines):
-    """Puts lines after the description of an asset.toml (placement, which the shared writer has no argument for)."""
-    out = []
-    done = False
-    for line in text.split("\n"):
-        out.append(line)
-        if not done and line.startswith("description = "):
-            out.extend(lines)
-            done = True
-    if not done:
-        sys.exit("no description line to put the region tags after")
-    return "\n".join(out)
 
 
 def vehicle_countries(vid):
@@ -152,8 +128,6 @@ def write_buildings(out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), a["id"])
         text = europe_city.asset_toml(a, lo, hi, "Tools/assets/region_europe.py", regions=[REGION], countries=sorted(set(a["countries"])))
-        if a["placement"]:
-            text = inject(text, [f"placement = {quote(a['placement'])}"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         if listing:

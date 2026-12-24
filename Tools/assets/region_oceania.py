@@ -26,7 +26,6 @@ import country_vehicles as cv  # noqa: E402  (its parts and writers)
 import europe_city as ec  # noqa: E402  (its fit test and building writer)
 from europe_starter import REPO, quote, write_metas  # noqa: E402
 from europe_vehicles import check_doors, moving_parts, sections_toml, wheels, car, cab, spin_wheel, split  # noqa: E402
-import europe_workplaces as ewk  # noqa: E402  (the zones the fit test reads)
 
 PACK_ID = "core.region-oceania"
 VERSION = "1.0.0"
@@ -486,14 +485,15 @@ road("oc-pmv-bus", "Passenger truck-bus", "A truck chassis with an open timber b
 # =============================================================================
 
 def reg(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, basement_levels=1, depth_m=None,
-        footing=None, icon=None, centred=False, available="1900", countries=None, extra="", grows=True, eff=0.7):
+        footing=None, icon=None, centred=False, available="1900", countries=None, extra="", grows=True, eff=0.7,
+        props_menu=False):
     """Registers a builder. households/jobs may be "auto": from the floor area the model's bounds give (eff = share of it usable)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                            households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing, icon=icon,
                            centred=centred, recentre=not centred, footing_at=None, build=fn, available=available,
-                           countries=countries or [], extra=extra, grows=grows, eff=eff))
+                           countries=countries or [], extra=extra, grows=grows, eff=eff, props_menu=props_menu))
         return fn
     return wrap
 
@@ -1352,9 +1352,10 @@ def homestead(m):
 
 # ---- Street furniture, signs and trees ----
 
-def prop(id, name, description, footing, icon=None, depth_m=0.8, type="prop", available="1950", extra="", countries=None):
+def prop(id, name, description, footing, icon=None, depth_m=0.8, type="prop", available="1950", extra="", countries=None,
+         props_menu=False):
     return reg(id, name, description, type, basement_levels=0, depth_m=depth_m, footing=footing, icon=icon, centred=True,
-               available=available, extra=extra, countries=countries)
+               available=available, extra=extra, countries=countries, props_menu=props_menu)
 
 
 @prop("street-lamp-bracket", "Street light on a bracket arm", "A 9 m steel pole with a bracket arm and an LED luminaire reaching over the carriageway, the standard street light of Australian and New Zealand suburbs.",
@@ -1384,7 +1385,7 @@ def power_pole(m):
 
 
 @prop("bus-shelter-oc", "Bus shelter, Oceania", "A shelter with a curved iron roof on steel posts, a bench and a timetable case, with a bus-stop flag beside it.",
-      (4.0, 1.8), icon="bus", depth_m=0.6, extra="\n[transport]\nstop_bays = 1\n", available="1960")
+      (4.0, 1.8), icon="bus", depth_m=0.6, extra="\n[transport]\nstop_bays = 1\n", available="1960", props_menu=True)
 def bus_shelter(m):
     for x in (-1.8, 1.8):
         for z in (-0.7, 0.7):
@@ -1399,7 +1400,7 @@ def bus_shelter(m):
 
 
 @prop("bin-pair", "Wheelie bins", "A pair of wheelie bins, a general-waste bin with a dark lid and a recycling bin with a yellow lid, put out at the kerb.",
-      (1.5, 0.8), icon="trash-2", depth_m=0.3)
+      (1.5, 0.8), icon="trash-2", depth_m=0.3, props_menu=True)
 def wheelie_bins(m):
     for x, lid in ((-0.4, "paint_black"), (0.4, "yellow_paint")):
         m.taper("green_paint", 0.6, 0.55, 0.0, 0.95, -0.3, 0.3, -0.35, 0.35, cx=x)
@@ -1409,7 +1410,7 @@ def wheelie_bins(m):
 
 
 @prop("vendor-stall", "Vendor stall", "A market and street stall with a striped awning on poles, a trestle table and crates of fruit, for markets and beach fronts across the region.",
-      (3.0, 2.0), icon="store", depth_m=0.3)
+      (3.0, 2.0), icon="store", depth_m=0.3, props_menu=True)
 def vendor_stall(m):
     for x in (-1.4, 1.4):
         for z in (-0.9, 0.9):
@@ -1422,7 +1423,7 @@ def vendor_stall(m):
 
 
 @prop("hydrant-marker", "Hydrant marker post", "A yellow marker post and a blue pavement reflector beside a ground hydrant, which the region marks instead of raising a hydrant above the pavement.",
-      (0.5, 0.5), icon="droplet", depth_m=0.4, available="1950")
+      (0.5, 0.5), icon="droplet", depth_m=0.4, available="1950", props_menu=True)
 def hydrant_marker(m):
     m.box("yellow_paint", -0.04, 0.04, 0.0, 1.3, -0.04, 0.04)
     m.box("yellow_paint", -0.2, 0.2, 1.0, 1.3, -0.045, 0.0)
@@ -1432,7 +1433,7 @@ def hydrant_marker(m):
 
 
 @prop("rainwater-tank", "Rainwater tank", "A corrugated steel rainwater tank on a stand, 3 m across, beside the house or the shed, as on most properties in the dry parts of the region.",
-      (3.4, 3.4), icon="container", depth_m=0.3, available="1900")
+      (3.4, 3.4), icon="container", depth_m=0.3, available="1900", props_menu=True)
 def rainwater_tank(m):
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -1443,7 +1444,7 @@ def rainwater_tank(m):
 
 
 @prop("southern-windmill", "Pumping windmill", "A steel-lattice windmill with a many-bladed wheel and a tail vane over a bore, pumping water for stock on farms and stations.",
-      (1.6, 1.6), icon="wind", depth_m=1.0, type="prop", available="1880", countries=["AU", "NZ"])
+      (1.6, 1.6), icon="wind", depth_m=1.0, type="prop", available="1880", countries=["AU", "NZ"], props_menu=True)
 def windmill(m):
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -1457,7 +1458,7 @@ def windmill(m):
 
 
 @prop("sign-wildlife-diamond", "Wildlife warning sign", "A yellow diamond warning sign with the black silhouette of a kangaroo, for roads through the bush where animals cross.",
-      (0.3, 0.3), icon="signpost", depth_m=0.8, available="1960")
+      (0.3, 0.3), icon="signpost", depth_m=0.8, available="1960", props_menu=True)
 def wildlife_sign(m):
     m.box("sign_back", -0.04, 0.04, 0.0, 2.5, -0.04, 0.04)
     c = 2.6
@@ -1476,7 +1477,7 @@ def blobs(m, mat, spots, seg=7, rings=3):
 
 
 @prop("tree-jacaranda", "Jacaranda", "A broad, lacy tree that flowers in a cloud of purple-blue in early summer, planted along the streets of Sydney, Brisbane and Auckland.",
-      (1.2, 1.2), icon="trees", depth_m=1.0, available="1850")
+      (1.2, 1.2), icon="trees", depth_m=1.0, available="1850", props_menu=True)
 def jacaranda(m):
     m.frustum("bark", 0, 0, 0.3, 0.18, 0.0, 3.6, seg=7)
     m.beam("bark", (0, 3.2, 0), (-1.8, 5.2, 0.4), 0.14)
@@ -1486,7 +1487,7 @@ def jacaranda(m):
 
 
 @prop("tree-pohutukawa", "Pohutukawa", "A spreading coastal tree of New Zealand with a gnarled trunk, dark leathery leaves and a crown of crimson flowers at Christmas.",
-      (1.4, 1.4), icon="trees", depth_m=1.0, available="1800", countries=["NZ"])
+      (1.4, 1.4), icon="trees", depth_m=1.0, available="1800", countries=["NZ"], props_menu=True)
 def pohutukawa(m):
     m.frustum("bark", 0, 0, 0.5, 0.3, 0.0, 2.8, seg=7)
     for ax, az in ((-1.6, 0.4), (1.5, -0.5), (0.2, 1.7)):
@@ -1529,14 +1530,6 @@ def asset_text(r, lo, hi):
 
 def vehicle_text(v, lo, hi, m):
     return cv.vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m), regions=[OC]).replace("Tools/assets/country_vehicles.py", SCRIPT)
-
-
-# The high-rise zones of the default ruleset (default.lua, #962), which europe_workplaces does not hold: the same figures,
-# so the fit test runs on towers too.
-ewk.ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                                               uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
-ewk.ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                                               uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
 
 
 def refuse_what_never_grows(prepared):

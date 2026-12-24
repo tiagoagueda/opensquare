@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Services
     /// Each answer comes from the coverage of the home (<see cref="ServiceCoverageMap"/>):
     /// <list type="bullet">
     /// <item>Quality of life: the stand-in's baseline plus the <c>quality</c> effect's points times <see cref="QualityWeightPercent"/>,
-    /// plus a share of the <c>leisure</c> points (<see cref="LeisureEffects.QualityBonus"/>: parks, issue #294),
+    /// plus a share of the <c>leisure</c> points (<see cref="LeisureEffects.QualityBonus"/>: parks, issue #294; plazas, issue #701),
     /// plus a share of the <c>post</c> points times the post office's reliability (<see cref="PostalRules.QualityBonus"/>, issue #296).</item>
     /// <item>Healthcare: the <c>healthcare</c> effect, never below the stand-in's (the region's health service),
     /// plus a share of the <c>leisure</c> points for an active life (<see cref="LeisureEffects.HealthBonus"/>).</item>
@@ -77,7 +77,7 @@ namespace OpenSquare.Simulation.Services
             int baseline = m_Fallback.QualityOfLife(home);
             ServiceCoverageMap map = Map;
             int bonus = map.Score(home.x, home.z, ServiceEffects.Quality) * QualityWeightPercent / 100
-                + LeisureEffects.QualityBonus(map.Score(home.x, home.z, ServiceEffects.Leisure))
+                + LeisureEffects.QualityBonus(LeisureScore(map, home))
                 + PostBonus(map, home)
                 - WasteRules.QualityPenalty(WasteNuisance(home))
                 - WasteFacilityRules.QualityPenalty(WasteFacilitySystem.NuisanceAt(EntityManager.World, home.x, home.z))
@@ -114,7 +114,7 @@ namespace OpenSquare.Simulation.Services
         {
             ServiceCoverageMap map = Map;
             int care = math.max(m_Fallback.HealthcareAccess(home), map.Score(home.x, home.z, ServiceEffects.Healthcare) - HospitalCrowding(map, home));
-            return math.clamp(care + LeisureEffects.HealthBonus(map.Score(home.x, home.z, ServiceEffects.Leisure))
+            return math.clamp(care + LeisureEffects.HealthBonus(LeisureScore(map, home))
                 - WasteRules.HealthPenalty(WasteNuisance(home))
                 - Deathcare.HealthPenalty(DeathcarePenalty(home)), 0, 100);
         }
@@ -175,6 +175,24 @@ namespace OpenSquare.Simulation.Services
 
             point = default;
             return false;
+        }
+
+        IReadOnlyList<Core.Surfaces.SurfaceItem> m_Plazas = System.Array.Empty<Core.Surfaces.SurfaceItem>();
+        uint m_PlazaVersion;
+
+        /// <summary>How well a home is off for leisure, 0 to 100: the best of the leisure services in reach and of the plazas near it (#701).</summary>
+        int LeisureScore(ServiceCoverageMap map, float3 home)
+        {
+            Core.Surfaces.SurfaceLayer surfaces = Surfaces.SurfaceLayerState.Find(EntityManager);
+            uint version = surfaces?.WalkableVersion ?? 0u;
+            if (version != m_PlazaVersion)
+            {
+                m_PlazaVersion = version;
+                m_Plazas = surfaces == null ? System.Array.Empty<Core.Surfaces.SurfaceItem>() : (IReadOnlyList<Core.Surfaces.SurfaceItem>)surfaces.Walkable();
+            }
+
+            int score = map.Score(home.x, home.z, ServiceEffects.Leisure);
+            return m_Plazas.Count == 0 ? score : math.max(score, Core.Surfaces.PlazaRules.LeisureAt(m_Plazas, home.xz));
         }
 
         public PlaceRef Shops(float3 home) => m_Fallback.Shops(home);

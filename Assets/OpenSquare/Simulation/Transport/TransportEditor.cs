@@ -283,6 +283,7 @@ namespace OpenSquare.Simulation.Transport
             reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
             // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
+            if (SteepReason(em, traffic.Sim, input, from, to, VehiclesOf(em, depot), Name(from), Name(to)) is string steep) return steep; // #1339
             // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
             string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
 
@@ -1181,11 +1182,11 @@ namespace OpenSquare.Simulation.Transport
         /// opens as one, or round as a loop where its vehicles cannot turn back (#1272).
         /// </summary>
         public static Entity AddLine(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stopPoints, int buses, float radius, bool editor, out string reason,
-            TransitMode? kind = null) => AddLine(em, depotPoint, stopPoints, buses, radius, editor, out reason, out _, kind);
+            TransitMode? kind = null, bool thereAndBack = false) => AddLine(em, depotPoint, stopPoints, buses, radius, editor, out reason, out _, kind, thereAndBack);
 
-        /// <summary>As above; <paramref name="cut"/> is the leg its vehicles cannot run, by the places of its stops in <paramref name="stopPoints"/> from 1 (0 the depot), when that is why it was refused (#1272).</summary>
+        /// <summary>As above; with <paramref name="thereAndBack"/> it runs so whatever its system's usual shape, or is refused (the line wizard's, #715). <paramref name="cut"/> is the leg its vehicles cannot run, by the places of its stops in <paramref name="stopPoints"/> from 1 (0 the depot), when that is why it was refused (#1272).</summary>
         public static Entity AddLine(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stopPoints, int buses, float radius, bool editor, out string reason, out LineCut cut,
-            TransitMode? kind = null)
+            TransitMode? kind = null, bool thereAndBack = false)
         {
             cut = LineCut.NotItsWay;
             Entity depot = FindFacility(em, depotPoint, radius, t => t.IsDepot);
@@ -1315,7 +1316,12 @@ namespace OpenSquare.Simulation.Transport
                         if (why == null)
                         {
                             // There and back as it will run (its double-ended vehicles may turn at the ends); else round.
-                            if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
+                            if (thereAndBack)
+                            {
+                                run = LineShape.TwoWay;
+                                why = CannotReach(em, depot, stops, built.Id, LineShape.TwoWay, out reached, out at);
+                            }
+                            else if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
                             else
                             {
                                 why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);
@@ -1337,8 +1343,8 @@ namespace OpenSquare.Simulation.Transport
 
                         // The first reason, unless a later vehicle got further along the line: a train of another
                         // gauge cannot leave the depot at all, which says nothing of where the track is cut (#619).
-                        if (refusal.Reason == null || reached > refusal.Reached) cut = at;
-                        refusal.Offer(why, reached);
+                        // Nor does it hide the slope that stops one of the track's own gauge as early (#1339).
+                        if (refusal.Offer(why, reached, SteepOf(why) != null)) cut = at;
                         reason = refusal.Reason;
                     }
 
@@ -1647,11 +1653,11 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// Whether <paramref name="other"/> can run in one fleet with a line's own
         /// type <paramref name="own"/> (issue #190): the same mode, and the same
-        /// track gauge, wires and ends, so every vehicle keeps to the line's route.
+        /// track gauge, wires and ends, so every vehicle keeps to the line's route;
+        /// gauges compared as the line tool does (#1344).
         /// </summary>
         public static bool MixFits(TransitVehicleType own, TransitVehicleType other) =>
-            own != null && other != null && own.Mode == other.Mode && own.UsesWire == other.UsesWire &&
-            own.GaugeMm == other.GaugeMm && own.DoubleEnded == other.DoubleEnded;
+            FleetFits.Mixes(own, other);
 
         /// <summary>A line's mixed fleet (<see cref="BusLineVehicleMix"/>): the other types it runs and how many of each; empty for none.</summary>
         public static List<(string type, int count)> MixOf(EntityManager em, Entity e)

@@ -20,7 +20,25 @@ namespace OpenSquare.Simulation.Traffic
     public sealed class FreightStats
     {
         /// <summary>Vehicles sent, by <see cref="DeliveryVehicle"/>.</summary>
-        public readonly int[] Vehicles = new int[3];
+        public readonly SentVehicles Vehicles = new SentVehicles();
+
+        /// <summary>
+        /// Counts by <see cref="DeliveryVehicle"/>. A game saves the <see cref="Length"/> first, the vans and
+        /// lorries; couriers' motorcycles (issue #935) are counted since the game was opened.
+        /// </summary>
+        public sealed class SentVehicles
+        {
+            readonly int[] m_Counts = new int[(int)DeliveryVehicle.Motorcycle + 1];
+
+            /// <summary>The counts a game saves: vans, rigid and articulated lorries.</summary>
+            public int Length => (int)DeliveryVehicle.ArticulatedLorry + 1;
+
+            public int this[int vehicle]
+            {
+                get => m_Counts[vehicle];
+                set => m_Counts[vehicle] = value;
+            }
+        }
 
         /// <summary>Loadings and unloadings at each kind of bay, by <see cref="BayKind"/>.</summary>
         public readonly int[] Handled = new int[3];
@@ -96,6 +114,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             DeliveryVehicle.Van => Van,
             DeliveryVehicle.RigidLorry => AgentProfile.Truck,
+            DeliveryVehicle.Motorcycle => AgentProfile.Motorcycle,
             _ => Articulated,
         };
 
@@ -712,10 +731,18 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// The vehicles a shipment goes in (<see cref="Deliveries.Split"/>): vans only where a
         /// heavy-traffic ban keeps lorries off the road at either end (issue #167,
-        /// <see cref="Deliveries.SplitInVans"/>), since no lorry route reaches it.
+        /// <see cref="Deliveries.SplitInVans"/>), since no lorry route reaches it. Of the smallest,
+        /// the country's share goes by a courier's motorcycle (issue #935, <see cref="Deliveries.ByMotorcycle"/>).
         /// </summary>
-        List<DeliveryLoad> LoadsFor(long massKg, MapPoint from, MapPoint to) =>
-            LorriesKeptOff(from) || LorriesKeptOff(to) ? Deliveries.SplitInVans(massKg) : Deliveries.Split(massKg);
+        List<DeliveryLoad> LoadsFor(long massKg, MapPoint from, MapPoint to)
+        {
+            if (Deliveries.ByMotorcycle(massKg, from, to, MotorcycleRules.CourierSharePermille))
+            {
+                return new List<DeliveryLoad> { new DeliveryLoad { Vehicle = DeliveryVehicle.Motorcycle, MassKg = math.max(1L, massKg) } };
+            }
+
+            return LorriesKeptOff(from) || LorriesKeptOff(to) ? Deliveries.SplitInVans(massKg) : Deliveries.Split(massKg);
+        }
 
         /// <summary>
         /// Whether lorries may not reach a place by road: the road it is reached from is closed to
@@ -1016,7 +1043,8 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.DoubleParked++;
             }
 
-            inLane = Deliveries.StandsInLane(bays.Kind, atZone, doubleParked);
+            inLane = load.Vehicle != DeliveryVehicle.Motorcycle // a courier stops at the door, off the lane (#935)
+                && Deliveries.StandsInLane(bays.Kind, atZone, doubleParked);
             return done;
         }
 
@@ -1569,6 +1597,52 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             return drive < 0f ? -1 : (int)math.ceil(drive + (fromAway + toAway) / WalkSpeed);
+        }
+
+        /// <summary>
+        /// The way the drive <see cref="DriveSeconds"/> times goes, along its lanes and
+        /// turns, for drawing it (the journey planner, #717); null when there is none.
+        /// </summary>
+        public List<float3> DrivePath(MapPoint from, MapPoint to)
+        {
+            TrafficSim sim = Bind();
+            if (sim == null
+                || !m_Locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, AccessMetres, out int fromLane, out float fromAlong, out _)
+                || !m_Locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, AccessMetres, out int toLane, out float toAlong, out _))
+            {
+                return null;
+            }
+
+            TrafficNetwork network = Refresh(sim);
+            if (fromLane != toLane && !MayConnect(network, fromLane, toLane))
+            {
+                return null;
+            }
+
+            Route route = m_Commute.Find(TravelMode.Car, AgentProfile.Car.MaxSpeed, fromLane, fromAlong, toLane, toAlong);
+            if (route == null)
+            {
+                return null;
+            }
+
+            var points = new List<float3>();
+            for (int s = 0; s < route.Steps.Count; s++)
+            {
+                Polyline path = network.PathOf(route.Steps[s].Traversable);
+                float a = s == 0 ? math.clamp(route.StartOffset, 0f, path.Length) : 0f;
+                float b = s == route.Steps.Count - 1 ? math.clamp(route.EndOffset, 0f, path.Length) : path.Length;
+                points.Add(path.PointAt(a));
+                float along = 0f;
+                for (int k = 1; k < path.PointCount; k++)
+                {
+                    along += math.distance(path[k - 1], path[k]);
+                    if (along > a && along < b) points.Add(path[k]);
+                }
+
+                points.Add(path.PointAt(b));
+            }
+
+            return points;
         }
 
         /// <summary>The sim now, with the locator and pathfinder bound to it (a loaded or rebuilt traffic is a new sim).</summary>

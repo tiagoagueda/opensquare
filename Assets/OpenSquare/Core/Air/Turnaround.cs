@@ -122,7 +122,12 @@ namespace OpenSquare.Core.Air
         /// <summary>What the turn's place gives: the stand, how it is fuelled, the vehicles, and the others turning round there now.</summary>
         public struct Setting
         {
+            /// <summary>How its passengers board (<see cref="AirportTerminals.BoardsAs"/>: a contact stand whose bridges reach no gate as a remote one).</summary>
             public StandKind Stand;
+
+            /// <summary>The plane stands nose-in whichever way its passengers board (<see cref="GroundVehicles.NoseIn"/>), so a tug pushes it back (issue #1455). A setting without it goes by <see cref="Stand"/>.</summary>
+            public bool NoseIn;
+
             public int Bridges;
             public FuelSupply Fuel;
 
@@ -234,8 +239,8 @@ namespace OpenSquare.Core.Air
 
             double closeReady = Math.Max(Math.Max(boardEnd, loadEnd), fuelEnd);
             double closeMin = equipOut;
-            // A tug pushes back from a nose-in stand (contact, MARS); walk-out and remote stands are power-in, power-out.
-            double tugWait = contact ? Wait(GroundPool.Tug, 5) : 0;
+            // A tug pushes back from a nose-in stand (contact, MARS), also from one that boards by bus (issue #1455); walk-out and remote stands are power-in, power-out.
+            double tugWait = contact || s.NoseIn ? Wait(GroundPool.Tug, 5) : 0;
             double closeEnd = closeReady + closeMin + tugWait;
             plan.Steps.Add(new TurnStep(TurnTask.Close, closeReady, closeEnd, tugWait));
 

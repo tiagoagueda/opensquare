@@ -646,7 +646,15 @@ of each day, before the economy's morning, `TourismSystem` sets
 `EconomyWorld.TourismAttractionPermille` to `2000 x points / (points +
 1500)` thousandths (a cathedral of 80 points: some 10 % more; 1500
 points: twice as many; never more than three times). The value is kept in
-the tourism log, so a loaded game books as the one never saved.
+the tourism log, so a loaded game books as the one never saved. An
+attraction in a district with a tourism focus counts for a quarter more
+(issue #751; [POLITICS.md](POLITICS.md), "District focus").
+
+(#789) While a rare surprise lasts (a balloon festival, a film crew; see
+[PEOPLE.md](PEOPLE.md) "News of the city's people") 10 to 60 thousandths are
+added to that figure in a town of 200 residents or more
+(`RareSurprises.BumpPermille`). It is worked out from the world seed, the day,
+the map and the residents, so it is not in the tourism log or the save.
 
 **A day in town** (`Tourism.PlanDays`, called by `OutsideVisitorSystem`
 each new day, see [PEOPLE.md](PEOPLE.md) "People from outside"):
@@ -976,6 +984,9 @@ workers a new firm could hire. Saved with the economy (version 9).
 `clawback:<id>`, `backlog:<department>`, `tariff:electricity` and the other
 utility bills) and three years of history.
 
+The disaster relief fund (#768, [design/DISASTERS.md](design/DISASTERS.md) "The relief
+fund") adds `relief:set-aside` and `relief:payout`.
+
 **Taxes and the legal debt limit come from the ruleset** (see
 [RULESETS.md](RULESETS.md)); the rate the player sets lives in the game's
 rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the
@@ -1058,12 +1069,18 @@ building of the service with a place free, as the services' coverage map
 says, not a number of minutes.
 
 The challenges are the ruleset's ([RULESETS.md](RULESETS.md)
-"Challenges"): the default rules offer nine, France and Portugal eight each,
+"Challenges") and, after them, those of the plugins switched on
+([PLUGINS.md](PLUGINS.md) "Goals and challenges", #811). The default rules offer nine, France and Portugal eight each,
 named after their state programmes. They are on in sandbox and career games,
 off in scenarios unless the scenario asks for them, and the new game's
 Advanced settings can turn them off ("State challenges"). Cheats do not turn
 them off; with unlimited money the reward is paid and ignored, as
-everything else is.
+everything else is. An urgent offer, one that answers something that has just
+happened to the city, does not wait for the months between two offers.
+
+With the challenge modifier **Tight budget** (#654,
+[design/GOALS.md](design/GOALS.md)) the city starts with a quarter of the usual
+money and no bank lends to it for the whole game; the loan controls say so.
 
 The tags a finished project reports (`ProjectTags`), and so what a grant's
 `requires` can name:

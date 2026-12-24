@@ -81,6 +81,41 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADryBedRunsAfterAStormOnly()
+        {
+            // Issue #961: a wadi, from the map's edge; the same line as a river has water from beyond the map and from the ground.
+            static RiverFlow Bed(bool dry)
+            {
+                RiverLine l = Line(25f, 0f, 2000f, Side, 2000f);
+                return new RiverFlow(new List<RiverLine> { new RiverLine(l.Width, l.Xs, l.Zs, dry) }, 0f, 0f, Side, Side, -100f, Ground);
+            }
+
+            RiverFlow wadi = Bed(true), river = Bed(false);
+            Assert.That(wadi.Reach(0).Dry, Is.True);
+            Assert.That(river.Reach(0).Dry, Is.False);
+            Assert.That(wadi.Reach(0).EdgeMeanM3s, Is.EqualTo(0d), "nothing comes from beyond the map");
+            Assert.That(river.Reach(0).EdgeMeanM3s, Is.GreaterThan(0d));
+
+            Run(wadi, 20, 0d, 30d);
+            Run(river, 20, 0d, 30d);
+            int last = wadi.Count - 1;
+            Assert.That(wadi.Reach(last).FlowM3s, Is.LessThan(1e-3), "dry in dry weather");
+            Assert.That(river.Reach(last).FlowM3s, Is.GreaterThan(0.01));
+
+            Run(wadi, 1, 25d, 25d);
+            double peak = 0d;
+            for (int k = 0; k < 8; k++)
+            {
+                Run(wadi, 1, 0d, 25d);
+                peak = Math.Max(peak, wadi.Reach(last).FlowM3s);
+            }
+
+            Assert.That(peak, Is.GreaterThan(1d), "a storm runs off the crusted land");
+            Run(wadi, 200, 0d, 30d);
+            Assert.That(wadi.Reach(last).FlowM3s, Is.LessThan(1e-3), "and is gone");
+        }
+
+        [Test]
         public void TheNetworkFollowsTheLinesAndSharesOutTheLand()
         {
             RiverFlow flow = Valley();

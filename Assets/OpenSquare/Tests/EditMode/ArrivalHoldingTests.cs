@@ -47,6 +47,10 @@ namespace OpenSquare.Tests
             public double Until;
 
             public double ClearAt(long airfieldId, int runway, double clock) => clock < Until ? Until : clock;
+
+            public bool MayCross(long airfieldId, int runway, double clock) => clock >= Until;
+
+            public bool InUse(long airfieldId, int runway) => false;
         }
 
         static void Run(AirTraffic traffic, IReadOnlyList<Airfield> fields, IReadOnlyList<AircraftType> types, double seconds, double dt = 0.5,

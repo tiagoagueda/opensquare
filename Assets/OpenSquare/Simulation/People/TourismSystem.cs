@@ -38,7 +38,8 @@ namespace OpenSquare.Simulation.People
     /// school calendar, the festivals, the beaches' share of the points) gives
     /// <see cref="EconomyWorld.TourismSeasonPermille"/> and
     /// <see cref="EconomyWorld.TourismBusinessSeasonPermille"/>, also kept in
-    /// the log.</item>
+    /// the log. While a rare surprise lasts (#789, <see cref="RareSurprises"/>) the
+    /// economy gets a few more; the log's figure does not include them.</item>
     /// <item><see cref="OutsideVisitorSystem"/> plans the hotel guests' days
     /// out with <see cref="PlanDay"/>: trips from the hotel to sights,
     /// restaurants, shops, bars and the day's events and back, in the day's
@@ -65,9 +66,29 @@ namespace OpenSquare.Simulation.People
         /// <summary>Budget line of the fees cruise ships pay for their passengers (#217): current revenue, as the other fees.</summary>
         public const string CruiseFeeLine = "fee:cruise-passengers";
 
+        // The day's extra visitors for a rare surprise (issue #789), from the seed and the day: nothing saved.
+        long m_SurpriseDay = long.MinValue;
+        Core.Terrain.TerrainMap m_SurpriseMap;
+        uint m_SurpriseSeed;
+        int m_SurprisePermille;
+
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
+        }
+
+        int SurprisePermille(in SimClock clock)
+        {
+            // Another game on the same map and day has its own seed.
+            if (clock.DayNumber != m_SurpriseDay || clock.WorldSeed != m_SurpriseSeed || Core.Terrain.MapSession.Current != m_SurpriseMap)
+            {
+                m_SurpriseDay = clock.DayNumber;
+                m_SurpriseSeed = clock.WorldSeed;
+                m_SurpriseMap = Core.Terrain.MapSession.Current;
+                m_SurprisePermille = RareSurprises.BumpPermille(clock.WorldSeed, clock.DayNumber, CityNewsFeed.Site(), CityNewsFeed.Residents(EntityManager));
+            }
+
+            return m_SurprisePermille;
         }
 
         protected override void OnUpdate()
@@ -83,7 +104,7 @@ namespace OpenSquare.Simulation.People
                 List<Attraction> attractions = Attractions(EntityManager);
                 if (draw)
                 {
-                    log.AttractionPermille = Tourism.DrawPermille(attractions);
+                    log.AttractionPermille = Tourism.DrawPermille(attractions, Zoning.DistrictFocusSession.AttractionPermille(Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current : null)); // more in a tourism district (#751)
                     log.PermilleDay = day;
                 }
 
@@ -102,7 +123,7 @@ namespace OpenSquare.Simulation.People
             EconomyWorld economy = EconomySession.Current;
             if (economy != null)
             {
-                economy.TourismAttractionPermille = log.AttractionPermille;
+                economy.TourismAttractionPermille = log.AttractionPermille + SurprisePermille(clock);
                 economy.TourismSeasonPermille = log.SeasonPermille;
                 economy.TourismBusinessSeasonPermille = log.BusinessSeasonPermille;
             }
@@ -219,6 +240,7 @@ namespace OpenSquare.Simulation.People
             var plan = new TourismPlan();
             var parties = new List<TouristParty>();
             Tourism.InTown(economy, day, parties);
+            Core.Air.AirportHotels.InTown(Transport.AirportEditor.Book(em), day, clock.WorldSeed, parties);   // the guests of the hotels on airport land (#1451)
             int weatherPercent = 100;
             if (Core.Sky.WeatherOutlook.TryForDay(em, day, clock.WorldSeed, out Core.Sky.WeatherState outlook))
                 weatherPercent = Core.Sky.WeatherEffects.LeisureTripPercent(outlook);

@@ -291,6 +291,11 @@ namespace OpenSquare.UI
                 return VehicleFacts.OfDelivery(load.Load.Vehicle);
             }
 
+            if ((agent.Profile.ClassFor(agent.Mode) & VehicleClasses.Motorcycle) != 0)
+            {
+                return VehicleKind.Motorcycle; // issue #935
+            }
+
             ParkingTraffic parking = TransportSystem.Of(world)?.Parking;
             if (parking != null && parking.TryCarTrip(agent.Id, out ParkingTraffic.CarTripView trip) && trip.Car != null)
             {
@@ -319,11 +324,12 @@ namespace OpenSquare.UI
             {
                 Transit(world, spot, view);
             }
-            else if (kind == VehicleKind.Van || kind == VehicleKind.Lorry || kind == VehicleKind.ArticulatedLorry)
+            else if (kind == VehicleKind.Van || kind == VehicleKind.Lorry || kind == VehicleKind.ArticulatedLorry
+                || kind == VehicleKind.Motorcycle && world.GetExistingSystemManaged<TrafficSystem>()?.Freight?.TryOnBoard(spot.Agent.Id, out _) == true)
             {
                 Freight(world, spot, view);
             }
-            else if (kind == VehicleKind.Car || kind == VehicleKind.ElectricCar)
+            else if (kind == VehicleKind.Car || kind == VehicleKind.ElectricCar || kind == VehicleKind.Motorcycle)
             {
                 Car(world, spot, view);
             }

@@ -80,6 +80,10 @@ namespace OpenSquare.Core.Net
         readonly BlockingCollection<byte[]> m_Outbox = new BlockingCollection<byte[]>(new ConcurrentQueue<byte[]>());
         readonly ManualResetEventSlim m_ReaderDone = new ManualResetEventSlim(false);
         readonly object m_Lock = new object();
+
+        /// <summary>Tests: set as <see cref="State"/> becomes Closed, so that they wait for the close itself and not for a length of time (#1526).</summary>
+        internal readonly ManualResetEventSlim ClosedEvent = new ManualResetEventSlim(false);
+
         Socket m_Socket;
         volatile NetConnectionState m_State;
         volatile string m_CloseReason;
@@ -513,6 +517,7 @@ namespace OpenSquare.Core.Net
                 m_State = NetConnectionState.Closed;
             }
 
+            ClosedEvent.Set();
             m_Outbox.CompleteAdding();
             DisposeSocket();
             m_ReaderDone.Set();
@@ -588,6 +593,8 @@ namespace OpenSquare.Core.Net
                 // Still dialling: the connect thread sees this and gives up.
                 m_State = NetConnectionState.Closed;
             }
+
+            ClosedEvent.Set();
 
             // The writer drains the queue, shuts the socket down and disposes it
             // (before the keys are agreed there is nothing it may send: it just lets go).

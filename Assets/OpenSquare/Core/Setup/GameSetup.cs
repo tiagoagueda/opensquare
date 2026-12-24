@@ -402,6 +402,16 @@ namespace OpenSquare.Core.Setup
         [NonSerialized] public bool Career;
 
         /// <summary>
+        /// The challenge modifiers chosen for the new game (#654,
+        /// <c>Core.Goals.GoalModifiers</c>), by id. Read only when the game
+        /// starts, so not saved here: what is in force is (<c>goals.run</c>).
+        /// </summary>
+        [NonSerialized] public string[] Modifiers = Array.Empty<string>();
+
+        /// <summary>Years until the city's score is taken (#658); 0 for no end. Read only when the game starts, like <see cref="Modifiers"/>.</summary>
+        [NonSerialized] public int ChallengeYears;
+
+        /// <summary>
         /// A new generated map also gets a planned starter area by its road to
         /// the outside (the quick start, #636). Read only when the game starts,
         /// so not saved: what was planned is.
@@ -562,6 +572,7 @@ namespace OpenSquare.Core.Setup
             copy.DisasterKinds = (string[])(DisasterKinds ?? Array.Empty<string>()).Clone();
             copy.Regions = (string[])(Regions ?? Array.Empty<string>()).Clone();
             copy.ChosenRegions = (string[])(ChosenRegions ?? Array.Empty<string>()).Clone();
+            copy.Modifiers = (string[])(Modifiers ?? Array.Empty<string>()).Clone();
             return copy;
         }
 

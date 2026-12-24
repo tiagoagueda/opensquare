@@ -61,7 +61,13 @@ def soviet_saloon(m):
 def soviet_4x4(m):
     car(m, 3.7, 1.68, 1.68, "livery_orange", "estate")
     m.cbox("tyre", 0, -1.92, 0.7, 0.2, 0.45, 1.0)                                          # spare wheel on the back
-    m.box("paint_black", -0.7, 0.7, 1.7, 1.76, -1.6, 0.9)                                  # roof rack
+    for x in (-0.58, 0.58):                                                                # roof rack: two rails on feet, slats across
+        m.box("paint_black", x - 0.02, x + 0.02, 1.72, 1.76, -1.42, -0.22)
+        for z in (-1.38, -0.26):
+            m.box("paint_black", x - 0.03, x + 0.03, 1.66, 1.73, z - 0.03, z + 0.03)
+    for i in range(5):
+        z = -1.4 + 0.29 * i
+        m.box("paint_black", -0.56, 0.56, 1.725, 1.75, z - 0.02, z + 0.02)
 
 
 def two_stroke_estate(m):

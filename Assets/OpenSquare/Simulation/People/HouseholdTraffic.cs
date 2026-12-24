@@ -137,8 +137,8 @@ namespace OpenSquare.Simulation.People
         /// <summary>Lanes tried at each end, nearest first.</summary>
         const int MaxLaneTries = 4;
 
-        /// <summary>Layout of <see cref="WriteState"/>: 2 added parking (held bays, where every car stands); 3 cruising for a space; 4 trips on foot that arrived (#590).</summary>
-        public const int SaveVersion = 4;
+        /// <summary>Layout of <see cref="WriteState"/>: 2 added parking (held bays, where every car stands); 3 cruising for a space; 4 trips on foot that arrived (#590); 5 which standing vehicles are motorcycles (#935).</summary>
+        public const int SaveVersion = 5;
 
         /// <summary>Bays tried at the end of a car trip (the building's own, then public ones nearest the door) before it gives up on parking.</summary>
         const int MaxBayTries = 4;
@@ -196,6 +196,9 @@ namespace OpenSquare.Simulation.People
             /// <summary>Cars away: who drove it there, and when they left (calendar ms).</summary>
             public ulong PersonId;
             public long SinceMs;
+
+            /// <summary>A motorcycle (issue #935): it stands in a motorcycle's place, several to a car's bay.</summary>
+            public bool Motorcycle;
         }
 
         readonly Dictionary<int, Journey> m_OnTheWay = new Dictionary<int, Journey>();
@@ -292,6 +295,23 @@ namespace OpenSquare.Simulation.People
         public int CarsAtHome(uint householdId) => m_Home.TryGetValue(householdId, out List<StandingCar> cars) ? cars.Count : 0;
         public int CarsAway(uint householdId) => m_Away.TryGetValue(householdId, out List<StandingCar> cars) ? cars.Count : 0;
 
+        /// <summary>How many of a household's vehicles standing at home or away are motorcycles (issue #935).</summary>
+        public int MotorcyclesStanding(uint householdId)
+        {
+            int n = 0;
+            if (m_Home.TryGetValue(householdId, out List<StandingCar> home))
+            {
+                foreach (StandingCar c in home) n += c.Motorcycle ? 1 : 0;
+            }
+
+            if (m_Away.TryGetValue(householdId, out List<StandingCar> away))
+            {
+                foreach (StandingCar c in away) n += c.Motorcycle ? 1 : 0;
+            }
+
+            return n;
+        }
+
         /// <summary>Whether a person drove a car somewhere and it waits there for their trip home.</summary>
         public bool HasCarAway(uint householdId, ulong personId) => FindAway(householdId, personId) >= 0;
 
@@ -347,9 +367,10 @@ namespace OpenSquare.Simulation.People
             foreach (int agent in agents)
             {
                 Journey j = m_OnTheWay[agent];
-                if (j.HasBay && !bays.Rereserve(j.BayKey))
+                if (j.HasBay)
                 {
-                    j.HasBay = false;
+                    Parking.EnsurePlace(j.BayKey);
+                    j.HasBay = bays.Rereserve(j.BayKey, IsRider(j.Trip));
                 }
             }
 
@@ -380,7 +401,7 @@ namespace OpenSquare.Simulation.People
             if (car.PlaceKey != NoPlace)
             {
                 ParkingSupply supply = Parking?.Supply;
-                supply?.Leave(supply.ByKey(car.PlaceKey));
+                supply?.Leave(supply.ByKey(car.PlaceKey), car.Motorcycle);
                 car.PlaceKey = NoPlace;
             }
         }
@@ -403,7 +424,7 @@ namespace OpenSquare.Simulation.People
 
         static float2 PositionOf(ParkingPlace p) => new float2((float)p.X, (float)p.Z);
 
-        static ParkingPlace FreeOrNull(ParkingPlace p) => p != null && p.Free > 0 ? p : null;
+        static ParkingPlace FreeOrNull(ParkingPlace p, bool motorcycle) => p != null && p.FreeFor(motorcycle) > 0 ? p : null;
 
         /// <summary>From arriving to setting off on foot: parallel parking on the kerb or in a yard, finding a bay and the stairs below ground.</summary>
         static float ParkSeconds(ParkingPlace p) =>
@@ -450,7 +471,12 @@ namespace OpenSquare.Simulation.People
 
             while (cars.Count < target)
             {
-                cars.Add(new StandingCar { HomeId = owner.HomeId, At = owner.Home });
+                // As many motorcycles among them as people who ride (issue #935); each then stands as what its driver came home on.
+                cars.Add(new StandingCar
+                {
+                    HomeId = owner.HomeId, At = owner.Home,
+                    Motorcycle = MotorcycleRules.Rides(MotorcycleRules.ShareFor(MapCountry), householdId, (ulong)cars.Count),
+                });
             }
 
             ParkingSupply bays = Bays;
@@ -462,10 +488,11 @@ namespace OpenSquare.Simulation.People
                 {
                     if (car.PlaceKey == NoPlace)
                     {
-                        ParkingPlace place = FreeOrNull(bays.BuildingPlace(owner.HomeBuilding, true)) ?? FreeOrNull(bays.BuildingPlace(owner.HomeBuilding, false))
+                        bool motorcycle = car.Motorcycle;
+                        ParkingPlace place = FreeOrNull(bays.BuildingPlace(owner.HomeBuilding, true), motorcycle) ?? FreeOrNull(bays.BuildingPlace(owner.HomeBuilding, false), motorcycle)
                             ?? bays.Nearest(owner.Home.x, owner.Home.y, ParkingTraffic.MaxWalkMetres,
-                                p => p.Reachable && p.Free > 0 && p.Use == BayUse.General && !p.Private && p.OpenTo(p.IsResident(homeDistrict), HomeStayHours));
-                        if (place != null && bays.Park(place, reserved: false))
+                                p => p.Reachable && p.FreeFor(motorcycle) > 0 && p.Takes(motorcycle) && !p.Private && p.OpenTo(p.IsResident(homeDistrict), HomeStayHours));
+                        if (place != null && bays.Park(place, reserved: false, motorcycle))
                         {
                             car.PlaceKey = place.Key;
                             car.At = PositionOf(place);
@@ -583,7 +610,8 @@ namespace OpenSquare.Simulation.People
 
                     if (place.Zone.Exempt(place.IsResident(homeDistrict)))
                     {
-                        cents += place.Zone.PermitCentsOnDay(day);
+                        // A motorcycle pays its share of a car's (issue #935), nothing where they park free.
+                        cents += !car.Motorcycle ? place.Zone.PermitCentsOnDay(day) : place.MotorcyclesFree ? 0 : place.Zone.PermitCentsOnDay(day) / place.MotorcyclesPerBay;
                     }
                 }
             }
@@ -724,7 +752,7 @@ namespace OpenSquare.Simulation.People
                 else if (trip.From.Kind == PlaceKind.Home && trip.CarAvailable != 0)
                 {
                     KeepHome(trip.HouseholdId, owner);
-                    car = m_Home.TryGetValue(trip.HouseholdId, out List<StandingCar> home) && home.Count > 0 ? home[0] : null;
+                    car = m_Home.TryGetValue(trip.HouseholdId, out List<StandingCar> home) && home.Count > 0 ? VehicleFor(trip, home) : null;
                 }
 
                 if (car == null)
@@ -825,7 +853,7 @@ namespace OpenSquare.Simulation.People
             ulong building = BuildingOf(trip, owner, bays);
             // Someone from outside driving back out of town parks nowhere: the car leaves by the road at the edge (issue #212).
             bool leaving = trip.To.Kind == PlaceKind.Outside && OutsideVisitors.IsOutsideTrip(trip.HouseholdId, trip.PersonId);
-            foreach (ParkingPlace candidate in leaving ? new List<ParkingPlace>() : BaysFor(trip, building, bays, HomeDistrict(bays, owner.Home), RuleStats))
+            foreach (ParkingPlace candidate in leaving ? new List<ParkingPlace>() : BaysFor(trip, building, bays, HomeDistrict(bays, owner.Home), RuleStats, motorcycle: vehicle != null))
             {
                 if (TryRoute(starts, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out agent, out startAway, vehicle))
                 {
@@ -848,7 +876,7 @@ namespace OpenSquare.Simulation.People
             TakeStanding(trip.HouseholdId, car, fromAway);
             if (bay != null)
             {
-                bays.Reserve(bay);
+                bays.Reserve(bay, vehicle != null);
             }
             else if (!leaving)
             {
@@ -887,7 +915,7 @@ namespace OpenSquare.Simulation.People
         /// the driver's home; skipped bays are counted in <paramref name="stats"/>.
         /// </summary>
         static List<ParkingPlace> BaysFor(in TripRequest trip, ulong building, ParkingSupply bays, byte homeDistrict, ParkingRuleStats stats,
-            double maxMetres = ParkingTraffic.MaxWalkMetres)
+            double maxMetres = ParkingTraffic.MaxWalkMetres, bool motorcycle = false)
         {
             var found = new List<ParkingPlace>();
             if (bays == null)
@@ -897,8 +925,8 @@ namespace OpenSquare.Simulation.People
 
             double x = trip.To.Position.x, z = trip.To.Position.z;
             bool home = trip.To.Kind == PlaceKind.Home;
-            AddBay(found, bays.BuildingPlace(building, home));
-            AddBay(found, bays.BuildingPlace(building, !home));
+            AddBay(found, bays.BuildingPlace(building, home), motorcycle);
+            AddBay(found, bays.BuildingPlace(building, !home), motorcycle);
             if (found.Count >= MaxBayTries)
             {
                 return found;
@@ -908,7 +936,7 @@ namespace OpenSquare.Simulation.People
             bool skippedPermit = false, skippedLimit = false;
             bool Usable(ParkingPlace q)
             {
-                if (!q.Reachable || q.Free <= 0 || q.Use != BayUse.General || q.Private)
+                if (!q.Reachable || q.FreeFor(motorcycle) <= 0 || !q.Takes(motorcycle) || q.Private)
                 {
                     return false;
                 }
@@ -923,7 +951,7 @@ namespace OpenSquare.Simulation.People
                 return false;
             }
 
-            found.AddRange(bays.Cheapest(x, z, maxMetres, Usable, q => q.ChargeFor(q.IsResident(homeDistrict), stay), MaxBayTries - found.Count));
+            found.AddRange(bays.Cheapest(x, z, maxMetres, Usable, q => q.ChargeFor(q.IsResident(homeDistrict), stay, motorcycle), MaxBayTries - found.Count));
             if (stats != null)
             {
                 if (skippedPermit) stats.SkippedPermits++;
@@ -974,7 +1002,7 @@ namespace OpenSquare.Simulation.People
         {
             ParkingSupply bays = Bays;
             ParkingPlace place = car.PlaceKey != NoPlace ? bays?.ByKey(car.PlaceKey) : null;
-            if (place == null || !place.Zoned)
+            if (place == null || !place.Zoned && !(car.Motorcycle && place.Use == BayUse.Motorcycle))
             {
                 return;
             }
@@ -988,7 +1016,7 @@ namespace OpenSquare.Simulation.People
             }
 
             double hours = System.Math.Max(0L, trip.DepartCalendarMs - car.SinceMs) / 3_600_000.0;
-            long cents = place.Municipal ? place.ChargeFor(resident, hours) * math.max(1, (int)trip.Weight) : 0;
+            long cents = place.Municipal ? place.ChargeFor(resident, hours, car.Motorcycle) * math.max(1, (int)trip.Weight) : 0;
             if (cents <= 0)
             {
                 return;
@@ -1003,9 +1031,9 @@ namespace OpenSquare.Simulation.People
             EconomySession.Current?.Budget?.Receive("fee:parking", cents);
         }
 
-        static void AddBay(List<ParkingPlace> found, ParkingPlace p)
+        static void AddBay(List<ParkingPlace> found, ParkingPlace p, bool motorcycle)
         {
-            if (p != null && p.Reachable && p.Free > 0)
+            if (p != null && p.Reachable && p.FreeFor(motorcycle) > 0)
             {
                 found.Add(p);
             }
@@ -1048,6 +1076,21 @@ namespace OpenSquare.Simulation.People
         /// </summary>
         static AgentProfile VehicleOf(in TripRequest trip) =>
             MotorcycleRules.Rides(MotorcycleRules.ShareFor(MapCountry), trip.HouseholdId, trip.PersonId) ? AgentProfile.Motorcycle : null;
+
+        /// <summary>Whether the driver on a trip rides a motorcycle (<see cref="VehicleOf"/>).</summary>
+        static bool IsRider(in TripRequest trip) => VehicleOf(trip) != null;
+
+        /// <summary>The vehicle standing at home that a driver takes: the first of the kind they drive (a motorcycle or a car, issue #935), else the first.</summary>
+        static StandingCar VehicleFor(in TripRequest trip, List<StandingCar> home)
+        {
+            bool rider = IsRider(trip);
+            foreach (StandingCar c in home)
+            {
+                if (c.Motorcycle == rider) return c;
+            }
+
+            return home[0];
+        }
 
         /// <summary>The ISO code of the open map's country (its territory's), empty when there is none.</summary>
         static string MapCountry => Core.Terrain.MapSession.Current?.Territory?.Country ?? string.Empty;
@@ -1126,11 +1169,11 @@ namespace OpenSquare.Simulation.People
             float maxSpeed = AgentProfile.For(AgentMode.Car).MaxSpeed;
             AgentProfile vehicle = VehicleOf(j.Trip);
             double search = ParkingCruise.SearchMetres(ParkingTraffic.MaxWalkMetres, j.Loops);
-            foreach (ParkingPlace candidate in BaysFor(j.Trip, j.Building, bays, HomeDistrict(bays, j.Home), RuleStats, search))
+            foreach (ParkingPlace candidate in BaysFor(j.Trip, j.Building, bays, HomeDistrict(bays, j.Home), RuleStats, search, vehicle != null))
             {
                 if (TryRoute(here, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out int agent, out _, vehicle))
                 {
-                    bays.Reserve(candidate);
+                    bays.Reserve(candidate, vehicle != null);
                     j.Seeking = false;
                     j.HasBay = true;
                     j.BayKey = candidate.Key;
@@ -1404,10 +1447,10 @@ namespace OpenSquare.Simulation.People
             SyncBays();
             ParkingSupply bays = Bays;
             ParkingPlace bay = j.HasBay && bays != null ? bays.ByKey(j.BayKey) : null;
-            bool parked = false;
+            bool parked = false, motorcycle = IsRider(j.Trip);
             if (arrived && !estimated)
             {
-                parked = bay != null && bays.Park(bay, reserved: held);
+                parked = bay != null && bays.Park(bay, reserved: held, motorcycle);
                 if (j.HasBay && !parked)
                 {
                     Stats.BayLost++;
@@ -1415,7 +1458,7 @@ namespace OpenSquare.Simulation.People
             }
             else if (held)
             {
-                bays.Unreserve(bay);
+                bays.Unreserve(bay, motorcycle);
             }
 
             if (parked)
@@ -1427,7 +1470,7 @@ namespace OpenSquare.Simulation.People
             // A car from outside that drove back out, or gave up, is gone beyond the map (issue #212).
             if (OutsideVisitors.IsOutsideTrip(j.Trip.HouseholdId, j.Trip.PersonId) && (!arrived || j.Trip.To.Kind == PlaceKind.Outside))
             {
-                if (parked) Release(new StandingCar { PlaceKey = bay.Key });
+                if (parked) Release(new StandingCar { PlaceKey = bay.Key, Motorcycle = motorcycle });
                 return;
             }
 
@@ -1439,6 +1482,7 @@ namespace OpenSquare.Simulation.People
                 HomeId = j.HomeId,
                 PersonId = home ? 0UL : j.Trip.PersonId,
                 SinceMs = j.Trip.DepartCalendarMs,
+                Motorcycle = motorcycle,
             };
             Dictionary<uint, List<StandingCar>> where = home ? m_Home : m_Away;
             if (!where.TryGetValue(j.Trip.HouseholdId, out List<StandingCar> cars))
@@ -1653,11 +1697,12 @@ namespace OpenSquare.Simulation.People
                     w.Write(c.HomeId);
                     w.Write(c.PersonId);
                     w.Write(c.SinceMs);
+                    w.Write(c.Motorcycle); // version 5 (issue #935)
                 }
             }
         }
 
-        static void ReadCars(System.IO.BinaryReader r, Dictionary<uint, List<StandingCar>> into)
+        static void ReadCars(System.IO.BinaryReader r, Dictionary<uint, List<StandingCar>> into, int version)
         {
             int households = r.ReadInt32();
             for (int i = 0; i < households; i++)
@@ -1673,6 +1718,7 @@ namespace OpenSquare.Simulation.People
                     car.HomeId = r.ReadInt32();
                     car.PersonId = r.ReadUInt64();
                     car.SinceMs = r.ReadInt64();
+                    car.Motorcycle = version >= 5 && r.ReadBoolean();
                     cars.Add(car);
                 }
 
@@ -1753,8 +1799,8 @@ namespace OpenSquare.Simulation.People
                     j.Home = new float2(x, r.ReadSingle());
                 }
 
-                ReadCars(r, m_Home);
-                ReadCars(r, m_Away);
+                ReadCars(r, m_Home, version);
+                ReadCars(r, m_Away, version);
             }
 
             if (version >= 3)

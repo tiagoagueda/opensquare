@@ -27,7 +27,7 @@ from asset_dates import date_lines  # noqa: E402
 from track_sleepers import sleepers_z  # noqa: E402
 
 PACKAGE_ID = "core.europe-starter"
-PACKAGE_VERSION = "1.1.0"
+PACKAGE_VERSION = "1.2.0"
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_OUT = os.path.join(REPO, "Assets", "StreamingAssets", "Packages", PACKAGE_ID)
 
@@ -35,17 +35,20 @@ ASSETS = []
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
-          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None, regions=None, countries=None):
+          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None, regions=None, countries=None,
+          props_menu=False):
     """Registers a builder. footing = (width, depth) of what is underground,
     centred; None means the model's own rectangle. transport = the
     [transport] table (parking_spaces, parking_levels, bus_bays, tram_bays, stop_bays).
-    regions and countries tag it with its world regions and ISO countries (#962)."""
+    regions and countries tag it with its world regions and ISO countries (#962).
+    props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [],
                            storeys=storeys, households=households, jobs=jobs, visitors=visitors,
                            basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
-                           footing=footing, transport=transport, regions=regions, countries=countries, build=fn))
+                           footing=footing, transport=transport, regions=regions, countries=countries,
+                           props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -108,11 +111,58 @@ def litter_bin(m):
 
 @asset("bollard", "Bollard",
        "A cast-iron bollard that keeps cars off the pavement.",
-       "prop", basement_levels=0, depth_m=0.6, footing=(0.4, 0.4))
+       "prop", basement_levels=0, depth_m=0.6, footing=(0.4, 0.4), props_menu=True)
 def bollard(m):
     m.frustum("iron", 0, 0, 0.14, 0.11, 0.0, 0.85, seg=8)
     m.frustum("iron", 0, 0, 0.13, 0.13, 0.85, 0.92, seg=8)
     m.frustum("iron", 0, 0, 0.12, 0.0, 0.92, 1.02, seg=8)
+
+
+# What closes a lane at road works (#730): RoadWorksPresenter lays them out.
+
+@asset("traffic-cone", "Traffic cone",
+       "An orange cone with two reflective white bands on a black rubber foot, 75 cm tall: a row of them marks off a lane.",
+       "prop", basement_levels=0, depth_m=0.3, footing=(0.4, 0.4))
+def traffic_cone(m):
+    m.box("rubber", -0.2, 0.2, 0.0, 0.05, -0.2, 0.2)
+    m.frustum("paint_orange", 0, 0, 0.145, 0.03, 0.05, 0.75, seg=10)
+    for y0, y1 in ((0.32, 0.42), (0.52, 0.60)):
+        def r(y):
+            return 0.145 + (0.03 - 0.145) * (y - 0.05) / 0.7 + 0.004
+        m.frustum("sign_white", 0, 0, r(y0), r(y1), y0, y1, seg=10)
+
+
+@asset("works-barrier", "Works barrier",
+       "A red and white barrier board on rubber feet with a yellow lamp at each end, 2 m wide: it stands across a closed lane or road.",
+       "prop", basement_levels=0, depth_m=0.3, footing=(2.0, 0.6))
+def works_barrier(m):
+    for x in (-0.8, 0.8):
+        m.box("rubber", x - 0.1, x + 0.1, 0.0, 0.1, -0.3, 0.3)
+        m.box("steel", x - 0.025, x + 0.025, 0.1, 1.12, -0.025, 0.025)
+        m.frustum("yellow_paint", x, 0, 0.09, 0.09, 1.12, 1.30, seg=10)
+    # Upright stripes, so the board is the same from either end of the road.
+    for i in range(8):
+        x = -1.0 + i * 0.25
+        m.box("sign_red" if i % 2 == 0 else "sign_white", x, x + 0.25, 0.80, 1.05, -0.04, 0.04)
+
+
+@asset("pedestrian-barrier", "Pedestrian barrier",
+       "A 2 m plastic barrier with a handrail and a low board a cane can feel: it keeps people out of a trench and leads them round it.",
+       "prop", basement_levels=0, depth_m=0.3, footing=(2.0, 0.5))
+def pedestrian_barrier(m):
+    for x in (-0.85, 0.85):
+        m.box("rubber", x - 0.05, x + 0.05, 0.0, 0.06, -0.25, 0.25)
+    for x in (-0.97, 0.97):
+        m.box("paint_orange", x - 0.03, x + 0.03, 0.06, 1.02, -0.025, 0.025)
+    m.box("paint_orange", -1.0, 1.0, 0.95, 1.02, -0.03, 0.03)
+    m.box("paint_orange", -1.0, 1.0, 0.06, 0.24, -0.025, 0.025)
+    m.box("sign_white", -0.94, 0.94, 0.62, 0.80, -0.02, 0.02)
+    for i in range(5):
+        x = -0.86 + i * 0.38
+        m.box("sign_red", x, x + 0.2, 0.615, 0.805, -0.024, 0.024)
+    for i in range(7):
+        x = -0.78 + i * 0.26
+        m.box("paint_orange", x - 0.02, x + 0.02, 0.24, 0.62, -0.015, 0.015)
 
 
 @asset("bus-shelter", "Bus shelter",
@@ -133,7 +183,7 @@ def bus_shelter(m):
 
 @asset("advertising-column", "Advertising column",
        "A round poster column, a fixture of Central European street corners.",
-       "prop", basement_levels=0, depth_m=0.8)
+       "prop", basement_levels=0, depth_m=0.8, props_menu=True)
 def advertising_column(m):
     m.frustum("green_paint", 0, 0, 0.65, 0.65, 0.0, 0.3, seg=12)
     m.frustum("poster", 0, 0, 0.6, 0.6, 0.3, 2.9, seg=12)
@@ -143,7 +193,7 @@ def advertising_column(m):
 
 @asset("pillar-box", "Pillar post box",
        "A round red post box, as on British and Irish streets.",
-       "prop", basement_levels=0, depth_m=0.5, footing=(0.6, 0.6))
+       "prop", basement_levels=0, depth_m=0.5, footing=(0.6, 0.6), props_menu=True)
 def pillar_box(m):
     m.frustum("red_paint", 0, 0, 0.30, 0.30, 0.0, 0.15, seg=12)
     m.frustum("red_paint", 0, 0, 0.26, 0.26, 0.15, 1.35, seg=12)
@@ -154,7 +204,7 @@ def pillar_box(m):
 
 @asset("cycle-stands", "Cycle stands",
        "Five steel hoops for locking bicycles, ten bikes in all.",
-       "prop", basement_levels=0, depth_m=0.4, footing=(4.0, 0.9))
+       "prop", basement_levels=0, depth_m=0.4, footing=(4.0, 0.9), props_menu=True)
 def cycle_stands(m):
     for i in range(5):
         x = -1.6 + i * 0.8
@@ -165,7 +215,7 @@ def cycle_stands(m):
 
 @asset("recycling-bins", "Recycling bins",
        "Three bell-shaped bins for glass, paper and plastic.",
-       "prop", basement_levels=0, depth_m=0.3)
+       "prop", basement_levels=0, depth_m=0.3, props_menu=True)
 def recycling_bins(m):
     for i, mat in enumerate(("green_paint", "blue_paint", "yellow_paint")):
         x = -1.8 + i * 1.8
@@ -188,7 +238,7 @@ def tree_plane(m):
 
 @asset("tree-cypress", "Italian cypress",
        "A slender Mediterranean cypress, about 12 m.",
-       "prop", basement_levels=0, depth_m=1.2, footing=(1.5, 1.5))
+       "prop", basement_levels=0, depth_m=1.2, footing=(1.5, 1.5), props_menu=True)
 def tree_cypress(m):
     m.frustum("bark", 0, 0, 0.18, 0.15, 0.0, 1.2, seg=6)
     m.ellipsoid("leaf_dark", 0, 6.6, 0, 1.3, 5.6, 1.3, seg=8, rings=6)
@@ -196,7 +246,7 @@ def tree_cypress(m):
 
 @asset("tree-stone-pine", "Stone pine",
        "An umbrella pine with a flat crown, common along Mediterranean coasts. About 13 m.",
-       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0))
+       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0), props_menu=True)
 def tree_stone_pine(m):
     m.beam("bark", (0, 0, 0), (0.6, 8.5, 0.2), 0.45)
     m.beam("bark", (0.5, 7.5, 0.15), (-2.0, 10.0, 0.5), 0.25)
@@ -216,7 +266,7 @@ def tree_birch(m):
 
 @asset("tree-spruce", "Norway spruce",
        "A tall conical spruce of Nordic and Alpine forests. About 20 m.",
-       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0))
+       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0), props_menu=True)
 def tree_spruce(m):
     m.frustum("bark", 0, 0, 0.3, 0.2, 0.0, 2.5, seg=6)
     for y0, r, h in ((2.0, 3.2, 7.0), (6.0, 2.6, 6.5), (10.0, 1.9, 6.0), (14.0, 1.2, 6.0)):
@@ -1037,9 +1087,10 @@ def quote(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def region_lines(regions=None, countries=None):
-    """The asset.toml lines of an asset's world regions and countries (#962): `regions = [...]`
-    and `countries = [...]`, each left out when None or empty. Shared by every generator."""
+def region_lines(regions=None, countries=None, placement=None):
+    """The asset.toml lines of an asset's world regions and countries (#962), `regions = [...]` and
+    `countries = [...]`, and of its place in a row of attached buildings, `placement = "corner-left"`
+    (docs/ASSETS.md), each left out when None or empty. Shared by every generator."""
     lines = []
     if regions:
         regions = [regions] if isinstance(regions, str) else list(regions)
@@ -1047,6 +1098,8 @@ def region_lines(regions=None, countries=None):
     if countries:
         countries = [countries] if isinstance(countries, str) else list(countries)
         lines.append("countries = [" + ", ".join(quote(c) for c in countries) + "]")
+    if placement:
+        lines.append(f"placement = {quote(placement)}")
     return lines
 
 
@@ -1057,6 +1110,7 @@ ICONS = {
     "pillar-box": "mail", "cycle-stands": "bike", "recycling-bins": "recycle", "bus-stop-pole": "signpost",
     "tree-plane": "trees", "tree-cypress": "tree-pine", "tree-stone-pine": "trees", "tree-birch": "trees",
     "tree-spruce": "tree-pine",
+    "traffic-cone": "traffic-cone", "works-barrier": "construction", "pedestrian-barrier": "fence",
 }
 
 
@@ -1088,7 +1142,9 @@ def asset_toml(a, lo, hi, regions=None, countries=None):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + date_lines(a["id"]) + region_lines(
+    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + (
+        ["props_menu = true"] if a["props_menu"] else []
+    ) + date_lines(a["id"]) + region_lines(
         regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
     ) + [
         "",

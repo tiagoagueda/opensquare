@@ -16,7 +16,14 @@ namespace OpenSquare.Core.Terrain.Import
     /// <summary>A river, canal, stream or ditch: a centre line with a real width, flowing from its first point to its last.</summary>
     public sealed class WaterLine
     {
+        /// <summary>The kind of a river bed that is dry but for storms (issue #961): carved as a river's, with no water of its own.</summary>
+        public const string WadiKind = "wadi";
+
         public string Kind;
+
+        /// <summary>True for a bed with no water of its own (<see cref="WadiKind"/>): nothing to draw, sail or pump from.</summary>
+        public bool IsDry => Kind == WadiKind;
+
         public float2[] Points;
         public float Width;
         public float Depth;
@@ -106,7 +113,7 @@ namespace OpenSquare.Core.Terrain.Import
                 ground = math.min(ground, level + 0.3f + (distance - carve) * BankSlope);
             }
 
-            if (distance <= half && line.Width >= RibbonBelowWidth(cellSize) && distance < nearestWet)
+            if (distance <= half && !line.IsDry && line.Width >= RibbonBelowWidth(cellSize) && distance < nearestWet)
             {
                 nearestWet = distance;
                 surface = level;

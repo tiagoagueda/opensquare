@@ -33,6 +33,9 @@ namespace OpenSquare.Tests
             AirportNoise.InsulatedShare = 0;
         }
 
+        static AerodromeRegion UsRegion() => new AerodromeRegion("us", new[] { "US" })
+            .Set("metric_dnl", "true").Set("evening_penalty_db", "0").Set("evening_from_h", "22").Set("night_from_h", "22").Set("zone_warn_db", "0");
+
         static AircraftType Jet() => new AircraftType { Key = 1, FullId = "test/jet" };
 
         /// <summary>A 3 km runway along X (from A at the west end), four stands, 12 movements an hour.</summary>
@@ -68,7 +71,7 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- the rules
 
         [Test]
-        public void TheDefaultsAreLdenWithTheEuWarningAndTheUsHasDnl()
+        public void TheDefaultsAreLdenWithTheEuWarningAndARegionMayHaveDnl()
         {
             NoiseRules d = NoiseRules.Default;
             Assert.That(d.MetricName, Is.EqualTo("Lden"));
@@ -81,17 +84,20 @@ namespace OpenSquare.Tests
             Assert.That(d.PenaltyDb(7), Is.EqualTo(0));
             Assert.That(d.Weight(3), Is.EqualTo(10).Within(1e-9));
 
-            NoiseRules us = d.ForCountry("us");
+            // As the shipped rulesets' US region (AerodromeRegionTests reads theirs).
+            NoiseRules table = NoiseRules.Read(null, new[] { UsRegion() });
+            NoiseRules us = table.ForCountry("us");
             Assert.That(us.MetricName, Is.EqualTo("DNL"));
             Assert.That(us.PenaltyDb(20), Is.EqualTo(0), "no evening weight in DNL");
             Assert.That(us.PenaltyDb(22), Is.EqualTo(10), "DNL's night starts at 22:00");
             Assert.That(us.ZoneWarnDb, Is.EqualTo(0), "the US refuses and does not warn");
             Assert.That(d.ForCountry("PT").MetricName, Is.EqualTo("Lden"));
-            Assert.That(d.MetricDnl, Is.False, "the table itself is untouched");
+            Assert.That(table.MetricDnl, Is.False, "the table itself is untouched");
 
-            AerodromeRules.Set(null, "US");
+            var rules = new AerodromeRules { Noise = table };
+            AerodromeRules.Set(rules, "US");
             Assert.That(AerodromeRules.NoiseNow.MetricName, Is.EqualTo("DNL"));
-            AerodromeRules.Set(null, "FR");
+            AerodromeRules.Set(rules, "FR");
             Assert.That(AerodromeRules.NoiseNow.MetricName, Is.EqualTo("Lden"));
         }
 
@@ -105,9 +111,8 @@ namespace OpenSquare.Tests
             Assert.That(rules.NightWavesExempt, Is.True);
             Assert.That(rules.ForCountry("AU").CapDefaultPerHour, Is.EqualTo(80));
             Assert.That(rules.ForCountry("DE").CapDefaultPerHour, Is.EqualTo(0));
-            Assert.That(rules.ForCountry("US").MetricDnl, Is.False, "a table with its own regions replaces the built-in ones");
+            Assert.That(rules.ForCountry("US").MetricDnl, Is.False, "nothing is built in (issue #1445)");
 
-            Assert.That(NoiseRules.Read(null, null).ForCountry("US").MetricDnl, Is.True, "no regions given: the built-in US one stays");
             Assert.Throws<FormatException>(() => new NoiseRules().Apply("no_such_field", "1"));
             Assert.Throws<FormatException>(() => new NoiseRules().Apply("zone_refuse_db", "500"));
             Assert.Throws<FormatException>(() => new NoiseRules().Apply("metric_dnl", "maybe"));
@@ -177,7 +182,7 @@ namespace OpenSquare.Tests
         [Test]
         public void DnlCountsTheEveningAsDayAndStartsTheNightAtTen()
         {
-            NoiseRules us = NoiseRules.Default.ForCountry("US");
+            NoiseRules us = NoiseRules.Read(null, new[] { UsRegion() }).ForCountry("US");
             NumberLayer eveningDnl = Build(OnlyHour(20, 150), us), day = Build(OnlyHour(12, 150), us), late = Build(OnlyHour(22, 150), us);
             Assert.That(eveningDnl.Sample(3000, 0), Is.EqualTo(day.Sample(3000, 0)).Within(0.05));
             Assert.That(late.Sample(3000, 0) - day.Sample(3000, 0), Is.EqualTo(10).Within(0.05));
@@ -244,7 +249,7 @@ namespace OpenSquare.Tests
         [Test]
         public void NewHomesAreRefusedFromSixtyFiveAndTheEuWarnsFromFiftyFive()
         {
-            NoiseRules eu = NoiseRules.Default, us = eu.ForCountry("US");
+            NoiseRules eu = NoiseRules.Default, us = NoiseRules.Read(null, new[] { UsRegion() }).ForCountry("US");
             Assert.That(AirportNoiseZoning.Verdict(50, eu), Is.EqualTo(NoiseVerdict.Allowed));
             Assert.That(AirportNoiseZoning.Verdict(55, eu), Is.EqualTo(NoiseVerdict.Warned));
             Assert.That(AirportNoiseZoning.Verdict(64.9, eu), Is.EqualTo(NoiseVerdict.Warned));

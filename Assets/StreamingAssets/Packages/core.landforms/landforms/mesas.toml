@@ -1,0 +1,11 @@
+# Flat-topped hills with a cliff round them, and the buttes left of them, where hard beds lie
+# level over soft ones in dry land (as the Colorado Plateau's).
+id = "mesas"
+name = "Mesas and buttes"
+form = "mesas"
+annual = [5, 60]
+rain = [0, 400]
+units = ["sandstone", "limestone"]
+share = 0.3
+size = 1500     # across, m
+height = 90     # over the land round them, m

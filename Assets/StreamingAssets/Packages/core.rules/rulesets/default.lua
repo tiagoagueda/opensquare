@@ -959,6 +959,35 @@ return {
       taiwan = { share = 0.6, countries = { "TW" } },
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
+    -- Motorcycles (#935). Each rule is one value, or a default and regions of countries.
+    -- Bus lanes are open to them in Britain, where most cities' lanes are signed so; elsewhere it is
+    -- decided lane by lane (the lane editor's road users).
+    motorcycles_in_bus_lanes = {
+      default = false,
+      britain = { rule = true, countries = { "GB" } },
+    },
+    -- Where they park unless a district says otherwise: "bays_only" (bays marked for them), "car_bays"
+    -- (also car bays, several to one) or "pavements" (also pavements at least 3 m wide).
+    motorcycle_parking = {
+      default = "car_bays",
+      south_east_asia = { rule = "pavements", countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = "pavements", countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+    },
+    -- Filtering between two lanes the same way: "none", "stopped" (past stopped traffic only), or past
+    -- traffic up to a speed, at most so much faster than it (km/h). Belgium: up to 50 km/h and 20 km/h
+    -- faster; France's experiment up to 50 km/h (décret 2025-33); the Netherlands' code of practice 10 km/h
+    -- faster; Australia: up to 30 km/h; Britain and Ireland: slow traffic, by the highway codes; Germany: none.
+    motorcycle_filtering = {
+      default = "stopped",
+      not_allowed = { rule = "none", countries = { "DE", "US", "CA" } },
+      britain_ireland = { rule = { up_to = 30, difference = 20 }, countries = { "GB", "IE" } },
+      australia = { rule = { up_to = 30, difference = 20 }, countries = { "AU" } },
+      belgium = { rule = { up_to = 50, difference = 20 }, countries = { "BE" } },
+      france = { rule = { up_to = 50, difference = 20 }, countries = { "FR" } },
+      netherlands = { rule = { up_to = 50, difference = 10 }, countries = { "NL" } },
+      south_east_asia = { rule = { up_to = 130, difference = 20 }, countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+    },
     novice_blood_alcohol_limit = 0.2,
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
@@ -990,19 +1019,211 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
-  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
     regions = {
-      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
-      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
-      -- and the EEA's.
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {
         countries = {
           "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
           "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
         },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
         handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
+      -- The United Kingdom: the EU's aerodrome and air operations rules kept in UK law (UK Reg (EU) 139/2014 and 965/2012), so the
+      -- same values [E: that the UK text keeps each number was not checked, nor CAP 168's for the aerodromes it licenses].
+      -- No least number of handlers.
+      uk = {
+        countries = { "GB" },
+        resa_preferred_m = 240, resa_limit_m = 90,
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,
+        fuel_with_passengers = true,
+        handling = { min_handlers = 0 },
+        heliport = { class1 = 2 },
+        atc = { control_zone_m = 9300 },
+      },
+      -- The United States: the FAA's AC 150/5300-13B (Change 1, 2024) unless another source is named. Parallel runways keep
+      -- ICAO's spacing here too (decision AC11).
+      us = {
+        countries = { "US" },
+        resa_preferred_m = 245,                 -- the runway safety area reaches 1 000 ft past the end (Tables G-9 to G-12): 305 m less the 60 m strip
+        crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
+        taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
+        stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
+        fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
+        fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
+        heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns
+        atc = { control_zone_m = 7800, control_zone_top_m = 762 },   -- Class D: about 4.2 NM, to 2 500 ft (FAA JO 7400.2, chapter 17 section 2)
       },
     },
+    noise = {
+      regions = {
+        -- 14 CFR 150, Appendix A: DNL (nights from 22:00 to 07:00 weigh 10 dB, no evening); homes are compatible below 65 dB, so no warning.
+        us = { countries = { "US" }, metric_dnl = true, evening_penalty_db = 0, evening_from_h = 22, night_from_h = 22, zone_warn_db = 0 },
+      },
+    },
+    seaplane = {
+      regions = {
+        us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
+      },
+    },
+  },
+
+  -- Weekly rest days (issue #773), by the map's country (this ruleset has none of its own). The main one
+  -- runs the Sunday timetables and shuts the shops. Two countries have a half day besides
+  -- (the United Arab Emirates' Friday since 2022, Iran's Thursday), which the game does not model.
+  rest_days = {
+    default = { "saturday", "sunday" },
+    friday_saturday = {
+      days = { "friday", "saturday" }, main = "friday",
+      countries = { "SA", "EG", "KW", "QA", "BH", "OM", "JO", "IQ", "SY", "PS", "YE", "DZ", "LY", "SD", "BD", "MV" },
+    },
+    israel = { days = { "friday", "saturday" }, main = "saturday", countries = { "IL" } },
+    friday = { days = { "friday" }, countries = { "IR" } },
+    thursday_friday = { days = { "thursday", "friday" }, main = "friday", countries = { "AF" } },
+    saturday = { days = { "saturday" }, countries = { "NP" } },
+    brunei = { days = { "friday", "sunday" }, main = "friday", countries = { "BN" } },
+  },
+
+  -- Public holidays by country (issue #773): the map's, as this ruleset has none of its own; a place of no known
+  -- country keeps New Year's Day only. The main nationwide days of each, written from general knowledge rather
+  -- than checked against each country's law, and not every one: regional and municipal days are left
+  -- out, as are those by calendars the game does not have
+  -- (Orthodox Easter, Hebrew, Buddhist and most Hindu dates). Islamic dates are the tabular calendar's.
+  -- festival = true makes a day one of celebrations, for which the city holds a festival (docs/PEOPLE.md "City
+  -- events"); the days a region's calendar has a fair of its own for (Eid, the Lunar New Year, Diwali) go without.
+  public_holidays = {
+    { name = "New Year's Day", date = "01-01", not_in = { "AF", "BD", "BT", "EG", "ET", "IL", "IN", "IR", "LK", "NP", "OM", "PK", "QA", "SA", "YE" } },
+    { name = "Epiphany", date = "01-06", countries = { "AT", "CY", "ES", "FI", "GR", "HR", "IT", "PL", "SE", "SK" } },
+    { name = "Good Friday", easter = -2, countries = {
+      "AR", "AU", "BR", "CA", "CH", "CL", "CO", "CR", "CZ", "DE", "DK", "EE", "ES", "FI", "GB", "GH", "HK", "HU",
+      "ID", "IN", "IS", "KE", "LT", "LV", "NG", "NO", "NZ", "PE", "PH", "PT", "SE", "SG", "SK", "TZ", "UG", "ZA"
+    } },
+    { name = "Easter Monday", easter = 1, countries = {
+      "AT", "AU", "BE", "CH", "CI", "CZ", "DE", "DK", "FI", "FR", "GB", "GH", "HK", "HR", "HU", "IE", "IS", "IT",
+      "KE", "LT", "LU", "LV", "NG", "NL", "NO", "NZ", "PL", "SE", "SI", "SK", "SN", "TZ", "UG", "ZA"
+    } },
+    { name = "Labour Day", date = "05-01", countries = {
+      "AR", "AT", "BD", "BE", "BG", "BO", "BR", "CI", "CL", "CM", "CN", "CO", "CR", "CU", "CY", "CZ", "DE", "DZ",
+      "EC", "EE", "EG", "ES", "FI", "FR", "GH", "GR", "HK", "HR", "HU", "ID", "IQ", "IS", "IT", "JO", "KE", "KH",
+      "KR", "LA", "LB", "LK", "LT", "LU", "LV", "MA", "MM", "MT", "MV", "MX", "MY", "NG", "NO", "NP", "PE", "PH",
+      "PK", "PL", "PT", "PY", "RO", "RS", "SE", "SG", "SI", "SK", "SN", "SY", "TH", "TN", "TR", "TW", "TZ", "UA",
+      "UG", "UY", "VE", "VN", "ZA"
+    } },
+    { name = "Ascension Day", easter = 39, countries = { "AT", "BE", "CH", "DE", "DK", "FI", "FR", "ID", "IS", "LU", "NL", "NO", "SE", "SN" } },
+    { name = "Whit Monday", easter = 50, countries = { "AT", "BE", "CH", "DE", "DK", "FR", "HU", "IS", "LU", "NL", "NO", "SN" } },
+    { name = "Assumption Day", date = "08-15", countries = {
+      "AT", "BE", "CI", "CL", "CO", "CY", "ES", "FR", "GR", "HR", "IT", "LT", "LU", "MT", "PL", "PT", "RO", "SI",
+      "SN"
+    } },
+    { name = "All Saints' Day", date = "11-01", countries = { "AT", "BE", "CI", "CL", "CO", "ES", "FR", "HR", "HU", "IT", "LT", "LU", "PE", "PL", "PT", "SI", "SK", "SN" } },
+    { name = "Immaculate Conception Day", date = "12-08", countries = { "AR", "AT", "CL", "CO", "ES", "IT", "MT", "PE", "PT" } },
+    { name = "Christmas Day", date = "12-25", countries = {
+      "AR", "AT", "AU", "BE", "BG", "BN", "BO", "BR", "CA", "CH", "CI", "CL", "CM", "CO", "CR", "CU", "CY", "CZ",
+      "DE", "DK", "EC", "EE", "ES", "FI", "FR", "GB", "GH", "GR", "HK", "HR", "HU", "ID", "IE", "IN", "IS", "IT",
+      "JO", "KE", "KR", "LB", "LK", "LT", "LU", "LV", "MM", "MT", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH",
+      "PL", "PT", "PY", "RO", "SE", "SG", "SI", "SK", "SN", "SY", "TZ", "UA", "UG", "US", "UY", "VE", "ZA"
+    } },
+    { name = "Saint Stephen's Day", date = "12-26", countries = {
+      "AT", "CH", "CZ", "DE", "DK", "FI", "GR", "HR", "HU", "IE", "IS", "IT", "LT", "LU", "NL", "NO", "PL", "RO",
+      "SE", "SK"
+    } },
+    { name = "Boxing Day", date = "12-26", countries = { "AU", "GB", "GH", "HK", "KE", "NG", "NZ", "TZ", "UG" } },
+    -- The Islamic year.
+    { name = "Islamic New Year", islamic = "01-01", countries = { "AE", "BH", "BN", "DZ", "EG", "ID", "IQ", "JO", "KW", "LY", "MA", "MY", "OM", "SD", "SY", "TN", "YE" } },
+    { name = "Ashura", islamic = "01-10", countries = { "AF", "BH", "IQ", "IR", "LB", "PK" } },
+    { name = "The Prophet's Birthday", islamic = "03-12", countries = {
+      "AE", "BD", "BH", "BN", "DZ", "EG", "ID", "IN", "IQ", "JO", "KW", "LB", "LY", "MA", "MV", "MY", "NG", "OM",
+      "PK", "SD", "SN", "SY", "TN", "YE"
+    } },
+    { name = "Eid al-Fitr", islamic = "10-01", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "ET", "GH", "GM", "GN", "ID", "IN", "IQ", "IR", "JO",
+      "KE", "KG", "KM", "KW", "LB", "LK", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PH", "PK", "PS",
+      "QA", "SA", "SD", "SG", "SN", "SO", "SY", "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Fitr", islamic = "10-02", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "GM", "GN", "ID", "IQ", "IR", "JO", "KG", "KM", "KW",
+      "LB", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PK", "PS", "QA", "SA", "SD", "SN", "SO", "SY",
+      "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Adha", islamic = "12-10", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "ET", "GH", "GM", "GN", "ID", "IN", "IQ", "IR", "JO",
+      "KG", "KM", "KW", "KZ", "LB", "LK", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PH", "PK", "PS",
+      "QA", "SA", "SD", "SG", "SN", "SO", "SY", "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Adha", islamic = "12-11", countries = {
+      "AE", "AF", "BD", "BH", "BN", "DZ", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "MV", "OM", "PK", "PS", "QA",
+      "SA", "SD", "SY", "TN", "TR", "YE"
+    } },
+    { name = "Nowruz", date = "03-21", countries = { "AZ", "IR", "KG", "KZ", "TJ", "TM", "UZ" } },
+    -- East, South-East and South Asia.
+    { name = "Lunar New Year's Eve", chinese_new_year = -1, countries = { "CN", "KR", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 0, countries = { "BN", "CN", "HK", "ID", "KR", "MY", "PH", "SG", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 1, countries = { "CN", "HK", "KR", "MY", "SG", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 2, countries = { "CN", "HK", "TW", "VN" } },
+    { name = "Diwali", diwali = 0, countries = { "IN", "LK", "MY", "SG" } },
+    { name = "New Year festival", date = "04-13", countries = { "TH" } },
+    { name = "New Year festival", date = "04-14", countries = { "KH", "LA", "TH" } },
+    { name = "New Year festival", date = "04-15", countries = { "KH", "LA", "TH" } },
+    { name = "New Year festival", date = "04-16", countries = { "KH", "LA" } },
+    { name = "Coming of Age Day", month = 1, weekday = "monday", week = 2, countries = { "JP" } },
+    { name = "National Foundation Day", date = "02-11", substitute = "next_monday", countries = { "JP" } },
+    { name = "The Emperor's Birthday", date = "02-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Vernal Equinox Day", date = "03-20", substitute = "next_monday", countries = { "JP" } },
+    { name = "Showa Day", date = "04-29", substitute = "next_monday", countries = { "JP" } },
+    { name = "Constitution Day", date = "05-03", countries = { "JP" } },
+    { name = "Greenery Day", date = "05-04", substitute = "next_monday", countries = { "JP" } },
+    { name = "Children's Day", date = "05-05", substitute = "next_monday", countries = { "JP" } },
+    { name = "Marine Day", month = 7, weekday = "monday", week = 3, countries = { "JP" } },
+    { name = "Mountain Day", date = "08-11", substitute = "next_monday", countries = { "JP" } },
+    { name = "Respect for the Aged Day", month = 9, weekday = "monday", week = 3, countries = { "JP" } },
+    { name = "Autumnal Equinox Day", date = "09-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Sports Day", month = 10, weekday = "monday", week = 2, countries = { "JP" } },
+    { name = "Culture Day", date = "11-03", substitute = "next_monday", countries = { "JP" } },
+    { name = "Labour Thanksgiving Day", date = "11-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Independence Movement Day", date = "03-01", countries = { "KR" } },
+    { name = "Children's Day", date = "05-05", countries = { "KR" } },
+    { name = "Memorial Day", date = "06-06", countries = { "KR" } },
+    { name = "National Foundation Day", date = "10-03", countries = { "KR" } },
+    { name = "Hangul Day", date = "10-09", countries = { "KR" } },
+    -- The United Kingdom, Ireland, the United States, Canada and Australia.
+    { name = "Early May bank holiday", month = 5, weekday = "monday", week = 1, countries = { "GB", "IE" } },
+    { name = "Spring bank holiday", month = 5, weekday = "monday", week = -1, countries = { "GB" } },
+    { name = "Summer bank holiday", month = 8, weekday = "monday", week = -1, countries = { "GB" } },
+    { name = "August holiday", month = 8, weekday = "monday", week = 1, countries = { "IE", "IS" } },
+    { name = "October holiday", month = 10, weekday = "monday", week = -1, countries = { "IE" } },
+    { name = "Memorial Day", month = 5, weekday = "monday", week = -1, countries = { "US" } },
+    { name = "Labour Day", month = 9, weekday = "monday", week = 1, countries = { "CA", "US" } },
+    { name = "Thanksgiving", month = 11, weekday = "thursday", week = 4, countries = { "US" } },
+    { name = "Thanksgiving", month = 10, weekday = "monday", week = 2, countries = { "CA" } },
+    { name = "Anzac Day", date = "04-25", countries = { "AU", "NZ" } },
+    -- Each country's own day, one of celebrations.
+    { name = "National Day", festival = true, dates = {
+      AE = "12-02", AT = "10-26", AU = "01-26", BE = "07-21", BG = "03-03", BH = "12-16", BN = "02-23",
+      CA = "07-01", CH = "08-01", CM = "05-20", CN = "10-01", CZ = "10-28", DE = "10-03", EG = "07-23",
+      ES = "10-12", FR = "07-14", GR = "03-25", HK = "10-01", HR = "05-30", HU = "08-20", IE = "03-17",
+      IR = "02-11", IS = "06-17", IT = "06-02", KR = "08-15", KW = "02-25", LA = "12-02", LU = "06-23",
+      MY = "08-31", NL = "04-27", NO = "05-17", NZ = "02-06", OM = "11-18", PT = "06-10", QA = "12-18",
+      RO = "12-01", RS = "02-15", SA = "09-23", SE = "06-06", SG = "08-09", SI = "06-25", SK = "09-01",
+      TH = "12-05", TR = "10-29", TW = "10-10", VN = "09-02", ZA = "04-27"
+    } },
+    { name = "Independence Day", festival = true, dates = {
+      AR = "07-09", BD = "03-26", BO = "08-06", BR = "09-07", CI = "08-07", CL = "09-18", CO = "07-20",
+      CR = "09-15", CY = "10-01", DZ = "07-05", EC = "08-10", EE = "02-24", FI = "12-06", GH = "03-06",
+      ID = "08-17", IN = "08-15", JO = "05-25", KE = "12-12", KH = "11-09", LB = "11-22", LK = "02-04",
+      LT = "02-16", LV = "11-18", MA = "11-18", MM = "01-04", MT = "09-21", MV = "07-26", MX = "09-16",
+      NG = "10-01", PE = "07-28", PH = "06-12", PK = "08-14", PL = "11-11", PY = "05-15", SN = "04-04",
+      TN = "03-20", TZ = "12-09", UA = "08-24", UG = "10-09", US = "07-04", UY = "08-25", VE = "07-05"
+    } },
+    { name = "Republic Day", dates = { IN = "01-26", KZ = "10-25", TN = "07-25" } },
   },
 }

@@ -232,6 +232,24 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A preset's own say on bus stops over its class's rule (<see cref="BusStopRules"/>). Not saved per road: read from the road's preset.</summary>
         public BusStoppingRule BusStops;
 
+        /// <summary>Laid as steps (issue #701; <see cref="StairRules"/>). Not saved per road: read from the road's preset.</summary>
+        public bool Steps;
+
+        /// <summary>Whether it is a flight of stairs: laid as steps, and only for walking (a road given a lane for vehicles since is an ordinary one).</summary>
+        public bool IsStairs
+        {
+            get
+            {
+                if (!Steps || Lanes.Count == 0) return false;
+                foreach (LaneSpec lane in Lanes)
+                {
+                    if (lane.Type != LaneType.Sidewalk) return false;
+                }
+
+                return true;
+            }
+        }
+
         /// <summary>Noise walls along its edges (issue #111), standing just outside the outermost strips.</summary>
         public NoiseWallSides NoiseWalls;
 
@@ -259,6 +277,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// older save, follows the region's rules.
         /// </summary>
         public CentreLineChoice CentreLine;
+
+        /// <summary>
+        /// Its edge lines, as the player chose them in the lane editor (issue #1406); <see cref="EdgeLineChoice.Auto"/>,
+        /// the default and every road of an older save, follows the region's rules.
+        /// </summary>
+        public EdgeLineChoice EdgeLine;
 
         /// <summary>
         /// Third-rail track only (issue #1150): a fourth rail, the return rail, lies between the running
@@ -328,7 +352,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
+                BusStops = BusStops, Steps = Steps, Lamps = Lamps, CentreLine = CentreLine, EdgeLine = EdgeLine, ReturnRail = ReturnRail, Link = Link,
                 ThirdRailSideChoice = ThirdRailSideChoice, ThirdRailContactChoice = ThirdRailContactChoice, // #1177
             };
             copy.Modules.AddRange(Modules);
@@ -771,6 +795,11 @@ namespace OpenSquare.Core.Roads.Lanes
             if (CentreLine != CentreLineChoice.Auto)
             {
                 text.Append(" centre ").Append(CentreLine);
+            }
+
+            if (EdgeLine != EdgeLineChoice.Auto)
+            {
+                text.Append(" edge ").Append(EdgeLine); // #1406
             }
 
             if (HasReturnRail)

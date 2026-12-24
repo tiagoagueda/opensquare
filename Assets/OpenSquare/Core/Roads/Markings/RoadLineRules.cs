@@ -68,10 +68,12 @@ namespace OpenSquare.Core.Roads.Markings
         /// The strokes of the line between strip <paramref name="k"/> - 1 and strip <paramref name="k"/>
         /// (offsets from the boundary), added to <paramref name="into"/>; none for most pairs.
         /// <paramref name="carriageway"/> is the width of all the traffic lanes together; <paramref name="centre"/>
-        /// is the centre line the player chose for the road (#1139), <see cref="CentreLineChoice.Auto"/> for the rules'.
+        /// is the centre line the player chose for the road (#1139), <see cref="CentreLineChoice.Auto"/> for the rules', and
+        /// <paramref name="edge"/> its edge lines (#1406).
         /// </summary>
         public static void Between(RoadMarkingStyle style, RoadClass roadClass, float speedLimit, float carriageway,
-            IReadOnlyList<LaneFacts> lanes, int k, List<MarkingStroke> into, CentreLineChoice centre = CentreLineChoice.Auto)
+            IReadOnlyList<LaneFacts> lanes, int k, List<MarkingStroke> into, CentreLineChoice centre = CentreLineChoice.Auto,
+            EdgeLineChoice edge = EdgeLineChoice.Auto)
         {
             LaneFacts a = lanes[k - 1], b = lanes[k];
             if (a.Type.IsTrack() || b.Type.IsTrack()) return;
@@ -88,8 +90,23 @@ namespace OpenSquare.Core.Roads.Markings
                 }
 
                 style.Dash(speedLimit, out float dash, out float gap);
-                bool solid = style.SolidWhereChangeBanned && ChangeBanned(a, b);
-                into.Add(solid ? new MarkingStroke(0f, false, style.LaneColour) : new MarkingStroke(0f, true, style.LaneColour, dash, gap));
+                ChangeBans(a, b, out bool fromLeft, out bool fromRight);
+                if (!style.SolidWhereChangeBanned || (!fromLeft && !fromRight))
+                {
+                    into.Add(new MarkingStroke(0f, true, style.LaneColour, dash, gap));
+                }
+                else if (fromLeft && fromRight)
+                {
+                    into.Add(new MarkingStroke(0f, false, style.LaneColour));
+                }
+                else
+                {
+                    // Banned one way only (#1406): the continuous stroke on the side that may not cross, the broken one beside it.
+                    float side = style.DoubleLineSpacing * (fromLeft ? -0.5f : 0.5f);
+                    into.Add(new MarkingStroke(side, false, style.LaneColour));
+                    into.Add(new MarkingStroke(-side, true, style.LaneColour, dash, gap));
+                }
+
                 return;
             }
 
@@ -125,8 +142,8 @@ namespace OpenSquare.Core.Roads.Markings
             }
 
             // Edge lines where a traffic lane meets a shoulder, parking or a painted buffer.
-            if (a.IsRoadLane) Edge(style, speedLimit, a, b.Type, towardsRight: true, into);
-            else if (b.IsRoadLane) Edge(style, speedLimit, b, a.Type, towardsRight: false, into);
+            if (a.IsRoadLane) Edge(style, speedLimit, a, b.Type, towardsRight: true, into, edge);
+            else if (b.IsRoadLane) Edge(style, speedLimit, b, a.Type, towardsRight: false, into, edge);
         }
 
         /// <summary>
@@ -134,14 +151,18 @@ namespace OpenSquare.Core.Roads.Markings
         /// kerb (rural, trunk, motorway): none against paving, gravel or earth.
         /// <paramref name="right"/> is the road's right edge. Offsets are from the strip's edge.
         /// </summary>
-        public static void OuterEdge(RoadMarkingStyle style, RoadClass roadClass, float speedLimit, LaneFacts lane, bool right, List<MarkingStroke> into)
+        public static void OuterEdge(RoadMarkingStyle style, RoadClass roadClass, float speedLimit, LaneFacts lane, bool right, List<MarkingStroke> into,
+            EdgeLineChoice edge = EdgeLineChoice.Auto)
         {
-            if (!style.OuterEdgeLines || !lane.IsRoadLane || !IsPaintable(lane.Surface)) return;
-            if (roadClass != RoadClass.Rural && roadClass != RoadClass.Trunk && roadClass != RoadClass.Motorway) return;
-            into.Add(new MarkingStroke(right ? -EdgeInset : EdgeInset, false, style.LaneColour));
+            if (!lane.IsRoadLane || !IsPaintable(lane.Surface) || roadClass == RoadClass.Footway) return;
+            bool open = roadClass == RoadClass.Rural || roadClass == RoadClass.Trunk || roadClass == RoadClass.Motorway;
+            EdgeLineKind kind = EdgeLineChoices.Kind(edge, style.OuterEdgeLines && open ? EdgeLineKind.Solid : EdgeLineKind.None);
+            if (kind == EdgeLineKind.None) return;
+            style.Dash(speedLimit, out float dash, out float gap);
+            into.Add(Stroke(kind, style, right ? -EdgeInset : EdgeInset, dash, gap));
         }
 
-        static void Edge(RoadMarkingStyle style, float speedLimit, LaneFacts road, LaneType other, bool towardsRight, List<MarkingStroke> into)
+        static void Edge(RoadMarkingStyle style, float speedLimit, LaneFacts road, LaneType other, bool towardsRight, List<MarkingStroke> into, EdgeLineChoice edge)
         {
             if (!IsPaintable(road.Surface)) return;
             EdgeLineKind kind = other switch
@@ -151,6 +172,7 @@ namespace OpenSquare.Core.Roads.Markings
                 LaneType.Buffer => style.BufferEdge,
                 _ => EdgeLineKind.None,
             };
+            kind = EdgeLineChoices.Kind(edge, kind); // the player's, beside a kerb too (#1406)
             if (kind == EdgeLineKind.None) return;
             // Inside the traffic lane: left of the boundary when the lane is on its left.
             float offset = towardsRight ? -EdgeInset : EdgeInset;
@@ -232,13 +254,20 @@ namespace OpenSquare.Core.Roads.Markings
         /// </summary>
         public static bool ChangeBanned(LaneFacts a, LaneFacts b)
         {
-            if (a.Direction == LaneDirection.Backward)
-            {
-                // Looking the other way, a driver's left is towards the higher strip.
-                return (a.Change & LaneChangeBan.Left) != 0 || (b.Change & LaneChangeBan.Right) != 0;
-            }
+            ChangeBans(a, b, out bool fromLeft, out bool fromRight);
+            return fromLeft || fromRight;
+        }
 
-            return (a.Change & LaneChangeBan.Right) != 0 || (b.Change & LaneChangeBan.Left) != 0;
+        /// <summary>
+        /// Which way a change between two neighbouring lanes going the same way is banned (#1406): <paramref name="fromLeft"/>
+        /// from the lower strip into the higher, <paramref name="fromRight"/> back, as they lie in the cross-section.
+        /// </summary>
+        public static void ChangeBans(LaneFacts a, LaneFacts b, out bool fromLeft, out bool fromRight)
+        {
+            // Looking the other way, a driver's left is towards the higher strip.
+            bool backward = a.Direction == LaneDirection.Backward;
+            fromLeft = (a.Change & (backward ? LaneChangeBan.Left : LaneChangeBan.Right)) != 0;
+            fromRight = (b.Change & (backward ? LaneChangeBan.Right : LaneChangeBan.Left)) != 0;
         }
 
         /// <summary>

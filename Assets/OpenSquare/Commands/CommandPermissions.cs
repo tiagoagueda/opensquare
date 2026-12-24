@@ -76,6 +76,7 @@ namespace OpenSquare.Commands
             // Roads and the ground.
             { typeof(BuildRoadCommand), Permissions.RoadsBuild },
             { typeof(BuildRoadGridCommand), Permissions.RoadsBuild },
+            { typeof(BuildFreePathCommand), Permissions.RoadsBuild }, // issue #701
             { typeof(SetCrossSectionCommand), Permissions.RoadsBuild },
             { typeof(RenameStreetCommand), Permissions.RoadsBuild }, // issue #566
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627
@@ -94,6 +95,9 @@ namespace OpenSquare.Commands
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
             { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
+            { typeof(SetLorryRoutesCommand), Permissions.RoadsTraffic }, // issue #736
+            { typeof(PlaceLowTrafficSchemeCommand), Permissions.RoadsTraffic }, // issue #735
+            { typeof(RemoveLowTrafficSchemeCommand), Permissions.RoadsTraffic },
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136
@@ -153,6 +157,7 @@ namespace OpenSquare.Commands
             { typeof(RenameHeliCorridorCommand), Permissions.TransportLines }, // a corridor's name (#592)
             { typeof(AddSeaplaneLineCommand), Permissions.TransportLines }, // seaplane lines, the twin of the helicopter lines (#1424)
             { typeof(RemoveSeaplaneLineCommand), Permissions.TransportLines },
+            { typeof(SetSeaplaneLineColourCommand), Permissions.TransportLines },
             // A robotaxi service's service area (issue #423): where the operator may pick up and drop off.
             { typeof(SetServiceAreaCommand), Permissions.TransportLines },
             { typeof(TakeIntoSocialHousingCommand), Permissions.ServicesBuild },
@@ -258,6 +263,7 @@ namespace OpenSquare.Commands
             { typeof(ApplyForGrantCommand), Permissions.FinanceGrants },
             { typeof(AcceptChallengeCommand), Permissions.FinanceGrants }, // issue #651: the state's challenges, like a grant
             { typeof(DeclineChallengeCommand), Permissions.FinanceGrants },
+            { typeof(SetReliefFundCommand), Permissions.FinanceBudget }, // the disaster relief fund's share (issue #768)
             { typeof(SetIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetLandIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetTrainingProgrammeCommand), Permissions.FinanceIncentives },
@@ -304,6 +310,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
+            { typeof(LobbyForWoodlandSwapCommand), Permissions.PoliticsLobby }, // issue #692: a permit to swap woodland's trees (StateSwapWoodlandCommand names its own)
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
             { typeof(StateRebuildCommand), Permissions.StateRoads },
@@ -474,6 +481,8 @@ namespace OpenSquare.Commands
             "StartHighWaterCommand",
             // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
             "StartTunnelFireCommand",
+            // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
+            "DisruptAirportFuelCommand",
             // How big storm surges get on the map's sea (issue #345): the scenario's or the console's setting.
             "SetSurgeClimateCommand",
             // An epidemic of a chosen type (issue #353): the console's and the scenario's, like an outbreak.
@@ -487,8 +496,12 @@ namespace OpenSquare.Commands
             "ImportTransitLinesCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
+            // Where the network diagram draws a station (issue #675): the drawing only, any player's.
+            "MoveDiagramStationCommand", "ResetDiagramCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
+            // The city's score and the plugins' goals (issues #658, #811): booked by the rules only.
+            "RecordScoreCommand", "GoalResultCommand",
         };
 
         /// <summary>
@@ -521,12 +534,14 @@ namespace OpenSquare.Commands
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
+            { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
             { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
+            { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -537,6 +552,7 @@ namespace OpenSquare.Commands
         {
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
+            "RecordScoreCommand", "GoalResultCommand",
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
         };
 

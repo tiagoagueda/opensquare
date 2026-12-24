@@ -1,0 +1,10 @@
+# Israel (issues #761 and #785): plain lights for the ruleset's days of celebration. The Hebrew calendar is not in the game yet.
+id = "israel"
+countries = ["IL"]
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 3
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/string-warm-"

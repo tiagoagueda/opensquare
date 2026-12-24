@@ -1,0 +1,9 @@
+# Volcanoes on volcanic ground, in any climate; one in four is a caldera. Their craters hold
+# lakes where rain falls.
+id = "volcanoes"
+name = "Volcanoes"
+form = "cones"
+units = ["volcanic"]
+share = 0.6
+size = 2200     # the radius of the largest, m
+height = 520    # the height of the largest, m
