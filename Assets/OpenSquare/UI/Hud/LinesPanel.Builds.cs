@@ -29,20 +29,19 @@ namespace OpenSquare.UI
             }
 
             List<TransitVehicleType> builds = FleetFits.BuildsFor(running);
+            var listed = new HashSet<string>();
             foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
             {
                 yield return t;
                 foreach (TransitVehicleType b in builds)
                 {
-                    if (b.AssetId == t.AssetId && b.Name == t.Name) yield return b;
+                    if (b.AssetId == t.AssetId && b.Name == t.Name && listed.Add(b.Id)) yield return b;
                 }
             }
 
             foreach (TransitVehicleType b in builds)
             {
-                bool listed = false;
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types) listed |= b.AssetId == t.AssetId && b.Name == t.Name;
-                if (!listed) yield return b; // units of different models coupled
+                if (listed.Add(b.Id)) yield return b; // units of different models coupled
             }
         }
 
