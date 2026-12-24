@@ -320,12 +320,12 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>A container pad beside a track, put there as it is.</summary>
-        Entity Pad(Entity track, float from, float to, sbyte side)
+        Entity Pad(Entity track, float from, float to, sbyte side, LoadingPlaceKind kind = LoadingPlaceKind.ContainerPad)
         {
             FreightFixtures.ResetRules();
             return FreightEditor.PutPlace(Em, new LoadingPlace
             {
-                Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, Segment = track, From = from, To = to, Side = side, Width = 20f, Terminal = FreightEditor.NewTerminal(Em, 0),
+                Kind = kind, Host = LoadingHost.Track, Segment = track, From = from, To = to, Side = side, Width = 20f, Terminal = FreightEditor.NewTerminal(Em, 0),
             });
         }
 
@@ -379,6 +379,164 @@ namespace OpenSquare.Tests
             undo.Apply(Em, Tick);
             Assert.That(undo.Reason, Is.EqualTo(FreightGuard.PlaceThere));
             Assert.That(StationQueries.Any(Em), Is.False);
+        }
+
+        /// <summary>A stockpile, put there as it is.</summary>
+        Entity Stockpile(float2 centre)
+        {
+            FreightFixtures.ResetRules();
+            return FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.Stockpile, Terminal = FreightEditor.NewTerminal(Em, 0), Centre = centre, Size = new float2(20f, 20f) });
+        }
+
+        /// <summary>The undo is refused by the goods terminals' guard: nothing is laid, nothing paid.</summary>
+        void RefusedByGoods(RestorePlatformsCommand undo, int segments)
+        {
+            long money = Money;
+            int nodes = Count<RoadNode>();
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(FreightGuard.CrossesPlace));
+            Assert.That((Count<RoadSegment>(), Count<RoadNode>()), Is.EqualTo((segments, nodes)));
+            Assert.That(StationQueries.Any(Em), Is.False);
+            Assert.That((Money, undo.ChargedCents), Is.EqualTo((money, 0L)));
+        }
+
+        void Done(RestorePlatformsCommand undo)
+        {
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.Null);
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(1));
+            Assert.That(RoadNetworkEditor.FindSegment(Em, new float3(100f, 0f, 0f), 1f, out _), Is.Not.EqualTo(Entity.Null), "the track lies again");
+        }
+
+        [Test]
+        public void AStoreBuiltOnTheLineSinceRefusesTheUndoWhole()
+        {
+            ClearPlatformsCommand clear = Cleared(Draw(0f, Left), new float3(100f, 0f, 0f));
+            Assert.That(clear.TracksRemoved, Is.EqualTo(1), clear.Reason);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Entity store = Stockpile(new float2(375f, 0f));
+            RefusedByGoods(undo, 0);
+
+            FreightEditor.Remove(Em, store);
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours), "a refused undo is used up, as any");
+            Done(UndoOf(clear, Tick));   // with a proof again, nothing is in its way
+        }
+
+        [Test]
+        public void AGateBuiltOnTheLineSinceRefusesTheUndo()
+        {
+            RestorePlatformsCommand undo = UndoOf(Cleared(Draw(0f, Left), new float3(100f, 0f, 0f)), Tick);
+            FreightEditor.AddPart(Em, new TerminalPart { Kind = TerminalPartKind.Gate, Terminal = FreightEditor.NewTerminal(Em, 0), Centre = new float2(375f, 0f), Lanes = 2 });
+            RefusedByGoods(undo, 0);
+        }
+
+        // The other track is 25 m off, and a place on its near side 20 m wide: it reaches into the room of the line's trains.
+        const float Beside = 25f;
+
+        [Test]
+        public void APlaceOfAnotherTrackReachingOverTheLineSinceRefusesTheUndo()
+        {
+            Entity other = Track(Beside);
+            RestorePlatformsCommand undo = UndoOf(Cleared(Draw(0f, Right), new float3(100f, 0f, 0f)), Tick);
+            Pad(other, From, To, Right);
+            RefusedByGoods(undo, 1);
+        }
+
+        [Test]
+        public void PartsThatStoodBesideTheTrackDoNotRefuseTheUndo()
+        {
+            Entity platform = Draw(0f, Right), pad = Pad(Track(Beside), From, To, Right);
+            Stockpile(new float2(200f, 12f));   // nearer than one may be drawn now
+            Done(UndoOf(Cleared(platform, new float3(100f, 0f, 0f)), Tick));
+            Assert.That(Em.Exists(pad), Is.True);
+        }
+
+        [TestCase(320f, 400f, true, TestName = "APlaceMadeSmallerSinceDoesNotRefuseTheUndo")]
+        [TestCase(200f, 450f, false, TestName = "APlaceMadeLongerSinceRefusesTheUndo")]
+        public void APlaceResizedSince(float from, float to, bool allowed)
+        {
+            Entity platform = Draw(0f, Right), pad = Pad(Track(Beside), From, To, Right);
+            RestorePlatformsCommand undo = UndoOf(Cleared(platform, new float3(100f, 0f, 0f)), Tick);
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(pad);
+            (p.From, p.To) = (from, to);
+            Em.SetComponentData(pad, p);
+            if (allowed) Done(undo);
+            else RefusedByGoods(undo, 1);
+        }
+
+        [Test]
+        public void APlaceWhoseTrackWasCutSinceIsStillTheOneThatStood()
+        {
+            Entity platform = Draw(0f, Right), track = Track(Beside), pad = Pad(track, From, To, Right);
+            RestorePlatformsCommand undo = UndoOf(Cleared(platform, new float3(100f, 0f, 0f)), Tick);
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(100f, 0f, Beside), 2f), Is.Not.EqualTo(Entity.Null));
+            Assert.That(Em.GetComponentData<LoadingPlace>(pad).Segment, Is.Not.EqualTo(track), "it is beside a piece of it now");
+            Done(undo);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AGantryAndAStationClearedTogetherComeBackInEitherOrder(bool gantryFirst)
+        {
+            Entity platform = Draw(0f, Right), pad = Pad(Track(Beside), From, To, Right, LoadingPlaceKind.ContainerGantry);
+            var remove = new RemoveLoadingPlaceCommand(FreightQueries.Middle(Em, pad));   // the bulldozer takes goods parts first
+            remove.Apply(Em, Tick);
+            Assert.That(remove.Remake, Is.Not.Null, remove.Reason);
+            UndoLedger.Note(Em, remove, GovernanceActors.LocalPlayer);
+            RestorePlatformsCommand undo = UndoOf(Cleared(platform, new float3(100f, 0f, 0f)), Tick);
+            RestoreAreaFreightCommand goods = remove.Remake;
+            goods.Issuer = GovernanceActors.LocalPlayer;
+
+            if (!gantryFirst) Done(undo);
+            goods.Apply(Em, Tick);
+            Assert.That(goods.Undone, Is.EqualTo(1), goods.Reason);
+            if (gantryFirst) Done(undo);
+            Assert.That(Count<LoadingPlace>(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnOlderStorePutBackOnTheLineRefusesTheUndo()
+        {
+            Entity store = Stockpile(new float2(375f, 0f));
+            var remove = new RemoveFreightStorageCommand(new float3(375f, 0f, 0f));
+            remove.Apply(Em, Tick);
+            Assert.That(Em.Exists(store), Is.False, remove.Reason);
+            UndoLedger.Note(Em, remove, GovernanceActors.LocalPlayer);
+            RestorePlatformsCommand undo = UndoOf(Cleared(Draw(0f, Left), new float3(100f, 0f, 0f)), Tick);   // the track lay there in between
+            RestoreAreaFreightCommand goods = remove.Remake;
+            goods.Issuer = GovernanceActors.LocalPlayer;
+            goods.Apply(Em, Tick);
+            Assert.That(goods.Undone, Is.EqualTo(1), goods.Reason);
+            RefusedByGoods(undo, 0);
+        }
+
+        [TestCase(HazardZones.PassClearance + 1f, null)]
+        [TestCase(HazardZones.PassClearance - 1f, "low")]
+        public void ATrackOnABridgeIsLaidOverAStoreItClears(float height, string low)
+        {
+            Entity track = Track(0f);
+            RoadSegment s = Em.GetComponentData<RoadSegment>(track);
+            float3 up = new float3(0f, height, 0f);
+            s.Vertical = RoadVerticalMode.ConstantSlopeElevated;
+            s.Curve = new Bezier3(s.Curve.A + up, s.Curve.B + up, s.Curve.C + up, s.Curve.D + up);
+            Em.SetComponentData(track, s);
+            foreach (Entity node in new[] { s.Start, s.End })
+            {
+                RoadNode n = Em.GetComponentData<RoadNode>(node);
+                n.Position += up;
+                Em.SetComponentData(node, n);
+            }
+
+            using var stream = new System.IO.MemoryStream();
+            using var to = new System.IO.BinaryWriter(stream);
+            RoadNetworkEditor.WriteTaken(Em, new[] { track }, to);
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, track), Is.True);
+            Stockpile(new float2(375f, 0f));
+            stream.Position = 0;
+            using var from = new System.IO.BinaryReader(stream);
+            Assert.That(RoadNetworkEditor.LayAgain(Em, from, new List<Entity>()), Is.EqualTo(low == null ? null : FreightGuard.CrossesPlace));
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(low == null ? 1 : 0));
         }
 
         [Test]

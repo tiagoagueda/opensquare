@@ -1545,8 +1545,10 @@ was drawn there since, it is an ordinary stop. Drawn platforms (kind 52, #1580,
 track that went with them: the track laid again as it was
 (`RoadNetworkEditor.LayAgain`), the station, its platforms, its parts and their
 links (`ClearedPlatforms`); what the track gave back is paid again, and it is
-refused where something was built in the track's way since, or where track that
-stayed beside a cleared platform has been cut or removed. The parts of freight terminals (kind 36,
+refused where something was built in the track's way since (a road, a track, or a
+part of a goods terminal, as the guard of any new track has it, #1646; what stood
+beside the track before the clearing does not count, `FreightStood`), or where
+track that stayed beside a cleared platform has been cut or removed. The parts of freight terminals (kind 36,
 `RestoreAreaFreightCommand`, #1363) go back as they stood, in the same terminal
 with its number, name, hours and train; not a loading place whose track was taken
 too, nor one where something else stands now. Each kind is its own
