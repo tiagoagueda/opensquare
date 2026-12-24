@@ -290,6 +290,12 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.92f, 0.42f, 0.40f)), CityMaterials.Lit(new Color(0.25f, 0.25f, 0.28f)),",
                 @"CityMaterials.Lit(new Color(0.55f, 0.45f, 0.35f)),",
             }),
+            ["Transport/TerminalView.cs"] = ("an airport terminal's plain walls, people mover tracks and floors", new[]
+            {
+                @"TerminalBlockKind.Wall => new Color(0.88f, 0.89f, 0.9f),",
+                @"TerminalBlockKind.Track => new Color(0.4f, 0.4f, 0.42f),",
+                @"_ => new Color(0.72f, 0.7f, 0.66f),",
+            }),
             ["Underground/MallPresenter.cs"] = ("an underground mall's glass, floors and lights", new[]
             {
                 @"CityMaterials.Lit(new Color(0.55f, 0.7f, 0.78f), 0.8f),",

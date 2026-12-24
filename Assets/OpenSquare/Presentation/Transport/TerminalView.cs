@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
@@ -82,16 +83,17 @@ namespace OpenSquare.Presentation.Transport
 
         void OnDestroy() => Shown = 0;
 
+        /// <summary>A block's colour: the gates and processors are told apart by the palette's series (colour-blind safe), the building itself is plain.</summary>
         static Color ColorOf(TerminalBlockKind kind) => kind switch
         {
+            TerminalBlockKind.CheckIn => ViewColours.Of(ColourPalettes.Series(0)),
+            TerminalBlockKind.BagDrop => ViewColours.Of(ColourPalettes.Series(1)),
+            TerminalBlockKind.Security => ViewColours.Of(ColourPalettes.Series(2)),
+            TerminalBlockKind.Passport => ViewColours.Of(ColourPalettes.Series(3)),
+            TerminalBlockKind.Reclaim => ViewColours.Of(ColourPalettes.Series(4)),
+            TerminalBlockKind.Shops => ViewColours.Of(ColourPalettes.Series(5)),
+            TerminalBlockKind.Gate => ViewColours.Of(ColourPalettes.Series(6)),
             TerminalBlockKind.Wall => new Color(0.88f, 0.89f, 0.9f),
-            TerminalBlockKind.Gate => new Color(0.35f, 0.52f, 0.62f),
-            TerminalBlockKind.CheckIn => new Color(0.2f, 0.42f, 0.72f),
-            TerminalBlockKind.BagDrop => new Color(0.25f, 0.65f, 0.75f),
-            TerminalBlockKind.Security => new Color(0.86f, 0.55f, 0.15f),
-            TerminalBlockKind.Passport => new Color(0.5f, 0.3f, 0.6f),
-            TerminalBlockKind.Reclaim => new Color(0.22f, 0.22f, 0.24f),
-            TerminalBlockKind.Shops => new Color(0.45f, 0.65f, 0.35f),
             TerminalBlockKind.Track => new Color(0.4f, 0.4f, 0.42f),
             _ => new Color(0.72f, 0.7f, 0.66f),
         };
