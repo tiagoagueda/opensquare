@@ -87,9 +87,10 @@ namespace OpenSquare.Tests
             Assert.That(a[Fort].WidthMetres, Is.EqualTo(121.2).Within(1));
             Assert.That(a[Fort].DepthMetres, Is.EqualTo(48).Within(1));
             Assert.That(a[Fort].HeightMetres, Is.EqualTo(23.1).Within(0.01));
-            // Sidi M'Cid: the road 175 m above the gorge (Wikidata), the towers 18.75 m over it (estimated); the depth is the
+            // Sidi M'Cid: the road 48 m above the ground at its middle, which brings it to the gorge's rims on the game's
+            // smoothed ground (175 m in reality), the towers 18.75 m over it (estimated); the depth is the
             // 159 m between the ends of OSM's way and the anchorages behind them.
-            Assert.That(a[Bridge].HeightMetres, Is.EqualTo(193.75).Within(0.01));
+            Assert.That(a[Bridge].HeightMetres, Is.EqualTo(66.75).Within(0.01));
             Assert.That(a[Bridge].DepthMetres, Is.EqualTo(217).Within(1));
             Assert.That(a[Basilica].RealName, Is.EqualTo("Notre-Dame d'Afrique"));
             Assert.That(a[Bridge].RealName, Is.EqualTo("Sidi M'Cid Bridge"));
@@ -118,7 +119,7 @@ namespace OpenSquare.Tests
         {
             AssetDefinition a = Assets()[Bridge];
             Assert.That(a.Structure, Is.Not.Null);
-            Assert.That(a.Structure.SeaDatum, Is.False, "its heights are above the gorge's floor");
+            Assert.That(a.Structure.SeaDatum, Is.False, "its heights are above the ground at its middle");
             Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(10));
             // OSM way 368499974: a road of one lane, not one way.
             Assert.That(a.Decks.Count, Is.EqualTo(1));
@@ -129,10 +130,10 @@ namespace OpenSquare.Tests
             Assert.That(road.LanesBackward, Is.EqualTo(1));
             Assert.That(road.LaneControl.Alternating, Is.True);
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(159.1).Within(0.5), "from end to end of the OSM way");
-            Assert.That(road.Line.All(p => System.Math.Abs(p.Y - 175) < 0.01), Is.True, "level, 175 m above the gorge");
+            Assert.That(road.Line.All(p => System.Math.Abs(p.Y - 48) < 0.01), Is.True, "level with the gorge's rims");
             Assert.That(a.Clearance, Is.Not.Null);
-            Assert.That(a.Clearance.Deck.All(p => p.Underside >= 174), Is.True, "nothing hangs below the deck");
-            Assert.That(a.Clearance.Solids.Count(s => s.Top >= 193), Is.EqualTo(4), "the towers' two legs each");
+            Assert.That(a.Clearance.Deck.All(p => p.Underside >= 47), Is.True, "nothing hangs below the deck");
+            Assert.That(a.Clearance.Solids.Count(s => s.Top >= 66), Is.EqualTo(4), "the towers' two legs each");
         }
 
         [Test]

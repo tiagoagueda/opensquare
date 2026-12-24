@@ -4182,13 +4182,13 @@ Unique landmarks of Morocco, 4 assets (heading = where the model's front faces, 
 
 ### `core.landmarks-dz`
 
-Unique landmarks of Algeria, 3 assets (docs/LANDMARKS_WORLD.md entries 232, 297 and 298; heading = where the model's front faces, clockwise from north; the Arabic names come as translations, #821). The Sidi M'Cid Bridge's heights are above the floor of the Rhumel's gorge; the rock under its towers and anchorages is drawn down to that floor and stands inside the cliffs on a real map.
+Unique landmarks of Algeria, 3 assets (docs/LANDMARKS_WORLD.md entries 232, 297 and 298; heading = where the model's front faces, clockwise from north; the Arabic names come as translations, #821). The Sidi M'Cid Bridge's road stands 48 m above the ground at its middle, not the real 175 m above the river: the game's elevation data smooths the narrow gorge of the Rhumel away, and at 48 m the road meets both rims. The rock under its towers and anchorages goes down to that ground and stands inside the slopes on a real map.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `notre-dame-d-afrique` | Notre-Dame d'Afrique, Algiers (1872): three rounded arms and a short nave round the drum and dome, the porch and the square bell tower, on OSM's building parts; all heights estimated | 33.16 × 57.9 m, 39 m; `[attraction]` free, indoor (estimated terms) | 36.8010389, 3.0426095 (way/26614341); 53.4° |
 | `santa-cruz-fort-oran` | Santa Cruz Fort, Oran (1577 to 1604): the outer walls, the two bastions and the keep on the walls OSM maps; all heights estimated; the peak it stands on is not drawn | 121.2 × 47.95 m, 23.1 m; `[attraction]` outdoor (estimated terms) | 35.709241, -0.6650773 (node/12433045874); 153° |
-| `sidi-m-cid-bridge` | Sidi M'Cid Bridge, Constantine (1912): suspension bridge 175 m above the gorge (Wikidata), hung from cables and stays between two stone towers (their height estimated) | 26.2 × 217 m, 193.75 m; `[deck-road]` core.local-street, 159.06 m, one lane taken in turns (`alternating`, 2.5 m), 10 km/h; `[attraction]` free, outdoor, always open | 36.3725277, 6.6144317 (way/368499974); 46.13° |
+| `sidi-m-cid-bridge` | Sidi M'Cid Bridge, Constantine (1912): suspension bridge, 175 m above the gorge in reality (Wikidata) and 48 m above the game's smoother ground, hung from cables and stays between two stone towers (their height estimated) | 26.2 × 217 m, 66.75 m; `[deck-road]` core.local-street, 159.06 m, one lane taken in turns (`alternating`, 2.5 m), 10 km/h; `[attraction]` free, outdoor, always open | 36.3725277, 6.6144317 (way/368499974); 46.13° |
 
 ### `core.landmarks-tn`
 

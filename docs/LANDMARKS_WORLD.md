@@ -560,9 +560,10 @@ power or coverage could be sourced for either, and none is estimated
   more likely a plan dimension than a height.
 - **216 (Dome of the Rock)**: keeps Wikidata's country code, PS (Tiago,
   8 December 2026, #918).
-- **232 (Sidi M'Cid)**: its heights are above the floor of the gorge; the
-  rock under its towers is drawn down to that floor and stands inside the
-  cliffs on a real map.
+- **232 (Sidi M'Cid)**: the road stands 48 m above the ground at its middle,
+  not 175 m: the game's elevation data smooths the narrow gorge away, and at
+  48 m the road meets both rims. The rock under its towers goes down to that
+  ground and stands inside the slopes on a real map.
 - **274 (Brimstone Hill)**: only the citadel, Fort George, is built, with the
   outwork and the wall that OSM maps beside it. The bastion 100 m to the
   south-west (way 670829576), the barracks and the western walls stand well

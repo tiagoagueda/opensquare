@@ -40,12 +40,13 @@ model's simplification):
   long, 175 m high; the plate on the bridge gives 160 m long, 5.80 m wide, 175 m high, 1912. OSM: the bridge's outline
   way 368499974 (159 by 7.6 m) and its road, way 182691971 (highway=secondary, lanes=1, maxspeed=10, suspension),
   straight, bearing 46.1 degrees (the heading). The model has OSM's length, 159.1 m, the plate's width for the deck and
-  OSM's 7.6 m across the towers; the road runs 175 m above the ground at the model's origin, the floor of the Rhumel's
-  gorge. The one lane serves both directions (OSM lanes 1, not one way): the deck declares it as taken in turns
+  OSM's 7.6 m across the towers. The road runs 48 m above the ground at the model's origin, not 175 m: the game's
+  elevation data smooths the narrow gorge away (583 m at the middle, 628 to 636 m at the bridge's ends), and 48 m brings
+  the road to both rims (seen in the game, 24 December 2026). The one lane serves both directions (OSM lanes 1, not one way): the deck declares it as taken in turns
   (alternating, issue #926). No footway is mapped on it. Estimated: the two stone towers (18 m above the road, their
   pointed portals 4.4 m wide), their centres 3 m inside the road's ends, the cables' sag, the stays and hangers
   (Arnodin's mixed system: stays from the towers over the outer quarters, hangers in the middle), the anchorages 21 m
-  behind the towers' centres. The rock under the towers and anchorages is drawn down to the gorge's floor so that
+  behind the towers' centres. The rock under the towers and anchorages is drawn down to the origin's ground so that
   nothing hangs in the air: on a real map it stands inside the cliffs. The attraction (OSM tourism=attraction; free,
   always open, its capacity and stay) is estimated.
 
@@ -611,7 +612,7 @@ EXTRA[SC_ID] = attraction([
 
 SM_ID = "sidi-m-cid-bridge"
 SM_A, SM_B = (36.3720316, 6.6137923), (36.3730226, 6.6150726)       # the road's ends (way 182691971)
-SM_ROAD = 175.0                        # Wikidata and the bridge's plate: the road above the gorge's floor
+SM_ROAD = 48.0                         # above the ground at the origin as the game has it: level with the rims (175 m in reality)
 SM_WIDTH = 5.8                         # the plate: the deck's width
 SM_TOWER_W = 7.6                       # the OSM outline's width (way 368499974)
 
@@ -709,7 +710,7 @@ def sidi_mcid_real(m):
         for sx in (-1, 1):
             m.cbox("stone_masonry", sx * SM_CABLE_X, zt, 1.7, 3.6, road + SM_TOWER_H - 0.6, road + SM_TOWER_H)
             m.cbox("iron", sx * SM_CABLE_X, zt, 0.7, 2.0, road + SM_TOWER_H, road + SM_TOWER_H + 0.75)
-        # Its foot: masonry under the road, then down to the gorge's floor (inside the cliff on a real map).
+        # Its foot: masonry under the road, then down to the origin's ground (inside the cliff on a real map).
         z0, z1 = sorted((e * (L - 6.2), e * L))
         m.box("stone_masonry", -w - 0.4, w + 0.4, SM_LEDGE - 0.5, road - 0.9, z0, z1)
         m.box("concrete_light", -w - 0.6, w + 0.6, road - 1.3, road - 0.9, z0, z1)
@@ -718,9 +719,9 @@ def sidi_mcid_real(m):
         for sx in (-1, 1):
             m.cbox("stone_masonry", sx * 5.0, za, 1.8, 4.4, SM_FOOT_TOP - 0.5, road + 1.5)
             m.cbox("concrete_light", sx * 5.0, za, 2.1, 4.7, road + 1.5, road + 1.8)
-        # The rock they stand on, in beds, down to the gorge's floor: inside the cliff on a real map.
+        # The rock they stand on, in beds, down to the origin's ground: inside the cliff on a real map.
         far = SM_ANCHOR_Z + 6.0
-        beds = [(0.0, 58.0, 5.0, "stone_masonry"), (58.0, 112.0, 2.6, "render_ochre"), (112.0, SM_LEDGE, 0.8, "stone_masonry")]
+        beds = [(0.0, 11.0, 5.0, "stone_masonry"), (11.0, 21.0, 2.6, "render_ochre"), (21.0, SM_LEDGE, 0.8, "stone_masonry")]
         for y0, y1, out, mat in beds:
             block(m, mat, sm_rock(e, L - 6.2 - 0.4 * out, far + out, 8.0 + out), y0, y1, 1.2)
         block(m, "render_ochre", sm_rock(e, L + 0.4, far, 8.0), SM_LEDGE - 0.5, SM_FOOT_TOP, 0.5)
