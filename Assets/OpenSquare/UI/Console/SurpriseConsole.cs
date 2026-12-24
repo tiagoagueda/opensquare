@@ -42,8 +42,12 @@ namespace OpenSquare.UI
             {
                 GameCalendar.CivilFromDays(surprise.StartDay, out int year, out int month, out int day);
                 string date = $"{year:0000}-{month:00}-{day:00}";
-                // TRANSLATORS: Console output. {0} is the date; {1} is the surprise's heading
-                string line = Translations.T(on ? "On since {0}: {1}." : "Next, on {0}: {1}.", date, Translations.T(surprise.Kind.Title));
+                string title = Translations.T(surprise.Kind.Title);
+                string line = on
+                    // TRANSLATORS: Console output. {0} is the date; {1} is the surprise's heading
+                    ? Translations.T("On since {0}: {1}.", date, title)
+                    // TRANSLATORS: Console output. {0} is the date; {1} is the surprise's heading
+                    : Translations.T("Next, on {0}: {1}.", date, title);
                 return CityNewsFeed.Residents(em) >= RareSurprises.MinResidents ? line
                     // TRANSLATORS: Console output. {0} is a number of residents
                     : line + " " + Translations.T("Only from {0} residents on.", RareSurprises.MinResidents);
