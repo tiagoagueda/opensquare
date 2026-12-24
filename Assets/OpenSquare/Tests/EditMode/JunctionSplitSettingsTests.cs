@@ -192,6 +192,17 @@ namespace OpenSquare.Tests
             plan?.Issue.ToString()), 2);
 
         [Test]
+        public void ARingRedesignedKeepsBothFarEnds() => KeepsAll(() =>
+        {
+            // The first ring cuts the street; the bigger one cuts its pieces back, the smaller one carries them on (#737).
+            foreach (RoundaboutSize size in new[] { RoundaboutSize.SingleLane, RoundaboutSize.TwoLane, RoundaboutSize.Compact })
+            {
+                Assert.That(RoadNetworkEditor.BuildRoundabout(Em, float3.zero, size, TerraformContext.ScenarioEditor, out RoundaboutPlan plan, out _), Is.True,
+                    plan?.Issue.ToString());
+            }
+        }, 2);
+
+        [Test]
         public void TheLaneNetworkStillHasTheBan()
         {
             Street();

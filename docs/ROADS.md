@@ -1813,7 +1813,9 @@ piece its lane is on, and what is set for the whole road to both. The new
 junction starts with the game's choices. Undoing the new road takes it away and
 leaves the old one split, settings and all. A settings buffer is read only at
 the two end nodes, so big imports are not slowed. Lost still: settings of a
-junction the roundabout replaces, and at the nodes of a ring that is redesigned.
+junction the roundabout replaces, at the nodes of a ring that is redesigned, and
+those for a track whose pieces are laid again as one when a platform island on
+it is resized (`IslandBuilds.Restore`).
 
 - **Control**: no control (give way to the right, or the ruleset's rule),
   priority road, all-way stop, traffic lights, toll barrier, toll gantry
