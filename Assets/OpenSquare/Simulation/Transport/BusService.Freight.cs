@@ -115,7 +115,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (KeyValuePair<int, Line> kv in old)
             {
                 Line l = kv.Value;
-                if (!l.Freight || l.OutsideIndex <= 0 || l.Round[0].Key != line.Round[0].Key || (!IsDrawn(line) && l.Number < FreightRouting.LineBase)) continue;
+                if (!l.Freight || l.Service != line.Service || l.OutsideIndex <= 0 || l.Round[0].Key != line.Round[0].Key || (!IsDrawn(line) && l.Number < FreightRouting.LineBase)) continue;
                 if (!Metres(l.Round[l.OutsideIndex].Position).Equals(Metres(line.Round[line.OutsideIndex].Position))) continue;
                 bool stays = false;
                 for (int i = 0; !stays && i < inputs.Count; i++) stays = inputs[i].Number == l.Number;
@@ -251,6 +251,7 @@ namespace OpenSquare.Simulation.Transport
                     Trains = line.Runs.Count,
                     LorryGates = isYard ? info.LorryGates : 0,
                     Work = isYard ? info.Work : null,
+                    Service = line.Service,
                 });
             }
 

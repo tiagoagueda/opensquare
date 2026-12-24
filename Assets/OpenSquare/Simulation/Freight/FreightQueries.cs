@@ -145,6 +145,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
                 if (p.Host == LoadingHost.Ground) into.Add(GroundOf(p.Centre, p.Size, p.Yaw));
+                else if (p.Host == LoadingHost.Platform) ParcelGround(em, p, into);
                 else Strip(StationQueries.Track(em, p.Segment), p.From, p.To, p.Side, p.Width, into);
             }
             else if (em.HasComponent<FreightStorage>(e))
@@ -165,11 +166,12 @@ namespace OpenSquare.Simulation.Freight
             if (!em.HasComponent<LoadingPlace>(e)) return true;
             LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
             if (p.Host == LoadingHost.Ground) return true;
+            if (p.Host == LoadingHost.Platform) return ParcelsMayReach(p, box, within);
             if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return false;
             return PlatformGeometry.Gap(box, em.GetComponentData<RoadSegment>(p.Segment).Curve.BoundsXZ()) <= p.Width + 30f + within;
         }
 
-        /// <summary>Whether any part of a terminal stands on a rectangle.</summary>
+        /// <summary>Whether any part of a terminal stands on a rectangle; a parcel place does not count, the platform it is on does by itself.</summary>
         public static bool PartOn(EntityManager em, in Rect2 footprint)
         {
             if (!Any(em)) return false;
@@ -182,7 +184,7 @@ namespace OpenSquare.Simulation.Freight
                 using NativeArray<Entity> found = q.ToEntityArray(Allocator.Temp);
                 foreach (Entity e in found)
                 {
-                    if (!MayReach(em, e, box, 0f)) continue;
+                    if (!MayReach(em, e, box, 0f) || IsOnPlatform(em, e)) continue;
                     ground.Clear();
                     Footprint(em, e, ground);
                     foreach (Rect2 r in ground)
@@ -201,7 +203,7 @@ namespace OpenSquare.Simulation.Freight
         public static float3 Middle(EntityManager em, Entity e)
         {
             float2 at = float2.zero;
-            if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e) is var p && p.Host != LoadingHost.Ground)
+            if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e) is var p && p.Host == LoadingHost.Track)
             {
                 PlatformTrack track = StationQueries.Track(em, p.Segment);
                 if (track == null) return float3.zero;
@@ -212,7 +214,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 var ground = new List<Rect2>(1);
                 Footprint(em, e, ground);
-                if (ground.Count > 0) at = ground[0].Centre;
+                if (ground.Count > 0) at = ground[ground.Count / 2].Centre;
             }
 
             return new float3(at.x, MapSession.GroundHeight(at.x, at.y), at.y);
@@ -266,7 +268,7 @@ namespace OpenSquare.Simulation.Freight
             }
 
             foreach (Entity e in All<FreightTrack>(em)) Visit(e);
-            foreach (Entity e in All<LoadingPlace>(em)) Visit(em.GetComponentData<LoadingPlace>(e).Segment);
+            foreach (Entity e in All<LoadingPlace>(em)) Visit(TrackUnder(em, em.GetComponentData<LoadingPlace>(e)));
             if (also != null)
             {
                 foreach (Entity e in also) Visit(e);
@@ -363,18 +365,22 @@ namespace OpenSquare.Simulation.Freight
             var boxes = new List<(TerminalModel model, LoadingPlaceKind kind, float2 at)>();
             var stops = new List<(TerminalModel model, Entity segment, long id, bool ramp, float middle)>();
             var segments = new Dictionary<long, Entity>();
+            var parcels = new List<(TerminalModel model, ParcelStretch on)>();
             foreach (Entity e in All<LoadingPlace>(em))
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
                 if (!of.TryGetValue(p.Terminal, out TerminalModel m)) continue;
                 float3 at = Middle(em, e);
-                float length = p.Host == LoadingHost.Ground ? p.Size.x : p.To - p.From;
+                bool onPlatform = p.Host == LoadingHost.Platform;
+                ParcelStretch on = onPlatform ? ParcelsOn(em, p) : default;
+                float length = p.Host == LoadingHost.Ground ? p.Size.x : onPlatform ? on.Length + 0.05f : p.To - p.From;
                 m.Places.Add(new TerminalPlace
                 {
                     Id = (long)PersistentIds.Of(em, e), Kind = p.Kind, Flags = p.Flags, Product = p.Product, X = at.x, Z = at.z,
-                    Positions = p.Positions > 0 ? p.Positions : rules.Of(p.Kind)?.Positions(length) ?? 1,
+                    Positions = on.Closed != null ? 0 : p.Positions > 0 ? p.Positions : rules.Of(p.Kind)?.Positions(length) ?? 1,
                 });
                 m.Parcels |= p.Kind == LoadingPlaceKind.ParcelPlatform;
+                if (onPlatform) parcels.Add((m, on));
                 if (LoadingPlaceKinds.IsContainer(p.Kind)) boxes.Add((m, p.Kind, at.xz));
                 if (p.Host != LoadingHost.Track || p.Segment == Entity.Null) continue;
                 long segment = (long)PersistentIds.Of(em, p.Segment);
@@ -422,6 +428,7 @@ namespace OpenSquare.Simulation.Freight
             var ends = new List<long>();
             foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = tracks.Reached(ends);
+            PutParcels(em, parcels, reached);
             // Trains stop at the first place whose track they can reach, at a ramp only without another; on the track itself, for
             // the middle of the pad may be as near to the next one. The places are in id order.
             for (int pass = 0; pass < 4; pass++)
@@ -505,13 +512,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return near[0].at;
-        }
-
-        /// <summary>Metres of a parcel place still on its platform; under the least, why it is closed.</summary>
-        public static float PlatformStretch(EntityManager em, in LoadingPlace place, out string closed)
-        {
-            closed = null;
-            return 0f;
         }
 
         /// <summary>Every place and store that keeps others at a distance.</summary>

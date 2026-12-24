@@ -107,10 +107,6 @@ namespace OpenSquare.Simulation.Freight
             return reason == null ? plan : plan.Refuse(reason);
         }
 
-        /// <summary>The check of one on the drawn platform beside a track there.</summary>
-        public static LoadingPlacePlan CheckPlatform(EntityManager em, Entity segment, in LoadingPlaceRequest request) =>
-            new LoadingPlacePlan { Request = request, Allowed = false, Reason = FreightEditor.NotBuilt };
-
         /// <summary>
         /// The check of a loading place with other ends and another width, priced at what it adds. Beside a track
         /// <paramref name="from"/> and <paramref name="to"/> are metres along it; on the ground, metres along its front from
@@ -179,13 +175,14 @@ namespace OpenSquare.Simulation.Freight
         public static List<float2> PlacesOf(EntityManager em, Entity place, float from, float to, float width)
         {
             LoadingPlace p = em.GetComponentData<LoadingPlace>(place);
-            return p.Host == LoadingHost.Ground ? PlacesOf(Resized(p, from, to, width)) : PlacesOf(em, p.Segment, from, to, p.Side, width);
+            return p.Host == LoadingHost.Ground ? PlacesOf(Resized(p, from, to, width)) : PlacesOf(em, TrackUnder(em, p), from, to, p.Side, width);
         }
 
         /// <summary>Why a place cannot go back to the size it had: something else was built in the room it left. Null when it can.</summary>
         public static string RestoreRefusal(EntityManager em, Entity place, in LoadingPlace before)
         {
             LoadingPlace now = em.GetComponentData<LoadingPlace>(place);
+            if (now.Host == LoadingHost.Platform) return ParcelRefusal(em, before, place);
             var ground = new List<Rect2>();
             Entity among = (before.Flags & PlaceFlags.Exempt) != 0 ? now.Terminal : Entity.Null;
             if (now.Host == LoadingHost.Ground)
@@ -205,7 +202,7 @@ namespace OpenSquare.Simulation.Freight
         {
             foreach (Entity e in Of<LoadingPlace>(em, terminal))
             {
-                Entity segment = em.GetComponentData<LoadingPlace>(e).Segment;
+                Entity segment = TrackUnder(em, em.GetComponentData<LoadingPlace>(e));
                 if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) continue;
                 RailCrossSection rail = RailSections.RailOf(SegmentCrossSection.Read(em, segment));
                 if (rail == null) continue;
@@ -516,7 +513,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 foreach (Entity e in parts)
                 {
-                    if (e != except && (terminal == Entity.Null || TerminalOf(em, e) != terminal) && MayReach(em, e, all, 0f)) Footprint(em, e, other);
+                    if (e != except && !IsOnPlatform(em, e) && (terminal == Entity.Null || TerminalOf(em, e) != terminal) && MayReach(em, e, all, 0f)) Footprint(em, e, other);
                 }
             }
 
@@ -668,10 +665,11 @@ namespace OpenSquare.Simulation.Freight
         /// The public terminal with a part nearest this ground, within <paramref name="reach"/>; the lowest number of two as
         /// near; null for none. A firm's siding is never joined, a parcel terminal only by what it shares with the others.
         /// </summary>
-        internal static Entity Joins(EntityManager em, List<Rect2> ground, float reach, bool parcelsToo)
+        /// <param name="not">Terminals that are not to be joined either.</param>
+        internal static Entity Joins(EntityManager em, List<Rect2> ground, float reach, bool parcelsToo, HashSet<Entity> not = null)
         {
             if (ground.Count == 0 || !Any(em)) return Entity.Null;
-            var skipped = new HashSet<Entity>();
+            var skipped = not != null ? new HashSet<Entity>(not) : new HashSet<Entity>();
             foreach (Entity e in All<FreightTerminal>(em))
             {
                 if (IsFirms(em, e)) skipped.Add(e);

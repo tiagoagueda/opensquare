@@ -32,6 +32,7 @@ namespace OpenSquare.Simulation.Freight
             uint now = RoadNetworkEditor.GetVersion(em), facilities = TransportEditor.Version(em);
             if (now == roads && facilities == transport && FreightQueries.Version == terminals) return;
             if (facilities != transport) FreightEditor.FollowFacilities(em);
+            if (FreightQueries.Any(em)) FreightEditor.FollowPlatforms(em);
             transport = TransportEditor.Version(em);
             roads = now;
             ulong mark = 0;

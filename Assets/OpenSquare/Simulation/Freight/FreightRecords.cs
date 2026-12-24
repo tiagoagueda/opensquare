@@ -126,6 +126,7 @@ namespace OpenSquare.Simulation.Freight
             foreach (FreightTerminalState.Place p in record.Places)
             {
                 if (p.Host == LoadingHost.Ground) points.Add(new float2(p.CentreX, p.CentreZ));
+                else if (p.Host == LoadingHost.Platform) points.Add(new float2(p.EndAX + p.EndBX, p.EndAZ + p.EndBZ) * 0.5f);
                 else if (TrackOf(em, p, out _) is PlatformTrack track) points.Add(track.Curve.Position(track.Arc.TAt((p.From + p.To) * 0.5f)).xz);
             }
 
@@ -205,17 +206,19 @@ namespace OpenSquare.Simulation.Freight
                 return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal));
             }
 
+            if (p.Host == LoadingHost.Platform)
+            {
+                // It comes back with its platform gone too, and is closed until there is one.
+                segment = FreightQueries.ById<RoadSegment>(em, (long)p.Segment);
+                platform = FreightQueries.ById<Platform>(em, (long)p.Platform);
+                return FreightQueries.ParcelRefusal(em, ToPlace(p, terminal, segment, platform), Entity.Null);
+            }
+
             PlatformTrack track = TrackOf(em, p, out segment);
             if (track == null) return FreightQueries.NoTrack;
             FreightTrackRole role = FreightQueries.RoleOf(em, segment);
             if (role != FreightTrackRole.None && role != FreightTrackRole.Loading && role != FreightTrackRole.Siding) return LoadingPlaceChecks.OtherUse;
             if (FreightQueries.Overlapping(em, segment, p.Side, p.From, p.To, Entity.Null) != Entity.Null) return FreightQueries.PlaceThere;
-            if (p.Host == LoadingHost.Platform)
-            {
-                platform = FreightQueries.ById<Platform>(em, (long)p.Platform);
-                return platform == Entity.Null ? FreightQueries.NoTrack : null;
-            }
-
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);
             return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal));
