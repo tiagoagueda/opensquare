@@ -480,11 +480,6 @@ msgstr ""
 msgid "Days: daily, weekdays, mon-sat, tue-sun or a list such as fri,sat"
 msgstr ""
 
-#. A text in the asset editor app, beside the calendar icon. Short text: keep the translation short too
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "daily"
-msgstr ""
-
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Ticket in euros; 0 for free"
 msgstr ""
@@ -4206,51 +4201,6 @@ msgstr ""
 msgid "Above {0} million passengers a year the rules ask for at least {1} ground handlers."
 msgstr ""
 
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "runway-threshold"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "runway-section"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "taxiway-section"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "aircraft-stand"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "jet-bridge"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "control-tower"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "airport-fire-station"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "hangar"
-msgstr ""
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "windsock"
-msgstr ""
-
 #. On the card by the cursor while homes are zoned near an airport: homes will not be built there
 #: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
 msgid "Aircraft noise here is too loud for new homes."
@@ -4868,17 +4818,7 @@ msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "id"
-msgstr ""
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "The asset id must be lower-case letters, digits, '-' or '_', such as \"corner-house\"."
-msgstr ""
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "name"
 msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
@@ -4888,19 +4828,8 @@ msgstr ""
 
 #. "name_units": An asset check message in the asset checks. Short text: keep the translation short too | "The name writes "{0}", a unit ": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "name_units"
-msgstr ""
-
-#. "name_units": An asset check message in the asset checks. Short text: keep the translation short too | "The name writes "{0}", a unit ": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The name writes \"{0}\", a unit the game cannot read: it shows as written, in every unit system."
-msgstr ""
-
-#. "zones": An asset check message in the asset checks. Short text: keep the translation short too | "'{0}' is not a zone the game k": An asset check message in the asset checks. {0} is a value
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "zones"
 msgstr ""
 
 #. "zones": An asset check message in the asset checks. Short text: keep the translation short too | "'{0}' is not a zone the game k": An asset check message in the asset checks. {0} is a value
@@ -4916,27 +4845,12 @@ msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "storeys"
-msgstr ""
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A building has at least one storey."
 msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "capacity"
-msgstr ""
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "Capacity cannot be negative."
-msgstr ""
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "model"
 msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
@@ -4951,29 +4865,14 @@ msgstr ""
 
 #. "extension": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs the glTF exten": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "extension"
-msgstr ""
-
-#. "extension": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs the glTF exten": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The model needs the glTF extension {0}, which the game cannot load. Export it without compression."
 msgstr ""
 
 #. "files": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs '{0}', which i": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "files"
-msgstr ""
-
-#. "files": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs '{0}', which i": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The model needs '{0}', which is not next to it. Export as .glb to keep everything in one file."
-msgstr ""
-
-#. "triangles": An asset check message in the asset checks. Short text: keep the translation short too | "{0} triangles is a lot for one": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "triangles"
 msgstr ""
 
 #. "triangles": An asset check message in the asset checks. Short text: keep the translation short too | "{0} triangles is a lot for one": An asset check message in the asset checks. {0} is a value
@@ -16620,17 +16519,7 @@ msgstr ""
 
 #. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "circle-dot"
-msgstr ""
-
-#. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Manhole cover"
-msgstr ""
-
-#. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "rows-3"
 msgstr ""
 
 #. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
@@ -16640,17 +16529,7 @@ msgstr ""
 
 #. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "zap"
-msgstr ""
-
-#. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Cracks"
-msgstr ""
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "droplet"
 msgstr ""
 
 #. A ground stamp (#702). Short text: keep the translation short too
@@ -16660,17 +16539,7 @@ msgstr ""
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "droplets"
-msgstr ""
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Puddle"
-msgstr ""
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "leaf"
 msgstr ""
 
 #. A ground stamp (#702). Short text: keep the translation short too
@@ -16680,17 +16549,7 @@ msgstr ""
 
 #. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "footprints"
-msgstr ""
-
-#. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Worn grass"
-msgstr ""
-
-#. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "car"
 msgstr ""
 
 #. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
@@ -41736,11 +41595,6 @@ msgstr ""
 msgid "Busiest hour"
 msgstr ""
 
-#. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "–"
-msgstr ""
-
 #. A tooltip in the lines panel. {0} is the clock; {1} is a percentage; {2} is a number; {3} is the day
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -50446,10 +50300,6 @@ msgstr ""
 #. On the card of a railway goods terminal made from an old freight yard: its tracks need not be joined to the line, for trains reach it as they did before.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 msgid "Trains reach it as they reached the old yard: no track to the line is needed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
-msgid "\n"
 msgstr ""
 
 #. Heading on an old freight yard's card: what changes when it is rebuilt from tracks, loading places and stores that can each be changed.
@@ -80792,8 +80642,13 @@ msgid "Independence Movement Day"
 msgstr ""
 
 #. name of a public holiday.
-#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua Assets/StreamingAssets/Packages/core.rules-north-america/rulesets/north-america.lua
-msgid "Memorial Day"
+#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
+msgid "Korean Memorial Day"
+msgstr ""
+
+#. name of a public holiday.
+#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
+msgid "Korean National Foundation Day"
 msgstr ""
 
 #. name of a public holiday.
@@ -80824,6 +80679,11 @@ msgstr ""
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "October holiday"
+msgstr ""
+
+#. name of a public holiday.
+#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua Assets/StreamingAssets/Packages/core.rules-north-america/rulesets/north-america.lua
+msgid "Memorial Day"
 msgstr ""
 
 #. name of a public holiday.

@@ -1458,7 +1458,8 @@ holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the ci
 ```
 
 At most 400. Each needs a `name` (in English; the shipped rulesets' names are
-translated with the game) and one of `date`, `easter`, or `month`, `weekday`
+translated with the game, so two different holidays need two names: "Memorial
+Day" is the United States', "Korean Memorial Day" Korea's) and one of `date`, `easter`, or `month`, `weekday`
 and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
