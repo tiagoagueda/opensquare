@@ -47,6 +47,7 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A map mode and the title of its legend: areas whose streets are closed to through traffic with bollards and bus gates
                 Id = "low-traffic", Name = "Low-traffic neighbourhoods", Icon = IconKind.Road,
                 IsShown = () => LowTrafficView.Shown,
                 Show = shown => LowTrafficView.Shown = shown,
@@ -54,6 +55,7 @@ namespace OpenSquare.UI
 
             // Registered again (a new HUD): the old legend leaves the screen.
             s_Legend?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map mode and the title of its legend: areas whose streets are closed to through traffic with bollards and bus gates
             var legend = new MapLegend(IconKind.Road, "Low-traffic neighbourhoods", () => Close(road), lens: "low-traffic");
             s_Legend = legend;
             var list = new VisualElement();

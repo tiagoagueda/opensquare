@@ -44,6 +44,7 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A map mode and the title of its legend: the roads marked for lorries to go through the town
                 Id = "lorries", Name = "Lorry routes", Icon = IconKind.Freight,
                 IsShown = () => LorryMapView.Shown,
                 Show = shown => LorryMapView.Shown = shown,
@@ -51,6 +52,7 @@ namespace OpenSquare.UI
 
             // Registered again (a new HUD): the old legend leaves the screen.
             s_Legend?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map mode and the title of its legend: the roads marked for lorries to go through the town
             var legend = new MapLegend(IconKind.Freight, "Lorry routes", () => Close(road), lens: "lorries");
             s_Legend = legend;
             string language = null;
