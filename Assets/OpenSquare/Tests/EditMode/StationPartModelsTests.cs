@@ -206,8 +206,6 @@ namespace OpenSquare.Tests
             StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Canopy, Length = 30f, Width = width, EdgeTurn = turned }, pieces);
             List<PartPiece> columns = pieces.Where(p => p.Id == StationPartModels.CanopyColumnId).ToList();
             Assert.That(columns.Count, Is.EqualTo(3));
-            Assert.That(pieces[0].Up, Is.LessThan(StationPartModels.CanopyColumn.Rise), "the columns reach into the roof's beams");
-            Assert.That(pieces[0].Up, Is.GreaterThan(3f), "and the roof is over people's heads");
             foreach (PartPiece c in columns)
             {
                 // The model's column stands 0.25 m in from its -X end; the platform's edge is on +X, or on -X when turned.

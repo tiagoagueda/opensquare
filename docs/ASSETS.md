@@ -3233,8 +3233,7 @@ sizes, the `.osmod` reads back).
   ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
   validator, ticket machine, staff point, control room, vacuum plant) and four
   pieces the view adds (`station-part-support`, a trestle under a deck;
-  `station-part-crossing-light`; `station-part-canopy-column`, the canopy
-  section being the roof alone, its origin at its beams' underside; and
+  `station-part-crossing-light`; `station-part-canopy-column`; and
   `station-part-street-stair-well`, a flight of the stairs from the street,
   #1525); type `transport` (dated) but for the
   furniture and the low parts, which are props (`PROPS`). They are drawn in

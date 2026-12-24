@@ -94,8 +94,6 @@ namespace OpenSquare.Core.Transit
         public const float SupportSpan = 20f;
         /// <summary>A trestle between the ends is moved up to this share of its span off its place to find ground clear of the tracks, in steps this long, m.</summary>
         public const float SupportShift = 0.35f, SupportShiftStep = 0.5f;
-        /// <summary>A canopy section is its roof alone, its origin at its beams' underside, this far over the platform, m.</summary>
-        public const float CanopyUnder = 3.42f;
         /// <summary>From the back of the canopy column's foot to the column's middle, m.</summary>
         public const float ColumnInFoot = 0.25f;
         /// <summary>A foot crossing's warning lights stand this far out from its side, m.</summary>
@@ -118,7 +116,7 @@ namespace OpenSquare.Core.Transit
             [StationPartKind.Building] = new PartModel("core.stations/station-part-building", 20f, 12f, 5.2f, PartModelFit.Footprint),
             [StationPartKind.StreetEntrance] = new PartModel("core.stations/station-part-street-entrance", 9f, 4.17f, 3.6f, PartModelFit.Footprint),
             [StationPartKind.StreetEntranceStairs] = new PartModel("core.stations/station-part-street-entrance-stairs", 9f, 4.17f, 2.9f, PartModelFit.Footprint),
-            [StationPartKind.Canopy] = new PartModel("core.stations/station-part-canopy", 10f, 6f, 0.53f, PartModelFit.Sections),
+            [StationPartKind.Canopy] = new PartModel("core.stations/station-part-canopy", 10f, 6f, 3.95f, PartModelFit.Sections),
             [StationPartKind.Bench] = new PartModel("core.stations/station-part-bench", 2f, 0.6f, 0.85f, PartModelFit.Footprint),
             [StationPartKind.EndBarrier] = new PartModel("core.stations/station-part-end-barrier", 0.3f, 6f, 1.2f, PartModelFit.Footprint),
             [StationPartKind.EndRamp] = new PartModel("core.stations/station-part-end-ramp", 4.4f, 6f, 0.55f, PartModelFit.Rise),
@@ -136,7 +134,7 @@ namespace OpenSquare.Core.Transit
 
         static readonly PartModel s_Support = new PartModel(SupportId, 1f, SupportWidth, SupportHeight, PartModelFit.Footprint);
         static readonly PartModel s_CanopyColumn = new PartModel(CanopyColumnId, 0.5f, 1.65f, 3.6f, PartModelFit.Footprint);
-        static readonly PartModel s_StairWell = new PartModel(StairWellId, 9f, 4.17f, 6f, PartModelFit.Rise);
+        static readonly PartModel s_StairWell = new PartModel(StairWellId, 9f, 3.57f, 6f, PartModelFit.Rise);
         static readonly PartModel s_CrossingLight = new PartModel(CrossingLightId, 0.3f, 0.6f, 2.5f, PartModelFit.Footprint);
 
         /// <summary>The kinds that have a model (all the placed ones; not the station box or the cavern, drawn as volumes).</summary>
@@ -236,10 +234,10 @@ namespace OpenSquare.Core.Transit
                 {
                     float length = pose.Length > 0f ? pose.Length : model.Length;
                     int n = SectionCount(length, model.Length);
-                    float each = length / n, up = pose.Kind == StationPartKind.Canopy ? CanopyUnder : 0f;
+                    float each = length / n;
                     for (int i = 0; i < n; i++)
                     {
-                        into.Add(Piece(model.Id, 0f, up, -length * 0.5f + (i + 0.5f) * each, pose.EdgeTurn, sx, 1f, each / model.Length));
+                        into.Add(Piece(model.Id, 0f, 0f, -length * 0.5f + (i + 0.5f) * each, pose.EdgeTurn, sx, 1f, each / model.Length));
                     }
 
                     if (pose.Kind == StationPartKind.Canopy)
