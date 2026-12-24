@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Traffic;
@@ -84,6 +85,49 @@ namespace OpenSquare.Tests
             Assert.That(service.Stats.NoRoute, Is.EqualTo(0));
             Assert.That(service.Stats.Lost, Is.EqualTo(0));
             if (berths == 1) Assert.That(otherLane, Is.False);
+        }
+
+        [Test]
+        public void TheOneBehindWaitsWhileTheOneAheadFindsNoGapToPullOutInto()
+        {
+            // While the bus stands at the front, a car a second drives by in its lane: with its doors shut and its berth given up
+            // it still stands there until it finds a gap, and the tram ready behind it does not go through it.
+            TrafficSim sim = Street();
+            var service = new BusService();
+            service.SetBerths(new Dictionary<long, StopBerths> { [2] = StopBerths.Shared(2, 70f) });
+            BusLineInput trams = Line(1, "tram.lowfloor");
+            BusLineInput buses = Line(2, null);
+            trams.Buses = 4;
+            trams.Timetable = Timetable.Every(60);
+            trams.Stops.Reverse(); // the shared stop second: they wait for their time to leave at the first
+            buses.Stops.Reverse();
+            service.Rebuild(sim, new[] { trams, buses }, 0);
+            List<BusService.Run> behind = service.LineByNumber(1).Runs;
+            BusService.Run bus = service.LineByNumber(2).Runs[0];
+
+            bool SettingOff(BusService.Run r) => r.At == 1 && r.Agent >= 0 && !sim.Agents[r.Agent].Spawned && !sim.Agents[r.Agent].Finished;
+            int waited = 0, blocked = 0;
+            for (int i = 0; i < 90 * 60 * SimConstants.TicksPerSecond && waited < 20 * SimConstants.TicksPerSecond; i++)
+            {
+                bool stands = SettingOff(bus) || bus.At == 1 && bus.Agent < 0 && bus.Bay == 0;
+                bool inTime = sim.Tick < bus.ArrivedTick + (ulong)((bus.DwellSeconds + BusService.CapeWaitSeconds - 5f) * SimConstants.TicksPerSecond);
+                if (stands && inTime && sim.Tick % (ulong)SimConstants.TicksPerSecond == 0)
+                {
+                    float length = sim.Network.Lanes[bus.Lane].Length;
+                    sim.AddTrip(TravelMode.Car, bus.Lane, math.max(1f, bus.Distance - 25f), bus.Lane, length - 1f, sim.Tick);
+                }
+
+                sim.Step(sim.Tick + 1);
+                bool noGap = SettingOff(bus) && inTime;
+                if (noGap) blocked++;
+                BusService.Run tram = noGap ? behind.Find(r => r.At == 1 && r.Agent < 0 && r.Bay == 1 && r.ReadyTick <= sim.Tick) : null;
+                service.Update(sim.Tick, Noon);
+                if (tram == null) continue;
+                waited++;
+                Assert.That(tram.Agent, Is.LessThan(0), "it cannot pass the bus still standing there, tick " + sim.Tick);
+            }
+
+            Assert.That(waited, Is.GreaterThan(0), $"a tram stood ready behind the bus, which found no gap for {blocked} ticks");
         }
     }
 }

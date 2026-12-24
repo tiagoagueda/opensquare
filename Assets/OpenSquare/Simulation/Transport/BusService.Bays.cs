@@ -122,8 +122,11 @@ namespace OpenSquare.Simulation.Transport
             {
                 foreach (Run r in l.Runs)
                 {
-                    if (r == run || r.Bay < 0 || r.Bay >= run.Bay || r.BayStop != run.BayStop) continue;
-                    if (tick < r.ArrivedTick + (ulong)math.ceil((r.DwellSeconds + CapeWaitSeconds) * SimConstants.TicksPerSecond)) return true;
+                    if (r == run) continue;
+                    // Ahead of it in the row, or one that has left its berth but finds no gap to pull out into: it still stands there.
+                    bool ahead = r.Bay >= 0 ? r.Bay < run.Bay && r.BayStop == run.BayStop
+                        : r.Agent >= 0 && r.At >= 0 && r.At < l.Round.Count && l.Round[r.At].Key == run.BayStop && IsSettingOff(m_Sim, r);
+                    if (ahead && tick < r.ArrivedTick + (ulong)math.ceil((r.DwellSeconds + CapeWaitSeconds) * SimConstants.TicksPerSecond)) return true;
                 }
             }
 

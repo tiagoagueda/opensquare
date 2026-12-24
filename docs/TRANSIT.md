@@ -3113,7 +3113,8 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
 - **One row of berths** (#1568, `StopBerths.Shared`): buses stand from the stop's far end, as trams do there, and both
   share the stop's berths at an island and at a cape alike, whichever lane they came by. Each berth is its share of the
   stop's length. A vehicle takes the berth behind the last one standing, as it cannot pass it, or waits for one, doors
-  shut, and leaves after those ahead of it (not one laying over for more than 2 minutes after its doors shut). At a cape
+  shut, and leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
+  than 2 minutes after that one's doors shut). At a cape
   a bus coming up behind a standing tram waits behind its tail with the cars, and takes its berth when the tram has gone.
 - **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
   do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
