@@ -380,12 +380,13 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void SmallRoundaboutsCloseTogetherDoNotLock()
+        public void SmallRoundaboutsCloseTogetherDoNotLock([Values(Lanes.RoundaboutSize.SingleLane, Lanes.RoundaboutSize.Compact)] Lanes.RoundaboutSize size)
         {
             // Nine rings with 13 m between them: with lines there each link holds one car, not two, and the queues lock the rings behind.
+            // On compact rings, one car to a quarter, the entries without a line must leave room on the ring as well.
             Assert.That(Lanes.ApproachLines.CarSpace, Is.EqualTo(AgentProfile.Car.Footprint), "the rule counts cars as the traffic does");
             TrafficNetwork network = Lanes.TrafficNetworkAdapter.Build(
-                Lanes.LaneNetworkBuilder.Build(RingGrid.Build(3, 3, 25f)), PriorityRule.FirstCome, roundaboutEntriesGiveWay: true).Network;
+                Lanes.LaneNetworkBuilder.Build(RingGrid.Build(3, 3, 25f, size: size)), PriorityRule.FirstCome, roundaboutEntriesGiveWay: true).Network;
             List<Lane> outer = network.Lanes.Where(l => l.Kind == LaneKind.Driving && l.Length > 60f).ToList();
             foreach (ulong seed in new ulong[] { 1, 2 })
             {

@@ -169,12 +169,14 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// Whether a vehicle entering a roundabout from its line would take the last room on the ring: then nobody on it
-        /// could move up, and it would lock solid. Entries that start from the edge of the ring need no such rule: the
-        /// gap they wait for leaves room enough (where the ring gives way, <see cref="MayTakeRoomOnTheRing"/> sees to it).
+        /// could move up, and it would lock solid. So does one from a short link between two roundabouts, which has no line
+        /// for its length only (<see cref="Lane.LeavesRingRoom"/>). Other entries that start from the edge of the ring need
+        /// no such rule: the gap they wait for leaves room enough (where the ring gives way, <see cref="MayTakeRoomOnTheRing"/> sees to it).
         /// </summary>
         bool WouldFillTheRing(TrafficAgent agent, Intersection node, Turn turn)
         {
-            if (node.Control != IntersectionControl.Roundabout || node.RingGivesWay || m_Lines[turn.FromLane] == m_Lengths[turn.FromLane] ||
+            if (node.Control != IntersectionControl.Roundabout || node.RingGivesWay ||
+                m_Lines[turn.FromLane] == m_Lengths[turn.FromLane] && !m_Network.Lanes[turn.FromLane].LeavesRingRoom ||
                 !IsRoadVehicle(agent.Mode) || !node.MustYield(turn.FromLane) || !IsOnRing(turn.ToLane))
             {
                 return false;

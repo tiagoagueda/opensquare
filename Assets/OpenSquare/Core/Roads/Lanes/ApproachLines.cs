@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The lane, in <see cref="LaneNetwork.Lanes"/>.</summary>
         public readonly int Lane;
 
-        /// <summary>The line painted, <see cref="ApproachLine.None"/> where the lane has none or is too short for it, or its road is a short link into a roundabout.</summary>
+        /// <summary>The line painted, <see cref="ApproachLine.None"/> where the lane has none or is too short for it, or its road is a short link between two roundabouts.</summary>
         public readonly ApproachLine Line;
 
         /// <summary>From the lane's end back to the middle of the paint, metres. The lane's arrow is laid from here too, so it is set without a line as well.</summary>
@@ -34,12 +34,16 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>From the lane's end back to where a vehicle's front stops, metres: the edge of the paint that faces it. 0 without a line.</summary>
         public readonly float StopBack;
 
-        public ApproachLaneLine(int lane, ApproachLine line, float back, float stopBack)
+        /// <summary>Whether it has no line only because its road is a short link between two roundabouts (<see cref="Traffic.Lane.LeavesRingRoom"/>).</summary>
+        public readonly bool ShortLink;
+
+        public ApproachLaneLine(int lane, ApproachLine line, float back, float stopBack, bool shortLink = false)
         {
             Lane = lane;
             Line = line;
             Back = back;
             StopBack = stopBack;
+            ShortLink = shortLink;
         }
     }
 
@@ -100,7 +104,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
                 if (!CrossingRules.StopBarAllowed(arm.Class, junction.InLine, control)) line = ApproachLine.None; // #1199: none on motorways and trunk roads, nor in line
                 float rules = JunctionMarkingRules.LineBack(HasCrossing(net, junction, arm.Segment), levelCrossing);
-                if (control == MarkingControl.Roundabout && !levelCrossing && arm.StopBack <= 0f && IsShortLink(net, junctionIndex, arm.Segment, rules, line, style)) line = ApproachLine.None;
+                bool shortLink = control == MarkingControl.Roundabout && line != ApproachLine.None && !levelCrossing && arm.StopBack <= 0f &&
+                    IsShortLink(net, junctionIndex, arm.Segment, rules, line, style);
+                if (shortLink) line = ApproachLine.None;
                 for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)
                 {
                     NetLane lane = net.Lanes[i];
@@ -109,7 +115,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     float back = BehindCrossings(style, arm.Segment, lane, rules) + arm.StopBack; // the player's own metres back (#1406)
                     float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
                     ApproachLine own = length > back + 1f ? line : ApproachLine.None;
-                    m_Lanes.Add(new ApproachLaneLine(i, own, back, own == ApproachLine.None ? 0f : back + JunctionMarkingRules.NearEdge(style, own)));
+                    m_Lanes.Add(new ApproachLaneLine(i, own, back, own == ApproachLine.None ? 0f : back + JunctionMarkingRules.NearEdge(style, own), shortLink));
                 }
             }
         }
@@ -118,10 +124,11 @@ namespace OpenSquare.Core.Roads.Lanes
         public const float CarSpace = 6.5f;
 
         /// <summary>
-        /// Whether the road into a roundabout is so short a link from another junction that it goes without a line
+        /// Whether the road into a roundabout is so short a link from another roundabout that it goes without a line
         /// (#1625): one of its traffic lanes has room for two cars, but not before the line. With one place fewer the
-        /// queue reaches back into the junction behind, and small roundabouts close together lock each other. All lanes
-        /// of the road go without then, cycle lanes too, so the paint is the same across it.
+        /// queue reaches back onto the ring behind, and small roundabouts close together lock each other. All lanes
+        /// of the road go without then, cycle lanes too, so the paint is the same across it. From any other junction the
+        /// line stays: the link back to it has one, and a ring that fills faster than it empties locks sooner, not later.
         /// </summary>
         bool IsShortLink(LaneNetwork net, int junctionIndex, int segment, float rules, ApproachLine line, RoadMarkingStyle style)
         {
@@ -129,7 +136,8 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 NetLane lane = net.Lanes[i];
                 if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both || !JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                if (lane.FromJunction < 0 || net.Junctions[lane.FromJunction].ArmCount < 3) continue; // nothing behind it to block
+                if (lane.FromJunction < 0 || net.Junctions[lane.FromJunction].Control != IntersectionControl.Roundabout ||
+                    net.Junctions[lane.FromJunction].ArmCount < 3) continue; // no ring behind it to block
                 float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
                 float before = length - BehindCrossings(style, segment, lane, rules) - JunctionMarkingRules.NearEdge(style, line);
                 if (HoldsTwoCars(length) && !HoldsTwoCars(before)) return true;

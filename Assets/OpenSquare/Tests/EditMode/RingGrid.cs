@@ -6,16 +6,16 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Single-lane roundabouts in rows, joined by short streets, for tests (issue #1625). Every ring has four arms; those that lead to no other ring are 90 m long.</summary>
+    /// <summary>Roundabouts in rows, joined by short streets, for tests (issue #1625). Every ring has four arms; those that lead to no other ring are 90 m long.</summary>
     static class RingGrid
     {
-        /// <param name="gap">Metres between the middles of two neighbouring rings' carriageways: the lanes between them are 12 m shorter.</param>
+        /// <param name="gap">Metres between the middles of two neighbouring rings' carriageways: the lanes between single-lane ones are 12 m shorter.</param>
         /// <param name="arm">The settings of every street at every ring.</param>
-        public static NetworkInput Build(int columns, int rows, float gap, ArmSettings arm = default, string preset = RoadPresets.LocalStreet)
+        public static NetworkInput Build(int columns, int rows, float gap, ArmSettings arm = default, string preset = RoadPresets.LocalStreet, RoundaboutSize size = RoundaboutSize.SingleLane)
         {
             var input = new NetworkInput();
-            CrossSection street = RoadPresets.Get(preset), ring = RoundaboutDesign.RingSection(RoundaboutSize.SingleLane, TrafficSide.Right, RoadClass.Local);
-            float radius = RoundaboutDesign.Spec(RoundaboutSize.SingleLane).CentreRadius, pitch = 2f * radius + gap;
+            CrossSection street = RoadPresets.Get(preset), ring = RoundaboutDesign.RingSection(size, TrafficSide.Right, RoadClass.Local);
+            float radius = RoundaboutDesign.Spec(size).CentreRadius, pitch = 2f * radius + gap;
             float3[] ways = { new float3(1, 0, 0), new float3(0, 0, 1), new float3(-1, 0, 0), new float3(0, 0, -1) };
 
             int Node(float3 at)

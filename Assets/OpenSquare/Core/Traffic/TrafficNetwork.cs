@@ -244,6 +244,12 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public float StopBack { get; internal set; }
 
+        /// <summary>
+        /// Whether a roundabout's entry leaves room for a car on the ring though no line is painted across it, as those with a
+        /// line do: a short link between two roundabouts (#1625, <see cref="Roads.Lanes.ApproachLaneLine.ShortLink"/>).
+        /// </summary>
+        public bool LeavesRingRoom { get; internal set; }
+
         /// <summary>Turns attached at this lane's start.</summary>
         public IReadOnlyList<int> TurnsAtStart => StartTurns;
 

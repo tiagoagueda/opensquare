@@ -150,11 +150,11 @@ namespace OpenSquare.Tests
             }
         }
 
-        [TestCase(23f, true, TestName = "AShortLinkIntoARoundabfarOneCarFitsEitherWay_KeepsItsLine")]
-        [TestCase(25f, false, TestName = "AShortLinkIntoARoundabfarTwoCarsFitButNotBeforeTheLine_HasNone")]
-        [TestCase(28f, false, TestName = "AShortLinkIntoARoundabfarTwoCarsNearlyFitBeforeTheLine_HasNone")]
-        [TestCase(30f, true, TestName = "AShortLinkIntoARoundabfarTwoCarsFitBeforeTheLine_KeepsIt")]
-        [TestCase(52f, true, TestName = "ALongerLinkIntoARoundabfarKeepsItsLine")]
+        [TestCase(23f, true, TestName = "AShortLinkIntoARoundabout_OneCarFitsEitherWay_KeepsItsLine")]
+        [TestCase(25f, false, TestName = "AShortLinkIntoARoundabout_TwoCarsFitButNotBeforeTheLine_HasNone")]
+        [TestCase(28f, false, TestName = "AShortLinkIntoARoundabout_TwoCarsNearlyFitBeforeTheLine_HasNone")]
+        [TestCase(30f, true, TestName = "AShortLinkIntoARoundabout_TwoCarsFitBeforeTheLine_KeepsIt")]
+        [TestCase(52f, true, TestName = "ALongerLinkIntoARoundabout_KeepsItsLine")]
         public void AShortLinkIntoARoundabout(float gap, bool line)
         {
             var links = Links(RingGrid.Build(2, 1, gap));
@@ -164,6 +164,35 @@ namespace OpenSquare.Tests
                 Assert.That(link.length, Is.EqualTo(gap - 12f).Within(0.05f));
                 Assert.That(link.line, Is.EqualTo(line ? ApproachLine.GiveWay : ApproachLine.None));
                 Assert.That(link.stopBack, line ? Is.InRange(3.6f, 4.5f) : Is.EqualTo(0f));
+            }
+        }
+
+        [Test]
+        public void AShortLinkFromASignalIntoARoundaboutKeepsItsLines()
+        {
+            // The end of one of a roundabout's arms brought to 15 to 16 m of it, with lights and three more arms there: the link
+            // back has its line, and a ring that took cars in faster than it lets them out locked sooner than with both lines.
+            NetworkInput input = RingGrid.Build(1, 1, 25f);
+            float radius = RoundaboutDesign.Spec(RoundaboutSize.SingleLane).CentreRadius;
+            int lights = input.Nodes.FindIndex(n => n.Position.x > radius + 1f);
+            float3 at = new float3(radius + 28f, 0, 0);
+            input.Nodes[lights].Position = at;
+            NetworkInput.Segment link = input.Segments.Find(s => s.Start == lights || s.End == lights);
+            link.Curve = Bezier3.Line(input.Nodes[link.Start].Position, input.Nodes[link.End].Position);
+            foreach (float3 way in new[] { new float3(100, 0, 0), new float3(0, 0, 100), new float3(0, 0, -100) })
+            {
+                input.Nodes.Add(new NetworkInput.Node { Position = at + way });
+                input.Segments.Add(new NetworkInput.Segment { Key = (ulong)input.Segments.Count + 1, Start = lights, End = input.Nodes.Count - 1, Curve = Bezier3.Line(at, at + way), Section = RoadPresets.Get(RoadPresets.LocalStreet) });
+            }
+
+            input.Nodes[lights].Junction = new JunctionInput { Settings = JunctionSettings.Of(RoadControl.Signal) };
+            input.ShapeJunctions();
+            var links = Links(input);
+            Assert.That(links.Select(l => l.line), Is.EquivalentTo(new[] { ApproachLine.GiveWay, ApproachLine.Stop }));
+            foreach (var l in links)
+            {
+                Assert.That(l.length, Is.InRange(13f, 16.8f), "a length that has no line between two roundabouts");
+                Assert.That(l.stopBack, Is.GreaterThan(3.6f));
             }
         }
 

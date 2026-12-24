@@ -21,8 +21,10 @@ namespace OpenSquare.Core.Roads.Lanes
                 foreach (ApproachLaneLine line in lines.Lanes)
                 {
                     int id = trafficLane[line.Lane];
-                    if (id < 0 || line.StopBack <= 0f) continue;
+                    if (id < 0) continue;
                     Lane lane = network.Lanes[id];
+                    lane.LeavesRingRoom |= line.ShortLink;
+                    if (line.StopBack <= 0f) continue;
                     lane.StopBack = math.min(math.max(lane.StopBack, line.StopBack), lane.Length * 0.9f);
                 }
             }
