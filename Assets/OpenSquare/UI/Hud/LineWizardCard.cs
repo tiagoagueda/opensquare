@@ -116,26 +116,26 @@ namespace OpenSquare.UI
                 body.Add(tiles);
 
                 int made = NewStops(plan), stand = Stops(plan) - made;
-                tiles.Add(Tile("map-pin", DisplayUnits.Count(made + stand), Translations.N(made + stand,
-                    // TRANSLATORS: Mouse-over text of a proposed line. {0} is the number of its stops both ways, {1} how many of them stand already, {2} how many it would build
+                // TRANSLATORS: Mouse-over text of a proposed line. {0} is the number of its stops both ways, {1} how many of them stand already, {2} how many it would build
+                tiles.Add(PlanFigure("map-pin", DisplayUnits.Count(made + stand), Translations.N(made + stand,
                     "{0} stop: {1} already there, {2} to build.", "{0} stops: {1} already there, {2} to build.",
                     DisplayUnits.Count(made + stand), DisplayUnits.Count(stand), DisplayUnits.Count(made)), "stops"));
-                tiles.Add(Tile("ruler", DisplayUnits.Kilometres(figures.RoundKm * 1000.0), Translations.T("There and back."), "length"));
+                tiles.Add(PlanFigure("ruler", DisplayUnits.Kilometres(figures.RoundKm * 1000.0), Translations.T("There and back."), "length"));
 
                 string minutes = DisplayUnits.Number(math.ceil(figures.RoundSeconds / 60.0));
                 // TRANSLATORS: Minutes a stretch of a trip takes, on the journey planner's card. {0} is a whole number
-                tiles.Add(Tile("clock", Translations.T("{0} min", minutes), Translations.T("A vehicle's round, with its stops and its rest at each end."), "round"));
+                tiles.Add(PlanFigure("clock", Translations.T("{0} min", minutes), Translations.T("A vehicle's round, with its stops and its rest at each end."), "round"));
 
                 // TRANSLATORS: Mouse-over text of a proposed line's vehicles. {0} is the vehicle's name, {1} the bays free in the depot
-                tiles.Add(Tile("bus", DisplayUnits.Count(figures.Vehicles), Translations.T("Vehicles: {0}. Bays free in the depot: {1}. [ and ] change how many.",
+                tiles.Add(PlanFigure("bus", DisplayUnits.Count(figures.Vehicles), Translations.T("Vehicles: {0}. Bays free in the depot: {1}. [ and ] change how many.",
                     Translations.T(plan.Vehicle.Name), DisplayUnits.Count(plan.FreeBays)), "vehicles"));
 
                 // TRANSLATORS: Mouse-over text of a proposed line's price. {0} is what its new stops cost, {1} what its vehicles cost
-                tiles.Add(Tile("coins", MunicipalBudget.Money(figures.TotalCents), Translations.T("To pay now: stops {0}, vehicles {1}.",
+                tiles.Add(PlanFigure("coins", MunicipalBudget.Money(figures.TotalCents), Translations.T("To pay now: stops {0}, vehicles {1}.",
                     MunicipalBudget.Money(figures.StopsCents), MunicipalBudget.Money(figures.VehiclesCents)), "price"));
 
                 if (figures.BreakEvenRiders >= 0)
-                    tiles.Add(Tile("users", DisplayUnits.Count(figures.BreakEvenRiders), Translations.T("Riders a weekday whose fares would pay for running it."), "riders"));
+                    tiles.Add(PlanFigure("users", DisplayUnits.Count(figures.BreakEvenRiders), Translations.T("Riders a weekday whose fares would pay for running it."), "riders"));
             }
 
             Button build = Ui.IconButton(IconKind.None, "Build the line and its new stops (Enter)", () => tool.ConfirmWizard(), "os-primary");
@@ -147,7 +147,7 @@ namespace OpenSquare.UI
             {
                 TransportFacilityType type = DepotType(plan.Depot);
                 // TRANSLATORS: Mouse-over text of a proposed line's depot. {0} is the kind of depot
-                depot = Tile("warehouse", string.Empty, Translations.T("Runs from the depot marked on the map: {0}. Click another depot to change it.", type == null ? string.Empty : Translations.T(type.Name)), "depot");
+                depot = PlanFigure("warehouse", string.Empty, Translations.T("Runs from the depot marked on the map: {0}. Click another depot to change it.", type == null ? string.Empty : Translations.T(type.Name)), "depot");
             }
 
             body.Add(Ui.Box("os-row", "os-line-wizard-end").With(depot, build));
@@ -165,7 +165,7 @@ namespace OpenSquare.UI
 
         static int NewStops(WizardPlan plan) => plan.Stops.Out.Count(s => s.IsNew) + plan.Stops.Back.Count(b => b.IsNew && !plan.Stops.Out.Exists(o => LineWizard.Same(o, b)));
 
-        static VisualElement Tile(string glyph, string value, string tooltip, string name)
+        static VisualElement PlanFigure(string glyph, string value, string tooltip, string name)
         {
             VisualElement tile = Ui.Box("os-row", "os-line-wizard-tile");
             tile.name = "line-wizard." + name;
