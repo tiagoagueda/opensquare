@@ -83,6 +83,7 @@ namespace OpenSquare.Core.Net
 
         /// <summary>Tests: set as <see cref="State"/> becomes Closed, so that they wait for the close itself and not for a length of time (#1526).</summary>
         internal readonly ManualResetEventSlim ClosedEvent = new ManualResetEventSlim(false);
+
         Socket m_Socket;
         volatile NetConnectionState m_State;
         volatile string m_CloseReason;

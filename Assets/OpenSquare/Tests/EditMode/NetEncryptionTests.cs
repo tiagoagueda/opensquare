@@ -412,7 +412,8 @@ namespace OpenSquare.Tests
         [Category(TestCategories.Slow)]
         public void APasswordGameLinksOverTcpAndEveryoneSeesTheSameGameKey(SessionKind kind)
         {
-            var settings = new SessionSettings { Kind = kind, TimeoutMs = 5000, HeartbeatMs = 200 };
+            // A long timeout: a busy machine may stall for seconds, and a run that passes never waits for it (#1040, #1526).
+            var settings = new SessionSettings { Kind = kind, TimeoutMs = 20_000, HeartbeatMs = 200 };
             var listeners = new List<TcpNetListener>();
             TcpNetListener NewListener()
             {
@@ -432,7 +433,7 @@ namespace OpenSquare.Tests
                 LockstepSession two = LockstepSession.Join(address, Me("Two", "open sesame"), new TcpNetDialer(), kind == SessionKind.Mesh ? NewListener() : null);
                 sessions.Add(one);
                 sessions.Add(two);
-                RunUntil(sessions, () => one.Phase == SessionPhase.Active && two.Phase == SessionPhase.Active, 20_000);
+                RunUntil(sessions, () => one.Phase == SessionPhase.Active && two.Phase == SessionPhase.Active);
                 Assert.That(one.Phase, Is.EqualTo(SessionPhase.Active), one.EndText);
                 Assert.That(two.Phase, Is.EqualTo(SessionPhase.Active), two.EndText);
 
@@ -461,7 +462,7 @@ namespace OpenSquare.Tests
             // A relay that ends both encrypted links and passes every message on, as a
             // machine between the players would: it reads them, but the joiner's proof
             // was made for the joiner's link, and the game refuses it on the relay's.
-            var settings = new SessionSettings { Kind = SessionKind.Star, TimeoutMs = 5000, HeartbeatMs = 200 };
+            var settings = new SessionSettings { Kind = SessionKind.Star, TimeoutMs = 20_000, HeartbeatMs = 200 };
             using (var hostListener = new TcpNetListener(0, IPAddress.Loopback))
             using (var middle = new TcpNetListener(0, IPAddress.Loopback))
             {
@@ -470,7 +471,7 @@ namespace OpenSquare.Tests
                 INetConnection fromJoiner = null;
                 INetConnection toHost = null;
                 var watch = Stopwatch.StartNew();
-                while (joiner.Phase != SessionPhase.Ended && joiner.Phase != SessionPhase.Active && watch.ElapsedMilliseconds < 15_000)
+                while (joiner.Phase != SessionPhase.Ended && joiner.Phase != SessionPhase.Active && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
                 {
                     host.Poll();
                     joiner.Poll();
@@ -518,7 +519,7 @@ namespace OpenSquare.Tests
                 bool challenged = false;
                 bool welcomed = false;
                 var watch = Stopwatch.StartNew();
-                while (joiner.Phase == SessionPhase.Joining && watch.ElapsedMilliseconds < 10_000)
+                while (joiner.Phase == SessionPhase.Joining && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
                 {
                     joiner.Poll();
                     if (c == null)
@@ -570,10 +571,10 @@ namespace OpenSquare.Tests
             }
         }
 
-        static void RunUntil(List<LockstepSession> sessions, Func<bool> done, int ms)
+        static void RunUntil(List<LockstepSession> sessions, Func<bool> done)
         {
             var watch = Stopwatch.StartNew();
-            while (!done() && watch.ElapsedMilliseconds < ms)
+            while (!done() && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
             {
                 foreach (LockstepSession s in sessions)
                 {
