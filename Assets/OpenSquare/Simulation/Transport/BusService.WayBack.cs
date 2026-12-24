@@ -152,11 +152,14 @@ namespace OpenSquare.Simulation.Transport
                 near.Add((lane, along, math.distance(locator.Network.Lanes[lane].Path.PointAt(along).xz, stop.Position)));
             }
 
-            List<(int lane, float along)> own = CallSides.Beside(locator.Network, near);
-            if (input.Ways == null || !input.Ways.TryGetValue(stop.Key, out float2 way)) return own;
-            // On a median both roadways are as near: only the one its buses run on is beside it (#1579).
-            List<(int lane, float along)> its = own.FindAll(l => math.dot(locator.Network.Lanes[l.lane].Path.DirectionAt(l.along).xz, way) > 0f);
-            return its.Count > 0 ? its : own;
+            if (input.Ways != null && input.Ways.TryGetValue(stop.Key, out float2 way))
+            {
+                // On a median both roadways are about as near: only the one its buses run on is beside it (#1579).
+                List<(int lane, float along, float away)> its = near.FindAll(l => math.dot(locator.Network.Lanes[l.lane].Path.DirectionAt(l.along).xz, way) > 0f);
+                if (its.Count > 0) near = its;
+            }
+
+            return CallSides.Beside(locator.Network, near);
         }
 
         /// <summary>Puts the calls chosen for a line (<see cref="ChooseCalls"/>) into its definition, before its round is laid out.</summary>
