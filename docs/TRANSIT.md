@@ -3292,7 +3292,8 @@ it to the placed part (`Pieces`):
   (10 m) and screen doors (5 m, a 2 m opening each) repeat one section along
   the part, each stretched a little so a whole number fit (`SectionCount`).
   A canopy section's column (`station-part-canopy-column`) is a piece of its
-  own, 1 m from the platform's back whatever the roof's width (#1525);
+  own, 1 m from the platform's back whatever the roof's width; an island
+  has two roofs back to back on columns down its middle (#1525);
 - **stairs from the street**: the railing and totem at the street, and under
   them flights (`station-part-street-stair-well`) down to the floor the part
   leads to, each at most 6 m deep and turned back under the last (#1525).

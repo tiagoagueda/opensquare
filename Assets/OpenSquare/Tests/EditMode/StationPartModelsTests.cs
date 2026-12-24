@@ -222,6 +222,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnIslandsCanopyStandsOnColumnsDownItsMiddle([Values(5f, 8f, 12f)] float width, [Values(false, true)] bool turned)
+        {
+            var pieces = new List<PartPiece>();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Canopy, Length = 30f, Width = width, EdgeTurn = turned, Island = true }, pieces);
+            Assert.That(pieces[0].Id, Is.EqualTo(StationPartModels.Of(StationPartKind.Canopy).Id), "the part's own model first");
+            List<PartPiece> columns = pieces.Where(p => p.Id == StationPartModels.CanopyColumnId).ToList();
+            Assert.That(columns.Count, Is.EqualTo(6), "one each way under each of three sections");
+            foreach (PartPiece c in columns)
+            {
+                float inModel = (-StationPartModels.CanopyColumn.Width * 0.5f + StationPartModels.ColumnInFoot) * c.ScaleX;
+                Assert.That(c.Across + (c.Turn ? -inModel : inModel), Is.Zero.Within(1e-3), "clear of the tracks on both sides");
+                Assert.That(Math.Abs(c.Across) + c.ScaleX * StationPartModels.CanopyColumn.Width * 0.5f, Is.LessThanOrEqualTo(width * 0.5f + 1e-3f), "within the platform");
+            }
+
+            foreach (PartPiece r in pieces.Where(p => p.Id != StationPartModels.CanopyColumnId))
+            {
+                // The section's back, with its gutter and downpipe, is its -X side: at the middle of the island.
+                float half = StationPartModels.Of(StationPartKind.Canopy).Width * 0.5f * r.ScaleX;
+                Assert.That(r.Across + (r.Turn ? half : -half), Is.Zero.Within(1e-3));
+                Assert.That(Math.Abs(r.Across) + half, Is.EqualTo(width * 0.5f).Within(1e-3), "out to the edge");
+            }
+        }
+
+        [Test]
         public void ALongDeckStandsOnTrestlesBetweenItsEndsClearOfTheTracks()
         {
             var middle = new List<(float along, float drop)>();
@@ -239,6 +263,9 @@ namespace OpenSquare.Tests
             Assert.That(middle, Is.Empty, "none where there is no room");
             StationPartModels.MiddleSupports(41f, _ => 0.2f, _ => false, middle);
             Assert.That(middle, Is.Empty, "nor where the deck lies on the ground");
+            Assert.That(StationPartModels.IsLongDeck(StationPartKind.Footbridge, 21f), Is.False);
+            Assert.That(StationPartModels.IsLongDeck(StationPartKind.Footbridge, 22f), Is.True);
+            Assert.That(StationPartModels.IsLongDeck(StationPartKind.Canopy, 100f), Is.False);
 
             var pieces = new List<PartPiece>();
             StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Footbridge, Length = 41f, Width = 3f, DropAtStart = 6f, DropAtEnd = 6f, Middle = new[] { (3f, 5f) } }, pieces);

@@ -57,6 +57,8 @@ namespace OpenSquare.Core.Transit
         public bool Descends;
         /// <summary>On a platform whose track is on the part's -X (<see cref="StationPartModels.EdgeTurn"/>): the model, built with the edge at +X, turns half round.</summary>
         public bool EdgeTurn;
+        /// <summary>On an island platform (#1397): it has a track on both sides and no back.</summary>
+        public bool Island;
         /// <summary>An end ramp at the platform's start: it runs out towards -Z.</summary>
         public bool AtStart;
         /// <summary>An end ramp's drop: the platform's height above the ground at its end, m.</summary>
@@ -149,6 +151,10 @@ namespace OpenSquare.Core.Transit
         public static PartModel CanopyColumn => s_CanopyColumn;
         public static PartModel StairWell => s_StairWell;
 
+        /// <summary>Whether a part is a deck long enough for trestles between its ends (<see cref="MiddleSupports"/>).</summary>
+        public static bool IsLongDeck(StationPartKind kind, float length) =>
+            (kind == StationPartKind.Footbridge || kind == StationPartKind.ConcourseOverTracks) && length - 2f * SupportInset > SupportSpan;
+
         /// <summary>
         /// Where a deck <paramref name="length"/> m long stands on trestles between its ends (#1525), as metres along it from
         /// its middle, with the drop to the ground there, added to <paramref name="into"/>: evenly, at most
@@ -235,6 +241,26 @@ namespace OpenSquare.Core.Transit
                     float length = pose.Length > 0f ? pose.Length : model.Length;
                     int n = SectionCount(length, model.Length);
                     float each = length / n;
+                    if (pose.Kind == StationPartKind.Canopy && pose.Island)
+                    {
+                        // #1525: an island has no back: two roofs back to back, on columns down the middle (the checks' line there, #1397).
+                        float roof = (pose.Width > 0f ? pose.Width : model.Width) * 0.5f;
+                        float arm = Math.Min(1f, (roof - 0.1f) / (s_CanopyColumn.Width - ColumnInFoot));
+                        float columnAt = (s_CanopyColumn.Width * 0.5f - ColumnInFoot) * arm;
+                        foreach (bool turned in new[] { false, true })
+                        {
+                            float side = turned ? -1f : 1f;
+                            for (int i = 0; i < n; i++)
+                            {
+                                float along = -length * 0.5f + (i + 0.5f) * each;
+                                into.Add(Piece(model.Id, side * roof * 0.5f, 0f, along, turned, roof / model.Width, 1f, each / model.Length));
+                                into.Add(Piece(CanopyColumnId, side * columnAt, 0f, along, turned, arm, 1f, 1f));
+                            }
+                        }
+
+                        break;
+                    }
+
                     for (int i = 0; i < n; i++)
                     {
                         into.Add(Piece(model.Id, 0f, 0f, -length * 0.5f + (i + 0.5f) * each, pose.EdgeTurn, sx, 1f, each / model.Length));
