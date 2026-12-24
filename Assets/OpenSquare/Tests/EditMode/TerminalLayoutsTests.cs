@@ -106,6 +106,18 @@ namespace OpenSquare.Tests
         }
 
         [TestCaseSource(nameof(s_Yards))]
+        public void ABuiltYardPaysForItsPartsAndWhatSortsOnItsTracks(string id)
+        {
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            FreightPartCosts costs = FreightPartCosts.Current;
+            List<DeclaredPart> parts = TerminalLayouts.Of(Yard(id)).ToList();
+            long said = TerminalLayouts.BuiltUpkeepCents(parts, rules, costs), apart = parts.Where(p => !p.IsTrack).Sum(p => TerminalLayouts.UpkeepCents(p, rules, costs));
+            Assert.That(said, Is.EqualTo(apart).Within(parts.Count), "its tracks are the railways' to keep");
+            parts.Add(new DeclaredPart { Kind = TerminalLayouts.TrackKind, Role = FreightTrackRole.Hump, Length = 100f });
+            Assert.That(TerminalLayouts.BuiltUpkeepCents(parts, rules, costs) - said, Is.EqualTo(costs.RoleUpkeepCents(FreightTrackRole.Hump)));
+        }
+
+        [TestCaseSource(nameof(s_Yards))]
         public void EveryPartIsWorthSomethingAndCostsUpkeep(string id)
         {
             FreightPlaceRules rules = FreightPlaceRules.Current;

@@ -151,6 +151,8 @@ namespace OpenSquare.Core.Freight
         public static long PlaceUpkeepCents(LoadingPlaceKind kind, float length, float width, int positions, long valueCents, FreightPartCosts costs = null)
         {
             costs ??= FreightPartCosts.Current;
+            // To the centimetre: the ends of a stretch are, but not what is between them.
+            length = FreightSpans.Round(length);
             return OfValue(valueCents, costs.PlaceCents(kind, length, width, positions), costs.PlaceUpkeepCents(kind, length, width, positions));
         }
 

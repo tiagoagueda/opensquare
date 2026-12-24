@@ -132,14 +132,9 @@ namespace OpenSquare.Simulation.Freight
                 Trains = FreightRouting.TrainsOf(m, TerminalServiceKind.Goods, FreightTrackRules.Current),
                 Wagons = m.Figures(FreightTrackRules.Current, RailFreight.LocoMetres, RailFreight.WagonMetres).Wagons,
                 Posts = TerminalBudget.Posts(m, FreightPartCosts.Current),
+                YearlyBillAfter = TerminalLayouts.BuiltUpkeepCents(plan.Parts, FreightPlaceRules.Current, FreightPartCosts.Current),
                 YearlyBillBefore = TransportRules.Current.MonthlyUpkeepCents(plan.Type, em.GetComponentData<TransportFacility>(facility).Levels) * 12,
             };
-            foreach (DeclaredPart p in plan.Parts)
-            {
-                // Its tracks are kept with the railways, as every track is.
-                if (!p.IsTrack) preview.YearlyBillAfter += TerminalLayouts.UpkeepCents(p, FreightPlaceRules.Current, FreightPartCosts.Current);
-            }
-
             for (int i = 1; i < StockClasses.Count; i++)
             {
                 var s = (StockClass)i;
@@ -270,7 +265,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>People on duty at once while it is open.</summary>
         public float Posts;
 
-        /// <summary>The city's upkeep of it a year, cents, without wages: the old yard's flat sum, and that of its places, stores and gate.</summary>
+        /// <summary>The city's upkeep of it a year, cents, without wages: the old yard's flat sum, and what its places, stores, gate and sorting are charged (<see cref="FreightStaffEntry.UpkeepCentsPerYear"/>). Its tracks are kept with the railways.</summary>
         public long YearlyBillBefore, YearlyBillAfter;
     }
 }

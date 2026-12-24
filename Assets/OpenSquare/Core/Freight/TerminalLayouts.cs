@@ -168,6 +168,51 @@ namespace OpenSquare.Core.Freight
             return p.Store == FreightStorageKind.None ? 0 : costs.StorageUpkeepCents(p.Store, WorthArea(p, rules), p.Size, p.Product);
         }
 
+        /// <summary>
+        /// The upkeep a year of a yard's parts once they are built, cents, with the sums a terminal is charged by
+        /// (<see cref="TerminalBudget"/>): a place beside a track by the stretch it gets there. Its tracks are kept with the
+        /// railways, but for what sorts on them.
+        /// </summary>
+        public static long BuiltUpkeepCents(IReadOnlyList<DeclaredPart> parts, FreightPlaceRules rules, FreightPartCosts costs)
+        {
+            var tracks = new List<DeclaredPart>();
+            var sorting = new TerminalModel();
+            foreach (DeclaredPart p in parts)
+            {
+                if (!p.IsTrack) continue;
+                tracks.Add(p);
+                sorting.Tracks.Add(new TerminalTrack { Role = p.Role, Length = p.Length });
+            }
+
+            long cents = TerminalBudget.SortingUpkeepCents(sorting, costs);
+            foreach (DeclaredPart p in parts)
+            {
+                if (p.IsTrack) continue;
+                long value = ValueCents(p, rules, costs);
+                if (p.IsGate)
+                {
+                    cents += TerminalBudget.GateUpkeepCents(value, costs);
+                }
+                else if (p.Place != LoadingPlaceKind.None)
+                {
+                    float length = p.Length;
+                    if (p.Track > 0 && p.Track <= tracks.Count)
+                    {
+                        (float from, float to, sbyte _) = Stretch(p, tracks[p.Track - 1]);
+                        length = to - from;
+                    }
+
+                    cents += TerminalBudget.PlaceUpkeepCents(p.Place, length, p.Width, PositionsOf(p, rules), value, costs);
+                }
+                else if (p.Store != FreightStorageKind.None)
+                {
+                    cents += TerminalBudget.StorageUpkeepCents(p.Store, p.Length * p.Width, p.Size, p.Product, value, costs);
+                }
+            }
+
+            return cents;
+        }
+
         // The ground a store of its capacity takes; its own where it does not say one, or is sold by size.
         static float WorthArea(in DeclaredPart p, FreightPlaceRules rules)
         {
