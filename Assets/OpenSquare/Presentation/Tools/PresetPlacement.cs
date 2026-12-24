@@ -40,9 +40,10 @@ namespace OpenSquare.Presentation.Tools
         /// refused, as the station tool says it for one platform. Worked out again a few times a second as it moves. False for
         /// one that brings its own track: its platforms cannot be checked before that is laid.
         /// </summary>
-        public static bool TryQuote(EntityManager em, Blueprint blueprint, in PresetPose pose, out CostQuote quote)
+        public static bool TryQuote(EntityManager em, BlueprintEntry entry, in PresetPose pose, out CostQuote quote)
         {
             quote = default;
+            Blueprint blueprint = entry?.Blueprint;
             if (blueprint == null || blueprint.Platforms.Count == 0 || (blueprint.Preset != null && blueprint.Preset.Tracks != PresetTracks.Fit)) return false;
             float now = UnityEngine.Time.unscaledTime, age = now - s_QuotedAt;
             bool moved = pose.X != s_QuotedPose.X || pose.Z != s_QuotedPose.Z || pose.Heading != s_QuotedPose.Heading || pose.Mirrored != s_QuotedPose.Mirrored;
@@ -51,16 +52,16 @@ namespace OpenSquare.Presentation.Tools
                 s_Quoted = blueprint;
                 s_QuotedPose = pose;
                 s_QuotedAt = now;
-                s_Quote = QuoteOf(em, blueprint, pose);
+                s_Quote = QuoteOf(em, blueprint, pose, blueprint.Exempt && StationPresets.MayBeExempt(entry.Key)); // exempt only where the command grants it
             }
 
             quote = s_Quote;
             return true;
         }
 
-        static CostQuote QuoteOf(EntityManager em, Blueprint blueprint, in PresetPose pose)
+        static CostQuote QuoteOf(EntityManager em, Blueprint blueprint, in PresetPose pose, bool exempt)
         {
-            PresetPlan plan = StationPresets.Plan(em, StationPresets.Platforms(blueprint, pose), StationPresets.Parts(blueprint, pose), blueprint.Exempt);
+            PresetPlan plan = StationPresets.Plan(em, StationPresets.Platforms(blueprint, pose), StationPresets.Parts(blueprint, pose), exempt);
             if (!plan.Allowed) return new CostQuote { Refusal = Translations.T(plan.Reason) };
             var carriers = new List<string>();
             foreach (PresetPlan.PlatformPiece piece in plan.Platforms)

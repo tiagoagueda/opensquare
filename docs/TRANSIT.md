@@ -3139,9 +3139,10 @@ mirrors it, right-click lets it go).
   by its footprint at the building, concourse or canopy rate. Pieces of
   the blueprint that are not station (props, roads, facilities) are priced
   as pasting them is. A preset is refused where a platform stands already.
-  While it is held, the card by the cursor shows its price and what carries
-  its platforms there, or why it is refused (not for one that brings its
-  own track). Converting an old station takes its place as it is: no
+  While it is held, the card by the cursor shows the price of its stations
+  and transport facilities (not of its roads, lines and other buildings)
+  and what carries its platforms there, or why it is refused. One that
+  brings its own track shows no card. Converting an old station takes its place as it is: no
   carrier refuses it and no slope is cut.
 - **Building** (`PlacePresetCommand`): one command puts down the pieces,
   the facilities and then the platforms and parts through `StationEditor`
@@ -3154,7 +3155,8 @@ mirrors it, right-click lets it go).
   that first, since its platforms stand beside it; when a platform is then
   refused, or the money does not reach for everything, the track, the
   facilities and the other pieces are taken back, with what they cost and
-  the ground they moved (`GroundKept`), and nothing is left to undo.
+  the ground they moved (`GroundKept`), and nothing is left to undo. A road
+  or track that stood before and was joined or crossed stays split there.
 - **Converting an old station** (`StationPresets.Convert`): finds the
   preset that `replaces` the station facility's type, fits it to the
   railway within 60 m of the facility (the building on the same side as

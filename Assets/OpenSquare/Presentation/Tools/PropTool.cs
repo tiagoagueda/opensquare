@@ -479,8 +479,8 @@ namespace OpenSquare.Presentation.Tools
 
                     // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
                     string copy = Translations.T("Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}, or drag a rectangle round them. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
-                    // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
                     if (m_CopyMissed && m_HeldProblems != null) return copy + "\n" + m_HeldProblems; // #1523: a station left out
+                    // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
                     return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: real landmarks and their decks stay where they are.") : copy;
                 case Mode.Remove:
                     // TRANSLATORS: A text in the prop tool. {0} is a length
@@ -923,7 +923,7 @@ namespace OpenSquare.Presentation.Tools
                     if (world == null || !world.IsCreated) return;
                     OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
                     OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
-                    if (PresetPlacement.TryQuote(world.EntityManager, preset, pose, out CostQuote quote)) CostPreview.Show(quote, Time.frameCount); // #1537
+                    if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) CostPreview.Show(quote, Time.frameCount); // #1537
                     m_Ring.Clear();
                     foreach (OpenSquare.Simulation.Stations.PresetPlatformOrder p in OpenSquare.Simulation.Stations.StationPresets.Platforms(preset, pose))
                     {
