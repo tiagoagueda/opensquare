@@ -118,12 +118,13 @@ namespace OpenSquare.Core.Air
 
             for (long d = Math.Max(st.Day + 1, day - 400); d <= day; d++)
             {
-                DrawDisruptions(airport, d, seed, r);
+                bool open = airport.IsOpenOn(d);   // one still being built: nobody strikes there and no tanker comes
+                if (open) DrawDisruptions(airport, d, seed, r);
                 map?.Link(plan, d, r);
                 long before = st.DeliveredPipelineL;
                 AirportFuel.Step(plan, d, r);
-                map?.Carry(plan, st.DeliveredPipelineL - before, d);
-                Tankers.Send(airport, d, map, tick, msPerTick, r);
+                map?.Carry(plan, st.DeliveredPipelineL - before, d, r);
+                if (open) Tankers.Send(airport, d, map, tick, msPerTick, r);
             }
         }
 
@@ -161,7 +162,9 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// Takes a way of supply of an airport down for <paramref name="days"/> days,
         /// <paramref name="day"/> the first, and tells the player; 0 days ends the
-        /// disruption there is. Road tankers already on their way still arrive.
+        /// disruption there is. Road tankers already on their way still arrive. A
+        /// pipeline brings a day's fuel as the day begins: one broken later that day
+        /// misses the <paramref name="days"/> after it, so that a break of one day counts.
         /// </summary>
         public void Disrupt(Airport a, FuelReceiptMode mode, long day, int days)
         {
@@ -174,7 +177,8 @@ namespace OpenSquare.Core.Air
                 return;
             }
 
-            AirportFuel.Disrupt(a.Plan, mode, day + days - 1);
+            bool came = !road && a.Plan.Fuel.Day != long.MinValue && a.Plan.Fuel.Day >= day;
+            AirportFuel.Disrupt(a.Plan, mode, came ? day + days : day + days - 1);
             if (road) Tankers.CancelWaiting(a.Number);
             Tell(road ? FuelNoticeKind.Strike : FuelNoticeKind.PipelineBreak, a, days);
         }

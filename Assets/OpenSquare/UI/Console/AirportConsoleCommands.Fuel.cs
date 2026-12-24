@@ -21,7 +21,9 @@ namespace OpenSquare.UI
                 return Translations.T("Use: airport fuel, or airport fuel disrupt pipeline|road <days> (0 ends it).");
             }
 
-            CommandQueue.Enqueue(new DisruptAirportFuelCommand(a.Number, way == "road" ? FuelReceiptMode.Road : FuelReceiptMode.Pipeline, days));
+            FuelReceiptMode mode = way == "road" ? FuelReceiptMode.Road : FuelReceiptMode.Pipeline;
+            if (AirportFuelSystem.DisruptRefusal(Em, a.Number, mode) is string refusal) return Translations.T(refusal);
+            CommandQueue.Enqueue(new DisruptAirportFuelCommand(a.Number, mode, days));
             return days == 0
                 // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number
                 ? Translations.T("Ending the disruption of airport {0}'s fuel supply.", a.Number)
@@ -50,7 +52,7 @@ namespace OpenSquare.UI
             if (AirportFuel.IsDown(a.Plan, FuelReceiptMode.Pipeline, day))
             {
                 // TRANSLATORS: Console output in the airport console commands. {0} is a number of days
-                sb.Append('\n').Append(Translations.T("The pipeline is broken for {0} days more.", a.Plan.Fuel.PipelineDownUntil - day + 1));
+                sb.Append('\n').Append(Translations.T("The pipeline is broken for {0} days more.", System.Math.Max(1, a.Plan.Fuel.PipelineDownUntil - day)));
             }
 
             if (AirportFuel.IsDown(a.Plan, FuelReceiptMode.Road, day))
