@@ -1021,7 +1021,7 @@ msgstr ""
 #. A button label in the new game page. Short text: keep the translation short too
 #. A button label in the preflight dialog. Short text: keep the translation short too
 #. A button label in the trusted plugin panel (element os-row). Short text: keep the translation short too
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
 msgid "Cancel"
 msgstr ""
 
@@ -1103,7 +1103,7 @@ msgid "Documents"
 msgstr ""
 
 #. A button label in the file browser (element os-primary). Short text: keep the translation short too
-#: Assets/OpenSquare/AssetEditor/FileBrowser.cs
+#: Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Choose"
 msgstr ""
 
@@ -1848,10 +1848,6 @@ msgid "Those stages do not fit this junction."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
-msgid "This junction is already on a roundabout."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/JunctionCommands.cs
 msgid "A roundabout needs a junction of three or more roads."
 msgstr ""
 
@@ -1881,6 +1877,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "A junction is too close to the ring."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/JunctionCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "This roundabout has that design already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/JunctionCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "This roundabout is no longer a whole ring: take it away and build it again."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/JunctionCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "A road here would have to move too far to reach the smaller ring."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LandSaleCommands.cs
@@ -2073,12 +2081,36 @@ msgstr ""
 msgid "There is nothing to ask for."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no map."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs
 msgid "No lorries drive on this road."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs
+msgid "The state's roads stay open to lorries: only the state may close them."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
+msgid "There are no local streets of the municipality in this area."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
+msgid "Some of these streets are in a low-traffic neighbourhood already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
+msgid "No through traffic crosses this area: it needs no filters."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
+msgid "This area is too large for one neighbourhood."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
+msgid "There are too many low-traffic neighbourhoods already."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/MainsCommands.cs
@@ -2603,6 +2635,34 @@ msgstr ""
 #: Assets/OpenSquare/Commands/RoadCommands.cs
 #, csharp-format
 msgid "{0} of the grid's {1} streets could not be built there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Road markings go on a road."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs
+msgid "A box goes over a junction."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs
+msgid "There is a box here already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs Assets/OpenSquare/UI/Console/SurfaceConsole.cs
+msgid "It goes along a lane."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs
+msgid "Only bus, tram and cycle lanes have a colour. The lane editor makes this lane one."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs
+msgid "It goes along a traffic lane."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RoadPaintSiting.cs
+msgid "Hatching keeps vehicles off: on a road it lies beside the lanes."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
@@ -6132,6 +6192,12 @@ msgstr ""
 msgid "Parking"
 msgstr ""
 
+#. A tab of the roads dock: what is painted on roads (#1406). Short text: keep the translation short too
+#. The group of the road marking tools (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Road markings"
+msgstr ""
+
 #. A text in the dock defaults. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 msgid "Passenger rail"
@@ -9565,11 +9631,12 @@ msgstr ""
 #. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
 #. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
 #. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
+#. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
 #. A tooltip in the piece features page. {0} is a name; {1} is the t
 #. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
 #. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -12826,12 +12893,15 @@ msgid "Lorries keep off the district's roads: only to load and unload there, or 
 msgstr ""
 
 #. A name or label in the policy defaults. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+#. name of the asset core.europe-signs/no-through-lorries.
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/no-through-lorries/asset.toml
 msgid "No through lorries"
 msgstr ""
 
 #. A name or label in the policy defaults. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+#. A row of the lorry map's legend, before its length. Short text: keep the translation short too
+#. name of the asset core.europe-signs/no-lorries.
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/no-lorries/asset.toml
 msgid "No lorries"
 msgstr ""
 
@@ -12845,7 +12915,8 @@ msgid "Filters on the district's inner streets stop through traffic; every home 
 msgstr ""
 
 #. "Bollards": A name or label in the policy defaults. Short text: keep the translation short too | "Bus gates": A name or label in the policy defaults. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+#. A row of a map legend: bollards across a street. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
 msgid "Bollards"
 msgstr ""
 
@@ -14372,6 +14443,22 @@ msgstr ""
 msgid "Gauge changer"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
+msgid "Lane line: continuous, nobody changes lanes here"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
+msgid "Lane line: only the lane on the right may change over"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
+msgid "Lane line: only the lane on the left may change over"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
+msgid "Lane line: broken, both lanes may change over"
+msgstr ""
+
 #. A name or label in the road presets. Short text: keep the translation short too
 #. A text in the traffic hud. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs Assets/OpenSquare/UI/Hud/TrafficHud.cs
@@ -14783,6 +14870,22 @@ msgstr ""
 msgid "Centre line: as the region's rules give it"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
+msgid "Edge lines: none"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
+msgid "Edge lines: continuous"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
+msgid "Edge lines: broken"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
+msgid "Edge lines: as the region's rules give them"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
 msgid "Single tram track from OpenStreetMap"
 msgstr ""
@@ -14793,6 +14896,122 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
 msgid "Street from OpenStreetMap"
+msgstr ""
+
+#. A paint for road markings (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "White paint"
+msgstr ""
+
+#. A paint for road markings (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Yellow paint"
+msgstr ""
+
+#. A paint for road markings (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Red surface"
+msgstr ""
+
+#. A paint for road markings (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Green surface"
+msgstr ""
+
+#. A paint for road markings (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Blue surface"
+msgstr ""
+
+#. No colour on a stretch of bus or cycle lane (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "No colour"
+msgstr ""
+
+#. Something painted on a road (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Hatched island"
+msgstr ""
+
+#. Something painted on a road (#1406): the crossed box vehicles may not stop in. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Box junction"
+msgstr ""
+
+#. Something painted on a road (#1406): a stretch of lane nobody waits on. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Keep-clear stretch"
+msgstr ""
+
+#. Something painted on a road (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Lane colour"
+msgstr ""
+
+#. Something painted on a road (#1406): a word. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Painted word"
+msgstr ""
+
+#. Something painted on a road (#1406): a picture, such as a bicycle. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
+msgid "Painted picture"
+msgstr ""
+
+#. A picture painted on a road (#1406). Short text: keep the translation short too
+#. name of the asset core.europe-vehicles/bicycle.
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs Assets/OpenSquare/UI/Inspect/VehicleFacts.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/bicycle/asset.toml
+msgid "Bicycle"
+msgstr ""
+
+#. A picture painted on a road (#1406): a person walking. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Person walking"
+msgstr ""
+
+#. A picture painted on a road (#1406). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Wheelchair"
+msgstr ""
+
+#. A picture painted on a road (#1406): electric cars charge here. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Charging"
+msgstr ""
+
+#. A picture painted on a road (#1406): a diamond marks a lane for shared cars or buses. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Diamond"
+msgstr ""
+
+#. A picture painted on a road (#1406): a cross of two bars, for ambulances. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Cross"
+msgstr ""
+
+#. A picture painted on a road (#1406): an arrow for driving straight on. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Arrow straight on"
+msgstr ""
+
+#. A picture painted on a road (#1406): an arrow for turning left. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Arrow left"
+msgstr ""
+
+#. A picture painted on a road (#1406): an arrow for turning right. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Arrow right"
+msgstr ""
+
+#. A picture painted on a road (#1406): an arrow with two heads, straight on and to the left. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Arrow straight on and left"
+msgstr ""
+
+#. A picture painted on a road (#1406): an arrow with two heads, straight on and to the right. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
+msgid "Arrow straight on and right"
 msgstr ""
 
 #. A name or label in the road cost estimate. Short text: keep the translation short too
@@ -16455,6 +16674,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Traffic/BeforeAfter.cs
 msgid "Unemployment at the end"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Make the busiest way through the priority road; the other roads give way"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Put up traffic lights that sense the traffic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Let the traffic lights time themselves by the traffic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Paint the inner lane for those turning across the oncoming traffic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Rebuild the road with a lane in the middle for those turning across the oncoming traffic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "Rebuild the junction as a roundabout"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
+msgid "No change here would shorten the waits much"
 msgstr ""
 
 #. A name or label in the air tour weather. Short text: keep the translation short too
@@ -20710,6 +20957,72 @@ msgstr ""
 msgid "Click to build the grid. Esc to stop."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+msgid "Hold the left button to mark lorry routes. Once the town has one, its other streets and collectors take lorries for access only. [ and ] change the brush."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+msgid "Hold the left button to close roads to through lorries. [ and ] change the brush."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+msgid "Hold the left button to close roads to all lorries: vans serve them. [ and ] change the brush."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+msgid "Hold the left button to take lorry orders off roads. [ and ] change the brush."
+msgstr ""
+
+#. A text in the road tool. {0} is the count
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+#, csharp-format
+msgid "{0} roads under the brush change."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
+msgid "The state's roads stay open to lorries."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+msgid "Click round the streets to keep through traffic out of, corner by corner. Cars still reach every street; people and bicycles pass everywhere."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+msgid "Click to put up the filters."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+msgid "Click the next corner, or the first one again to finish. Esc takes the last corner away."
+msgstr ""
+
+#. A text in the road tool. {0} is a count of modal filters
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+#, csharp-format
+msgid "{0} filter"
+msgid_plural "{0} filters"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the road tool: routes through a neighbourhood from one way in to another. {0} is how many there are; {1} is how many are left
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+#, csharp-format
+msgid "Ways through: {0}, then {1}."
+msgstr ""
+
+#. A text in the road tool. {0} is a length; {1} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+#, csharp-format
+msgid "Residents drive {0} further on average, {1} at most."
+msgstr ""
+
+#. A text in the road tool. {0} is a count of streets
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
+#, csharp-format
+msgid "{0} one-way street still leads through: turn it round or make it two-way."
+msgid_plural "{0} one-way streets still lead through: turn them round or make them two-way."
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.SpeedZone.cs
 msgid "Hold the left button to put streets back at their usual speed limit. [ and ] change the brush."
 msgstr ""
@@ -20828,6 +21141,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click a junction, a road or open ground."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Click to rebuild this roundabout with this design."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -30186,6 +30503,10 @@ msgid "Lists the plazas, painted ground and stamps with their numbers, lays one 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
+msgid "Paints a road marking at map points (metres), as the marking tools do: a box over a junction, a hatched island, a stretch of lane kept clear or coloured, a word or a picture. 'surface remove' takes one away."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 msgid "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, steps."
 msgstr ""
 
@@ -30204,6 +30525,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 #, csharp-format
 msgid "Usage: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SurfaceConsole.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "A box goes where three roads or more meet."
 msgstr ""
 
 #. Console output: painted ground or a plaza is laid. {0} is an amount of money
@@ -37431,6 +37756,18 @@ msgstr ""
 msgid "Wait at {0}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/JunctionHud.Paint.cs
+msgid "Painted box: vehicles wait before the junction until they can leave it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.Paint.cs
+msgid "Stop line nearer the junction"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.Paint.cs
+msgid "Stop line further back"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
 msgid "Let the game choose"
 msgstr ""
@@ -37486,7 +37823,7 @@ msgstr ""
 
 #. A text in the junction hud (element os-junction-value). {0} is the to string
 #. A text in the lane hours control. {0} is the to string
-#: Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
 #, csharp-format
 msgid "{0} s"
 msgstr ""
@@ -37613,7 +37950,15 @@ msgid "No through lorries on this road: only to load and unload here. Click to b
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
-msgid "No lorries on this road: vans serve it. Click to lift the ban."
+msgid "No lorries on this road: vans serve it. Click to make it a lorry route."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "A lorry route: other streets and collectors take lorries for access only. Click to take it away."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Access only for lorries, as the town has lorry routes and this is not one. Click to close it to through lorries for good."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
@@ -37975,6 +38320,18 @@ msgstr ""
 msgid "Wider: the ground beside it is graded too, at a price of its own."
 msgstr ""
 
+#. A tooltip in the lane editor hud. {0} is a number of days; {1} is an amount of money
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#, csharp-format
+msgid "Keep a lane open: about {0} days, and {1} for signs, cones and barriers"
+msgstr ""
+
+#. A tooltip in the lane editor hud. {0} is a number of days
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#, csharp-format
+msgid "Close the road: about {0} days, and traffic goes round"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 msgid "The right kerb: its own bays"
 msgstr ""
@@ -38080,6 +38437,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorLines.cs
 msgid "A fourth rail between the running rails: the return rail"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorPaint.cs
+msgid "The edge lines, along the outer lanes"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
@@ -38209,6 +38570,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: rest worn fields or rotate their crops, and keep contamination away from farmland."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+msgid "To use: mark the main roads as lorry routes; other streets then take lorries for access only. Pick a row to paint it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+msgid "To use: draw round the streets drivers cut through. Filters stop them, and every home is still reached by car."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
@@ -39393,6 +39762,87 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LoadingTipsHud.cs
 #, csharp-format
 msgid "Tip {0} of {1}: {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "Lorry routes: where lorries go through"
+msgstr ""
+
+#. A row of the lorry map's legend, before its length. Short text: keep the translation short too
+#. name of the asset core.europe-signs/lorry-route.
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/lorry-route/asset.toml
+msgid "Lorry route"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "No through lorries: access only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "No lorries at all"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "No order: take it away"
+msgstr ""
+
+#. A map mode and the title of its legend: the roads marked for lorries to go through the town
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "Lorry routes"
+msgstr ""
+
+#. A row of the lorry map's legend, before its length. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "Open to lorries"
+msgstr ""
+
+#. A row of the lorry map's legend, before its length. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LorryRoutesHud.cs
+msgid "Access only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "Low-traffic neighbourhood: keep through traffic out"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "Bollards, with bus gates only where bus lines run"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "Bus gates on every filtered street"
+msgstr ""
+
+#. A map mode and the title of its legend: areas whose streets are closed to through traffic with bollards and bus gates
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "Low-traffic neighbourhoods"
+msgstr ""
+
+#. A row of a map legend. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "No through traffic"
+msgstr ""
+
+#. A row of a map legend: a place only buses may drive through. Short text: keep the translation short too
+#. name of the asset core.europe-signs/bus-gate.
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/bus-gate/asset.toml
+msgid "Bus gate"
+msgstr ""
+
+#. Traffic on a street an hour, before and now. {0} is a number of vehicles; {1} is a number of vehicles
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+#, csharp-format
+msgid "{0} → {1} an hour"
+msgstr ""
+
+#. A tooltip of a low-traffic neighbourhood. {0} is its number; {1} to {4} are numbers of vehicles an hour; {5} is a number of filters
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+#, csharp-format
+msgid "Neighbourhood {0}. Vehicles an hour past a point of its streets, when it was made and now: {1} cars and vans, now {2}; {3} lorries and buses, now {4}. Filters: {5}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LowTrafficHud.cs
+msgid "Take this neighbourhood's filters away"
 msgstr ""
 
 #. A text in the mall hud, beside the building icon. Short text: keep the translation short too
@@ -41654,7 +42104,7 @@ msgstr ""
 msgid "Copy, turn and mirror props, buildings, roads and lines; save and share blueprints"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs Assets/OpenSquare/UI/Hud/SurfacesHud.cs
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/RoadPaintHud.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Turn 15° (R; Shift+R turns 1°)"
 msgstr ""
 
@@ -42161,6 +42611,140 @@ msgstr ""
 msgid "Dam"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Lines: click one to change it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Box junction: nobody waits in it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Keep a stretch of lane clear"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Hatched island: vehicles keep off it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Colour of a bus, tram or cycle lane"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Words on the road"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Pictures on the road"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Remove a road marking"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "paint-colour"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "paint-words"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Word to paint"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Type another word"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "paint-pictures"
+msgstr ""
+
+#. A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too
+#. A button that makes a word or picture painted on a road larger (#1406); the key is in brackets. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "paint-size"
+msgstr ""
+
+#. A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Smaller ([)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Size of the marking"
+msgstr ""
+
+#. A button that makes a word or picture painted on a road larger (#1406); the key is in brackets. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Larger (])"
+msgstr ""
+
+#. Hint of the hatched island tool (#1406). Enter is a key
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click the corners; Enter or a click on the first corner paints it. Over a junction it closes the turns that cross it."
+msgstr ""
+
+#. Hint of the box junction tool (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click a junction to paint its box, and again to remove it."
+msgstr ""
+
+#. Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs Assets/OpenSquare/UI/Hud/SurfacesHud.cs
+#, csharp-format
+msgid "Remove: {0}"
+msgstr ""
+
+#. Hint of the tool that keeps a stretch of a lane clear (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click where the stretch starts on the lane, then where it ends. Vehicles wait before it."
+msgstr ""
+
+#. Hint of the lane colour tool (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click a bus, tram or cycle lane to colour it, and again to undo that. Any other lane opens the lane editor."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Open this lane in the lane editor"
+msgstr ""
+
+#. Hint of the tool that paints words on the road (#1406). R, [ and ] are keys
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click the lane it goes on. R turns it, [ and ] change its size."
+msgstr ""
+
+#. Hint of the tool that opens the settings of a painted line (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click a line, an arrow or a crossing to open where it is set."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Open the lines of this lane"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Open the signs and lines of this junction"
+msgstr ""
+
+#. Hint of the tool that removes road markings (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Click a marking you painted to remove it."
+msgstr ""
+
+#. Heading of the dialog that asks for a word to paint on the road (#1406)
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Word to paint on the road"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+msgid "Only the letters A to Z, digits and - / ! + . can be painted."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/RoadSpeedOptions.cs
 msgid "Lower the speed limit of the chosen road"
 msgstr ""
@@ -42179,6 +42763,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RoadSpeedOptions.cs
 msgid "Speed limit for lorries and buses on this kind of road, from the ruleset"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadWorksHud.cs
+msgid "Keep a lane open during the works: a quarter longer, a tenth dearer"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RoadWorksHud.cs
+msgid "Close the road for the works: sooner, and traffic goes round"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RopewayHud.cs
@@ -43481,12 +44073,6 @@ msgstr ""
 #. Hint of the tool that removes plazas, painted ground and stamps (#702)
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Click a plaza, painted ground or a stamp to remove it."
-msgstr ""
-
-#. Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
-#: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
-#, csharp-format
-msgid "Remove: {0}"
 msgstr ""
 
 #. A paved square people walk across, as a kind of thing on the map
@@ -47487,6 +48073,31 @@ msgstr ""
 msgid "Earlier"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+msgid "Watching the traffic: a suggestion comes once enough vehicles have been through since the roads last changed."
+msgstr ""
+
+#. Tooltip of the tick beside the change suggested for a junction: it carries the change out, such as putting up traffic lights.
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+msgid "Do this"
+msgstr ""
+
+#. On a junction card. {0} is what is suggested; {1} and {2} are the main road's two sides, such as "north".
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+#, csharp-format
+msgid "{0}: from the {1} to the {2}"
+msgstr ""
+
+#. On a junction card. {0} is what is suggested; {1} the side of the junction the road is on, such as "north".
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+#, csharp-format
+msgid "{0}: the road from the {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+msgid "The mean wait of a vehicle now, and an estimate of it afterwards from the traffic counted here."
+msgstr ""
+
 #. A heading in the junction inspector, beside the road icon. {0} is the names
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #, csharp-format
@@ -48224,7 +48835,8 @@ msgid "Blocked road being cleared"
 msgstr ""
 
 #. A name or label in the problem facts. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
+#. name of the asset core.europe-signs/warning-road-works.
+#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/warning-road-works/asset.toml
 msgid "Road works"
 msgstr ""
 
@@ -49873,11 +50485,6 @@ msgstr ""
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Electric car"
-msgstr ""
-
-#. name of the asset core.europe-vehicles/bicycle.
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/bicycle/asset.toml
-msgid "Bicycle"
 msgstr ""
 
 #. A name or label in the vehicle facts. Short text: keep the translation short too
@@ -58830,11 +59437,6 @@ msgstr ""
 msgid "A white arrow up on a blue disc: straight on only."
 msgstr ""
 
-#. name of the asset core.europe-signs/bus-gate.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/bus-gate/asset.toml
-msgid "Bus gate"
-msgstr ""
-
 #. description of the asset core.europe-signs/bus-gate.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/bus-gate/asset.toml
 msgid "A white bus on a blue disc: buses only beyond this point, the sign of a bus gate in a low-traffic neighbourhood."
@@ -58901,6 +59503,21 @@ msgstr ""
 msgid "A white arrow pointing down to the right on a blue disc: pass on the right of an island."
 msgstr ""
 
+#. description of the asset core.europe-signs/lorry-route.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/lorry-route/asset.toml
+msgid "A white lorry under an arrow on a blue square: the way for goods vehicles through the town."
+msgstr ""
+
+#. name of the asset core.europe-signs/lorry-route-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/lorry-route-lh/asset.toml
+msgid "Lorry route (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.europe-signs/lorry-route-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/lorry-route-lh/asset.toml
+msgid "A white lorry under an arrow on a blue square: the way for goods vehicles through the town, mirrored for where traffic drives on the left."
+msgstr ""
+
 #. name of the asset core.europe-signs/no-entry.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-entry/asset.toml
 msgid "No entry"
@@ -58920,6 +59537,21 @@ msgstr ""
 #. description of the asset core.europe-signs/no-left-turn.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-left-turn/asset.toml
 msgid "A left-turn arrow struck through in a red ring."
+msgstr ""
+
+#. description of the asset core.europe-signs/no-lorries.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-lorries/asset.toml
+msgid "A black lorry in a red ring: closed to goods vehicles."
+msgstr ""
+
+#. name of the asset core.europe-signs/no-lorries-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-lorries-lh/asset.toml
+msgid "No lorries (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.europe-signs/no-lorries-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-lorries-lh/asset.toml
+msgid "A black lorry in a red ring: closed to goods vehicles, mirrored for where traffic drives on the left."
 msgstr ""
 
 #. name of the asset core.europe-signs/no-parking.
@@ -58952,6 +59584,21 @@ msgstr ""
 #. description of the asset core.europe-signs/no-stopping.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-stopping/asset.toml
 msgid "A blue disc in a red ring, crossed: no stopping or parking."
+msgstr ""
+
+#. description of the asset core.europe-signs/no-through-lorries.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-through-lorries/asset.toml
+msgid "A black lorry in a red ring over a plate with a lorry unloading at a door: goods vehicles for access only."
+msgstr ""
+
+#. name of the asset core.europe-signs/no-through-lorries-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-through-lorries-lh/asset.toml
+msgid "No through lorries (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.europe-signs/no-through-lorries-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-through-lorries-lh/asset.toml
+msgid "A black lorry in a red ring over a plate with a lorry unloading at a door: goods vehicles for access only, mirrored for where traffic drives on the left."
 msgstr ""
 
 #. name of the asset core.europe-signs/no-turn-on-red.
@@ -59819,6 +60466,21 @@ msgstr ""
 msgid "A warning triangle with a person walking: a zebra crossing ahead."
 msgstr ""
 
+#. description of the asset core.europe-signs/warning-road-works.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/warning-road-works/asset.toml
+msgid "A warning triangle with a person digging: works on the road ahead."
+msgstr ""
+
+#. name of the asset core.europe-signs/warning-road-works-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/warning-road-works-lh/asset.toml
+msgid "Road works (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.europe-signs/warning-road-works-lh.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/warning-road-works-lh/asset.toml
+msgid "A warning triangle with a person digging: works on the road ahead, mirrored for where traffic drives on the left."
+msgstr ""
+
 #. name of the asset core.europe-signs/warning-roundabout.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/warning-roundabout/asset.toml
 msgid "Roundabout ahead"
@@ -60094,6 +60756,16 @@ msgstr ""
 msgid "A timber bench on cast-iron legs, seats three."
 msgstr ""
 
+#. name of the asset core.europe-starter/pedestrian-barrier.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/pedestrian-barrier/asset.toml
+msgid "Pedestrian barrier"
+msgstr ""
+
+#. description of the asset core.europe-starter/pedestrian-barrier.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/pedestrian-barrier/asset.toml
+msgid "A 2 m plastic barrier with a handrail and a low board a cane can feel: it keeps people out of a trench and leads them round it."
+msgstr ""
+
 #. name of the asset core.europe-starter/perimeter-block.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/perimeter-block/asset.toml
 msgid "Perimeter block apartments"
@@ -60226,6 +60898,16 @@ msgstr ""
 msgid "A row of four brick terraced houses with bay windows and chimneys, as across Britain and Ireland."
 msgstr ""
 
+#. name of the asset core.europe-starter/traffic-cone.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/traffic-cone/asset.toml
+msgid "Traffic cone"
+msgstr ""
+
+#. description of the asset core.europe-starter/traffic-cone.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/traffic-cone/asset.toml
+msgid "An orange cone with two reflective white bands on a black rubber foot, 75 cm tall: a row of them marks off a lane."
+msgstr ""
+
 #. name of the asset core.europe-starter/tram-depot.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/tram-depot/asset.toml
 msgid "Tram depot"
@@ -60320,6 +61002,16 @@ msgstr ""
 #. description of the asset core.europe-starter/whitewashed-townhouse.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/whitewashed-townhouse/asset.toml
 msgid "A two-storey Mediterranean house with a flat roof terrace and blue shutters."
+msgstr ""
+
+#. name of the asset core.europe-starter/works-barrier.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/works-barrier/asset.toml
+msgid "Works barrier"
+msgstr ""
+
+#. description of the asset core.europe-starter/works-barrier.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/works-barrier/asset.toml
+msgid "A red and white barrier board on rubber feet with a yellow lamp at each end, 2 m wide: it stands across a closed lane or road."
 msgstr ""
 
 #. name of the asset core.europe-transit/bike-share-dock.
