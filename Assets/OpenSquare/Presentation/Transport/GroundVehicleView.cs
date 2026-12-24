@@ -35,8 +35,8 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>How far from the camera a plane's vehicles are drawn, metres: further off the tallest of them is a pixel high.</summary>
         const float TurnDistance = 3000f;
 
-        /// <summary>The most turns whose drives are planned in one frame (coming to a busy airport).</summary>
-        const int PlansPerFrame = 3;
+        /// <summary>The most turns whose drives are planned in one frame, some milliseconds each (coming to a busy airport).</summary>
+        const int PlansPerFrame = 1;
 
         /// <summary>An airport's vehicles on its roads, for as long as its layout stays.</summary>
         sealed class Site
@@ -296,6 +296,8 @@ namespace OpenSquare.Presentation.Transport
                 Visits = GroundMovements.Visits(layout, stand, d, plan),
             };
             t.Agents = Agents(t.Visits);
+            // Another turn of the same plane on the same roads: the drives of the one before are not this one's.
+            if (!known && m_Sites.TryGetValue(airport.Number, out Site site) && site.Layout == layout) site.Traffic.Forget(plane.Id);
             m_Turns[plane.Id] = t;
             return t;
         }
