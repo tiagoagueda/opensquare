@@ -2,7 +2,8 @@
 
 The surface layer (issues #701 and #702) holds what is laid on the ground and
 on roads after they are built: paved plazas, painted areas, strips and ground
-stamps. Road markings painted by hand (#1406) will be kinds of the same layer.
+stamps. Road markings painted by hand (#1406) are kinds of the same layer; see
+"Changing and adding markings" in [ROADS.md](ROADS.md).
 
 ## In the game
 
@@ -33,6 +34,11 @@ may cross it. Houses do not grow on it. Homes within 400 m gain up to 15
 leisure points, by its size (`PlazaRules`), and its cleaning is a monthly line
 in the budget.
 
+**Road markings** (#1406, `Core/Roads/Paint/RoadPaint`) lie on roads and
+junctions only: `Hatching`, `BoxJunction`, `KeepClear`, `LaneTint`, `RoadText`
+and `RoadSymbol`. Traffic reads the first three through their `SurfaceEffects`
+and anchors; `LaneTint` is drawn with the road's own mesh, under its lines.
+
 **Painted ground is decoration.** It may lie on anything but water, costs its
 surface by the square metre, and changes nothing people do: painted paving over
 a road drives, wears and floods as the road under it.
@@ -58,14 +64,13 @@ a road drives, wears and floods as the road under it.
   on the ground under them, so ground shaped later never makes one machine's
   network differ from another's.
 
-**A new kind** (the road markings of #1406) registers a `SurfaceKindDef` with
+**A new kind** registers a `SurfaceKindDef` with
 how it is drawn, how it is picked and how many points it takes, and any flat
 paint as a `SurfaceMaterial` with `Offered = false`; the layer, anchoring,
 saving, undo and drawing then serve it as they are.
 
 ## Not yet
 
-- Road markings painted by hand: #1406, on this layer.
 - Painted ground is not whitened by snow, nor worn.
 - Decorations of a plaza (benches, trees, a fountain) are placed with the props
   tool; a plaza has no furniture of its own.

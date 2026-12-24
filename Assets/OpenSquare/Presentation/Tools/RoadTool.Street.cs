@@ -80,7 +80,7 @@ namespace OpenSquare.Presentation.Tools
         void UpgradeAt(EntityManager em, float3 ground, Entity segment)
         {
             CrossSection old = SegmentCrossSection.Read(em, segment);
-            CrossSection next = KeepingLamps(old, Section);
+            CrossSection next = KeepingPaint(old, Section);
             if (!m_UpgradedInDrag.Add(segment) || LaneDraft.Same(old, next))
             {
                 return;
@@ -99,12 +99,15 @@ namespace OpenSquare.Presentation.Tools
             foreach (Entity piece in StreetPieces(em, segment))
             {
                 CrossSection old = SegmentCrossSection.Read(em, piece);
-                CrossSection next = KeepingLamps(old, Section);
+                CrossSection next = KeepingPaint(old, Section);
                 if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
                 CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
             }
         }
+
+        /// <summary>The road chosen, with the lamps and the paint of the road it replaces kept where they still fit (#435, #1406).</summary>
+        static CrossSection KeepingPaint(CrossSection old, CrossSection chosen) => RoadPaintEdits.Keeping(old, KeepingLamps(old, chosen));
 
         /// <summary>The road chosen, with the lamps as the road it replaces had them: an upgrade does not light a street whose lamps were turned off (#435).</summary>
         static CrossSection KeepingLamps(CrossSection old, CrossSection chosen) =>

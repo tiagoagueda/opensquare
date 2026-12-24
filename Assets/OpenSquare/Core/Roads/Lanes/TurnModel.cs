@@ -315,6 +315,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The player's turn-on-red sign at this approach (#563; <see cref="ArmSettings.TurnOnRed"/>).</summary>
         public OpenSquare.Core.Traffic.TurnOnRedSign TurnOnRed;
+
+        /// <summary>How much further back its stop or give-way line lies than the rules put it, metres (#1406, <see cref="ArmSettings.StopBack"/>).</summary>
+        public float StopBack;
     }
 
     /// <summary>One stage of a signal cycle: the movements that have green, and for how long.</summary>

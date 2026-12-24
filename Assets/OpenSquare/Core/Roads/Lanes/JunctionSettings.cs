@@ -153,19 +153,40 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public OpenSquare.Core.Traffic.TurnOnRedSign TurnOnRed;
 
-        public bool IsAuto => !OverrideRule && Crossing == CrossingRule.Auto && TurnOnRed == OpenSquare.Core.Traffic.TurnOnRedSign.None;
+        /// <summary>
+        /// How much further back the stop or give-way line of this approach lies than the rules put it, in
+        /// half-metres (#1406): 0, the default, as the rules say. Saved in core.road-paint.
+        /// </summary>
+        public byte StopBack;
+
+        /// <summary>The most <see cref="StopBack"/> may be: eight metres.</summary>
+        public const byte MaxStopBack = 16;
+
+        /// <summary><see cref="StopBack"/> in metres.</summary>
+        public float StopBackMetres => (StopBack > MaxStopBack ? MaxStopBack : StopBack) * 0.5f;
+
+        /// <summary>The same settings with the approach's line this many half-metres further back (#1406).</summary>
+        public ArmSettings WithStopBack(int halfMetres)
+        {
+            ArmSettings arm = this;
+            arm.StopBack = (byte)Math.Min(MaxStopBack, Math.Max(0, halfMetres));
+            return arm;
+        }
+
+        public bool IsAuto => !OverrideRule && Crossing == CrossingRule.Auto && TurnOnRed == OpenSquare.Core.Traffic.TurnOnRedSign.None && StopBack == 0;
 
         public static ArmSettings WithRule(ApproachRule rule) => new ArmSettings { OverrideRule = true, Rule = rule };
 
         public bool Equals(ArmSettings other) =>
-            OverrideRule == other.OverrideRule && Rule == other.Rule && Crossing == other.Crossing && TurnOnRed == other.TurnOnRed;
+            OverrideRule == other.OverrideRule && Rule == other.Rule && Crossing == other.Crossing && TurnOnRed == other.TurnOnRed && StopBack == other.StopBack;
 
         public override bool Equals(object obj) => obj is ArmSettings other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(OverrideRule, (int)Rule, (int)Crossing, (int)TurnOnRed);
+        public override int GetHashCode() => HashCode.Combine(OverrideRule, (int)Rule, (int)Crossing, (int)TurnOnRed, StopBack);
 
         public override string ToString() => (OverrideRule ? Rule.ToString() : "auto") + (Crossing != CrossingRule.Auto ? $", crossing {Crossing}" : string.Empty) +
-                                             (TurnOnRed != OpenSquare.Core.Traffic.TurnOnRedSign.None ? $", turn on red {TurnOnRed.ToString().ToLowerInvariant()}" : string.Empty);
+                                             (TurnOnRed != OpenSquare.Core.Traffic.TurnOnRedSign.None ? $", turn on red {TurnOnRed.ToString().ToLowerInvariant()}" : string.Empty) +
+                                             (StopBack > 0 ? $", line {StopBackMetres:0.#} m further back" : string.Empty);
     }
 
     /// <summary>

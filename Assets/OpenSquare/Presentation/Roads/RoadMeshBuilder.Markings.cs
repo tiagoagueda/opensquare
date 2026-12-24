@@ -20,8 +20,14 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Length of a kerb ramp out into the road, and half its width, metres.</summary>
         const float RampLength = 0.7f, RampHalfWidth = 0.9f;
 
-        /// <summary>The marking style in use; null follows the region kit in force, as the speed signs do.</summary>
+        /// <summary>The marking style in use; null follows the city's region (<see cref="RoadMarkingStyles.Active"/>).</summary>
         public RoadMarkingStyle MarkingStyle;
+
+        /// <summary>
+        /// The centre and edge lines the player chose for a road of the lane network (its index there), for the lines that run
+        /// on through a junction (#1406); null when nobody can say. Read from the road itself, not the network, which paint does not rebuild.
+        /// </summary>
+        public System.Func<int, (CentreLineChoice centre, EdgeLineChoice edge)> LineChoices;
 
         readonly List<LaneFacts> m_Facts = new List<LaneFacts>();
         readonly List<MarkingStroke> m_Strokes = new List<MarkingStroke>();
@@ -29,9 +35,7 @@ namespace OpenSquare.Presentation.Roads
         readonly List<ShapePoint[]> m_Shapes = new List<ShapePoint[]>();
         readonly List<float2> m_Crossed = new List<float2>();
 
-        static RoadMarkingStyle CurrentStyle() =>
-            OpenSquare.Core.Regions.RegionKitCatalog.InForce?.Markings
-            ?? RoadMarkingStyles.For(SpeedSignStyles.InForce(OpenSquare.Core.Setup.DisplayUnits.System).Id);
+        static RoadMarkingStyle CurrentStyle() => RoadMarkingStyles.Active; // the city's region decides, not the player's units (#1406)
 
         static int PaintSubMesh(MarkingColour colour) => colour == MarkingColour.Yellow ? YellowMarkingSubMesh : MarkingSubMesh;
 
@@ -69,7 +73,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Strokes.Clear();
-                RoadLineRules.Between(style, section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes, section.CentreLine);
+                RoadLineRules.Between(style, section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes, section.CentreLine, section.EdgeLine);
                 FollowStrip(k, Follow.LeftEdge); // where a tram stop moves it (#1286, RoadMeshBuilder.Stops.cs)
                 m_LineOf = k;
                 AddStrokes(centre, length, edges[k].x, m_Strokes);
@@ -80,10 +84,10 @@ namespace OpenSquare.Presentation.Roads
             if (lanes > 0)
             {
                 m_Strokes.Clear();
-                RoadLineRules.OuterEdge(style, section.Class, section.SpeedLimit, m_Facts[0], right: false, m_Strokes);
+                RoadLineRules.OuterEdge(style, section.Class, section.SpeedLimit, m_Facts[0], right: false, m_Strokes, section.EdgeLine);
                 AddStrokes(centre, length, edges[0].x, m_Strokes);
                 m_Strokes.Clear();
-                RoadLineRules.OuterEdge(style, section.Class, section.SpeedLimit, m_Facts[lanes - 1], right: true, m_Strokes);
+                RoadLineRules.OuterEdge(style, section.Class, section.SpeedLimit, m_Facts[lanes - 1], right: true, m_Strokes, section.EdgeLine);
                 AddStrokes(centre, length, edges[lanes - 1].y, m_Strokes);
             }
         }
@@ -192,7 +196,7 @@ namespace OpenSquare.Presentation.Roads
                         NetLane lane = net.Lanes[i];
                         if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both) continue;
                         if (!JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                        AddApproachMarkings(style, lane, line, BehindCrossings(style, arm.Segment, lane, back));
+                        AddApproachMarkings(style, lane, LaneArrows.Of(net, i), line, BehindCrossings(style, arm.Segment, lane, back) + arm.StopBack); // the player's own metres back (#1406)
                     }
                 }
 
@@ -245,6 +249,7 @@ namespace OpenSquare.Presentation.Roads
                 rules[n] = arm.Rule == ApproachRule.Stop ? MarkingApproach.Stop : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
                 if (rules[n] == MarkingApproach.Major) major++;
                 arms[n] = ThroughArmOf(net, junctionIndex, arm);
+                if (arms[n] != null && LineChoices != null) (arms[n].Centre, arms[n].EdgeLine) = LineChoices(arm.Segment);
             }
 
             for (int i = 0; i < count; i++)
@@ -335,7 +340,7 @@ namespace OpenSquare.Presentation.Roads
             return false;
         }
 
-        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, ApproachLine line, float back)
+        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, TurnMask turns, ApproachLine line, float back)
         {
             float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
             // Back from the junction's edge (JunctionMarkingRules.LineBack): clear of a crossing at the mouth or a level
@@ -374,13 +379,13 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
 
-            if (style.LaneArrows && lane.Turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
+            if (style.LaneArrows && turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
             {
                 float t = 1f - (back + JunctionMarkingRules.ArrowFromEnd) / length;
                 float3 at = OnRoad(lane.Curve.Position(t));
                 float3 along = lane.Curve.Direction(t), across = lane.Curve.Right(t);
                 m_Shapes.Clear();
-                JunctionMarkingRules.Arrow(lane.Turns, m_Shapes);
+                JunctionMarkingRules.Arrow(turns, m_Shapes);
                 foreach (ShapePoint[] part in m_Shapes)
                 {
                     float3 p0 = at + across * part[0].X + along * part[0].Y, p1 = at + across * part[1].X + along * part[1].Y,

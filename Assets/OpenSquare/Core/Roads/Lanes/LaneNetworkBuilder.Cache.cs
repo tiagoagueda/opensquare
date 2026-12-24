@@ -62,6 +62,7 @@ namespace OpenSquare.Core.Roads.Lanes
             public int[] StageGreens;
             public StageMovementInput[][] StageMovements;
             public LaneRule[] Rules;
+            public float2[][] Hatched; // painted islands (#1406)
         }
 
         internal sealed class ArmKey
@@ -136,6 +137,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 TramSide = input.TramSide,
                 Position = input.Nodes[n].Position,
                 Outline = input.Nodes[n].Outline?.ToArray(),
+                Hatched = input.Nodes[n].Hatched?.ToArray(),
                 Arms = new ArmKey[armList.Count],
             };
 
@@ -481,6 +483,16 @@ namespace OpenSquare.Core.Roads.Lanes
                 for (int i = 0; i < a.Outline.Length; i++)
                 {
                     if (!Same(a.Outline[i], b.Outline[i])) return false;
+                }
+            }
+
+            if ((a.Hatched?.Length ?? 0) != (b.Hatched?.Length ?? 0)) return false;
+            for (int i = 0; i < (a.Hatched?.Length ?? 0); i++)
+            {
+                if (a.Hatched[i].Length != b.Hatched[i].Length) return false;
+                for (int k = 0; k < a.Hatched[i].Length; k++)
+                {
+                    if (!Same(a.Hatched[i][k], b.Hatched[i][k])) return false;
                 }
             }
 

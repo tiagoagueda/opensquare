@@ -45,8 +45,6 @@ namespace OpenSquare.Presentation.Roads
         public const float PavementY = 0.4f;
         const float MarkingY = AsphaltY + RoadSurfaceOrder.MarkingLift;
         const float MarkingHalfWidth = 0.08f;
-        const float DashLength = 3f;
-        const float DashGap = 6f;
 
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
@@ -61,6 +59,7 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), // 10: yellow markings (RoadMeshBuilder.Markings.cs)
             new List<int>(), new List<int>(), // 11, 12: block pavers and calçada (#1134)
             new List<int>(), // 13: the glass tube's glass (#1179, RoadMeshBuilder.Tubes.cs)
+            new List<int>(), new List<int>(), new List<int>(), // 14 to 16: red, green and blue lanes (#1406, RoadMeshBuilder.LanePaint.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
@@ -222,10 +221,11 @@ namespace OpenSquare.Presentation.Roads
                 previousR = r;
             }
 
-            if (Pockets.Count > 0) AddPocketMarkings(centre, length, edges);
+            if (Pockets.Count > 0) AddPocketMarkings(centre, length, section, edges);
 
             // Lines by the region's rules: centre, lane and edge lines (RoadMeshBuilder.Markings.cs, #1139).
             if (trackBed) AddLaneLines(centre, length, section, edges);
+            if (trackBed) AddLanePaint(centre, length, section, edges, raised); // coloured lanes and parking bays (#1406, RoadMeshBuilder.LanePaint.cs)
 
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;

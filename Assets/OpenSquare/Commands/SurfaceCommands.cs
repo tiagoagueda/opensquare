@@ -4,6 +4,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads.Paint;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Undo;
@@ -40,6 +41,9 @@ namespace OpenSquare.Commands
         public readonly float Scale;
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>The word painted, or a road picture's key (#1406); empty for the kinds without one.</summary>
+        public readonly string Text = string.Empty;
+
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         /// <summary>The numbers of the items laid; empty when it was refused.</summary>
@@ -53,7 +57,7 @@ namespace OpenSquare.Commands
         /// <summary>A plaza is public works, as a street; paint is dressing, as a tree.</summary>
         public string Permission => PermissionFor(Kind);
 
-        public static string PermissionFor(SurfaceKind kind) => kind == SurfaceKind.Plaza ? Permissions.RoadsBuild : Permissions.PropsPlace;
+        public static string PermissionFor(SurfaceKind kind) => kind == SurfaceKind.Plaza || RoadPaint.Guides(kind) ? Permissions.RoadsBuild : Permissions.PropsPlace;
 
         public PaintSurfaceCommand(SurfaceKind kind, string material, float2[] points, float width = 0f, float yaw = 0f, float scale = 1f)
             : this(kind, material, points, width, yaw, scale, GameSession.IsScenarioEditor)
@@ -71,10 +75,18 @@ namespace OpenSquare.Commands
             Editor = editor;
         }
 
+        /// <summary>With a word or picture (#1406).</summary>
+        public PaintSurfaceCommand(SurfaceKind kind, string material, float2[] points, string text, float width, float yaw, float scale)
+            : this(kind, material, points, width, yaw, scale)
+        {
+            Text = text ?? string.Empty;
+        }
+
         public string Validate()
         {
             string problem = CommandLimits.First(
                 CommandLimits.Given("Material", Material),
+                Text != null && Text.Length > RoadLettering.MaxLength ? "Text is too long" : null,
                 CommandLimits.Count("Points", Points, SurfaceRules.MaxPoints, nullable: false),
                 CommandLimits.Range("Width", Width, 0f, SurfaceRules.MaxStripWidth),
                 CommandLimits.Range("Yaw", Yaw, -3600f, 3600f),
@@ -95,7 +107,7 @@ namespace OpenSquare.Commands
         public IEnumerable<float2> PlacesIn(EntityManager em) => Points ?? System.Array.Empty<float2>();
 
         /// <summary>What is drawn, before the layer decides what it lies on.</summary>
-        SurfaceItem Drawn() => new SurfaceItem { Kind = Kind, Material = Material, Points = Points, Width = Width, Yaw = Yaw, Scale = Scale };
+        SurfaceItem Drawn() => new SurfaceItem { Kind = Kind, Material = Material, Points = Points, Width = Width, Yaw = Yaw, Scale = Scale, Text = Text ?? string.Empty };
 
         /// <summary>Why it may not be laid (marked for translation), or null; and its price. The tools ask before the click.</summary>
         public string Refusal(EntityManager em, out long cents)
@@ -117,6 +129,7 @@ namespace OpenSquare.Commands
             if (Reason != null) return;
             SurfaceLayer layer = SurfaceLayerState.Of(em);
             List<SurfaceItem> items = SurfaceAnchoring.Laid(SurfaceRoads.Frame(em), Drawn());
+            if (items != null && RoadPaint.AlongLane(Kind)) items.RemoveAll(i => i.Anchor.Kind != SurfaceAnchorKind.Segment); // over a junction there is no lane
             if (items == null)
             {
                 Reason = SurfaceSiting.Reason(SurfaceProblem.TooLarge);
@@ -166,7 +179,7 @@ namespace OpenSquare.Commands
         SurfaceItem Item(EntityManager em) => SurfaceLayerState.Find(em)?.Get(Id);
 
         public string PermissionIn(EntityManager em) =>
-            Item(em)?.Kind == SurfaceKind.Plaza ? Permissions.RoadsDemolish : Permissions.PropsPlace;
+            Item(em) is SurfaceItem item && PaintSurfaceCommand.PermissionFor(item.Kind) == Permissions.RoadsBuild ? Permissions.RoadsDemolish : Permissions.PropsPlace;
 
         public IEnumerable<float2> PlacesIn(EntityManager em) => Item(em)?.World ?? System.Array.Empty<float2>();
 
@@ -201,6 +214,7 @@ namespace OpenSquare.Commands
                 if (Wet(p) && (drawn.Kind == SurfaceKind.Plaza || frame.RoadAt(p).Kind == SurfaceAnchorKind.Ground)) return Translations.Mark("It cannot lie in the water.");
             }
 
+            if (RoadPaint.Is(drawn.Kind)) return RoadPaintSiting.Refusal(em, frame, drawn); // #1406
             return drawn.Kind == SurfaceKind.Plaza ? PlazaRefusal(em, drawn.Points) : null;
         }
 
@@ -305,8 +319,9 @@ namespace OpenSquare.Commands
             bool plaza = false, paint = false;
             foreach (SurfaceItem item in Find(em, undo))
             {
-                plaza |= item.Kind == SurfaceKind.Plaza;
-                paint |= item.Kind != SurfaceKind.Plaza;
+                bool works = PaintSurfaceCommand.PermissionFor(item.Kind) == PaintSurfaceCommand.PermissionFor(SurfaceKind.Plaza);
+                plaza |= works;
+                paint |= !works;
             }
 
             if (plaza) yield return PaintSurfaceCommand.PermissionFor(SurfaceKind.Plaza);

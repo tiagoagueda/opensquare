@@ -91,6 +91,10 @@ namespace OpenSquare.Core.Dock
             parking.Tools.AddRange(new[] { "road.parking.*", "road.bays.*", "road.charger.*" });
             parking.Also.AddRange(new[] { "transport.parking.*", "transport.car-share-station", "transport.remove.Parking" });
             dock.Add(parking);
+            // TRANSLATORS: A tab of the roads dock: what is painted on roads (#1406). Short text: keep the translation short too
+            DockTab markings = DockTabOf(Roads, "markings", "Road markings", "grid-3x3", 4, "Road markings");
+            markings.Also.AddRange(new[] { "road.parking.*", "road.bays.*" }); // how the bays are marked
+            dock.Add(markings);
         }
 
         static void TransportTabsAndSections(DockCatalog dock)

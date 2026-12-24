@@ -141,6 +141,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RouteBreaksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FurnitureSitingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadMarkingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadPaintTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionThroughLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NodeGeometryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionCornersTests.cs" />

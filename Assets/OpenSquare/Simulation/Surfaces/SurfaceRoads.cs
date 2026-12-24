@@ -20,6 +20,7 @@ namespace OpenSquare.Simulation.Surfaces
     public static class SurfaceRoads
     {
         static SurfaceFrame s_Frame;
+        static readonly System.Collections.Generic.Dictionary<ulong, Entity> s_Entities = new System.Collections.Generic.Dictionary<ulong, Entity>();
         static World s_World;
         static uint s_Version;
         static object s_Map;
@@ -39,6 +40,17 @@ namespace OpenSquare.Simulation.Surfaces
             return s_Frame;
         }
 
+        /// <summary>The road segment or junction with this persistent id, of those in the frame; Null when there is none (#1406).</summary>
+        public static Entity EntityOf(EntityManager em, ulong id)
+        {
+            Frame(em);
+            if (!s_Entities.TryGetValue(id, out Entity there)) return Entity.Null;
+            if (em.Exists(there)) return there;
+            s_Frame = null; // another city loaded into this world, at the same version of its roads
+            Frame(em);
+            return s_Entities.TryGetValue(id, out there) && em.Exists(there) ? there : Entity.Null;
+        }
+
         /// <summary>The roads' version (<see cref="RoadNetwork"/>): what a frame is good for.</summary>
         public static uint Version(EntityManager em)
         {
@@ -49,6 +61,7 @@ namespace OpenSquare.Simulation.Surfaces
         static SurfaceFrame Fill(EntityManager em)
         {
             var frame = new SurfaceFrame(MapSession.GroundHeight);
+            s_Entities.Clear();
             using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
             {
                 using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
@@ -59,6 +72,7 @@ namespace OpenSquare.Simulation.Surfaces
                     if (section == null || section.Network != TrackNetwork.Road || section.IsStairs || InTunnel(em, entities[i], segments[i])) continue;
                     ulong id = PersistentIds.Of(em, entities[i]);
                     if (id == 0) continue;
+                    s_Entities[id] = entities[i];
                     frame.AddSegment(id, segments[i].Curve, section.HalfWidth, !segments[i].Vertical.Elevates(), Bias(section), section.CarriagewayEdges());
                 }
             }
@@ -96,6 +110,7 @@ namespace OpenSquare.Simulation.Surfaces
                     float3 at = nodes[i].Position;
                     bool inTheAir = RoadGroundContact.JunctionInTheAir(deck, at.y, MapSession.GroundHeight(at.x, at.z));
                     ulong id = PersistentIds.Of(em, entities[i]);
+                    if (id != 0) s_Entities[id] = entities[i];
                     if (id != 0) frame.AddNode(id, at, radius, !inTheAir, track ? 0f : lift);
                 }
             }

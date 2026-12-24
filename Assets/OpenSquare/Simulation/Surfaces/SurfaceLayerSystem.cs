@@ -28,20 +28,28 @@ namespace OpenSquare.Simulation.Surfaces
 
         protected override void OnUpdate()
         {
+            KeepOnRoads();
             SurfaceLayer layer = SurfaceLayerState.Find(EntityManager);
             if (layer == null) return;
-            uint roads = SurfaceRoads.Version(EntityManager);
-            if (roads != m_Roads && !RoadImport.Holding(EntityManager))
-            {
-                m_Roads = roads;
-                if (layer.Anchored > 0) SurfaceAnchoring.Reanchor(layer, SurfaceRoads.Frame(EntityManager));
-            }
-
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget == null || budget == m_Budget && m_Walkable == layer.WalkableVersion) return;
             m_Budget = budget;
             m_Walkable = layer.WalkableVersion;
             budget.SetRecurring(UpkeepId, Translations.Mark("Plazas: cleaning and repairs"), UpkeepCentsPerYear(layer.Walkable()) / 12);
+        }
+
+        /// <summary>
+        /// Moves what is painted on roads with them, once after each edit. <see cref="LaneNetworkSystem"/> asks for it
+        /// before it builds the lanes, which read the hatched islands (issue #1406).
+        /// </summary>
+        internal void KeepOnRoads()
+        {
+            SurfaceLayer layer = SurfaceLayerState.Find(EntityManager);
+            if (layer == null) return;
+            uint roads = SurfaceRoads.Version(EntityManager);
+            if (roads == m_Roads || RoadImport.Holding(EntityManager)) return;
+            m_Roads = roads;
+            if (layer.Anchored > 0) SurfaceAnchoring.Reanchor(layer, SurfaceRoads.Frame(EntityManager));
         }
 
         /// <summary>What the plazas cost to clean and mend, cents a year.</summary>

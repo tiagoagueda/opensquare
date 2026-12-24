@@ -3641,10 +3641,62 @@ them on the road.
   use them either) and flags the node (`NetJunction.InLine`) for the paint.
 
 White paint is the road material's marking submesh; yellow is submesh 10
-(`RoadMeshBuilder.YellowMarkingSubMesh`).
+(`RoadMeshBuilder.YellowMarkingSubMesh`); coloured lanes are submeshes 14 to 16.
+
+### Changing and adding markings (#1406)
+
+The rules paint every road; the player changes a line where it is set, and
+paints the rest by hand. The tools are in Roads, "Road markings". The first one
+is a picker: a click on a line opens the road's Lanes page at that lane, one on
+a stop line, an arrow or a crossing opens the junction's card.
+
+- **The region decides, not the units.** The style is the one of the map's
+  region kit (`RoadMarkingStyles.Active`): the unit setting changes the numbers
+  shown, never the paint.
+- **Edge lines** (`CrossSection.EdgeLine`): as the rules say, continuous,
+  broken or none, in the lane editor under the centre line.
+- **Lane lines:** with a lane selected, a row for the line on each side of it:
+  broken, continuous, or continuous on one side only. It is the lane change ban
+  of `change:lanes`, so traffic keeps to it.
+- **Stop lines** lie up to 8 m further back, in half metres, on the junction's
+  card (`ArmSettings.StopBack`). Only the paint moves: vehicles still wait where
+  their lane ends.
+- **Lane arrows** show the turns a lane really has: after a turn ban, a filter or
+  hatching the arrow drops the closed ones (`LaneArrows`).
+- **Coloured lanes:** bus, tram and cycle lanes have the region's colour, with
+  its word or a bicycle. The colour tool changes one stretch, or leaves it bare;
+  on any other lane it opens the lane editor.
+- **Parking bays** are lined as their layout says (parallel, angled, square to
+  the kerb), and reserved bays carry their picture or word (`BayLines`). The
+  parking tools beside the markings choose both.
+- **Words and pictures** (`RoadLettering`, `RoadSymbols`) only show. The words
+  offered are the region's; another is typed: A to Z, digits and `- / ! + .`.
+- **Hatched islands** keep vehicles off. On a road one lies beside the lanes and
+  is refused over them; over a junction the turns that cross it are closed
+  (`LaneNetworkBuilder.Hatching.cs`), except where a lane would have no way on.
+- **Box junctions:** where the way out of a junction is full, a road vehicle
+  drives in and stands there, in the way of whoever crosses. With a box painted
+  over the junction it waits before it. Vehicles always wait before
+  roundabouts, tolls and tracks. The box is painted with the tool or on the
+  junction's card.
+- **Stretches kept clear** (3 to 60 m of a lane): nobody comes to a stand on one,
+  and the lane holds that much less traffic.
+
+Painted things are items of the surface layer ([SURFACES.md](SURFACES.md)), so
+they are undone, saved and moved with their road as plazas are. Edge lines and
+stop lines are saved in `core.road-paint` ([SAVES.md](SAVES.md)). A change that
+is only paint draws the road again and leaves its lanes and traffic as they are
+(`RoadNetwork.PaintVersion`).
+
+Queues in junctions are `TrafficSim.Boxes.cs`. A block whose four junctions lock
+is found as a ring of full lanes is, through the vehicles standing in the
+junctions, and broken the same way.
 
 ## Not yet
 
+- Painted by hand (#1406): only Latin capitals and digits; the lines between
+  parking bays run on where a tram's sweep takes the kerb; away from the
+  players' views a stretch kept clear only makes the lane hold less.
 - Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting

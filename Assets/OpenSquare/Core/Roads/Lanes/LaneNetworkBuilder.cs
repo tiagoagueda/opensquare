@@ -259,11 +259,12 @@ namespace OpenSquare.Core.Roads.Lanes
                         Direction = a.Direction,
                         Class = a.Section.Class,
                         TurnOnRed = settings != null ? settings.Arm(a.Segment).TurnOnRed : default, // #563
+                        StopBack = settings != null ? settings.Arm(a.Segment).StopBackMetres : 0f, // #1406
                     });
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side);
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side, input.Nodes[n].Hatched);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -533,7 +534,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right, List<float2[]> hatched = null)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -692,6 +693,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
+            chosen = OffHatching(chosen, lanes, hatched); // #1406: LaneNetworkBuilder.Hatching.cs
             chosen = MarkSwitches(chosen, lanes, switchSize, armList); // #1147: the player's size, else the line's (#1002: not a restriction's)
             foreach (var t in chosen)
             {

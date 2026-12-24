@@ -33,7 +33,7 @@ namespace OpenSquare.UI
     /// card's Edit does the same. The page is kept across the card's refreshes
     /// (<see cref="InspectView.Keep"/>) and redrawn here when the roads change.
     /// </summary>
-    public sealed class JunctionHud : MonoBehaviour
+    public sealed partial class JunctionHud : MonoBehaviour
     {
         const int GreenStepMs = 5_000;
         const int OffsetStepMs = 5_000;
@@ -264,7 +264,7 @@ namespace OpenSquare.UI
             }
 
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_Dirty || version != m_ShownVersion || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May || AdviceChanged(em))
+            if (m_Dirty || version != m_ShownVersion || PaintStale(em) || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May || AdviceChanged(em))
             {
                 Redraw(em);
             }
@@ -405,6 +405,8 @@ namespace OpenSquare.UI
                 }
             }
 
+            BoxRow(em, node, at); // a painted box, kept clear (#1406, JunctionHud.Paint.cs)
+
             // Each road: its sign (at priority junctions) and its pedestrian crossing.
             bool priority = effective == Core.Roads.Lanes.IntersectionControl.Priority;
             float yaw = CameraYaw();
@@ -418,6 +420,7 @@ namespace OpenSquare.UI
                 VisualElement armRow = ArmRow(at, towards, direction, yaw, arm, shown, priority,
                     effective == Core.Roads.Lanes.IntersectionControl.Signal); // turn-on-red signs (#563)
                 armRow.Add(Ui.Box("os-junction-gap"));
+                StopBackButtons(armRow, at, towards, arm); // #1406, JunctionHud.Paint.cs
                 armRow.Add(FilterButton(at, towards, ModalFilterEditor.KindAt(em, node, s.Segment))); // issue #168
                 if (SetRoadLorryBanCommand.CarriesLorries(SegmentCrossSection.Read(em, s.Segment)))
                 {
@@ -726,13 +729,13 @@ namespace OpenSquare.UI
                 {
                     Button b = ControlButton(icon, name, arm.OverrideRule && arm.Rule == rule, true,
                         () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                            new ArmSettings { OverrideRule = true, Rule = rule, Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed })));
+                            new ArmSettings { OverrideRule = true, Rule = rule, Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack })));
                     b.EnableInClassList("os-junction-auto", !arm.OverrideRule && shown == rule);
                     row.Add(b);
                 }
 
                 row.Add(ControlButton("dices", Translations.Mark("Let the game choose"), !arm.OverrideRule, true,
-                    () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards, new ArmSettings { Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed }))));
+                    () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards, new ArmSettings { Crossing = arm.Crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack }))));
                 Rule("diamond", Translations.Mark("Priority road"), ApproachRule.Major);
                 Rule("triangle", Translations.Mark("Give way"), ApproachRule.Yield);
                 Rule("octagon", Translations.Mark("Stop"), ApproachRule.Stop);
@@ -742,7 +745,7 @@ namespace OpenSquare.UI
             void Crossing(string icon, string name, CrossingRule crossing) =>
                 row.Add(ControlButton(icon, name, arm.Crossing == crossing, true,
                     () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                        new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed }))));
+                        new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed, StopBack = arm.StopBack }))));
             // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("footprints", Translations.Mark("Zebra crossing"), CrossingRule.Marked);
             Crossing("square-dashed", Translations.Mark("Crossing without markings"), CrossingRule.Unmarked);
@@ -756,7 +759,7 @@ namespace OpenSquare.UI
                 void Sign(string icon, string name, Core.Traffic.TurnOnRedSign sign) =>
                     row.Add(ControlButton(icon, name, arm.TurnOnRed == sign, true,
                         () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
-                            new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = arm.Crossing, TurnOnRed = sign }))));
+                            new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = arm.Crossing, TurnOnRed = sign, StopBack = arm.StopBack }))));
                 Sign("dices", Translations.Mark("Turning on red as the rules say"), Core.Traffic.TurnOnRedSign.None);
                 Sign("circle-check", Translations.Mark("Sign: turning on red allowed here, after stopping"), Core.Traffic.TurnOnRedSign.Allowed);
                 Sign("octagon-alert", Translations.Mark("Sign: no turn on red"), Core.Traffic.TurnOnRedSign.Forbidden);

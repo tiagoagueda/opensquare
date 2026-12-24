@@ -143,6 +143,9 @@
     "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789"
    }
   },
+  "dock/roads/markings": {
+   "models": {}
+  },
   "dock/roads/parking": {
    "models": {
     "core.europe-vehicles/estate": "1152f81204bddac6c73e5590e1791f316ca171a9e7a4bb44845b7a19d298d909",

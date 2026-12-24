@@ -260,6 +260,62 @@ price_scale = 160
         }
 
         [Test]
+        public void TheRegionPicksTheMarkingsNotThePlayersUnits()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKit inForce = RegionKitCatalog.InForce;
+            UnitSystem units = DisplayUnits.System;
+            try
+            {
+                var catalog = new RegionKitCatalog();
+                catalog.Add(Us());
+                RegionKitCatalog.Use(catalog);
+                RegionKitCatalog.ChooseNone();
+                DisplayUnits.System = UnitSystem.Imperial;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(RoadMarkingStyles.Vienna), "miles do not repaint a city without a kit (#1406)");
+                RegionKitCatalog.Choose("US", null);
+                DisplayUnits.System = UnitSystem.Metric;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(catalog.Get("us").Markings));
+            }
+            finally
+            {
+                DisplayUnits.System = units;
+                RegionKitCatalog.Use(before);
+                if (inForce != null && inForce.Countries.Count > 0) RegionKitCatalog.Choose(inForce.Countries[0], null);
+                else RegionKitCatalog.ChooseNone();
+            }
+        }
+
+        [Test]
+        public void AKitThatNamesASignConventionGetsTheMarkingsThatGoWithIt()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKit inForce = RegionKitCatalog.InForce;
+            SignConventions conventions = SignConventions.Current;
+            try
+            {
+                var errors = new List<string>();
+                RegionKit kit = RegionKit.Parse("test.toml", "id = \"named\"\nname = \"Named\"\ncountries = [\"US\"]\nunits = \"imperial\"\nsigns = \"us\"\n", errors);
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+                Assert.That(kit.Signs, Is.Null);
+                Assert.That(kit.Markings, Is.Null);
+                SignConventions.Current = SignConventionsTests.Shipped();
+                var catalog = new RegionKitCatalog();
+                catalog.Add(kit);
+                RegionKitCatalog.Use(catalog);
+                RegionKitCatalog.Choose("US", null);
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(RoadMarkingStyles.UnitedStates));
+            }
+            finally
+            {
+                SignConventions.Current = conventions;
+                RegionKitCatalog.Use(before);
+                if (inForce != null && inForce.Countries.Count > 0) RegionKitCatalog.Choose(inForce.Countries[0], null);
+                else RegionKitCatalog.ChooseNone();
+            }
+        }
+
+        [Test]
         public void UsingACatalogRegistersItsStylesAndTheNextCatalogTakesThemAway()
         {
             RegionKitCatalog before = RegionKitCatalog.Current;

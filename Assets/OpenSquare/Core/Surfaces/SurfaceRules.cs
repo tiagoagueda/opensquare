@@ -50,7 +50,7 @@ namespace OpenSquare.Core.Surfaces
                 case SurfaceKind.Stamp:
                     return SurfaceStamps.Of(item.Material) == null || item.Scale < MinScale || item.Scale > MaxScale ? SurfaceProblem.Unknown : SurfaceProblem.None;
                 default:
-                    return SurfaceProblem.None;
+                    return Roads.Paint.RoadPaint.Check(item); // road markings (#1406)
             }
         }
 
@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Surfaces
                 case SurfaceKind.Area:
                 case SurfaceKind.Plaza: return SurfaceGeometry.Area(item.Points);
                 case SurfaceKind.Strip: return SurfaceGeometry.Length(item.Points) * (double)item.Width;
-                default: return 0;
+                default: return Roads.Paint.RoadPaint.SquareMetres(item);
             }
         }
 

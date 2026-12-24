@@ -146,6 +146,7 @@ namespace OpenSquare.Tests
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
+                @"static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);", // the lane colours of RoadPaints
                 @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
                 @"CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),",
                 @"CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),",

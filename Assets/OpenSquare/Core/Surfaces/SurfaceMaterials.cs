@@ -69,6 +69,7 @@ namespace OpenSquare.Core.Surfaces
             Add(Dirt, Surface.Dirt, Translations.Mark("Dirt"), "shovel", false);
             // TRANSLATORS: A surface to paint the ground with (#702). Short text: keep the translation short too
             Add(Grass, Surface.Grass, Translations.Mark("Grass"), "sprout", false);
+            Roads.Paint.RoadPaints.Register(); // road marking paints (#1406)
         }
 
         /// <summary>In the order the tools offer them.</summary>

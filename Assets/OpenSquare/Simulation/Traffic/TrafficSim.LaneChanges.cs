@@ -407,7 +407,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float reserved = m_Reserved[lane];
-            return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
+            return reserved <= 0f || RoomOf(lane) - reserved >= agent.Profile.Footprint;
         }
 
         /// <summary>Whether a change is a bus's off the tram track it called on (#1558): it has no other way on.</summary>

@@ -17,6 +17,26 @@ namespace OpenSquare.Core.Surfaces
 
         /// <summary>A ground stamp: a manhole cover, a crack, fallen leaves.</summary>
         Stamp = 3,
+
+        // Road markings (#1406, Core/Roads/Paint/RoadPaint): on roads and junctions only.
+
+        /// <summary>A hatched island: a polygon vehicles keep off.</summary>
+        Hatching = 4,
+
+        /// <summary>A box over a junction: a polygon nobody waits in.</summary>
+        BoxJunction = 5,
+
+        /// <summary>A stretch of a lane kept clear, along a line.</summary>
+        KeepClear = 6,
+
+        /// <summary>The colour of a stretch of a lane's surface, along a line.</summary>
+        LaneTint = 7,
+
+        /// <summary>A word painted on a lane.</summary>
+        RoadText = 8,
+
+        /// <summary>A picture painted on a lane: <see cref="SurfaceItem.Text"/> is its key.</summary>
+        RoadSymbol = 9,
     }
 
     /// <summary>What an item's points are measured from. Part of the save format: append only.</summary>
