@@ -184,7 +184,8 @@ namespace OpenSquare.Tests
             }, 0.25);
             foreach (LightPhase p in Enum.GetValues(typeof(LightPhase)))
             {
-                if (p != LightPhase.TaxiBack) Assert.That(seen, Does.Contain(p)); // only when it gets dark: see below
+                // Back from the holding point only when it gets dark, and a wait on the downwind leg only for airliners: see below.
+                if (p != LightPhase.TaxiBack && p != LightPhase.Orbit && p != LightPhase.Final) Assert.That(seen, Does.Contain(p));
             }
 
             Assert.That(visitor, Is.True);
@@ -371,6 +372,273 @@ namespace OpenSquare.Tests
             Assert.That(sky.Air.GoArounds, Is.LessThanOrEqualTo(alone.Air.GoArounds + 2));
         }
 
+        // ---------------------------------------------------------------- beside the airliners (runways crossed, one final approach, one way round)
+
+        /// <summary>A long runway for the airliners by the stands and a short one for the light aircraft beyond it, reached by a taxiway across the long one near each of its own ends.</summary>
+        static Airfield Beyond()
+        {
+            Airfield f = Field(6, 2_000, 4, 14);
+            f.Runways.Add(new Runway(-450, -400, 450, -400, 10, 30));
+            f.AdmitsOn = (t, r) => r == 0 || t.Wingspan < 24;
+            f.RunwayTaxiways.Add(null);
+            f.RunwayTaxiways.Add(new List<FlightPoint> { new FlightPoint(-430, 10, -310), new FlightPoint(-430, 10, 90), new FlightPoint(430, 10, 90), new FlightPoint(430, 10, -310) });
+            return f;
+        }
+
+        /// <summary>
+        /// An airport of parts with the light aircraft's short runway between the stands and the airliners' long one:
+        /// the airliners taxi across it on their way out and in.
+        /// </summary>
+        static Airfield Between()
+        {
+            var near = new AirportRunway(0f, 0f, 90f, 1_200f, 30f, 10f, 10f);
+            var far = new AirportRunway(0f, -600f, 90f, 3_000f, 45f, 10f, 10f);
+            (IReadOnlyList<(float x, float z)>, CodeLetter) Line(params (float x, float z)[] points) => (points.ToList(), CodeLetter.C);
+            var lines = new List<(IReadOnlyList<(float x, float z)>, CodeLetter)>
+            {
+                Line((-580f, 190f), (580f, 190f)), Line((-580f, 0f), (-580f, 190f)), Line((580f, 0f), (580f, 190f)),
+                Line((-300f, 190f), (-300f, -410f)), Line((300f, 190f), (300f, -410f)),
+                Line((-1_480f, -410f), (1_480f, -410f)), Line((-1_480f, -410f), (-1_480f, -600f)), Line((1_480f, -410f), (1_480f, -600f)),
+            };
+            var f = new Airfield(7) { MovementsPerHour = 16, Network = new TaxiNetwork(near, lines, 75f, new List<(AirportRunway, float)> { (far, 90f) }) };
+            int id = 11;
+            foreach (AirportRunway runway in new[] { near, far })
+            {
+                Runway r = runway.ToFlightRunway();
+                r.Id = id++;
+                f.Runways.Add(r);
+            }
+
+            f.HoldingM.AddRange(new[] { 75.0, 90.0 });
+            f.AdmitsOn = (t, r) => r == 1 || t.Wingspan < 24;
+            for (int i = 0; i < 6; i++) f.Stands.Add(new Stand(-60 + 24 * i, 10, 280, 0, 24));
+            for (int i = 0; i < 4; i++) f.Stands.Add(new Stand(200 + 80 * i, 10, 300, 0, 36));
+            f.Taxiway.Add(new FlightPoint(-580, 10, 190));
+            f.Taxiway.Add(new FlightPoint(580, 10, 190));
+            return f;
+        }
+
+        static bool Rolls(Aircraft a) => a.Phase == FlightPhase.TakeOffRoll || a.Phase == FlightPhase.Landing || a.Phase == FlightPhase.LineUp;
+
+        [Test]
+        public void ARunwayOnTheWayIsFoundWithRoomToWaitShortOfIt()
+        {
+            Airfield f = Beyond();
+            FlightPath path = LightPlans.TaxiOut(f, f.Runways[1], true, Tourer(), 0, 1);
+            List<RunwayCrossing> ways = LightPlans.Crossings(f, path, 1, 8.3);
+            Assert.That(ways.Count, Is.EqualTo(1));
+            CollectionAssert.AreEqual(new[] { 0 }, ways[0].Runways);
+            Assert.That(path.PointAt(ways[0].Stop).Z, Is.InRange(40, 90), "short of it, on the stands' side");
+            Assert.That(path.PointAt(ways[0].Clear).Z, Is.InRange(-90, -40), "clear beyond it");
+            Assert.That(LightPlans.Crossings(f, LightPlans.TaxiOut(f, f.Runways[0], true, Tourer(), 0, 0), 0, 8.3), Is.Empty, "a taxiway beside a runway does not cross it");
+        }
+
+        [Test]
+        public void TheyTaxiAcrossTheAirlinersRunwayOnlyWhileItIsClear()
+        {
+            var sky = new Sky(Beyond()) { Airliners = new[] { Turboprop() } };
+            int crossed = 0, waited = 0;
+            var on = new HashSet<int>();
+            sky.Run(4 * 3600, () =>
+            {
+                foreach (LightAircraft a in sky.Light.Aircraft)
+                {
+                    bool taxies = a.Phase == LightPhase.TaxiOut || a.Phase == LightPhase.TaxiIn || a.Phase == LightPhase.TaxiBack;
+                    if (taxies && a.Agent.Speed <= 0 && a.Agent.Distance > 1) waited++;
+                    if (!taxies || !LightTraffic.TryPose(a, out FlightPose p) || Math.Abs(p.Z) > 15 + 5)
+                    {
+                        on.Remove(a.Id);
+                        continue;
+                    }
+
+                    if (on.Add(a.Id)) crossed++;
+                    Assert.That(sky.Light.ClearAt(7, 0, sky.Air.Clock), Is.GreaterThan(sky.Air.Clock), "the airliners are told");
+                    Assert.That(sky.Air.Aircraft.Any(Rolls), Is.False, $"at {sky.Air.Clock:0} s: " + string.Join(", ", sky.Air.Aircraft.Where(Rolls)));
+                }
+            });
+            Assert.That(crossed, Is.GreaterThan(10));
+            Assert.That(waited, Is.GreaterThan(0), "some had to wait");
+            Assert.That(sky.Light.Landings, Is.GreaterThan(10));
+            Assert.That(sky.Air.Landings, Is.GreaterThan(10));
+        }
+
+        [Test]
+        public void AirlinersTaxiAcrossTheirRunwayOnlyWhileNoneIsOnIt()
+        {
+            Airfield f = Between();
+            Assert.That(f.Router, Is.Not.Null);
+            Assert.That(LightTraffic.RunwayFor(f, Tourer()), Is.EqualTo(0));
+            var sky = new Sky(f) { Airliners = new[] { Turboprop() } };
+            int crossed = 0;
+            var on = new HashSet<int>();
+            sky.Run(4 * 3600, () =>
+            {
+                foreach (Aircraft a in sky.Air.Aircraft)
+                {
+                    FlightPose p = a.Airborne ? default : a.PoseOn(f);
+                    if (a.Airborne || Math.Abs(p.Z) > 15 + 13 || Math.Abs(p.X) > 600)
+                    {
+                        on.Remove(a.Id);
+                        continue;
+                    }
+
+                    if (on.Add(a.Id)) crossed++;
+                    Assert.That(sky.Light.Aircraft.Any(b => b.OnRunway && b.Phase != LightPhase.Vacate), Is.False,
+                        $"at {sky.Air.Clock:0} s {a} with " + string.Join(", ", sky.Light.Aircraft.Where(b => b.OnRunway).Select(b => b.Phase)));
+                }
+            });
+            Assert.That(crossed, Is.GreaterThan(20));
+            Assert.That(sky.Light.Landings, Is.GreaterThan(20));
+        }
+
+        [Test]
+        public void NoAirlinerComesUpBehindOneOnTheFinalApproach()
+        {
+            foreach (ApproachProcedure procedure in new[] { ApproachProcedure.Instrument, ApproachProcedure.Visual })
+            {
+                Airfield f = Field(6, 2_000, 4, 18);
+                f.Procedures.Add(procedure);
+                f.Procedures.Add(procedure);
+                var sky = new Sky(f) { Airliners = new[] { Turboprop() } };
+                double closest = double.PositiveInfinity;
+                string where = "";
+                bool round = false;
+                sky.Run(6 * 3600, () =>
+                {
+                    foreach (LightAircraft a in sky.Light.Aircraft)
+                    {
+                        round |= a.Phase == LightPhase.Orbit;
+                        if (a.Phase != LightPhase.Circuit && a.Phase != LightPhase.Orbit && a.Phase != LightPhase.Final && a.Phase != LightPhase.Join) continue;
+                        FlightPose p = a.Agent.Pose(a.Path);
+                        foreach (Aircraft b in sky.Air.Aircraft)
+                        {
+                            if (b.Phase != FlightPhase.Approach) continue;
+                            FlightPose q = b.PoseOn(f);
+                            // 100 m above or below is as good as 1 000 m beside.
+                            double d = Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Z - q.Z) * (p.Z - q.Z) + 100 * (p.Y - q.Y) * (p.Y - q.Y));
+                            if (d >= closest) continue;
+                            closest = d;
+                            where = $"{procedure} at {sky.Air.Clock:0} s: {a.Phase} {p}, {b} {q}";
+                        }
+                    }
+                });
+                TestContext.WriteLine($"{closest:0} m, {where}; {sky.Light.Landings} and {sky.Air.Landings} landings");
+                Assert.That(closest, Is.GreaterThan(500), where);
+                Assert.That(round, Is.True, "one waited on the downwind leg");
+                Assert.That(sky.Light.Landings, Is.GreaterThan(10));
+            }
+        }
+
+        [Test]
+        public void TheWaitOnTheDownwindLegStartsAndEndsOnTheCircuit()
+        {
+            var r = new Runway(-450, 0, 450, 0, 10, 30);
+            foreach (bool fromA in new[] { true, false })
+            {
+                FlightPath circuit = LightPlans.Circuit(r, fromA, LightPlans.TakeOff(r, fromA, Tourer()).End, 305);
+                double at = 0;
+                while (LightPlans.LeftOf(r, fromA, circuit.PointAt(at)) < 1_499 || LightPlans.AlongOf(r, fromA, circuit.PointAt(at)) > LightPlans.DecideAlongM) at += 1;
+                FlightPoint from = circuit.PointAt(at);
+                FlightPath orbit = LightPlans.Orbit(r, fromA, from), final = LightPlans.Arrive(r, fromA, from, 305);
+                Assert.That(orbit.End, Is.EqualTo(from));
+                foreach (double yaw in new[] { orbit.Sample(0).Yaw, orbit.Sample(orbit.Length).Yaw, final.Sample(0).Yaw })
+                    Assert.That(Math.Abs(Math.IEEERemainder(yaw - circuit.Sample(at).Yaw, 2 * Math.PI)), Is.LessThan(0.1));
+                Assert.That(final.Length, Is.EqualTo(circuit.Length - at).Within(0.1));
+                Assert.That(final.Length, Is.EqualTo(LightPlans.DecideToLandM).Within(300));
+                for (double d = 0; d < final.Length; d += 100) Assert.That(final.PointAt(d).DistanceTo(circuit.PointAt(at + d)), Is.LessThan(0.5));
+                FlightPath away = LightPlans.Leave(r, fromA, from, 0, Bounds, 305);
+                Assert.That(Math.Abs(Math.IEEERemainder(away.Sample(0).Yaw - circuit.Sample(at).Yaw, 2 * Math.PI)), Is.LessThan(0.1));
+                for (double d = 0; d < away.Length; d += 100) Assert.That(LightPlans.LeftOf(r, fromA, away.PointAt(d)), Is.GreaterThan(1_400), "away from the runway");
+            }
+        }
+
+        [Test]
+        public void TheRunwayIsTurnedRoundOnceThoseInTheCircuitAreDown()
+        {
+            var sky = new Sky(Field()) { UpwindX = 1, Wind = 6 };
+            bool Up(LightAircraft a) => a.OnRunway || a.Airborne && a.Phase != LightPhase.Leave || a.Phase == LightPhase.Holding;
+            void SameWay() => Assert.That(sky.Light.Aircraft.Where(Up).All(a => a.FromA == sky.Air.StateOf(7).Runways[0].FromA), Is.True, $"at {sky.Air.Clock} s");
+            sky.Run(3600, SameWay);
+            Until(sky, () => sky.Light.Aircraft.Any(a => a.Phase == LightPhase.Circuit && a.LandingsLeft >= 4), "one with landings left");
+            sky.UpwindX = -1;
+            double from = sky.Air.Clock;
+            sky.Run(1);
+            Assert.That(sky.Air.StateOf(7).Runways[0].FromA, Is.True, "not while it is in the air");
+            while (sky.Air.StateOf(7).Runways[0].FromA && sky.Air.Clock < from + 1800) sky.Run(0.5, SameWay);
+            Assert.That(sky.Air.StateOf(7).Runways[0].FromA, Is.False);
+            Assert.That(sky.Air.Clock - from, Is.LessThan(900), "after its next landing, not its last");
+            long before = sky.Light.TakeOffs;
+            sky.Run(3600, SameWay);
+            Assert.That(sky.Light.TakeOffs, Is.GreaterThan(before));
+        }
+
+        [Test]
+        public void ASavedFieldWithARunwayToCrossFliesOnTheSame()
+        {
+            foreach (bool beyond in new[] { true, false })
+            {
+                Sky Make() => new Sky(beyond ? Beyond() : Between()) { Airliners = new[] { Turboprop() } };
+                Sky a = Make();
+                bool crossing = false, coming = false;
+                for (int k = 0; k < 24; k++)
+                {
+                    a.Run(191);
+                    // Every other time in the middle of what the airliners ask about.
+                    for (int i = 0; i < 1200 && k % 2 == 0 && !a.Light.Aircraft.Any(x => k % 4 == 0 && beyond ? x.Crossing.Count > 0 : x.ToLandS < 30); i++) a.Run(0.5);
+                    crossing |= a.Light.Aircraft.Any(x => x.Crossing.Count > 0);
+                    coming |= a.Light.Aircraft.Any(x => x.ToLandS < 30);
+                    Sky b = Make();
+                    byte[] saved = a.Bytes();
+                    b.Load(saved);
+                    CollectionAssert.AreEqual(saved, b.Bytes());
+                    a.Run(120);
+                    b.Run(120);
+                    CollectionAssert.AreEqual(a.Bytes(), b.Bytes(), $"after {a.Air.Clock} s");
+                }
+
+                Assert.That(coming, Is.True);
+                if (beyond) Assert.That(crossing, Is.True);
+            }
+        }
+
+        [Test]
+        public void ASaveOfTheFirstVersionOpens()
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+            {
+                w.Write(2);
+                w.Write(5L);
+                w.Write(4L);
+                w.Write(12.5);
+                w.Write(0);
+                w.Write(1);
+                w.Write(1);
+                w.Write(11u);
+                w.Write(7L);
+                w.Write(1);
+                w.Write(0);
+                w.Write(1);
+                w.Write(true);
+                w.Write(true);
+                w.Write((byte)LightPhase.Circuit);
+                foreach (double v in new[] { 100.0, 40, 0 }) w.Write(v);
+                w.Write(3);
+                foreach (double v in new[] { 90.0, -200, 30, 0 }) w.Write(v);
+                w.Write(0);
+                w.Write(2.5);
+            }
+
+            stream.Position = 0;
+            var sky = new Sky(Field());
+            using (var r = new BinaryReader(stream)) sky.Light.Read(r, 1);
+            LightAircraft a = sky.Light.Aircraft.Single();
+            Assert.That(a.Burnt, Is.EqualTo(2.5));
+            Assert.That(a.Phase, Is.EqualTo(LightPhase.Circuit));
+            sky.Run(1);
+            Assert.That(a.ToLandS, Is.InRange(60, 400));
+        }
+
         [Test]
         public void AStandAnAirlinerUsesIsNotForThem()
         {
@@ -490,6 +758,22 @@ namespace OpenSquare.Tests
             double[] hours = LightNoiseSource.Of(f, types, null, null, new AerodromeRules()).MovementsPerHour;
             Assert.That(hours[3], Is.Zero, "not at night");
             Assert.That(hours[12], Is.GreaterThan(5));
+        }
+
+        [Test]
+        public void TheirNoiseTakesTheWindShareOfTheRunwayTheyFlyFrom()
+        {
+            // The short runway is drawn from the other end than the long one beside it: used the same way, its share from its own end A is the rest.
+            Airfield f = Field(6, 2_000);
+            f.Runways.Add(new Runway(450, -400, -450, -400, 10, 30));
+            LightNoiseSource light = LightNoiseSource.Of(f, new[] { Tourer() }, null, null, new AerodromeRules(), r => 0.9);
+            Assert.That(light.FromAShares[0], Is.EqualTo(0.9).Within(1e-9));
+            Assert.That(light.FromAShares[1], Is.EqualTo(0.1).Within(1e-9));
+            var layers = new NumberLayerSet(-10000f, -10000f, 20000f, 20000f, 8f);
+            NumberLayer layer = AirportNoise.Layer(layers);
+            AirportNoise.Build(new[] { new AirportNoiseSource { Field = f, Movements = new List<TypeMovements>(), Light = light } }, layer, NoiseRules.Default);
+            // Mostly towards the east, so the left-hand circuit is mostly north of it.
+            Assert.That(layer.Sample(0, 1_100), Is.GreaterThan(layer.Sample(0, -1_900) + 5));
         }
 
         [Test]

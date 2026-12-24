@@ -60,7 +60,7 @@ namespace OpenSquare.Presentation.Transport
                 if (p.Pitch > 0.02) pitch += ClimbAttitudeDegrees;
                 double left = a.Path.Length - a.Agent.Distance;
                 // The nose comes up over the last metres before it touches down.
-                if (a.Phase != LightPhase.Leave) pitch = Mathf.Lerp(FlareDegrees, pitch, Mathf.InverseLerp(0f, 80f, (float)left));
+                if (a.Phase != LightPhase.Leave && a.Phase != LightPhase.Orbit) pitch = Mathf.Lerp(FlareDegrees, pitch, Mathf.InverseLerp(0f, 80f, (float)left));
                 // Banked into the turn, as a coordinated turn (tan bank = v * rate / g).
                 double v = System.Math.Max(1.0, a.Agent.Speed);
                 double turn = System.Math.IEEERemainder(a.Path.Sample(a.Agent.Distance + v).Yaw - p.Yaw, 2 * System.Math.PI);

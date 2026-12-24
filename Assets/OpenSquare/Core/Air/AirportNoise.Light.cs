@@ -13,11 +13,16 @@ namespace OpenSquare.Core.Air
 
         public AerodromeRules Rules;
 
+        /// <summary>The share of the movements from end A of each runway, by its place (each type flies from the shortest that fits it); null: the source's own share.</summary>
+        public double[] FromAShares;
+
         /// <summary>
         /// The light aircraft of an airfield, or null when none fly there: their expected movements
         /// (<see cref="LightTraffic.ExpectedPerHour"/>) in the hours they fly and the curfew leaves open.
+        /// <paramref name="fromAShare"/>: the share of the time a runway is used from end A (null: half).
         /// </summary>
-        public static LightNoiseSource Of(Airfield f, IReadOnlyList<LightAircraftType> types, IReadOnlyList<AircraftType> airliners, AirportCurfew curfew, AerodromeRules rules)
+        public static LightNoiseSource Of(Airfield f, IReadOnlyList<LightAircraftType> types, IReadOnlyList<AircraftType> airliners, AirportCurfew curfew, AerodromeRules rules,
+            Func<Runway, double> fromAShare = null)
         {
             var stands = new List<int>();
             LightTraffic.LightStands(f, types, airliners, stands);
@@ -37,7 +42,14 @@ namespace OpenSquare.Core.Air
             double usual = LightTraffic.ExpectedPerHour(stands.Count, longest, rules);
             var hours = new double[24];
             for (int h = 0; h < 24; h++) hours[h] = rules.LightHour(h) && (curfew == null || curfew.AllowedPerHour(h, 1) > 0) ? usual : 0;
-            return new LightNoiseSource { Types = flying, MovementsPerHour = hours, Rules = rules };
+            double[] shares = null;
+            if (fromAShare != null)
+            {
+                shares = new double[f.Runways.Count];
+                for (int r = 0; r < shares.Length; r++) shares[r] = AirportMovements.ShareFromA(f, r, fromAShare);
+            }
+
+            return new LightNoiseSource { Types = flying, MovementsPerHour = hours, Rules = rules, FromAShares = shares };
         }
     }
 
@@ -70,10 +82,11 @@ namespace OpenSquare.Core.Air
                 int place = LightTraffic.RunwayFor(source.Field, t);
                 if (place < 0) continue;
                 Runway r = source.Field.Runways[place];
+                double fromAShare = light.FromAShares != null && place < light.FromAShares.Length ? light.FromAShares[place] : source.FromAShare;
                 for (int way = 0; way < 2; way++)
                 {
                     bool fromA = way == 0;
-                    double each = flights * (fromA ? source.FromAShare : 1 - source.FromAShare);
+                    double each = flights * (fromA ? fromAShare : 1 - fromAShare);
                     if (!(each > 0)) continue;
                     FlightPath takeOff = LightPlans.TakeOff(r, fromA, t);
                     Along(into, takeOff, r, 0, t.RotationSpeed * 0.6, t, each, true);

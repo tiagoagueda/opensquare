@@ -658,10 +658,16 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
+        /// <summary>What else keeps the runways (the light aircraft, <see cref="AirTraffic.RunwayOccupancy"/>) or null, and the movement clock: set before every step.</summary>
+        internal IRunwayOccupancy Others;
+
+        internal double Clock;
+
         /// <summary>No one is on the runway and no arrival is about to touch down on it.</summary>
         bool ClearToCross(int runway, Aircraft a)
         {
             if (RunwayFreeAt(runway, a) > 0) return false;
+            if (Others != null && !Others.MayCross(Airfield.Id, runway, Clock)) return false;
             foreach (Aircraft o in m_Planes)
             {
                 if (o.Runway != runway || o.Phase != FlightPhase.Approach || o.Path == null) continue;

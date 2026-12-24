@@ -48,7 +48,7 @@ namespace OpenSquare.Simulation.Transport
         {
             if (Book.Count == 0 && Lines.Count == 0)
             {
-                if (Book.Revision != m_NoiseRevision) FollowNoise();   // the last base's noise goes with it
+                if (NoiseMoved) FollowNoise();   // the last base's noise goes with it
                 return;
             }
 
@@ -72,6 +72,10 @@ namespace OpenSquare.Simulation.Transport
             {
                 m_Hour = hour;
                 lines.SampleHour(clock.CalendarMs, StopAt, TypeOf, HourAt(clock.CalendarMs, today));
+                FollowNoise();
+            }
+            else if (NoiseMoved)
+            {
                 FollowNoise();
             }
 

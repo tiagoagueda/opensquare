@@ -837,7 +837,7 @@ namespace OpenSquare.Core.Air
             return best;
         }
 
-        static bool InsidePolygon(IReadOnlyList<(float x, float z)> poly, (float x, float z) p)
+        internal static bool InsidePolygon(IReadOnlyList<(float x, float z)> poly, (float x, float z) p)
         {
             bool inside = false;
             for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)

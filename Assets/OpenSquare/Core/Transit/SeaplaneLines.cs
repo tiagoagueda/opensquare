@@ -419,26 +419,73 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The take-offs and landings at a base in each hour of the day (24 numbers), by service type
         /// and in its id's order, as flown on the lines' last day: each line's spread over its timetable
-        /// (<paramref name="nightAt"/>: whether a base is lit). For the noise contours (issue #1438).
+        /// (<paramref name="nightAt"/>: whether a base is lit). For the noise contours (issue #1438), which hear
+        /// them <paramref name="stepped"/>, so that what they hear changes only with <see cref="NoiseStamp"/>.
         /// </summary>
-        public SortedDictionary<string, double[]> HourlyAt(int baseId, Func<string, SeaplaneServiceType> typeOf, Func<int, bool> nightAt, SeaplaneRules rules = null)
+        public SortedDictionary<string, double[]> HourlyAt(int baseId, Func<string, SeaplaneServiceType> typeOf, Func<int, bool> nightAt, SeaplaneRules rules = null, bool stepped = false)
         {
             rules ??= SeaplaneRules.Current;
             var byType = new SortedDictionary<string, double[]>(StringComparer.Ordinal);
-            foreach (SeaplaneLine l in m_Lines.Values)
+            foreach (KeyValuePair<string, int[]> k in DayAndNight(baseId, typeOf, nightAt))
             {
-                int movements = l.Stats.LastDay.Movements / 2;
-                if (!l.Flying || movements <= 0 || (l.FromBase != baseId && l.ToBase != baseId)) continue;
-                SeaplaneServiceType type = typeOf?.Invoke(l.TypeId);
-                if (type == null) continue;
-                bool night = nightAt != null && nightAt(l.FromBase) && nightAt(l.ToBase);
-                HelicopterServiceType t = type.ToShuttle(night, rules.DayOpenMinute, rules.DayCloseMinute);
-                double minutes = Math.Max(1, t.CloseMinute - t.OpenMinute);
-                if (!byType.TryGetValue(l.TypeId, out double[] hours)) byType[l.TypeId] = hours = new double[24];
-                for (int h = 0; h < 24; h++) hours[h] += movements * Math.Max(0, Math.Min(t.CloseMinute, h * 60 + 60) - Math.Max(t.OpenMinute, h * 60)) / minutes;
+                SeaplaneServiceType type = typeOf(k.Key);
+                var hours = new double[24];
+                for (int lit = 0; lit < 2; lit++)
+                {
+                    HelicopterServiceType t = type.ToShuttle(lit == 1, rules.DayOpenMinute, rules.DayCloseMinute);
+                    double minutes = Math.Max(1, t.CloseMinute - t.OpenMinute), movements = stepped ? Stepped(k.Value[lit]) : k.Value[lit];
+                    for (int h = 0; h < 24; h++) hours[h] += movements * Math.Max(0, Math.Min(t.CloseMinute, h * 60 + 60) - Math.Max(t.OpenMinute, h * 60)) / minutes;
+                }
+
+                byType[k.Key] = hours;
             }
 
             return byType;
+        }
+
+        /// <summary>The take-offs and landings of a day at a base by service type: first those of the lines kept to the daylight, then those of the lines lit at both ends.</summary>
+        SortedDictionary<string, int[]> DayAndNight(int baseId, Func<string, SeaplaneServiceType> typeOf, Func<int, bool> nightAt)
+        {
+            var byType = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+            foreach (SeaplaneLine l in m_Lines.Values)
+            {
+                int movements = l.Stats.LastDay.Movements / 2;
+                if (!l.Flying || movements <= 0 || (l.FromBase != baseId && l.ToBase != baseId) || typeOf?.Invoke(l.TypeId) == null) continue;
+                bool lit = nightAt != null && nightAt(l.FromBase) && nightAt(l.ToBase);
+                if (!byType.TryGetValue(l.TypeId, out int[] n)) byType[l.TypeId] = n = new int[2];
+                n[lit ? 1 : 0] += movements;
+            }
+
+            return byType;
+        }
+
+        /// <summary>A number of movements in steps of a quarter of a doubling (under 1 dB), so the contours are not built again for a flight more or less.</summary>
+        static double Stepped(double movements) => movements <= 0 ? 0 : Math.Pow(2, Math.Round(4 * Math.Log(movements, 2)) / 4);
+
+        /// <summary>What the noise contours hear of the lines at the bases, as a text that changes when <see cref="HourlyAt"/>'s stepped numbers do; empty with no base.</summary>
+        public string NoiseStamp(IEnumerable<SeaplaneBase> bases, Func<string, SeaplaneServiceType> typeOf)
+        {
+            var night = new HashSet<int>();
+            foreach (SeaplaneBase b in bases)
+            {
+                if (b.NightOps) night.Add(b.Id);
+            }
+
+            var stamp = new System.Text.StringBuilder();
+            foreach (SeaplaneBase b in bases)
+            {
+                stamp.Append(b.Id).Append(':');
+                foreach (KeyValuePair<string, int[]> k in DayAndNight(b.Id, typeOf, night.Contains))
+                {
+                    stamp.Append(k.Key);
+                    foreach (int movements in k.Value) stamp.Append(' ').Append(Stepped(movements).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+                    stamp.Append(',');
+                }
+
+                stamp.Append(';');
+            }
+
+            return stamp.ToString();
         }
 
         /// <summary>Closes every line that touches a base (it was removed).</summary>

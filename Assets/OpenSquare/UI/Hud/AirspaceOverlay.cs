@@ -82,7 +82,7 @@ namespace OpenSquare.UI
         static AirspaceView s_View;
         static readonly List<AirspaceShape> s_Shapes = new List<AirspaceShape>();
         static readonly List<RunwayPairMark> s_Pairs = new List<RunwayPairMark>();
-        static (AirportSystem system, uint airports, int areas, int builds) s_For;
+        static (AirportSystem system, uint airports, uint seaplanes, int areas, int builds) s_For;
         static ColourPalette s_EntriesFor;
         static string s_EntriesLanguage;
 
@@ -137,7 +137,7 @@ namespace OpenSquare.UI
             s_Legend.Refresh();
         }
 
-        /// <summary>The shapes and pairs, again when an airport, a restricted area or a flight path changed.</summary>
+        /// <summary>The shapes and pairs, again when an airport, a seaplane base, a restricted area or a flight path changed.</summary>
         static void Gather()
         {
             World world = World.DefaultGameObjectInjectionWorld;
@@ -154,7 +154,7 @@ namespace OpenSquare.UI
 
             AirspaceBook book = AirTrafficSession.AirspaceIn(world);
             // The builds, not the paths' count: a runway turned or a route moved leaves as many.
-            (AirportSystem, uint, int, int) now = (system, system.Book.Revision, system.Restricted.Revision, book?.Builds ?? -1);
+            (AirportSystem, uint, uint, int, int) now = (system, system.Book.Revision, SeaplaneSystem.Of(world)?.Book.Revision ?? 0, system.Restricted.Revision, book?.Builds ?? -1);
             if (now == s_For) return;
             s_For = now;
             s_Shapes.Clear();

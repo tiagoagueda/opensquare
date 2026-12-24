@@ -257,15 +257,84 @@ namespace OpenSquare.Core.Air
                     continue;
                 }
 
-                if (up || p.Points.Count != 1 || p.Kind == AirportPartKind.Windsock) continue;
-                (float sx, float sz) = p.Kind == AirportPartKind.Stand ? AirportPartCatalog.StandSize(p) : AirportPartCatalog.Size(p);
-                if (sx <= 0f || sz <= 0f) continue;
-                double yaw = p.HeadingDeg * Math.PI / 180.0, dx = part.At.x - p.At.x, dz = part.At.z - p.At.z;
-                double along = Math.Abs(dx * Math.Sin(yaw) + dz * Math.Cos(yaw)), across = Math.Abs(dx * Math.Cos(yaw) - dz * Math.Sin(yaw));
-                if (along < sz * 0.5 + half && across < sx * 0.5 + half) return Translations.Mark("Something else stands here.");
+                if (!up && OnBuilding(p, part.At, half)) return Translations.Mark("Something else stands here.");
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Why a part of an airport may not be built where one of its heliport parts is (untranslated), or null: the same check
+        /// as <see cref="AirfieldRefusal"/>, asked from the other side. <paramref name="plan"/> is the airport's, with or without <paramref name="added"/>.
+        /// </summary>
+        public static string OverRefusal(AirportPlan plan, AirportPart added)
+        {
+            if (plan == null || added == null || HeliportCatalog.IsHeliKind(added.Kind)) return null;
+            var alone = new AirportPlan();
+            alone.Add(added.Clone());
+            foreach (AirportPart p in plan.Parts)
+            {
+                if (HeliportCatalog.IsHeliKind(p.Kind) && AirfieldRefusal(alone, plan, p) != null) return Translations.Mark("Something else stands here.");
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Whether ground a building takes (its middle, half its longer side) is on something an airport has there: a runway, a taxiway,
+        /// a road, an apron, a stand or a building. For what stands inside an airport and is not its part: a seaplane base's shore.
+        /// </summary>
+        public static bool OnField(AirportPlan airfield, (float x, float z) at, double half)
+        {
+            if (airfield == null) return false;
+            foreach (AirportPart p in airfield.Parts)
+            {
+                switch (p.Kind)
+                {
+                    case AirportPartKind.Runway:
+                    case AirportPartKind.Taxiway:
+                        if (OnLine(p, at, half + AirportPartCatalog.WidthOf(p) * 0.5)) return true;
+                        break;
+                    case AirportPartKind.ServiceRoad:
+                        if (OnLine(p, at, half + AirportPartCatalog.ServiceRoadWidth(p) * 0.5)) return true;
+                        break;
+                    case AirportPartKind.Apron:
+                        if (p.Points.Count < 3) break;
+                        if (AirportReview.InsidePolygon(p.Points, at) || OnLine(p, at, half) || ToSegment(at, p.Points[p.Points.Count - 1], p.Points[0]) < half) return true;
+                        break;
+                    default:
+                        if (!HeliportCatalog.IsHeliKind(p.Kind) && OnBuilding(p, at, half)) return true;
+                        break;
+                }
+            }
+
+            return false;
+        }
+
+        static bool OnLine(AirportPart p, (float x, float z) at, double reach)
+        {
+            for (int i = 1; i < p.Points.Count; i++)
+            {
+                if (ToSegment(at, p.Points[i - 1], p.Points[i]) < reach) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether ground (its middle, half its side) is on a stand or a building of an airport, a pier or a walkway along its whole length; never on what is under the ground.</summary>
+        static bool OnBuilding(AirportPart p, (float x, float z) at, double half)
+        {
+            if (p.Kind == AirportPartKind.Pier || p.Kind == AirportPartKind.Connector)
+            {
+                return !(p.Kind == AirportPartKind.Connector && p.Has(AirportPart.Tunnel)) && OnLine(p, at, half + Math.Max(6f, p.WidthM) * 0.5);
+            }
+
+            if (p.Points.Count != 1 || p.Kind == AirportPartKind.Windsock || p.Kind == AirportPartKind.RailHub) return false;
+            (float sx, float sz) = p.Kind == AirportPartKind.Stand ? AirportPartCatalog.StandSize(p) : AirportPartCatalog.Size(p);
+            if (sx <= 0f || sz <= 0f) return false;
+            double yaw = p.HeadingDeg * Math.PI / 180.0, dx = at.x - p.At.x, dz = at.z - p.At.z;
+            double along = Math.Abs(dx * Math.Sin(yaw) + dz * Math.Cos(yaw)), across = Math.Abs(dx * Math.Cos(yaw) - dz * Math.Sin(yaw));
+            return along < sz * 0.5 + half && across < sx * 0.5 + half;
         }
 
         static double ToSegment((float x, float z) p, (float x, float z) a, (float x, float z) b)

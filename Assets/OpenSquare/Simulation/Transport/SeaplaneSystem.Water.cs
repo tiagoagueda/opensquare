@@ -253,21 +253,25 @@ namespace OpenSquare.Simulation.Transport
         // ---------------------------------------------------------------- noise
 
         string m_NoiseStamp = string.Empty;
-        uint m_NoiseRevision = uint.MaxValue;
+        uint m_NoiseRevision = uint.MaxValue, m_NoiseLines = uint.MaxValue;
 
-        /// <summary>A number of movements in steps of a quarter of a doubling (under 1 dB), so the contours are not built again for a flight more or less.</summary>
-        static double Stepped(double movements) => movements <= 0 ? 0 : Math.Pow(2, Math.Round(4 * Math.Log(movements, 2)) / 4);
+        /// <summary>Whether a base or a line was built, changed or taken away since the contours last followed them.</summary>
+        bool NoiseMoved => Book.Revision != m_NoiseRevision || Lines.Version != m_NoiseLines;
 
-        /// <summary>Has the contours built again when the bases changed or their movements took a step.</summary>
+        /// <summary>
+        /// Has the contours built again when the bases changed or what they hear of the lines did
+        /// (<see cref="SeaplaneLineSet.NoiseStamp"/>), so they are always what a loaded game builds.
+        /// </summary>
         void FollowNoise()
         {
-            var stamp = new System.Text.StringBuilder();
-            foreach (SeaplaneBase b in Book.Bases) stamp.Append(b.Id).Append(':').Append(Stepped(Lines.MovementsAt(b.Id)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(';');
-            string now = stamp.ToString();
-            if (now == m_NoiseStamp && Book.Revision == m_NoiseRevision) return;
+            string now = Lines.NoiseStamp(Book.Bases, TypeOf);
+            bool same = now == m_NoiseStamp && (Book.Revision == m_NoiseRevision || now.Length == 0);
             m_NoiseStamp = now;
             m_NoiseRevision = Book.Revision;
+            m_NoiseLines = Lines.Version;
+            if (same) return;
             AirportNoiseSession.MarkDirty();
+            Traffic.NoiseSession.Stale = true;
         }
 
         /// <summary>Adds the seaplanes of every base to the airport noise contours (issue #1438), as their lines flew on their last day.</summary>
@@ -277,13 +281,9 @@ namespace OpenSquare.Simulation.Transport
             if (system == null) return;
             foreach (SeaplaneBase b in system.Book.Bases)
             {
-                foreach (KeyValuePair<string, double[]> t in system.Lines.HourlyAt(b.Id, TypeOf, id => system.Book.Find(id)?.NightOps ?? false))
+                foreach (KeyValuePair<string, double[]> t in system.Lines.HourlyAt(b.Id, TypeOf, id => system.Book.Find(id)?.NightOps ?? false, stepped: true))
                 {
                     SeaplaneServiceType type = TypeOf(t.Key);
-                    double sum = 0;
-                    foreach (double h in t.Value) sum += h;
-                    double step = sum > 0 ? Stepped(sum) / sum : 0;
-                    for (int h = 0; h < t.Value.Length; h++) t.Value[h] *= step;
                     AssetDefinition craft = string.IsNullOrEmpty(type?.VehicleAsset) ? null : AssetCatalog.Current?.Find(type.VehicleAsset)?.Definition;
                     AirportNoiseSource source = SeaplaneAirspace.NoiseOf(b, type, t.Value, craft?.WidthMetres ?? 0, craft?.DepthMetres ?? 0);
                     if (source != null) into.Add(source);
@@ -304,7 +304,7 @@ namespace OpenSquare.Simulation.Transport
             return any ? clock.DayNumber : long.MinValue;
         }
 
-        /// <summary>Why a building of a base may not stand on its ground (untranslated), or null: protected land, a road, a building or a utility is there, as for an airport's. The parts on the water take none.</summary>
+        /// <summary>Why a building of a base may not stand on its ground (untranslated), or null: protected land, a road, a building, a utility, a heliport or something of an airport is there. The parts on the water take none.</summary>
         static string ShoreRefusal(EntityManager em, AirportPart part, bool editor)
         {
             if (SeaplanePartCatalog.IsWaterPart(part.Kind) || part.Points.Count == 0) return null;
@@ -312,7 +312,29 @@ namespace OpenSquare.Simulation.Transport
             Rect2 footprint = AirportEditor.FootprintOf(part);
             if (AirportEditor.OverlapsSurfaceRoad(em, footprint)) return Translations.Mark("A road or railway runs through it.");
             if (TransportEditor.OverlapsBuilding(em, footprint)) return Translations.Mark("Buildings are in the way.");
-            return TransportEditor.OverlapsUtility(em, footprint) ? Translations.Mark("Something else stands here.") : null;
+            if (TransportEditor.OverlapsUtility(em, footprint) || HeliportEditor.OverlapsPart(em, footprint)) return Translations.Mark("Something else stands here.");
+            foreach (Airport a in AirportEditor.Book(em).All)
+            {
+                if (a.WholeLayout is AirportLayout layout && SeaplaneParts.OnField(AirportEditor.PlanOf(layout), part)) return Translations.Mark("Something else stands here.");
+            }
+
+            return null;
+        }
+
+        /// <summary>Whether a footprint is on a shore building of a seaplane base.</summary>
+        internal static bool OverlapsShore(EntityManager em, in Rect2 footprint)
+        {
+            SeaplaneSystem system = Of(em.World);
+            if (system == null) return false;
+            foreach (SeaplaneBase b in system.Book.Bases)
+            {
+                foreach (AirportPart p in b.Plan.Parts)
+                {
+                    if (!SeaplanePartCatalog.IsWaterPart(p.Kind) && p.Points.Count > 0 && Rect2.Overlap(footprint, AirportEditor.FootprintOf(p))) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

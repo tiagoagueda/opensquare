@@ -366,6 +366,63 @@ namespace OpenSquare.Tests
             Assert.IsNull(HeliportParts.AirfieldRefusal(field, null, Pad(0f, 300f, 0f, 13f, 20f, Roof())), "on the terminal's roof");
         }
 
+        [Test]
+        public void AnAirportsPartsKeepOffItsPads()
+        {
+            var plan = new AirportPlan();
+            HeliportParts.Add(plan, Pad(0f, 0f), 2);
+            plan.Add(Part(AirportPartKind.HeliStand, 60f, 0f));
+            AirportPart Line(AirportPartKind kind, float z)
+            {
+                var p = new AirportPart { Kind = kind, Letter = CodeLetter.C };
+                p.Points.Add((-500f, z));
+                p.Points.Add((500f, z));
+                return p;
+            }
+
+            foreach (AirportPartKind kind in new[] { AirportPartKind.Runway, AirportPartKind.Taxiway, AirportPartKind.ServiceRoad, AirportPartKind.Pier, AirportPartKind.Connector })
+            {
+                Assert.IsNotNull(HeliportParts.OverRefusal(plan, Line(kind, 0f)), kind + " over the pad");
+                Assert.IsNull(HeliportParts.OverRefusal(plan, Line(kind, 200f)), kind + " beside it");
+            }
+
+            AirportPart tunnel = Line(AirportPartKind.Connector, 0f);
+            tunnel.Flags = AirportPart.Tunnel;
+            Assert.IsNull(HeliportParts.OverRefusal(plan, tunnel), "a walkway under it");
+            foreach (AirportPartKind kind in new[] { AirportPartKind.Terminal, AirportPartKind.Hangar, AirportPartKind.Stand, AirportPartKind.FuelFarm })
+            {
+                Assert.IsNotNull(HeliportParts.OverRefusal(plan, Part(kind, 0f, 0f)), kind + " on the pad");
+                Assert.IsNotNull(HeliportParts.OverRefusal(plan, Part(kind, 60f, 0f)), kind + " on the stand");
+                Assert.IsNull(HeliportParts.OverRefusal(plan, Part(kind, 0f, 400f)), kind + " beside them");
+            }
+
+            Assert.IsNull(HeliportParts.OverRefusal(plan, Pad(0f, 0f)), "two pads are the heliport's own checks'");
+            var over = new AirportPlan();
+            HeliportParts.Add(over, Pad(0f, 0f, 0f, 13f, 20f, Roof()), 2);
+            Assert.IsNull(HeliportParts.OverRefusal(over, Part(AirportPartKind.Terminal, 0f, 0f)), "a terminal under a pad on a roof");
+            Assert.IsNotNull(HeliportParts.OverRefusal(over, Line(AirportPartKind.Runway, 0f)));
+        }
+
+        [Test]
+        public void ASeaplaneBasesShoreIsBesideAnAirportsPartsNotOnThem()
+        {
+            var field = new AirportPlan();
+            var runway = new AirportPart { Kind = AirportPartKind.Runway, WidthM = 45f };
+            runway.Points.Add((-1_000f, 0f));
+            runway.Points.Add((1_000f, 0f));
+            field.Add(runway);
+            field.Add(Part(AirportPartKind.Hangar, 0f, 300f));
+            var apron = new AirportPart { Kind = AirportPartKind.Apron };
+            apron.Points.AddRange(new[] { (300f, 200f), (700f, 200f), (700f, 500f), (300f, 500f) });
+            field.Add(apron);
+            field.Add(Pad(-500f, 300f));
+            foreach ((float x, float z) in new[] { (0f, 0f), (0f, 300f), (500f, 350f), (500f, 195f) }) Assert.IsTrue(SeaplaneParts.OnField(field, Part(AirportPartKind.Hangar, x, z)), $"{x}, {z}");
+            Assert.IsFalse(SeaplaneParts.OnField(field, Part(AirportPartKind.Hangar, 0f, 900f)));
+            Assert.IsFalse(SeaplaneParts.OnField(field, Part(AirportPartKind.Hangar, -500f, 300f)), "a pad is asked by its own ground");
+            Assert.IsFalse(SeaplaneParts.OnField(field, Part(AirportPartKind.FloatingBerth, 0f, 0f)), "what floats takes no ground");
+            Assert.IsFalse(SeaplaneParts.OnField(null, Part(AirportPartKind.Hangar)));
+        }
+
         // ---------------------------------------------------------------- congested pads
 
         static HelicopterServiceType Single() => new HelicopterServiceType

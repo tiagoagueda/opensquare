@@ -64,8 +64,9 @@ namespace OpenSquare.UI
             StaffOption(group, AirportEmployer.Border, "Jobs at the airport in view: border and customs");
         }
 
+        /// <summary>After the tools' own settings (the heliports' come last, from 450): the options card folds the rows after its third away.</summary>
         static void StaffOption(string group, AirportEmployer employer, [Localised] string name) =>
-            WorksOption(group, "airport-staff", 430 + (int)employer, "transport.airport.staff." + employer.ToString().ToLowerInvariant(), name,
+            WorksOption(group, "airport-staff", 460 + (int)employer, "transport.airport.staff." + employer.ToString().ToLowerInvariant(), name,
                 AirportEmployers.Icon(employer), () => PostsInView(employer), null);
 
         /// <summary>An employer's posts at the airport in the middle of the view (looked up twice a second); a dash with none there.</summary>

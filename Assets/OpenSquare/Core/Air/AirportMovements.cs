@@ -320,7 +320,7 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>A runway's share from end A; one parallel to the longest is used the way that one is (<see cref="AirTraffic"/>), so it takes its share.</summary>
-        static double ShareFromA(Airfield f, int runway, Func<Runway, double> fromAShare)
+        public static double ShareFromA(Airfield f, int runway, Func<Runway, double> fromAShare)
         {
             if (fromAShare == null) return 0.5;
             int longest = f.LongestRunway;

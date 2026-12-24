@@ -111,9 +111,9 @@ namespace OpenSquare.Simulation.Transport
             {
                 sources.AddRange(AirportMovements.Sources(f, types, s_Curfew, s_Profile, AirTrafficSession.Traffic.StateOf(f.Id), FromAShare));
                 // Its light aircraft (#1430), once for the airport: the airliners' sources, one a runway, do not count them.
-                LightNoiseSource light = LightAircraftSession.NoiseOf(f, types, s_Curfew, calendarMs);
+                LightNoiseSource light = LightAircraftSession.NoiseOf(f, types, s_Curfew, calendarMs, FromAShare);
                 if (light == null || f.Runways.Count == 0) continue;
-                sources.Add(new AirportNoiseSource { Field = f, Movements = new List<TypeMovements>(), Light = light, FromAShare = FromAShare(f.Runways[System.Math.Max(0, f.LongestRunway)]) });
+                sources.Add(new AirportNoiseSource { Field = f, Movements = new List<TypeMovements>(), Light = light });
             }
 
             SeaplaneSystem.AddNoiseSources(World.DefaultGameObjectInjectionWorld, sources); // the seaplane bases' movements (#1438)

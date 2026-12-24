@@ -297,7 +297,9 @@ why it cannot be built.
   there before does not stop another part. On top of the review it refuses fire cover or a
   charger on a pad's safety area, and stands that overlap one another or hold a charger or
   fire cover. The ground is checked too: water, a road or a building in the way, protected
-  land, another heliport or an airport (`HeliportEditor.GroundRefusal`). A heliport has at most
+  land, another heliport, an airport or a seaplane base's shore (`HeliportEditor.GroundRefusal`).
+  An airport and its parts keep off heliports and those shores in turn, and off the airport's
+  own pads and helicopter stands (`HeliportParts.OverRefusal`). A heliport has at most
   400 parts, and a part that names a pad or stand must name one of its own
   (`HeliportParts.JoinRefusal`). The deck of a roof pad reaches 40 m for its stands and chargers
   (`HeliportParts.DeckReachM`), and not into a taller building. The city must afford the part with all that comes with it, and
@@ -567,8 +569,8 @@ commands' `Level` field). `AirportGrading` gives each part a bed within the
 preferred gradients: a runway's graded strip, a taxiway's and stand's width,
 and one common plane under a preset. Beside a bed the ground is cut or filled
 at 1 : 1.5, up to 45 m away, so at most 30 m deep; deeper is refused.
-The ground under the airport's own runways, taxiways, stands and buildings is
-never touched for a part added beside them; a taxiway meets them at their
+The ground under the airport's own runways, taxiways, stands, buildings and
+heliport parts is never touched for a part added beside them; a taxiway meets them at their
 height, and one that cannot within its limit is refused.
 `TerrainGrading` works the cubic metres and the price with the terraforming
 tool's rates (`Terraformer.Price`), shown before the click as part of the
@@ -1619,8 +1621,8 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   shaped for station parts to adopt once #1362 builds them; air cargo
   (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
   loading places.
-- The de-icing pad and the RNAV procedure have no model, and the GBAS station's
-  has no picture yet, so their tiles show a pictogram.
+- The de-icing pad and the RNAV procedure have no model, so their tiles show a
+  pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
   tool sets it as the runway is drawn (#1448).
 - The heliport tools have no undo, as the airports' have none; the ground of a heliport from
@@ -1770,7 +1772,8 @@ there. After its time on the ground each flies a **training flight** of
 last, or a **private flight** off the map's edge and back. The other stands
 take **visitors**, which land, park and leave for good. The circuit runs
 1 500 m beside the runway at `light.circuit_height_m`, with a 1 200 m final at
-4 degrees; those coming in join its downwind leg from outside, above it.
+4 degrees; those coming in join its downwind leg from outside, at the circuit's
+height before they come to where airliners fly their own visual downwind.
 
 **Rules of the air.** They take off by day, from `light.from_hour` to
 `light.to_hour`, in weather to fly by sight and a crosswind they can take, and
@@ -1781,11 +1784,21 @@ stand after five minutes (after half an hour at a runway that is never free). Of
 those ready to go the one that has waited longest leaves first. Airliners
 come first: a light aircraft does not line up, and goes around, when an airliner
 is on the runway, 90 s from landing, or took off or landed less than 120 s ago,
-and an airliner never lines up or lands on one. After five go-arounds in a
-row it flies away. One light aircraft at a time moves on the taxiways, and it
-waits up to three minutes for airliners there; it takes no part in the taxiway
-blocks. They keep behind one another in the circuit and use the runway the way
-the airliners do.
+and an airliner never lines up or lands on one. It turns in from the downwind
+leg only when no airliner lands before it or within 90 s after it, so none comes
+up behind it on the final approach; until then it flies left-hand rounds there.
+After five go-arounds and rounds in a row it flies away. One light aircraft at a
+time moves on the taxiways, and it waits up to three minutes for airliners
+there; it takes no part in the taxiway blocks. It crosses a runway on its way
+(`LightPlans.Crossings`) only when nobody is on that runway or about to land on
+it, waiting short of it until then, and the airliners keep off the runway until
+it is across. An airliner taxies across a runway only when no light aircraft is
+on it or less than 25 s from landing (`IRunwayOccupancy.MayCross`); one further
+out goes around for it. They keep behind one another in the circuit and use the
+runway the way the airliners do: it is turned round only when none of them uses
+it (`IRunwayOccupancy.InUse`), and while the wind wants it turned
+(`AirTraffic.TurnWanted`) no flight starts and those in the circuit stop at
+their next landing.
 
 **Money and fuel.** Each landing pays `light.landing_fee_cents` and each
 touch-and-go `light.touch_fee_cents`, on the landing-fee line (a concession
@@ -1797,7 +1810,8 @@ bay or a fuel farm. Avgas does not come out of the farm's jet fuel.
 **Noise.** The contours ("Noise, curfews and zoning") hear them: the circuits,
 the touch-and-goes and the flights out and in, at full power in the climb, 5 dB
 less in level flight and 8 dB less going down, with the movements an hour the
-airfield's light stands are expected to fly (`LightTraffic.ExpectedPerHour`).
+airfield's light stands are expected to fly (`LightTraffic.ExpectedPerHour`),
+each runway used either way by the wind's share for that runway.
 
 The ruleset's `aerodrome_rules.light` sub-table, which a region may change:
 
@@ -1814,9 +1828,12 @@ The ruleset's `aerodrome_rules.light` sub-table, which a region may change:
 | `min_visibility_m`, `min_ceiling_m` | 5 000, 450 | the weather they take off in |
 | `landing_fee_cents`, `touch_fee_cents` | 1 500, 500 | what a landing and a touch-and-go pay |
 
-Saved: the save section `air.light-aircraft` (order 589, version 1) keeps each
+Saved: the save section `air.light-aircraft` (order 589, version 2) keeps each
 aircraft with its type, stand, runway, phase and place on its path, and each
-airfield's next visitor and flight; an older save opens with none and the
+airfield's next visitor and flight; since version 2 also the seconds to its
+touchdown and the runways it is taxiing across, which the airliners ask for
+first after a load (a version 1 save has them from its first step). A save
+without the section opens with none and the
 airfields fill as new ones do. Console: `light-aircraft`. Code:
 `Core/Air/LightTraffic.cs` (who flies, the rules of the air, saving),
 `LightAircraft.cs` (the types and the paths), `LightCharges.cs`,
@@ -2092,6 +2109,7 @@ approach does not avoid terrain; paths of two airports that run side by
 side without crossing are not kept apart, and the levels are worked out
 for a typical airliner (a slower climb is a little lower); emergency
 helicopters (police, air ambulance) do not ask the airspace; air routes are bearings, not the
-neighbours' airports (#223); a curfew is a city policy (#1422) and there are no passengers boarding
-(the airport's capacity, #219, carries the economy); no air pollution from
-the engines; the contours follow the runway's axis, not the routes flown.
+neighbours' airports (#223); the passengers who walk to and from the planes are
+only seen: the airport's capacity (#219) carries the economy; no air pollution
+from the engines; the airliners' contours follow the runway's axis, not the
+routes flown (the light aircraft's follow their circuit).

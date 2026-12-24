@@ -54,6 +54,12 @@ namespace OpenSquare.Core.Air
 
         /// <summary>From the holding point back to its stand: it was too late to take off, or never got the runway.</summary>
         TaxiBack,
+
+        /// <summary>One round on the downwind leg while an airliner lands.</summary>
+        Orbit,
+
+        /// <summary>From there in to touchdown.</summary>
+        Final,
     }
 
     /// <summary>One light aircraft (issue #1430). Its path is derived from what is saved (<see cref="LightTraffic.PathOf"/>).</summary>
@@ -86,11 +92,24 @@ namespace OpenSquare.Core.Air
         /// <summary>Where the leg it flies started (lift-off, or where it went around).</summary>
         public FlightPoint From;
 
-        /// <summary>Go-arounds since its last landing.</summary>
+        /// <summary>Go-arounds, and rounds waited on the downwind leg, since its last landing.</summary>
         public int Missed;
 
         /// <summary>Litres burnt since it last took on fuel.</summary>
         public double Burnt;
+
+        /// <summary>
+        /// Seconds to its touchdown (infinite while it is not coming in), the ids of the runways it is taxiing across and the seconds until it is
+        /// clear of them. Saved, though they follow from its path: the airliners ask before the path is there again after a load.
+        /// </summary>
+        public double ToLandS = double.PositiveInfinity;
+
+        public readonly List<int> Crossing = new List<int>();
+        public double CrossingS;
+
+        /// <summary>The runways its path on the ground crosses, and the path they were worked out for. Not saved.</summary>
+        internal List<RunwayCrossing> Ways;
+        internal FlightPath WaysFor;
 
         /// <summary>Its type and its runway's place, looked up each step, and its path (null while it stands still), with the airfield it was built for. Not saved.</summary>
         public LightAircraftType Type;
@@ -101,7 +120,8 @@ namespace OpenSquare.Core.Air
         public bool OnRunway => Phase == LightPhase.LineUp || Phase == LightPhase.TakeOff || Phase == LightPhase.Touch ||
                                 Phase == LightPhase.Landing || Phase == LightPhase.Vacate;
 
-        public bool Airborne => Phase == LightPhase.Circuit || Phase == LightPhase.Leave || Phase == LightPhase.Join;
+        public bool Airborne => Phase == LightPhase.Circuit || Phase == LightPhase.Leave || Phase == LightPhase.Join ||
+                                Phase == LightPhase.Orbit || Phase == LightPhase.Final;
 
         /// <summary>Whether it is somewhere on the map (not away on a private flight).</summary>
         public bool OnMap => Phase != LightPhase.Away;
@@ -145,7 +165,9 @@ namespace OpenSquare.Core.Air
     /// fly training circuits or private flights off the map, others visit.
     /// They share the runways with the airliners and always give way to them
     /// (<see cref="AirTraffic"/> asks <see cref="ClearAt"/> whether one of them
-    /// is on a runway), take off by day in good weather only, keep to the
+    /// is on a runway or crossing it), hold short of the runways they taxi across,
+    /// turn in to land only when no airliner is due before them or close behind,
+    /// take off by day in good weather only, keep to the
     /// airport's closures and to the crosswind they can take, and go round again
     /// when the runway is not clear. One of them at a time moves on an
     /// airfield's taxiways. On the airliners' clock, true to speed. Deterministic:
@@ -163,7 +185,10 @@ namespace OpenSquare.Core.Air
         /// <summary>An airliner this close to touching down has the runway to itself, and they keep off it this long after one took off or landed (wake), seconds.</summary>
         public const double AirlinerGapS = 90, WakeGapS = 120;
 
-        /// <summary>After this many go-arounds in a row it flies away to land elsewhere.</summary>
+        /// <summary>No airliner starts to taxi across a runway this long before one of them lands on it, seconds; one further off goes around for it.</summary>
+        public const double CrossGapS = 25;
+
+        /// <summary>After this many go-arounds or rounds in a row it flies away to land elsewhere.</summary>
         public const int MaxMissed = 5;
 
         /// <summary>They wait this long for airliners on the taxiways, seconds, then go.</summary>
@@ -543,7 +568,7 @@ namespace OpenSquare.Core.Air
             foreach (LightAircraft a in m_Aircraft)
             {
                 if (a.AirfieldId != airfieldId) continue;
-                if (a.Phase == LightPhase.Join || a.Phase == LightPhase.Circuit || a.Phase == LightPhase.Touch) n++;
+                if (a.Phase == LightPhase.Join || a.Phase == LightPhase.Circuit || a.Phase == LightPhase.Touch || a.Phase == LightPhase.Orbit || a.Phase == LightPhase.Final) n++;
                 else if (a.LandingsLeft > 0 && a.Phase >= LightPhase.Pushback && a.Phase <= LightPhase.TakeOff) n++;
             }
 
@@ -552,21 +577,22 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// Gives an aircraft its runway and the way it is used now, the airliners' way into the wind; false while the
-        /// crosswind is more than it takes, or while others still fly the other way round (they land first).
+        /// crosswind is more than it takes, while the runway waits to be turned round (<see cref="AirTraffic.TurnWanted"/>), or
+        /// while others still fly the other way round (they land first).
         /// </summary>
         bool TryUse(LightAircraft a, Airfield f)
         {
             int r = RunwayFor(f, a.Type);
             if (r < 0) return false;
             if (f.CrosswindLimitKt != null && Air.CrosswindKt(f.Runways[r]) > f.CrosswindLimitKt(a.Type.Airframe)) return false;
+            if (Air.TurnWanted(f.Id, r)) return false;
             AirTraffic.AirfieldState air = Air.StateOf(f.Id);
             bool fromA = air == null || r >= air.Runways.Count || air.Runways[r].FromA;
             int id = f.RunwayId(r);
             foreach (LightAircraft b in m_Aircraft)
             {
                 if (b == a || b.AirfieldId != a.AirfieldId || b.RunwayId != id || b.FromA == fromA) continue;
-                if (b.Phase != LightPhase.Parked && b.Phase != LightPhase.Away && b.Phase != LightPhase.TaxiIn && b.Phase != LightPhase.TaxiBack &&
-                    b.Phase != LightPhase.Leave) return false;
+                if (Uses(b)) return false;
             }
 
             a.Runway = r;
@@ -574,6 +600,10 @@ namespace OpenSquare.Core.Air
             a.FromA = fromA;
             return true;
         }
+
+        /// <summary>Whether an aircraft is on its way to its runway, on it, or round it in the air.</summary>
+        static bool Uses(LightAircraft b) => b.Phase != LightPhase.Parked && b.Phase != LightPhase.Away && b.Phase != LightPhase.TaxiIn &&
+                                             b.Phase != LightPhase.TaxiBack && b.Phase != LightPhase.Leave;
 
         /// <summary>Whether an aircraft off the runway may taxi to its stand now: no other light one is moving on the ground, and no airliner is on the taxiways (unless it has waited long).</summary>
         bool GroundClear(LightAircraft a, double waited) =>
@@ -614,6 +644,7 @@ namespace OpenSquare.Core.Air
             {
                 if (b == a || b.AirfieldId != a.AirfieldId) continue;
                 if ((b.OnRunway || b.Phase == LightPhase.Exit) && Shares(f, a.Runway, b.Runway, a.FromA)) return false;
+                if (b.Crossing.Contains(a.RunwayId)) return false;
             }
 
             foreach (Aircraft b in Air.Aircraft)
@@ -632,14 +663,83 @@ namespace OpenSquare.Core.Air
             return !(Clock < rs.LastTakeOff + WakeGapS) && !(Clock >= rs.LastArrival && Clock < rs.LastArrival + WakeGapS);
         }
 
-        /// <summary>When a light aircraft on the runway, or on one that crosses it, is off it (<see cref="AirTraffic.RunwayOccupancy"/>); <paramref name="clock"/> when none is.</summary>
+        /// <summary>
+        /// Whether an aircraft may turn in from the downwind leg: no airliner lands before it or less than <see cref="AirlinerGapS"/>
+        /// after it, so none comes up behind it on the final approach, and the wake of the last one will be gone.
+        /// </summary>
+        bool FinalClear(LightAircraft a, Airfield f)
+        {
+            double left = LightPlans.DecideToLandM / ((a.Type.CircuitSpeed + a.Type.ApproachSpeed) * 0.5);
+            foreach (Aircraft b in Air.Aircraft)
+            {
+                if (b.AirfieldId == a.AirfieldId && Shares(f, a.Runway, b.Runway, a.FromA) && GoAround.SecondsToTouchdown(b) < left + AirlinerGapS) return false;
+            }
+
+            AirTraffic.AirfieldState s = Air.StateOf(a.AirfieldId);
+            if (s == null || a.Runway >= s.Runways.Count) return true;
+            // The last arrival is the one booked, still to come while it is on the approach: that one was looked at above.
+            double last = s.Runways[a.Runway].LastArrival;
+            return !(Clock >= last && Clock + left < last + WakeGapS);
+        }
+
+        /// <summary>
+        /// Whether an aircraft may taxi across the runway at a place, <paramref name="seconds"/> until it is clear of it: nobody on it
+        /// or crossing it, and no landing on it until well after.
+        /// </summary>
+        bool MayTaxiAcross(LightAircraft a, Airfield f, int runway, double seconds)
+        {
+            int id = f.RunwayId(runway);
+            foreach (LightAircraft b in m_Aircraft)
+            {
+                if (b == a || b.AirfieldId != a.AirfieldId) continue;
+                if (b.Crossing.Contains(id) || (b.RunwayId == id && (b.OnRunway || b.ToLandS < seconds + DecisionS))) return false;
+            }
+
+            double gap = Math.Max(FlightPlans.ArrivalGapS, seconds + GoAround.DecisionS + DecisionS);
+            foreach (Aircraft b in Air.Aircraft)
+            {
+                if (b.AirfieldId == a.AirfieldId && b.Runway == runway && (b.OnRunway || GoAround.SecondsToTouchdown(b) < gap)) return false;
+            }
+
+            RunwayBlock ground = Air.RunwayBlockOf(a.AirfieldId, runway);
+            return ground == null || ground.IsFree;
+        }
+
+        /// <summary>Whether an airliner may start across the runway (<see cref="AirTraffic.RunwayOccupancy"/>): no light aircraft on it or about to land on it.</summary>
+        public bool MayCross(long airfieldId, int runway, double clock)
+        {
+            if (ClearAt(airfieldId, runway, clock) > clock) return false;
+            int id = Air?.AirfieldOf(airfieldId)?.RunwayId(runway) ?? 0;
+            foreach (LightAircraft a in m_Aircraft)
+            {
+                if (a.AirfieldId == airfieldId && a.RunwayId == id && a.ToLandS < CrossGapS) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether a light aircraft still uses the runway the way it is used now (<see cref="AirTraffic.RunwayOccupancy"/>).</summary>
+        public bool InUse(long airfieldId, int runway)
+        {
+            int id = Air?.AirfieldOf(airfieldId)?.RunwayId(runway) ?? 0;
+            foreach (LightAircraft a in m_Aircraft)
+            {
+                if (a.AirfieldId == airfieldId && a.RunwayId == id && Uses(a)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>When a light aircraft on the runway, on one that crosses it, or taxiing across it, is off it (<see cref="AirTraffic.RunwayOccupancy"/>); <paramref name="clock"/> when none is.</summary>
         public double ClearAt(long airfieldId, int runway, double clock)
         {
             double at = clock;
             foreach (LightAircraft a in m_Aircraft)
             {
-                if (a.AirfieldId != airfieldId || !a.OnRunway) continue;
+                if (a.AirfieldId != airfieldId || (!a.OnRunway && a.Crossing.Count == 0)) continue;
                 Airfield f = Air?.AirfieldOf(airfieldId);
+                if (f != null && a.Crossing.Contains(f.RunwayId(runway))) at = Math.Max(at, clock + a.CrossingS);
+                if (!a.OnRunway) continue;
                 bool shares = f == null || a.Runway < 0 || runway >= f.Runways.Count || Shares(f, runway, a.Runway, true);
                 if (shares) at = Math.Max(at, clock + a.SecondsOnRunway);
             }
@@ -670,6 +770,8 @@ namespace OpenSquare.Core.Air
                 case LightPhase.TaxiIn: return LightPlans.TaxiIn(f, r, a.FromA, a.Type, stand, a.Runway);
                 case LightPhase.TaxiBack: return LightPlans.TaxiBack(f, r, a.FromA, a.Type, stand, a.Runway);
                 case LightPhase.Leave: return LightPlans.Leave(r, a.FromA, a.From, a.Bearing, m_Now.Bounds, m_Rules.LightCircuitHeightM);
+                case LightPhase.Orbit: return LightPlans.Orbit(r, a.FromA, a.From);
+                case LightPhase.Final: return LightPlans.Arrive(r, a.FromA, a.From, m_Rules.LightCircuitHeightM);
                 case LightPhase.Join: return LightPlans.Join(r, a.FromA, a.Bearing, m_Now.Bounds, m_Rules.LightCircuitHeightM);
                 default: return null;
             }
@@ -702,6 +804,7 @@ namespace OpenSquare.Core.Air
             a.Agent = new FlyingAgent(0, speed);
             a.Wait = 0;
             a.Path = PathOf(a, a.PathFor);
+            a.Crossing.Clear();
         }
 
         void Park(LightAircraft a, double wait)
@@ -712,10 +815,19 @@ namespace OpenSquare.Core.Air
             a.Wait = wait;
             a.LandingsLeft = 0;
             a.Missed = 0;
+            a.Crossing.Clear();
         }
 
-        /// <summary>Moves one aircraft; false when it is gone (a visitor off the map).</summary>
+        /// <summary>Moves one aircraft and says when it lands; false when it is gone (a visitor off the map).</summary>
         bool Advance(LightAircraft a, double seconds)
+        {
+            bool stays = Move(a, seconds);
+            bool lands = a.Path != null && (a.Phase == LightPhase.Circuit || a.Phase == LightPhase.Join || a.Phase == LightPhase.Final);
+            a.ToLandS = lands ? (a.Path.Length - a.Agent.Distance) / Math.Max(1, a.Agent.Speed) : double.PositiveInfinity;
+            return stays;
+        }
+
+        bool Move(LightAircraft a, double seconds)
         {
             Airfield f = m_Fields[a.AirfieldId];
             FieldState s = m_States[a.AirfieldId];
@@ -730,12 +842,13 @@ namespace OpenSquare.Core.Air
                     if (a.Agent.Step(a.Path, seconds, LightPlans.PushbackSpeed, 0, 0.3, 0.5)) Enter(a, LightPhase.TaxiOut, 0);
                     return true;
                 case LightPhase.TaxiOut:
-                    if (a.Agent.Step(a.Path, seconds, LightPlans.TaxiSpeed, 0, TaxiAccel, TaxiDecel)) a.Phase = LightPhase.Holding;
+                    if (Taxi(a, f, seconds)) a.Phase = LightPhase.Holding;
                     return true;
                 case LightPhase.Holding:
                     a.Wait += seconds;
-                    bool may = MayCome(a.AirfieldId);
-                    double limit = may ? HoldBusyS : HoldShutS;
+                    // The runway waits to be turned round: back to the stand, and out to the other end later.
+                    bool turn = Air.TurnWanted(a.AirfieldId, a.Runway), may = MayCome(a.AirfieldId) && !turn;
+                    double limit = turn ? 0 : may ? HoldBusyS : HoldShutS;
                     if (may && RunwayFree(a, f)) Enter(a, LightPhase.LineUp, 0);
                     else if (a.Wait >= limit && GroundClear(a, a.Wait - limit)) Enter(a, LightPhase.TaxiBack, 0);
                     return true;
@@ -747,6 +860,8 @@ namespace OpenSquare.Core.Air
                     if (a.Agent.Step(a.Path, seconds, t.RotationSpeed, t.RotationSpeed, t.Airframe.Acceleration, t.Airframe.Braking)) LiftOff(a);
                     return true;
                 case LightPhase.Circuit:
+                case LightPhase.Orbit:
+                case LightPhase.Final:
                     Circle(a, f, t.CircuitSpeed, seconds);
                     return true;
                 case LightPhase.Join:
@@ -770,7 +885,7 @@ namespace OpenSquare.Core.Air
                     return true;
                 case LightPhase.TaxiIn:
                 case LightPhase.TaxiBack:
-                    if (!a.Agent.Step(a.Path, seconds, LightPlans.TaxiSpeed, 0, TaxiAccel, TaxiDecel)) return true;
+                    if (!Taxi(a, f, seconds)) return true;
                     if (a.Burnt > 0)
                     {
                         Litres += a.Burnt;
@@ -797,6 +912,42 @@ namespace OpenSquare.Core.Air
                     Enter(a, LightPhase.Join, t.CruiseSpeed);
                     return true;
             }
+        }
+
+        /// <summary>Taxies on, short of each runway on its way until that is its to cross; true at the path's end.</summary>
+        bool Taxi(LightAircraft a, Airfield f, double seconds)
+        {
+            if (!ReferenceEquals(a.WaysFor, a.Path))
+            {
+                a.Ways = LightPlans.Crossings(f, a.Path, a.Runway, a.Type.Airframe.Length);
+                a.WaysFor = a.Path;
+            }
+
+            double d = a.Agent.Distance, v = a.Agent.Speed, limit = double.PositiveInfinity;
+            bool crossing = false;
+            foreach (RunwayCrossing x in a.Ways)
+            {
+                if (d >= x.Clear) continue;
+                double needs = (x.Clear - d) / LightPlans.TaxiSpeed + LightPlans.TaxiSpeed / TaxiAccel;
+                // Past where it waits it goes on across (it was given the runway there, or the airport changed round it).
+                bool goes = d > x.Stop + 1 || (a.Crossing.Count > 0 && x.Runways.TrueForAll(r => a.Crossing.Contains(f.RunwayId(r))));
+                if (!goes && !crossing && x.Stop - d <= v * v / (2 * TaxiDecel) + v * seconds + 1) goes = x.Runways.TrueForAll(r => MayTaxiAcross(a, f, r, needs));
+                if (!goes)
+                {
+                    limit = x.Stop;
+                    break;
+                }
+
+                crossing = true;
+                a.Crossing.Clear();
+                foreach (int r in x.Runways) a.Crossing.Add(f.RunwayId(r));
+                a.CrossingS = needs;
+            }
+
+            if (!crossing) a.Crossing.Clear();
+            if (!TaxiBlocks.Step(ref a.Agent, a.Path, limit, seconds, LightPlans.TaxiSpeed, TaxiAccel, TaxiDecel)) return false;
+            a.Crossing.Clear();
+            return true;
         }
 
         /// <summary>The longest ready first, then by id: a total order, so every machine sends the same one.</summary>
@@ -854,11 +1005,46 @@ namespace OpenSquare.Core.Air
             Enter(a, a.LandingsLeft > 0 ? LightPhase.Circuit : LightPhase.Leave, a.Agent.Speed);
         }
 
+        /// <summary>Whether an aircraft came past the place on the downwind leg where it decides to turn in, <paramref name="was"/> metres along its path before this step.</summary>
+        static bool Decides(LightAircraft a, Airfield f, double was)
+        {
+            double left = a.Path.Length - a.Agent.Distance;
+            if ((a.Phase != LightPhase.Circuit && a.Phase != LightPhase.Join) || left < 2_000 || left > 5_000) return false;
+            Runway r = f.Runways[a.Runway];
+            FlightPoint before = a.Path.PointAt(was), now = a.Path.PointAt(a.Agent.Distance);
+            return LightPlans.LeftOf(r, a.FromA, now) > LightPlans.CircuitOffsetM * 0.5 &&
+                   LightPlans.AlongOf(r, a.FromA, before) > LightPlans.DecideAlongM && LightPlans.AlongOf(r, a.FromA, now) <= LightPlans.DecideAlongM;
+        }
+
+        /// <summary>From the downwind leg: in to land when the final approach is clear, else one more round there, or away after too many.</summary>
+        void TurnIn(LightAircraft a, Airfield f)
+        {
+            a.From = a.Path.PointAt(a.Agent.Distance);
+            if (FinalClear(a, f))
+            {
+                Enter(a, LightPhase.Final, a.Agent.Speed);
+                return;
+            }
+
+            a.Missed++;
+            if (a.Missed >= MaxMissed) a.LandingsLeft = 0;
+            Enter(a, a.Missed >= MaxMissed ? LightPhase.Leave : LightPhase.Orbit, a.Agent.Speed);
+        }
+
         /// <summary>Flies the circuit (or in to it), keeping behind the one ahead, and lands, touches and goes, or goes around.</summary>
         void Circle(LightAircraft a, Airfield f, double cruise, double seconds)
         {
             if (Follows(a)) cruise = Math.Max(a.Type.ApproachSpeed, cruise * 0.8);
-            bool down = a.Agent.Step(a.Path, seconds, cruise, a.Type.ApproachSpeed, AirAccel, AirDecel);
+            double was = a.Agent.Distance;
+            bool round = a.Phase == LightPhase.Orbit;
+            bool down = a.Agent.Step(a.Path, seconds, cruise, round ? cruise : a.Type.ApproachSpeed, AirAccel, AirDecel);
+            if (round ? down : Decides(a, f, was) && !FinalClear(a, f))
+            {
+                TurnIn(a, f);
+                return;
+            }
+
+            if (round) return;
             double left = (a.Path.Length - a.Agent.Distance) / Math.Max(1, a.Agent.Speed);
             if ((down || left < DecisionS) && !RunwayFree(a, f))
             {
@@ -873,8 +1059,8 @@ namespace OpenSquare.Core.Air
             if (!down) return;
             Landings++;
             a.Missed = 0;
-            // Too late, or shut, to take off again: this landing is the last.
-            a.LandingsLeft = MayCome(a.AirfieldId) ? a.LandingsLeft - 1 : 0;
+            // Too late, or shut, or the runway to be turned round, to take off again: this landing is the last.
+            a.LandingsLeft = MayCome(a.AirfieldId) && !Air.TurnWanted(a.AirfieldId, a.Runway) ? a.LandingsLeft - 1 : 0;
             bool touch = a.LandingsLeft > 0;
             Landed?.Invoke(a, touch);
             Enter(a, touch ? LightPhase.Touch : LightPhase.Landing, a.Agent.Speed);
@@ -902,7 +1088,8 @@ namespace OpenSquare.Core.Air
         // ---------------------------------------------------------------- saving
 
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
-        public const int FormatVersion = 1;
+        /// <remarks>2: each aircraft's seconds to touchdown and the runways it is taxiing across, appended.</remarks>
+        public const int FormatVersion = 2;
 
         public void Write(BinaryWriter w)
         {
@@ -942,6 +1129,10 @@ namespace OpenSquare.Core.Air
                 w.Write(a.From.Z);
                 w.Write(a.Missed);
                 w.Write(a.Burnt);
+                w.Write(a.ToLandS);
+                w.Write(a.CrossingS);
+                w.Write((byte)a.Crossing.Count);
+                foreach (int id in a.Crossing) w.Write(id);
             }
         }
 
@@ -975,6 +1166,14 @@ namespace OpenSquare.Core.Air
                 a.From = new FlightPoint(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
                 a.Missed = r.ReadInt32();
                 a.Burnt = r.ReadDouble();
+                if (version >= 2)
+                {
+                    a.ToLandS = r.ReadDouble();
+                    a.CrossingS = r.ReadDouble();
+                    for (int k = r.ReadByte(); k > 0; k--) a.Crossing.Add(r.ReadInt32());
+                }
+                else if (a.Phase == LightPhase.Circuit || a.Phase == LightPhase.Join) a.ToLandS = 0; // about to land, until its first step says when
+
                 m_Aircraft.Add(a);
             }
         }

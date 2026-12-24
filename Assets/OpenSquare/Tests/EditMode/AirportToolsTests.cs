@@ -258,7 +258,7 @@ namespace OpenSquare.Tests
                 if (asset == null)
                 {
                     // The parts with no model keep their pictogram.
-                    Assert.That(id, Is.EqualTo("deicing").Or.EqualTo("gbas").Or.EqualTo("rnav"));
+                    Assert.That(id, Is.EqualTo("deicing").Or.EqualTo("rnav"));
                     continue;
                 }
 

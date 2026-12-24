@@ -425,8 +425,8 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// The model an airport tool's picture is of (issue #1428): the tool's id less
         /// <c>transport.airport.</c> to a package asset; null for a tool shown by its
-        /// pictogram (a line, or a part with no model: a de-icing pad, a GBAS station,
-        /// an RNAV procedure).
+        /// pictogram (a line, or a part with no model: a de-icing pad, an RNAV
+        /// procedure).
         /// </summary>
         public static string PictureOf(string toolId)
         {

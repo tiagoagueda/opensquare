@@ -111,10 +111,41 @@ namespace OpenSquare.Simulation.Transport
             return new Rect2(new float2(p.At.x, p.At.z), new float2(math.sin(yaw), math.cos(yaw)), new float2(w, d) * 0.5f);
         }
 
+        /// <summary>Whether a footprint is on the ground of a heliport's part, one standing alone or an airport's own.</summary>
+        internal static bool OverlapsPart(EntityManager em, Rect2 footprint)
+        {
+            bool On(AirportPlan plan)
+            {
+                if (plan == null) return false;
+                foreach (AirportPart p in plan.Parts)
+                {
+                    if (HeliportCatalog.IsHeliKind(p.Kind) && p.Kind != AirportPartKind.HeliApproach && Rect2.Overlap(footprint, GroundOf(p))) return true;
+                }
+
+                return false;
+            }
+
+            HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
+            if (system != null)
+            {
+                foreach (Heliport h in system.Heliports.All)
+                {
+                    if (On(h.Plan)) return true;
+                }
+            }
+
+            foreach (Airport a in AirportEditor.Book(em).All)
+            {
+                if (On(a.Plan)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Why the ground may not take the parts <paramref name="added"/> of <paramref name="plan"/> (untranslated),
         /// or null: the map's edge, water, protected land, another heliport or an airport; and for
-        /// what stands on the ground, roads, buildings and other things. What is on a roof with its pad needs no ground;
+        /// what stands on the ground, roads, buildings, a seaplane base's shore and other things. What is on a roof with its pad needs no ground;
         /// a raised pad with no roof under it stands on its own columns, and needs it as a ground pad does.
         /// </summary>
         static string GroundRefusal(EntityManager em, AirportPlan plan, IEnumerable<AirportPart> added, HeliportTarget self, bool editor)
@@ -175,6 +206,8 @@ namespace OpenSquare.Simulation.Transport
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                     if (type != null && !type.IsUndergroundStation && Rect2.Overlap(ground, f.Footprint(type))) return Translations.Mark("Something else stands here.");
                 }
+
+                if (SeaplaneSystem.OverlapsShore(em, ground)) return Translations.Mark("Something else stands here.");
             }
 
             return null;

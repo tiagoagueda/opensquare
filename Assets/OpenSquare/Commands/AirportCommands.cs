@@ -327,6 +327,8 @@ namespace OpenSquare.Commands
                 if (problem != null) return problem;
             }
 
+            // A seaplane base's and a heliport's parts have commands of their own, with their own checks and what comes with them.
+            if (SeaplanePartCatalog.IsWaterPart((AirportPartKind)Kind) || HeliportCatalog.IsHeliKind((AirportPartKind)Kind)) return $"A {(AirportPartKind)Kind} is not built with an airport's parts";
             return AirportPartLimits.Problem(Part());
         }
 
