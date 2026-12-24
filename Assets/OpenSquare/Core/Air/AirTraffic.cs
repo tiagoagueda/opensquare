@@ -1743,16 +1743,18 @@ namespace OpenSquare.Core.Air
             for (int j = 0; j < f.Runways.Count; j++)
             {
                 if (j == plane.Runway) continue;
-                RunwayLink link = f.LinkOf(plane.Runway, j, plane.FromA);
-                // Close parallels and crossing runways share their departures' gap (issue #1419).
+                // Close parallels and runways whose take-offs cross keep the wake's gap across them (issues #1419 and #1446).
                 RunwayState other = s.Runways[j];
-                if (RunwayLayout.SharesDepartures(link) &&
+                if (WakeSeparation.DeparturesMeet(f.LinkOf(plane.Runway, j, plane.FromA), f.Runways[plane.Runway], plane.FromA, f.Runways[j], other.FromA) &&
                     Clock < other.LastTakeOff + WakeSeparation.DepartureGapS(TypeOf(other.LastTakeOffKey), plane.Type, FlightPlans.DepartureSpacingS)) return false;
             }
 
             foreach (Aircraft a in m_Aircraft)
             {
                 if (a == plane || a.AirfieldId != plane.AirfieldId) continue;
+                // One lining up there takes off before this one, which then keeps the gap behind it (issue #1446).
+                if (a.Phase == FlightPhase.LineUp && a.Runway != plane.Runway &&
+                    WakeSeparation.DeparturesMeet(f.LinkOf(plane.Runway, a.Runway, plane.FromA), f.Runways[plane.Runway], plane.FromA, f.Runways[a.Runway], a.FromA)) return false;
                 RunwayLink link = a.Runway == plane.Runway ? RunwayLink.TooClose : f.LinkOf(plane.Runway, a.Runway, plane.FromA);
                 // On its runway, or on one it crosses (issue #1419).
                 if (a.OnRunway && RunwayLayout.SharesGround(link)) return false;

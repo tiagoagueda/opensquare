@@ -127,6 +127,27 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
+        /// Whether a take-off from one runway flies through the wake of one from
+        /// the other (issue #1446; ICAO Doc 4444 §5.8.3), so that the departure
+        /// gap (<see cref="DepartureGapS"/>) holds across the two: parallels
+        /// closer than independent departures need, runways that cross, and
+        /// others whose take-offs cross ahead, up to where the planes turn onto
+        /// their routes (<see cref="FlightPlans.ClimbOutM"/> beyond the runway).
+        /// </summary>
+        public static bool DeparturesMeet(RunwayLink link, in Runway a, bool aFromA, in Runway b, bool bFromA)
+        {
+            if (RunwayLayout.SharesDepartures(link)) return true;
+            if (RunwayLayout.AreParallel(a, b)) return false;
+            a.Direction(aFromA, out double ax, out double az);
+            b.Direction(bFromA, out double bx, out double bz);
+            FlightPoint p = a.Start(aFromA), q = b.Start(bFromA);
+            double den = ax * bz - az * bx, dx = q.X - p.X, dz = q.Z - p.Z;
+            if (Math.Abs(den) < 1e-9) return false;
+            double u = (dx * bz - dz * bx) / den, v = (dx * az - dz * ax) / den;
+            return u >= 0 && v >= 0 && u <= a.Length + FlightPlans.ClimbOutM && v <= b.Length + FlightPlans.ClimbOutM;
+        }
+
+        /// <summary>
         /// The mean arrival gap over every pair of a fleet in equal shares,
         /// seconds (the capacity's wake mix, decision AC1); <paramref name="baseS"/>
         /// for an empty fleet.
