@@ -312,6 +312,63 @@ namespace OpenSquare.Tests
             Assert.IsNull(SeaplaneAirspace.NoiseOf(Base(), Type, new double[24], 14.6, 12));
         }
 
+        /// <summary>What the running game's contours heard when the stamp last changed is what a loaded game hears now.</summary>
+        [Test]
+        public void TheContoursHearTheSameRunningAndLoaded()
+        {
+            var bases = new[] { Base(1, 30_000f), Base(2, 60_000f) };
+            string Heard(SeaplaneLineSet set) => string.Join(" ", bases.SelectMany(b => set.HourlyAt(b.Id, s => Type, id => bases[id - 1].NightOps, null, true)
+                .Select(t => b.Id + t.Key + string.Join("/", t.Value.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))))));
+            string Stamp(SeaplaneLineSet set) => set.NoiseStamp(bases, s => Type);
+            SeaplaneLineSet Loaded(SeaplaneLineSet set)
+            {
+                using var stream = new MemoryStream();
+                using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) set.Write(w);
+                stream.Position = 0;
+                var back = new SeaplaneLineSet();
+                using var r = new BinaryReader(stream);
+                back.Read(r);
+                return back;
+            }
+
+            SeaplaneLineSet city = Fly(Stop, lines: 3);
+            string stamp = "", heard = "";
+            void Follow(string what, bool moves)
+            {
+                string now = Stamp(city);
+                Assert.AreEqual(moves, now != stamp, what);
+                if (now != stamp) heard = Heard(city);
+                stamp = now;
+                Assert.AreEqual(Heard(Loaded(city)), heard, what);
+                Assert.AreEqual(stamp, Stamp(Loaded(city)), what);
+            }
+
+            Follow("three lines", true);
+            // One type a step up and another a step down leave the base's sum as it was.
+            HeliShuttleDay up = city.Line(1).Stats.LastDay, down = city.Line(2).Stats.LastDay;
+            int all = city.MovementsAt(1), by = up.Movements / 4 * 2;
+            up.Movements += by;
+            down.Movements -= by;
+            city.Line(1).Stats.LastDay = up;
+            city.Line(2).Stats.LastDay = down;
+            Assert.AreEqual(all, city.MovementsAt(1));
+            Follow("more of one type, fewer of the other", true);
+            // A flight more is no step.
+            up.Movements = 200;
+            city.Line(1).Stats.LastDay = up;
+            Follow("a hundred", true);
+            up.Movements = 202;
+            city.Line(1).Stats.LastDay = up;
+            Follow("one more", false);
+            bases[0].NightOps = true;
+            Follow("lit at one end", false);
+            bases[1].NightOps = true;
+            Follow("lit at both ends", true);
+            city.Remove(1);
+            Follow("a line removed", true);
+            Assert.AreEqual("", city.NoiseStamp(new SeaplaneBase[0], s => Type));
+        }
+
         // ---------------------------------------------------------------- parts by hand (#1437)
 
         [Test]
