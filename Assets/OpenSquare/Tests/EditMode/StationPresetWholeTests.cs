@@ -149,6 +149,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShortPieceBetweenTwoOfItsOwnCrossingsGoesToo()
+        {
+            MunicipalBudget budget = BudgetOf(100_000_000_00L);
+            long balance = budget.BalanceCents;
+            double terraform = Core.GameSession.TerraformSpent;
+            List<float> ground = Heights();
+
+            // Two streets over its track near its end: the piece between them holds none of the undo's three points.
+            BuildRoadCommand Street(float x) => new BuildRoadCommand(Bezier3.Line(new float3(x, 20f, -50f), new float3(x, 20f, 50f)), TerraformContext.Game);
+            BuildRoadCommand track = OwnTrack().Roads[0], first = Street(-260f), second = Street(-225f);
+            PlacePresetCommand place = Preset(new PasteBlueprintCommand(new[] { track, first, second }, null, null, null, null), null, platformZ: 150f);
+            place.Apply(Em, 1);
+            Assert.That(place.Reason, Is.EqualTo(StationPresets.NoTrackToFit));
+            Assert.That((track.SegmentsCreated > 0, first.SegmentsCreated > 0, second.SegmentsCreated > 0), Is.EqualTo((true, true, true)), "all three were laid first");
+            AssertNothingLeft(place, budget, balance, ground, terraform);
+        }
+
+        [Test]
         public void WithMoneyForItsTrackButNotItsPlatformsNothingIsBuilt()
         {
             // What the whole costs with money enough, taken in a city of its own.

@@ -3,9 +3,13 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -201,7 +205,7 @@ namespace OpenSquare.Commands
                 if (plan == null) return;
             }
 
-            CityBefore before = Pieces != null || Transport.Length > 0 ? new CityBefore(this) : null;
+            CityBefore before = Pieces != null || Transport.Length > 0 ? new CityBefore(entityManager, this) : null;
             if (Pieces != null)
             {
                 Pieces.Issuer = Issuer;
@@ -295,28 +299,32 @@ namespace OpenSquare.Commands
         /// </summary>
         void TakeBack(EntityManager em, ulong tick, CityBefore before)
         {
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>()))
+            long ms = Now(em);
+            var built = new List<ISimCommand>();
+            if (Pieces != null) built.AddRange(Pieces.Done);
+            built.AddRange(TransportDone);
+            for (int i = built.Count - 1; i >= 0; i--)
             {
-                long ms = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
-                var built = new List<ISimCommand>();
-                if (Pieces != null) built.AddRange(Pieces.Done);
-                built.AddRange(TransportDone);
-                for (int i = built.Count - 1; i >= 0; i--)
-                {
-                    UndoBuildCommand undo = BuildUndo.EntryFor(built[i], ms, tick, 0.0)?.Inverse;
-                    if (undo == null) continue;
-                    undo.Issuer = Issuer;
-                    if (UndoLedger.NeedsProof(undo)) UndoLedger.Keep(em, Issuer, tick, undo);
-                    undo.Apply(em, tick);
-                }
+                UndoBuildCommand undo = BuildUndo.EntryFor(built[i], ms, tick, 0.0)?.Inverse;
+                if (undo == null) continue;
+                undo.Issuer = Issuer;
+                if (UndoLedger.NeedsProof(undo)) UndoLedger.Keep(em, Issuer, tick, undo);
+                undo.Apply(em, tick);
             }
 
+            before?.RemoveNewRoads(em);
             TransportDone = System.Array.Empty<ISimCommand>();
             Pieces?.TakenBack();
             before?.PutBack();
         }
 
-        /// <summary>The money spent and the ground before a preset's pieces were laid, to put back if it is refused (#1595).</summary>
+        static long Now(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+        }
+
+        /// <summary>The roads, the money spent and the ground before a preset's pieces were laid, to put back if it is refused (#1595).</summary>
         sealed class CityBefore
         {
             /// <summary>How far past its pieces the ground kept reaches, m: the widest bed and its slope.</summary>
@@ -327,8 +335,21 @@ namespace OpenSquare.Commands
             readonly long m_Balance = EconomySession.Current?.Budget?.BalanceCents ?? 0;
             readonly Core.Terrain.GroundKept m_Ground;
 
-            public CityBefore(PlacePresetCommand preset)
+            // The roads built at this very moment of the calendar (while the game is paused, say), to tell from the preset's.
+            readonly HashSet<ulong> m_RoadIds = new HashSet<ulong>();
+            readonly List<Bezier3> m_RoadLines = new List<Bezier3>();
+
+            public CityBefore(EntityManager em, PlacePresetCommand preset)
             {
+                if (preset.Pieces != null && preset.Pieces.Roads.Length > 0)
+                {
+                    foreach (Entity s in RoadsOfNow(em))
+                    {
+                        m_RoadIds.Add(PersistentIds.Of(em, s));
+                        m_RoadLines.Add(em.GetComponentData<RoadSegment>(s).Curve);
+                    }
+                }
+
                 if (!Core.Terrain.MapSession.HasMap) return;
                 float2 min = new float2(float.PositiveInfinity), max = new float2(float.NegativeInfinity);
                 void Reach(float2 p)
@@ -350,6 +371,36 @@ namespace OpenSquare.Commands
                 }
 
                 if (math.all(min <= max)) m_Ground = new Core.Terrain.GroundKept(Core.Terrain.MapSession.Current, min - Margin, max + Margin);
+            }
+
+            static List<Entity> RoadsOfNow(EntityManager em)
+            {
+                var list = new List<Entity>();
+                long now = Now(em);
+                using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
+                using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+                foreach (Entity s in all)
+                {
+                    if (em.GetComponentData<RoadBuilt>(s).CalendarMs == now) list.Add(s);
+                }
+
+                list.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b))); // the same on every machine
+                return list;
+            }
+
+            /// <summary>
+            /// Takes away what the undo of the preset's roads left of them: it finds a road by three points along it, so a short
+            /// piece between two of the preset's own crossings may have none. A piece of a road that stood before stays.
+            /// </summary>
+            public void RemoveNewRoads(EntityManager em)
+            {
+                foreach (Entity s in RoadsOfNow(em))
+                {
+                    if (m_RoadIds.Contains(PersistentIds.Of(em, s))) continue;
+                    float3 middle = em.GetComponentData<RoadSegment>(s).Curve.Position(0.5f);
+                    if (m_RoadLines.Exists(line => line.DistanceXZ(middle) < UndoBuildCommand.SearchRadius)) continue;
+                    RoadNetworkEditor.Bulldoze(em, s);
+                }
             }
 
             public void PutBack()
