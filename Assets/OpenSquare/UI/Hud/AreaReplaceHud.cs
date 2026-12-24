@@ -323,6 +323,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output of the replace command. {0} and {1} are what the player typed
                     if (command == null) return Translations.T("'{0}' cannot become '{1}' there. Type replace with the rectangle alone for what is inside.", args[4], args[5]);
                     CommandQueue.Enqueue(command);
+                    // TRANSLATORS: Console output of the replace command: roads, trees, props or woods will be swapped at the next step of the game
                     return Translations.T("Replacement queued.");
                 },
             });
