@@ -237,6 +237,13 @@ namespace OpenSquare.Core.Traffic
 
         public float Length => Path.Length;
 
+        /// <summary>
+        /// How far before its end the lane's vehicles stop for the junction, metres: at the near edge of the stop or
+        /// give-way line painted across it (#1625, <see cref="Roads.Lanes.ApproachLines"/>). 0 where nothing is painted:
+        /// they stop where the lane ends.
+        /// </summary>
+        public float StopBack { get; internal set; }
+
         /// <summary>Turns attached at this lane's start.</summary>
         public IReadOnlyList<int> TurnsAtStart => StartTurns;
 
@@ -1451,6 +1458,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Keeps bicycles off a lane (<see cref="Lane.NoBikes"/>).</summary>
         public void SetNoBikes(int lane, bool noBikes = true) => m_Network.LaneList[lane].NoBikes = noBikes;
+
+        /// <summary>Sets how far before its end a lane's vehicles wait (<see cref="Lane.StopBack"/>), for a network not built from painted roads.</summary>
+        public void SetStopBack(int lane, float metres) => m_Network.LaneList[lane].StopBack = math.max(0f, metres);
 
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);

@@ -46,10 +46,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <param name="lifts">Street lifts to join to the walking network (<see cref="StreetLiftLinks"/>), or null.</param>
         /// <param name="halfMap">Half the map's size each way, metres, for the trams' way back beyond its edge (<see cref="TramEdgeLinks"/>, #1323); none: no edge.</param>
         /// <param name="plazas">Plazas people walk across (<see cref="PlazaLinks"/>, #701), or null.</param>
+        /// <param name="style">The paint the stop lines are laid in (<see cref="ApproachLines"/>, #1625); null: the city's own.</param>
         public static Result Build(LaneNetwork lanes, PriorityRule priority = PriorityRule.YieldToRight, bool pedestriansFirstAtCrossings = true,
             bool roundaboutEntriesGiveWay = true, TurnOnRedRule turnOnRed = TurnOnRedRule.Never,
             IReadOnlyList<Transit.StreetLiftSpan> lifts = null, float2 halfMap = default,
-            IReadOnlyList<Surfaces.SurfaceItem> plazas = null)
+            IReadOnlyList<Surfaces.SurfaceItem> plazas = null, Markings.RoadMarkingStyle style = null)
         {
             var builder = new TrafficNetworkBuilder
             {
@@ -313,6 +314,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
+            SetStopLines(lanes, network, trafficLane, style ?? Markings.RoadMarkingStyles.Active); // TrafficNetworkAdapter.Lines.cs (#1625)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
 

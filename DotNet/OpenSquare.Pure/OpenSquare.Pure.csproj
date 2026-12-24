@@ -437,6 +437,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\ApproachLines.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurningLaneEdits.cs" />
