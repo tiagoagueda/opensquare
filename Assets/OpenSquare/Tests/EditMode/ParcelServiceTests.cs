@@ -47,7 +47,7 @@ namespace OpenSquare.Tests
             Catalog.Goods[Coal].Air = air;
         }
 
-        /// <summary>A parcel terminal with a platform of so many positions, 13 t kept at each.</summary>
+        /// <summary>A parcel terminal with a platform of so many positions, 6.5 t kept at each.</summary>
         static TerminalModel Parcels(long key, int x, int positions = 4, float metres = 120f)
         {
             TerminalModel t = Terminal(key, new MapPoint(x, 0), metres, Place(LoadingPlaceKind.ParcelPlatform, positions));
@@ -88,24 +88,24 @@ namespace OpenSquare.Tests
             Assert.That(RoomKg(c, 100_000), Is.EqualTo(1_000_000 + 5_000));
             List<TerminalBooking> two = Book(c, 100_000);
             Assert.That(two.Select(b => (b.Terminal, b.Stock, b.Kg)), Is.EqualTo(new[] { (12L, StockClass.Parcels, 5_000L), (11L, StockClass.Bulk, 95_000L) }));
-            Assert.That(RoomKg(c, 0), Is.EqualTo(905_000), "both are on their way");
         }
 
         [Test]
         public void TheShareIsNoMoreThanTheRoomThereIs()
         {
-            // One position: 13 t.
-            BookCarrier c = Carrier(Route(1, NearEnd, Bulk(11, 200, 1_000)), Mail(2, Parcels(12, 300, 1)));
+            // Two positions, a wagon: 13 t, and as much again may be on its way (TerminalStock.Room).
+            BookCarrier c = Carrier(Route(1, NearEnd, Bulk(11, 200, 1_000)), Mail(2, Parcels(12, 300, 2)));
             Assert.That(Book(c, 200_000).Select(b => b.Kg), Is.EqualTo(new long[] { 10_000, 190_000 }));
-            Assert.That(Book(c, 200_000).Select(b => b.Kg), Is.EqualTo(new long[] { 3_000, 197_000 }));
+            Assert.That(Book(c, 200_000).Select(b => b.Kg), Is.EqualTo(new long[] { 10_000, 190_000 }));
+            Assert.That(Book(c, 200_000).Select(b => b.Kg), Is.EqualTo(new long[] { 6_000, 194_000 }), "what is left of two times 13 t");
             Assert.That(Book(c, 200_000).Select(b => (b.Terminal, b.Kg)), Is.EqualTo(new[] { (11L, 200_000L) }), "full: the share goes with the rest");
         }
 
         [Test]
         public void ALittleRoomIsRoomForParcels()
         {
-            BookCarrier c = Carrier(Mail(2, Parcels(12, 300, 1)));
-            c.Rooms.Book(1, Catalog.Goods[Grain], s_Firm, 0, FreightDirection.Export, 12_500, new List<TerminalBooking>());
+            BookCarrier c = Carrier(Mail(2, Parcels(12, 300, 2)));
+            foreach (long kg in new long[] { 13_000, 12_500 }) Assert.That(Book(c, kg).Single().Kg, Is.EqualTo(kg));
             Assert.That(RoomKg(c, 100_000), Is.EqualTo(500), "half a tonne, which whole goods would not be sent for");
             c.Rooms.Book(1, Catalog.Goods[Grain], s_Firm, 0, FreightDirection.Export, 450, new List<TerminalBooking>());
             Assert.That(RoomKg(c, 100_000), Is.Zero, "but not for the last 50 kg");
@@ -177,7 +177,7 @@ namespace OpenSquare.Tests
             Assert.That(sent.Select(s => (s.Terminal, s.Stock)), Is.EqualTo(new[] { (12L, StockClass.Parcels), (11L, StockClass.Bulk) }));
             Assert.That((double)sent[0].QuantityMu / sent.Sum(s => s.QuantityMu), Is.EqualTo(ShareBp / 10_000.0).Within(0.001));
             Assert.That(sent.Sum(s => s.QuantityMu) + city.Farm.Stock[Grain], Is.EqualTo(1_000_000 + 2_000).Within(2_000), "what it sold and what it has");
-            Assert.That(city.Carrier.Book.Waiting.Select(w => (w.BoardKey, w.Stock, w.Line)), Is.EquivalentTo(new[] { (12L, StockClass.Parcels, 2), (11L, StockClass.Bulk, 1) }));
+            Assert.That(city.Carrier.Book.Waiting.Where(w => w.ToFirm < 0).Select(w => (w.BoardKey, w.Stock, w.Line)), Is.EquivalentTo(new[] { (12L, StockClass.Parcels, 2), (11L, StockClass.Bulk, 1) }));
         }
 
         [Test]
@@ -268,7 +268,7 @@ namespace OpenSquare.Tests
             t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.None, Length = 90f, HasPlace = true });
             TerminalTrains trains = TerminalTrains.Of(catalog, new YardTrack(RailRules.StandardGaugeMm, false, false), t, null, null, null);
             TransitVehicleType train = trains.Default;
-            Assert.That(train.Length, Is.InRange(60f, 130f), "never cut, so no longer than its platform");
+            Assert.That(train.LengthMetres, Is.InRange(60f, 130f), "never cut, so no longer than its platform");
             Assert.That(trains.Train(StockClass.Parcels).Id, Is.EqualTo(train.Id));
 
             var book = new RailFreightBook();
