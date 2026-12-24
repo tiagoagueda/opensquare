@@ -286,10 +286,11 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>A container pad left of the near track, away from the other one.</summary>
-        Entity Pad(float from, float to)
+        Entity Pad(float from, float to) => Pad(SegmentAt((from + to) * 0.5f), from, to, -1);
+
+        Entity Pad(Entity track, float from, float to, sbyte side)
         {
-            Entity track = SegmentAt((from + to) * 0.5f);
-            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, From = from, To = to, Side = -1, Width = 20f };
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, From = from, To = to, Side = side, Width = 20f };
             LoadingPlacePlan plan = FreightQueries.Check(Em, track, request);
             Assert.That(plan.Allowed, Is.True, plan.Reason);
             return FreightEditor.AddPlace(Em, track, plan, 1_000_00, 1_000_00);
@@ -315,14 +316,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALoadingPlaceBesideTheStretchThatMovesRefusesTheIsland()
+        public void ATrackWithALoadingPlaceStaysAndTheOtherMovesTheWholeWay()
         {
             SlowTracks();
-            Entity pad = Pad(785f, 935f);
+            Entity pad = Pad(785f, 935f), track = SegmentAt(860f);
+            DrawIslandCommand draw = DrawFarAlong();
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(P(draw.Platform).Segment, Is.EqualTo(track), "the track with the loading place was not laid again");
+            Assert.That(Em.Exists(pad), Is.True);
+            Assert.That(Em.GetComponentData<LoadingPlace>(pad).Segment, Is.EqualTo(track));
+            RoadSegment far = Em.GetComponentData<RoadSegment>(P(IslandFaces.Other(Em, draw.Platform)).Segment);
+            Assert.That(far.Curve.Position(far.Curve.ClosestT(new float3(860f, 0f, -Close))).z, Is.LessThan(-Close - 0.5f), "the other one moved");
+        }
+
+        [Test]
+        public void LoadingPlacesBesideBothTracksRefuseTheIsland()
+        {
+            SlowTracks();
+            Entity farTrack = RoadNetworkEditor.FindSegment(Em, new float3(860f, 0f, -Close), 1f, out _);
+            Entity nearPad = Pad(785f, 935f), farPad = Pad(farTrack, 785f, 935f, Right);
             DrawIslandCommand draw = DrawFarAlong();
             Assert.That(draw.Platform, Is.EqualTo(Entity.Null));
             Assert.That(draw.Reason, Is.EqualTo(FreightGuard.PlaceOnTrack));
-            Assert.That(Em.Exists(pad), Is.True);
+            Assert.That(Em.Exists(nearPad) && Em.Exists(farPad), Is.True);
         }
 
         [Test]

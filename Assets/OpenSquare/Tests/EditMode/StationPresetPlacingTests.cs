@@ -213,7 +213,7 @@ namespace OpenSquare.Tests
         public void ALoadingPlaceWhereThePlatformGoesIsTheReasonGiven()
         {
             Track();
-            Pad(RoadNetworkEditor.FindSegment(Em, new float3(300f, 0f, 0f), 1f, out _), 200f, 400f, -1);
+            Pad(RoadNetworkEditor.FindSegment(Em, new float3(300f, 0f, 0f), 1f, out _), 200f, 400f, 1);   // right of the track, where the small station has its platform
             PlacePresetCommand place = Command(StationPresetIds.Ordinary, new float2(300f, 6f));
             place.Apply(Em, Tick);
             Assert.That(place.Reason, Is.EqualTo(FreightGuard.PlaceThere));
