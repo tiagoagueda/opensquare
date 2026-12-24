@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, quote, region_lines as region_lines_shared, write_metas  # noqa: E402
+from europe_starter import REPO, quote, region_lines, write_metas  # noqa: E402
 from europe_vehicles import (  # noqa: E402
     car, cab, check_doors, door, moving_parts, sections_toml, spin_wheel, split, wheels)
 import country_vehicles as cv  # noqa: E402
@@ -2476,7 +2476,7 @@ def vehicle_toml(v, lo, hi, parts, sections):
     text = cv.vehicle_toml(v, lo, hi, parts, sections)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("storeys = "))
-    lines[at + 1:at + 1] = region_lines_shared([REGION])
+    lines[at + 1:at + 1] = region_lines([REGION])
     return "\n".join(lines)
 
 

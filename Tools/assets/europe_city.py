@@ -1100,7 +1100,8 @@ ANIMATION["tower-crane"] = ANIMATION_CRANE
 
 def asset_toml(a, lo, hi, script, regions=None, countries=None):
     """The asset.toml of a building or prop. regions and countries (#962), or the asset's own
-    "regions" and "countries" entries, tag it with its world regions and ISO countries."""
+    "regions" and "countries" entries, tag it with its world regions and ISO countries; its own
+    "placement" entry, if any, says where in a row it stands."""
     width, depth, height = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
     lines = [
         "# OpenSquare asset. Lengths in metres, model axes (+Y up, front faces +Z). See docs/ASSETS.md.",
@@ -1122,7 +1123,8 @@ def asset_toml(a, lo, hi, script, regions=None, countries=None):
     ) + (
         [f"season = {quote(a['season'])}", f"variant_of = {quote(a['variant_of'])}"] if a.get("variant_of") else []
     ) + date_lines(a["id"], a.get("real_name") is not None) + region_lines(
-        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
+        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries"),
+        a.get("placement")
     ) + [
         "",
         "[capacity]",

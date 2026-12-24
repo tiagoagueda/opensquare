@@ -1037,9 +1037,10 @@ def quote(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def region_lines(regions=None, countries=None):
-    """The asset.toml lines of an asset's world regions and countries (#962): `regions = [...]`
-    and `countries = [...]`, each left out when None or empty. Shared by every generator."""
+def region_lines(regions=None, countries=None, placement=None):
+    """The asset.toml lines of an asset's world regions and countries (#962), `regions = [...]` and
+    `countries = [...]`, and of its place in a row of attached buildings, `placement = "corner-left"`
+    (docs/ASSETS.md), each left out when None or empty. Shared by every generator."""
     lines = []
     if regions:
         regions = [regions] if isinstance(regions, str) else list(regions)
@@ -1047,6 +1048,8 @@ def region_lines(regions=None, countries=None):
     if countries:
         countries = [countries] if isinstance(countries, str) else list(countries)
         lines.append("countries = [" + ", ".join(quote(c) for c in countries) + "]")
+    if placement:
+        lines.append(f"placement = {quote(placement)}")
     return lines
 
 

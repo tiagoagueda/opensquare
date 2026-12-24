@@ -3,7 +3,6 @@
 id = "stepped-gable-house"
 name = "Stepped-gable house"
 description = "A narrow four-storey brick merchant's house with a stepped gable to the street and a hoist beam under the gable top, as along the old harbours of the Baltic and the North Sea."
-placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
 model = "model.glb"
@@ -15,6 +14,7 @@ storeys = 4
 available = "1450"
 regions = ["europe"]
 countries = ["DE", "DK", "EE", "LT", "LV", "NL", "NO", "PL", "SE"]
+placement = "middle"
 
 [capacity]
 households = 2
