@@ -232,9 +232,9 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void WithoutALineOneThatHasItsTurnStillSlowsToLetAnotherIn()
+        public void WithoutALineOneThatHasItsTurnDoesNotSlowForAnotherEither()
         {
-            // Lanes without a line or a stretch are as they were: at 5 m/s, 20 m before the end, the braking for one 15 m ahead is a comfortable one.
+            // At 5 m/s, 20 m before the end, the braking for one 15 m ahead beside it would be a comfortable one, but that one may not join ahead of it.
             var b = new TrafficNetworkBuilder();
             int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(210, 0, 0));
             int lane = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-8, 0, 0)), 5f);
@@ -248,10 +248,42 @@ namespace OpenSquare.Tests
             while (!sim.Agents[goes].Granted && tick < 60 * SimConstants.TicksPerSecond) sim.Step(++tick);
             Assert.That(sim.Agents[goes].Granted, Is.True);
             Assert.That(sim.Agents[goes].Speed, Is.GreaterThan(4f));
-            sim.AddTrip(TravelMode.Car, beside, 99f, on, 190f, tick);
-            Run(sim, tick, 3);
+            int joins = sim.AddTrip(TravelMode.Car, beside, 99f, on, 190f, tick);
+            tick = Run(sim, tick, 3);
             Assert.That(sim.Agents[goes].CurrentStep.Traversable, Is.EqualTo(lane));
-            Assert.That(sim.Agents[goes].Speed, Is.LessThan(3f));
+            Assert.That(sim.Agents[goes].Speed, Is.GreaterThan(4f));
+            Run(sim, tick, 120);
+            Assert.That(sim.Agents[goes].Arrived && sim.Agents[joins].Arrived, Is.True, "and the other goes behind it");
+        }
+
+        [Test]
+        public void WhereALaneEndsOnAMotorwayAllStillGetIn([Values(1, 2)] int seed)
+        {
+            // Three lanes of 400 m, the way on only from two of them, no line painted: every vehicle on the third has to change.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-410, 0, 0)), end = b.AddIntersection(default), east = b.AddIntersection(new float3(420, 0, 0));
+            var into = new int[3];
+            var on = new int[2];
+            for (int i = 0; i < 3; i++) into[i] = b.AddLane(LaneKind.Driving, west, end, new Polyline(new float3(-404, 0, i * 3.75f), new float3(-4, 0, i * 3.75f)), 30f);
+            for (int i = 0; i < 2; i++)
+            {
+                on[i] = b.AddLane(LaneKind.Driving, end, east, new Polyline(new float3(4, 0, i * 3.75f), new float3(404, 0, i * 3.75f)), 30f);
+                b.AddTurn(into[i], on[i]);
+            }
+
+            TrafficNetwork network = b.Build();
+            Assert.That(network.HasLaneChanges, Is.True);
+            var sim = new TrafficSim(network);
+            sim.SetDetail(DetailMode.Everything, default);
+            var random = new Benchmark.Seeded((ulong)seed);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.AddTrip(i % 10 == 0 ? TravelMode.Bus : TravelMode.Car, into[i % 3], 20f, on[random.Range(2)], 380f, (ulong)random.Range(1, 900 * SimConstants.TicksPerSecond));
+            }
+
+            Run(sim, 0, 25 * 60);
+            Assert.That(sim.Agents.All(a => a.Arrived), Is.True);
+            Assert.That(sim.Stats.StuckRemovals, Is.Zero);
         }
 
         [Test]
