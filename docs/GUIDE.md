@@ -110,7 +110,7 @@ A manager panel calls `frame.SetHelp()` once, after making its frame
 
 `economy.budget`, `economy.economy`, `city.problems`,
 `city.options`, `districts.compare`, `planning.districts`, `emergency`,
-`transport.lines.panel`, `people`, `city.repairs`, `statistics`,
+`transport.lines.panel`, `people`, `city.repairs`, `city.preparedness`, `statistics`,
 `notifications`, `city.tourism`, `weather.forecast`, `politics.panel`,
 `politics.team`.
 
