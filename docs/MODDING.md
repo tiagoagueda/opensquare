@@ -1115,8 +1115,10 @@ props and 200 other pieces, positions within 2 km of the middle and
 heights within 1 km, names and ids at most 400 characters and a
 cross-section at most 32 KB. A piece that cannot be read is left out and
 said; a file of a newer format, or one that is not a blueprint, is refused
-with the reason. Zoned land, the buildings that grew on it, real
-landmarks and transit lines are not in blueprints.
+with the reason. Zoned land, the buildings that grew on it and transit
+lines are not in blueprints. A copy holds no real landmark; a blueprint a
+package ships may list landmark assets as its units ("Units and real
+places" below).
 
 **Station presets: blueprint format 3** (issues #1381, #1590). A blueprint may
 also hold a station: its transport facilities, platforms, stations and
@@ -1195,7 +1197,70 @@ blueprint may say which real thing it is:
 - `former_ids`, beside the block, lists the ids the blueprint was shipped
   under before. It is read and written back too.
 - `requires` names the features the file cannot do without. This game knows
-  `landmark`; a file that names any other is refused, with the names.
+  `landmark` and `units`; a file that names any other is refused, with the names.
+
+**Units and real places** (format 3, issues #1587 and #1623). A landmark
+in several pieces is one blueprint whose pieces are its *units*: assets
+of their own, each with its `asset.toml`, that belong to the whole and
+stay whole. The Vasco da Gama bridge ships this way
+(`core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`): eight
+assets, one landmark.
+
+```json
+"requires": ["landmark", "units"],
+"datum": "sea",
+"real_map": {"off_map": "clip"},
+"landmark": {"real_name": "Ponte Vasco da Gama", "unique": true,
+             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0}},
+"units": [
+  {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal",
+   "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
+  {"id": "pier", "asset": "my.package/a-pier", "x": 0, "z": -420, "yaw": 98.33}
+]
+```
+
+- A unit names an asset by its full id and gives its place: `x`, `z`
+  (metres east and north of the landmark's location) and `yaw`, or `at`
+  with its own latitude, longitude and heading from true north. `at` needs
+  the landmark's `location`. At most 256 units, within 50 km of the
+  location.
+- Units come only in a file a package ships. Pasted text holds none: they
+  are left out, and said.
+- **On a real map** a new game places a blueprint that has a `location` and
+  units by itself, as one. Each unit goes through the map's projection as a
+  located asset does, so it stands exactly where its asset would stand by
+  itself and its decks meet its neighbours'.
+- The blueprint **stands in** for the assets that are its units, and for
+  what its landmark lists under `stands_in_for` (assets or other
+  blueprints, by key): the map does not place those a second time. It does
+  so whether or not it fits the map. Two blueprints for the same thing: the
+  first in the catalogue's order is placed.
+- `real_map.off_map`: `refuse` (the default) places the blueprint only when
+  every unit is on the map. `clip` leaves out the units that are off it. A
+  unit is on the map when its centre is, or when one of its decks runs onto
+  it (#1110).
+- **All or nothing.** When a unit cannot stand (its asset is missing, is a
+  vehicle or a growing building, or already stands in the city) nothing is
+  placed and the reason is logged.
+- `datum` says what heights are measured from: `ground` (the default),
+  `origin` or `sea`. For now a unit stands as its asset stands by itself
+  (`[structure] datum`), and a unit with a `y` other than 0 refuses the
+  blueprint: placed assets keep no height of their own yet.
+- **Placed, it is one thing.** The game remembers the blueprint, its
+  package's version and its units. Nobody moves or removes one unit: the
+  removal tool on a unit, with nothing else under it, removes the whole,
+  and so does the console (`blueprint remove <number>`). Its card shows the
+  name of the whole. It draws its visitors once, at the unit that draws the
+  most; the `attraction` of the landmark block is not read yet.
+- A save from before the landmark shipped as one blueprint has its pieces
+  grouped when it is opened, if every one of them still stands at its
+  place. Nothing moves.
+- A check for package authors: the deck ends of neighbouring units must
+  meet within 10 cm (`Blueprint.DeckEndProblems`; the shipped packages are
+  tested for it).
+- Not built yet: putting a located blueprint down by hand, its keeper and
+  who may change it, undo of the whole, and the other sections of
+  [the format](design/BLUEPRINTS.md).
 
 At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
 preset put down costs the sum of its parts (platforms, structure, parts

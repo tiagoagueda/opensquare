@@ -1,0 +1,459 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Commands.Net;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.People;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.People;
+using OpenSquare.Simulation.Roads;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// A landmark in several pieces put down as one blueprint (#1623, the first trial of format 3; #1587): a new game on
+    /// a real map places the whole and not its pieces a second time, the whole is remembered and saved, nobody moves
+    /// or removes one unit, the whole goes as one, it draws its visitors once, and the loose pieces of an older save
+    /// are grouped.
+    /// </summary>
+    public class PlacedBlueprintTests
+    {
+        const string Manifest = "id = \"test.spans\"\nname = \"Spans\"\nversion = \"2.1.0\"\n";
+        const string Key = "test.spans/blueprints/two-spans";
+
+        // The map: 4 km across, centred where the two spans meet.
+        const double Lat = 40.0, Lon = -8.0;
+
+        static readonly double HalfSpan = 100.0 / AssetLocation.MetresPerDegree;
+
+        static string Span(string id, double lat, double height) => FormattableString.Invariant($@"id = ""{id}""
+name = ""Span {id}""
+type = ""landmark""
+model = ""model.glb""
+width_m = 20.0
+depth_m = 200.0
+height_m = {height}
+
+[landmark]
+unique = true
+real_name = ""Span""
+
+[location]
+latitude = {lat}
+longitude = {Lon}
+heading_deg = 0.0
+
+[deck-road]
+network = ""road""
+preset = ""core.motorway""
+lanes = [2, 2]
+line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
+");
+
+        // A third real thing on the map that is no part of the blueprint, and a bench.
+        static readonly string Tower = FormattableString.Invariant($@"id = ""tower""
+name = ""Tower""
+type = ""landmark""
+model = ""model.glb""
+width_m = 10.0
+depth_m = 10.0
+height_m = 60.0
+
+[landmark]
+unique = true
+real_name = ""Tower""
+
+[location]
+latitude = {Lat}
+longitude = {Lon + 0.01}
+");
+
+        const string Bench = "id = \"bench\"\ntype = \"prop\"\nmodel = \"model.glb\"\nwidth_m = 1.8\ndepth_m = 0.6\nheight_m = 0.9\n";
+
+        const string TwoSpans = @"{
+  ""format"": 3, ""requires"": [""landmark"", ""units""], ""name"": ""Two spans"",
+  ""real_map"": {""off_map"": ""clip""},
+  ""landmark"": {""real_name"": ""Two Spans"", ""unique"": true, ""location"": {""latitude"": 40.0, ""longitude"": -8.0}},
+  ""units"": [
+    {""id"": ""north"", ""asset"": ""test.spans/a"", ""x"": 0, ""z"": 100, ""yaw"": 0},
+    {""id"": ""south"", ""asset"": ""test.spans/b"", ""x"": 0, ""z"": -100, ""yaw"": 0}
+  ]
+}";
+
+        World m_World;
+        ModPackage m_Package;
+        EntityManager Em => m_World.EntityManager;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_World = new World("Placed Blueprint Test World");
+            MapDefinition d = MapDefinition.Create(4096f, 4096f, 8f);
+            d.CentreLatitude = Lat;
+            d.CentreLongitude = Lon;
+            MapSession.Open(new TerrainMap(d, new FlatHeightSource(0f)), "Real");
+
+            var files = new Dictionary<string, string>
+            {
+                ["assets/a/asset.toml"] = Span("a", Lat + HalfSpan, 30.0),
+                ["assets/b/asset.toml"] = Span("b", Lat - HalfSpan, 90.0), // the taller one draws more visitors
+                ["assets/tower/asset.toml"] = Tower,
+                ["assets/bench/asset.toml"] = Bench,
+            };
+            foreach (string id in new[] { "a", "b", "tower", "bench" }) files[$"assets/{id}/model.glb"] = "glb";
+            m_Package = ModPackage.FromMemory(Manifest, files);
+            var errors = new List<string>();
+            AssetCatalog.Use(AssetCatalog.Build(new[] { m_Package }, errors));
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+
+            var problems = new List<string>();
+            Blueprint blueprint = Blueprint.Parse(TwoSpans, problems, fromPackage: true);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            var catalog = new BlueprintCatalog();
+            BlueprintEntry entry = BlueprintCatalog.Entry("test.spans", "blueprints/two-spans.json", blueprint, null);
+            entry.PackageVersion = "2.1.0";
+            catalog.Put(entry);
+            BlueprintCatalog.Current = catalog;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            BlueprintCatalog.Current = null;
+            AssetCatalog.Use(null);
+            m_Package.Dispose();
+            MapSession.Close();
+            m_World.Dispose();
+        }
+
+        int DeckSegments()
+        {
+            using EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkDeck>(), ComponentType.ReadOnly<RoadSegment>());
+            return q.CalculateEntityCount();
+        }
+
+        PlaceBlueprintCommand Place()
+        {
+            var place = new PlaceBlueprintCommand(Key);
+            place.Apply(Em, 1);
+            return place;
+        }
+
+        [Test]
+        public void TheWholeIsPutDownAtItsRealPlaceAndRemembered()
+        {
+            PlaceBlueprintCommand place = Place();
+            Assert.That(place.Reason, Is.Null);
+            Assert.That(place.Placed, Is.EqualTo(2));
+            Assert.That(place.BlueprintId, Is.EqualTo(1));
+
+            List<PlacedAsset> all = PlacedAssets.All(Em);
+            Assert.That(all.Count, Is.EqualTo(2));
+            Assert.That(all[0].AssetKey, Is.EqualTo(AssetCatalog.KeyOf("test.spans/a")));
+            Assert.That(all[0].Position.x, Is.EqualTo(0f).Within(0.02f));
+            Assert.That(all[0].Position.y, Is.EqualTo(100f).Within(0.02f));
+            Assert.That(all[1].Position.y, Is.EqualTo(-100f).Within(0.02f));
+            Assert.That(DeckSegments(), Is.GreaterThanOrEqualTo(2), "each unit's deck is a road");
+
+            // Exactly where a new game placed the two assets by themselves.
+            var alone = AssetCatalog.Current.LocatedOn(Lat, Lon, 4096, 4096);
+            foreach (PlacedAsset a in all)
+            {
+                (CatalogAsset _, double x, double z, double heading) = alone.Single(l => l.Asset.Key == a.AssetKey);
+                Assert.That(a.Position, Is.EqualTo(PlacedAssets.Snap(new float2((float)x, (float)z))));
+                Assert.That(a.Yaw, Is.EqualTo(PlacedAssets.SnapYaw((float)heading)));
+            }
+
+            PlacedBlueprints.Record record = PlacedBlueprints.All(Em).Single();
+            Assert.That(record.Id, Is.EqualTo(1));
+            Assert.That(record.Key, Is.EqualTo(Key));
+            Assert.That(record.Version, Is.EqualTo("2.1.0"));
+            Assert.That(record.Name, Is.EqualTo("Two spans"));
+            Assert.That(record.Units, Is.EqualTo(new[] { ("north", all[0].Id), ("south", all[1].Id) }));
+            Assert.That(PlacedBlueprints.OfAsset(Em, all[1].Id).Id, Is.EqualTo(1));
+            Assert.That(PlacedBlueprints.OfAsset(Em, 999), Is.Null);
+            Assert.That(PlacedBlueprints.UnitIds(Em), Is.EquivalentTo(new[] { all[0].Id, all[1].Id }));
+        }
+
+        [Test]
+        public void ItStandsOnceAndAllOrNothing()
+        {
+            Assert.That(Place().Placed, Is.EqualTo(2));
+            PlaceBlueprintCommand again = Place();
+            Assert.That(again.Placed, Is.EqualTo(0));
+            Assert.That(again.Reason, Does.Contain("Two spans"));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2));
+            Assert.That(PlacedBlueprints.All(Em).Count, Is.EqualTo(1));
+
+            // An unknown key, and a key no record could keep.
+            var unknown = new PlaceBlueprintCommand("test.spans/blueprints/none");
+            unknown.Apply(Em, 2);
+            Assert.That(unknown.Placed, Is.EqualTo(0));
+            Assert.That(unknown.Reason, Is.Not.Null);
+            Assert.That(new PlaceBlueprintCommand(null).Validate(), Is.Not.Null);
+            Assert.That(new PlaceBlueprintCommand(string.Empty).Validate(), Is.Not.Null);
+            Assert.That(new PlaceBlueprintCommand(new string('k', PlacedBlueprints.MaxKeyChars + 1)).Validate(), Is.Not.Null);
+            Assert.That(new PlaceBlueprintCommand(Key).Validate(), Is.Null);
+            Assert.That(new RemoveBlueprintCommand(0).Validate(), Is.Not.Null);
+            Assert.That(new RemoveBlueprintCommand(1).Validate(), Is.Null);
+        }
+
+        [Test]
+        public void APieceAlreadyStandingRefusesTheWhole()
+        {
+            var piece = new PlaceAssetsCommand("test.spans/b", new float2(500f, 500f), 0f);
+            piece.Apply(Em, 1);
+            Assert.That(piece.Placed, Is.EqualTo(1));
+
+            PlaceBlueprintCommand place = Place();
+            Assert.That(place.Placed, Is.EqualTo(0), "not one span without the other");
+            Assert.That(place.Reason, Does.Contain("Span b"));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(1));
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void ItStandsOnlyOnAMapOfItsRealPlace()
+        {
+            MapSession.Close();
+            MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 8f), new FlatHeightSource(0f)), "Invented");
+            PlaceBlueprintCommand place = Place();
+            Assert.That(place.Placed, Is.EqualTo(0));
+            Assert.That(place.Reason, Is.Not.Null);
+            Assert.That(PlacedAssets.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void ANewGameOnARealMapPlacesTheWholeAndNotItsPiecesAgain()
+        {
+            using (CommandQueue.Isolate())
+            {
+                // The blueprint, and the tower that is no part of it: not the two spans by themselves as well.
+                Assert.That(PlaceAssetsCommand.EnqueueRealWorld(), Is.EqualTo(2));
+                Assert.That(CommandQueue.PendingCount, Is.EqualTo(2));
+            }
+
+            var stoodIn = new HashSet<uint>();
+            using (CommandQueue.Isolate())
+            {
+                Assert.That(PlaceBlueprintCommand.EnqueueRealWorld(MapSession.Current.Definition, stoodIn), Is.EqualTo(1));
+            }
+
+            Assert.That(stoodIn, Is.EquivalentTo(new[] { AssetCatalog.KeyOf("test.spans/a"), AssetCatalog.KeyOf("test.spans/b") }));
+
+            // Without the blueprint the three are placed one by one, as before.
+            BlueprintCatalog.Current = null;
+            using (CommandQueue.Isolate())
+            {
+                Assert.That(PlaceAssetsCommand.EnqueueRealWorld(), Is.EqualTo(3));
+            }
+        }
+
+        [Test]
+        public void NobodyMovesOrRemovesOneUnit()
+        {
+            Place();
+            List<PlacedAsset> units = PlacedAssets.All(Em);
+            var bench = new PlaceAssetsCommand("test.spans/bench", units[0].Position + new float2(30f, 0f), 0f);
+            bench.Apply(Em, 2);
+            Assert.That(bench.Placed, Is.EqualTo(1));
+
+            // The removal tool over a unit and a bench takes the bench and leaves the unit.
+            Assert.That(RemovePlacedAssetsCommand.IdsNear(Em, units[0].Position, 50f), Is.EquivalentTo(new[] { bench.FirstId }));
+            Assert.That(RemovePlacedAssetsCommand.WholeNear(Em, units[0].Position, 50f).Id, Is.EqualTo(1));
+            var remove = new RemovePlacedAssetsCommand(units[0].Position, 50f);
+            remove.Apply(Em, 3);
+            Assert.That(remove.Removed, Is.EqualTo(1));
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(PlacedAssets.All(Em).Select(a => a.Id), Is.EquivalentTo(units.Select(a => a.Id)));
+
+            // Over a unit alone it takes nothing and says why.
+            int decks = DeckSegments();
+            remove = new RemovePlacedAssetsCommand(units[0].Position, 50f);
+            remove.Apply(Em, 4);
+            Assert.That(remove.Removed, Is.EqualTo(0));
+            Assert.That(remove.Reason, Does.Contain("Two spans"));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2));
+            Assert.That(DeckSegments(), Is.EqualTo(decks));
+
+            var move = new MovePlacedAssetCommand(units[1].Id, new float2(800f, 800f), 45f);
+            move.Apply(Em, 5);
+            Assert.That(move.Moved, Is.False);
+            Assert.That(move.Reason, Does.Contain("Two spans"));
+            Assert.That(PlacedAssets.All(Em)[1].Position, Is.EqualTo(units[1].Position));
+
+            Assert.That(RemovePlacedAssetsCommand.WholeNear(Em, new float2(1500f, 1500f), 50f), Is.Null, "nothing of it is there");
+        }
+
+        [Test]
+        public void TheWholeIsRemovedAsOne()
+        {
+            int id = Place().BlueprintId;
+            var tower = new PlaceAssetsCommand("test.spans/tower", new float2(900f, 0f), 0f);
+            tower.Apply(Em, 2);
+
+            var none = new RemoveBlueprintCommand(7);
+            none.Apply(Em, 3);
+            Assert.That(none.Removed, Is.EqualTo(0));
+            Assert.That(none.Reason, Is.Not.Null);
+
+            var remove = new RemoveBlueprintCommand(id);
+            Assert.That(remove.PlacesIn(Em).Count(), Is.EqualTo(2));
+            remove.Apply(Em, 4);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.Removed, Is.EqualTo(2));
+            Assert.That(PlacedAssets.All(Em).Select(a => a.AssetKey), Is.EqualTo(new[] { AssetCatalog.KeyOf("test.spans/tower") }), "what is no part of it stays");
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+            Assert.That(DeckSegments(), Is.EqualTo(0));
+
+            // Gone, it can be put down again, under a new number.
+            PlaceBlueprintCommand again = Place();
+            Assert.That(again.Placed, Is.EqualTo(2));
+            Assert.That(again.BlueprintId, Is.EqualTo(2), "a number is never used twice");
+        }
+
+        [Test]
+        public void ARecordNeverNamesWhatNoLongerStands()
+        {
+            Place();
+            List<PlacedAsset> units = PlacedAssets.All(Em);
+
+            // A disaster takes one unit (damage is per unit): the whole stays, with the unit it has left.
+            Assert.That(PlacedAssets.Remove(Em, new[] { units[0].Id }), Is.EqualTo(1));
+            PlacedBlueprints.Record record = PlacedBlueprints.All(Em).Single();
+            Assert.That(record.Units, Is.EqualTo(new[] { ("south", units[1].Id) }));
+
+            // With its last unit the record goes.
+            uint version = PlacedBlueprints.Version(Em);
+            Assert.That(PlacedAssets.Remove(Em, new[] { units[1].Id }), Is.EqualTo(1));
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+            Assert.That(PlacedBlueprints.Version(Em), Is.GreaterThan(version));
+
+            // Clearing every asset clears every record.
+            Place();
+            Assert.That(PlacedBlueprints.All(Em).Count, Is.EqualTo(1));
+            new ClearPlacedAssetsCommand().Apply(Em, 9);
+            Assert.That(PlacedAssets.All(Em), Is.Empty);
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void ItComesBackFromASave()
+        {
+            Place();
+            List<PlacedAsset> units = PlacedAssets.All(Em);
+            var sections = new SaveSection[] { new PlacedAssetSaveSection(), new PlacedBlueprintSaveSection() };
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
+            Assert.That(chunks.Select(c => c.Id), Does.Contain("blueprints.placed"));
+
+            using var loaded = new World("Placed blueprint loaded");
+            WorldSaver.Restore(loaded.EntityManager, chunks, sections, warnings);
+            Assert.That(warnings, Is.Empty, string.Join("\n", warnings));
+            PlacedBlueprints.Record back = PlacedBlueprints.All(loaded.EntityManager).Single();
+            Assert.That(back.Id, Is.EqualTo(1));
+            Assert.That(back.Key, Is.EqualTo(Key));
+            Assert.That(back.Version, Is.EqualTo("2.1.0"));
+            Assert.That(back.Units, Is.EqualTo(new[] { ("north", units[0].Id), ("south", units[1].Id) }));
+
+            // The same city saves to the same bytes.
+            List<SaveChunk> twice = WorldSaver.Capture(loaded.EntityManager, sections, warnings);
+            Assert.That(twice.Single(c => c.Id == "blueprints.placed").Data, Is.EqualTo(chunks.Single(c => c.Id == "blueprints.placed").Data));
+
+            // Numbers go on from where the save left them.
+            var remove = new RemoveBlueprintCommand(1);
+            remove.Apply(loaded.EntityManager, 2);
+            Assert.That(remove.Removed, Is.EqualTo(2));
+            var again = new PlaceBlueprintCommand(Key);
+            again.Apply(loaded.EntityManager, 3);
+            Assert.That(again.BlueprintId, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheLoosePiecesOfAnOlderSaveAreGroupedAtLoad()
+        {
+            // As a game before blueprints placed them: each asset by itself at its real place.
+            foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(Lat, Lon, 4096, 4096))
+            {
+                new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading).Apply(Em, 1);
+            }
+
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(3));
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+
+            // That save has no section of placed blueprints.
+            var old = new SaveSection[] { new PlacedAssetSaveSection() };
+            var now = new SaveSection[] { new PlacedAssetSaveSection(), new PlacedBlueprintSaveSection() };
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, old, warnings);
+
+            using var loaded = new World("Older save loaded");
+            WorldSaver.Restore(loaded.EntityManager, chunks, now, warnings);
+            Assert.That(warnings, Is.Empty, string.Join("\n", warnings));
+            Assert.That(PlacedAssets.All(loaded.EntityManager).Count, Is.EqualTo(3), "nothing moves, nothing is added");
+            PlacedBlueprints.Record record = PlacedBlueprints.All(loaded.EntityManager).Single();
+            Assert.That(record.Key, Is.EqualTo(Key));
+            Assert.That(record.Units.Select(u => u.Unit), Is.EqualTo(new[] { "north", "south" }));
+            Assert.That(PlacedBlueprints.GroupLoose(loaded.EntityManager), Is.EqualTo(0), "once");
+
+            // A piece the player had moved away, or removed, leaves the rest loose: only a whole bridge is one.
+            PlacedBlueprints.Clear(loaded.EntityManager);
+            PlacedAsset south = PlacedAssets.All(loaded.EntityManager).Single(a => a.AssetKey == AssetCatalog.KeyOf("test.spans/b"));
+            Assert.That(PlacedAssets.Move(loaded.EntityManager, south.Id, south.Position + new float2(40f, 0f), south.Yaw, out _), Is.True);
+            Assert.That(PlacedBlueprints.GroupLoose(loaded.EntityManager), Is.EqualTo(0));
+            Assert.That(PlacedBlueprints.All(loaded.EntityManager), Is.Empty);
+        }
+
+        [Test]
+        public void TheWholeDrawsItsVisitorsOnceAtItsMostVisitedUnit()
+        {
+            // Loose, each span is an attraction of its own.
+            foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(Lat, Lon, 4096, 4096))
+            {
+                if (asset.Definition.Id != "tower") new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading).Apply(Em, 1);
+            }
+
+            Assert.That(TourismSystem.Attractions(Em).Count(a => a.Source == AttractionSource.Landmark), Is.EqualTo(2));
+
+            // As one blueprint they are one, at the taller span.
+            Assert.That(PlacedBlueprints.GroupLoose(Em), Is.EqualTo(1));
+            List<Attraction> attractions = TourismSystem.Attractions(Em).Where(a => a.Source == AttractionSource.Landmark).ToList();
+            Assert.That(attractions.Count, Is.EqualTo(1));
+            PlacedAsset tall = PlacedAssets.All(Em).Single(a => a.AssetKey == AssetCatalog.KeyOf("test.spans/b"));
+            Assert.That(attractions[0].Id, Is.EqualTo(tall.Id));
+            Assert.That(TourismSystem.LeadUnit(AssetCatalog.Current, PlacedBlueprints.All(Em).Single(), PlacedAssets.All(Em)), Is.EqualTo(tall.Id));
+        }
+
+        [Test]
+        public void TheCommandsTravelByNameAlone()
+        {
+            var place = (PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new PlaceBlueprintCommand(Key)));
+            Assert.That(place.Key, Is.EqualTo(Key));
+            var remove = (RemoveBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new RemoveBlueprintCommand(3) { AsState = true }));
+            Assert.That(remove.Id, Is.EqualTo(3));
+            Assert.That(remove.AsState, Is.True);
+            Assert.That(CommandCodec.Encode(new PlaceBlueprintCommand(Key)).Length, Is.LessThan(256), "it names the blueprint; every machine reads the file");
+        }
+
+        [Test]
+        public void ATextIsCutToFitWithoutBreakingACharacter()
+        {
+            Assert.That(PlacedBlueprints.Fit("north", 60), Is.EqualTo("north"));
+            Assert.That(PlacedBlueprints.Fit(null, 60), Is.Empty);
+            Assert.That(PlacedBlueprints.Fit(new string('a', 80), 60).Length, Is.EqualTo(60));
+            Assert.That(System.Text.Encoding.UTF8.GetByteCount(PlacedBlueprints.Fit(new string('ç', 80), 61)), Is.EqualTo(60), "two bytes each, never half of one");
+            Assert.That(PlacedBlueprints.KeyFits(Key), Is.True);
+            Assert.That(PlacedBlueprints.KeyFits(new string('ç', 200)), Is.True);
+            Assert.That(PlacedBlueprints.KeyFits(new string('漢', 200)), Is.False, "600 bytes");
+        }
+    }
+}

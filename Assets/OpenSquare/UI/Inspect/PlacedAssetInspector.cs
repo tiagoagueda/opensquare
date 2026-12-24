@@ -96,7 +96,30 @@ namespace OpenSquare.UI
                 return;
             }
 
-            view.Title(IconKind.Notable, Translations.T(def.Name), string.IsNullOrEmpty(def.RealName) ? null : def.RealName);
+            // A unit of a landmark placed as one blueprint shows the whole's name, and its visitors where they are counted (#1623).
+            PlacedBlueprints.Record whole = PlacedBlueprints.OfAsset(em, placed.Id);
+            AssetDefinition visited = def;
+            int visitedId = placed.Id;
+            if (whole != null)
+            {
+                string real = whole.Entry?.Blueprint?.Landmark?.RealName;
+                view.Title(IconKind.Notable, Translations.T(whole.Name), string.IsNullOrEmpty(real) ? null : real);
+                // TRANSLATORS: A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
+                view.Row(IconKind.Notable, Translations.T("{0}, one of its {1} pieces", Translations.T(def.Name), DisplayUnits.Number(whole.Units.Count)),
+                    Translations.T("Its pieces stand as one: none is moved or removed alone."));
+                List<PlacedAsset> all = PlacedAssets.All(em);
+                int lead = TourismSystem.LeadUnit(AssetCatalog.Current, whole, all);
+                foreach (PlacedAsset a in all)
+                {
+                    if (a.Id != lead) continue;
+                    visitedId = lead;
+                    visited = AssetCatalog.Current?.Find(a.AssetKey)?.Definition ?? def;
+                }
+            }
+            else
+            {
+                view.Title(IconKind.Notable, Translations.T(def.Name), string.IsNullOrEmpty(def.RealName) ? null : def.RealName);
+            }
 
             if (def.Structure != null && def.Structure.IsSet)
             {
@@ -124,7 +147,7 @@ namespace OpenSquare.UI
                 }
             }
 
-            AttractionSpec spec = AssetAttraction.Of(def);
+            AttractionSpec spec = AssetAttraction.Of(visited);
             if (spec != null)
             {
                 // TRANSLATORS: A text in the placed asset inspector, beside the ticket icon. Short text: keep the translation short too
@@ -137,7 +160,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A row in a panel in the placed asset inspector, beside the ticket icon. {0} is the owner name
                     : Translations.T("Free, run by {0}", OwnerName(spec.Owner)),
                     spec.Owner == AttractionOwner.Municipal ? Translations.T("Its tickets come in on the city's budget.") : Translations.T("Its tickets are its owner's, not the city's."));
-                AttractionTotals totals = TourismSystem.Log(em).Of(-(long)placed.Id - 1);
+                AttractionTotals totals = TourismSystem.Log(em).Of(-(long)visitedId - 1);
                 // TRANSLATORS: A row in a panel in the placed asset inspector, beside the residents icon. {0} is a number; {1} is an amount of money
                 view.Row(IconKind.Residents, Translations.T("{0} visitors so far, {1} in tickets", DisplayUnits.Number(totals.Visitors), DisplayUnits.Money(totals.TicketCents / 100.0)));
                 if (spec.ClosesInStorms) view.Note(Translations.T("It closes on days of storms."));

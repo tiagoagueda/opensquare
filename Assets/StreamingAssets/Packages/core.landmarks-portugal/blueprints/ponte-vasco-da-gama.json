@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Vasco da Gama Bridge",
+  "author": "OpenSquare",
+  "description": "The 12.3 km crossing of the Tagus between Sacavem and Montijo as one landmark: the North and Expo viaducts, the cable-stayed main bridge, the Central viaduct in three pieces and the South viaduct in two.",
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0, "osm": "way/405372510"}},
+  "units": [
+    {"id": "north", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte", "at": {"latitude": 38.7862279, "longitude": -9.1032992, "heading_deg": 83.34}},
+    {"id": "expo", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-expo", "at": {"latitude": 38.7865661, "longitude": -9.096651, "heading_deg": 90.77}},
+    {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal", "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
+    {"id": "central-1", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1", "at": {"latitude": 38.7816475, "longitude": -9.0721634, "heading_deg": 118.33}},
+    {"id": "central-2", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2", "at": {"latitude": 38.7694412, "longitude": -9.0527763, "heading_deg": 133.65}},
+    {"id": "central-3", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-3", "at": {"latitude": 38.7558615, "longitude": -9.0345273, "heading_deg": 133.68}},
+    {"id": "south-1", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1", "at": {"latitude": 38.7433326, "longitude": -9.0177017, "heading_deg": 133.65}},
+    {"id": "south-2", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2", "at": {"latitude": 38.7324439, "longitude": -9.0007739, "heading_deg": 123.44}}
+  ]
+}

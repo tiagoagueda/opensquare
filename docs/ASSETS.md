@@ -3703,6 +3703,8 @@ outline), with its heading from the structure's real axis:
 
 The Vasco da Gama bridge is split into eight pieces because the game's map is a flat plane: over a chord of length L the Earth's surface falls L²/8R below it (R = 6 371 km), 0.1 m over the longest piece (2.2 km) but 5.8 m over the whole 17 km crossing. Each piece has its own place, heading and sea datum, and its deck line ends where the next begins (all within the game's 8 m join tolerance). The claim that it was the first project to allow for the Earth's curvature appears only on tourism and blog pages, with no engineering source, so it is not written into any asset.
 
+The eight pieces are also the units of one blueprint, `blueprints/ponte-vasco-da-gama.json` of the same package (#1623, written by the same generator from the same numbers): a new game on a real map places the bridge as one landmark, with one name and one removal, and no longer as eight assets that nothing links. See docs/MODDING.md, "Units and real places".
+
 Figures not from a source (storey and wall heights, the two decks' levels
 over the river, the statue and sail shapes) are stylised; the script's
 docstring lists them. Cristo Rei's heading is its square base's, which is

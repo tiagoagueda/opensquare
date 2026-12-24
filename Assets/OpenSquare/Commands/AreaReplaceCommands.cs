@@ -235,10 +235,12 @@ namespace OpenSquare.Commands
             }
 
             var wanted = new HashSet<int>(Ids);
+            // A unit of a landmark placed as one blueprint is not changed alone (#1623): left out, as one gone meanwhile.
+            HashSet<int> units = PlacedBlueprints.UnitIds(entityManager);
             var standing = new List<PlacedAsset>();
             foreach (PlacedAsset a in PlacedAssets.All(entityManager))
             {
-                if (wanted.Contains(a.Id) && AssetCatalog.Current.Find(a.AssetKey)?.FullId == from.FullId) standing.Add(a);
+                if (wanted.Contains(a.Id) && !units.Contains(a.Id) && AssetCatalog.Current.Find(a.AssetKey)?.FullId == from.FullId) standing.Add(a);
             }
 
             if (standing.Count == 0)
