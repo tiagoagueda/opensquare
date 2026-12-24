@@ -41,7 +41,7 @@ namespace OpenSquare.Presentation.Transport
         public static int Shown { get; private set; }
 
         /// <summary>Whether the airports' own view leaves an open part's model out because this one draws its inside.</summary>
-        public static bool Hides(AirportPart part) => Shown > 0 && TerminalBlocks.Replaces(part);
+        public static bool Hides(Airport airport, AirportPart part) => Shown > 0 && TerminalBlocks.Replaces(airport, part);
 
         sealed class Flight
         {
@@ -248,11 +248,12 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        /// <summary>The walks of a plane's passengers, worked out when it, its stand or the airport changed; null while <paramref name="left"/>, this frame's share of them, is used up.</summary>
+        /// <summary>The walks of a plane's passengers, worked out when it, its stand or the airport changed; while <paramref name="left"/>, this frame's share of them, is used up, those it had (null: none yet), so nobody blinks out when the airport changes.</summary>
         Flight FlightOf(Aircraft plane, Airport airport, AirportPart stand, AirportBook book, ref int left)
         {
-            if (m_Flights.TryGetValue(plane.Id, out Flight f) && f.Revision == book.Revision && f.Day == book.Day && f.Stand == plane.Stand && f.TypeKey == plane.TypeKey) return f;
-            if (left-- <= 0) return null;
+            bool known = m_Flights.TryGetValue(plane.Id, out Flight f) && f.Stand == plane.Stand && f.TypeKey == plane.TypeKey;
+            if (known && f.Revision == book.Revision && f.Day == book.Day) return f;
+            if (left-- <= 0) return known ? f : null;
             AircraftDesign design = plane.Type.Design;
             Turnaround.Plan turn = GroundMovements.TurnOf(airport, stand, design);
             f = new Flight

@@ -61,6 +61,9 @@ namespace OpenSquare.Core.Air
             part != null && (AirportTerminals.IsTerminalBuilding(part.Kind) || part.Kind == AirportPartKind.Pier ||
                              (part.Kind == AirportPartKind.Connector && !part.Has(AirportPart.Tunnel)));
 
+        /// <summary>Whether the inside view draws an open part of <paramref name="airport"/> in place of its model: not where the airport has no inside to show, or a pier with no open hall would vanish.</summary>
+        public static bool Replaces(Airport airport, AirportPart part) => Replaces(part) && TerminalScene.Exists(airport);
+
         /// <summary>The blocks of an airport's terminal with its floors shown up to <paramref name="floors"/> (1: the ground floor).</summary>
         public static List<TerminalBlock> Of(TerminalScene scene, int floors)
         {

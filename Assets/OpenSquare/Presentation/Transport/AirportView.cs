@@ -131,7 +131,7 @@ namespace OpenSquare.Presentation.Transport
                         continue;
                     }
 
-                    if (!AirportWorks.Shows(at, p.Kind) || (at == AirportSiteStage.Open && TerminalView.Hides(part))) continue;
+                    if (!AirportWorks.Shows(at, p.Kind) || (at == AirportSiteStage.Open && TerminalView.Hides(a, part))) continue;
                     Quaternion turn = Quaternion.Euler(0f, p.YawDeg, 0f);
                     uint key = Key(p.AssetId);
                     if (key == 0)

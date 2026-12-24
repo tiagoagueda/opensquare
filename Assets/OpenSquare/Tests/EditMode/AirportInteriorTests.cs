@@ -113,6 +113,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APierWithNoOpenHallKeepsItsModelInTheInsideView()
+        {
+            Airport a = Preset("pier-airport");
+            AirportPart pier = a.Plan.First(AirportPartKind.Pier), hall = a.Plan.First(AirportPartKind.ProcessorHall);
+            Assert.IsTrue(TerminalBlocks.Replaces(a, pier));
+            Assert.IsFalse(TerminalBlocks.Replaces(a, a.Plan.First(AirportPartKind.Tower)));
+            hall.OpensDay = 200;
+            a.Today = 100;
+            a.Invalidate();
+            Assert.IsNull(TerminalScene.Of(a));
+            Assert.IsFalse(TerminalBlocks.Replaces(a, pier), "its hall is being built: nothing would be drawn in its place");
+            a.Plan.Remove(hall.Id);
+            a.Invalidate();
+            Assert.IsFalse(TerminalBlocks.Replaces(a, pier), "nor with no hall");
+        }
+
+        [Test]
         public void APeopleMoversCarRunsToAndFro()
         {
             var line = new AirportPart { Kind = AirportPartKind.Connector };
@@ -173,7 +190,7 @@ namespace OpenSquare.Tests
                 foreach (TerminalWalker w in list)
                 {
                     Assert.That(w.Start, Is.GreaterThanOrEqualTo(0));
-                    if (!w.Arriving) Assert.That(w.End, Is.LessThan(50), "aboard before the plane leaves");
+                    Assert.That(w.End, Is.LessThan(50), w.Arriving ? "out of the terminal before the plane, and with it its walks, leaves" : "aboard before the plane leaves");
                     WalkerPose was = default;
                     bool seen = false;
                     for (double m = w.Start; m < w.End; m += 0.05)

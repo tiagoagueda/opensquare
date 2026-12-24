@@ -42,11 +42,24 @@ namespace OpenSquare.Core.Air
             return LineFloorM;
         }
 
-        /// <summary>The scene of an airport with an open processor hall; null without one.</summary>
-        public static TerminalScene Of(Airport airport, AerodromeRules rules = null)
+        /// <summary>Whether an airport has an inside to show now: a processor hall, and a terminal building that is open.</summary>
+        public static bool Exists(Airport airport)
         {
             AirportPlan plan = airport?.Layout?.Plan;
-            if (!AirportTerminals.HasHall(plan)) return null;
+            if (!AirportTerminals.HasHall(plan)) return false;
+            foreach (AirportPart p in plan.Parts)
+            {
+                if (AirportTerminals.IsTerminalBuilding(p.Kind) && (airport.Today == long.MinValue || p.IsOpenOn(airport.Today))) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The scene of an airport with an inside to show (<see cref="Exists"/>); null without one.</summary>
+        public static TerminalScene Of(Airport airport, AerodromeRules rules = null)
+        {
+            if (!Exists(airport)) return null;
+            AirportPlan plan = airport.Layout.Plan;
             long day = airport.Today;
             var s = new TerminalScene { Airport = airport };
             foreach (GatePath p in AirportTerminals.Paths(plan, day)) s.Paths[p.Gate.Id] = p;
@@ -77,7 +90,7 @@ namespace OpenSquare.Core.Air
                 if (g != null) s.m_Bridged.Add(g.Id);
             }
 
-            return s.Interiors.Count > 0 ? s : null;
+            return s;
         }
 
         /// <summary>
