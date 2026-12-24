@@ -952,6 +952,7 @@ tram track, and past an island a lane may run over the next. On such a
 `SharedStretch` a vehicle also follows, and never passes, the nearest one ahead in
 the other lanes; before it, it stops at the start while one that goes first is
 beside it: one that could hardly stop, then a tram about to arrive, then the nearer
+(and while a bus waits to come off a tram track with its tail beside it, #1558, until that has)
 (`Simulation/Traffic/TrafficSim.SharedStretches.cs`; docs/TRANSIT.md, "The street
 round its stops").
 

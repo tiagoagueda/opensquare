@@ -1164,7 +1164,7 @@ blueprint may say which real thing it is:
 "landmark": {"real_name": "Estação do Rossio", "unique": true, "exempt": ["platforms"],
              "location": {"latitude": 38.7143, "longitude": -9.1409, "elevation_m": 20, "osm": "way/1"},
              "stands_in_for": [], "hold_from_release": "",
-             "since": 1890, "until": 2100, "attraction": {"kind": "landmark"}},
+             "since": "1890", "until": "", "attraction": {"kind": "landmark"}},
 "former_ids": []
 ```
 
@@ -1175,7 +1175,7 @@ blueprint may say which real thing it is:
   `blueprints/`. It is the only key the game acts on so far; the others are
   read and written back unchanged.
 - The keys mean what they mean in an asset's `[landmark]` and `[location]`;
-  `since` and `until` are the first and last year it stands. `attraction` is the visitor data of the
+  `since` and `until` are from when until when it stands, as asset dates are written (`"1998"`, `"1998-03"`). `attraction` is the visitor data of the
   whole, an object of at most 16 KB.
 - `"preset": {"landmark": true}` of format 2 is read as `{"exempt": ["platforms"]}`.
 - `former_ids`, beside the block, lists the ids the blueprint was shipped

@@ -286,6 +286,7 @@ namespace OpenSquare.Commands
             }
 
             // No line uses it, so this is all the bulldozer would do (TransportEditor.Remove), for this very one.
+            TransportEditor.UndoIslandAccess(em, facility); // a stop drawn since as an island: its new crossing too (#1402)
             em.DestroyEntity(facility);
             TransportEditor.Touch(em);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));

@@ -469,6 +469,9 @@ return {
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760 } },
     metro = { heights = { 1100 }, box_depth = 14 },   -- Lisbon's cut-and-cover stations have a concourse over the platforms (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    -- Fares (#1549): Lisbon's metro and suburban lines behind gates; long-distance trains open; Metro do Porto (light
+    -- rail) validators on the platforms; buses past the driver.
+    fares = { main_line = "validators", high_speed = "validators" },
   },
   -- Construction about 15 % under the EU average (Eurostat price levels), as the road prices above;
   -- equipment is bought at European prices.

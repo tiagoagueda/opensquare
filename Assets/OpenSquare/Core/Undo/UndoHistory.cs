@@ -63,6 +63,8 @@ namespace OpenSquare.Core.Undo
         /// <summary>A station preset put down: its platforms, parts and units, with any track and buildings it brought (#1381; the number kept for it).</summary>
         StationPreset = 12,
 
+        /// <summary>A street stop drawn along a lane with the street stop tool, or an old one drawn again (#1401).</summary>
+        StreetStop = 19,
         // Freight terminals (#1363); 19 to 29 are other lanes'.
 
         /// <summary>A freight yard's parallel tracks laid in one drag.</summary>
@@ -261,6 +263,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
                 case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
+                case UndoKind.StreetStop: return Translations.T("the street stop");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, freight tracks laid side by side in one drag (#1363). {0} is the count of tracks
                 case UndoKind.YardTracks: return Translations.N(count, "{0} yard track", "{0} yard tracks");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, what a freight track is used for (arrivals, loading, holding) (#1363). {0} is the count of tracks
@@ -307,6 +311,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
                 case UndoKind.StationPreset: return "train-front";
+                case UndoKind.StreetStop: return "bus";
                 case UndoKind.YardTracks: return "rows-3";
                 case UndoKind.TrackRole: return "paintbrush";
                 case UndoKind.LoadingPlace: return "container";

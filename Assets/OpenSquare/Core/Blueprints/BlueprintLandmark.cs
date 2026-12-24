@@ -42,8 +42,8 @@ namespace OpenSquare.Core.Blueprints
         public readonly List<string> StandsInFor = new List<string>();
         public string HoldFromRelease = string.Empty;
 
-        /// <summary>The first and last year it stands (decision 24); null for no bound.</summary>
-        public int? Since, Until;
+        /// <summary>From when until when it stands (decision 24), as an asset's dates (<c>"1998"</c>, <c>"1998-03"</c>); null for no bound.</summary>
+        public AssetDate? Since, Until;
 
         /// <summary>The visitor data of the whole (decision 42), as the file's JSON object; empty for none.</summary>
         public string Attraction = string.Empty;
@@ -98,8 +98,8 @@ namespace OpenSquare.Core.Blueprints
 
             if (l.StandsInFor.Count > 0) fields.Add("\"stands_in_for\": " + Texts(l.StandsInFor));
             if (l.HoldFromRelease.Length > 0) fields.Add("\"hold_from_release\": " + Quote(l.HoldFromRelease));
-            if (l.Since is int since) fields.Add("\"since\": " + since.ToString(CultureInfo.InvariantCulture));
-            if (l.Until is int until) fields.Add("\"until\": " + until.ToString(CultureInfo.InvariantCulture));
+            if (l.Since is AssetDate since) fields.Add("\"since\": " + Quote(since.ToString()));
+            if (l.Until is AssetDate until) fields.Add("\"until\": " + Quote(until.ToString()));
             if (l.Attraction.Length > 0) fields.Add("\"attraction\": " + l.Attraction);
             return "{" + string.Join(", ", fields) + "}";
         }
@@ -119,8 +119,8 @@ namespace OpenSquare.Core.Blueprints
                 RealName = Text(o, "real_name"),
                 Unique = o.TryGetValue("unique", out object u) && u is bool unique && unique,
                 HoldFromRelease = Text(o, "hold_from_release"),
-                Since = Year(o, "since", problems),
-                Until = Year(o, "until", problems),
+                Since = Date(o, "since", problems),
+                Until = Date(o, "until", problems),
             };
             if (JsonLite.Obj(o, "location") is Dictionary<string, object> at)
             {
@@ -152,11 +152,12 @@ namespace OpenSquare.Core.Blueprints
             Landmark = l;
         }
 
-        static int? Year(Dictionary<string, object> o, string key, List<string> problems)
+        static AssetDate? Date(Dictionary<string, object> o, string key, List<string> problems)
         {
-            if (!o.TryGetValue(key, out object value) || value == null) return null;
-            if (JsonLite.Num(o, key) is double y && y == Math.Floor(y) && Math.Abs(y) <= 10_000) return (int)y;
-            problems.Add($"landmark: {key} is left out: it is not a year");
+            if (!o.TryGetValue(key, out object value) || value == null || value is string none && none.Trim().Length == 0) return null;
+            if (value is string s && AssetDate.TryParse(s, out AssetDate date)) return date;
+            if (value is double y && y == Math.Floor(y) && y >= AssetDate.MinYear && y <= AssetDate.MaxYear) return new AssetDate((int)y);
+            problems.Add($"landmark: {key} is left out: it is not a date such as 1998 or 1998-03");
             return null;
         }
 

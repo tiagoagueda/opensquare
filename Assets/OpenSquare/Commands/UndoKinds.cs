@@ -74,6 +74,7 @@ namespace OpenSquare.Commands
             new TransportFacilityUndo(),
             new PlatformUndo(), // the station tool's platforms (#1389)
             new StationPartUndo(),
+            new StreetStopUndo(), // the street stop tool's stops (#1401)
             // Freight terminals (#1363).
             new FreightUndo(UndoKind.YardTracks),
             new FreightUndo(UndoKind.TrackRole),

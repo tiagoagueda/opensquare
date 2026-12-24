@@ -747,9 +747,10 @@ namespace OpenSquare.Simulation.Transport
             return OpenSquare.Simulation.Underground.UndergroundIndex.CheckCarPark(em, type, facility.Position, facility.Forward, type.ClampLevels(levels), out relocateCents);
         }
 
-        /// <summary>Whether a stop stands beside a street with tram track, so trams can call there.</summary>
+        /// <summary>Whether a stop stands beside a street with tram track, so trams can call there. Not one drawn for buses on a median (<see cref="OnBusMedian"/>).</summary>
         public static bool BesideTramTrack(EntityManager em, Entity stop)
         {
+            if (OnBusMedian(em, stop)) return false;
             Entity segment = StopRoadOf(em, stop, out _);
             return segment != Entity.Null && HasTramTrack(em, segment);
         }
@@ -774,8 +775,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A stop's layout across its street (#1262), read from where it stands
-        /// (nothing more is saved): null beside a street without tram track. Also
-        /// the segment and the place along it.
+        /// (nothing more is saved): null beside a street without tram track, and for a
+        /// stop drawn for buses on a median (<see cref="OnBusMedian"/>), no tram stop
+        /// whatever stands beside it. Also the segment and the place along it.
         /// </summary>
         public static TramStopLayout StopLayout(EntityManager em, Entity stop, out Entity segment, out float t)
         {
@@ -789,6 +791,7 @@ namespace OpenSquare.Simulation.Transport
 
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             t = s.Curve.ClosestT(at);
+            if (OnBusMedian(em, stop)) return null;
             float3 on = s.Curve.Position(t);
             float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
             float across = math.dot(at.xz - on.xz, new float2(along.y, -along.x));
@@ -804,6 +807,7 @@ namespace OpenSquare.Simulation.Transport
         public static float2[] WaitingLanes(EntityManager em, Entity stop, out bool cape)
         {
             cape = false;
+            if (!HoldsTraffic(em, stop)) return null; // a drawn kerbside stop holds traffic only with its stop signal (#1403, C1)
             TramStopLayout layout = StopLayout(em, stop, out Entity segment, out float t);
             if (layout == null || !TramStops.TrafficWaits(layout.Form) || layout.Held.Count == 0)
             {
@@ -834,8 +838,8 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A stop's form (#1262): <see cref="TramStopForm.Pavement"/> beside a street without tram track.</summary>
         public static TramStopForm StopForm(EntityManager em, Entity stop) => StopLayout(em, stop, out _, out _)?.Form ?? TramStopForm.Pavement;
 
-        /// <summary>Whether buses call at a stop: one on the pavement, not a tram's island, cape or central platform (#1262, #1271).</summary>
-        public static bool BusesCallAt(EntityManager em, Entity stop) => TramStops.BusesCall(StopForm(em, stop));
+        /// <summary>Whether buses call at a stop: one on the pavement, not a tram's island, cape or central platform (#1262, #1271), unless it is a drawn island or cape buses call at too (#1558).</summary>
+        public static bool BusesCallAt(EntityManager em, Entity stop) => TramStops.BusesCall(StopForm(em, stop)) || BusesCallAtTramStop(em, stop);
 
         /// <summary>Whether a stop stands in the street (on an island, a cape or a central platform), not on the pavement: only trams call there.</summary>
         public static bool OnIsland(EntityManager em, Entity stop) => !BusesCallAt(em, stop);
@@ -1157,6 +1161,7 @@ namespace OpenSquare.Simulation.Transport
                 DropReturnStop(em, lineEntity, e); // #1321
             }
 
+            UndoIslandAccess(em, e); // a drawn island stop's new crossing goes with it (#1402)
             Stations.LegacyStations.FacilityRemoved(em, e); // an old station's legacy platforms and entrances go with it (#1396)
             em.DestroyEntity(e);
             Bump(em);
@@ -1231,6 +1236,12 @@ namespace OpenSquare.Simulation.Transport
                 if (tram && em.HasComponent<TransportFacility>(stop) && !BesideTramTrack(em, stop))
                 {
                     reason = Translations.Mark("A tram stops only beside tram track.");
+                    return Entity.Null;
+                }
+
+                if (tram && !TramsMayCall(em, stop))
+                {
+                    reason = OnlyBusesCall;
                     return Entity.Null;
                 }
 
@@ -1392,6 +1403,7 @@ namespace OpenSquare.Simulation.Transport
             n.NextLineNumber++;
             em.SetComponentData(networks, n);
             Stations.LinePlatforms.Refresh(em, line); // the platform of each call (#1392)
+            LineFares.SetDefault(em, line, mode); // its fare check: the mode's default in the region (#1549)
             Bump(em);
             reason = null;
             return line;
@@ -1626,6 +1638,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             em.SetComponentData(e, line);
+            if (vehicleType != null) LineFares.FollowVehicle(em, e); // no fares past the driver on driverless vehicles (#1549)
             if (shape.HasValue || vehicleType != null) Stations.LinePlatforms.Refresh(em, e); // longer trains or new ends: platforms again (#1392)
             Bump(em);
             return null;
@@ -1763,6 +1776,7 @@ namespace OpenSquare.Simulation.Transport
             BusLine line = em.GetComponentData<BusLine>(e);
             line.VehicleType = new FixedString32Bytes(ownType);
             em.SetComponentData(e, line);
+            LineFares.FollowVehicle(em, e); // no fares past the driver on driverless vehicles (#1549)
             DynamicBuffer<BusLineVehicleMix> buffer = em.HasBuffer<BusLineVehicleMix>(e) ? em.GetBuffer<BusLineVehicleMix>(e) : em.AddBuffer<BusLineVehicleMix>(e);
             buffer.Clear();
             foreach (FleetShare share in others ?? System.Array.Empty<FleetShare>())
@@ -1925,6 +1939,9 @@ namespace OpenSquare.Simulation.Transport
             }
 
             bool rail = TrainRoutes.KindOf(TransitVehicleCatalog.Type(em.GetComponentData<BusLine>(e).VehicleType.ToString())?.Mode ?? TransitMode.Bus) != null;
+            bool tram = TransitSystems.Of(em.GetComponentData<BusLine>(e).Mode).StreetTrack;
+            var calledBefore = new HashSet<Entity>(); // the stops the line had stay (#1401)
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) calledBefore.Add(s.Stop);
             var stops = new List<Entity>();
             foreach (float3 p in stopPoints)
             {
@@ -1935,6 +1952,7 @@ namespace OpenSquare.Simulation.Transport
                     return rail ? Translations.Mark("Every point of a train line must be a rail station.") : Translations.Mark("Every point of a line must be a bus stop.");
                 }
 
+                if (tram && !calledBefore.Contains(stop) && !TramsMayCall(em, stop)) return OnlyBusesCall;
                 if (stops.Count == 0 || stops[stops.Count - 1] != stop)
                 {
                     stops.Add(stop);

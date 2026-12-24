@@ -1530,6 +1530,12 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            // Nor may a drawn street stop lose its lane, track or kerb (#1401).
+            if (Transport.TransportEditor.StopSectionRefusal(em, segment, section) != null)
+            {
+                return false;
+            }
+
             float oldHalfWidth = SegmentCrossSection.HalfWidth(em, segment);
             CrossSection old = SegmentCrossSection.Read(em, segment);
             // A railway changed to another kind keeps apart from the other systems it meets at its ends (#433).
@@ -1541,6 +1547,7 @@ namespace OpenSquare.Simulation.Roads
 
             SegmentCrossSection.Write(em, segment, section);
             Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
+            Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // drawn street stops follow their lanes (#1401)
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
@@ -1577,6 +1584,11 @@ namespace OpenSquare.Simulation.Roads
             if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section)) != null)
             {
                 return false;   // #1388: as SetCrossSection refuses it
+            }
+
+            if (Transport.TransportEditor.StopSectionRefusal(em, segment, section) != null)
+            {
+                return false;   // #1401: likewise
             }
 
             Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
@@ -2314,6 +2326,7 @@ namespace OpenSquare.Simulation.Roads
             List<RoadBridgeSpan> bridges = ReadBridgeSpans(em, segment);
             List<Stations.StationEditor.Taken> platforms = Stations.StationEditor.TakeFrom(em, segment);   // #1388: they go to the pieces
             Freight.FreightTaken freight = Freight.FreightEditor.TakeFrom(em, segment);   // #1363: so do its freight role and loading places
+            List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
             bool tunnelled = em.HasComponent<RoadTunnel>(segment);
             RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(segment) : default;
             bool underWorks = em.HasComponent<RoadWorks>(segment);
@@ -2356,6 +2369,14 @@ namespace OpenSquare.Simulation.Roads
             {
                 var arc = new ArcLength(data.Curve);
                 Freight.FreightEditor.CarryOverSplit(em, freight, arc.DistanceAt(t), arc.Length,
+                    leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
+            }
+
+            if (streetStops.Count > 0)
+            {
+                // Drawn street stops (#1401): their stretches move onto the pieces, as drawn platforms do.
+                var arc = new ArcLength(data.Curve);
+                Transport.TransportEditor.CarryOverStreetStops(em, streetStops, arc.DistanceAt(t), arc.Length,
                     leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
             }
 
@@ -2446,6 +2467,7 @@ namespace OpenSquare.Simulation.Roads
             RemoveRoadWalls(em, segment);   // its retaining walls come down with it (#571)
             Stations.StationEditor.SegmentGone(em, segment);   // drawn platforms left beside it go with it (#1388)
             Freight.FreightEditor.SegmentGone(em, segment);   // and loading places (#1363)
+            Transport.TransportEditor.StreetStopsGone(em, segment);   // drawn street stops on it are old street stops again (#1401, #1404)
             em.DestroyEntity(segment);
 
             if (removeOrphanNodes)

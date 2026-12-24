@@ -65,6 +65,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The tram stops standing in it or beside it, whose capes, islands and platforms move its lanes (#1286, <see cref="Transit.TramStopShape"/>); null for none.</summary>
             public List<Transit.StopOnStreet> Stops;
+
+            /// <summary>The parking lanes drawn stops take on it, where no car parks (#1403, C9); null for none.</summary>
+            public List<Transit.ParkingTaken> ParkingTaken;
+
+            /// <summary>The tram tracks buses use along island stops they call at (#1558, C2); null for none.</summary>
+            public List<Transit.BusTrack> BusTracks;
         }
 
         public sealed class Node
@@ -193,6 +199,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// the paths traffic moves on bend with the shape (<see cref="TrafficNetworkAdapter"/>).
         /// </summary>
         public Transit.TramStopShape[] StopShapes;
+
+        /// <summary>The parking lanes drawn stops take on each input segment (#1403, C9, <see cref="Transit.StreetStopParking"/>), null for one without.</summary>
+        public Transit.ParkingTaken[][] ParkingTaken;
+
+        /// <summary>The tram tracks buses use along island stops on each input segment (#1558, <see cref="Transit.StreetStopBuses"/>), null for one without.</summary>
+        public Transit.BusTrack[][] BusTracks;
 
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 

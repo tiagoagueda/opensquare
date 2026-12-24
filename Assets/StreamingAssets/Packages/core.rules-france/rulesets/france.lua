@@ -333,6 +333,9 @@ return {
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     metro = { heights = { 1100 }, box_depth = 10 },   -- Paris metro stations lie just under the street, ticket halls often beside (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    -- Fares (#1549): metro, RER and Transilien behind gates; TER and TGV open (validators, inspectors); Paris buses
+    -- past the driver, trams validating at every door.
+    fares = { main_line = "validators", high_speed = "validators" },
   },
 
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,

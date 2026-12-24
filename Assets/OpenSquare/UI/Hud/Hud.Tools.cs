@@ -739,6 +739,7 @@ namespace OpenSquare.UI
             AirTourHud.Register(FindAnyObjectByType<Presentation.Transport.AirTourTool>()); // balloons and airships (#222)
             PathToolsHud.Register(FindAnyObjectByType<PathTool>()); // monorails, street lifts, airports, pipelines, walls, canals, irrigation (#569)
             StationHud.Register(FindAnyObjectByType<Presentation.Transport.StationTool>()); // the one station tool: drawn platforms (#1389)
+            StreetStopHud.Register(FindAnyObjectByType<Presentation.Transport.StreetStopTool>()); // bus and tram stops drawn along a lane (#1401)
             FreightHud.Register(FindAnyObjectByType<Presentation.Transport.FreightTool>()); // freight terminals: tracks, loading places, stores (#1363)
             TransportHud.ListAll();
         }

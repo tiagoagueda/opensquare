@@ -104,6 +104,40 @@ namespace OpenSquare.Tests
             Assert.That(total, Is.EqualTo(StationStaffBook.Entries[0].Jobs));
         }
 
+        /// <summary>#1549: a loaded city builds its lines before the staff book is worked out: the gates go by the state saved on the station.</summary>
+        [Test]
+        public void GatesOfAnUnstaffedStationStandOpenBeforeTheBookIsWorkedOut()
+        {
+            Entity line = Line();
+            Entity station = MakeStation(line);
+            StationEditor.AddPart(Em, new StationPart { Kind = StationPartKind.TicketGate, Station = station, Length = 2f, Width = 2f });
+            Assert.That(LineFares.Equipment(Em, station, line).GatesChecked, Is.True, "not known yet");
+            Station s = Em.GetComponentData<Station>(station);
+            s.Staffing = (byte)StationStaffState.Unstaffed;
+            Em.SetComponentData(station, s);
+            StationStaffBook.Clear();
+            Assert.That(LineFares.Equipment(Em, station, line).GatesChecked, Is.False);
+        }
+
+        /// <summary>#1549: the lines panel names the stations whose riders go unchecked.</summary>
+        [Test]
+        public void TheStationsLackingALinesGatesAreFound()
+        {
+            Entity line = Line();
+            Entity fitted = MakeStation(line), bare = MakeStation(line);
+            StationEditor.AddPart(Em, new StationPart { Kind = StationPartKind.TicketGate, Station = fitted, Length = 2f, Width = 2f });
+            DynamicBuffer<BusLineStop> stops = Em.GetBuffer<BusLineStop>(line);
+            stops.Add(new BusLineStop { Stop = fitted });
+            stops.Add(new BusLineStop { Stop = bare });
+            Assert.That(LineFares.UncheckedStops(Em, line), Is.Empty, "no check set: as before");
+
+            LineFares.Set(Em, line, LineFareCheck.Gates);
+            var found = LineFares.UncheckedStops(Em, line);
+            Assert.That(found.Count, Is.EqualTo(1));
+            Assert.That(found[0].index, Is.EqualTo(1));
+            Assert.That(found[0].station, Is.EqualTo(bare));
+        }
+
         [Test]
         public void TheRevisionChangesOnlyWhenThePostsDo()
         {

@@ -67,6 +67,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var reverseLane = new int[lanes.Lanes.Length];
             var roadLane = new List<int>();
             Dictionary<int, Transport.KerbStretch[]> noParking = TramSweep.NoParking(lanes); // where a tram's body sweeps over the kerb lane (#1291)
+            noParking = Transit.StreetStopParking.With(lanes, noParking); // and where a drawn stop took the parking lane (#1403)
+            Dictionary<int, (float from, float to)> busTracks = Transit.StreetStopBuses.Lanes(lanes); // tram track buses use along island stops (#1558)
             for (int i = 0; i < lanes.Lanes.Length; i++)
             {
                 NetLane lane = lanes.Lanes[i];
@@ -209,6 +211,12 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     builder.SetRailway(trafficLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred, lane.Trough);
                     if (Rail.TubeView.IsTube(lane.RailKind, Rail.RailRules.Current)) builder.SetTube(trafficLane[i], Rail.TubeView.HidesPods(lane.Glazed)); // #1179
+                }
+
+                // Buses use the track along an island stop they call at (#1558), not changing in or out along its boarding.
+                if (kind == LaneKind.Tram && busTracks != null && busTracks.TryGetValue(i, out (float from, float to) boarding))
+                {
+                    builder.SetBusTrack(trafficLane[i], boarding.from, boarding.to);
                 }
                 roadLane.Add(i);
             }

@@ -23,7 +23,7 @@ namespace OpenSquare.Simulation.Utilities
             m_KerbsOf = network;
             m_Kerbs.Clear();
             if (network == null) return;
-            Dictionary<int, KerbStretch[]> closed = TramSweep.NoParking(network);
+            Dictionary<int, KerbStretch[]> closed = OpenSquare.Core.Transit.StreetStopParking.With(network, TramSweep.NoParking(network)); // and drawn stops' (#1403)
             for (int i = 0; i < network.Lanes.Length; i++)
             {
                 NetLane lane = network.Lanes[i];

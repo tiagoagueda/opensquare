@@ -613,6 +613,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSpecTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleBoardingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DwellBoardingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FareChecksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedCouplersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiTests.cs" />
@@ -729,6 +730,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\RealLineFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopShapeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopKerbsideTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopStretchTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopOverlapTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopRefitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WayBackStopsTests.cs" />

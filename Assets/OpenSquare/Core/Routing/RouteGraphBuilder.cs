@@ -208,8 +208,13 @@ namespace OpenSquare.Core.Routing
                         continue;
                     }
 
-                    // An old stop keeps today's step-free answer (X18): the vehicle's own flag.
+                    // An old stop keeps today's step-free answer (X18): the vehicle's own flag. A street stop (#1401, #1404) is
+                    // step-free only with the step-free boarding a drawn stop is given (C11: an old one is not until redrawn).
                     float oldStop = line.Boarding.HasValue && !line.Boarding.Value.StepFree ? float.PositiveInfinity : 0f;
+                    if (stopHere?.Street is StreetBoarding street && line.Boarding.HasValue)
+                    {
+                        oldStop = StreetStopAccess.ExtraSeconds(street, line.Boarding.Value, platformRules, StreetStopAccess.IsBus(line.Mode)); // a bus at a tram island or cape (#1558)
+                    }
                     if (boards)
                     {
                         g.AddEdge(new RouteEdge(s, depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i, oldStop));
@@ -217,7 +222,7 @@ namespace OpenSquare.Core.Routing
                     }
 
                     // In a hub, riders get off onto its transfer node (issue #195).
-                    g.AddEdge(new RouteEdge(arrive[i], hub ? transfer : s, RouteEdgeKind.Alight, 0f, 0f, 0f, l, i, oldStop));
+                    g.AddEdge(new RouteEdge(arrive[i], hub ? transfer : s, RouteEdgeKind.Alight, 0f, 0f, 0f, l, i, float.IsPositiveInfinity(oldStop) ? oldStop : 0f));
                 }
 
                 for (int i = 0; i < count; i++)

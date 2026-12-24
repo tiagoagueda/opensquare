@@ -173,11 +173,12 @@ namespace OpenSquare.Tests
         {
             const string Block = "\"landmark\": {\"real_name\": \"Ponte Vasco da Gama\", \"unique\": true, \"exempt\": [\"platforms\", \"waterworks\"], " +
                 "\"location\": {\"latitude\": 38.7858457, \"longitude\": -9.0880926, \"elevation_m\": 0, \"osm\": \"way/405372510\"}, " +
-                "\"stands_in_for\": [\"core.landmarks-portugal/one\"], \"hold_from_release\": \"rights\", \"since\": 1998, \"until\": 2098, " +
+                "\"stands_in_for\": [\"core.landmarks-portugal/one\"], \"hold_from_release\": \"rights\", \"since\": \"1998-03\", \"until\": \"2098\", " +
                 "\"attraction\": {\"kind\": \"landmark\", \"visitors\": 1200.5, \"open\": [9, 18], \"night\": false, \"note\": null, \"more\": {\"a\": \"b\"}}}";
             Blueprint b = Read(Halt(Block + ", \"former_ids\": [\"a/old\"]"));
             Assert.That(b.Landmark.Latitude, Is.EqualTo(38.7858457));
-            Assert.That(b.Landmark.Since, Is.EqualTo(1998));
+            Assert.That(b.Landmark.Since, Is.EqualTo(new AssetDate(1998, 3)));
+            Assert.That(Read(Halt("\"landmark\": {\"since\": 1998, \"until\": \"\"}")).Landmark.Since, Is.EqualTo(new AssetDate(1998)), "a plain year too, as in an asset");
             Assert.That(b.FormerIds, Is.EqualTo(new[] { "a/old" }));
             string json = b.ToJson();
             StringAssert.Contains(Block, json, "every key is written back as it was, the place to the centimetre");

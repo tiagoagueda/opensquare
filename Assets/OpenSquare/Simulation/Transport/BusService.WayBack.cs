@@ -184,27 +184,30 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A tram stands along the platform, centred on its stop, as a train does (#1322): its front half its length past it,
-        /// so every door is at a platform built as long as it (<see cref="Core.Transit.TramStops.PlatformLength"/>); no
+        /// so every door is at a platform built as long as it (<see cref="Core.Transit.TramStops.PlatformLength"/>); at a drawn
+        /// stop (#1401, <see cref="BusLineInput.StopFronts"/>) at its far end, the next tram's berth behind it; no
         /// further than its lane goes. Once the sides are chosen, which is by the places beside the stop.
         /// </summary>
-        static void CentreOnPlatforms(Line line, LaneLocator locator)
+        static void CentreOnPlatforms(Line line, BusLineInput input, LaneLocator locator)
         {
             if (line.Travel != TravelMode.Tram) return;
             float half = line.Profile.Length * 0.5f;
-            void Centre(List<(int lane, float along)> places)
+            void Centre(List<(int lane, float along)> places, float ahead)
             {
                 for (int c = 0; places != null && c < places.Count; c++)
                 {
                     (int lane, float along) = places[c];
-                    places[c] = (lane, math.max(along, math.min(along + half, locator.Network.Lanes[lane].Length - LaneEndRoom)));
+                    places[c] = (lane, math.max(along, math.min(along + ahead, locator.Network.Lanes[lane].Length - LaneEndRoom)));
                 }
             }
 
             for (int i = 0; i < line.Round.Count; i++)
             {
                 Point stop = line.Round[i];
-                Centre(stop.Candidates);
-                if (stop.All != stop.Candidates) Centre(stop.All);
+                // A drawn stop (#1401): the front at its far end, so the berths stand behind it.
+                float ahead = input?.StopFronts != null && input.StopFronts.TryGetValue(stop.Key, out float front) ? math.max(half, front) : half;
+                Centre(stop.Candidates, ahead);
+                if (stop.All != stop.Candidates) Centre(stop.All, ahead);
                 if (stop.Candidates == null || stop.Candidates.Count == 0) continue;
                 stop.Distance = stop.Candidates[0].along;
                 line.Round[i] = stop;

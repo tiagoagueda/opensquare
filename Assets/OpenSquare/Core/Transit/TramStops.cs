@@ -134,6 +134,13 @@ namespace OpenSquare.Core.Transit
             return (float)Math.Max(PlatformMetres, Math.Min(LongestPlatformMetres, Math.Min(wanted, fits)));
         }
 
+        /// <summary>
+        /// How much of its length the 30 m model of an island or a central platform is drawn at: all of it from
+        /// <see cref="PlatformMetres"/> on (raised paving lengthens it), a share for one drawn shorter (#1401), so it ends
+        /// where its boarding does.
+        /// </summary>
+        public static float ModelShare(float length) => Math.Min(1f, Math.Max(1f, length) / PlatformMetres);
+
         /// <summary>The least left between a lengthened platform and its street's end, metres: the shortest taper and a margin.</summary>
         public const float PlatformEndRoom = 15f;
 

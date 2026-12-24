@@ -11,12 +11,13 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Stations
 {
-    /// <summary>The three records the station sections write, one per platform, station and part.</summary>
+    /// <summary>The records the station sections write, one per platform, station and part; and one per drawn street stop (#1401, transport.street-stops).</summary>
     public enum StationRecord : byte
     {
         Platform,
         Station,
         Part,
+        StreetStop,
     }
 
     /// <summary>
@@ -253,7 +254,7 @@ namespace OpenSquare.Simulation.Stations
                 {
                     Entity line = r.ReadEntity();
                     byte mode = r.In.ReadByte();
-                    if (line != Entity.Null && mode <= (byte)StationFare.Validators) list.Add(new StationLineFare { Line = line, Mode = (StationFare)mode });
+                    if (line != Entity.Null && mode <= (byte)StationFare.OnBoard) list.Add(new StationLineFare { Line = line, Mode = (StationFare)mode });
                 }
 
                 bool keep = e != Entity.Null && em.Exists(e);

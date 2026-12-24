@@ -96,6 +96,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<TransportTool>(city);
             AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
             AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
+            AddIfMissing<StreetStopTool>(city);   // bus and tram stops drawn along a lane (#1401)
             AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
             AddIfMissing<FreightPlaceView>(city);
             AddIfMissing<FreightRoleOverlay>(city);
