@@ -638,6 +638,48 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.Changed();
         }
 
+        /// <summary>
+        /// Puts the loading places <see cref="TakeFrom"/> took off the track <paramref name="old"/> beside the segments
+        /// <paramref name="laid"/> in its place, each square across on the nearest; with none left they go. The changes of role
+        /// its undo may take back go onto every one of them, what they cost onto the first. The role itself is the caller's to give.
+        /// </summary>
+        public static void CarryOverTo(EntityManager em, FreightTaken taken, in Bezier3 old, IReadOnlyList<Entity> laid)
+        {
+            if (taken == null) return;
+            var arc = new ArcLength(old);
+            for (int i = 0; i < taken.Places.Count; i++)
+            {
+                LoadingPlace p = taken.Places[i];
+                Entity e = taken.Entities[i];
+                if (!em.Exists(e)) continue;
+                Entity on = Stations.StationEditor.NearestOf(em, laid, old.Position(arc.TAt((p.From + p.To) * 0.5f)));
+                if (on == Entity.Null)
+                {
+                    Remove(em, e);
+                    continue;
+                }
+
+                float2 span = PlatformSpans.Onto(old, p.From, p.To, em.GetComponentData<RoadSegment>(on).Curve, out bool reversed);
+                p.Segment = on;
+                p.From = FreightSpans.Round(span.x);
+                p.To = FreightSpans.Round(span.y);
+                if (reversed) p.Side = (sbyte)-p.Side;
+                em.SetComponentData(e, p);
+                if (em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);   // its ends then were on the old track
+                if (FreightQueries.RoleOf(em, on) == FreightTrackRole.None) PutRole(em, on, FreightTrackRole.Loading);
+            }
+
+            bool first = true;
+            foreach (Entity e in laid)
+            {
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                PutBack(em, taken, e, first);
+                first = false;
+            }
+
+            FreightQueries.Changed();
+        }
+
         /// <summary>A segment is about to go: the loading places still beside it go with it.</summary>
         public static void SegmentGone(EntityManager em, Entity segment)
         {

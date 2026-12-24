@@ -198,6 +198,8 @@ namespace OpenSquare.UI
             m_Detail.Add(head);
             BuildNameAndColour(kind, number, TransitLineNames.Get(em, kind, number), d.ColourRgb, d.SetColour);
 
+            BuildMoverFareCheck(em, kind, number); // #1554
+
             // The figures change while the panel is open: they are drawn again each second.
             m_Stats = Ui.Box("os-col");
             m_Detail.Add(m_Stats);

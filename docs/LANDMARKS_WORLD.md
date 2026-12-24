@@ -19,7 +19,12 @@ He asked for more in the short regions and the regions with none: entries
 (now ★ and "done"), adding `core.landmarks-caribbean`, `-central-asia`,
 `-caucasus` and `-ma` (Morocco, which then had three, so the Hassan II and
 Koutoubia mosques moved there from `-north-africa`); the rest of 270 to 336
-stay proposed. See "Decisions for the built packs" below.
+stay proposed. On 23 December 2026 Tiago asked for every entry without a †
+(#1586): the 65 not built yet were built (now ★ and "done"), all but the
+Hoover, Itaipu and Aswan dams (see "Notes on single entries"), adding
+`core.landmarks-dz` (Algeria) and `core.landmarks-tn` (Tunisia). What is
+left is the † entries and those three dams. See "Decisions for the built
+packs" below.
 
 This is a file of its own, not a section of LANDMARKS.md, because it has
 more entries (226) than that file's whole backlog (110) and two more
@@ -38,7 +43,8 @@ would more than double. Once an entry is agreed and built, it is marked
   firm or not recorded and it is less than 70 years old, or its owner
   claims its name or image. The reason for each † is listed under
   "Rights" at the end. As in LANDMARKS.md, a † entry is not ruled out: its
-  model stays stylised and it is checked before release.
+  model stays stylised and it is checked before release; those built by
+  23 December 2026 ship ("Rights").
 - **CC**: the ISO 3166 country code, as Wikidata gives it.
 - **Size**: height for towers and buildings, length (and main span and
   tower height) for bridges, in metres. "?" means no source gave it;
@@ -89,35 +95,35 @@ Every figure was read on 8 December 2026:
 | 112 | Space Needle † | Seattle | US | 184 m | transmitter_tower | 1962 | — |
 | 113 | Golden Gate Bridge (suspension) ★ (done, `core.landmarks-us`; between the anchorages; the approach viaducts are left for #925) | San Francisco | US | 2 737 m (8 981 ft), main span 1 280 m, towers 227 m (746 ft) | bridge | 1937 | road: motorway 3 + 3 lanes; a shared walking and cycle path on the east side, a cycle track on the west (foot=no) (tagged cycleway) |
 | 114 | Brooklyn Bridge ★ (done, `core.landmarks-us`; between the anchorages; the approach ramps are not built) | New York | US | 1 825 m (5 989 ft), main span 486.3 m, towers 84 m | bridge | 1883 | road: 3 + 2 lanes (trunk); the raised promenade (footway) and a two-way cycle path |
-| 115 | Hell Gate Bridge (arch) | New York | US | arch 310 m, 93 m high | bridge | 1916 | rail: Northeast Corridor, 2 tracks, 1435 mm, 12.5 kV 60 Hz overhead; 1 freight track (Fremont Industrial Track), 1435 mm, not electrified |
-| 116 | Quebec Bridge (cantilever) | Quebec City | CA | 987 m, main span 549 m, 104 m high | bridge | 1917 | road: Route 175, 3 lanes (1 + 1 tagged, the third ?); rail: 1 track, 1435 mm, not electrified; a footway |
-| 117 | Lions Gate Bridge (suspension) | Vancouver | CA | 1 823 m, main span 472 m, 111 m high | bridge | 1938 | road: 3 lanes, 1 + 1 given a direction and the third not; a one-way cycle path each side |
+| 115 | Hell Gate Bridge (arch) ★ (done, `core.landmarks-us`; the arch and its towers; the viaducts are left for #925) | New York | US | arch 310 m, 93 m high | bridge | 1916 | rail: Northeast Corridor, 2 tracks, 1435 mm, 12.5 kV 60 Hz overhead; 1 freight track (Fremont Industrial Track), 1435 mm, not electrified |
+| 116 | Quebec Bridge (cantilever) ★ (done, `core.landmarks-north-america`) | Quebec City | CA | 987 m, main span 549 m, 104 m high | bridge | 1917 | road: Route 175, 3 lanes, 1 + 1 and a reversible middle lane; rail: 1 track, 1435 mm, not electrified; a footway |
+| 117 | Lions Gate Bridge (suspension) ★ (done, `core.landmarks-north-america`; to the end of the north side span; the viaduct is left for #925) | Vancouver | CA | 1 823 m, main span 472 m, 111 m high | bridge | 1938 | road: 3 lanes, 1 + 1 and a reversible middle lane; a shared walking and cycle path each side |
 | 118 | Empire State Building † | New York | US | 443.2 m (OSM; Wikidata 453 m) | modern | 1931 | — |
-| 119 | Chrysler Building | New York | US | 318.9 m | modern | 1931 | — |
+| 119 | Chrysler Building ★ (done, `core.landmarks-us`) | New York | US | 318.9 m | modern | 1931 | — |
 | 120 | Statue of Liberty ★ (done, `core.landmarks-us`) | New York | US | statue 46 m on a 47 m pedestal | infrastructure | 1886 | — |
 | 121 | Gateway Arch † | St. Louis | US | 192 m (630 ft) | infrastructure | 1967 | — |
 | 122 | Hoover Dam | Boulder City | US | 221.4 m high, 379 m long | infrastructure | 1936 | road on the crest ? |
 | 123 | Willis Tower † | Chicago | US | 442.1 m | modern | 1973 | — |
-| 124 | Washington Monument | Washington | US | 169.0 m (OSM 169.3 m) | historic | 1886 | — |
-| 125 | United States Capitol | Washington | US | 88 m (OSM 87.6 m) | historic | 1793 (begun) | — |
+| 124 | Washington Monument ★ (done, `core.landmarks-us`) | Washington | US | 169.0 m (OSM 169.3 m) | historic | 1886 | — |
+| 125 | United States Capitol ★ (done, `core.landmarks-us`) | Washington | US | 88 m (OSM 87.6 m) | historic | 1793 (begun) | — |
 | 126 | Olympic Stadium and its inclined tower † | Montreal | CA | ? | modern | 1976 | — |
 | 127 | Torre Latinoamericana † | Mexico City | MX | 182 m | modern | 1956 | — |
 | 128 | El Castillo (Temple of Kukulcan), Chichén Itzá ★ (done, `core.landmarks-north-america`) | Tinúm | MX | 24 m (OSM 30 m) | historic | ? | — |
 | 129 | Mexico City Metropolitan Cathedral ★ (done, `core.landmarks-north-america`) | Mexico City | MX | 67 m, 128 m long | church | 1570 (begun) | — |
-| 130 | Bridge of the Americas | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
+| 130 | Bridge of the Americas ★ † (done, `core.landmarks-north-america`; the main span and one span either side; the approaches are left for #925) | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
 | 131 | El Capitolio † | Havana | CU | ? (OSM 30 m for the body, the dome not tagged) | historic | 1927 | — |
-| 132 | Morro Castle | Havana | CU | ? (OSM 15 m) | historic | ? | — |
+| 132 | Morro Castle ★ (done, `core.landmarks-caribbean`) | Havana | CU | 15 m (OSM), the lighthouse on it 25 m (OSM) | historic | ? | — |
 | 270 | Castillo San Felipe del Morro ★ (done, `core.landmarks-caribbean`) | San Juan | PR (Wikidata: US) | ? | historic | 1539 (begun) | — |
-| 271 | Catedral Primada de América (Santa María de la Encarnación) | Santo Domingo | DO | 16 m | church | 1514 (begun) | — |
+| 271 | Catedral Primada de América (Santa María de la Encarnación) ★ (done, `core.landmarks-caribbean`) | Santo Domingo | DO | 16 m | church | 1514 (begun) | — |
 | 272 | Faro a Colón † | Santo Domingo | DO | ? | modern | 1992 | — |
 | 273 | Citadelle Laferrière ★ (done, `core.landmarks-caribbean`) | Milot | HT | ? | historic | 1820 | — |
-| 274 | Brimstone Hill Fortress | Saint Kitts | KN | ? | historic | ? | — |
+| 274 | Brimstone Hill Fortress ★ (done, `core.landmarks-caribbean`; the citadel, Fort George, with its bastions, west outwork and east wall) | Saint Kitts | KN | ? | historic | ? | — |
 | 275 | Queen Emma Bridge (swing bridge) ★ (done, `core.landmarks-caribbean`; fixed, the swing is not modelled; the short fixed span at the north-west end is left for #925) | Willemstad | CW | ? | bridge | 1888 | path: one shared walking and cycling way (highway=pedestrian, bicycle=yes) |
 | 276 | Queen Juliana Bridge † | Willemstad | CW | 500 m, 56.4 m high | bridge | 1974 | road: lanes ? (not read) |
 | 277 | Havana Cathedral ★ (done, `core.landmarks-caribbean`) | Havana | CU | 34 m long, height ? | church | 1777 | — |
-| 278 | Gran Teatro de La Habana | Havana | CU | ? | historic | 1915 | — |
-| 279 | Parliament Buildings | Bridgetown | BB | ? | historic | ? | — |
-| 280 | The Red House | Port of Spain | TT | 34 m high, 152 m long | historic | 1907 | — |
+| 278 | Gran Teatro de La Habana ★ (done, `core.landmarks-caribbean`) | Havana | CU | ? | historic | 1915 | — |
+| 279 | Parliament Buildings ★ (done, `core.landmarks-caribbean`; both buildings) | Bridgetown | BB | ? | historic | 1874 | — |
+| 280 | The Red House ★ (done, `core.landmarks-caribbean`) | Port of Spain | TT | 34 m high, 152 m long | historic | 1907 | — |
 
 ## South America
 
@@ -130,19 +136,19 @@ Every figure was read on 8 December 2026:
 | 137 | Catedral de Brasília † | Brasília | BR | ? | church | 1970 | — |
 | 138 | Palácio do Congresso Nacional † | Brasília | BR | ? | modern | ? | — |
 | 139 | Torre de TV de Brasília † | Brasília | BR | 224 m | lattice_tower | 1965 | — |
-| 140 | Estádio do Maracanã | Rio de Janeiro | BR | ? | modern | 1950 | — |
-| 141 | Teatro Amazonas | Manaus | BR | ? | historic | 1896 | — |
+| 140 | Estádio do Maracanã ★ (done, `core.landmarks-br`) | Rio de Janeiro | BR | 319 × 284 m, 32 m (OSM) | modern | 1950 | — |
+| 141 | Teatro Amazonas ★ (done, `core.landmarks-br`) | Manaus | BR | 31 × 69 m (OSM), height ? | historic | 1896 | — |
 | 142 | Itaipu Dam | Foz do Iguaçu / Hernandarias | BR/PY | 7 700 m long, height ? | infrastructure | 1982 | road on the crest ? |
 | 143 | Obelisco de Buenos Aires ★ † (done, `core.landmarks-south-america`) | Buenos Aires | AR | 67.5 m | historic | 1936 | — |
 | 144 | Puente de la Mujer (movable footbridge) † | Buenos Aires | AR | 160 m, span 100 m, mast 34 m | bridge | 2001 | path: a footway |
-| 145 | Teatro Colón | Buenos Aires | AR | ? (OSM 18.5 m for the body) | historic | 1908 | — |
+| 145 | Teatro Colón ★ (done, `core.landmarks-south-america`) | Buenos Aires | AR | 37 m (OSM; 18.5 m for the body) | historic | 1908 | — |
 | 146 | Palacio Salvo † | Montevideo | UY | 105 m | historic | 1928 | — |
 | 147 | Torre Entel † | Santiago | CL | 127.35 m (OSM) | transmitter_tower | 1976 | — |
 | 148 | Gran Torre Costanera † | Santiago | CL | 300 m | modern | 2013 | — |
 | 149 | Santuario de Las Lajas ★ (done, `core.landmarks-south-america`) | Ipiales | CO | ? | church | 1949 | ? |
 | 150 | Puente General Rafael Urdaneta † | Maracaibo | VE | 8 700 m, main spans 235 m, 92 m high | bridge | 1962 | road: 2 + 2 lanes (trunk) |
-| 151 | Basílica del Voto Nacional | Quito | EC | 83 m | church | 1988 (finished) | — |
-| 152 | Catedral de Lima | Lima | PE | ? | church | 1535 (begun) | — |
+| 151 | Basílica del Voto Nacional ★ (done, `core.landmarks-south-america`) | Quito | EC | 83 m | church | 1988 (finished) | — |
+| 152 | Catedral de Lima ★ (done, `core.landmarks-south-america`) | Lima | PE | 45 m (Rossi and others, 2020) | church | 1535 (begun) | — |
 
 ## East Asia
 
@@ -152,23 +158,23 @@ Every figure was read on 8 December 2026:
 | 154 | Tokyo Tower ★ † (done, `core.landmarks-jp`) | Tokyo | JP | 332.6 m | lattice_tower | 1958 | — |
 | 155 | Akashi Kaikyō Bridge (suspension) ★ (done, `core.landmarks-jp`; three pieces; the approach viaducts are left for #925) | Kobe–Awaji | JP | 3 911 m, main span 1 991 m, towers 282.8 m | bridge | 1998 | road: Kobe-Awaji-Naruto Expressway, motorway 3 + 3 lanes |
 | 156 | Rainbow Bridge (two decks) † | Tokyo | JP | 798 m, main span 570 m, towers 127 m | bridge | 1993 | upper deck: Shuto Expressway 11, 2 + 2 lanes; lower deck: road 2 + 2 lanes, the Yurikamome, 2 tracks tagged light rail, electrified by a rail at 600 V 50 Hz; a footway each side |
-| 157 | Great Seto Bridge (a chain of bridges and viaducts) | Kurashiki–Sakaide | JP | 13 100 m | bridge | 1988 | ? (no road or railway found in OpenStreetMap at the outline's centre; read along each bridge when built) |
+| 157 | Great Seto Bridge (a chain of bridges and viaducts) ★ † (done, `core.landmarks-jp`; nine pieces: six bridges and the three viaducts on the islands between them; the approach viaducts at the coasts are left for #925) | Kurashiki–Sakaide | JP | 13 100 m, 9 398 m of it built (OSM); towers up to 194 m | bridge | 1988 | upper deck, road: Seto-Chuo Expressway (E30), motorway 2 + 2 lanes, 80 km/h; lower deck, rail: Honshi-Bisan line, 2 tracks, 1067 mm, 1.5 kV DC overhead, 130 km/h |
 | 158 | Himeji Castle ★ (done, `core.landmarks-jp`; the main keep) | Himeji | JP | 46.4 m (OSM) | historic | 1347 (founded) | — |
-| 159 | Tōdai-ji, the Great Buddha Hall | Nara | JP | ? | church | 752 | — |
-| 160 | Tō-ji, the five-storey pagoda | Kyoto | JP | ? | church | ? | — |
-| 161 | Tokyo Station, the Marunouchi building | Tokyo | JP | ? | historic | 1914 | — |
+| 159 | Tōdai-ji, the Great Buddha Hall ★ (done, `core.landmarks-jp`) | Nara | JP | 48.7 m | church | 752 (the hall of 1709) | — |
+| 160 | Tō-ji, the five-storey pagoda ★ (done, `core.landmarks-jp`) | Kyoto | JP | 55 m | church | 1644 | — |
+| 161 | Tokyo Station, the Marunouchi building ★ (done, `core.landmarks-jp`) | Tokyo | JP | 36 m (OSM) | historic | 1914 | — |
 | 162 | Oriental Pearl Tower ★ † (done, `core.landmarks-east-asia`) | Shanghai | CN | 468 m | transmitter_tower | 1998 (Wikidata) | — |
 | 163 | Canton Tower † | Guangzhou | CN | 600 m | transmitter_tower | 2010 | — |
 | 164 | Shanghai Tower † | Shanghai | CN | 632 m | modern | 2014 | — |
 | 165 | Nanjing Yangtze River Bridge (two decks) ★ (done, `core.landmarks-east-asia`; the double-deck river crossing only; the rail and road approach viaducts are left for #925) | Nanjing | CN | 6 772 m, main spans 160 m | bridge | 1968 | upper deck: road 2 + 2 lanes (trunk); lower deck: rail, the Beijing–Shanghai line (京沪线), 2 tracks, 1435 mm, 25 kV 50 Hz overhead |
-| 166 | Tsing Ma Bridge (suspension, two decks) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
+| 166 | Tsing Ma Bridge (suspension, two decks) ★ † (done, `core.landmarks-east-asia`) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
 | 167 | Bank of China Tower † | Hong Kong | HK (Wikidata: CN) | 367.4 m | modern | 1990 | — |
-| 168 | Temple of Heaven, the Hall of Prayer for Good Harvests | Beijing | CN | ? | church | ? | — |
-| 169 | Tiananmen | Beijing | CN | 32 m high, 66 m long | historic | ? | — |
+| 168 | Temple of Heaven, the Hall of Prayer for Good Harvests ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 38 m (OSM) | church | ? | — |
+| 169 | Tiananmen ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 32 m high, 66 m long | historic | ? | — |
 | 170 | Beijing National Stadium † | Beijing | CN | ? | modern | 2008 | — |
 | 171 | N Seoul Tower ★ † (done, `core.landmarks-east-asia`) | Seoul | KR | 236.83 m | transmitter_tower | 1980 | — |
 | 172 | Lotte World Tower † | Seoul | KR | 554.5 m (OSM 555 m) | modern | 2017 | — |
-| 173 | Sungnyemun (Namdaemun) | Seoul | KR | ? | historic | 1396 (rebuilt 2013) | — |
+| 173 | Sungnyemun (Namdaemun) ★ (done, `core.landmarks-east-asia`) | Seoul | KR | 20.3 m (a survey) | historic | 1396 (rebuilt 2013) | — |
 | 174 | Taipei 101 † | Taipei | TW | 508 m | modern | 2005 | — |
 | 175 | Ryugyong Hotel † | Pyongyang | KP | 323 m to the roof, 335 m to the spire | modern | ? (unfinished) | — |
 | 176 | Genghis Khan Equestrian Statue † | Tsonjin Boldog | MN | statue 40 m on a 10 m base | infrastructure | 2008 | — |
@@ -179,31 +185,31 @@ Every figure was read on 8 December 2026:
 |---|---|---|---|---|---|---|---|
 | 177 | Petronas Towers ★ † (done, `core.landmarks-south-east-asia`) | Kuala Lumpur | MY | 452 m (1 483 ft) | modern | 1999 | — |
 | 178 | Kuala Lumpur Tower † | Kuala Lumpur | MY | 421 m | transmitter_tower | 1996 | — |
-| 179 | Penang Bridge | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, 3 lanes on the one carriageway found near the middle (the other ?), and a one-way motorcycle lane tagged as a path |
+| 179 | Penang Bridge ★ † (done, `core.landmarks-south-east-asia`; the 8 km that OSM maps as bridge, in eight pieces) | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, a 3-lane one-way carriageway each way, and a 1-lane one-way motorcycle lane outside each |
 | 180 | Marina Bay Sands † | Singapore | SG | ? | modern | 2010 | — |
 | 181 | Shwedagon Pagoda ★ (done, `core.landmarks-south-east-asia`) | Yangon | MM | 112 m | church | ? | — |
-| 182 | Angkor Wat | Siem Reap | KH | ? | church | 12th century (Wikidata: 1200) | — |
+| 182 | Angkor Wat ★ (done, `core.landmarks-south-east-asia`; the temple, not its moat and outer enclosure) | Siem Reap | KH | ? | church | 12th century (Wikidata: 1200) | — |
 | 183 | Wat Arun ★ (done, `core.landmarks-south-east-asia`) | Bangkok | TH | ? | church | 1656 | — |
 | 184 | Rama VIII Bridge (cable-stayed) † | Bangkok | TH | 475 m, pylon 160 m | bridge | 2002 | road: one-way carriageways each side of the pylon (lanes ?); a footway each side |
 | 185 | Long Biên Bridge ★ (done, `core.landmarks-south-east-asia`; its motorcycle-only roads wait for #926) | Hanoi | VN | 1 680 m, 13.5 m high | bridge | ? | rail: 1 track, 1000 mm, not electrified; road: a 1-lane one-way carriageway each side of it; a footway each side |
 | 186 | Monas (National Monument) ★ † (done, `core.landmarks-south-east-asia`) | Jakarta | ID | 137 m | historic | 1975 | — |
 | 187 | Suramadu Bridge † | Surabaya–Madura | ID | 5 438 m, pylons 146 m | bridge | 2009 | road: 2 + 2 lanes (trunk), and a 1-lane one-way secondary road each side |
-| 188 | Borobudur | Magelang | ID | ? | church | about 800 | — |
+| 188 | Borobudur ★ (done, `core.landmarks-south-east-asia`) | Magelang | ID | ? | church | about 800 | — |
 | 189 | Manila Cathedral † | Manila | PH | ? (OSM 53 m) | church | 1958 (present building) | — |
 | 281 | Ho Chi Minh Mausoleum † | Hanoi | VN | 21.6 m (OSM 7.8 m for the body) | historic | 1975 | — |
-| 282 | Saigon Notre-Dame Basilica | Ho Chi Minh City | VN | ? | church | 1880 | — |
+| 282 | Saigon Notre-Dame Basilica ★ (done, `core.landmarks-south-east-asia`) | Ho Chi Minh City | VN | ? | church | 1880 | — |
 | 283 | Japanese Bridge (Chùa Cầu) ★ (done, `core.landmarks-south-east-asia`) | Hội An | VN | 18 m long | bridge | ? | path: a footway |
-| 284 | Ananda Temple | Bagan | MM | ? | church | 1091 | — |
+| 284 | Ananda Temple ★ (done, `core.landmarks-south-east-asia`) | Bagan | MM | ? | church | 1091 | — |
 | 285 | Pha That Luang ★ (done, `core.landmarks-south-east-asia`) | Vientiane | LA | ? | church | 1566 | — |
 | 286 | Patuxai † | Vientiane | LA | ? (OSM's 174 m is not a height) | historic | 1968 | — |
 | 287 | Wat Phra Kaew ★ (done, `core.landmarks-south-east-asia`; the temple and its gallery, not the Grand Palace) | Bangkok | TH | ? | church | 1785 | — |
 | 288 | Ampera Bridge † | Palembang | ID | 1 117 m, main span 61 m | bridge | 1965 | road: lanes ? (not found in OSM by its Wikidata id) |
 | 289 | Istiqlal Mosque † | Jakarta | ID | ? | church | 1978 | — |
-| 290 | San Agustin Church | Manila | PH | 28 m (OSM), 67.14 m long | church | 1571 (begun) | — |
-| 291 | Rizal Monument | Manila | PH | ? | historic | 1908 | — |
+| 290 | San Agustin Church ★ (done, `core.landmarks-south-east-asia`) | Manila | PH | 28 m (OSM), 67.14 m long | church | 1571 (begun) | — |
+| 291 | Rizal Monument ★ (done, `core.landmarks-south-east-asia`) | Manila | PH | ? | historic | 1908 | — |
 | 292 | Omar Ali Saifuddien Mosque † | Bandar Seri Begawan | BN | 52 m, 69 m long | church | 1958 | — |
 | 293 | Cristo Rei of Dili ★ † (done, `core.landmarks-south-east-asia`) | Dili | TL | 27 m (OSM) | infrastructure | 1996 | — |
-| 294 | Masjid Sultan | Singapore | SG | ? | church | 1932 | — |
+| 294 | Masjid Sultan ★ (done, `core.landmarks-south-east-asia`) | Singapore | SG | ? | church | 1932 | — |
 
 ## South Asia
 
@@ -211,8 +217,8 @@ Every figure was read on 8 December 2026:
 |---|---|---|---|---|---|---|---|
 | 190 | Taj Mahal ★ (done, `core.landmarks-in`) | Agra | IN | 73 m | historic | 1653 | — |
 | 191 | Howrah Bridge (Rabindra Setu, cantilever) ★ (done, `core.landmarks-in`) | Kolkata | IN | 655.7 m, 85 m high | bridge | 1943 | road: one two-way carriageway (primary), lanes not tagged (?) |
-| 192 | Qutb Minar | Delhi | IN | 72.5 m | historic | ? | — |
-| 193 | India Gate | New Delhi | IN | 42 m | historic | 1931 | — |
+| 192 | Qutb Minar ★ (done, `core.landmarks-in`) | Delhi | IN | 72.5 m | historic | ? | — |
+| 193 | India Gate ★ (done, `core.landmarks-in`) | New Delhi | IN | 42 m | historic | 1931 | — |
 | 194 | Gateway of India ★ (done, `core.landmarks-in`) | Mumbai | IN | 26 m | historic | 1924 | — |
 | 195 | Bandra–Worli Sea Link † | Mumbai | IN | 5.6 km (3.5 mi), pylon 126 m, main spans 250 m (820 ft) | bridge | 2009 | road: motorway 4 + 4 lanes |
 | 196 | Chenab Rail Bridge (arch) ★ † (done, `core.landmarks-in`; the arch only; the approach viaduct is left for #925) | Reasi | IN | 1 315 m, height ? | bridge | 2025 | rail: Katra–Banihal line, 1 track, 1676 mm, 25 kV 50 Hz overhead |
@@ -223,7 +229,7 @@ Every figure was read on 8 December 2026:
 | 201 | Lotus Tower † | Colombo | LK | 356 m (OSM) | transmitter_tower | 2018 (Wikidata) | — |
 | 202 | Jatiya Sangsad Bhaban † | Dhaka | BD | ? (Wikidata gives 155 m, doubtful for a building of this kind) | modern | 1982 | — |
 | 203 | Padma Bridge (two decks) ★ (done, `core.landmarks-south-asia`; three pieces; the end viaducts and the rail link are left for #925) | Munshiganj–Shariatpur | BD | 6 150 m | bridge | 2022 | upper deck: road, motorway 2 + 2 lanes; lower deck: rail, 1 track, 1676 mm, not electrified |
-| 204 | Boudhanath | Kathmandu | NP | 36 m | church | ? | — |
+| 204 | Boudhanath ★ (done, `core.landmarks-south-asia`) | Kathmandu | NP | 36 m | church | ? | — |
 
 ## Middle East
 
@@ -235,17 +241,17 @@ Every figure was read on 8 December 2026:
 | 208 | Dubai Frame † | Dubai | AE | 150 m | modern | 2018 | — |
 | 209 | Kingdom Centre † | Riyadh | SA | 302 m | modern | 2000 | — |
 | 210 | Abraj Al Bait (the clock tower) † | Mecca | SA | 601 m (OSM; Wikidata 607 m) | modern | 2011 | — |
-| 211 | Masmak Fort | Riyadh | SA | ? | historic | 1865 | — |
+| 211 | Masmak Fort ★ (done, `core.landmarks-middle-east`) | Riyadh | SA | towers 18 m | historic | 1865 | — |
 | 212 | Milad Tower ★ † (done, `core.landmarks-ir`) | Tehran | IR | 435 m | transmitter_tower | 2008 | — |
 | 213 | Azadi Tower ★ † (done, `core.landmarks-ir`) | Tehran | IR | 45 m high, 63 m long | historic | 1971 | — |
 | 214 | Si-o-se-pol (arch bridge) ★ (done, `core.landmarks-ir`) | Isfahan | IR | 297.76 m, spans 5.6 m | bridge | 1602 | path: a shared walking and cycling way (foot and bicycle designated) |
 | 215 | Kuwait Towers † | Kuwait City | KW | 187 m | infrastructure | 1977 | — |
-| 216 | Dome of the Rock | Jerusalem | PS | ? | church | 691 | — |
+| 216 | Dome of the Rock ★ (done, `core.landmarks-middle-east`) | Jerusalem | PS | dome 34 m (OSM) | church | 691 | — |
 | 217 | Al-Shaheed Monument † | Baghdad | IQ | ? | historic | 1983 | — |
 | 218 | Museum of Islamic Art † | Doha | QA | ? (OSM 20 m) | modern | 2008 | — |
 | 219 | Bahrain World Trade Center † | Manama | BH | 240 m | modern | 2008 | — |
 | 220 | Sultan Qaboos Grand Mosque † | Muscat | OM | ? | church | ? | — |
-| 221 | Temple of Bacchus | Baalbek | LB | 31 m | historic | ? (Roman) | — |
+| 221 | Temple of Bacchus ★ (done, `core.landmarks-middle-east`) | Baalbek | LB | 31 m | historic | ? (Roman) | — |
 | 222 | Chords Bridge (cable-stayed) † | Jerusalem | IL | 360 m, pylon 118 m | bridge | 2008 | rail: light rail, 2 tracks, 1435 mm, 750 V DC overhead; a footway |
 
 ## North Africa
@@ -256,26 +262,26 @@ Every figure was read on 8 December 2026:
 | 224 | Great Sphinx of Giza ★ (done, `core.landmarks-eg`) | Giza | EG | 20.2 m high, 73.5 m long | infrastructure | about 2560 BC | — |
 | 225 | Cairo Tower ★ † (done, `core.landmarks-eg`) | Cairo | EG | 187 m | transmitter_tower | 1961 | — |
 | 226 | Aswan High Dam | Aswan | EG | ? | infrastructure | 1960 (begun) | road on the crest ? |
-| 227 | Muhammad Ali Mosque | Cairo | EG | 82 m | church | 1848 | — |
+| 227 | Muhammad Ali Mosque ★ (done, `core.landmarks-eg`) | Cairo | EG | 82 m | church | 1848 | — |
 | 228 | Hassan II Mosque ★ † (done, `core.landmarks-ma`) | Casablanca | MA | ? | church | 1993 | — |
 | 229 | Koutoubia Mosque ★ (done, `core.landmarks-ma`) | Marrakesh | MA | 68 m | church | 1147 | — |
 | 230 | Maqam Echahid † | Algiers | DZ | 92 m | historic | 1982 | — |
 | 231 | Djamaa el Djazaïr † | Algiers | DZ | 265 m (the minaret) | church | 2019 | — |
-| 232 | Sidi M'Cid Bridge | Constantine | DZ | 164 m long, 175 m above the gorge | bridge | ? | road: 1 lane (secondary); a footway |
-| 233 | Great Mosque of Kairouan | Kairouan | TN | 125 m long, height ? | church | 670 | — |
-| 234 | Amphitheatre of El Jem | El Djem | TN | ? | historic | 238 | — |
+| 232 | Sidi M'Cid Bridge ★ (done, `core.landmarks-dz`) | Constantine | DZ | 159 m long (OSM), 175 m above the gorge | bridge | 1912 | road: 1 lane (secondary), taken in turns; OSM maps no footway on it |
+| 233 | Great Mosque of Kairouan ★ (done, `core.landmarks-tn`) | Kairouan | TN | 125 m long, height ? | church | 670 | — |
+| 234 | Amphitheatre of El Jem ★ (done, `core.landmarks-tn`) | El Djem | TN | ? | historic | 238 | — |
 | 295 | Hassan Tower ★ (done, `core.landmarks-ma`) | Rabat | MA | 44 m (OSM) | historic | 1190 (begun) | — |
-| 296 | Bab Mansour | Meknes | MA | ? | historic | 1732 | — |
-| 297 | Notre-Dame d'Afrique | Algiers | DZ | ? | church | 1872 | — |
-| 298 | Santa Cruz Fort | Oran | DZ | ? | historic | ? | — |
-| 299 | Al-Zaytuna Mosque | Tunis | TN | 43 m | church | 698 | — |
-| 300 | Ribat of Monastir | Monastir | TN | ? | historic | 796 | — |
-| 301 | Arch of Septimius Severus, Leptis Magna | Khoms | LY | ? | historic | ? (Roman) | — |
-| 302 | Red Castle (Assaraya al-Hamra) | Tripoli | LY | ? | historic | ? | — |
+| 296 | Bab Mansour ★ (done, `core.landmarks-ma`) | Meknes | MA | 32 × 29 m (OSM) | historic | 1732 | — |
+| 297 | Notre-Dame d'Afrique ★ (done, `core.landmarks-dz`) | Algiers | DZ | 33 × 58 m (OSM) | church | 1872 | — |
+| 298 | Santa Cruz Fort ★ (done, `core.landmarks-dz`) | Oran | DZ | 121 × 48 m (OSM) | historic | 1604 (Wikipedia) | — |
+| 299 | Al-Zaytuna Mosque ★ (done, `core.landmarks-tn`) | Tunis | TN | 43 m | church | 698 | — |
+| 300 | Ribat of Monastir ★ (done, `core.landmarks-tn`) | Monastir | TN | ? | historic | 796 | — |
+| 301 | Arch of Septimius Severus, Leptis Magna ★ (done, `core.landmarks-north-africa`) | Khoms | LY | 11.8 × 11.1 m (OSM) | historic | about 203 (Wikipedia) | — |
+| 302 | Red Castle (Assaraya al-Hamra) ★ (done, `core.landmarks-north-africa`) | Tripoli | LY | 162 × 156 m (OSM), 21 m (The Libya Observer) | historic | ? (16th-century ramparts) | — |
 | 303 | Mosque of Ibn Tulun ★ (done, `core.landmarks-eg`) | Cairo | EG | minaret 40.44 m, 92 m long | church | 879 | — |
 | 304 | Bibliotheca Alexandrina † | Alexandria | EG | ? | modern | 2002 | — |
 | 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; all 40 pyramids OSM maps, as ruined stumps: see the notes) | Begrawiya | SD | ? | historic | ? | — |
-| 306 | Chinguetti Mosque | Chinguetti | MR | ? | church | ? | — |
+| 306 | Chinguetti Mosque ★ (done, `core.landmarks-north-africa`) | Chinguetti | MR | 31 × 40 m (OSM), 12 m (plizio.com) | church | 13th or 14th century (Wikipedia) | — |
 
 ## Central Asia
 
@@ -283,13 +289,13 @@ Every figure was read on 8 December 2026:
 |---|---|---|---|---|---|---|---|
 | 307 | Kalyan Minaret ★ (done, `core.landmarks-central-asia`) | Bukhara | UZ | 46.5 m (OSM) | historic | 1127 | — |
 | 308 | Registan ★ (done, `core.landmarks-central-asia`; the three madrasas, not the square's paving) | Samarkand | UZ | ? | historic | 1417 (the first madrasa) | — |
-| 309 | Gur-e-Amir | Samarkand | UZ | 30 m | historic | 1404 | — |
-| 310 | Ark of Bukhara | Bukhara | UZ | 20 m (Wikidata, OSM) | historic | ? | — |
+| 309 | Gur-e-Amir ★ (done, `core.landmarks-central-asia`) | Samarkand | UZ | 30 m | historic | 1404 | — |
+| 310 | Ark of Bukhara ★ (done, `core.landmarks-central-asia`) | Bukhara | UZ | 20 m (Wikidata, OSM) | historic | ? | — |
 | 311 | Tashkent Tower † | Tashkent | UZ | 375 m (OSM) | transmitter_tower | 1985 | — |
 | 312 | Bayterek † | Astana | KZ | 105 m | modern | ? | — |
 | 313 | Khan Shatyr Entertainment Center † | Astana | KZ | 150 m | modern | 2010 | — |
 | 314 | Mausoleum of Khoja Ahmed Yasawi ★ (done, `core.landmarks-central-asia`) | Turkistan | KZ | ? (OSM 19 m for the body) | historic | about 1400 | — |
-| 315 | Burana Tower | Tokmok | KG | 25 m now (Wikidata also gives 45 m, the original) | historic | about 1100 | — |
+| 315 | Burana Tower ★ (done, `core.landmarks-central-asia`) | Tokmok | KG | 25 m now (Wikidata also gives 45 m, the original) | historic | about 1100 | — |
 | 316 | Turkmenistan Tower † | Ashgabat | TM | 211 m (OSM) | transmitter_tower | 2011 | — |
 | 317 | Arch of Neutrality † | Ashgabat | TM | 95 m (Wikidata also 75 m) | modern | 1998 and 2010 (Wikidata gives both) | — |
 | 318 | Minaret of Jam ★ (done, `core.landmarks-central-asia`) | Shahrak | AF | 65 m | historic | 1194 | — |
@@ -315,11 +321,11 @@ Every figure was read on 8 December 2026:
 | # | Structure | City | CC | Size | G | Opened | Networks |
 |---|---|---|---|---|---|---|---|
 | 330 | Haʻamonga ʻa Maui ★ (done, `core.landmarks-oceania`) | Tongatapu | TO | 5.2 m high, 5.8 m long | historic | about 1300 | — |
-| 331 | Sacred Heart Cathedral | Suva | FJ | ? | church | 1902 | — |
+| 331 | Sacred Heart Cathedral ★ (done, `core.landmarks-oceania`) | Suva | FJ | ? | church | 1902 | — |
 | 332 | Aloha Tower ★ (done, `core.landmarks-us`) | Honolulu | US | 56 m (Wikidata, OSM) | infrastructure | 1926 | — |
 | 333 | ʻIolani Palace ★ (done, `core.landmarks-us`) | Honolulu | US | 23 m (OSM) | historic | 1879 | — |
 | 334 | Dulce Nombre de Maria Cathedral Basilica † | Hagåtña | GU (Wikidata: US) | ? | church | 1959 | — |
-| 335 | Nouméa Cathedral (Saint-Joseph) | Nouméa | NC (Wikidata: FR) | ? | church | 1887 | — |
+| 335 | Nouméa Cathedral (Saint-Joseph) ★ (done, `core.landmarks-oceania`) | Nouméa | NC (Wikidata: FR) | ? | church | 1887 | — |
 | 336 | Immaculate Conception Cathedral † | Apia | WS | ? | church | 2014 | — |
 
 ## Sub-Saharan Africa
@@ -332,13 +338,13 @@ Every figure was read on 8 December 2026:
 | 238 | Nelson Mandela Bridge † | Johannesburg | ZA | ? | bridge | 2003 | road: 2 lanes (tertiary; direction split ?) |
 | 239 | Ponte Maputo–Katembe ★ † (done, `core.landmarks-sub-saharan-africa`; the suspension bridge from anchorage to anchorage; the approaches are left for #925) | Maputo | MZ | 3 041 m, main span 680 m, towers 141 m | bridge | 2018 | road: two one-way carriageways (trunk), lanes ? |
 | 240 | Estação Central dos CFM ★ (done, `core.landmarks-sub-saharan-africa`) | Maputo | MZ | ? | historic | 1910 | — |
-| 241 | Fortaleza de São Sebastião | Ilha de Moçambique | MZ | ? | historic | ? | — |
-| 242 | Ponte Dona Ana (railway) | Sena–Mutarara | MZ | 3 670 m | bridge | 1935 | rail: 1 track, 1067 mm, not electrified; a path |
+| 241 | Fort São Sebastião ★ (done, `core.landmarks-sub-saharan-africa`; with the chapel of Nossa Senhora do Baluarte) | Ilha de Moçambique | MZ | walls 247 × 215 m (OSM) | historic | 1558 (begun) | — |
+| 242 | Ponte Dona Ana (railway) ★ (done, `core.landmarks-sub-saharan-africa`; the 40 truss spans, in two pieces; the approaches are left for #925) | Sena–Mutarara | MZ | 3 670 m, the trusses 2 993 m, spans 33 × 80 m and 7 × 50 m | bridge | 1935 (en.wikipedia: 1934) | rail: 1 track, 1067 mm, not electrified; a path |
 | 243 | Fortaleza de São Miguel ★ (done, `core.landmarks-sub-saharan-africa`) | Luanda | AO | ? | historic | ? | — |
 | 244 | Memorial António Agostinho Neto † | Luanda | AO | ? | historic | ? | — |
-| 245 | Fortaleza Real de São Filipe | Cidade Velha | CV | ? | historic | 1593 | — |
+| 245 | Royal Fortress of São Filipe ★ (done, `core.landmarks-sub-saharan-africa`) | Cidade Velha | CV | walls 111 × 102 m (OSM) | historic | 1593 | — |
 | 246 | Kenyatta International Convention Centre † | Nairobi | KE | 105 m | modern | 1974 | — |
-| 247 | Fasil Ghebbi (Fasilides' castle) | Gondar | ET | ? | historic | ? | — |
+| 247 | Fasil Ghebbi (Fasilides' castle) ★ (done, `core.landmarks-sub-saharan-africa`; the main castle only) | Gondar | ET | 32 m (Lonely Planet) | historic | 17th century | — |
 | 248 | Great Mosque of Djenné ★ (done, `core.landmarks-sub-saharan-africa`) | Djenné | ML | 16 m, 75 m long | church | 1907 | — |
 | 249 | Basilica of Our Lady of Peace † | Yamoussoukro | CI | 158 m | church | 1989 | — |
 | 250 | Third Mainland Bridge † | Lagos | NG | 10 500 m | bridge | 1990 | road: two one-way motorway carriageways, lanes ? |
@@ -354,16 +360,16 @@ Every figure was read on 8 December 2026:
 | 255 | Sydney Opera House ★ † (done, `core.landmarks-au`) | Sydney | AU | 67 m | modern | 1973 | — |
 | 256 | Sydney Tower † | Sydney | AU | 306 m | transmitter_tower | 1981 | — |
 | 257 | Telstra Tower (Black Mountain Tower) † | Canberra | AU | 195.2 m | transmitter_tower | 1980 | — |
-| 258 | Story Bridge (cantilever) | Brisbane | AU | 777 m | bridge | 1940 | road: Bradfield Highway, 3 + 3 lanes (trunk); two-way cycle paths and footways |
+| 258 | Story Bridge (cantilever) ★ (done, `core.landmarks-au`; the steel structure; the approaches are left for #925) | Brisbane | AU | 444.4 m (OSM, the steel structure), main span 281.7 m, 74 m high | bridge | 1940 | road: Bradfield Highway, 3 + 3 lanes (trunk); two-way cycle paths and footways |
 | 259 | West Gate Bridge † | Melbourne | AU | 2 582.4 m | bridge | 1978 | road: West Gate Freeway, motorway 5 + 5 lanes |
 | 260 | Flinders Street Station ★ (done, `core.landmarks-au`) | Melbourne | AU | ? | historic | 1854 (the first station; the present building ?) | — |
-| 261 | Royal Exhibition Building | Melbourne | AU | ? (OSM 20 m for the body) | historic | 1879 | — |
+| 261 | Royal Exhibition Building ★ (done, `core.landmarks-au`) | Melbourne | AU | 67 m (OSM, the dome; 20 m for the body) | historic | 1879 | — |
 | 262 | Parliament House † | Canberra | AU | ? | modern | 1988 | — |
-| 263 | St Mary's Cathedral | Sydney | AU | 74.6 m | church | 1838 (the first church) | — |
+| 263 | St Mary's Cathedral ★ (done, `core.landmarks-au`) | Sydney | AU | 74.6 m | church | 1838 (the first church) | — |
 | 264 | Sky Tower ★ † (done, `core.landmarks-oceania`) | Auckland | NZ | 328 m | transmitter_tower | 1997 | — |
 | 265 | Auckland Harbour Bridge (cantilever truss) ★ (done, `core.landmarks-oceania`; its reversible lanes wait for #926) | Auckland | NZ | 1 020 m, main span 243.8 m | bridge | 1959 | road: Auckland Northern Motorway, 8 lanes on three carriageways: 4 on the middle one (tagged two-way, 1 + 1 given a direction) and 2 one-way on each outer one |
 | 266 | Cardboard Cathedral † | Christchurch | NZ | ? | church | 2013 | — |
-| 267 | Dunedin Railway Station | Dunedin | NZ | ? (OSM 8 m for the body) | historic | 1906 | — |
+| 267 | Dunedin Railway Station ★ (done, `core.landmarks-oceania`) | Dunedin | NZ | ? (OSM 8 m for the body) | historic | 1906 | — |
 | 268 | National Parliament House † | Port Moresby | PG | ? | modern | ? | — |
 | 269 | Jean-Marie Tjibaou Cultural Centre † | Nouméa | NC (Wikidata: FR) | ? | modern | ? | — |
 
@@ -439,14 +445,77 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 322 | Svetitskhoveli | date | 1010 | 1001 | Wikidata |
 | 327 | Etchmiadzin | plan | 56 × 35 m (with joined buildings) | 29 × 23 m | OSM |
 | 330 | Haʻamonga ʻa Maui | size | 10.2 × 5.3 m (the site) | 5.8 m long, 5.2 m high (the stones) | both: OSM for the pad, Wikidata for the stones |
+| 280 | The Red House | length | 142.0 m (outline) | 152 m | OSM |
+| 166 | Tsing Ma Bridge | length | 2 179 m | 2 160 m | OSM |
+| 166 | Tsing Ma Bridge | main span | 1 378 m (tower centres) | 1 377 m | OSM |
+| 169 | Tiananmen | height | 35 m (building parts) | 32 m | Wikidata |
+| 169 | Tiananmen | length | 117.7 m (the platform) | 66 m | OSM |
+| 193 | India Gate | height | 45 m | 42 m | Wikidata (OSM's levels scaled) |
+| 204 | Boudhanath | height | 51 m | 36 m | Wikidata (OSM's levels scaled) |
+| 309 | Gur-e-Amir | height | 31 m | 30 m | Wikidata |
+| 310 | Ark of Bukhara | gate towers' height | 33 and 36 m (the walls 20 m) | 20 m (the whole) | Wikidata |
+| 315 | Burana Tower | date | 10th–11th century | 1100 | OSM ("an 11th-century minaret" in the description) |
+| 157 | Great Seto Bridge | length | 9 398 m (the bridges and the island viaducts) | 13 100 m (with the approaches at the coasts) | OSM |
+| 157 | Shimotsui-Seto Bridge | length | 1 475 m | 1 447 m | OSM |
+| 157 | Shimotsui-Seto Bridge | main span | 941 m (tower centres) | 940 m | OSM |
+| 157 | Kita Bisan-Seto Bridge | main span | 966 m (tower centres) | 990 m | OSM |
+| 157 | Minami Bisan-Seto Bridge | length | 1 720 m | 1 723 m | OSM |
+| 159 | Tōdai-ji | plan | 73.7 × 65.6 m (the terrace) | 57 × 50.5 m (the hall) | both |
+| 232 | Sidi M'Cid Bridge | length | 159.1 m | 164 m | OSM |
+| 306 | Chinguetti Mosque | place | 20.4548, -12.3637 (the old town) | 20.4633, -12.3667 (the new town, 1 km north) | OSM |
+| 115 | Hell Gate Bridge | span | 302 m (between the towers) | 310 m | OSM |
+| 115 | Hell Gate Bridge | opened | 1917 | 1916 | Wikidata |
+| 117 | Lions Gate Bridge | main span | 455.2 m | 472 m | OSM |
+| 117 | Lions Gate Bridge | length | 1 553.7 m | 1 823 m (with its viaduct) | OSM (885 m of it built) |
+| 124 | Washington Monument | height | 169.294 m | 169.046 m | Wikidata |
+| 125 | United States Capitol | height | 87.6 m | 88 m | Wikidata |
+| 125 | United States Capitol | plan | 229.1 × 107.8 m | 500 × 400 m | OSM |
+| 130 | Bridge of the Americas | length | 1 676.3 m | 1 654 m | OSM (574 m of it built) |
+| 151 | Basílica del Voto Nacional | height of the towers | 115 m (crossing 74 m) | 83 m | Wikidata, OSM's proportions kept (crossing 53.4 m) |
+| 258 | Story Bridge | length | 444.4 m (the steel structure) | 777 m (with approaches) | OSM |
+| 179 | Penang Bridge | length | 7 985 m (what is mapped as bridge) | 13.5 km (with the roads on land) | OSM |
+| 290 | San Agustin Church | length | 69.6 m | 67.14 m | OSM |
+| 290 | San Agustin Church | width | 30.8 m | 24.93 m | OSM |
+| 242 | Dona Ana Bridge | length | 3 671 m with the approaches, 2 993 m of trusses | 3 670 m | OSM, the trusses only |
+| 227 | Muhammad Ali Mosque | height (minarets) | 64 m | 82 m | Wikidata |
+| 233 | Great Mosque of Kairouan | plan | 73.6 × 127 m | 85 × 125 m | OSM |
+| 331 | Sacred Heart Cathedral, Suva | place | -18.1398, 178.4254 (Pratt Street) | -18.1416, 178.442 (a suburb 1.7 km east) | OSM |
 
 Wikidata has no height for these, so OSM's is used: Hassan II Mosque
 (190 m), Hassan Tower (44 m), Sheikh Zayed Grand Mosque, Himeji Castle,
 Flinders Street Station, the Auckland Harbour Bridge, Chenab, Cristo Rei of
-Dili, ʻIolani Palace, Svetitskhoveli, the Kalyan Minaret, Registan and the
-Yasawi mausoleum. Neither has one for Wat Arun, Pha That Luang, Wat Phra
-Kaew, Meroë, El Morro, the Citadelle and Havana Cathedral: those are
-estimates, said so in their generators.
+Dili, ʻIolani Palace, Svetitskhoveli, the Kalyan Minaret, Registan, the
+Yasawi mausoleum, Havana's Morro Castle, the Maracanã, the Teatro Colón, the
+Royal Exhibition Building, Tokyo Station, the Hall of Prayer for Good
+Harvests, the Dome of the Rock, Angkor Wat, Borobudur, the Ananda Temple,
+San Agustin Church, the Rizal Monument, Masjid Sultan, the Penang Bridge's
+pylons and the Great Mosque of Kairouan's minaret.
+
+Neither has one for Wat Arun, Pha That Luang, Wat Phra Kaew, Meroë, El
+Morro, the Citadelle, Havana Cathedral, Brimstone Hill Fortress, the Gran
+Teatro de La Habana, Bridgetown's Parliament Buildings, the Teatro
+Amazonas, Fort São Sebastião, the Royal Fortress of São Filipe, the Dona
+Ana Bridge (its 12 m deep trusses are from a CLME 2017 paper), the Ribat of
+Monastir, the Sacred Heart Cathedral in Suva, Notre-Dame d'Afrique, the
+Santa Cruz Fort and the Arch of Septimius Severus: those are estimates,
+said so in their generators.
+
+Neither has one, but another source does: the Story Bridge (74 m,
+Wikipedia; trusses 47.34 m, Queensland Heritage Register), Lima Cathedral
+(45 m, Rossi and others, International Journal of Architectural Heritage
+14, 2020; OSM's 27 and 25 m are not used), the towers of the Hitsuishijima
+and Iwakurojima bridges (148 to 161 m, ja.wikipedia), Sungnyemun (20.3 m, a
+Korean survey paper), Masmak Fort (towers 18 m, en.wikipedia; the walls
+estimated), the Saigon Notre-Dame Basilica (crosses 60.5 m), Fasilides'
+Castle (32 m, Lonely Planet), the Amphitheatre of El Jem (36 m), Dunedin
+Railway Station's clock tower (37 m), Nouméa Cathedral (25.75 m), the
+Muhammad Ali Mosque's dome (52 m), Bab Mansour (16 m, a travel guide), the
+Red Castle (21 m, The Libya Observer) and the Chinguetti Mosque (12 m,
+plizio.com).
+
+The Tsing Ma Bridge's width differs too: about 34.3 m on OSM's outline,
+41 m on en.wikipedia and Structurae (used; narrower between the towers'
+legs and at the Tsing Yi anchorage).
 
 ### Broadcasting
 
@@ -470,8 +539,15 @@ power or coverage could be sourced for either, and none is estimated
   dam; the Hoover, Itaipu and Aswan dams wait for #400, where a landmark
   model replaces the generic dam (Tiago, 8 December 2026). Three Gorges is
   left out for the same reason (below).
-- **157 (Great Seto Bridge)**: a chain of bridges and viaducts (how many is read from OpenStreetMap when built), so
-  several connected pieces, as the Ponte Vasco da Gama is in eight.
+- **157 (Great Seto Bridge)**: nine pieces, as the Ponte Vasco da Gama is
+  in eight: the six bridges and the viaducts on Hitsuishijima, Iwakurojima
+  and Yoshima that link their decks. The approach viaducts at the two
+  coasts are not built (#925). The pieces are laid out in the game's own
+  metres (111 320 to a degree), so they meet within 2 cm on the map.
+- **166 (Tsing Ma)**: the main span and the Ma Wan side span hang from the
+  cables; the four 72 m spans on Tsing Yi stand on piers (Highways
+  Department factsheet). OpenStreetMap tags one lower road
+  `oneway=reversible` without hours; the deck uses the importer's own hours.
 - **166, 167 (Hong Kong) and 269 (Nouméa)**: Wikidata gives the country as
   CN and FR; ISO 3166 has codes of their own (HK, NC), which the packs
   would use.
@@ -484,6 +560,15 @@ power or coverage could be sourced for either, and none is estimated
   more likely a plan dimension than a height.
 - **216 (Dome of the Rock)**: keeps Wikidata's country code, PS (Tiago,
   8 December 2026, #918).
+- **232 (Sidi M'Cid)**: the road stands 48 m above the ground at its middle,
+  not 175 m: the game's elevation data smooths the narrow gorge away, and at
+  48 m the road meets both rims. The rock under its towers goes down to that
+  ground and stands inside the slopes on a real map.
+- **274 (Brimstone Hill)**: only the citadel, Fort George, is built, with the
+  outwork and the wall that OSM maps beside it. The bastion 100 m to the
+  south-west (way 670829576), the barracks and the western walls stand well
+  below it on the hillside; one flat model cannot hold both levels, so they
+  would be assets of their own.
 - **305 (Pyramids of Meroë)**: built as the 40 pyramid footprints
   OpenStreetMap maps inside the site's outline (way 313649889); OSM does
   not number them and tags no heights. No height per pyramid is published
@@ -509,6 +594,13 @@ or designer; the structure is younger than 70 years, so its designer's
 rights may run. "Firm" means Wikidata names only a company. The
 death dates are Wikidata's.
 
+**They ship.** Tiago decided on 23 December 2026 (#1586) that the † landmarks
+of this file built by then are released with the game, the mark kept as the
+record: 111, 130, 133, 143, 154, 157, 162, 166, 171, 177, 179, 186, 196, 205,
+207, 212, 213, 225, 228, 235, 239, 255, 264, 293 and 319. None of them is in
+`Tools/assets/release_hold.py`. A † landmark built later is decided when it
+is built.
+
 | # | Structure | Why |
 |---|---|---|
 | 111 | CN Tower | architect John Andrews died 2022 |
@@ -518,6 +610,7 @@ death dates are Wikidata's.
 | 123 | Willis Tower | Bruce Graham died 2010, Fazlur Khan 1982 |
 | 126 | Olympic Stadium, Montreal | Roger Taillibert died 2019 |
 | 127 | Torre Latinoamericana | Augusto H. Álvarez died 1995 |
+| 130 | Bridge of the Americas | firm (Sverdrup & Parcel), 1962 |
 | 131 | El Capitolio | Eugenio Rayneri Piedra died 1960 |
 | 133 | Cristo Redentor | Paul Landowski died 1961; the Archdiocese of Rio de Janeiro licenses its image (check) |
 | 136 | Ponte Octávio Frias de Oliveira | not recorded, 2008 |
@@ -532,9 +625,11 @@ death dates are Wikidata's.
 | 153 | Tokyo Skytree | firm (Nikken Sekkei), 2012; name and image may be trademarks (check) |
 | 154 | Tokyo Tower | Tachū Naitō died 1970 |
 | 156 | Rainbow Bridge | firm, 1993 |
+| 157 | Great Seto Bridge | not recorded, 1988 |
 | 162 | Oriental Pearl Tower | firm (East China Architectural Design & Research Institute) |
 | 163 | Canton Tower | firm (Information Based Architecture), 2010 |
 | 164 | Shanghai Tower | firm (Gensler), 2014 |
+| 166 | Tsing Ma Bridge | firm (Mott MacDonald), 1997 |
 | 167 | Bank of China Tower | I. M. Pei died 2019 |
 | 170 | Beijing National Stadium | Herzog & de Meuron; Ai Weiwei, alive |
 | 171 | N Seoul Tower | not recorded, 1980 |
@@ -544,6 +639,7 @@ death dates are Wikidata's.
 | 176 | Genghis Khan Equestrian Statue | not recorded, 2008 |
 | 177 | Petronas Towers | César Pelli died 2019 |
 | 178 | Kuala Lumpur Tower | not recorded, 1996 |
+| 179 | Penang Bridge | not recorded, 1985 |
 | 180 | Marina Bay Sands | Moshe Safdie, alive |
 | 184 | Rama VIII Bridge | not recorded, 2002 |
 | 186 | Monas | not recorded, 1975 |

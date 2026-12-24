@@ -288,6 +288,7 @@ namespace OpenSquare.Core.Transit
             t.Add(StreetStopKeys.BayPaving, perM2: 150, upkeep: 0.02);
             t.Add(StreetStopKeys.Canopy, perM2: 800, upkeep: 0.015, obstacle: ObstacleClass.Small);
             t.Add(StreetStopKeys.Markings, perM: 20, upkeep: 0.1);
+            t.Add(StreetStopKeys.Validator, cost: 4_000, equipment: 1, upkeep: 0.08, length: 0.3f, width: 0.3f, obstacle: ObstacleClass.Small); // as a station's (#1557)
             return t;
         }
 
@@ -435,6 +436,7 @@ namespace OpenSquare.Core.Transit
         public const string BayPaving = "bay_paving";
         public const string Canopy = "canopy";
         public const string Markings = "markings";
+        public const string Validator = "validator";
     }
 
     /// <summary>The signalling items' keys in <c>signalling_costs</c> (#1378).</summary>

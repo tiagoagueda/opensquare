@@ -117,6 +117,21 @@ namespace OpenSquare.Simulation.Transport
             return new StopFareEquipment(gates, validators, StationStaffing.GatesChecked((StationStaffState)s.Staffing), set);
         }
 
+        /// <summary>
+        /// What a stop of <paramref name="line"/> offers its check: its station's parts (<see cref="Equipment"/>), a drawn
+        /// street stop's validators (#1557), and nothing known of an old street stop (taken as fitted).
+        /// </summary>
+        public static StopFareEquipment EquipmentAtStop(EntityManager em, Entity stop, Entity line, Dictionary<Entity, Entity> byFacility)
+        {
+            Entity station = StationOfStop(em, stop, byFacility);
+            if (station == Entity.Null && TransportEditor.IsDrawnStreetStop(em, stop))
+            {
+                return StopFareEquipment.AtStreetStop(Get(em, line), em.GetComponentData<StreetStop>(stop).HasValidators);
+            }
+
+            return Equipment(em, station, line);
+        }
+
         /// <summary>Old stations by the facility they stand for (their legacy platforms' <see cref="Station"/>).</summary>
         public static Dictionary<Entity, Entity> StationsByFacility(EntityManager em)
         {
@@ -149,7 +164,6 @@ namespace OpenSquare.Simulation.Transport
             LineFareCheck check = Get(em, line);
             if (!check.IsSet) return FareCheckAt.Legacy;
             byFacility ??= StationsByFacility(em);
-            Entity station = StationOfStop(em, stop, byFacility);
             bool offBoard = false;
             if (em.HasComponent<TransportFacility>(stop))
             {
@@ -157,12 +171,13 @@ namespace OpenSquare.Simulation.Transport
                 offBoard = type != null && type.Kind == Core.Transport.TransportFacilityKind.BusStop && Core.Transport.StopBerths.Of(type).Boarding.OffBoardFares;
             }
 
-            return FareChecks.At(check, Equipment(em, station, line), offBoard);
+            return FareChecks.At(check, EquipmentAtStop(em, stop, line, byFacility), offBoard);
         }
 
         /// <summary>
-        /// The stops of <paramref name="line"/> whose station lacks the gates or validators it needs, so its riders go
-        /// unchecked there: each one's place in the line's calling order (from 0) and its station.
+        /// The stops of <paramref name="line"/> that lack the gates or validators it needs, so its riders go
+        /// unchecked there: each one's place in the line's calling order (from 0) and its station, or the stop itself for a
+        /// drawn street stop (#1557).
         /// </summary>
         public static List<(int index, Entity station)> UncheckedStops(EntityManager em, Entity line)
         {
@@ -173,7 +188,9 @@ namespace OpenSquare.Simulation.Transport
             foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
             for (int i = 0; i < stops.Count; i++)
             {
-                if (AtStop(em, line, stops[i], byFacility) == FareCheckAt.Unchecked) found.Add((i, StationOfStop(em, stops[i], byFacility)));
+                if (AtStop(em, line, stops[i], byFacility) != FareCheckAt.Unchecked) continue;
+                Entity station = StationOfStop(em, stops[i], byFacility);
+                found.Add((i, station != Entity.Null ? station : stops[i]));
             }
 
             return found;
@@ -201,7 +218,7 @@ namespace OpenSquare.Simulation.Transport
         {
             EntityManager em = w.EntityManager;
             var lines = new List<(long id, TransitLineFare fare)>();
-            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransitLineFare>(), ComponentType.ReadOnly<PersistentId>()))
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransitLineFare>(), ComponentType.ReadOnly<BusLine>(), ComponentType.ReadOnly<PersistentId>())) // monorails and the like have their own section (#1554)
             using (NativeArray<Entity> all = query.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity line in all) lines.Add(((long)em.GetComponentData<PersistentId>(line).Value, em.GetComponentData<TransitLineFare>(line)));

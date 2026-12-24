@@ -64,5 +64,24 @@ namespace OpenSquare.Tests
             Assert.That(StopBerths.StandBack(-1, 3, 0, 12f), Is.EqualTo(3 * (12f + StopBerths.GapMetres)), "the first in the queue behind the last bay");
             Assert.That(StopBerths.StandBack(-1, 1, 1, 12f), Is.EqualTo(2 * (12f + StopBerths.GapMetres)), "the second in the queue");
         }
+
+        [Test]
+        public void TramsAndBusesAtOneStopStandInOneRow()
+        {
+            StopBerths shared = StopBerths.Shared(3, 75f);
+            Assert.That((shared.Bays, shared.OffStreet, shared.ForTrams, shared.OneRow), Is.EqualTo((3, false, true, true)));
+            Assert.That(shared.NextBay(new List<int>()), Is.EqualTo(0), "at the front");
+            Assert.That(shared.NextBay(new List<int> { 0 }), Is.EqualTo(1));
+            Assert.That(shared.NextBay(new List<int> { 1 }), Is.EqualTo(2), "behind the last: it cannot pass it to the free front");
+            Assert.That(shared.NextBay(new List<int> { 2 }), Is.EqualTo(-1), "so it waits when that is the last berth");
+            Assert.That(shared.BackOf(1, 0, 12f), Is.EqualTo(25f).Within(0.001f), "a berth is its share of the stop, for a bus");
+            Assert.That(shared.BackOf(1, 0, 22f), Is.EqualTo(25f).Within(0.001f), "and for a tram");
+            Assert.That(shared.BackOf(-1, 1, 12f), Is.EqualTo(100f).Within(0.001f), "a queue stands behind the row");
+
+            StopBerths apart = StopBerths.Drawn(3);
+            Assert.That(apart.OneRow, Is.False, "a stop of trams or of buses alone");
+            Assert.That(apart.NextBay(new List<int> { 1 }), Is.EqualTo(0));
+            Assert.That(apart.BackOf(1, 0, 12f), Is.EqualTo(StopBerths.StandBack(1, 3, 0, 12f)));
+        }
     }
 }

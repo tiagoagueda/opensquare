@@ -1,3 +1,4 @@
+using OpenSquare.Core.Roads;
 using Unity.Mathematics;
 
 namespace OpenSquare.Core.Transit
@@ -54,6 +55,24 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The stretch measured from the other end of a segment <paramref name="length"/> long (its side flips too).</summary>
         public static float2 Reverse(float from, float to, float length) => new float2(length - math.max(from, to), length - math.min(from, to));
+
+        /// <summary>
+        /// The stretch <paramref name="from"/>–<paramref name="to"/> of the track <paramref name="old"/> seen on the track
+        /// laid in its place, <paramref name="laid"/> (#1553: several pieces laid again as one segment, or one as several):
+        /// both ends square across onto it, metres from its start, the lower first. <paramref name="reversed"/> says the new
+        /// track runs the other way there, so what stands right of the old one stands left of it.
+        /// </summary>
+        public static float2 Onto(in Bezier3 old, float from, float to, in Bezier3 laid, out bool reversed)
+        {
+            var was = new ArcLength(old);
+            var now = new ArcLength(laid);
+            float a = now.DistanceAt(laid.ClosestT(old.Position(was.TAt(from)), 64));
+            float b = now.DistanceAt(laid.ClosestT(old.Position(was.TAt(to)), 64));
+            float middle = was.TAt((from + to) * 0.5f);
+            float2 along = laid.Direction(laid.ClosestT(old.Position(middle), 64)).xz;
+            reversed = math.dot(old.Direction(middle).xz, along) < 0f;
+            return new float2(math.min(a, b), math.max(a, b));
+        }
 
         /// <summary>
         /// The stretch on the segment two are joined into: <paramref name="firstLength"/> of the first (run backwards when

@@ -61,5 +61,15 @@ namespace OpenSquare.Simulation.Transport
             StreetStop s = em.GetComponentData<StreetStop>(stop);
             return StreetStopLayouts.InTheCarriageway(s.Layout) && (s.Serves & StreetStopServes.Trams) == 0;
         }
+
+        /// <summary>The way buses run past a stop drawn for them on a median, on the ground plane (#1579): both roadways are as near to it, and only one is its own. Zero for any other stop, or when they run both ways.</summary>
+        public static float2 MedianWay(EntityManager em, Entity stop)
+        {
+            if (!OnBusMedian(em, stop)) return float2.zero;
+            StreetStop s = em.GetComponentData<StreetStop>(stop);
+            if (s.Runs == 0) return float2.zero;
+            Bezier3 curve = em.GetComponentData<RoadSegment>(s.Segment).Curve;
+            return math.normalizesafe(curve.Direction(new ArcLength(curve).TAt(s.Middle)).xz) * s.Runs;
+        }
     }
 }

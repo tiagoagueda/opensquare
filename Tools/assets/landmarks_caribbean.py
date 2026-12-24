@@ -6,14 +6,15 @@
 core.landmarks-caribbean: unique landmarks that stand for real structures in the Caribbean, each placeable once per map
 ([landmark] unique) and carrying its real-world position ([location]), so a map made from that place puts it where it
 stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the
-backlog (entries 270, 273, 275 and 277). One pack for the region, one generator, built as landmarks_north_europe.py is;
-the models are original and stylised, true to the scale of the figures below, never traced from drawings or
+backlog (entries 132, 270, 271, 273 to 275 and 277 to 280). One pack for the region, one generator, built as
+landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never traced from drawings or
 photographs. Names: the English name, the real name as the place writes it in the Latin script.
 
-Figures and where they come from: Wikidata (read through the query service on 8 December 2026) and OpenStreetMap (the
-objects named below, read with the OpenStreetMap API on 8 December 2026). Nothing here is from memory. A figure marked
-"estimated" is in no source; structural detail (how many tiers, sentry boxes, pontoons, openings) is stylised. Heights
-are Wikidata's where it has one; none of these four has one in Wikidata or OSM, so every height here is an estimate.
+Figures and where they come from: Wikidata (read through the query service) and OpenStreetMap (the objects named below,
+read with the OpenStreetMap API): the first four on 8 December 2026, the six after them on 23 December 2026. No figure
+here is from memory. A figure marked "estimated" is in no source; structural detail (how many tiers, sentry boxes,
+pontoons, openings, cannons) is stylised. Heights are Wikidata's where it has one (Santo Domingo's cathedral, the Red
+House), else OSM's (Morro Castle in Havana); neither has one for the other seven, whose heights are all estimates.
 
 - Castillo San Felipe del Morro, San Juan, Puerto Rico (begun 1539; Wikidata Q550502). OSM: way 561634537
   (historic=castle, castle_type=fortress, building:levels 2, tourism=attraction), the fortress's outline, 199.9 by
@@ -51,6 +52,53 @@ are Wikidata's where it has one; none of these four has one in Wikidata or OSM, 
   caps to 31 m, the dome 25 m with its lantern to 28 m), the doorways, the colours, the capacity and the stay; entry is
   taken as free. OSM's weekend hours (to 12:00) are not drawn: the attraction keeps the weekday hours daily. Not
   symmetric (the towers differ): drawn in real-world axes and mirrored for the game.
+- Morro Castle, Havana (Castillo de los Tres Reyes del Morro; Wikidata Q635199). OSM: way 23918434 (historic=castle,
+  castle_type=fortress, height=15, building:colour=#ded8cf, opening_hours Mo-Su 10:00-18:00), the fortress's outline,
+  159.3 by 155.6 m; the building inside it, way 23918435 (height=25 m, 6 levels, roof:colour=red), a square of 46 m with
+  a platform on its west side; the lighthouse, way 242669481 (Faro Castillo del Morro, Wikidata Q5436069, start_date
+  1845, height=25, 5.2 m across). The lighthouse stands on the 15 m wall, so the model is 40 m high; its light is 45 m
+  above the sea (seamark:light:height), the rock under the fort is not modelled and the model stands on the ground at its
+  origin. The heading, 202, is square to the sea wall on the harbour mouth: an interpretation, the plan has no single
+  front. The Bateria de los Doce Apostoles below the fort (way 509365612) is not drawn. Estimated: the walk behind the
+  parapet (13.4 m), the gate's place on the landward curtain and its bridge, the sentry boxes, the cannons, the ranges
+  round the inner court, the colours other than the walls' and the red roof's, the capacity and the stay.
+- Cathedral of Santo Domingo, the Catedral Primada de America (begun 1514; Wikidata Q4868419, 16 m high; OSM's object
+  names Q2391099). OSM: way 41565898 (building=cathedral), its outline 74.0 by 40.3 m; the nave, way 1596023038
+  (building:part, 4 levels, roof:shape=gabled), 51.2 by 12.4 m. The west front is the heading, 259.0; the block that
+  stands 13.6 m before its south end is drawn as the stump of the unfinished tower. Estimated: the heights under the
+  16 m crest (chapels 9.6 m, aisles 12 m, eaves 13.6 m), the seven bays, the vaults that show on the roofs, the bell wall
+  on the tower, the doorways, the colours, the capacity and the stay.
+- Brimstone Hill Fortress, Saint Kitts (Wikidata Q200521, the national park): the citadel, Fort George. OSM: relation
+  9330515 (its outline, way 670829571, 64.0 m east to west and 54.0 m north to south, with the bastions and spurs at its
+  corners; its parade, way 670829572), the outwork round its west side (way 670829574) and the wall to the east (way
+  805400237). The heading, 172.6, is square to the south wall. The park's other works stand well below on the hillside,
+  each on its own level, and are not drawn: the bastion 100 m south-west (way 670829576), the barracks' ruins (way
+  1377080660), the western walls (way 683564480). No height in Wikidata or OSM. Estimated: all heights (the ramparts 9 m,
+  the parapet 10.4 m, the parade 3.6 m, the outworks 4.4 and 2.9 m), the steps and the gate, the casemates' arches, the
+  cannons, the flag, the colours, the capacity and the stay.
+- Gran Teatro de La Habana (opened 1915; Wikidata Q1461939). OSM: relation 19355360 (amenity=theatre, 6 levels), its
+  outline (way 23905470) and light court (way 1414923031); three round corner towers, 5.5 m across (5 levels) and 3.7 m
+  across above (6 levels), ways 936188237 to 936188242, at the south-east, north-east and south-west corners (OSM maps
+  none at the north-west, so none is drawn); the dome (ways 1414523318 and 1414923030, concrete and glass, 18 and 13.2 m
+  across); the gabled roof over the hall (way 936188243, 34.6 m wide) and the flat one behind the front (way 1414923032).
+  The heading, 81.0, is square to the front on the Paseo del Prado. No height in Wikidata or OSM. Estimated: all heights
+  (the cornice 18.4 m, the figures' tips 38.8 m), the bays, the entrance canopy, the colours, the jobs, the capacity and
+  the stay. The winged figures and the four marble groups of the front are simple shapes, not copies.
+- Parliament Buildings, Bridgetown (1874; Wikidata Q7138905). OSM: the west building, way 385175773 (62.9 by 21.3 m,
+  long axis 177.1, the heading, towards the square on the south), and the east building, way 385175774 (72.0 by 28.0 m,
+  long axis 157.9; it carries the name and the Wikidata id, so it is the [location]'s object). The clock's dials are
+  7 ft across (barbadosparliament.com, the building's history). No height in Wikidata or OSM. Estimated: all heights (the
+  walls 11 m, the tower 25 m to its battlements and 29.4 m to its pinnacles, the flagpole 34 m), the tower's place at the
+  south end of the west building's bay and its size (5.8 m), the turret, the arcades' bays, the roofs' shape and colour,
+  the railing between the buildings, the capacity and the stay.
+- The Red House, Port of Spain (1907; Wikidata Q7759880: 34 m high, 152 m long). OSM: way 138155533, its outline 142.0
+  by 44.8 m on 89.5 degrees, the heading, towards Woodford Square (OSM's plan is used; Wikidata's 152 m disagrees with
+  it). The footbridge to the building across the street (way 1052277117) is not drawn. Estimated: the heights under the
+  34 m of the weather vane (the cornice 11.6 m, the rotunda's walls 22.4 m, its dome 28.6 m), the rotunda's place and
+  size (19 m square), the roofs, the bays, the steps, the colours (the dome is drawn in weathered copper), the jobs, the
+  capacity and the stay.
+
+The six of 23 December 2026 are not symmetric: all are drawn in real-world axes and mirrored for the game.
 """
 
 import argparse
@@ -516,6 +564,1141 @@ EXTRA[HAV_ID] = attraction([
     "close = 16.5",
     'days = "daily"',
     "stay = 30",
+    "outdoor = false",
+])
+
+
+# ---- walls: helpers of the six landmarks added on 23 December 2026 ------------------------------------------------
+
+def area2(pts):
+    """Twice the signed area of a polygon, the same on every Python (math.fsum)."""
+    n = len(pts)
+    return math.fsum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+
+
+def ccw(pts):
+    """The polygon counter-clockwise (x, z), so that wall() faces outward."""
+    return list(pts) if area2(pts) > 0 else list(reversed(pts))
+
+
+def wall(p, q):
+    """The wall from p to q, an edge of a counter-clockwise outline: start, unit along, unit outward, length."""
+    dx, dz = q[0] - p[0], q[1] - p[1]
+    length = math.hypot(dx, dz)
+    ux, uz = dx / length, dz / length
+    return p, (ux, uz), (uz, -ux), length
+
+
+def walls(pts, shortest=0.5):
+    return [w for w in (wall(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))) if w[3] >= shortest]
+
+
+def on_wall(w, t, out):
+    """The point t metres along the wall and out metres proud of it (x, z)."""
+    p, u, o, _ = w
+    return p[0] + u[0] * t + o[0] * out, p[1] + u[1] * t + o[1] * out
+
+
+def wall_box(m, mat, w, t0, t1, y0, y1, o0, o1):
+    """A box on a wall: t0..t1 along it, y0..y1 up, o0..o1 proud of it (negative: behind its face)."""
+    c = [on_wall(w, t0, o0), on_wall(w, t1, o0), on_wall(w, t1, o1), on_wall(w, t0, o1)]
+    p = [(x, y0, z) for x, z in c] + [(x, y1, z) for x, z in c]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+SHADE = "rubber"                                    # the matt dark of a deep arch or a gallery in shade
+ROUND = [(1.0, 0.0), (0.866, 0.5), (0.5, 0.866), (0.0, 1.0), (-0.5, 0.866), (-0.866, 0.5), (-1.0, 0.0)]
+POINTED = [(1.0, 0.0), (0.86, 0.72), (0.52, 1.35), (0.0, 1.8), (-0.52, 1.35), (-0.86, 0.72), (-1.0, 0.0)]
+
+
+def panel(m, mat, w, t, width, y0, y1, head=None, proud=0.06):
+    """An opening drawn on a wall, its middle at t: flat, or with a round or pointed head whose crown is at y1."""
+    h = width / 2
+    if head:
+        spring = y1 - head[3][1] * h
+        shape = [(-h, y0), (h, y0)] + [(a * h, spring + b * h) for a, b in head]
+    else:
+        shape = [(-h, y0), (h, y0), (h, y1), (-h, y1)]
+    pts = []
+    for a, y in shape:
+        x, z = on_wall(w, t + a, proud)
+        pts.append((x, y, z))
+    cx, cz = on_wall(w, t, proud - 1.0)
+    m.face(mat, pts, (cx, (y0 + y1) / 2, cz))
+
+
+def bays(w, step, margin=1.0):
+    """The middles of the bays of about `step` metres that fill a wall between its margins, and their width."""
+    room = w[3] - 2 * margin
+    count = max(1, int(round(room / step)))
+    return [margin + room * (k + 0.5) / count for k in range(count)], room / count
+
+
+def offset(pts, d):
+    """A counter-clockwise outline pushed out by d metres (in, when negative), its corners mitred."""
+    n = len(pts)
+    ring = []
+    for i in range(n):
+        a, b = wall(pts[i - 1], pts[i])[2], wall(pts[i], pts[(i + 1) % n])[2]
+        k = max(0.35, 1.0 + a[0] * b[0] + a[1] * b[1])
+        ring.append((pts[i][0] + d * (a[0] + b[0]) / k, pts[i][1] + d * (a[1] + b[1]) / k))
+    return ring
+
+
+def band(m, mat, pts, y0, y1, out=0.0, thick=0.5):
+    """A course round an outline, from `out` metres proud of the wall to `thick` metres behind that: a cornice (its
+    back in the wall), or a parapet when it stands above the wall's top."""
+    a, b = offset(pts, out) if out else list(pts), offset(pts, out - thick)
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        mx = (a[i][0] + a[j][0] + b[i][0] + b[j][0]) / 4
+        mz = (a[i][1] + a[j][1] + b[i][1] + b[j][1]) / 4
+        c = (mx, (y0 + y1) / 2, mz)
+        m.face(mat, [(a[i][0], y0, a[i][1]), (a[j][0], y0, a[j][1]), (a[j][0], y1, a[j][1]), (a[i][0], y1, a[i][1])], c)
+        m.face(mat, [(b[i][0], y0, b[i][1]), (b[j][0], y0, b[j][1]), (b[j][0], y1, b[j][1]), (b[i][0], y1, b[i][1])], c)
+        for y in (y0, y1):
+            m.face(mat, [(a[i][0], y, a[i][1]), (a[j][0], y, a[j][1]), (b[j][0], y, b[j][1]), (b[i][0], y, b[i][1])], c)
+
+
+def merlons(m, mat, pts, y0, y1, step, width, thick=0.5, out=0.0, shortest=2.0):
+    """Battlements: boxes along every edge of an outline."""
+    for w in walls(pts, shortest):
+        for t in bays(w, step, 0.0)[0]:
+            wall_box(m, mat, w, t - width / 2, t + width / 2, y0, y1, out - thick, out)
+
+
+def gable_block(m, mat, roof, w, t0, t1, o0, o1, y0, y1, ridge, hip=0.0, across=False):
+    """A block on a wall's axes with a pitched roof: the ridge runs along the wall, or square to it (across)."""
+    if y1 > y0:
+        wall_box(m, mat, w, t0, t1, y0, y1, o0, o1)
+    c = [on_wall(w, t0, o0), on_wall(w, t1, o0), on_wall(w, t1, o1), on_wall(w, t0, o1)]
+    if across:
+        r = [on_wall(w, (t0 + t1) / 2, o0 + hip), on_wall(w, (t0 + t1) / 2, o1 - hip)]
+        slopes, ends = [(0, 3, 5, 4), (1, 2, 5, 4)], [(0, 1, 4), (3, 2, 5)]
+    else:
+        r = [on_wall(w, t0 + hip, (o0 + o1) / 2), on_wall(w, t1 - hip, (o0 + o1) / 2)]
+        slopes, ends = [(0, 1, 5, 4), (3, 2, 5, 4)], [(0, 3, 4), (1, 2, 5)]
+    p = [(x, y1, z) for x, z in c] + [(x, ridge, z) for x, z in r]
+    cx, cz = on_wall(w, (t0 + t1) / 2, (o0 + o1) / 2)
+    centre = (cx, y1 + (ridge - y1) / 4, cz)
+    for f in slopes:
+        m.face(roof, [p[i] for i in f], centre)
+    for f in ends:
+        m.face(roof if hip else mat, [p[i] for i in f], centre)
+
+
+def ring_top(m, mat, outer, inner, y):
+    """The flat top between an outline and a court in it (both x, z), cut open along the shortest bridge between them."""
+    outer, inner = ccw(outer), list(reversed(ccw(inner)))
+    _, i, j = min((math.hypot(a[0] - b[0], a[1] - b[1]), i, j) for i, a in enumerate(outer) for j, b in enumerate(inner))
+    pts = outer[:i + 1] + inner[j:] + inner[:j + 1] + outer[i:]
+    order = list(range(len(pts)))
+
+    def cross(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    while len(order) > 2:
+        for k in range(len(order)):
+            a, b, c = pts[order[k - 1]], pts[order[k]], pts[order[(k + 1) % len(order)]]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(p not in (a, b, c) and cross(a, b, p) >= 0 and cross(b, c, p) >= 0 and cross(c, a, p) >= 0
+                   for p in (pts[n] for n in order)):
+                continue
+            m.face(mat, [(a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1])], ((a[0] + b[0] + c[0]) / 3, y - 1.0, (a[1] + b[1] + c[1]) / 3))
+            order.pop(k)
+            break
+        else:
+            raise ValueError("ring_top: no ear left")
+
+
+def court_walls(m, mat, inner, y0, y1):
+    """The walls round a court, facing into it."""
+    for w in walls(ccw(inner), 0.05):
+        a, b = on_wall(w, 0.0, 0.0), on_wall(w, w[3], 0.0)
+        cx, cz = on_wall(w, w[3] / 2, 1.0)
+        m.face(mat, [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], (cx, (y0 + y1) / 2, cz))
+
+
+def floor(m, mat, pts, y):
+    pts = ccw(pts)
+    for t in triangulate(pts):
+        m.face(mat, [(pts[k][0], y, pts[k][1]) for k in t], (pts[t[0]][0], y - 1.0, pts[t[0]][1]))
+
+
+def cannon(m, x, z, y, dx, dz):
+    """A cannon on its carriage behind a parapet, pointing along (dx, dz)."""
+    m.tube("iron", (x - dx * 1.2, y + 0.75, z - dz * 1.2), (x + dx * 1.5, y + 0.95, z + dz * 1.5), 0.3, 0.2, seg=6)
+    m.cbox("timber_dark", x - dx * 0.3, z - dz * 0.3, 0.9, 0.9, y, y + 0.7)
+
+
+def flag(m, x, z, y0, y1, colours, width=2.4):
+    """A flagpole with a flag of upright stripes at its top."""
+    m.frustum("trim_white", x, z, 0.09, 0.06, y0, y1, seg=5)
+    step = width / len(colours)
+    for k, mat in enumerate(colours):
+        m.box(mat, x + 0.06 + k * step, x + 0.06 + (k + 1) * step, y1 - 1.6, y1 - 0.1, z - 0.03, z + 0.03)
+
+
+# =============================================================================
+# Morro Castle, Havana (1589; the lighthouse 1845)
+# =============================================================================
+
+HMOR_ID = "morro-castle-havana"
+HMOR_LAT, HMOR_LON = 23.1505, -82.3566              # the point the metres below are counted from
+HMOR_HEADING = 202.0                                # square to the sea wall between the outline's nodes 7 and 14, to the harbour mouth
+HMOR_WALL = 15.0                                    # OSM height=15, to the parapet's top
+HMOR_TERRACE = 13.4                                 # estimated: the walk behind the parapet
+HMOR_KEEP = 25.0                                    # OSM height=25 m of the inner building (way 23918435)
+HMOR_LIGHT_TALL = 25.0                              # OSM height=25 of the lighthouse (way 242669481), standing on the wall
+# The outline (OSM way 23918434), east and north metres.
+HMOR_PLAN = [(-48.71, -37.92), (-44.53, -43.41), (-34.38, -50.93), (-29.84, -53.8), (-24.0, -56.19), (-20.65, -57.61),
+             (-19.11, -60.36), (-13.37, -55.46), (-6.93, -54.87), (2.26, -56.54), (13.39, -60.13), (13.68, -55.16),
+             (13.34, -50.05), (23.29, -45.93), (33.84, -42.83), (68.23, -40.8), (92.37, -39.22), (83.79, -31.23),
+             (50.36, -2.52), (42.5, -4.29), (43.08, -16.09), (40.53, -13.93), (35.22, -15.9), (5.14, 48.4),
+             (13.99, 51.94), (20.48, 43.88), (28.34, 47.41), (21.81, 88.17), (-22.15, 79.17), (-23.55, 77.07),
+             (-21.49, 63.18), (-8.24, 63.43), (-6.45, 53.87), (-16.48, 49.34), (-17.79, 52.44), (-54.68, 35.62),
+             (-53.96, 25.94), (-67.57, 18.07), (-67.45, 0.28), (-75.44, -9.63), (-69.95, -24.67), (-75.21, -28.01),
+             (-80.58, -22.88), (-85.6, -30.21), (-87.14, -35.65), (-73.3, -36.13), (-64.46, -37.56), (-56.7, -39.71),
+             (-55.27, -37.44)]
+# The inner building (OSM way 23918435): its square of ranges, and the platform on its west side.
+HMOR_SQUARE = [(-9.31, 31.87), (-50.96, 10.76), (-29.79, -30.13), (11.5, -9.21)]
+HMOR_PLATFORM = [(-36.1, -17.69), (-51.19, -25.34), (-58.81, -10.32), (-50.61, -6.16), (-53.49, -0.47), (-46.95, 2.85)]
+HMOR_LIGHT = (-61.59, -30.13)                       # the lighthouse's middle; 5.2 m across at its foot (OSM)
+HMOR_GARITAS = (10, 16, 27, 28, 35, 44)             # outline nodes with a sentry box (stylised)
+HMOR_GATE = (22, 23)                                # the landward curtain, with the gate (its place on it is stylised)
+
+
+def hmor_real(m):
+    raw = en_xz(HMOR_PLAN, HMOR_HEADING)
+    plan = ccw(raw)
+    # The rock's course at the foot, the pale walls, a cordon under the parapet, and the parapet with its embrasures.
+    outline_prism(m, "stone_masonry", plan, 0.0, 4.0)
+    outline_prism(m, "concrete_light", plan, 4.0, HMOR_TERRACE, roof="paving")
+    band(m, "render_cream", plan, HMOR_TERRACE - 1.2, HMOR_TERRACE - 0.8, out=0.25, thick=0.4)
+    band(m, "concrete_light", plan, HMOR_TERRACE, HMOR_WALL - 0.8, thick=1.2)
+    merlons(m, "concrete_light", plan, HMOR_WALL - 0.8, HMOR_WALL, 4.2, 2.9, thick=1.2, shortest=4.0)
+    for i in HMOR_GARITAS:
+        x, z = raw[i]
+        sentry_box(m, x, z, HMOR_WALL - 0.8)
+    for w in walls(plan, 20.0):
+        for t in bays(w, 12.6, 4.0)[0]:
+            x, z = on_wall(w, t, -3.2)
+            cannon(m, x, z, HMOR_TERRACE, w[2][0], w[2][1])
+    # The gate in the landward curtain: a stone surround, the dark arch and the bridge over the dry ditch.
+    a, b = raw[HMOR_GATE[0]], raw[HMOR_GATE[1]]
+    w = next(k for k in walls(plan, 20.0) if k[0] in (a, b) and abs(k[3] - math.hypot(a[0] - b[0], a[1] - b[1])) < 1e-6)
+    t = w[3] / 2
+    wall_box(m, "render_cream", w, t - 3.2, t + 3.2, 0.0, 8.6, -0.2, 0.5)
+    panel(m, "door", w, t, 3.4, 0.8, 6.0, ROUND, proud=0.56)
+    wall_box(m, "timber", w, t - 2.0, t + 2.0, 0.0, 0.8, 0.5, 9.0)
+    # The inner building: four ranges of red-tiled roofs round a court, and the platform beside them.
+    square = ccw(en_xz(HMOR_SQUARE, HMOR_HEADING))
+    sides = walls(square)
+    eaves = HMOR_KEEP - 3.6
+    for k, w in enumerate(sides):
+        if k % 2 == 0:
+            gable_block(m, "render_cream", "terracotta", w, 0.0, w[3], -11.0, 0.0, HMOR_TERRACE, eaves, HMOR_KEEP, hip=5.0)
+        else:
+            wall_box(m, "render_cream", w, 11.0, w[3] - 11.0, HMOR_TERRACE, eaves, -11.0, 0.0)
+            gable_block(m, "render_cream", "terracotta", w, 5.6, w[3] - 5.6, -11.0, 0.0, eaves, eaves, HMOR_KEEP)
+        for t in bays(w, 4.4, 2.0)[0]:
+            panel(m, "window", w, t, 1.3, HMOR_TERRACE + 3.4, HMOR_TERRACE + 5.8)
+    platform = ccw(en_xz(HMOR_PLATFORM, HMOR_HEADING))
+    outline_prism(m, "render_cream", platform, HMOR_TERRACE, HMOR_TERRACE + 4.6, roof="paving")
+    band(m, "render_cream", platform, HMOR_TERRACE + 4.6, HMOR_TERRACE + 5.6, thick=0.6)
+    # The lighthouse on the seaward bastion: a tapering round tower, its gallery, lantern and cap.
+    (lx, lz), = en_xz([HMOR_LIGHT], HMOR_HEADING)
+    y0, top = HMOR_WALL, HMOR_WALL + HMOR_LIGHT_TALL
+    m.frustum("render_cream", lx, lz, 3.4, 3.4, HMOR_TERRACE, y0 + 1.2, seg=16)
+    m.frustum("render_cream", lx, lz, 2.6, 2.15, y0 + 1.2, top - 6.4, seg=16)
+    m.frustum("concrete_light", lx, lz, 2.2, 3.0, top - 6.4, top - 5.6, seg=16)
+    m.frustum("concrete_light", lx, lz, 3.0, 3.0, top - 5.6, top - 5.2, seg=16)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        m.cbox("iron", lx + 2.85 * math.cos(a), lz + 2.85 * math.sin(a), 0.1, 0.1, top - 5.2, top - 4.2)
+    m.frustum("render_cream", lx, lz, 1.7, 1.7, top - 5.2, top - 4.0, seg=12)
+    m.frustum("glass", lx, lz, 1.55, 1.55, top - 4.0, top - 1.8, seg=12)
+    m.frustum("iron", lx, lz, 1.8, 0.9, top - 1.8, top - 0.8, seg=12)
+    m.frustum("iron", lx, lz, 0.9, 0.1, top - 0.8, top, seg=12)
+    for y in (y0 + 6.0, y0 + 11.0, y0 + 15.5):
+        r = 2.6 - 0.45 * (y - y0 - 1.2) / 17.4
+        m.cbox("window", lx, lz + r - 0.1, 0.8, 0.3, y, y + 1.4)
+    lamp_light(HMOR_ID, lx, top - 2.9, lz)
+    for i in (12, 18, 25):
+        x, z = raw[i]
+        lamp_light(HMOR_ID, x, 3.0, z)
+
+
+def hmor_build(m):
+    hmor_real(m)
+    finish(m, HMOR_ID)
+
+
+HMOR_LAT2, HMOR_LON2 = origin_at(hmor_build, HMOR_ID, HMOR_LAT, HMOR_LON, HMOR_HEADING)
+
+
+@landmark(
+    HMOR_ID, "Morro Castle",
+    "The fortress on the rock at the mouth of Havana's harbour, Castillo de los Tres Reyes del Morro: pale walls some "
+    "180 m across, the red-roofed barracks inside them, and the round lighthouse of 1845 on its seaward bastion. Open to "
+    "visitors.",
+    "Castillo de los Tres Reyes del Morro",
+    dict(latitude=HMOR_LAT2, longitude=HMOR_LON2, heading_deg=HMOR_HEADING, osm="way/23918434"),
+    storeys=3, jobs=40, basement_levels=1, depth_m=6.0)
+def morro_castle_havana(m):
+    hmor_build(m)
+
+
+EXTRA[HMOR_ID] = attraction([
+    # OSM opening_hours Mo-Su 10:00-18:00; the capacity and the stay are estimates; no source gives a ticket.
+    "capacity = 2500",
+    "open = 10",
+    "close = 18",
+    'days = "daily"',
+    "stay = 90",
+    "outdoor = true",
+])
+
+
+# =============================================================================
+# Catedral Primada de America, Santo Domingo (begun 1514)
+# =============================================================================
+
+SDQ_ID = "santo-domingo-cathedral"
+SDQ_LAT, SDQ_LON = 18.473, -69.884                  # the point the metres below are counted from
+SDQ_HEADING = 259.0                                 # square to the west front (OSM way 41565898)
+SDQ_PLAN = [(-29.71, -27.25), (-32.18, -15.18), (-18.77, -12.4), (-21.14, -0.19), (-24.33, 14.56), (30.04, 25.11),
+            (32.87, 11.04), (37.78, 12.03), (39.28, 4.56), (42.87, -13.44)]
+SDQ_NAVE = [(-21.14, -0.19), (-18.77, -12.4), (31.46, -2.69), (29.11, 9.51)]     # OSM way 1596023038, roof:shape=gabled
+SDQ_TOP = 16.0                                      # Wikidata: the crest of the front and the nave's ridge
+SDQ_CHAPELS = 9.6                                   # estimated, as the heights below
+SDQ_AISLE = 12.0
+SDQ_EAVES = 13.6
+
+
+def sdq_real(m):
+    plan = ccw(en_xz(SDQ_PLAN, SDQ_HEADING))
+    nave = ccw(en_xz(SDQ_NAVE, SDQ_HEADING))
+    nx0, nx1 = min(p[0] for p in nave), max(p[0] for p in nave)
+    nz0, nz1 = min(p[1] for p in nave), max(p[1] for p in nave)
+    x0, x1 = min(p[0] for p in plan), max(p[0] for p in plan)
+    z0 = min(p[1] for p in plan)
+    z1 = max(p[1] for p in plan)                    # the front of the unfinished tower, 13.6 m before the church's
+    # The chapels all round, with their battlements.
+    outline_prism(m, "brick_yellow", plan, 0.0, SDQ_CHAPELS, roof="paving")
+    band(m, "stone_masonry", plan, 0.0, 0.9, out=0.2, thick=0.3)
+    band(m, "render_cream", plan, SDQ_CHAPELS - 0.5, SDQ_CHAPELS, out=0.2, thick=0.6)
+    band(m, "brick_yellow", plan, SDQ_CHAPELS, SDQ_CHAPELS + 0.5, thick=0.5)
+    merlons(m, "brick_yellow", plan, SDQ_CHAPELS + 0.5, SDQ_CHAPELS + 1.3, 1.9, 1.0, thick=0.5)
+    # The aisles each side of the nave, and the nave's walls and low tiled roof.
+    m.box("brick_yellow", nx0 - 6.4, nx1 + 6.4, SDQ_CHAPELS, SDQ_AISLE, nz0 + 1.0, nz1 - 1.0)
+    m.box("paving", nx0 - 6.5, nx1 + 6.5, SDQ_AISLE, SDQ_AISLE + 0.3, nz0 + 0.9, nz1 - 1.0)
+    m.box("brick_yellow", nx0 + 0.3, nx1 - 0.3, SDQ_AISLE, SDQ_EAVES, nz0, nz1 - 1.0)
+    m.gable_roof("terracotta", nx0, nx1, nz0 - 0.2, nz1 - 1.0, SDQ_EAVES, SDQ_TOP - 0.6 - SDQ_EAVES, along="z")
+    m.solid("brick_yellow", [(nx0 + 0.3, SDQ_EAVES - 0.1, nz0 - 0.3), (nx1 - 0.3, SDQ_EAVES - 0.1, nz0 - 0.3),
+                             ((nx0 + nx1) / 2, SDQ_TOP - 0.8, nz0 - 0.3), (nx0 + 0.3, SDQ_EAVES - 0.1, nz0 + 0.3),
+                             (nx1 - 0.3, SDQ_EAVES - 0.1, nz0 + 0.3), ((nx0 + nx1) / 2, SDQ_TOP - 0.8, nz0 + 0.3)],
+            [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # The vaults show as low domes on the aisles and the chapels, a bay each; clerestory windows between.
+    pitch = (nz1 - nz0 - 2.0) / 7
+    for k in range(7):
+        z = nz0 + 1.0 + pitch * (k + 0.5)
+        for x in (nx0 - 3.2, nx1 + 3.2):
+            m.frustum("concrete_light", x, z, 2.9, 1.5, SDQ_AISLE + 0.3, SDQ_AISLE + 1.1, seg=10)
+            m.frustum("concrete_light", x, z, 1.5, 0.2, SDQ_AISLE + 1.1, SDQ_AISLE + 1.4, seg=10)
+        for x in (nx0 - 9.4, nx1 + 10.4):
+            m.frustum("concrete_light", x, z, 2.4, 0.4, SDQ_CHAPELS, SDQ_CHAPELS + 1.0, seg=10)
+        for s, x in ((-1, nx0 + 0.3), (1, nx1 - 0.3)):
+            a, b = sorted((x - s * 0.1, x + s * 0.07))
+            m.box("window", a, b, SDQ_AISLE + 0.45, SDQ_EAVES - 0.25, z - 0.6, z + 0.6)
+    # The flanks: buttresses and pointed windows, and the Gothic north door towards the Parque Colon.
+    for w in walls(plan, 20.0):
+        middles, pitch = bays(w, 7.6, 1.0)
+        north = w[2][0] > 0.9
+        for k, t in enumerate(middles):
+            if north and k == 3:
+                wall_box(m, "render_cream", w, t - 2.2, t + 2.2, 0.0, 7.2, -0.2, 0.45)
+                panel(m, "door", w, t, 2.6, 0.0, 5.6, POINTED, proud=0.52)
+            else:
+                panel(m, "render_cream", w, t, 1.9, 3.0, 7.7, POINTED, proud=0.06)
+                panel(m, "window", w, t, 1.2, 3.4, 7.2, POINTED, proud=0.13)
+            if k:
+                wall_box(m, "brick_yellow", w, t - pitch / 2 - 0.6, t - pitch / 2 + 0.6, 0.0, 6.6, -0.2, 0.9)
+                wall_box(m, "render_cream", w, t - pitch / 2 - 0.5, t - pitch / 2 + 0.5, 6.6, 7.6, -0.2, 0.5)
+    # The west front: a tall screen between two piers, its twin round doorways deep in their arches, a frieze over
+    # them, two blind windows, the battlements.
+    front = wall((nx0, nz1), (nx1, nz1))
+    front = wall((nx1, nz1), (nx0, nz1)) if front[2][1] < 0 else front
+    width = front[3]
+    wall_box(m, "brick_yellow", front, 0.0, width, 0.0, SDQ_TOP - 1.4, -1.2, 0.03)
+    for t in (0.0, width):
+        wall_box(m, "render_cream", front, max(0.0, t - 1.5), min(width, t + 1.5), 0.0, SDQ_TOP - 3.2, -0.2, 0.7)
+        wall_box(m, "brick_yellow", front, max(0.0, t - 1.0), min(width, t + 1.0), SDQ_TOP - 3.2, SDQ_TOP - 1.4, -0.2, 0.5)
+        for y in (2.4, 6.6):
+            panel(m, SHADE, front, 0.75 if t == 0.0 else width - 0.75, 0.7, y, y + 2.2, ROUND, proud=0.76)
+    for s in (-1, 1):
+        t = width / 2 + s * 2.3
+        for size, proud, mat in ((4.4, 0.10, "render_cream"), (3.7, 0.17, "brick_yellow"), (3.0, 0.24, "render_cream"), (2.4, 0.31, "door")):
+            panel(m, mat, front, t, size, 0.0, 4.4 + size / 2, ROUND, proud=proud)
+        panel(m, "render_cream", front, t, 2.0, 9.2, 12.4, ROUND, proud=0.10)
+        panel(m, SHADE, front, t, 1.3, 9.7, 12.0, ROUND, proud=0.17)
+    wall_box(m, "render_cream", front, width / 2 - 0.35, width / 2 + 0.35, 0.0, 5.0, -0.1, 0.55)
+    wall_box(m, "render_cream", front, 1.5, width - 1.5, 7.3, 8.3, -0.1, 0.5)
+    wall_box(m, "render_cream", front, 0.0, width, SDQ_TOP - 1.4, SDQ_TOP - 1.0, -1.3, 0.3)
+    for t in bays(front, 1.6, 0.0)[0]:
+        wall_box(m, "brick_yellow", front, t - 0.45, t + 0.45, SDQ_TOP - 1.0, SDQ_TOP, -0.5, 0.0)
+    # The north-west corner's window and turret.
+    side = wall((nx1, nz1 + 0.35), (x1, nz1 + 0.35))
+    side = wall((x1, nz1 + 0.35), (nx1, nz1 + 0.35)) if side[2][1] < 0 else side
+    panel(m, "render_cream", side, side[3] / 2, 2.6, 3.0, 7.4, ROUND)
+    panel(m, "window", side, side[3] / 2, 1.8, 3.4, 7.0, ROUND, proud=0.13)
+    m.frustum("render_cream", x1 - 0.2, nz1 + 0.1, 1.2, 1.2, 0.0, SDQ_CHAPELS + 2.0, seg=10)
+    m.frustum("render_cream", x1 - 0.2, nz1 + 0.1, 1.3, 0.1, SDQ_CHAPELS + 2.0, SDQ_CHAPELS + 3.6, seg=10)
+    # The unfinished tower before the south aisle: a plain square stump, and the bell wall on it.
+    tx0, tx1 = x0 + 0.1, nx0 - 0.1
+    m.box("brick_yellow", tx0 - 0.15, tx1 + 0.25, SDQ_CHAPELS, SDQ_AISLE - 0.4, nz1 + 0.6, z1 + 0.15)
+    m.box("render_cream", tx0 - 0.3, tx1 + 0.4, SDQ_AISLE - 0.4, SDQ_AISLE, nz1 + 0.4, z1 + 0.3)
+    bell = wall((tx0 + 1.6, z1 - 1.2), (tx1 - 1.6, z1 - 1.2))
+    bell = wall((tx1 - 1.6, z1 - 1.2), (tx0 + 1.6, z1 - 1.2)) if bell[2][1] < 0 else bell
+    wall_box(m, "render_cream", bell, 0.0, bell[3], SDQ_AISLE, SDQ_TOP - 0.7, -1.0, 0.0)
+    back = wall(on_wall(bell, bell[3], -1.0), on_wall(bell, 0.0, -1.0))
+    for t in bays(bell, 2.8, 0.3)[0]:
+        for w in (bell, back):
+            panel(m, SHADE, w, t, 1.5, SDQ_AISLE + 0.5, SDQ_TOP - 1.0, ROUND)
+            x, z = on_wall(w, t, 0.12)
+            m.cbox("copper_green", x, z, 0.7, 0.2, SDQ_AISLE + 1.2, SDQ_AISLE + 2.0)
+    wall_box(m, "render_cream", bell, -0.2, bell[3] + 0.2, SDQ_TOP - 0.7, SDQ_TOP - 0.3, -1.2, 0.2)
+    tower = wall((tx0, z1), (tx1, z1))
+    tower = wall((tx1, z1), (tx0, z1)) if tower[2][1] < 0 else tower
+    panel(m, "render_cream", tower, tower[3] / 2, 2.0, 5.0, 8.4, ROUND, proud=0.2)
+    panel(m, "window", tower, tower[3] / 2, 1.3, 5.4, 8.0, ROUND, proud=0.27)
+    # The apse's window at the east end, and the lamps.
+    east = wall((nx1 + 0.6, z0), (nx0, z0))
+    east = wall((nx0, z0), (nx1 + 0.6, z0)) if east[2][1] > 0 else east
+    for t in bays(east, 4.0, 1.0)[0]:
+        panel(m, "window", east, t, 1.3, 3.4, 7.4, POINTED, proud=0.2)
+    for x in (nx0 - 0.6, nx1 + 0.6):
+        lamp_light(SDQ_ID, x, 4.0, nz1 + 3.0)
+
+
+def sdq_build(m):
+    sdq_real(m)
+    finish(m, SDQ_ID)
+
+
+SDQ_LAT2, SDQ_LON2 = origin_at(sdq_build, SDQ_ID, SDQ_LAT, SDQ_LON, SDQ_HEADING)
+
+
+@landmark(
+    SDQ_ID, "Cathedral of Santo Domingo",
+    "The Catedral Primada de America in Santo Domingo's colonial city, begun in 1514, the oldest cathedral of the "
+    "Americas: golden coral stone, a battlemented front with twin round doorways, and the stump of a tower that was "
+    "never finished. Open to visitors.",
+    "Catedral Primada de America",
+    dict(latitude=SDQ_LAT2, longitude=SDQ_LON2, heading_deg=SDQ_HEADING, osm="way/41565898"),
+    storeys=2, jobs=12, basement_levels=0, depth_m=3.0)
+def santo_domingo_cathedral(m):
+    sdq_build(m)
+
+
+EXTRA[SDQ_ID] = attraction([
+    # The capacity and the stay are estimates; OSM gives no hours.
+    "capacity = 2000",
+    "stay = 40",
+    "outdoor = false",
+])
+
+
+# =============================================================================
+# Brimstone Hill Fortress, Saint Kitts: the citadel, Fort George
+# =============================================================================
+
+BRIM_ID = "brimstone-hill-fortress"
+BRIM_LAT, BRIM_LON = 17.347, -62.836                # the point the metres below are counted from
+BRIM_HEADING = 172.6                                # square to the citadel's south wall (OSM way 670829571, nodes 5 and 11)
+BRIM_COURT = 3.6                                    # estimated, as all the heights here: the parade in the citadel
+BRIM_WALK = 9.0
+BRIM_TOP = 10.4
+# The citadel (OSM relation 9330515): its outline (way 670829571) and its court (way 670829572), east and north metres.
+BRIM_PLAN = [(-40.69, 86.88), (-32.15, 71.94), (-38.07, 69.05), (-34.63, 63.06), (-29.19, 66.17), (-20.97, 54.76),
+             (-5.86, 56.73), (-5.55, 51.82), (-5.22, 48.24), (-0.59, 52.29), (-1.04, 57.35), (9.27, 58.7), (13.59, 64.53),
+             (18.47, 60.02), (20.72, 63.77), (16.78, 67.53), (22.6, 76.55), (16.03, 88.76), (23.35, 93.45), (21.85, 96.27),
+             (13.59, 92.33), (10.58, 99.27), (-5.57, 95.52), (-7.64, 102.28), (-11.96, 101.34), (-11.02, 94.2)]
+BRIM_INNER = [(-27.33, 81.45), (-17.54, 64.97), (-16.19, 64.97), (-15.56, 66.45), (-14.32, 66.71), (-13.2, 65.34),
+              (1.78, 67.32), (9.47, 76.74), (3.64, 88.39)]
+# The outwork round its west side (OSM way 670829574) and the wall of the place of arms to the east (way 805400237).
+BRIM_WEST = [(-50.07, 90.42), (-53.5, 86.01), (-56.11, 53.31), (-41.08, 47.26), (-24.07, 48.89), (-27.67, 54.94),
+             (-38.79, 53.63), (-48.93, 58.04), (-47.29, 85.52)]
+BRIM_EAST = [(32.56, 82.03), (55.48, 96.68), (55.85, 105.32), (26.93, 121.47), (13.03, 109.83)]
+
+
+def brim_real(m):
+    raw = en_xz(BRIM_PLAN, BRIM_HEADING)
+    plan, court = ccw(raw), en_xz(BRIM_INNER, BRIM_HEADING)
+    # The black volcanic stone walls with their pale limestone foot, cordon and corners.
+    for w in walls(plan, 0.05):
+        for y0, y1, mat in ((0.0, 1.0, "stone_masonry"), (1.0, BRIM_WALK, "concrete_dark")):
+            a, b = on_wall(w, 0.0, 0.0), on_wall(w, w[3], 0.0)
+            cx, cz = on_wall(w, w[3] / 2, -1.0)
+            m.face(mat, [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], (cx, (y0 + y1) / 2, cz))
+    ring_top(m, "stone_masonry", plan, court, BRIM_WALK)
+    band(m, "render_cream", plan, BRIM_WALK - 0.9, BRIM_WALK - 0.5, out=0.2, thick=0.3)
+    for w in walls(plan, 4.0):
+        for t0, t1 in ((0.0, 0.8), (w[3] - 0.8, w[3])):
+            for k in range(4):
+                wall_box(m, "render_cream", w, t0 if k % 2 or t0 == 0.0 else t0 - 0.5, t1 if k % 2 or t0 else t1 + 0.5,
+                         1.2 + k * 1.8, 2.4 + k * 1.8, -0.1, 0.07)
+    band(m, "concrete_dark", plan, BRIM_WALK, BRIM_TOP - 0.5, thick=0.9)
+    merlons(m, "concrete_dark", plan, BRIM_TOP - 0.5, BRIM_TOP, 3.4, 2.4, thick=0.9, shortest=3.4)
+    # The parade: its paving, and the arcades of the casemates round it.
+    floor(m, "concrete_dark", court, BRIM_COURT)
+    court_walls(m, "stone_masonry", court, BRIM_COURT, BRIM_WALK)
+    inside = ccw(court)
+    for w in walls(inside, 4.0):
+        facing = wall(on_wall(w, w[3], 0.0), on_wall(w, 0.0, 0.0))
+        for t in bays(facing, 3.1, 0.8)[0]:
+            panel(m, "render_cream", facing, t, 2.4, BRIM_COURT, BRIM_COURT + 3.5, ROUND)
+            panel(m, "window", facing, t, 1.8, BRIM_COURT, BRIM_COURT + 3.1, ROUND, proud=0.13)
+        wall_box(m, "render_cream", facing, 0.2, facing[3] - 0.2, BRIM_WALK - 1.3, BRIM_WALK - 0.9, -0.1, 0.3)
+    # Cannons on the ramparts, a stone sentry box, the raised platform with the flag.
+    for w in walls(plan, 10.0):
+        for t in bays(w, 4.6, 2.0)[0]:
+            x, z = on_wall(w, t, -2.7)
+            cannon(m, x, z, BRIM_WALK, w[2][0], w[2][1])
+    for i in (0, 16, 19):
+        a, b, c = raw[i], raw[i - 1], raw[(i + 1) % len(raw)]
+        x, z = (a[0] * 6 + b[0] + c[0]) / 8, (a[1] * 6 + b[1] + c[1]) / 8
+        m.frustum("concrete_dark", x, z, 1.0, 1.0, BRIM_WALK, BRIM_WALK + 2.8, seg=8)
+        m.frustum("stone_masonry", x, z, 1.2, 0.2, BRIM_WALK + 2.8, BRIM_WALK + 3.9, seg=8)
+    (px, pz), (qx, qz) = en_xz([(-2.0, 93.0), (-5.5, 92.2)], BRIM_HEADING)
+    m.cbox("concrete_dark", px, pz, 5.6, 4.0, BRIM_WALK, BRIM_WALK + 2.2)
+    m.cbox("concrete_dark", qx, qz, 2.4, 3.0, BRIM_WALK + 2.2, BRIM_WALK + 3.8)
+    flag(m, px - 1.6, pz, BRIM_WALK + 2.2, BRIM_WALK + 10.0, ("green_paint", "sign_black", "red_paint"))
+    # The way in: a flight of steps up the south wall to the gate.
+    w = max((k for k in walls(plan, 12.0) if k[2][1] > 0.9), key=lambda k: k[3])
+    t = w[3] / 2
+    for k in range(9):
+        wall_box(m, "stone_masonry", w, t - 2.0, t + 2.0, 0.0, BRIM_COURT * (9 - k) / 9, 1.2 + k * 0.62, 1.2 + (k + 1) * 0.62)
+    wall_box(m, "stone_masonry", w, t - 2.0, t + 2.0, 0.0, BRIM_COURT, 0.0, 1.2)
+    for s in (-1, 1):
+        a, b = sorted((t + s * 2.0, t + s * 2.5))
+        wall_box(m, "concrete_dark", w, a, b, 0.0, BRIM_COURT + 1.0, 0.0, 1.8)
+        wall_box(m, "concrete_dark", w, a, b, 0.0, BRIM_COURT * 0.5, 1.8, 7.0)
+    wall_box(m, "render_cream", w, t - 2.0, t + 2.0, BRIM_COURT, BRIM_COURT + 4.4, -0.2, 0.3)
+    panel(m, "door", w, t, 2.4, BRIM_COURT, BRIM_COURT + 3.6, ROUND, proud=0.37)
+    # The outworks: the walled platform round the west side, and the wall of the place of arms to the east.
+    west = ccw(en_xz(BRIM_WEST, BRIM_HEADING))
+    outline_prism(m, "concrete_dark", west, 0.0, 3.4, roof="stone_masonry")
+    band(m, "render_cream", west, 2.7, 3.0, out=0.15, thick=0.3)
+    band(m, "concrete_dark", west, 3.4, 4.4, thick=0.7)
+    east = en_xz(BRIM_EAST, BRIM_HEADING)
+    turn = 1.0 if area2(east) > 0 else -1.0
+    for k in range(4):
+        w = wall(east[k], east[k + 1]) if turn > 0 else wall(east[k + 1], east[k])
+        wall_box(m, "concrete_dark", w, -0.4, w[3] + 0.4, 0.0, 2.6, -1.0, 0.0)
+        wall_box(m, "stone_masonry", w, -0.5, w[3] + 0.5, 2.6, 2.9, -1.1, 0.1)
+    for x, z in (on_wall(w, 0.0, 9.0) for w in walls(plan, 14.0)):
+        lamp_light(BRIM_ID, x, 3.0, z)
+
+
+def brim_build(m):
+    brim_real(m)
+    finish(m, BRIM_ID)
+
+
+BRIM_LAT2, BRIM_LON2 = origin_at(brim_build, BRIM_ID, BRIM_LAT, BRIM_LON, BRIM_HEADING)
+
+
+@landmark(
+    BRIM_ID, "Brimstone Hill Fortress",
+    "Fort George, the citadel of the British hilltop fortress on Saint Kitts, a World Heritage Site: walls of black "
+    "volcanic stone with pale limestone corners, cannons on the ramparts, and arcaded casemates round the parade inside. "
+    "Open to visitors.",
+    "Brimstone Hill Fortress",
+    dict(latitude=BRIM_LAT2, longitude=BRIM_LON2, heading_deg=BRIM_HEADING, osm="relation/9330515"),
+    storeys=2, jobs=25, basement_levels=0, depth_m=4.0)
+def brimstone_hill_fortress(m):
+    brim_build(m)
+
+
+EXTRA[BRIM_ID] = attraction([
+    # The capacity and the stay are estimates; OSM gives no hours.
+    "capacity = 800",
+    "stay = 90",
+    "outdoor = true",
+])
+
+
+# =============================================================================
+# Gran Teatro de La Habana (1915)
+# =============================================================================
+
+GTH_ID = "gran-teatro-de-la-habana"
+GTH_LAT, GTH_LON = 23.136828, -82.359604            # Wikidata's place, the point the metres below are counted from
+GTH_HEADING = 81.0                                  # square to the front on the Paseo del Prado
+# The outline (OSM relation 19355360, outer way 23905470) and its light court (inner way 1414923031).
+GTH_PLAN = [(30.09, 44.73), (32.43, 43.93), (34.03, 41.94), (36.34, 27.37), (38.43, 14.29), (40.79, -0.61), (43.17, -15.61),
+            (42.96, -17.34), (41.83, -18.34), (-25.61, -30.38), (-27.39, -30.06), (-28.53, -28.93), (-34.42, -1.99),
+            (-41.21, 31.86), (2.6, 39.86)]
+GTH_COURT = [(-14.69, 1.63), (-13.18, -6.24), (-1.17, -3.93), (-2.68, 3.95)]
+# The three corner towers OSM maps: two round storeys, 5.5 m and 3.7 m across (ways 936188237 to 936188242).
+GTH_TOWERS = [(29.2, 39.9), (39.2, -14.7), (-24.6, -25.8)]
+GTH_DOME = (7.1, 5.5, 9.0, 6.6)                     # the dome's middle, its radius and its glass's (ways 1414523318, 1414923030)
+GTH_STAGE = ((-34.4, -2.0), (-41.2, 31.9))          # the west end of the hall's gabled roof (way 936188243, 34.6 m wide)
+# The flat roof behind the front (way 1414923032), its round ends simplified.
+GTH_ATTIC = [(19.7, 30.3), (26.3, -6.5), (29.0, -10.2), (33.5, -10.0), (36.0, -4.7), (29.4, 32.2), (26.2, 35.8), (21.4, 34.9)]
+GTH_GROUND = 6.6                                    # estimated, as all the heights here
+GTH_CORNICE = 18.4
+GTH_ROOF = 19.4
+
+
+def gth_angel(m, x, z, y, turn):
+    """A winged bronze figure, about 4 m tall, in a few simple solids; turn: the way it faces."""
+    f = (math.sin(turn), math.cos(turn))
+    r = (f[1], -f[0])
+    m.frustum("iron", x, z, 0.55, 0.22, y, y + 2.2, seg=6)
+    m.ellipsoid("iron", x, y + 2.6, z, 0.26, 0.34, 0.26, seg=6, rings=4)
+    m.beam("iron", (x, y + 1.9, z), (x + f[0] * 1.3 + r[0] * 0.3, y + 2.5, z + f[1] * 1.3 + r[1] * 0.3), 0.2)
+    for s in (-1, 1):
+        root = (x - f[0] * 0.2, y + 1.2, z - f[1] * 0.2)
+        low = (x - f[0] * 0.7 + s * r[0] * 1.0, y + 1.5, z - f[1] * 0.7 + s * r[1] * 1.0)
+        tip = (x - f[0] * 0.9 + s * r[0] * 1.5, y + 4.0, z - f[1] * 0.9 + s * r[1] * 1.5)
+        high = (x - f[0] * 0.2, y + 2.2, z - f[1] * 0.2)
+        b = (-f[0] * 0.14, 0.0, -f[1] * 0.14)
+        front = [root, low, tip, high]
+        m.solid("iron", front + [(p[0] + b[0], p[1], p[2] + b[2]) for p in front],
+                [(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def gth_tower(m, x, z, turn):
+    y = GTH_ROOF
+    m.frustum("render_cream", x, z, 3.5, 3.5, y - 1.0, y + 2.6, seg=8)
+    m.frustum("whitewash", x, z, 3.8, 3.8, y + 2.6, y + 3.1, seg=8)
+    y += 3.1
+    for r, tall, posts in ((2.2, 5.4, 2.75), (1.45, 4.2, 1.85)):
+        m.frustum("whitewash", x, z, r, r, y, y + tall, seg=8)
+        m.frustum("whitewash", x, z, posts, posts, y, y + 0.8, seg=8)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            m.cbox("whitewash", x + (posts - 0.3) * math.cos(a), z + (posts - 0.3) * math.sin(a), 0.45, 0.45, y + 0.8, y + tall - 0.6)
+        for k in range(8):
+            a, b = 2 * math.pi * (k - 0.5) / 8, 2 * math.pi * (k + 0.5) / 8
+            w = wall((x + r * math.cos(b), z + r * math.sin(b)), (x + r * math.cos(a), z + r * math.sin(a)))
+            w = w if w[2][0] * math.cos((a + b) / 2) + w[2][1] * math.sin((a + b) / 2) > 0 else wall(
+                (x + r * math.cos(a), z + r * math.sin(a)), (x + r * math.cos(b), z + r * math.sin(b)))
+            panel(m, "window", w, w[3] / 2, w[3] * 0.62, y + 1.1, y + tall - 1.0, ROUND)
+        m.frustum("whitewash", x, z, posts, posts + 0.35, y + tall - 0.6, y + tall, seg=8)
+        y += tall
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            m.frustum("whitewash", x + posts * math.cos(a), z + posts * math.sin(a), 0.22, 0.05, y, y + 0.9, seg=5)
+    m.frustum("copper_green", x, z, 1.7, 1.35, y, y + 0.9, seg=8)
+    m.frustum("copper_green", x, z, 1.35, 0.5, y + 0.9, y + 1.8, seg=8)
+    m.frustum("copper_green", x, z, 0.5, 0.35, y + 1.8, y + 2.7, seg=8)
+    gth_angel(m, x, z, y + 2.7, turn)
+    return y + 2.7
+
+
+def gth_real(m):
+    raw = en_xz(GTH_PLAN, GTH_HEADING)
+    plan, court = ccw(raw), en_xz(GTH_COURT, GTH_HEADING)
+    for w in walls(plan, 0.05):
+        a, b = on_wall(w, 0.0, 0.0), on_wall(w, w[3], 0.0)
+        cx, cz = on_wall(w, w[3] / 2, -1.0)
+        m.face("render_cream", [(a[0], 0.0, a[1]), (b[0], 0.0, b[1]), (b[0], GTH_CORNICE, b[1]), (a[0], GTH_CORNICE, a[1])],
+               (cx, GTH_CORNICE / 2, cz))
+    ring_top(m, "paving", plan, court, GTH_CORNICE)
+    court_walls(m, "render_cream", court, 7.0, GTH_CORNICE)
+    floor(m, "paving", court, 7.0)
+    band(m, "concrete_light", plan, 0.0, 0.7, out=0.25, thick=0.4)
+    band(m, "concrete_light", plan, GTH_GROUND, GTH_GROUND + 0.5, out=0.9, thick=1.2)
+    band(m, "whitewash", plan, GTH_CORNICE - 1.5, GTH_CORNICE - 1.0, out=0.3, thick=0.5)
+    band(m, "whitewash", plan, GTH_CORNICE - 0.5, GTH_CORNICE, out=0.9, thick=1.2)
+    band(m, "render_cream", plan, GTH_CORNICE, GTH_ROOF, out=0.2, thick=0.6)
+    # The street fronts, bay by bay: the arcade at the pavement, two tiers of tall windows between giant pilasters,
+    # balconies, and urns along the roof.
+    for w in walls(plan, 6.0):
+        middles, pitch = bays(w, 4.9, 0.7)
+        east = w[2][1] > 0.95
+        for k, t in enumerate(middles):
+            panel(m, "whitewash", w, t, pitch * 0.74, 0.7, GTH_GROUND - 0.4, ROUND)
+            panel(m, SHADE, w, t, pitch * 0.62, 0.0, GTH_GROUND - 0.7, ROUND, proud=0.27)
+            panel(m, "whitewash", w, t, 2.5, 7.5, 11.2)
+            panel(m, "window", w, t, 1.8, 7.5, 10.8, proud=0.13)
+            wall_box(m, "whitewash", w, t - 1.4, t + 1.4, 11.7, 12.0, -0.1, 0.75)
+            wall_box(m, "whitewash", w, t - 1.4, t + 1.4, 12.0, 12.8, 0.62, 0.75)
+            panel(m, "whitewash", w, t, 2.7, 12.0, 16.4, ROUND)
+            panel(m, "window", w, t, 2.0, 12.0, 15.9, ROUND, proud=0.13)
+            wall_box(m, "iron", w, t - 1.5, t + 1.5, 7.1, 8.0, 0.75, 0.85)
+        for k in range(len(middles) + 1):
+            t = 0.7 + pitch * k
+            wall_box(m, "render_cream", w, t - 0.45, t + 0.45, 0.7, GTH_GROUND, -0.1, 0.45)
+            wall_box(m, "whitewash", w, t - 0.38, t + 0.38, GTH_GROUND + 0.5, GTH_CORNICE - 1.5, -0.1, 0.5)
+            x, z = on_wall(w, t, -0.1)
+            m.cbox("whitewash", x, z, 0.8, 0.8, GTH_ROOF, GTH_ROOF + 0.7)
+            m.frustum("whitewash", x, z, 0.2, 0.42, GTH_ROOF + 0.7, GTH_ROOF + 1.2, seg=6)
+            m.frustum("whitewash", x, z, 0.42, 0.04, GTH_ROOF + 1.2, GTH_ROOF + 2.0, seg=6)
+        if east:
+            # A curved gable over the middle of each part of the front, a white marble group before it.
+            t = w[3] / 2
+            wall_box(m, "whitewash", w, t - 2.9, t + 2.9, GTH_CORNICE, GTH_ROOF + 0.4, -0.5, 0.35)
+            for size, proud, mat in ((5.8, 0.35, "whitewash"), (4.4, 0.42, "render_cream")):
+                panel(m, mat, w, t, size, GTH_ROOF + 0.4, GTH_ROOF + 0.4 + size / 2, ROUND, proud=proud)
+            back = wall(on_wall(w, w[3], -0.5), on_wall(w, 0.0, -0.5))
+            panel(m, "whitewash", back, t, 5.8, GTH_ROOF + 0.4, GTH_ROOF + 3.3, ROUND, proud=0.0)
+            rim = [(a * 2.9, GTH_ROOF + 0.4 + b * 2.9) for a, b in ROUND]
+            for (a0, y0), (a1, y1) in zip(rim, rim[1:]):
+                q = [on_wall(w, t + a0, 0.35), on_wall(w, t + a1, 0.35), on_wall(w, t + a1, -0.5), on_wall(w, t + a0, -0.5)]
+                cx, cz = on_wall(w, t, 0.0)
+                m.face("whitewash", [(q[0][0], y0, q[0][1]), (q[1][0], y1, q[1][1]), (q[2][0], y1, q[2][1]), (q[3][0], y0, q[3][1])],
+                       (cx, GTH_ROOF, cz))
+            for s, tall in ((-0.8, 1.9), (0.0, 2.6), (0.8, 1.9)):
+                x, z = on_wall(w, t + s, 0.8)
+                m.frustum("trim_white", x, z, 0.42, 0.2, GTH_CORNICE, GTH_CORNICE + tall, seg=6)
+                m.ellipsoid("trim_white", x, GTH_CORNICE + tall + 0.2, z, 0.22, 0.28, 0.22, seg=6, rings=4)
+            lamp_light(GTH_ID, *_lamp(w, t - 4.5, 2.0, 4.2))
+            lamp_light(GTH_ID, *_lamp(w, t + 4.5, 2.0, 4.2))
+    # A window a storey on the rounded corners.
+    for w in (k for k in walls(plan, 1.4) if k[3] < 6.0):
+        t = w[3] / 2
+        for y0, y1, head in ((1.2, 5.6, ROUND), (7.5, 10.8, None), (12.0, 15.9, ROUND)):
+            panel(m, "whitewash", w, t, 1.25, y0 - 0.2, y1 + 0.3, head)
+            panel(m, "window", w, t, 0.8, y0, y1, head, proud=0.13)
+    # The entrance canopy in the middle of the front.
+    fronts = [w for w in walls(plan, 6.0) if w[2][1] > 0.95]
+    ends = [on_wall(w, t, 0.0) for w in fronts for t in (0.0, w[3])]
+    mid = ((min(p[0] for p in ends) + max(p[0] for p in ends)) / 2, max(p[1] for p in ends))
+    m.box("iron", mid[0] - 5.0, mid[0] + 5.0, 5.0, 5.3, mid[1] - 1.0, mid[1] + 3.0)
+    for s in (-1, 1):
+        m.cbox("iron", mid[0] + s * 4.7, mid[1] + 2.7, 0.2, 0.2, 0.0, 5.0)
+    # The hall's gabled roof, the low roof behind the front, the glazed dome over the stairs.
+    s0, s1 = en_xz(GTH_STAGE, GTH_HEADING)
+    w = wall(s0, s1)
+    w = w if w[2][1] < 0 else wall(s1, s0)
+    gable_block(m, "render_grey", "zinc", w, 1.0, w[3] - 1.0, -31.0, -1.2, GTH_CORNICE, GTH_CORNICE + 1.6, GTH_CORNICE + 5.6, across=True)
+    attic = ccw(en_xz(GTH_ATTIC, GTH_HEADING))
+    outline_prism(m, "render_cream", attic, GTH_CORNICE, GTH_CORNICE + 2.4, roof="concrete_light")
+    band(m, "whitewash", attic, GTH_CORNICE + 2.0, GTH_CORNICE + 2.7, out=0.25, thick=0.6)
+    (dx, dz), = en_xz([GTH_DOME[:2]], GTH_HEADING)
+    r, g = GTH_DOME[2], GTH_DOME[3]
+    m.frustum("concrete_light", dx, dz, r, r, GTH_CORNICE, GTH_ROOF + 1.4, seg=16)
+    m.frustum("concrete_light", dx, dz, r, g, GTH_ROOF + 1.4, GTH_ROOF + 3.6, seg=16)
+    m.frustum("glass", dx, dz, g, g * 0.72, GTH_ROOF + 3.6, GTH_ROOF + 5.2, seg=16)
+    m.frustum("glass", dx, dz, g * 0.72, 0.4, GTH_ROOF + 5.2, GTH_ROOF + 6.4, seg=16)
+    for x, z in en_xz(GTH_TOWERS, GTH_HEADING):
+        gth_tower(m, x, z, math.atan2(x, z))
+
+
+def _lamp(w, t, out, y):
+    x, z = on_wall(w, t, out)
+    return x, y, z
+
+
+def gth_build(m):
+    gth_real(m)
+    finish(m, GTH_ID)
+
+
+GTH_LAT2, GTH_LON2 = origin_at(gth_build, GTH_ID, GTH_LAT, GTH_LON, GTH_HEADING)
+
+
+@landmark(
+    GTH_ID, "Gran Teatro de La Habana",
+    "Havana's great theatre on the Paseo del Prado, opened in 1915 as the palace of the Galician Centre and home of the "
+    "national ballet: a neo-baroque front of balconies and arches over an arcade, and white corner towers, each with "
+    "a winged bronze figure. Open to visitors.",
+    "Gran Teatro de La Habana",
+    dict(latitude=GTH_LAT2, longitude=GTH_LON2, heading_deg=GTH_HEADING, osm="relation/19355360"),
+    storeys=4, jobs=150, basement_levels=1, depth_m=5.0)
+def gran_teatro_de_la_habana(m):
+    gth_build(m)
+
+
+EXTRA[GTH_ID] = attraction([
+    # The capacity and the stay are estimates; OSM gives no hours.
+    "capacity = 1500",
+    "stay = 120",
+    "outdoor = false",
+])
+
+
+# =============================================================================
+# Parliament Buildings, Bridgetown (1874)
+# =============================================================================
+
+BGI_ID = "barbados-parliament-buildings"
+BGI_LAT, BGI_LON = 13.0972, -59.6140                # the point the metres below are counted from
+BGI_HEADING = 177.1                                 # the west building's long axis, to the square on the south
+# The two buildings' outlines (OSM ways 385175773 and 385175774), east and north metres.
+BGI_WEST = [(-31.68, -26.24), (-35.4, -26.31), (-36.17, -28.65), (-37.51, -30.19), (-39.27, -31.15), (-41.73, -31.41),
+            (-44.0, -30.66), (-45.29, -29.62), (-46.15, -28.42), (-46.82, -26.0), (-49.49, 26.98), (-44.18, 31.4),
+            (-37.09, 31.4), (-31.34, 27.42), (-30.23, 11.13), (-27.97, 11.13), (-26.63, -4.29), (-33.0, -5.2)]
+BGI_EAST = [(5.68, 47.88), (28.74, -8.88), (26.87, -14.08), (23.53, -15.66), (19.97, -16.25), (14.08, -14.11), (4.34, 8.03),
+            (-2.3, 6.26), (-8.06, 8.03), (-11.6, 16.0), (-9.82, 20.43), (-2.74, 24.41), (-10.27, 40.35), (-8.06, 49.2),
+            (-1.42, 51.42)]
+BGI_ARCADES = ((-33.0, -5.2), (4.34, 8.03))         # an end of each building's two-storey arcade on the court
+BGI_BAY = ((-27.97, 11.13), (-26.63, -4.29))        # the west building's bay with the clock tower at its south end
+BGI_EAVES = 9.8                                     # estimated, as all the heights here
+BGI_WALL = 11.0
+BGI_TOWER = 25.0
+BGI_DIAL = 2.13                                     # the dials' 7 ft (the Parliament's own history)
+
+
+def bgi_edge(plan, point):
+    """The longer of the two walls of an outline that meet at one of its points."""
+    return max((w for w in walls(plan) if math.hypot(w[0][0] - point[0], w[0][1] - point[1]) < 1e-6
+                or math.hypot(w[0][0] + w[1][0] * w[3] - point[0], w[0][1] + w[1][1] * w[3] - point[1]) < 1e-6), key=lambda w: w[3])
+
+
+def pinnacle(m, mat, x, z, size, y0, y1):
+    m.cbox(mat, x, z, size, size, y0, y0 + (y1 - y0) * 0.45)
+    m.frustum(mat, x, z, size * 0.62, 0.0, y0 + (y1 - y0) * 0.45, y1, seg=4)
+
+
+def bgi_wing(m, raw, arcade_at, bay=None):
+    plan = ccw(raw)
+    outline_prism(m, "render_cream", plan, 0.0, BGI_EAVES, roof="zinc")
+    band(m, "concrete_light", plan, 0.0, 0.8, out=0.25, thick=0.4)
+    band(m, "whitewash", plan, 5.0, 5.35, out=0.2, thick=0.4)
+    # The corbel table under the parapet.
+    band(m, "whitewash", plan, BGI_EAVES - 0.3, BGI_EAVES + 0.1, out=0.35, thick=0.6)
+    merlons(m, "whitewash", plan, BGI_EAVES - 0.8, BGI_EAVES - 0.3, 1.2, 0.5, thick=0.35, out=0.3, shortest=2.4)
+    band(m, "render_cream", plan, BGI_EAVES + 0.1, BGI_WALL, thick=0.6)
+    arcade = bgi_edge(plan, arcade_at)
+    for w in walls(plan, 2.0):
+        if w == arcade:
+            # Two storeys of pointed arches in shade, green railings, piers and buttress foot.
+            middles, pitch = bays(w, 3.5, 0.6)
+            for t in middles:
+                panel(m, SHADE, w, t, pitch * 0.74, 0.8, 4.7, ROUND)
+                panel(m, SHADE, w, t, pitch * 0.8, 5.35, 9.3, POINTED)
+                wall_box(m, "shutter_green", w, t - pitch * 0.4, t + pitch * 0.4, 5.35, 6.3, -0.1, 0.14)
+            for k in range(len(middles) + 1):
+                t = 0.6 + pitch * k
+                wall_box(m, "render_cream", w, t - 0.4, t + 0.4, 0.8, 5.0, -0.1, 0.55)
+                wall_box(m, "whitewash", w, t - 0.22, t + 0.22, 5.35, 7.4, -0.1, 0.35)
+                wall_box(m, "whitewash", w, t - 0.34, t + 0.34, 7.4, 7.7, -0.1, 0.45)
+            continue
+        if bay and (w == bay or math.dist(on_wall(w, w[3], 0.0), bay[0]) < 0.01 or math.dist(w[0], on_wall(bay, bay[3], 0.0)) < 0.01):
+            continue                                 # the tower and the entrance front stand before these
+        for t in bays(w, 3.4, 0.5)[0]:
+            if w[3] < 3.5:
+                # The rounded end's oriels, with their red blinds.
+                wall_box(m, "render_grey", w, t - 0.9, t + 0.9, 5.7, 8.2, -0.1, 0.6)
+                panel(m, "window", w, t, 1.5, 6.0, 8.0, proud=0.66)
+                wall_box(m, "awning_red", w, t - 1.0, t + 1.0, 8.2, 8.6, -0.1, 0.75)
+                panel(m, "window", w, t, 1.3, 1.6, 4.2)
+            else:
+                for y0, y1, head in ((1.5, 4.4, None), (5.9, 8.9, POINTED)):
+                    panel(m, "whitewash", w, t, 1.6, y0 - 0.25, y1 + 0.3, head)
+                    panel(m, "window", w, t, 1.05, y0, y1, head, proud=0.13)
+    return plan
+
+
+def bgi_real(m):
+    west, east = en_xz(BGI_WEST, BGI_HEADING), en_xz(BGI_EAST, BGI_HEADING)
+    arcade_w, arcade_e = en_xz(BGI_ARCADES, BGI_HEADING)
+    plan_w = ccw(west)
+    b0 = en_xz(BGI_BAY, BGI_HEADING)[0]
+    bay = bgi_edge(plan_w, b0)
+    bgi_wing(m, west, arcade_w, bay)
+    plan_e = bgi_wing(m, east, arcade_e)
+    # The low hipped roofs behind the parapets.
+    long_w = max(walls(plan_w), key=lambda w: w[3])
+    gable_block(m, "zinc", "roof_red", long_w, 1.2, long_w[3] - 1.2, -12.6, -1.2, BGI_EAVES, BGI_EAVES + 0.2, BGI_EAVES + 3.4, hip=5.0)
+    long_e = max(walls(plan_e), key=lambda w: w[3])
+    gable_block(m, "zinc", "roof_red", long_e, 4.0, long_e[3] - 6.0, -13.2, -1.2, BGI_EAVES, BGI_EAVES + 0.2, BGI_EAVES + 3.4, hip=5.0)
+    # The east building's hall towards the court, its gable and pinnacles.
+    face = wall(on_wall(long_e, long_e[3], -30.0), on_wall(long_e, 0.0, -30.0))
+    e8, e9, e10, e11 = (en_xz([p], BGI_HEADING)[0] for p in ((-8.06, 8.03), (-11.6, 16.0), (-9.82, 20.43), (-2.74, 24.41)))
+    centre = ((e8[0] + e11[0]) / 2, (e8[1] + e11[1]) / 2)
+    along = (centre[0] - face[0][0]) * face[1][0] + (centre[1] - face[0][1]) * face[1][1]
+    deep = (centre[0] - face[0][0]) * face[2][0] + (centre[1] - face[0][1]) * face[2][1]
+    gable_block(m, "render_cream", "roof_red", face, along - 5.2, along + 5.2, deep - 14.0, deep + 1.0, BGI_EAVES, BGI_WALL + 0.2, BGI_WALL + 4.4, across=True)
+    for p in (e8, e9, e10, e11):
+        pinnacle(m, "whitewash", p[0], p[1], 0.8, BGI_WALL, BGI_WALL + 3.4)
+    # The west building's bay: the clock tower at its south end, the gabled entrance with its green doors, the turret.
+    south_first = bay[1][1] < 0                      # +Z is the south: does the wall run away from it?
+    size = 5.8
+    t0 = 0.0 if south_first else bay[3] - size
+    g0, g1 = (size + 0.2, bay[3]) if south_first else (0.0, bay[3] - size - 0.2)
+    wall_box(m, "render_cream", bay, g0, g1, 0.0, BGI_WALL, -0.6, 0.2)
+    gable_block(m, "render_cream", "roof_red", bay, g0, g1, -14.0, 0.2, BGI_WALL, BGI_WALL, BGI_WALL + 4.8, across=True)
+    gm = (g0 + g1) / 2
+    for s in (-1, 1):
+        panel(m, "whitewash", bay, gm + s * 2.1, 3.2, 0.8, 7.2, POINTED, proud=0.26)
+        panel(m, "shutter_green", bay, gm + s * 2.1, 2.4, 0.0, 6.4, POINTED, proud=0.33)
+        panel(m, "whitewash", bay, gm + s * 1.1, 1.6, 8.0, 11.6, POINTED, proud=0.26)
+        panel(m, "window", bay, gm + s * 1.1, 1.0, 8.4, 11.1, POINTED, proud=0.33)
+    x, z = on_wall(bay, g0 + 0.2 if not south_first else g1 - 0.2, -0.3)
+    m.frustum("render_cream", x, z, 1.5, 1.5, 0.0, 17.0, seg=10)
+    m.frustum("whitewash", x, z, 1.5, 1.9, 16.2, 17.0, seg=10)
+    m.frustum("render_cream", x, z, 1.8, 0.0, 17.0, 21.0, seg=10)
+    ta, tb = (t0 - 0.35, t0 + size) if south_first else (t0, t0 + size + 0.35)
+    corner = [on_wall(bay, ta, -size + 0.35), on_wall(bay, tb, -size + 0.35), on_wall(bay, tb, 0.35), on_wall(bay, ta, 0.35)]
+    tower = ccw(corner)
+    outline_prism(m, "render_cream", tower, 0.0, BGI_TOWER)
+    for y in (BGI_WALL + 0.4, 16.2, 19.6):
+        band(m, "whitewash", tower, y, y + 0.35, out=0.2, thick=0.4)
+    band(m, "whitewash", tower, 0.0, 1.4, out=0.35, thick=0.6)
+    for w in walls(tower):
+        for s in (-1, 1):
+            t = w[3] / 2 + s * 0.85
+            for y0, y1 in ((2.6, 4.6), (6.6, 8.8), (12.6, 15.4), (17.0, 19.2)):
+                panel(m, "whitewash", w, t, 1.1, y0 - 0.2, y1 + 0.3, POINTED)
+                panel(m, "window", w, t, 0.7, y0, y1, POINTED, proud=0.13)
+        # The clock's face: a dark dial in a pale ring, its hands at ten past ten.
+        y = 21.9
+        x, z = on_wall(w, w[3] / 2, 0.0)
+        o = w[2]
+        for r, mat, d in ((BGI_DIAL / 2 + 0.3, "whitewash", 0.12), (BGI_DIAL / 2, "sign_black", 0.2)):
+            m.tube(mat, (x - o[0] * 0.1, y, z - o[1] * 0.1), (x + o[0] * d, y, z + o[1] * d), r, r, seg=16)
+        for da, dy in ((-0.62, 0.36), (0.5, 0.3)):
+            a, b = on_wall(w, w[3] / 2, 0.24), on_wall(w, w[3] / 2 + da, 0.24)
+            m.beam("yellow_paint", (a[0], y, a[1]), (b[0], y + dy, b[1]), 0.09)
+        for k in range(4):
+            q = math.pi * k / 2
+            a, b = on_wall(w, w[3] / 2 + 0.72 * math.cos(q), 0.24), on_wall(w, w[3] / 2 + 0.95 * math.cos(q), 0.24)
+            m.beam("yellow_paint", (a[0], y + 0.72 * math.sin(q), a[1]), (b[0], y + 0.95 * math.sin(q), b[1]), 0.09)
+    band(m, "whitewash", tower, BGI_TOWER - 0.9, BGI_TOWER, out=0.4, thick=0.8)
+    band(m, "render_cream", tower, BGI_TOWER, BGI_TOWER + 0.7, out=0.4, thick=0.6)
+    merlons(m, "render_cream", offset(tower, 0.4), BGI_TOWER + 0.7, BGI_TOWER + 1.6, 1.6, 0.9, thick=0.6)
+    for x, z in tower:
+        pinnacle(m, "render_cream", x, z, 1.0, BGI_TOWER, BGI_TOWER + 4.4)
+    fx, fz = (tower[0][0] + tower[2][0]) / 2, (tower[0][1] + tower[2][1]) / 2
+    flag(m, fx, fz, BGI_TOWER, BGI_TOWER + 9.0, ("blue_paint", "yellow_paint", "blue_paint"))
+    # The green cast-iron railing between the two buildings, to the square.
+    a, b = en_xz([(-31.9, -25.6), (14.2, -13.9)], BGI_HEADING)
+    w = wall(a, b)
+    w = w if w[2][1] > 0 else wall(b, a)
+    wall_box(m, "concrete_light", w, 0.0, w[3], 0.0, 0.4, -0.2, 0.2)
+    for y in (0.55, 1.75):
+        wall_box(m, "green_paint", w, 0.0, w[3], y, y + 0.08, -0.05, 0.05)
+    count = 60
+    for k in range(count + 1):
+        t = w[3] * k / count
+        post = k % 5 == 0
+        r = 0.12 if post else 0.04
+        wall_box(m, "green_paint", w, t - r, t + r, 0.4, 2.2 if post else 1.95, -r, r)
+    for t in (w[3] * 0.25, w[3] * 0.5, w[3] * 0.75):
+        lamp_light(BGI_ID, *_lamp(w, t, -1.0, 3.5))
+    lamp_light(BGI_ID, *_lamp(bay, bay[3] / 2, 2.0, 4.0))
+
+
+def bgi_build(m):
+    bgi_real(m)
+    finish(m, BGI_ID)
+
+
+BGI_LAT2, BGI_LON2 = origin_at(bgi_build, BGI_ID, BGI_LAT, BGI_LON, BGI_HEADING)
+
+
+@landmark(
+    BGI_ID, "Parliament Buildings, Bridgetown",
+    "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends "
+    "and pointed arcades on the court between them, and the clock tower of the west building.",
+    "Parliament Buildings",
+    dict(latitude=BGI_LAT2, longitude=BGI_LON2, heading_deg=BGI_HEADING, osm="way/385175774"),
+    storeys=2, jobs=120, basement_levels=0, depth_m=3.0)
+def barbados_parliament_buildings(m):
+    bgi_build(m)
+
+
+EXTRA[BGI_ID] = attraction([
+    # The capacity and the stay are estimates; OSM gives no hours.
+    "capacity = 500",
+    "stay = 45",
+    "outdoor = false",
+])
+
+
+# =============================================================================
+# The Red House, Port of Spain (1907)
+# =============================================================================
+
+RED_ID = "red-house-port-of-spain"
+RED_LAT, RED_LON = 10.6532, -61.5117                # the point the metres below are counted from
+RED_HEADING = 89.5                                  # the front towards Woodford Square, square to the outline's long axis
+# The outline (OSM way 138155533), east and north metres, without the nodes on straight walls and the south porch.
+RED_PLAN = [(-24.12, 66.43), (-23.91, 49.69), (-15.03, 49.8), (-14.88, 38.26), (-17.19, 38.23), (-17.08, 27.22),
+            (-13.9, 27.25), (-13.8, 15.97), (-20.83, 15.9), (-20.51, -18.24), (-13.73, -18.17), (-13.62, -29.44),
+            (-15.95, -29.47), (-15.85, -41.13), (-13.12, -41.11), (-13.03, -51.17), (-23.21, -51.26), (-23.05, -67.88),
+            (18.41, -67.26), (18.38, -63.95), (21.74, -63.9), (21.65, -56.28), (18.5, -56.31), (18.46, -52.52),
+            (9.7, -52.63), (9.3, -17.99), (21.2, -17.86), (21.12, -11.38), (13.89, -11.46), (13.66, 7.97), (20.22, 8.05),
+            (20.15, 13.67), (14.13, 13.59), (14.1, 16.4), (8.9, 16.33), (8.49, 50.18), (15.67, 50.27), (15.63, 53.8),
+            (20.69, 53.85), (20.58, 62.8), (14.65, 62.73), (14.61, 66.91)]
+RED_PORCH = ((-1.29, -67.68), (3.87, -75.16))       # the south porch's corners
+RED_PAVILIONS = (((-24.0, 66.6), (14.65, 50.0)), ((-23.1, -51.2), (18.4, -67.5)))    # the end pavilions' roofs
+RED_WINGS = (((-14.9, 50.0), (8.6, 16.4)), ((-13.6, -18.1), (9.4, -52.0)))           # the long wings' roofs
+RED_CORNICE = 11.6                                  # estimated, as the heights below
+RED_PARAPET = 12.8
+RED_TOWER = 22.4
+RED_TOWER_MID = (-2.6, -1.1)                        # the rotunda's middle and half width: estimated
+RED_TOWER_HALF = 9.5
+RED_TOP = 34.0                                      # Wikidata
+
+
+def red_rect(pair):
+    (ax, az), (bx, bz) = en_xz(pair, RED_HEADING)
+    return min(ax, bx), max(ax, bx), min(az, bz), max(az, bz)
+
+
+def red_pediment(m, w, t0, t1, y, rise):
+    """A pediment on a bay of the front: the red triangle in its moulding."""
+    for grow, o1, mat in ((0.0, 0.25, "falu_red"), (0.35, 0.05, "roof_red")):
+        a, b, c = on_wall(w, t0 - grow, o1), on_wall(w, t1 + grow, o1), on_wall(w, (t0 + t1) / 2, o1)
+        d, e, f = on_wall(w, t0 - grow, -1.4), on_wall(w, t1 + grow, -1.4), on_wall(w, (t0 + t1) / 2, -1.4)
+        p = [(a[0], y, a[1]), (b[0], y, b[1]), (c[0], y + rise + grow, c[1]), (d[0], y, d[1]), (e[0], y, e[1]), (f[0], y + rise + grow, f[1])]
+        m.solid(mat, p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def red_real(m):
+    plan = ccw(en_xz(RED_PLAN, RED_HEADING))
+    outline_prism(m, "falu_red", plan, 0.0, RED_CORNICE, roof="slate")
+    band(m, "roof_red", plan, 0.0, 1.1, out=0.25, thick=0.4)
+    band(m, "roof_red", plan, 5.7, 6.1, out=0.25, thick=0.4)
+    band(m, "roof_red", plan, RED_CORNICE - 0.6, RED_CORNICE, out=0.7, thick=1.0)
+    band(m, "falu_red", plan, RED_CORNICE, RED_PARAPET, out=0.1, thick=0.5)
+    for w in walls(plan, 2.5):
+        middles, pitch = bays(w, 2.9, 0.5)
+        loggia = w[3] > 24.0 and abs(w[2][1]) > 0.9 and w[2][1] > 0 or 9.0 < w[3] < 13.0 and w[2][1] < -0.9
+        for t in middles:
+            if loggia:
+                # The wings' galleries: open arches upstairs behind a pale balustrade, tall openings below.
+                panel(m, SHADE, w, t, pitch * 0.68, 1.1, 5.0)
+                panel(m, "roof_red", w, t, pitch * 0.86, 6.1, 10.7, ROUND)
+                panel(m, SHADE, w, t, pitch * 0.68, 6.1, 10.3, ROUND, proud=0.13)
+                wall_box(m, "render_cream", w, t - pitch * 0.36, t + pitch * 0.36, 6.1, 7.0, -0.1, 0.22)
+            else:
+                panel(m, "trim_white", w, t, 1.7, 1.7, 4.7)
+                panel(m, "window", w, t, 1.2, 1.9, 4.5, proud=0.13)
+                panel(m, "trim_white", w, t, 1.7, 6.9, 10.3, ROUND)
+                panel(m, "window", w, t, 1.2, 7.1, 10.05, ROUND, proud=0.13)
+        for k in range(len(middles) + 1):
+            t = 0.5 + pitch * k
+            wall_box(m, "roof_red", w, t - 0.28, t + 0.28, 6.1, RED_CORNICE - 0.6, -0.1, 0.24)
+        # Pediments over the bays that stand forward of the middle block and of the pavilions.
+        if 5.0 < w[3] < 10.0 and w[2][1] > 0.9:
+            red_pediment(m, w, 0.2, w[3] - 0.2, RED_PARAPET, 2.0)
+    # The back of the middle block: a pediment at each end.
+    back = min((w for w in walls(plan, 30.0) if w[2][1] < -0.9), key=lambda w: abs(on_wall(w, w[3] / 2, 0.0)[0]))
+    for t in (0.4, back[3] - 7.4):
+        red_pediment(m, back, t, t + 7.0, RED_PARAPET, 2.0)
+    # Steps to the front door.
+    x0, x1, zf = -7.0 + 1.9, 7.0 + 1.9, 13.6
+    for k in range(6):
+        m.box("concrete_light", x0, x1, 0.0, 1.1 * (6 - k) / 6, zf + 0.5 + k * 0.45, zf + 0.5 + (k + 1) * 0.45)
+    m.box("concrete_light", x0, x1, 0.0, 1.1, zf - 0.4, zf + 0.5)
+    m.box("trim_white", (x0 + x1) / 2 - 1.4, (x0 + x1) / 2 + 1.4, 1.1, 5.2, zf - 0.4, zf + 0.45)
+    m.box("door", (x0 + x1) / 2 - 1.05, (x0 + x1) / 2 + 1.05, 1.1, 4.8, zf - 0.4, zf + 0.52)
+    # The end pavilions' slate mansards with white dormers and ridge.
+    for pair in RED_PAVILIONS:
+        ax, bx, az, bz = red_rect(pair)
+        m.mansard("slate", ax + 0.7, bx - 0.7, az + 0.7, bz - 0.7, RED_CORNICE + 0.3, 5.0, 2.6)
+        m.box("trim_white", (ax + bx) / 2 - 0.2, (ax + bx) / 2 + 0.2, RED_CORNICE + 5.3, RED_CORNICE + 5.7, az + 5.0, bz - 5.0)
+        y0, y1 = RED_CORNICE + 1.3, RED_CORNICE + 4.1
+        for z in (az + 1.4, bz - 1.4):
+            m.cbox("trim_white", (ax + bx) / 2, z, 2.0, 1.6, y0, y1)
+            m.frustum("trim_white", (ax + bx) / 2, z, 1.2, 0.5, y1, y1 + 0.7, seg=8, rz0=0.8, rz1=0.4)
+            s = 1 if z > (az + bz) / 2 else -1
+            m.cbox("window", (ax + bx) / 2, z + s * 0.76, 1.1, 0.2, y0 + 0.4, y1 - 0.4)
+        for x in (ax + 1.4, bx - 1.4):
+            s = 1 if x > (ax + bx) / 2 else -1
+            for z in (az + (bz - az) * 0.25, (az + bz) / 2, az + (bz - az) * 0.75):
+                m.cbox("trim_white", x, z, 1.6, 1.6, y0, y1 - 0.6)
+                m.cbox("window", x + s * 0.76, z, 0.2, 0.9, y0 + 0.3, y1 - 1.0)
+    # The long wings' slate roofs.
+    for pair in RED_WINGS:
+        ax, bx, az, bz = red_rect(pair)
+        m.gable_roof("slate", ax, bx, az + 0.9, bz - 0.9, RED_CORNICE + 0.3, 4.6, along="x")
+        m.box("trim_white", ax + 0.2, bx - 0.2, RED_CORNICE + 4.7, RED_CORNICE + 5.05, (az + bz) / 2 - 0.2, (az + bz) / 2 + 0.2)
+    # The south porch, one storey.
+    ax, bx, az, bz = red_rect(RED_PORCH)
+    m.box("falu_red", ax - 0.3, bx, 0.0, 5.4, az, bz)
+    m.box("roof_red", ax - 0.3, bx + 0.3, 5.4, 6.0, az - 0.3, bz + 0.3)
+    m.box("trim_white", bx - 0.1, bx + 0.06, 0.0, 4.4, (az + bz) / 2 - 1.5, (az + bz) / 2 + 1.5)
+    m.box("door", bx - 0.1, bx + 0.12, 0.0, 4.1, (az + bz) / 2 - 1.2, (az + bz) / 2 + 1.2)
+    for z in (az, bz):
+        for k in (-1, 1):
+            m.box("window", (ax + bx) / 2 + k * 1.9 - 0.6, (ax + bx) / 2 + k * 1.9 + 0.6, 1.6, 4.2, z - 0.06, z + 0.06)
+    # The rotunda: a square red tower with a row of tall arched windows, the copper dome on a square plan, its four
+    # white dormers and the white lantern.
+    (cx, cz), = en_xz([RED_TOWER_MID], RED_HEADING)
+    h = RED_TOWER_HALF
+    y0 = RED_CORNICE
+    m.box("falu_red", cx - h, cx + h, y0, RED_TOWER - 0.9, cz - h, cz + h)
+    square = ccw([(cx - h, cz - h), (cx + h, cz - h), (cx + h, cz + h), (cx - h, cz + h)])
+    band(m, "roof_red", square, 15.6, 16.0, out=0.3, thick=0.5)
+    m.box("roof_red", cx - h - 0.8, cx + h + 0.8, RED_TOWER - 0.9, RED_TOWER, cz - h - 0.8, cz + h + 0.8)
+    for w in walls(square):
+        middles, pitch = bays(w, 3.0, 0.7)
+        for t in middles:
+            panel(m, "trim_white", w, t, 1.6, 13.0, 15.0)
+            panel(m, "window", w, t, 1.1, 13.2, 14.8, proud=0.13)
+            panel(m, "trim_white", w, t, 2.3, 16.3, 20.9, ROUND)
+            panel(m, "window", w, t, 1.8, 16.5, 20.65, ROUND, proud=0.13)
+        for k in range(len(middles) + 1):
+            t = 0.7 + pitch * k
+            wall_box(m, "roof_red", w, t - 0.26, t + 0.26, 16.0, RED_TOWER - 0.9, -0.1, 0.3)
+    rise, top = 6.2, 1.9
+    steps = 6
+    profile = []
+    for k in range(steps + 1):
+        a = math.pi / 2 * k / steps
+        profile.append((top + (h - 0.3 - top) * math.cos(a), RED_TOWER + rise * math.sin(a)))
+    for (w0, ya), (w1, yb) in zip(profile, profile[1:]):
+        m.taper("copper_green", 2 * w0, 2 * w1, ya, yb, cz - w0, cz + w0, cz - w1, cz + w1, cx=cx)
+    for dx, dz in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        x, z = cx + dx * (h - 1.1), cz + dz * (h - 1.1)
+        wx, wz = (1.4, 3.2) if dx else (3.2, 1.4)
+        m.cbox("trim_white", x, z, wx, wz, RED_TOWER, RED_TOWER + 2.6)
+        m.frustum("trim_white", x, z, wx * 0.6, wx * 0.25, RED_TOWER + 2.6, RED_TOWER + 3.6, seg=8, rz0=wz * 0.6, rz1=wz * 0.25)
+        for s in (-0.8, 0.0, 0.8):
+            m.cbox("window", x + dx * 0.68 + (s if dz else 0.0), z + dz * 0.68 + (s if dx else 0.0),
+                   0.16 if dx else 0.55, 0.16 if dz else 0.55, RED_TOWER + 0.5, RED_TOWER + 2.2)
+    y = RED_TOWER + rise - 0.1
+    m.frustum("trim_white", cx, cz, 1.9, 1.8, y, y + 0.5, seg=8)
+    m.frustum("window", cx, cz, 0.9, 0.9, y + 0.5, y + 2.4, seg=8)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        m.cbox("trim_white", cx + 1.3 * math.cos(a), cz + 1.3 * math.sin(a), 0.32, 0.32, y + 0.5, y + 2.4)
+    m.frustum("trim_white", cx, cz, 1.8, 1.8, y + 2.4, y + 2.75, seg=8)
+    m.frustum("trim_white", cx, cz, 1.5, 1.05, y + 2.75, y + 3.5, seg=8)
+    m.frustum("trim_white", cx, cz, 1.05, 0.15, y + 3.5, y + 4.1, seg=8)
+    m.frustum("iron", cx, cz, 0.09, 0.05, y + 4.1, RED_TOP - 0.3, seg=5)
+    # The dove of the weather vane, a simple shape.
+    m.beam("trim_white", (cx - 0.45, RED_TOP - 0.35, cz), (cx + 0.45, RED_TOP - 0.25, cz), 0.2)
+    m.beam("trim_white", (cx, RED_TOP - 0.25, cz - 0.5), (cx, RED_TOP - 0.25, cz + 0.5), 0.1)
+    m.cbox("trim_white", cx, cz, 0.1, 0.1, RED_TOP - 0.3, RED_TOP)
+    for x in (-52.0, -30.0, -6.0, 10.0, 34.0, 56.0):
+        lamp_light(RED_ID, x, 3.5, 24.0 if abs(x) > 45 or abs(x - 2.0) < 20 else 12.0)
+
+
+def red_build(m):
+    red_real(m)
+    finish(m, RED_ID)
+
+
+RED_LAT2, RED_LON2 = origin_at(red_build, RED_ID, RED_LAT, RED_LON, RED_HEADING)
+
+
+@landmark(
+    RED_ID, "The Red House",
+    "The seat of the Parliament of Trinidad and Tobago on Woodford Square in Port of Spain, rebuilt in 1907: rust red "
+    "walls some 140 m long, arcaded galleries between slate-roofed pavilions, and a square rotunda under a copper dome.",
+    "The Red House",
+    dict(latitude=RED_LAT2, longitude=RED_LON2, heading_deg=RED_HEADING, osm="way/138155533"),
+    storeys=2, jobs=300, basement_levels=0, depth_m=4.0)
+def red_house_port_of_spain(m):
+    red_build(m)
+
+
+EXTRA[RED_ID] = attraction([
+    # The capacity and the stay are estimates; OSM gives no hours.
+    "capacity = 500",
+    "stay = 45",
     "outdoor = false",
 ])
 

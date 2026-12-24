@@ -278,8 +278,13 @@ namespace OpenSquare.Simulation.Stations
         {
             Entity best = Entity.Null;
             float bestDistance = radius;
+            var at = new float4(point.xz, point.xz);
             foreach (Entity p in Platforms(em))
             {
+                // Far from its track: no outline worked out (the area bulldozer asks for each platform inside).
+                Platform d0 = em.GetComponentData<Platform>(p);
+                if (d0.Segment != Entity.Null && em.Exists(d0.Segment) && em.HasComponent<RoadSegment>(d0.Segment) &&
+                    PlatformGeometry.Gap(at, em.GetComponentData<RoadSegment>(d0.Segment).Curve.BoundsXZ()) > d0.Width + 30f + radius) continue;
                 List<float2> outline = Outline(em, p);
                 if (outline.Count < 3) continue;
                 if (PlatformGeometry.Inside(outline, point.xz)) return p;

@@ -113,23 +113,26 @@ namespace OpenSquare.UI
             PlacedGroup held = tool.Held;
             if (held == null) return;
             BlueprintEntry from = tool.HeldBlueprint;
+            float2? copiedFrom = tool.CopiedFrom;
             NameDialog.Open(name =>
             {
                 // TRANSLATORS: The name a new blueprint gets when the player gives none (#688). Short text: keep the translation short too
                 if (string.IsNullOrWhiteSpace(name)) name = Translations.T("Blueprint");
-                if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) Save(held, from, name.Trim(), null);
-                else ContentNameDialog.Open(player => Save(held, from, name.Trim(), player));
+                if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) Save(held, from, name.Trim(), null, copiedFrom);
+                else ContentNameDialog.Open(player => Save(held, from, name.Trim(), player, copiedFrom));
             });
         }
 
         /// <summary>
         /// Saves a copy as a blueprint of the player's content and commits it, with its picture: the place it was
-        /// copied from, or the picture of the blueprint it came from. It joins the row at once. Returns what was saved, or null.
+        /// copied from (<paramref name="copiedFrom"/> for drawn stations, #1523), or the picture of the blueprint it came from.
+        /// It joins the row at once. Returns what was saved, or null.
         /// </summary>
-        static BlueprintEntry Save(PlacedGroup held, BlueprintEntry from, string name, string playerName)
+        static BlueprintEntry Save(PlacedGroup held, BlueprintEntry from, string name, string playerName, float2? copiedFrom = null)
         {
-            Blueprint blueprint = BlueprintSections.ToBlueprint(held, name, VersionOf);
-            byte[] picture = from != null ? from.Picture : Picture(held, blueprint);
+            Blueprint blueprint = FileOf(held, from, name);
+            byte[] picture = copiedFrom is float2 at ? Picture(at, blueprint, turned: true)
+                : from != null ? from.Picture : Picture(new float2(held.OriginX, held.OriginZ), blueprint);
             var problems = new List<string>();
             var content = new PlayerContent(ModPaths.UserModsFolder, Git, playerName);
             SavedBlueprint saved = content.SaveBlueprint(blueprint, picture, problems);
@@ -159,11 +162,23 @@ namespace OpenSquare.UI
             return entry;
         }
 
-        /// <summary>The picture of where a copy was taken from, looking down at it; null without a camera.</summary>
-        static byte[] Picture(PlacedGroup held, Blueprint blueprint)
+        /// <summary>What is held as a blueprint named <paramref name="name"/>: a station (#1523) with its platforms and parts, as it was copied or picked; a plain copy as it is turned and mirrored now.</summary>
+        static Blueprint FileOf(PlacedGroup held, BlueprintEntry from, string name)
         {
-            float x = held.OriginX, z = held.OriginZ;
-            return Screenshots.AreaPicture(x, MapSession.GroundHeight(x, z), z, blueprint.Width, blueprint.Depth, PictureWidth, PictureHeight, Blueprint.MaxPictureBytes);
+            Blueprint station = PresetPlacement.IsPreset(from?.Blueprint) ? StationCopy.Renamed(from.Blueprint, name) : null;
+            if (station == null) return BlueprintSections.ToBlueprint(held, name, VersionOf);
+            foreach (string package in station.PackagesUsed()) station.Packages[package] = string.Empty;
+            foreach (string package in new List<string>(station.Packages.Keys)) station.Packages[package] = VersionOf(package);
+            station.Created = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            return station;
+        }
+
+        /// <summary>The picture of where a copy was taken from, looking down at it; null without a camera. One <paramref name="turned"/> from the map's north shows a square that holds it either way.</summary>
+        static byte[] Picture(float2 at, Blueprint blueprint, bool turned = false)
+        {
+            float longer = math.max(blueprint.Width, blueprint.Depth);
+            return Screenshots.AreaPicture(at.x, MapSession.GroundHeight(at.x, at.y), at.y, turned ? longer : blueprint.Width, turned ? longer : blueprint.Depth,
+                PictureWidth, PictureHeight, Blueprint.MaxPictureBytes);
         }
 
         /// <summary>The version of a loaded package, for the blueprint's list of what it needs; empty when it is not loaded.</summary>
@@ -184,7 +199,7 @@ namespace OpenSquare.UI
             if (tool.Held == null) return;
             string name = tool.HeldBlueprint?.Blueprint?.Name;
             // TRANSLATORS: The name a new blueprint gets when the player gives none (#688). Short text: keep the translation short too
-            Blueprint blueprint = BlueprintSections.ToBlueprint(tool.Held, string.IsNullOrEmpty(name) ? Translations.T("Blueprint") : name, VersionOf);
+            Blueprint blueprint = FileOf(tool.Held, tool.HeldBlueprint, string.IsNullOrEmpty(name) ? Translations.T("Blueprint") : name);
             GUIUtility.systemCopyBuffer = blueprint.ToJson();
             Toasts.Show(Translations.T("Blueprint copied as text: paste it to share it."));
         }
@@ -241,8 +256,8 @@ namespace OpenSquare.UI
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
-                Name = "blueprint", Usage = "[list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]",
-                Help = "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours.",
+                Name = "blueprint", Usage = "[list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]",
+                Help = "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number.",
                 Run = args =>
                 {
                     string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
@@ -258,11 +273,13 @@ namespace OpenSquare.UI
                             if (args.Length < 5 || !TryFloat(args[2], out float x) || !TryFloat(args[3], out float z) || !TryFloat(args[4], out float radius))
                                 return Translations.T("Usage: blueprint save <name> <x> <z> <radius>");
                             if (world == null || !world.IsCreated) return Translations.T("No city is open.");
-                            PlacedGroup group = CopyPieces.Near(world.EntityManager, new float2(x, z), math.clamp(radius, 0.5f, RemovePlacedAssetsCommand.MaxRadius));
-                            if (group.IsEmpty) return Translations.T("Nothing there can be copied.");
-                            BlueprintEntry saved = Save(group, null, args[1], null);
+                            CopyPieces.Copied copied = CopyPieces.WithStationsNear(world.EntityManager, new float2(x, z), math.clamp(radius, 0.5f, RemovePlacedAssetsCommand.MaxRadius));
+                            string leftOut = string.Concat(copied.LeftOut.Distinct().Select(r => "\n" + Translations.T(r)));
+                            if (copied.IsEmpty) return Translations.T("Nothing there can be copied.") + leftOut;
+                            bool station = copied.Station != null; // #1523
+                            BlueprintEntry saved = Save(copied.Group, station ? new BlueprintEntry { Blueprint = copied.Station } : null, args[1], null, station ? copied.Middle : (float2?)null);
                             // TRANSLATORS: "Saved as {0}.": A reply of the blueprint console command (#688). {0} is the name the blueprint was saved under | "Not saved.": A reply of the blueprint console command when saving failed. Short text: keep the translation short too
-                            return saved != null ? Translations.T("Saved as {0}.", saved.Key) : Translations.T("Not saved.");
+                            return saved != null ? Translations.T("Saved as {0}.", saved.Key) + leftOut : Translations.T("Not saved.");
                         }
                         case "paste":
                         {
@@ -272,6 +289,16 @@ namespace OpenSquare.UI
                             // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the name the player typed; "blueprint list" is a command, not translated
                             if (entry == null) return Translations.T("Unknown blueprint '{0}'. Type blueprint list for the list.", args[1]);
                             var problems = new List<string>();
+                            if (PresetPlacement.IsPreset(entry.Blueprint))
+                            {
+                                // A station goes onto the track there (#1381, #1523), as a click with it held does.
+                                if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+                                float turned = args.Length > 4 && TryFloat(args[4], out float by) ? by : 0f;
+                                CommandQueue.Enqueue(PresetPlacement.Command(world.EntityManager, entry, new float2(x, z), turned, args.Length > 5 && args[5].ToLowerInvariant() == "mirror", problems));
+                                string queuedStation = Translations.T("Putting {0} down queued.", entry.Blueprint.Name);
+                                return problems.Count == 0 ? queuedStation : queuedStation + "\n" + string.Join("\n", problems);
+                            }
+
                             PlacedGroup group = BlueprintSections.ToGroup(entry.Blueprint, problems);
                             // TRANSLATORS: A reply of the blueprint console command when no piece can be built in this game (#688). {0} is the blueprint's name
                             if (group.IsEmpty) return Translations.T("Nothing of {0} can be built in this game.", entry.Blueprint.Name);
@@ -292,8 +319,38 @@ namespace OpenSquare.UI
                             // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the deleted blueprint's name
                             return Delete(UnityEngine.Object.FindAnyObjectByType<PropTool>(), entry, problems) ? Translations.T("Deleted: {0}", entry.Blueprint.Name) : string.Join("\n", problems);
                         }
+                        case "placed":
+                        {
+                            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+                            List<Simulation.Assets.PlacedBlueprints.Record> placed = Simulation.Assets.PlacedBlueprints.All(world.EntityManager);
+                            // TRANSLATORS: A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
+                            if (placed.Count == 0) return Translations.T("No blueprint is placed in this city.");
+                            return string.Join("\n", placed.Select(r => $"{r.Id}: {r.Key} {r.Version}, {r.Name}, {r.Units.Count}"));
+                        }
+                        case "place":
+                        {
+                            if (args.Length < 2) return Translations.T("Usage: blueprint place <key>");
+                            BlueprintEntry entry = BlueprintCatalog.Current.Find(args[1]);
+                            if (entry == null) return Translations.T("Unknown blueprint '{0}'. Type blueprint list for the list.", args[1]);
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). {0} is the blueprint's name
+                            if (!entry.Blueprint.StandsOnRealMaps) return Translations.T("{0} has no real place: put it down with blueprint paste.", entry.Blueprint.Name);
+                            CommandQueue.Enqueue(new PlaceBlueprintCommand(entry.Key));
+                            return Translations.T("Putting {0} down queued.", entry.Blueprint.Name);
+                        }
+                        case "remove":
+                        {
+                            if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < 1)
+                                return Translations.T("Usage: blueprint remove <number>");
+                            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+                            Simulation.Assets.PlacedBlueprints.Record record = Simulation.Assets.PlacedBlueprints.Find(world.EntityManager, number);
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+                            if (record == null) return Translations.T("No placed blueprint has that number. Type blueprint placed for the list.");
+                            CommandQueue.Enqueue(new RemoveBlueprintCommand(number));
+                            // TRANSLATORS: A reply of the blueprint console command (#1623). {0} is the landmark's name
+                            return Translations.T("Removing {0} queued.", record.Name);
+                        }
                         default:
-                            return Translations.T("Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]");
+                            return Translations.T("Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]");
                     }
                 },
             });

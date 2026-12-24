@@ -148,11 +148,17 @@ class Mesh:
         self.parts = {}  # material -> ([positions], [normals], [indices])
         self.children = []  # (node name, (x, y, z) origin, Mesh): moving parts
 
-    def child(self, name, origin):
+    rotation = None  # a child's turn in its parent, a unit quaternion (x, y, z, w); None for none
+
+    def child(self, name, origin, rotation=None):
         """A moving part: a mesh of its own, drawn about its own origin at
         `origin`, written as a child node called `name` (the game moves nodes
-        named wheel..., door+z..., door-z...; see docs/ASSETS.md)."""
+        named wheel..., door+z..., door-z...; see docs/ASSETS.md). rotation: the
+        node's turn, a unit quaternion (x, y, z, w), for a part that moves about
+        an axis of its own (a string of flags); its mesh is drawn unturned."""
         m = Mesh()
+        if rotation is not None:
+            m.rotation = tuple(round(float(c), 6) + 0.0 for c in rotation)
         # Rounded like positions: bounds() adds it to the child's points.
         self.children.append((name, _qp(tuple(float(c) for c in origin)), m))
         return m
@@ -356,12 +362,22 @@ class Mesh:
         """Every vertex, children moved to their origins."""
         pts = [p for pos, _, _ in self.parts.values() for p in pos]
         for _, o, c in self.children:
-            pts.extend((p[0] + o[0], p[1] + o[1], p[2] + o[2]) for p in c.points())
+            own = c.points() if c.rotation is None else [turned(c.rotation, p) for p in c.points()]
+            pts.extend((p[0] + o[0], p[1] + o[1], p[2] + o[2]) for p in own)
         return pts
 
     def bounds(self):
         pts = self.points()
         return (tuple(min(p[i] for p in pts) for i in range(3)), tuple(max(p[i] for p in pts) for i in range(3)))
+
+
+def turned(q, p):
+    """The point p turned by the unit quaternion q (x, y, z, w)."""
+    x, y, z, w = q
+    u = (x, y, z)
+    t = tuple(2.0 * c for c in _cross(u, p))
+    v = _cross(u, t)
+    return tuple(p[i] + w * t[i] + v[i] for i in range(3))
 
 
 def write_glb(mesh, path, name):
@@ -432,6 +448,8 @@ def write_glb(mesh, path, name):
         for child_name, origin, c in m.children:
             key = (child_name, repr(sorted((k, v) for k, v in c.parts.items())))
             node = {"name": child_name, "translation": [_q(v, POSITION_DIGITS) for v in origin]}
+            if c.rotation is not None:
+                node["rotation"] = list(c.rotation)
             if c.parts:
                 if key not in shared:
                     shared[key] = add_mesh(c, child_name)

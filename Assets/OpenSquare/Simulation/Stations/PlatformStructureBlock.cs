@@ -8,7 +8,7 @@ namespace OpenSquare.Simulation.Stations
     /// What carries a drawn platform, in the save (#1398): block <c>platforms.structure</c> of each platform record in
     /// <c>transport.platforms</c> (the section keeps its version). Version 1: the carrier (<see cref="PlatformCarrier"/>,
     /// a byte), what it cost (cents), the deck added (m²) and the ground dug (m³). A platform saved without the block (an
-    /// older save, an old station's, a preset's) has no <see cref="PlatformStructure"/> and is carried as before; a carrier
+    /// older save, an old station's not converted, a preset's put down before #1537) has no <see cref="PlatformStructure"/> and is carried as before; a carrier
     /// this game does not know reads as none.
     /// </summary>
     [StationSaveBlock]

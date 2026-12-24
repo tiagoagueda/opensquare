@@ -97,5 +97,35 @@ namespace OpenSquare.Tests
             Assert.That(Em.HasComponent<KerbsideStop>(back), Is.True, "the block came back");
             Assert.That(Em.GetComponentData<KerbsideStop>(back).RampMetres, Is.EqualTo(kerb.RampMetres));
         }
+
+        [Test]
+        public void TheRoadRaisedToAStopReachesTheLaneNetwork()
+        {
+            // #1562: the raised stretch, ramps included, as a share of the street between its junctions.
+            PlatformRules rules = PlatformRules.Default();
+            rules.StreetStops.ClearFootway = 1f;
+            rules.StreetStops.RaisedRoadSpeedKmh = 18f;
+            PlatformRules.Current = rules;
+            DrawStreetStopCommand drawn = Draw(90f, 114f, stepFree: true);
+            Assert.That(drawn.Reason, Is.Null);
+            Assert.That(TransportEditor.RaisedRoadsBySegment(Em).Count, Is.EqualTo(0), "a bus stop at the kerb raises no road");
+            ulong before = TransportEditor.RaisedRoadsStamp(TransportEditor.RaisedRoadsBySegment(Em), Em);
+
+            KerbsideStop kerb = Em.GetComponentData<KerbsideStop>(drawn.Stop);
+            kerb.RaisedRoadWidth = 3.5f; // as at a kerbside tram stop with a lane before the track
+            Em.SetComponentData(drawn.Stop, kerb);
+            StreetStop stop = Em.GetComponentData<StreetStop>(drawn.Stop);
+            RoadSegment street = Em.GetComponentData<RoadSegment>(stop.Segment);
+            Dictionary<Entity, List<RaisedRoad>> raised = TransportEditor.RaisedRoadsBySegment(Em);
+            Assert.That(raised.ContainsKey(stop.Segment), Is.True);
+            RaisedRoad road = raised[stop.Segment][0];
+            float span = 300f - street.StartTrim - street.EndTrim;
+            Assert.That(road.Track, Is.EqualTo((int)stop.Strip));
+            Assert.That(road.Side, Is.EqualTo((int)stop.Side));
+            Assert.That(road.From * span + street.StartTrim, Is.EqualTo(stop.From - kerb.RampMetres).Within(0.1f));
+            Assert.That(road.To * span + street.StartTrim, Is.EqualTo(stop.To + kerb.RampMetres).Within(0.1f));
+            Assert.That(road.Speed, Is.EqualTo(5f).Within(0.001f), "the ruleset's 18 km/h");
+            Assert.That(TransportEditor.RaisedRoadsStamp(raised, Em), Is.Not.EqualTo(before), "so the lanes are built again");
+        }
     }
 }

@@ -94,6 +94,12 @@ namespace OpenSquare.Core.Undo
         /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
         TelecomCable = 46,
 
+        /// <summary>Drawn platforms put back, with their track, after an area bulldoze took them (#1580).</summary>
+        AreaClearPlatforms = 52,
+
+        /// <summary>Ticket validators put on a drawn street stop (#1557).</summary>
+        StreetStopValidators = 58,
+
         /// <summary>A ready-made seaplane base (issue #1437).</summary>
         SeaplaneBase = 80,
 
@@ -301,6 +307,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
+                case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
+                case UndoKind.StreetStopValidators: return Translations.T("the stop's ticket validators");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
                 case UndoKind.SeaplaneBase: return Translations.T("the seaplane base");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437), a waterlane, a berth or another part of a seaplane base. Short text: keep the translation short too
@@ -351,6 +361,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearFreight: return "warehouse";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.AreaClearPlatforms: return "rows-3";
+                case UndoKind.StreetStopValidators: return "nfc";
                 case UndoKind.SeaplaneBase: return "ship";
                 case UndoKind.SeaplanePart: return "ship";
                 case UndoKind.SeaplaneLine: return "plane";

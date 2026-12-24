@@ -241,6 +241,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\NorthAfricaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CentralAsiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MoroccoLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AlgeriaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunisiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionAfricaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
@@ -377,6 +379,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SiteStagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundRecordTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainStandInsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainLevelFloorTests.cs" />
@@ -654,6 +657,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\VehicleBoardingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DwellBoardingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FareChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MoverFareChecksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedCouplersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiTests.cs" />
@@ -780,6 +784,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopRefitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopDrawingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformOfferLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WayBackStopsTests.cs" />
@@ -872,6 +878,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\RunPiecesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedGroupTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BlueprintFileTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BlueprintUnitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BlueprintOnMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PaintedWoodTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PropDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />

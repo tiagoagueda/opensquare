@@ -70,13 +70,28 @@ namespace OpenSquare.Core.Underground
         public readonly float HalfWidth;
         public readonly float HalfHeight;
 
-        public UndergroundVolume(UndergroundOwner owner, Vector3 a, Vector3 b, float halfWidth, float halfHeight)
+        /// <summary>
+        /// How much higher the middle of an arched roof stands than its springing at the walls, metres; 0 for a flat one.
+        /// The roof is half an ellipse across the axis (<see cref="RoofAt"/>), under <see cref="HalfHeight"/> everywhere (#1538).
+        /// </summary>
+        public readonly float CrownRise;
+
+        public UndergroundVolume(UndergroundOwner owner, Vector3 a, Vector3 b, float halfWidth, float halfHeight, float crownRise = 0f)
         {
             Owner = owner;
             A = a;
             B = b;
             HalfWidth = Math.Max(0.01f, halfWidth);
             HalfHeight = Math.Max(0.01f, halfHeight);
+            CrownRise = Math.Max(0f, Math.Min(2f * HalfHeight, crownRise));
+        }
+
+        /// <summary>The roof's height over the axis <paramref name="across"/> metres to a side of it: <see cref="HalfHeight"/> for a flat roof, less towards the walls of an arched one.</summary>
+        public float RoofAt(float across)
+        {
+            if (CrownRise <= 0f) return HalfHeight;
+            double x = Math.Min(1.0, Math.Abs(across) / HalfWidth);
+            return HalfHeight - CrownRise * (float)(1.0 - Math.Sqrt(1.0 - x * x));
         }
 
         public UndergroundKind Kind => Owner.Kind;
@@ -101,21 +116,21 @@ namespace OpenSquare.Core.Underground
         /// A level box from <paramref name="top"/> down to <paramref name="bottom"/>
         /// (absolute elevations), centred on (x, z), <paramref name="length"/>
         /// along <paramref name="forward"/> (a unit vector on the ground plane,
-        /// x and z) and <paramref name="width"/> across it.
+        /// x and z) and <paramref name="width"/> across it, with an arched roof when <paramref name="crownRise"/> is given.
         /// </summary>
-        public static UndergroundVolume Box(UndergroundOwner owner, float x, float z, Vector2 forward, float length, float width, float top, float bottom)
+        public static UndergroundVolume Box(UndergroundOwner owner, float x, float z, Vector2 forward, float length, float width, float top, float bottom, float crownRise = 0f)
         {
             Vector2 f = forward.LengthSquared() > 1e-6f ? Vector2.Normalize(forward) : Vector2.UnitY;
             float mid = (top + bottom) * 0.5f;
             float half = length * 0.5f;
             var a = new Vector3(x - f.X * half, mid, z - f.Y * half);
             var b = new Vector3(x + f.X * half, mid, z + f.Y * half);
-            return new UndergroundVolume(owner, a, b, width * 0.5f, Math.Abs(top - bottom) * 0.5f);
+            return new UndergroundVolume(owner, a, b, width * 0.5f, Math.Abs(top - bottom) * 0.5f, crownRise);
         }
 
         /// <summary>The same envelope moved up (positive) or down (negative) by some metres.</summary>
         public UndergroundVolume Raised(float metres) =>
-            new UndergroundVolume(Owner, A + new Vector3(0f, metres, 0f), B + new Vector3(0f, metres, 0f), HalfWidth, HalfHeight);
+            new UndergroundVolume(Owner, A + new Vector3(0f, metres, 0f), B + new Vector3(0f, metres, 0f), HalfWidth, HalfHeight, CrownRise);
 
         public override string ToString() => $"{Owner} {A}->{B} ±{HalfWidth:0.##}x{HalfHeight:0.##}";
     }

@@ -40,17 +40,6 @@ namespace OpenSquare.Simulation.Stations
             return Entity.Null;
         }
 
-        /// <summary>
-        /// Why a platform <paramref name="from"/>–<paramref name="to"/> m along <paramref name="segment"/> cannot have its box
-        /// (the track too shallow for its roof, or too deep for a box: English, marked for translation), or null; null too
-        /// where the track is not in a tunnel. The tool shows it while drawing.
-        /// </summary>
-        public static string Problem(EntityManager em, Entity segment, float from, float to, float width, PlatformKind kind, PlatformRules rules = null)
-        {
-            if (StationPartPlacer.LevelAt(em, segment, from, to, out float railDepth, out _) != StationLevel.Underground) return null;
-            return StationBox.For(kind, math.abs(to - from), width, rules).DepthProblem(railDepth);
-        }
-
         /// <summary>The level a platform not yet built would stand at, for its price (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/>).</summary>
         public static StationLevel LevelAt(EntityManager em, Entity segment, float from, float to) => StationPartPlacer.LevelAt(em, segment, from, to, out _, out _);
 
@@ -130,7 +119,7 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>The box's envelope for the underground index and view (its rails at <see cref="StationPart.Position"/>'s height).</summary>
         public static UndergroundVolume Volume(long id, in StationPart box) =>
             new StationBox(box.Length, box.Width, box.Rise).Volume(id, box.Position.x, box.Position.z,
-                new System.Numerics.Vector2(math.sin(box.Yaw), math.cos(box.Yaw)), box.Position.y);
+                new System.Numerics.Vector2(math.sin(box.Yaw), math.cos(box.Yaw)), box.Position.y, cavern: box.Kind == StationPartKind.Cavern);
 
         /// <summary>Index source (#1390): every drawn station box and cavern (#1398), by persistent id.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)

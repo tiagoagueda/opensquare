@@ -88,7 +88,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (!run.WaitingForBay)
             {
-                return run.Bay >= 0 ? StopBerths.StandBack(run.Bay, b.Bays, 0, line.Profile.Length) : 0f;
+                return run.Bay >= 0 ? b.BackOf(run.Bay, 0, line.Profile.Length) : 0f;
             }
 
             // Its place in the queue: buses waiting at the same stop and side that came before it.
@@ -104,10 +104,34 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return StopBerths.StandBack(-1, b.Bays, ahead, line.Profile.Length);
+            return b.BackOf(-1, ahead, line.Profile.Length);
         }
 
-        long SideOf(StopBerths b, int lane) => b.OffStreet ? BothSides : LaneKeyOf(lane);
+        /// <summary>Trams and buses at one stop share its row whatever lane they came by (#1568).</summary>
+        long SideOf(StopBerths b, int lane) => b.OffStreet || b.OneRow ? BothSides : LaneKeyOf(lane);
+
+        /// <summary>
+        /// Whether a vehicle ready to go waits for one standing in a berth ahead of it, where trams and buses share one row
+        /// (#1568): it cannot pass it. Not for ever: one laying over longer than <see cref="CapeWaitSeconds"/> after its
+        /// doors shut is no longer waited for, as by the cars.
+        /// </summary>
+        bool WaitsBehind(Run run, ulong tick)
+        {
+            if (run.Bay <= 0 || !BerthsOf(run.BayStop).OneRow) return false;
+            foreach (Line l in m_Lines)
+            {
+                foreach (Run r in l.Runs)
+                {
+                    if (r == run) continue;
+                    // Ahead of it in the row, or one that has left its berth but finds no gap to pull out into: it still stands there.
+                    bool ahead = r.Bay >= 0 ? r.Bay < run.Bay && r.BayStop == run.BayStop
+                        : r.Agent >= 0 && r.At >= 0 && r.At < l.Round.Count && l.Round[r.At].Key == run.BayStop && IsSettingOff(m_Sim, r);
+                    if (ahead && tick < r.ArrivedTick + (ulong)math.ceil((r.DwellSeconds + CapeWaitSeconds) * SimConstants.TicksPerSecond)) return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>A bus reaches a place of its round: into a free bay and serve it, or wait for one.</summary>
         void Arrive(Line line, Run run, int index, ulong tick, int hour)
@@ -162,11 +186,11 @@ namespace OpenSquare.Simulation.Transport
             {
                 foreach (Run r in l.Runs)
                 {
-                    if (r != run && r.Bay >= 0 && r.BayStop == key && r.BaySide == side) m_TakenBays.Add(r.Bay);
+                    if (r != run && r.Bay >= 0 && r.BayStop == key && (b.OneRow || r.BaySide == side)) m_TakenBays.Add(r.Bay);
                 }
             }
 
-            int bay = StopBerths.FreeBay(b.Bays, m_TakenBays);
+            int bay = b.NextBay(m_TakenBays);
             if (bay < 0)
             {
                 return false;
