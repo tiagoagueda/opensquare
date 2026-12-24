@@ -133,7 +133,7 @@ namespace OpenSquare.Presentation.Transport
 
         // ---- the terminal's points to the line --------------------------------------------------------------------
 
-        /// <summary>Whether a terminal was pointed at whose points to the line can be chosen: not a firm's.</summary>
+        /// <summary>Whether a terminal was pointed at whose points to the line can be chosen: not a firm's, nor, as on its card, a converted yard's that trains still reach the old way.</summary>
         public bool HasTerminal => Focused(out _);
 
         /// <summary>How the points of the terminal last pointed at are worked.</summary>
@@ -148,14 +148,31 @@ namespace OpenSquare.Presentation.Transport
             if (Focused(out FreightTerminal t) && t.Connection != connection) SentCommands.Send(new SetTerminalConnectionCommand(t.Number, connection));
         }
 
+        // The dock asks several times a frame: looked up once in each.
+        int m_FocusFrame = -1;
+        bool m_Focused;
+        FreightTerminal m_Focus;
+
         bool Focused(out FreightTerminal terminal)
+        {
+            if (m_FocusFrame != Time.frameCount)
+            {
+                m_FocusFrame = Time.frameCount;
+                m_Focused = LookUp(out m_Focus);
+            }
+
+            terminal = m_Focus;
+            return m_Focused;
+        }
+
+        bool LookUp(out FreightTerminal terminal)
         {
             terminal = default;
             if (Draft.Terminal == 0 || !TryEntities(out EntityManager em)) return false;
             Entity e = FreightQueries.TerminalByNumber(em, Draft.Terminal);
             if (e == Entity.Null) return false;
             terminal = em.GetComponentData<FreightTerminal>(e);
-            return terminal.FirmBuilding == 0;
+            return terminal.FirmBuilding == 0 && terminal.LegacyAccess == 0;
         }
 
         // ---- input --------------------------------------------------------------------------------------------------

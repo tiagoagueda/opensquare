@@ -135,6 +135,8 @@ namespace OpenSquare.Tests
             m_Draft.Role = FreightTrackRole.Loading;
             Assert.That(Paid<SetTrackRoleCommand>(Drag(At(375f, 1f), At(376f, 1f))).Reason, Is.Null);
             Assert.That(FreightQueries.RoleOf(Em, segment), Is.EqualTo(FreightTrackRole.Loading));
+            Assert.That(Drag(At(375f, 1f), At(376f, 1f)), Is.Null, "it has that role: the command would refuse");
+            Assert.That(m_Draft.Offer.Allowed, Is.True);
         }
 
         [Test]
@@ -196,6 +198,8 @@ namespace OpenSquare.Tests
             Assert.That(Paid<PlaceTerminalPartCommand>(m_Draft.Press(Em, At(420f, 60f), out _)).Reason, Is.Null);
             Only<TerminalPart>();
             Assert.That(m_Draft.Terminal, Is.EqualTo(1), "whose points the options change");
+            m_Draft.SetMode(FreightToolMode.None);
+            Assert.That(m_Draft.Terminal, Is.Zero, "put down, it forgets");
         }
 
         [Test]

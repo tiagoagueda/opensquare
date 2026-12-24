@@ -98,6 +98,7 @@ namespace OpenSquare.Presentation.Transport
         public void SetMode(FreightToolMode mode)
         {
             Mode = mode;
+            if (mode == FreightToolMode.None) Terminal = 0;   // the next time, or in the next city, another is meant
             Drop();
         }
 
@@ -508,7 +509,8 @@ namespace OpenSquare.Presentation.Transport
                 Track(curve, 1.3f, 0.3f, colour);
             }
 
-            Command = new SetTrackRoleCommand(points, Role);
+            // Tracks that all have the role already: nothing to send, and nothing to refuse.
+            if (changed.Count > 0) Command = new SetTrackRoleCommand(points, Role);
             Offer = new FreightToolOffer
             {
                 Allowed = refusal == null, Reason = refusal ?? warning ?? string.Empty, Note = Translations.T(FreightTrackRoles.Name(Role)),
