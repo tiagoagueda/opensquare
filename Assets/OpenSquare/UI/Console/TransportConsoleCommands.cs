@@ -40,8 +40,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "transit",
-                Usage = "[stats] | yesterday | freight | import",
-                Help = "Public transport and deliveries: how today's trips were made, riders, fares and costs, and vans and lorries at loading bays; import opens the map's real lines (GTFS feeds in its gtfs folder, else OpenStreetMap routes).",
+                Usage = "[stats] | yesterday | freight | import | journey <x> <z> <x> <z> [no-car] [no-bike] | diagram",
+                Help = "Public transport and deliveries: how today's trips were made, riders, fares and costs, and vans and lorries at loading bays; import opens the map's real lines (GTFS feeds in its gtfs folder, else OpenStreetMap routes); journey says how residents would go from one point to another; diagram draws the lines as a metro map.",
                 Run = Transit,
             });
         }
@@ -826,8 +826,15 @@ namespace OpenSquare.UI
                 case "flows":
                     return CargoFlowLines();
 
+                case "journey":
+                    return JourneyConsole.Journey(World, args); // #717
+
+                case "diagram":
+                    NetworkDiagramPanel.Open(); // #675
+                    return string.Empty;
+
                 default:
-                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows or transit import.");
+                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows, transit import, transit journey or transit diagram.");
             }
         }
 

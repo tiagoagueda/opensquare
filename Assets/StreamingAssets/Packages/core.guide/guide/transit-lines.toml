@@ -2,11 +2,11 @@
 # Sources, checked against the code and docs when this page was written:
 #   - docs/TRANSIT.md 'The lines panel', 'What a depot or stop needs'
 #   - docs/NEEDS.md 'Lines'
-#   - UI/Hud/LinesPanel.cs
+#   - UI/Hud/LinesPanel.cs, UI/Hud/NetworkDiagramPanel.cs, UI/Hud/JourneyPlannerCard.cs
 title = "Lines and timetables"
 summary = "Every public transport line, its vehicles, timetable, stops and figures."
 keywords = ["lines", "timetables", "bus", "tram", "metro", "line", "vehicles", "fleet", "stops", "depot", "ridership", "riders"]
-panels = ["transport.lines.panel", "transit.lines", "transit.lines.key", "transit-lines"]
+panels = ["transport.lines.panel", "transit.lines", "transit.lines.key", "transit-lines", "transit.diagram", "journey"]
 related = ["timetables", "fares", "traffic-and-gridlock"]
 picture = "bus-front"
 
@@ -25,6 +25,10 @@ text = "For each line the panel gives riders, how full the vehicles ran, the ave
 [[section.figures]]
 label = "Fares amber under"
 value = "25 %"
+
+[[section]]
+title = "Diagram and journey planner"
+text = "The network button in the panel draws the lines as a diagram: drag a station to tidy it; the city does not change. The **Journey planner** in the Planning tools shows how residents would go between two places now: the time, the cost and the share who choose each way."
 
 [[section]]
 title = "Learn by doing"

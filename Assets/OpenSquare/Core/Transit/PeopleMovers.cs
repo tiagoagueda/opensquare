@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Transit
 
                 foreach (TransitGraph.Stop s in from.Stops)
                 {
-                    g.AddStop(s.Key, s.X, s.Z);
+                    g.AddStop(s.Key, s.X, s.Z, s.Height);
                     if (s.Entrances.Count > 0) g.SetEntrances(s.Key, s.Entrances);
                 }
 

@@ -471,6 +471,8 @@ namespace OpenSquare.Commands
             "ImportTransitLinesCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
+            // Where the network diagram draws a station (issue #675): the drawing only, any player's.
+            "MoveDiagramStationCommand", "ResetDiagramCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
         };

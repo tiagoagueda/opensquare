@@ -1,0 +1,64 @@
+# Wave 13, the journey planner (#717) and the network diagram (#675), for a look by hand; CI does not play it.
+#   Tools\hudrun\run.ps1 Tools\hudrun\journeys.txt
+# A street with a stop at each end and a bus line between them, as in checks\bus-stop-service.hud but all on the ground.
+# Points are metres from the start point.
+wait 3
+press mode-creative
+set newgame.seed 2026
+press newgame.layout.any
+set newgame.year 2026
+press newgame.start
+waitcity
+
+note A local street with junctions at 300, 650 and 1000, and power from the map's starter kiosk
+tool road.straight
+option road.preset.core.local-street
+camera 650 850 1000 0
+click 300 850
+click 650 850
+click 1000 850
+rclick 1000 850
+click @node:power.transformer
+click 300 850
+rclick 300 850
+key Escape
+wait 2
+
+note A depot, two stops and a line
+tool transport.bus.depot
+click 650 900
+expect-count bus.depot 1
+tool transport.bus.stop
+click 400 862
+click 900 862
+expect-count bus.stop 2
+tool transport.bus.line
+click @bus.depot
+click 400 862
+click 900 862
+key Enter
+wait 5
+key Escape
+
+note The planner: every way with its time, cost and share in the report; then without a car
+journey 350 850 950 850 Walk
+expect-shown journey.row.walk
+shot journey-walk.png
+journey 350 850 950 850 Car
+shot journey-car.png
+journey 350 850 950 850
+press journey.car
+wait 1
+shot journey-no-car.png
+press journey.car
+key Escape
+key Escape
+
+note The diagram: two stations, then their names
+expect-diagram 2 30
+wait 1
+shot diagram.png
+press transit.diagram.names
+wait 1
+shot diagram-names.png
+quit

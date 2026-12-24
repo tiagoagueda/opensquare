@@ -2199,6 +2199,13 @@ lines, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
 
+**Journey planner** (#717, `Presentation/Tools/JourneyPlannerTool.cs`, card
+`UI/Hud/JourneyPlannerCard.cs`): click where a trip starts and where it ends
+to see how residents would go ([TRANSIT.md](TRANSIT.md), "Journey planner").
+Right click takes the last point back; so does Esc, which then puts the tool
+down. For scripts its rows are named `journey.row.walk`, `journey.row.car` and
+so on, and the traveller's buttons `journey.car` and `journey.bike`.
+
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
 Click point after point; the card by the cursor gives, with the point under the cursor,
@@ -2915,6 +2922,8 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-bus-journey point point [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city. A second point where a stop would stand on a deck is asked at the deck's height |
 | `expect-deck-walk point [s]` | Wait up to s seconds (30) until the walk from the deck or tunnel stop a cursor at the point would place, over the streets and the decks' pavements, comes down to a walkway on the ground |
 | `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
+| `journey point point [mode]` | Plan a trip in the journey planner (#717) and write its rows in the report; with a mode (`Walk`, `PublicTransport`, `Car`…), draw that way, and fail when it is not to be had |
+| `expect-diagram n [s]` | Open the network diagram (#675) and wait up to s seconds (30) until it shows n stations or more |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of that warning's own place offers Evacuate: a notice farther away, such as one about another order, does not count; the failure says how far the nearest notice lay |
 | `expect-notices-placed kind [s]` | Wait for the city's warning of that kind, then judge every warning-level notice of that hazard as it is posted (up to s seconds, 120): within 50 m of the warning with an Evacuate button, or farther with none; fails on the first that is neither, and when none offers Evacuate (`HudScript.Disasters.cs`, rule in `NoticePlacement`) |

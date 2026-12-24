@@ -62,6 +62,17 @@ namespace OpenSquare.UI
                 case "expect-state-line":
                     step = ExpectStateLine(w.Length > 1 ? F(w[1]) : 300f, outcome); // #893: a line the state runs at the town's request
                     return true;
+                case "journey": // #717
+                {
+                    int at = 1;
+                    float3 from = Point(w, ref at);
+                    float3 to = Point(w, ref at);
+                    PlanJourney(from, to, at < w.Length ? w[at] : null, outcome);
+                    return true;
+                }
+                case "expect-diagram": // #675
+                    step = ExpectDiagram(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 30f, outcome);
+                    return true;
                 case "disaster":
                     step = StartDisaster(w, outcome);
                     return true;
