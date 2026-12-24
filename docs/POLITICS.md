@@ -17,6 +17,7 @@ the rules each country sets (elections, seats, what needs a vote) are in
 | `Scripting/PoliticsSystem.cs` | Starts politics on the first tick, steps it each calendar day, posts its news, carries out what it enacts |
 | `Commands/PoliticsCommands.cs` | Player actions, and `PoliticalGate` for decisions that need a vote (taxes, fees, loans, transit lines) |
 | `UI/Politics/PoliticsHud.cs` | The politics panel (toolbar button, key P) |
+| `Core/Politics/MayorLegacy.cs`, `WinBack.cs`, `UI/Politics/LegacyView.cs`, `OppositionGoals.cs` | The record of the mayors' terms (issue #656) and the opposition's goals (issue #764) |
 | `Tests/EditMode/PoliticsModelTests.cs` | Model tests; run in Unity and with `dotnet test DotNet/OpenSquare.Pure.sln` |
 | `Core/Politics/Agreements.cs`, `Commands/AgreementCommands.cs`, `Simulation/Economy/AgreementSystem.cs` | Agreements with the neighbours and the region (issue #336): kinds, negotiation, monthly money, saving |
 | `Core/Politics/Governance` | The government hierarchy: offices, who appoints whom, what each office may do. See [GOVERNANCE.md](GOVERNANCE.md) |
@@ -254,6 +255,30 @@ build, a tax cut, more jobs or stopping a project is done or not; an
 "improve" promise fills as satisfaction rises towards the 3 points it needs;
 a tax freeze or no new debt fills with the time it has held and empties the
 moment it no longer does. Not yet: other parties' promises as bars.
+
+**The mayor's legacy** (issue #656). Each election, and a motion of no
+confidence that passes, closes the mayor's term and puts it on record
+(`PoliticsWorld.CloseTerm`, at most 200): the party, the days, the monthly
+approval (average, best, last), the mayor's party's promises kept and broken
+in it, and how it ended. The big builds of a term come from the chronicle
+(`MayorLegacy.Landmarks`). A term of the player's after somebody else's is a
+comeback. The record shows in the politics panel's **Legacy** tab, in the
+scenario debrief and on **Retire as mayor** in the pause menu (for the player
+who holds the mayor's office), which changes nothing: the player stays in office or leaves for the main menu. After an
+election a card says how the term that ended went, with a button to the tab.
+Console: `politics legacy`. A save from before terms were recorded works them
+out from its elections, promises and monthly polls (the first starts "before
+records began", and a change by no confidence is not in them). Not yet: a
+chart of approval within a term.
+
+**Winning the office back** (issue #764). In opposition the player has four
+goals, on the goal card and in the campaign tab (`PoliticsWorld.WinBackGoals`,
+console `politics winback`): overtake the mayor's party in the polls, start a
+petition against one of the mayor's proposals, make all three campaign
+promises, and win an interest group's endorsement (where there are groups).
+They are the things an opposition can do; meeting them pays nothing and
+decides nothing, the election does. Winning it back is a comeback in the
+legacy. Not yet: goals of a ruleset's own.
 
 **Campaigns and promises.** The campaign opens 90 days before the
 election. The player picks up to three promises from the list (freeze or

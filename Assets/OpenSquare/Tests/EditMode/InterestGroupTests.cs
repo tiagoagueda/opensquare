@@ -12,12 +12,22 @@ namespace OpenSquare.Tests
     /// <summary>How long the last blocks of a politics save are, for tests that rebuild an older layout from a current one.</summary>
     static class PoliticsSaveBytes
     {
-        /// <summary>The version 16 block at the very end: the interest groups (issue #756).</summary>
+        /// <summary>The blocks of versions 16 and 17 at the very end: the interest groups (issue #756) and the mayors' terms (#656).</summary>
         internal static int Groups(PoliticsWorld w)
         {
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteGroups(o);
+            o.Flush();
+            return (int)bytes.Length + Legacy(w);
+        }
+
+        /// <summary>The version 17 block alone, the last one.</summary>
+        internal static int Legacy(PoliticsWorld w)
+        {
+            using var bytes = new MemoryStream();
+            using var o = new BinaryWriter(bytes);
+            w.WriteLegacy(o);
             o.Flush();
             return (int)bytes.Length;
         }
@@ -426,7 +436,7 @@ namespace OpenSquare.Tests
             PoliticsWorld old = Load(v15, Services(new City(), new Places()), 15);
             Assert.That(old.Groups, Is.Empty);
             // As the save section upgrades it.
-            PoliticsWorld upgraded = Load(v15.Concat(new byte[4]).ToArray(), Services(new City(), new Places()));
+            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656)
             Assert.That(upgraded.Groups, Is.Empty);
             RunDays(upgraded, 1);
             Assert.That(upgraded.Groups.Count, Is.EqualTo(a.Groups.Count));

@@ -474,6 +474,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourMigrationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OpinionMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\InterestGroupTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MayorLegacyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ConsultationAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HouseholdVotersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MajorityBonusTests.cs" />

@@ -115,6 +115,14 @@ namespace OpenSquare.UI
             scroll.Add(ScoreView.Build(em)); // the city's score and its parts (#658)
             DebriefInput input = Read(em);
             if (input != null) Fill(scroll.contentContainer, ScenarioDebrief.Build(input), new Places());
+            using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality); // a neighbour's player: its own politics (issue #442)
+            if (PoliticsSession.Current is PoliticsWorld politics && politics.Started)
+            {
+                // TRANSLATORS: A heading in the scenario debrief over the record of the mayor's terms. Short text: keep the translation short too
+                scroll.Add(Ui.Text("Legacy", "os-h3"));
+                scroll.Add(LegacyView.Build(politics)); // the mayor's terms (#656)
+            }
+
             scroll.Add(ScoreView.Share(Core.Goals.GoalRunSession.Current));
             // TRANSLATORS: A button label in the scenario debrief page (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", back, "os-primary")));

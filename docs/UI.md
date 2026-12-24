@@ -1268,7 +1268,7 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 |---|---|---|
 | Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land), Concessions (`ConcessionsView`) |
 | Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
-| Politics | `politics.panel` | Assembly, Parties, Public opinion, Interest groups (#756), Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
+| Politics | `politics.panel` | Assembly, Parties, Public opinion, Interest groups (#756), Proposals, Campaign, The state, Policies, Agreements, Permits and heritage, Legacy (#656) |
 | Team | `politics.team` | the offices |
 | Lines and timetables | `transport.lines.panel` | the lines |
 | Statistics | `statistics` | a tab per area |
@@ -2506,6 +2506,12 @@ your party governs" in opposition (`PromiseGoalView`, over
 cross of its own that hides it until the city is opened again; the politics
 panel's campaign tab shows every promise the same way. A promise made or
 judged shows at once.
+
+**The way back** (issue #764). In opposition the card also lists the four
+goals for winning the office back (`OppositionGoals`, a `GoalCards` source),
+which the politics panel's campaign tab shows too; see "Winning the office
+back" in [POLITICS.md](POLITICS.md). A goal met is celebrated once for each
+election, however often the polls waver.
 
 What it says is `NextGoals.Suggest` (`UI/Hud/NextGoals.cs`, Unity-free,
 `RewardsTests`), the most pressing first:

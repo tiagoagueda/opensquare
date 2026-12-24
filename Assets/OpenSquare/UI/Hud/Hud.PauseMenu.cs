@@ -6,6 +6,7 @@ using OpenSquare.Core.Sky;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transport;
@@ -89,6 +90,15 @@ namespace OpenSquare.UI
                 Button score = Ui.Button("Score", ShowScore, "os-menu-item");
                 score.name = "pause.score";
                 panel.Add(score);
+            }
+
+            if (!GameSession.IsScenarioEditor && PlayerIsTheMayor())
+            {
+                // The mayor's legacy, as the end of a career that has no other (#656).
+                // TRANSLATORS: A button label in the pause menu. Short text: keep the translation short too
+                Button retire = Ui.Button("Retire as mayor", ShowRetire, "os-menu-item");
+                retire.name = "pause.retire";
+                panel.Add(retire);
             }
 
             if (GameSession.IsScenarioEditor)
@@ -458,6 +468,38 @@ namespace OpenSquare.UI
             if (m_PauseMenu == null || world == null || !world.IsCreated) return;
             m_PauseMenu.Clear();
             m_PauseMenu.Add(ScoreView.Page(world.EntityManager, BackToPauseMenu));
+        }
+
+        static bool PlayerIsTheMayor()
+        {
+            using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null || !w.Started || !w.PlayerIsMayor) return false;
+            // The players' party governs, but this player may hold another office (a team's councillor, the region's president).
+            GovernanceState team = GovernanceSession.Current;
+            return team == null || team.ActsAs(GovernanceSession.LocalPlayer, team.Definition.HeadOffice);
+        }
+
+        /// <summary>The pause menu's retirement page (#656): the legacy, then leaving or staying. Nothing changes in the game.</summary>
+        void ShowRetire()
+        {
+            if (m_PauseMenu == null) return;
+            using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null || !w.Started) return;
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col", "os-modal-wide");
+            panel.name = "pause.retire.page";
+            // TRANSLATORS: A heading over the record of the mayor's terms, on retiring. Short text: keep the translation short too
+            panel.Add(Ui.Box("os-row").With(new Icon(IconKind.Mayor).Classes("os-lead-lg"), Ui.Text("Your legacy", "os-h2")));
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("os-grow");
+            scroll.Add(LegacyView.Build(w));
+            panel.Add(scroll);
+            // TRANSLATORS: Buttons under the record of the mayor's terms. Short text: keep the translations short too
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Stay in office", BackToPauseMenu, "os-primary"), Ui.Box("os-grow"),
+                Ui.Button("Leave to the main menu", GameFlow.AskThenReturnToMenu)));
+            m_PauseMenu.Add(panel);
         }
 
         /// <summary>A menu button with a pictogram before its (short) text.</summary>
