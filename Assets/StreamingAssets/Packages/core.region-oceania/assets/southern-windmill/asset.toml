@@ -13,6 +13,7 @@ height_m = 10.3
 storeys = 1
 available = "1880"
 icon = "wind"
+props_menu = true
 regions = ["oceania"]
 countries = ["AU", "NZ"]
 

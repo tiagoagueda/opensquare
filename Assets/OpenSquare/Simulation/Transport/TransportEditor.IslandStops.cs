@@ -46,7 +46,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(segment);
                 float t = new ArcLength(s.Curve).TAt(plan.Island.CrossingAt);
-                if (Stations.PlatformGuard.SplitRefusal(em, segment, t) != null) plan.Refuse(IslandAccesses.NoRoomForCrossing);
+                if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t)) != null) plan.Refuse(IslandAccesses.NoRoomForCrossing);   // #1363: nor beside a freight loading place
             }
 
             return plan;

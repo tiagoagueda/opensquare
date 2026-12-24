@@ -41,10 +41,13 @@ namespace OpenSquare.Simulation.Transport
         /// the lowest line id that takes a tanker class; false (it goes as other sea
         /// freight) for other cargo or without such a jetty. <paramref name="seconds"/>: until delivered.
         /// </summary>
-        public static bool TryShip(CargoClass cargo, long kg, out double seconds) => TryShip(cargo, kg, out seconds, out _);
+        public static bool TryShip(CargoClass cargo, long kg, out double seconds) => TryShip(cargo, false, kg, out seconds, out _);
 
-        /// <summary>As above, with where tank lorries load and unload at the jetty: behind it on land (its tank farm's gate), for the land leg to or from the firm.</summary>
-        public static bool TryShip(CargoClass cargo, long kg, out double seconds, out MapPoint gate)
+        /// <summary>
+        /// As above, with where tank lorries load and unload at the jetty: behind it on land (its tank farm's gate), for the land leg to or from the firm.
+        /// Food liquids (<paramref name="foodGrade"/>, #1363) only by a tank farm and a tanker of their own, and nothing else by those.
+        /// </summary>
+        public static bool TryShip(CargoClass cargo, bool foodGrade, long kg, out double seconds, out MapPoint gate)
         {
             seconds = 0;
             gate = default;
@@ -53,10 +56,10 @@ namespace OpenSquare.Simulation.Transport
             if (port == PortCargo.None || ports == null) return false;
             foreach (PortLine line in ports.Handling(port))
             {
-                TankerType type = TankerTerminals.Largest(line, port, TankerTerminals.Types);
+                TankerType type = TankerTerminals.TankerAt(ports, line, port, TankerTerminals.Types, foodGrade, out PortFacility farm);
                 if (type == null) continue;
                 seconds = Trade.Book(line.Id, line.X, line.Z, port, kg, type, line.PerHour[(int)PortUnit.Tonnes], PortSession.NowMs);
-                gate = GateOf(ports, line);
+                gate = GateOf(ports, line, farm);
                 return true;
             }
 
@@ -64,9 +67,10 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>Where the cargo comes ashore at a jetty line: its tank farm when it has one, else behind the jetty on land (the tank lorries' gate and the pipelines' end).</summary>
-        public static MapPoint GateOf(PortFacilities ports, PortLine line)
+        public static MapPoint GateOf(PortFacilities ports, PortLine line) => GateOf(ports, line, line.Tanks.Count > 0 ? ports.Get(line.Tanks[0]) : null);
+
+        static MapPoint GateOf(PortFacilities ports, PortLine line, PortFacility at)
         {
-            PortFacility at = line.Tanks.Count > 0 ? ports.Get(line.Tanks[0]) : null;
             if (at != null) return new MapPoint((int)Unity.Mathematics.math.round(at.X), (int)Unity.Mathematics.math.round(at.Z));
             PortFacility jetty = ports.Get(line.Id);
             (double fx, double fz) = jetty.Front;
@@ -82,7 +86,7 @@ namespace OpenSquare.Simulation.Transport
             if (ports == null) return gates;
             foreach (PortLine line in ports.Handling(PortCargo.Liquid))
             {
-                if (TankerTerminals.Largest(line, PortCargo.Liquid, TankerTerminals.Types) != null) gates.Add(GateOf(ports, line));
+                if (TankerTerminals.TankerAt(ports, line, PortCargo.Liquid, TankerTerminals.Types, false, out PortFacility farm) != null) gates.Add(GateOf(ports, line, farm));
             }
 
             return gates;

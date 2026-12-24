@@ -198,7 +198,7 @@ namespace OpenSquare.Tests
             var watch = Stopwatch.StartNew();
             while (!done())
             {
-                Assert.That(watch.ElapsedMilliseconds, Is.LessThan(3000), "nothing arrived");
+                Assert.That(watch.ElapsedMilliseconds, Is.LessThan(NetTransportTests.HangMs), "nothing arrived");
                 browser.Poll(0);
                 System.Threading.Thread.Sleep(5);
             }

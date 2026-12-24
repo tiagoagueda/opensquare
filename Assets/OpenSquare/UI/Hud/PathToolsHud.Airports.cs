@@ -27,6 +27,9 @@ namespace OpenSquare.UI
         /// <summary>What a runway drawn is used for (issue #1419): mixed, arrivals or departures.</summary>
         static int s_RunwayUse;
 
+        /// <summary>The approach a runway drawn is declared for at both ends (issue #1448, decision AC10): by sight, instrument or precision.</summary>
+        static int s_RunwayApproach = (int)ApproachKind.Precision;
+
         static readonly CodeLetter[] s_Letters = { CodeLetter.B, CodeLetter.C, CodeLetter.D, CodeLetter.E, CodeLetter.F };
 
         /// <summary>Adds the preset and part tools to <paramref name="group"/> through <paramref name="add"/> (Register's own adder).</summary>
@@ -42,8 +45,6 @@ namespace OpenSquare.UI
             add(ApronTool(), group, 44, Translations.Mark("Airport: draw an apron"), IconKind.DrawArea, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: places an aircraft stand on an airport of parts. Short text: keep the translation short too
             add(StandTool(), group, 44, Translations.Mark("Airport: place a stand"), IconKind.Arrivals, feature);
-            // TRANSLATORS: The name of an airport tool, shown on mouse-over: places a fuel farm (tanks in a bund) on an airport of parts. Short text: keep the translation short too
-            add(FuelFarmTool(), group, 44, Translations.Mark("Airport: place a fuel farm"), IconKind.Factory, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: draws a fuel pipeline from a fuel farm to the supplier. Short text: keep the translation short too
             add(FuelPipelineTool(), group, 44, Translations.Mark("Airport: draw a fuel pipeline"), IconKind.CurvedRoad, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: places a rack where road tankers unload fuel at a fuel farm. Short text: keep the translation short too
@@ -57,10 +58,19 @@ namespace OpenSquare.UI
                 IconKind.Ruler, () => s_StandLetter.ToString(), () => s_StandLetter = s_Letters[(Array.IndexOf(s_Letters, s_StandLetter) + 1) % s_Letters.Length]);
             WorksOption(group, "airport", 403, "transport.airport.option.runway-use", "What a runway drawn is used for: landings and take-offs, landings only or take-offs only: click for the next",
                 IconKind.Arrivals, () => RunwayUseName((RunwayUse)s_RunwayUse), () => s_RunwayUse = (s_RunwayUse + 1) % 3);
+            // TRANSLATORS: The mouse-over of a row in the airport tool's submenu; a click on it takes the next value. RNAV, VOR and ILS are kinds of approach.
+            WorksOption(group, "airport", 404, "transport.airport.option.runway-approach", "The approach a runway drawn is built for: by sight, instrument (RNAV, VOR) or precision (ILS); its strip is wider for the better ones: click for the next",
+                IconKind.Eye, () => ApproachName((ApproachKind)s_RunwayApproach), () => s_RunwayApproach = (s_RunwayApproach + 1) % 3);
+            AirportGradingOption(group); // issue #1429
             TerminalTools(group, add);
 
             // Ground handling (issue #1417 follow-up): apron roads and vehicle yards.
             AirportHandlingTools(group, add);
+
+            // The buildings (#1428) and navigation aids (#1448) by picture, the footprint and zones drawn while placing.
+            AirportBuildingTools(group, add);
+            AirportNavaidTools(group, add);
+            AirportPictures();
         }
 
         static string RunwayUseName(RunwayUse use) => use switch
@@ -71,6 +81,16 @@ namespace OpenSquare.UI
             RunwayUse.Departures => Translations.T("departures"),
             // TRANSLATORS: What a runway is used for, in the airport tool's submenu: landings and take-offs. Short text: keep the translation short too
             _ => Translations.T("mixed"),
+        };
+
+        static string ApproachName(ApproachKind kind) => kind switch
+        {
+            // TRANSLATORS: What a runway is built for, in the airport tool's submenu: precision approaches (ILS). Short text: keep the translation short too
+            ApproachKind.Precision => Translations.T("precision"),
+            // TRANSLATORS: What a runway is built for, in the airport tool's submenu: instrument approaches without a glide path (RNAV, VOR). Short text: keep the translation short too
+            ApproachKind.NonPrecision => Translations.T("instrument"),
+            // TRANSLATORS: What a runway is built for, in the airport tool's submenu: landings by sight only. Short text: keep the translation short too
+            _ => Translations.T("by sight"),
         };
 
         static string StandName(StandKind kind) => kind switch
@@ -96,21 +116,43 @@ namespace OpenSquare.UI
                 AirportPreset preset = AirportPresets.Find(presetId);
                 if (preset == null) return (Translations.Mark("This kind of airport is not in the loaded content."), null);
                 (float2 centre, float heading, float length) = Runway(points);
-                string reason = AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, out AirportLayout layout);
-                if (reason != null) return (reason, null);
+                string reason = AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, s_LevelGround, out AirportLayout layout, out AirportEditor.Levelling levelling);
+                if (reason != null)
+                {
+                    return (WithLevelOffer(reason, () => (AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, true, out AirportLayout _, out AirportEditor.Levelling l), l)), null);
+                }
+
                 // TRANSLATORS: A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
                 return (null, Translations.T("Runway {0}, {1}, {2} stands, {3}.", layout.Runway.Name, DisplayUnits.Height(layout.Runway.LengthM), layout.Stands.Count,
-                    Money(layout.Plan.CostCents)));
+                    Money(layout.Plan.CostCents)) + GradingQuote(levelling, levelling != null ? null : AirportEditor.GradientFindings(layout)) + PresetWarnings(em, layout));
             },
             Make = (points, _) =>
             {
                 (float2 centre, float heading, float length) = Runway(points);
-                return new PlaceAirportPresetCommand(presetId, centre, heading, length, s_AirportSide);
+                return new PlaceAirportPresetCommand(presetId, centre, heading, length, s_AirportSide, Editor, s_LevelGround);
             },
             Result = c => c is PlaceAirportPresetCommand place && (place.Placed != 0 || place.Reason != null)
-                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents)
+                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents + place.EarthworksCents)
                 : null,
         };
+
+        /// <summary>What a ready-made airport's own checks, what stands round its fuel farm and the airspace round it warn of, for the card by the cursor.</summary>
+        static string PresetWarnings(EntityManager em, AirportLayout layout)
+        {
+            var warnings = new List<(AirportFinding, int)>();
+            foreach (AirportFinding f in AirportAirspace.Check(em, layout, null))
+            {
+                if (f.Level == FindingLevel.Warn) warnings.Add((f, 1));
+            }
+
+            foreach (AirportFinding f in AirportReview.Check(layout))
+            {
+                if (f.Level == FindingLevel.Warn) warnings.Add((f, 1));
+            }
+
+            foreach (AirportFinding f in AirportEditor.PresetFuelWarnings(em, layout.Plan)) warnings.Add((f, 1));
+            return WarningLines(warnings);
+        }
 
         /// <summary>The airport of parts under the first point, or null and why not.</summary>
         static Core.Air.Airport PartsAirportAt(EntityManager em, IReadOnlyList<float3> points, out string reason)
@@ -144,20 +186,15 @@ namespace OpenSquare.UI
                 Core.Air.Airport a = PartsAirportAt(em, points, out string where);
                 if (a == null) return (where, null);
                 AirportPart part = make(points);
-                string reason = AirportEditor.CheckPart(em, a, part, Editor);
-                if (reason != null) return (reason, null);
-                return (null, Money(AirportPartCatalog.PriceCents(part)));
+                return CheckAndQuote(em, a, part);
             },
             Make = (points, _) =>
             {
                 World world = World.DefaultGameObjectInjectionWorld;
                 Core.Air.Airport a = world == null ? null : AirportEditor.Book(world.EntityManager).FindAt(points[0].x, points[0].z);
-                return a == null ? null : new AddAirportPartCommand(a.Number, make(points));
+                return a == null ? null : new AddAirportPartCommand(a.Number, make(points), Editor, s_LevelGround);
             },
-            Result = c => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
-                // TRANSLATORS: "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
-                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents)
-                : null,
+            Result = PartResult,
         };
 
         static AirportPart Shape(AirportPartKind kind, IReadOnlyList<float3> points)
@@ -169,11 +206,13 @@ namespace OpenSquare.UI
 
         /// <summary>Another runway (issue #1419): its two ends, the code letter and use of the submenu.</summary>
         static PathToolSpec RunwayTool() => PartTool("transport.airport.runway",
-            Translations.Mark("Click the runway's two ends. The submenu sets its code letter and what it is used for."),
+            // TRANSLATORS: How to use an airport tool, shown while it is picked.
+            Translations.Mark("Click the runway's two ends. The submenu sets its code letter, what it is used for and its approach."),
             2, 2, 23f, points =>
             {
                 AirportPart p = Shape(AirportPartKind.Runway, points);
                 p.Use = (RunwayUse)s_RunwayUse;
+                for (int end = 0; end < 2; end++) p.SetApproach(end, (ApproachKind)s_RunwayApproach);
                 return p;
             });
 
@@ -196,20 +235,6 @@ namespace OpenSquare.UI
                     Kind = AirportPartKind.Stand, Stand = kind, Letter = s_StandLetter,
                     HeadingDeg = AirportRunway.NormaliseDegrees(math.degrees(math.atan2(d.x, d.y))),
                     Bridges = (byte)(kind == StandKind.Contact ? (s_StandLetter >= CodeLetter.D ? 2 : 1) : kind == StandKind.Mars ? 2 : 0),
-                };
-                p.Points.Add((points[0].x, points[0].z));
-                return p;
-            });
-
-        static PathToolSpec FuelFarmTool() => PartTool("transport.airport.fuelfarm",
-            Translations.Mark("Click where the fuel farm goes, then the way its front faces: eight tanks in a bund."),
-            2, 2, 40f, points =>
-            {
-                float2 d = points[1].xz - points[0].xz;
-                var p = new AirportPart
-                {
-                    Kind = AirportPartKind.FuelFarm, Value = 24_000, Count = 8, Flags = AirportPart.Bunded,
-                    HeadingDeg = AirportRunway.NormaliseDegrees(math.degrees(math.atan2(d.x, d.y))),
                 };
                 p.Points.Add((points[0].x, points[0].z));
                 return p;

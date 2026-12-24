@@ -112,7 +112,8 @@ namespace OpenSquare.Core.Dock
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "high-speed", "High-speed rail", "gauge", 1, new[] { "high-speed-rail" }, "transport.rail.station.highspeed");
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
-            DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*");
+            DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*",
+                "transport.remove.freight");
             DockSectionOf(dock, Rail, "future", "Maglev and vacuum tube", "wind", 3, new[] { "maglev", "vacuum-tube" }, "transport.maglev.*", "transport.tube.*");
             // Car shuttles (#1197): the terminal where road vehicles drive onto the trains.
             // TRANSLATORS: A section of the transport dock: car-shuttle terminals, where road vehicles drive onto trains (#1197). Short text: keep the translation short too
@@ -155,12 +156,23 @@ namespace OpenSquare.Core.Dock
 
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab air = DockTabOf(Transport, Air, "Air", "plane-takeoff", 5);
+            air.Also.Add("transport.lines.panel");   // the helicopter and seaplane lines, and the seaplane bases (#1437)
             dock.Add(air);
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "airports", "Airports", "plane-takeoff", 0, null, "transport.airport.*");
+            // TRANSLATORS: A section of the Air tab in the dock: the tower, fire station, fuel, hangars. Short text: keep the translation short too
+            DockSectionOf(dock, Air, "airport-buildings", "Airport buildings", "warehouse", 1, null, "transport.airport.tower", "transport.airport.firestation",
+                "transport.airport.deicing", "transport.airport.fuelfarm", "transport.airport.fuelrack", "transport.airport.fuelpipeline", "transport.airport.hydrant",
+                "transport.airport.bowserbay", "transport.airport.hangar", "transport.airport.windsock").Picture = "glyph:warehouse"; // until a scene of its own is rendered
+            // TRANSLATORS: A section of the Air tab in the dock: radio aids, radars, approach lights and restricted areas. Short text: keep the translation short too
+            DockSectionOf(dock, Air, "navigation-aids", "Navigation and airspace", "radio-tower", 2, null, "transport.airport.ils", "transport.airport.lights", "transport.airport.papi",
+                "transport.airport.rvr", "transport.airport.rnav", "transport.airport.gbas", "transport.airport.vor", "transport.airport.radar", "transport.airport.mlat",
+                "transport.airport.groundradar", "transport.airport.metstation", "transport.airport.afis", "transport.airport.remotetower", "transport.airport.restricted*").Picture = "glyph:radio-tower"; // until a scene of its own is rendered
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
-            DockSectionOf(dock, Air, "helicopters", "Helicopters", "plane-landing", 1, null, "transport.heli.*");
-            DockSectionOf(dock, Air, "tours", "Balloons and airships", "cloud-sun", 2, null, "transport.air.*");
+            DockSectionOf(dock, Air, "helicopters", "Helicopters", "plane-landing", 3, null, "transport.heli.*");
+            // TRANSLATORS: A section of the transport dock: seaplane bases and lines (#1437). Short text: keep the translation short too
+            DockSectionOf(dock, Air, "seaplanes", "Seaplanes", "waves", 4, null, "transport.sea.*");
+            DockSectionOf(dock, Air, "tours", "Balloons and airships", "cloud-sun", 5, null, "transport.air.*");
 
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab water = DockTabOf(Transport, Water, "Water", "waves", 6);
@@ -268,12 +280,13 @@ namespace OpenSquare.Core.Dock
             return tab;
         }
 
-        static void DockSectionOf(DockCatalog dock, string tab, string id, [Localised] string name, string icon, int order, string[] modes, params string[] tools)
+        static DockSection DockSectionOf(DockCatalog dock, string tab, string id, [Localised] string name, string icon, int order, string[] modes, params string[] tools)
         {
             var section = new DockSection { Category = Transport, Tab = tab, Id = id, Name = name, Icon = icon, Order = order };
             if (modes != null) section.Modes.AddRange(modes);
             section.Tools.AddRange(tools);
             dock.Add(section);
+            return section;
         }
     }
 }

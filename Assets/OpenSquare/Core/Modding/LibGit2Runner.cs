@@ -419,6 +419,9 @@ namespace OpenSquare.Core.Modding
         /// <summary>How long past <see cref="Timeout"/> an operation is still awaited, so libgit2's own stop (a callback saying no) comes first when it can.</summary>
         public TimeSpan Grace = TimeSpan.FromSeconds(15);
 
+        /// <summary>Tests: the job of the last operation this client gave up (its caller stopped waiting); null when it gave up none. Done once the job is through.</summary>
+        internal Task GivenUp { get; private set; }
+
         /// <summary>
         /// Runs one operation; libgit2's errors come back as git's would, with
         /// no secret in them. The time limit holds whatever the server does
@@ -449,6 +452,7 @@ namespace OpenSquare.Core.Modding
                 if (op.Abandon())
                 {
                     work.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    GivenUp = work;
                     return GitResult.Failure(Translations.T("git took too long and was stopped."));
                 }
 

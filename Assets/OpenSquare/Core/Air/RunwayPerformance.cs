@@ -155,6 +155,39 @@ namespace OpenSquare.Core.Air
             return total > 0 ? Math.Min(1, used / total) : 1;
         }
 
+        /// <summary>
+        /// The share of the year (0 to 1) a runway is used from its end A, heading
+        /// <paramref name="headingDeg"/>, in the climate's wind (issue #1436): the planes
+        /// turn it round when the wind behind them passes <see cref="FlightPlans.TailwindLimit"/>
+        /// and leave it as it is otherwise, so its share is that of the turns to it. The
+        /// wind rose is <see cref="Usability(Climate, double, double)"/>'s. Half without a climate.
+        /// </summary>
+        public static double FromAShare(Climate climate, double headingDeg)
+        {
+            if (climate == null) return 0.5;
+            double toA = 0, toB = 0;
+            for (int m = 0; m < 12; m++)
+            {
+                double mean = Math.Max(0.1, climate.WindSpeed[m]);
+                double sigma = mean / Math.Sqrt(Math.PI / 2);
+                for (int k = 0; k < Sectors; k++)
+                {
+                    double from = (k + 0.5) * 360.0 / Sectors;
+                    double off = Math.Abs(Wrap(from - climate.WindFrom[m]));
+                    double weight = 0.4 / Sectors + (off <= 45 ? 0.6 / (Sectors * 90.0 / 360.0) : 0);
+                    double head = Math.Cos((from - headingDeg) * Math.PI / 180);
+                    if (Math.Abs(head) < 1e-6) continue;
+                    // The share of the time (Rayleigh) the wind along the runway passes the limit.
+                    double v = FlightPlans.TailwindLimit / Math.Abs(head);
+                    double p = Climate.DaysInMonth[m] * weight * Math.Exp(-v * v / (2 * sigma * sigma));
+                    if (head > 0) toA += p;
+                    else toB += p;
+                }
+            }
+
+            return toA + toB > 1e-12 ? toA / (toA + toB) : 0.5;
+        }
+
         static double Wrap(double degrees)
         {
             double d = degrees % 360;

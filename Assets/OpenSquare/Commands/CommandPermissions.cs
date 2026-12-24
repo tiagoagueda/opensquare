@@ -157,6 +157,7 @@ namespace OpenSquare.Commands
             { typeof(RenameHeliCorridorCommand), Permissions.TransportLines }, // a corridor's name (#592)
             { typeof(AddSeaplaneLineCommand), Permissions.TransportLines }, // seaplane lines, the twin of the helicopter lines (#1424)
             { typeof(RemoveSeaplaneLineCommand), Permissions.TransportLines },
+            { typeof(SetSeaplaneLineColourCommand), Permissions.TransportLines },
             // A robotaxi service's service area (issue #423): where the operator may pick up and drop off.
             { typeof(SetServiceAreaCommand), Permissions.TransportLines },
             { typeof(TakeIntoSocialHousingCommand), Permissions.ServicesBuild },
@@ -237,6 +238,22 @@ namespace OpenSquare.Commands
             { typeof(SetFleetRenewalCommand), Permissions.TransportLines },
             { typeof(SetFreightYardTrainCommand), Permissions.TransportLines },
             { typeof(SetFreightYardTrackCommand), Permissions.TransportLines }, // the train a freight yard sends out (#919)
+
+            // Freight terminals (#1363).
+            { typeof(LayYardCommand), Permissions.TransportFacilities },
+            { typeof(SetTrackRoleCommand), Permissions.TransportFacilities },
+            { typeof(DrawLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(ResizeLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(PlaceFreightStorageCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
+            { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
+            { typeof(ConvertYardCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPresetCommand), Permissions.TransportFacilities },
+            { typeof(RemoveLoadingPlaceCommand), Permissions.TransportRemove },
+            { typeof(RemoveFreightStorageCommand), Permissions.TransportRemove },
+            { typeof(RemoveTerminalPartCommand), Permissions.TransportRemove },
 
             // Money.
             // SetTaxRateCommand names its own: finance.taxes, or state.taxes for a tax the state sets (issue #329).
@@ -378,7 +395,7 @@ namespace OpenSquare.Commands
         public static IReadOnlyList<MunicipalPlace> MunicipalPlacesOf(ISimCommand command, Unity.Entities.EntityManager em)
         {
             // Placed commands, and the land commands (roads, zoning, buildings: LandPlaces), which stay city-wide for districts.
-            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command);
+            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command, em);
             if (where == null || !Core.Terrain.MapSession.HasMap)
             {
                 return null;
@@ -464,6 +481,8 @@ namespace OpenSquare.Commands
             "StartHighWaterCommand",
             // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
             "StartTunnelFireCommand",
+            // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
+            "DisruptAirportFuelCommand",
             // How big storm surges get on the map's sea (issue #345): the scenario's or the console's setting.
             "SetSurgeClimateCommand",
             // An epidemic of a chosen type (issue #353): the console's and the scenario's, like an outbreak.
@@ -515,6 +534,7 @@ namespace OpenSquare.Commands
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
+            { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.

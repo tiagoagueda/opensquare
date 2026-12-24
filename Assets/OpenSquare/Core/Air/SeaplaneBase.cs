@@ -8,7 +8,7 @@ namespace OpenSquare.Core.Air
     /// <summary>
     /// What a seaplane (or amphibian) asks of the water it works from (issue #1424): taken
     /// from its asset's <c>[vehicle_aircraft]</c> table (<c>tod50_water_m</c>, <c>min_depth_m</c>,
-    /// <c>amphibian</c>) and its wingspan (the model's <c>width_m</c>).
+    /// <c>max_wave_m</c>, <c>max_current_kt</c>, <c>amphibian</c>) and its wingspan (the model's <c>width_m</c>).
     /// </summary>
     public readonly struct SeaplaneNeeds
     {
@@ -21,17 +21,22 @@ namespace OpenSquare.Core.Air
         public readonly double SpanM;
         public readonly bool Amphibian;
 
-        public SeaplaneNeeds(double tod50WaterM, double minDepthM, double spanM, bool amphibian)
+        /// <summary>The highest waves, metres, and the strongest current, knots, it works in (issue #1439); 0: the rules' (<see cref="SeaplaneRules.WaveLimitM"/>, <see cref="SeaplaneRules.CurrentLimitKt"/>).</summary>
+        public readonly double MaxWaveM, MaxCurrentKt;
+
+        public SeaplaneNeeds(double tod50WaterM, double minDepthM, double spanM, bool amphibian, double maxWaveM = 0, double maxCurrentKt = 0)
         {
             Tod50WaterM = tod50WaterM;
             MinDepthM = minDepthM;
             SpanM = spanM;
             Amphibian = amphibian;
+            MaxWaveM = maxWaveM;
+            MaxCurrentKt = maxCurrentKt;
         }
 
         /// <summary>The needs of an aircraft asset's spec (null for none) with its wingspan.</summary>
         public static SeaplaneNeeds Of(AircraftSpec spec, double spanM) =>
-            spec == null ? default : new SeaplaneNeeds(spec.Tod50WaterM, spec.MinDepthM, spanM, spec.Amphibian);
+            spec == null ? default : new SeaplaneNeeds(spec.Tod50WaterM, spec.MinDepthM, spanM, spec.Amphibian, spec.MaxWaveM, spec.MaxCurrentKt);
 
         /// <summary>Whether it can use water at all.</summary>
         public bool IsWaterAircraft => Tod50WaterM > 0;
@@ -69,10 +74,23 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether passengers may use it (an emergency or firefighting base only: false).</summary>
         public bool Passengers = true;
 
-        /// <summary>The day the base opens: its last part's (<see cref="long.MinValue"/>: open from the start).</summary>
+        /// <summary>The day all of it is built: its last part's (<see cref="long.MinValue"/>: open from the start).</summary>
         public long OpensDay => Plan.LastOpensDay;
 
-        public bool IsOpenOn(long day) => OpensDay == long.MinValue || (day != long.MinValue && day >= OpensDay);
+        /// <summary>Whether it takes flights on a day: everything is built, or a waterlane and a berth or ramp are (parts added later do not close it, issue #1437).</summary>
+        public bool IsOpenOn(long day)
+        {
+            if (OpensDay == long.MinValue || (day != long.MinValue && day >= OpensDay)) return true;
+            bool lane = false, place = false;
+            foreach (AirportPart p in Plan.Parts)
+            {
+                if (!p.IsOpenOn(day)) continue;
+                lane |= p.Kind == AirportPartKind.Waterlane;
+                place |= p.Kind == AirportPartKind.FloatingBerth || p.Kind == AirportPartKind.Ramp;
+            }
+
+            return lane && place;
+        }
 
         /// <summary>Where it is for the map and the line tool: the middle of its floating berths, else of its waterlanes, else of any part.</summary>
         public (float x, float z) Middle
@@ -147,14 +165,113 @@ namespace OpenSquare.Core.Air
         public SeaplaneBase Clone() => new SeaplaneBase { Id = Id, Name = Name, PresetId = PresetId, DesignAircraft = DesignAircraft, NightOps = NightOps, Passengers = Passengers, Plan = Plan.Clone() };
     }
 
+    /// <summary>What a <see cref="SeaplaneBuild"/> is of. Part of the save format (by value).</summary>
+    public enum SeaplaneBuildKind : byte
+    {
+        Base = 0,
+        Part = 1,
+        Line = 2,
+    }
+
+    /// <summary>When a base, a part or a line was built and what the city paid, for undo (issue #1437; <see cref="Undo.BuildRecords"/>).</summary>
+    public readonly struct SeaplaneBuild
+    {
+        public readonly SeaplaneBuildKind Kind;
+
+        /// <summary>The base's number (a line's own number), and the part's id in it.</summary>
+        public readonly int Number, PartId;
+
+        public readonly long CalendarMs, PaidCents;
+
+        /// <summary>Where it stood when built, metres: a base's middle, a part's first point, a line's two bases' middles (which move as berths are added).</summary>
+        public readonly float X, Z, ToX, ToZ;
+
+        public SeaplaneBuild(SeaplaneBuildKind kind, int number, int partId, long calendarMs, long paidCents, float x, float z, float toX = 0f, float toZ = 0f)
+        {
+            Kind = kind;
+            Number = number;
+            PartId = partId;
+            CalendarMs = calendarMs;
+            PaidCents = paidCents;
+            X = x;
+            Z = z;
+            ToX = toX;
+            ToZ = toZ;
+        }
+    }
+
     /// <summary>
     /// The seaplane bases of a city (issue #1424), by number. Saved by <see cref="Write"/> as its
     /// own section (<c>transport.seaplanes</c>), so the airports' save keeps its version.
     /// </summary>
     public sealed class SeaplaneBook
     {
-        /// <summary>Format of <see cref="Write"/>. 1: the first.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>. 1: the first. 2: the last builds, for undo (issue #1437).</summary>
+        public const int SaveVersion = 2;
+
+        /// <summary>The builds remembered for undo: the last this many.</summary>
+        public const int MaxBuilds = 64;
+
+        readonly List<SeaplaneBuild> m_Builds = new List<SeaplaneBuild>();
+
+        /// <summary>The last builds, oldest first.</summary>
+        public IReadOnlyList<SeaplaneBuild> Builds => m_Builds;
+
+        /// <summary>Remembers a build for undo; the oldest is forgotten past <see cref="MaxBuilds"/>.</summary>
+        public void Note(in SeaplaneBuild build)
+        {
+            m_Builds.Add(build);
+            if (m_Builds.Count > MaxBuilds) m_Builds.RemoveAt(0);
+        }
+
+        /// <summary>Forgets a build (undone).</summary>
+        public void Forget(in SeaplaneBuild build) => m_Builds.Remove(build);
+
+        /// <summary>
+        /// The build an undo names, by when and where it was built (<paramref name="at"/>: its place, a line's two),
+        /// if what it built still stands: the last one there, as several may be built in one paused moment.
+        /// </summary>
+        public bool FindBuild(SeaplaneBuildKind kind, long builtMs, IReadOnlyList<(float x, float z)> at, Transit.SeaplaneLineSet lines, out SeaplaneBuild built)
+        {
+            built = default;
+            if (at == null || at.Count != (kind == SeaplaneBuildKind.Line ? 2 : 1)) return false;
+            for (int i = m_Builds.Count - 1; i >= 0; i--)
+            {
+                SeaplaneBuild s = m_Builds[i];
+                if (s.Kind != kind || !Undo.BuildRecords.Undoable(s.CalendarMs, builtMs) || !Stands(s, lines)) continue;
+                if (kind == SeaplaneBuildKind.Line
+                    ? !Undo.BuildRecords.SameEnds(s.X, s.Z, s.ToX, s.ToZ, at[0].x, at[0].z, at[1].x, at[1].z)
+                    : !Undo.BuildRecords.Near(s.X, s.Z, at[0].x, at[0].z)) continue;
+                built = s;
+                return true;
+            }
+
+            return false;
+        }
+
+        bool Stands(in SeaplaneBuild s, Transit.SeaplaneLineSet lines)
+        {
+            switch (s.Kind)
+            {
+                case SeaplaneBuildKind.Base: return Find(s.Number) != null;
+                case SeaplaneBuildKind.Part: return Find(s.Number)?.Plan.Find(s.PartId) != null;
+                default: return lines?.Line(s.Number) != null;
+            }
+        }
+
+        /// <summary>Whether a part drawn by hand lately stands at a base: undoing the base would take that part too, unpaid.</summary>
+        public bool HasLaterParts(int number)
+        {
+            foreach (SeaplaneBuild s in m_Builds)
+            {
+                if (s.Kind == SeaplaneBuildKind.Part && s.Number == number && Stands(s, null)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Why the city may have no more bases (marked for translation), or null.</summary>
+        public string FullRefusal => m_Bases.Count >= MaxBases ? Localization.Translations.Mark("The city has as many seaplane bases as it can run.") : null;
 
         /// <summary>Most bases a city may have (and a save may hold).</summary>
         public const int MaxBases = 64;
@@ -173,13 +290,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Adds a base, giving it the next number; null (and <paramref name="reason"/>) when the city has as many as it may.</summary>
         public SeaplaneBase Add(SeaplaneBase b, out string reason)
         {
-            reason = null;
             if (b == null) throw new ArgumentNullException(nameof(b));
-            if (m_Bases.Count >= MaxBases)
-            {
-                reason = Localization.Translations.Mark("The city has as many seaplane bases as it can run.");
-                return null;
-            }
+            reason = FullRefusal;
+            if (reason != null) return null;
 
             b.Id = m_NextId++;
             m_Bases[b.Id] = b;
@@ -220,12 +333,13 @@ namespace OpenSquare.Core.Air
         {
             m_Bases.Clear();
             m_NextId = 1;
+            m_Builds.Clear();
             Revision++;
         }
 
         // ---------------------------------------------------------------- save
 
-        /// <summary>Writes the next number, then each base: number, name, preset, design aircraft, night flag, passengers flag, and its plan (<see cref="AirportPlan.Write"/>).</summary>
+        /// <summary>Writes the next number, then each base: number, name, preset, design aircraft, night flag, passengers flag, and its plan (<see cref="AirportPlan.Write"/>); then the last builds (format 2).</summary>
         public void Write(BinaryWriter w)
         {
             w.Write(m_NextId);
@@ -239,6 +353,20 @@ namespace OpenSquare.Core.Air
                 w.Write(b.NightOps);
                 w.Write(b.Passengers);
                 b.Plan.Write(w);
+            }
+
+            w.Write(m_Builds.Count);
+            foreach (SeaplaneBuild s in m_Builds)
+            {
+                w.Write((byte)s.Kind);
+                w.Write(s.Number);
+                w.Write(s.PartId);
+                w.Write(s.CalendarMs);
+                w.Write(s.PaidCents);
+                w.Write(s.X);
+                w.Write(s.Z);
+                w.Write(s.ToX);
+                w.Write(s.ToZ);
             }
         }
 
@@ -264,6 +392,15 @@ namespace OpenSquare.Core.Air
                 };
                 m_Bases[b.Id] = b;
                 m_NextId = Math.Max(m_NextId, b.Id + 1);
+            }
+
+            if (version < 2) return;
+            int builds = r.ReadInt32();
+            if (builds < 0 || builds > MaxBuilds) throw new InvalidDataException($"Seaplane bases: {builds} builds is not a count a save holds.");
+            for (int i = 0; i < builds; i++)
+            {
+                m_Builds.Add(new SeaplaneBuild((SeaplaneBuildKind)r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt64(), r.ReadInt64(),
+                    r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
             }
         }
     }
@@ -332,11 +469,15 @@ namespace OpenSquare.Core.Air
             return sum;
         }
 
-        /// <summary>The base's yearly upkeep, cents.</summary>
-        public static long UpkeepCentsPerYear(SeaplaneBase b)
+        /// <summary>The base's yearly upkeep, cents: of the parts finished by <paramref name="day"/> (left out: of all).</summary>
+        public static long UpkeepCentsPerYear(SeaplaneBase b, long day = long.MaxValue)
         {
             long sum = 0;
-            foreach (AirportPart p in b.Plan.Parts) sum += UpkeepCentsPerYear(p);
+            foreach (AirportPart p in b.Plan.Parts)
+            {
+                if (p.IsOpenOn(day)) sum += UpkeepCentsPerYear(p);
+            }
+
             return sum;
         }
     }

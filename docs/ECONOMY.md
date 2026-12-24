@@ -94,6 +94,13 @@ and 38 industries:
   Wednesday to Saturday night. **Hotels** are services too: they let rooms
   (`lodging`, a night) to guests from outside (see "Hotels and tourism").
 
+How a good travels is also in its entry (#1363, #1421): whether it goes in
+containers and trailers (`containerised`), needs food-grade tanks
+(`food_grade`), is food (`food`), is heavy pieces (`heavy_lift`), its class as
+dangerous goods (`un_class`, `un_sub`, `un_number`; `Core/Freight/UnClasses.cs`
+has the distances between classes) and the shares of its trade that fly or go
+as parcels (`air`, `cargo_aircraft_only`). `goods.lua` explains each.
+
 Each good that is shipped has a **cargo** class (`CargoClass`), which decides
 how it travels and how fast it is loaded: `bulk` (grain, sand and gravel,
 clay, ore, building materials), `liquid` (milk, crude oil, fuel), `gas`,
@@ -122,6 +129,13 @@ over the straight distance times 1.3. These are the outside carriers' rates;
 on the road a local haulier may carry the goods for less (see "Hauliers"). Air carries only goods worth 20 or more
 a kilogram; pipelines only liquids and gas. Business services from outside
 need no link (remote work).
+
+By rail, the drawn freight terminals at the link's railway end say what they
+take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
+not take a good does not carry it, and one whose terminals are full is passed
+over until there is room. A firm with a siding of its own saves the difference
+between `HandlingCentsPerTonne` and the siding's own handling, in and out. See
+[TRANSIT.md](TRANSIT.md), "Drawn freight terminals". Old yards take everything.
 
 Goods leave the seller when the buyer pays and reach the buyer when the
 carrier reports them delivered. Producers with more than six days of output
@@ -1331,6 +1345,7 @@ economy uses until the real systems plug in through
 | `ITravelTimes`: commute seconds between two points | Traffic, pathfinding: `TrafficTravelTimes`, the better of driving at the expected congestion and public transport (issue #179) | `StraightLineTravel`: 30 km/h door to door plus 5 minutes |
 | `IExternalConnections`: links out of the map, with mode, region and capacity | Networks | `RoadExternalConnections` (traffic): every road within 40 m of the map edge leads to the outside world, carrying freight and in-commuters by its class and lanes (`RoadLinkCapacity`, see [design/TRAFFIC.md](design/TRAFFIC.md) "Roads at the map edge"); a full link is passed over for the next one, and what none can take waits for another day |
 | `IPipelines`: the oil pipeline network premises are on for a good, its room today, its links at the map edge (issue #255, see "Oil pipelines") | The city's `OilPipelines` (`OilPipelineSession`, set by `EconomySystem`) | none (null): nothing goes by pipeline |
+| `IFreightTerminals`: whether a rail link takes a good for a firm, how much more its terminals have room for, the booking, and the handling a firm's own siding saves (#1363) | `FreightTerminalRooms` over the freight trains' book (`Core/Freight/TerminalRooms.cs`) | none (null): every rail link takes everything |
 | `ISiteServices`: power, water and broadband at a site now | Utilities (`FirmSiteServices`, from each building's `UtilityService` after the last solve; a building off the water mains uses its own well) | `AllServices`: everything everywhere |
 | `IUtilityBilling`: a month's utility bill for a household or a site, with the lines the city collects | Utilities (`UtilityBilling`, from each building's `UtilityService.Meter` after the last solve) | `NoUtilityBills`: nobody is billed |
 | `IFiscalRules` | Rules | `RulesetFiscalRules` over the ruleset and its fiscal profile; `FixedFiscalRules` in tests |

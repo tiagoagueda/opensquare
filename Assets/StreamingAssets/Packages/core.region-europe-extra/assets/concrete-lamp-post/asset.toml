@@ -12,6 +12,7 @@ depth_m = 2.1
 height_m = 8.63
 storeys = 1
 icon = "lamp-floor"
+props_menu = true
 available = "1955"
 regions = ["europe"]
 countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]

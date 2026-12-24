@@ -9,6 +9,7 @@ git clone https://source.tiagoagueda.com/tiagoagueda/opensquare.wiki.git ../open
 
 # 1. Pictures: two views of every model, with Blender 4.2+ (CPU Cycles, about 9 s an asset).
 #    Keeps existing pictures; add --force to redo them, --only id,id for a few.
+#    The wiki's pages show webp; --format png writes .png files instead, to look at or attach elsewhere.
 blender -b --factory-startup -P Tools/wiki/render_previews.py -- ../opensquare.wiki/images/assets
 
 # 2. Pages: the catalog, a page per package, by-type pages, indexes, road and transport types.

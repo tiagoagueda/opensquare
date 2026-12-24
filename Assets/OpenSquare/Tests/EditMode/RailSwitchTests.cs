@@ -103,9 +103,10 @@ namespace OpenSquare.Tests
             Assert.That(RailRules.IsServiceTrack(null), Is.False);
             Assert.That(RailRules.IsServiceTrack("tourism"), Is.False);
 
-            // Alcântara-Terra's station tracks of 99-162 m are within a main line's service limit; the open line's 190 m is not.
+            // A main line's service limit is 100 m (#1363, Tiago's choice), far under the open line's 190 m; Alcântara-Terra's
+            // tightest station track, 99 m, is imported a metre wider.
             float service = rules.ServiceMinRadius(RailKind.Heavy, RailRules.IberianGaugeMm);
-            Assert.That(service, Is.LessThan(99f));
+            Assert.That(service, Is.EqualTo(100f));
             Assert.That(service, Is.LessThan(rules.MinCurveRadius(RailKind.Heavy, 0f, RailRules.IberianGaugeMm)));
             Assert.That(rules.ServiceMinRadius(RailKind.LightRail), Is.LessThanOrEqualTo(rules.MinCurveRadius(RailKind.LightRail, 0f)));
 

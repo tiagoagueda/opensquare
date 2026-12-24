@@ -211,9 +211,14 @@ namespace OpenSquare.Core.Saving
         /// <see cref="SaveWriter.WriteOwned"/>. The entity already exists (with its
         /// <see cref="PersistentId"/>); add your components to it.
         /// </summary>
-        public Entity ReadEntity()
+        public Entity ReadEntity() => Find(In.ReadUInt64());
+
+        /// <summary>
+        /// The entity of a persistent id, for a section that reads its records whole before it uses them; as
+        /// <see cref="ReadEntity"/>, <see cref="Entity.Null"/> for 0, and with a warning for one the save does not have.
+        /// </summary>
+        public Entity Find(ulong id)
         {
-            ulong id = In.ReadUInt64();
             if (id == 0)
             {
                 return Entity.Null;

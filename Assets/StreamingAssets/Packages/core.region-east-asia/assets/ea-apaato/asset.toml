@@ -8,7 +8,7 @@ zones = ["residential"]
 model = "model.glb"
 model_units = "m"
 width_m = 14.35
-depth_m = 9.35
+depth_m = 9.1
 height_m = 6.8
 storeys = 2
 available = "1965"
@@ -23,4 +23,4 @@ visitors = 0
 [underground]
 basement_levels = 0
 depth_m = 1.5
-footprint = [[-6.8, -4.15], [7.55, -4.15], [7.55, 5.2], [-6.8, 5.2]]
+footprint = [[-6.8, -4.15], [7.55, -4.15], [7.55, 4.95], [-6.8, 4.95]]

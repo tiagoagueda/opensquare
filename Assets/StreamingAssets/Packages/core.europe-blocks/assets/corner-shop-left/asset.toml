@@ -12,8 +12,8 @@ depth_m = 13.12
 height_m = 14.3
 storeys = 4
 available = "1850"
-
 placement = "corner-left"
+
 [capacity]
 households = 4
 jobs = 4

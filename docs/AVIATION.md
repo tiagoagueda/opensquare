@@ -21,6 +21,8 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AerodromeCode.cs` | The ICAO Annex 14 code scale: letters A–F by span (FAA ADG I–VI accepted), numbers 1–4 by field length, runway and taxiway widths, separations (Table 3-1), holding positions (Table 3-2), stand sizes and clearances, the fire category (Table 9-1) |
 | `Core/Air/AerodromeRules.cs` | The `aerodrome_rules` table of the ruleset, with regional overrides |
 | `Core/Air/NoiseRules.cs`, `AirportNoise.cs`, `AirportNoiseZoning.cs`, `AirportCurfew.cs` | The noise sub-table, the Lden/DNL contours, zoning and insulation, the curfew and its gate (#1422) |
+| `Core/Air/AirportMovements.cs` | The daily traffic profile, the movement log by hour and type, and the contours' sources made of them (#1436) |
+| `Core/Air/ApproachPaths.cs`, `AirTraffic.Diversions.cs` | The approach paths by category, and where a diverted plane goes (#1449) |
 | `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[vehicle_aircraft]` table, else derived |
 | `Core/Air/RunwayPerformance.cs` | Field length corrected for elevation, heat and slope; crosswind usability from the climate's winds; frost days |
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
@@ -31,11 +33,13 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
 | `Core/Air/AirportHandling.cs`, `AirportPlan.Handling.cs`, `AerodromeRules.Handling.cs` | Ground handling (#1417 follow-up): apron roads and vehicle yards worked out (`GroundService`), handlers, the money and the checks |
 | `Core/Air/GroundVehicles.cs`, `GroundMovements.cs` | The ground vehicles' kinds, prices and fleets, and where each is during a turn |
+| `Core/Air/GroundTraffic.cs`, `GroundTraffic.Roads.cs`, `GroundTraffic.Plan.cs` | Their drives on the apron roads: queues, giving way, no deadlock (#1455) |
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
 | `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
 | `Commands/AirportCommands.cs` | The commands |
 | `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
-| `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards |
+| `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards, in their handlers' colours |
+| `UI/Inspect/AirportYardInspector.cs` | A vehicle yard's card: its handler, licences and colours (#1456) |
 | `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
 
 The models are core.europe-airports (`Tools/assets/europe_airports.py`);
@@ -82,7 +86,7 @@ cargo (`AircraftDesign.Derive`, all [E]):
 | `field_length_m` | take-off field length at sea level, ISA, full (the same) | the nearest planning class's take-off run |
 | `freighter` | true for a freighter (the same) | no seats and some cargo |
 | `d_m`, `rd_m`, `ucw_m`, `perf_class_capable`, `perf_class`, `rtod_m` | a helicopter's D-value, rotor diameter, undercarriage width, whether it can fly performance class 1, its class, rejected take-off distance (for #1423) | — |
-| `tod50_water_m`, `min_depth_m`, `max_wave_m`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth and the waves it takes, whether it also lands on land (for #1424) | — |
+| `tod50_water_m`, `min_depth_m`, `max_wave_m`, `max_current_kt`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth, the waves and the current it takes, whether it also lands on land (for #1424) | — |
 
 Checks: an ATR 72 comes out 3C, medium wake, fire category 5; an A320 4C,
 medium, 6; a 777-300ER 4E, heavy, 9.
@@ -92,7 +96,8 @@ medium, 6; a 777-300ER 4E, heavy, 9.
 A ruleset may set any of these in a table `aerodrome_rules` (numbers, or
 true/false), and in `aerodrome_rules.regions` give regions, each with its
 `countries` (ISO codes) and the fields that differ there; the region holding
-the ruleset's or the map's country applies (`AerodromeRules.Set`). A country
+the ruleset's country applies, or the map's when the ruleset has none
+(`AerodromeRules.CountryInForce`: the game's `RailCountry`). A country
 in two regions, an unknown name or a value out of range is refused when the
 ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 
@@ -104,10 +109,15 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `crosswind_long_kt`, `crosswind_mid_kt`, `crosswind_short_kt` | 20, 13, 10 | crosswind limits for field lengths of 1 500 m and up, 1 200 m and up, shorter |
 | `usability_preferred_pct` | 95 | the share of the time a runway should be usable in the local winds |
 | `visual_strip_code3_m`, `visual_code3_taxiway_extra_m` | 75, 20 | a visual code 3 runway's strip half width, and what EASA adds to its taxiway separation |
-| `max_gradient_pct`, `max_gradient_small_pct`, `max_grading_m` | 1, 2, 4 | runway gradients (read; the runway survey still uses the old fixed 1 % and 4 m) |
+| `max_gradient_pct`, `max_gradient_small_pct` | 1, 2 | a runway's climb end to end, code 3 and 4, and code 1 and 2 (Annex 14 §3.1.13): warn over |
+| `gradient_limit_pct`, `gradient_limit_small_pct` | 1.5, 3 | the same, refuse over [E: Annex 14 gives no harder value] |
+| `end_gradient_pct`, `end_gradient_limit_pct` | 0.8, 1.25 | a code 4 runway's end quarters (Annex 14 §3.1.14): warn, refuse over; a runway has one even grade, so they hold for all of it |
+| `max_grading_m` | 4 | how far the ground may stand off the runway's straight grade: refuse over |
+| `taxiway_gradient_pct`, `taxiway_gradient_small_pct` | 1.5, 3 | a taxiway's climb, letters C to F, and A and B (Annex 14 §3.9.8): warn over |
+| `taxiway_gradient_limit_pct`, `taxiway_gradient_limit_small_pct` | 3, 4.5 | the same, refuse over [E] |
 | `taxiway_separation_limit_share` | 0.8 | a taxiway closer to the runway than this share of Table 3-1 is refused; closer than all of it warns |
 | `staging_strip_m` | 7 | the strip at a stand's head for the ground vehicles |
-| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | stand slopes (read; not checked yet) |
+| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | a stand's slope (Annex 14 §3.13.6): refuse over, warn under |
 | `fire_preferred_s`, `fire_limit_s` | 120, 180 | the fire service's drive to the runway: warn over, and over the limit the category it may claim drops |
 | `fire_late_category` | 5 | the category a fire station claims past the limit |
 | `fire_to_midpoint` | false | time the drive to the runway's middle (the FAA's) instead of its far end (ICAO's) |
@@ -120,6 +130,30 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `busy_hours_small`, `busy_hours_medium`, `busy_hours_large`, `busy_hours_hub` | 2 000, 2 500, 2 900, 3 300 | busy hours a year, under 1, 10 and 20 million passengers a year, and above |
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
+
+**The shipped regions** (issue #1445). `default.lua` has all three; the rulesets
+of one country (Portugal, France, North America) carry theirs. Any other
+country, Canada among them, keeps ICAO's defaults. [E] marks an estimate.
+
+| Region | Values that differ or are stated | Source |
+| --- | --- | --- |
+| `eu` (EU, EEA, Switzerland) | RESA 240 and 90 m; visual code 3 strip 75 m and taxiways 20 m farther | EASA CS-ADR-DSN Issue 7: C.215, B.160(c), Table D-1 |
+| | fuelling with passengers allowed; at least 2 handlers above 2 million passengers | AMC1 CAT.OP.MPA.195; Directive 96/67/EC |
+| | heliport class 1 refuses; control zone 9.3 km (5 NM) | Air Ops CAT.POL.H; the EU's ATM/ANS rules |
+| `uk` (GB) | as `eu`, but no least number of handlers | UK Reg (EU) 139/2014 and 965/2012, taken over from the EU; that each number is unchanged, and CAP 168's own values, were not checked [E] |
+| `us` (US) | RESA 245 m preferred (1 000 ft past the end, less the strip) | AC 150/5300-13B Tables G-9 to G-12 |
+| | crosswind 16 kt on long runways | Table G-9, C/D-III (group VI: 20 kt) |
+| | taxiways refused under 0.7 of ICAO's separation | 400 ft for groups III to V; the share [E] |
+| | stands fall at least 0.5 % | 5.9.1 |
+| | runways climb at most 1.5 % on code 3, 0.8 % preferred and 1.25 % at most on code 4; small taxiways 2 % preferred | 3.16.1, 4.14.1 |
+| | fire service within 180 s of the farthest runway's middle | 14 CFR 139.319(h) |
+| | fuel farm 30.5 m (100 ft) from the public | a state's fuel-storage rule |
+| | heliport class 1 warns | no performance classes in US rules |
+| | control zone 7.8 km, to 762 m | Class D, FAA JO 7400.2 chapter 17: about 4.2 NM, 2 500 ft |
+| | noise in DNL, homes refused from 65 dB with no warning (`noise.regions.us`) | 14 CFR 150, Appendix A |
+| | waterlanes at least 61 m wide (`seaplane.regions.us`) | AC 150/5395-1B, 200 ft |
+
+Parallel runways keep ICAO's spacing everywhere (decision AC11).
 
 Ground handling's keys (#1417 follow-up) are in a sub-table,
 `aerodrome_rules.handling` (and a region's `handling`):
@@ -223,7 +257,7 @@ as `heliport.<name>`: see `HeliportRules.Keys`):
 ```lua
 aerodrome_rules = {
   heliport = { class1 = 2, movement_cap = 0 },        -- the EASA default
-  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns
+  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns (as the shipped rulesets have it)
 }
 ```
 
@@ -240,8 +274,50 @@ aerodrome_rules = {
 | `vertiport` | one pad (D 12), vertical box, 3 stands with 350 kW chargers |
 | `vertiport-roof` | a vertiport 18 m up on a car park, lift and stair, 2 stands with chargers |
 
-Build one with the `heli place` console command or `PlaceHeliportCommand`; `heli ports`
-lists the heliports and their findings.
+Build one with its tile in the HUD, the `heli place` console command or
+`PlaceHeliportCommand`; `heli ports` lists the heliports and their findings.
+
+**Tools** (issue #1444, `PathToolsHud.Heliports.cs`; the helicopters' tab of the dock): a
+tile for each preset, one each for a single pad, approach path, stand, charger and fire
+cover, and two that remove a part or a whole heliport. A preset or a pad takes a second
+click for the heading its first path is flown in on. Options: the design length (10, 12,
+13, 16, 20 m), the number of paths, helicopter or vertiport pad, the charger's power
+(150, 350, 600 kW) and the pad's own cap on movements an hour. While placing, the outline
+of the areas and paths is drawn, and the hint gives the price with the first warnings, or
+why it cannot be built.
+
+- A part joins the airport with parts it is drawn on, or else the heliport nearest within
+  120 m (`HeliportParts.JoinM`); a pad with none near begins a heliport of its own; the other
+  parts need one (`AddHeliportPartCommand`, `RemoveHeliportPartCommand`).
+- A pad clicked on a building stands on its roof, 1 m above it, with its lift, its stair
+  and the foam its fire category asks for. A roof preset takes the building's own height
+  when it is put on one; with no roof under it, it stands on its own columns at the preset's
+  height, and the ground must be free as for a ground pad.
+- `HeliportParts.Refusal` refuses only what the part added makes worse: a finding that was
+  there before does not stop another part. On top of the review it refuses fire cover or a
+  charger on a pad's safety area, and stands that overlap one another or hold a charger or
+  fire cover. The ground is checked too: water, a road or a building in the way, protected
+  land, another heliport, an airport or a seaplane base's shore (`HeliportEditor.GroundRefusal`).
+  An airport and its parts keep off heliports and those shores in turn, and off the airport's
+  own pads and helicopter stands (`HeliportParts.OverRefusal`). A heliport has at most
+  400 parts, and a part that names a pad or stand must name one of its own
+  (`HeliportParts.JoinRefusal`). The deck of a roof pad reaches 40 m for its stands and chargers
+  (`HeliportParts.DeckReachM`), and not into a taller building. The city must afford the part with all that comes with it, and
+  the parts open after their build days at the game's construction speed.
+- Removing the last pad removes the heliport. Nothing is paid back.
+
+**View** (`HeliportView`; the layout is `HeliportPieces`, Unity-free): the pads, stands,
+chargers, fire cover, decks, columns and lift shafts are models of `core.europe-airports`
+(`heli-pad`, `vertipad`, `heli-stand`, `heli-charger`, `heli-fire-station`,
+`heli-fire-post`, `heli-deck`, `heli-column`, `heli-core`), sized to the pad's design
+helicopter. A pad on a slope is levelled on a deck.
+
+**Congested pads** are looked at once a day (`HeliShuttleSystem`,
+`HeliportBook.RefreshCongested`) and again when a line is opened: a pad the town has grown
+round becomes congested, and one it left stops being so. Where class 1 is refused, a line
+whose helicopters cannot fly it stops flying until it may again; `heli` says why
+(`HeliLineSet.GroundedReason`). A line of an older save to a rooftop outside such an area flies on
+(`HeliportReview.Grounds`), and `heli pads` marks the congested ones.
 
 ### Parts
 
@@ -295,10 +371,57 @@ a holding position where a taxiway crosses the runway-holding distance
 (the runway only when allowed, at five times its length); `DriveLength` the
 fire service's drive over all of it. A rapid exit leaves the runway at 30°
 on the code's turn-off radius (550 m, 275 m for code 1–2) and runs straight
-to where it was drawn to (`TaxiNetwork.RapidExit`). The flights still use
-one taxiway line, the network's way between the holding positions nearest
-each end (`AirportLayout.Spine`), so the ground-traffic blocks (`TaxiBlocks`)
-work as before; each stand joins it at the point nearest its tail.
+to where it was drawn to (`TaxiNetwork.RapidExit`). The planes taxi over the
+whole network (next section).
+
+### Taxi routes (issues #1427 and #1446)
+
+At an airport of parts `TaxiRouter` (`Airfield.Router`, made once from the
+network) gives each plane its way between its stand and the runway. An old
+airport of the fixed layout has no network: its planes keep to its one
+taxiway line and holding bay, as before.
+
+**Out.** Every plane for a runway end lines up from the same place, the
+taxiway that meets the runway within 130 m of that end; it waits with its
+nose at the holding position. With no taxiway there it taxies back along
+the runway, which counts five times its length. **In.** A landed plane
+takes the exit that gets it to its stand soonest, the time on the runway
+counted twice, among those it can slow down for: a turn of 45° or less in
+its direction is a rapid exit, taken at 93 km/h (65 km/h at code 1–2, less
+on a short one), the others at taxiing speed. With none ahead it turns
+round and taxies back. Of two taxiways side by side, departures prefer the
+one nearer the runway and landed planes the one nearer the stands.
+Crossing another runway counts as 400 m more.
+
+**Blocks.** `TaxiBlocks` (`TaxiBlocks.Network.cs`) cuts every taxiway into
+lengths of at most 100 m. A plane claims its whole way over them at once,
+as at an old airport, but departures for one runway end may follow each
+other over the same blocks, each a place (the longest plane and 20 m)
+behind the one ahead. They wait in line on the last stretch of their ways,
+which the router makes 400 m long where the taxiways allow it: at most five
+are under way at once, one at the holding position and up to four behind
+it, clear of the landed planes' ways. Landed planes on the same way in
+follow each other too, a block apart. A plane about to land must have its
+exit free, or it goes around; and it gets one only if every plane waiting
+at an exit can still reach its stand afterwards, so none waits on another
+for good. Of the planes that want the same block the one that has waited
+longest goes first, landed ones with 10 minutes' start. While a landed
+plane is held up at a runway's exit, no other starts its approach to that
+runway: it waits in the stack. Nor does one start that would touch down
+before the landing ahead has left the runway by its exit (10 s to spare).
+A departure stays at its stand while a plane is about to land whose exit it
+would still be standing in the way of. Where the exit is also the
+departures' way onto the runway (an airport with one link) the two take
+turns: planes that have left their stands go first, and landings wait for a
+departure that has been ready for 10 minutes. The ways and blocks of an
+airport are kept when another airport is edited.
+
+**Runways crossed** are blocks of their own (`RunwayCrossing`), not part
+of the way claimed at the stand. The plane stops short with its nose at
+the holding position, crosses when no plane is on that runway, lining up
+or about to land, and gives it back once its tail is clear. Two runways
+too close together to wait between are crossed as one. Nothing of this is
+saved: it is worked out again each step from the plane's place and speed.
 
 ### Presets
 
@@ -317,10 +440,26 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 | `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 6 tankers, 4 refuellers | |
 | `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, pipeline, 4 tankers, hydrants, 3 refuellers | de-icing pad, hangar |
 | `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | de-icing pad, hangar |
+| `pier-airport` | international | 2 700–4 200 m (3 300) | E, precision, 2 rapid exits | 2 piers: 16 contact, 4 MARS; 4 remote | 3 500 | 60 m, 9 | 16 000 m³, pipeline, 6 tankers, hydrants, 3 refuellers | rail hub, de-icing pad, hangar |
+| `satellite-hub` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 2 satellites: 20 contact, 8 MARS; 4 remote E | 4 500 | 80 m, 10 | 30 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | underground people mover, rail hub, de-icing pad, hangar |
 
 "Shown as" is the old type it charges landing fees by and is listed with.
+
+**Piers and satellites** (issue #1450, `AirportPresets.Concourses.cs`) take the
+contact and MARS stands, shared out evenly along their sides, the MARS stands
+first. Piers reach from the hall towards the runway, a taxiway down each side
+from the parallel one, two piers sharing the one between them; remote stands
+stand either side of them. Satellites are rows parallel to the runway between it
+and the hall, a taxiway behind each joined to the parallel one at both ends,
+remote stands before the hall; a connector in a tunnel, a people mover or a
+walkway, runs from the hall to the nearest and on to the next. Every distance is
+the code tables' for the widest stand, the first building stands back under the
+transitional surface, each stand's lounge is at its head, and the apron roads
+follow the heads: one round each satellite with its own yards, one along the
+hall's face and up each side of every pier with the yards beyond the hall's ends.
+
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
-four seats), which do not fly yet.
+four seats); they fly there ("Light aircraft" below).
 
 **Presets are package data.** They are the `airport-presets` catalogue of
 the transport files (docs/MODDING.md "Transport types"); the base game's are
@@ -346,6 +485,7 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `radar`, `afis` | a surveillance radar and ADS-B/MLAT; an AFIS unit where there is no tower (true or false) |
 | `international`, `rail_hub` | true or false: the hall takes international flights (passport control), and a rail hub is laid out under it (#1416) |
 | `car_park_spaces` | the car park's spaces; 0 or left out: sized for the busy hour |
+| `piers`, `satellites`, `people_mover` | how many piers (at most 8) or satellites (at most 6) the contact and MARS stands are at, not both (#1450); true: people movers to the satellites, else walkways |
 
 A preset is refused, and left out, when a key is not one of these (a part
 the format does not know) or it breaks the code's rules
@@ -354,6 +494,8 @@ letter the shortest runway's code number has no Table 3-1 separation for
 (letter E on a code 2 runway); stands of a bigger letter than the runway;
 MARS stands below letter E; rapid exits off a code 3 or 4 runway; a hydrant
 without a fuel farm or the stands it reaches; no stands or more than 200;
+piers and satellites at once, a side of one without a stand, walk-out stands
+beside piers, or more of them than fit along the shortest runway;
 a fire category past 10. A `type_id` no airports type has is reported when
 the game's types are put together. The price is still the sum of the parts
 a preset lays out, worked out where it is placed.
@@ -402,6 +544,38 @@ Refusals stop a part (or a preset) being built; warnings are shown:
 
 The ground checks every airport takes (the map, water, protected land, what
 is built there, a road at the terminal's forecourt) come after, as before.
+
+### Gradients (issue #1429)
+
+`Core/Air/AirportGradients.cs` checks each part against the ground it lies on,
+with the keys above: over the preferred value warns, over the limit refuses
+(decision AC3).
+
+- **Runway**: its climb from end to end, by code number, and the ground's
+  distance from that straight grade (`max_grading_m`). It is built on the grade.
+- **Taxiway**: the steepest 60 m piece [E] of its centre line, by code letter.
+- **Stand**: the slope of the plane that fits the ground under it best.
+
+Aprons are not checked beyond their stands: Annex 14 gives a value for stands
+only. A part is checked when it is placed (a preset: all its parts);
+`airport check` in the console lists an airport's gradient findings. Old
+fixed-layout airports get the runway's check.
+
+**Levelling the ground.** Where the gradients refuse a part or a preset, the
+tools can level the ground first (an option of
+the submenu, on at the start; `level` after `airport preset` and
+`airport addrunway` in the console; the
+commands' `Level` field). `AirportGrading` gives each part a bed within the
+preferred gradients: a runway's graded strip, a taxiway's and stand's width,
+and one common plane under a preset. Beside a bed the ground is cut or filled
+at 1 : 1.5, up to 45 m away, so at most 30 m deep; deeper is refused.
+The ground under the airport's own runways, taxiways, stands, buildings and
+heliport parts is never touched for a part added beside them; a taxiway meets them at their
+height, and one that cannot within its limit is refused.
+`TerrainGrading` works the cubic metres and the price with the terraforming
+tool's rates (`Terraformer.Price`), shown before the click as part of the
+cost and paid with the airport. Where nothing is too steep nothing is
+levelled. Removing the airport leaves the ground as it is.
 
 ### Capacity (`AirportReview.Capacity`)
 
@@ -452,7 +626,11 @@ one place a runway end's data lives; what air traffic control (#1418) adds
 per end belongs there. **Designators** are the heading in tens of degrees,
 and two or three parallels of one number get L, C and R from left to right
 as the landing planes see them (`RunwayLayout.Designators`); four or more
-keep the bare number.
+keep the bare number. They are painted on the runway (`RunwayMarks`,
+`AirportView`; issue #1447): 15 m high, 66 m in from each threshold, once
+the section is paved. The airport's card lists its runways and pairs, the
+airspace overlay draws a line between each pair in its class's colour, and
+the runway tool names the class with each standing runway while drawing.
 
 **How two runways work together** (`RunwayLayout.Pair`, `RunwayLink`;
 decision AC11, ICAO Annex 14 §3.1.10 and Doc 9643 everywhere):
@@ -487,7 +665,11 @@ wake category and span (A super; B heavy of 60 m or more, C other heavy;
 D medium of 32 m or more, E other medium; F light). The flights space a
 landing behind the last on its runway by the wake distance at its approach
 speed, and a take-off behind the last by the wake time, never less than the
-runway's own 120 s and 60 s; `recat = false` uses ICAO Doc 4444's four
+runway's own 120 s and 60 s. The take-off gap also holds across two runways
+whose departures meet (`WakeSeparation.DeparturesMeet`, issue #1446):
+parallels under 760 m apart, runways that cross, and runways whose
+take-offs cross ahead, up to 2.5 km beyond their ends; a plane does not
+line up while another lines up on such a runway. `recat = false` uses ICAO Doc 4444's four
 categories instead. The capacity keeps the FAA figures above (they already
 assume a mix of aircraft); the wake acts in the flights.
 
@@ -558,8 +740,10 @@ enough.
 Handlers (decision AC7): the airport company (id 0, always there) handles by
 default; the operator licenses others (`AddAirportHandlerCommand`: a licensed
 handler or a self-handling airline) and gives them yards
-(`SetAirportYardCommand`). Each handler has a colour, its vehicles' paint
-until the liveries of #1432. A turn's fee (`fee_cents_per_seat`,
+(`SetAirportYardCommand`). Each handler has a colour, and its vehicles are in
+it (#1432): the models' `handler_livery` slot is drawn in it
+(`AirportHandling.LiveryOf`; a handler without a colour has the airport
+company's, apron yellow unless the player sets another). A turn's fee (`fee_cents_per_seat`,
 `wide_body_factor` for code D and up) goes to its stand's handler: the
 airport company's is the operator's (the city's, `tariff:airport_handling`,
 or the concessionaire's, who pays the city its `concession_fee_bp`), a
@@ -591,6 +775,28 @@ of the service trucks and of the tug with a tow bar. The parked rows are
 placed again only when a plane comes or goes or an airport changes, and a
 plane's vehicles are drawn within 3 km of the camera (#1457).
 
+**Traffic on the apron roads** (#1455, `GroundTraffic`). The roads are cut
+into blocks of 24 m or more, a tractor with four dollies and a gap: one for
+each direction on a road of two lanes and before a stand's head on one of a
+single lane, whose staging strip has room to pull over; one for both
+elsewhere and in a sharp bend, one where roads meet, one at each stand and at each yard's gate. A vehicle's
+whole drive is planned when its turn begins: for each block the time it is in
+it, waiting at the end of the one before (in the queue, at the junction, for
+the other to come through) or in its yard until the next is free. A
+planned drive never changes and ends off the road, so a later one always finds
+a way after it and nothing can lock. A vehicle leaves earlier when the way is
+busy and comes late when that is not enough. It keeps to the side the country
+drives on (1.85 m off the middle) where two pass, and a little before and
+after; two of the widest (loaders, towbarless tugs) do not pass each other. This is for the eye only: the
+turnaround's minutes do not wait for a jam, and nothing of it is saved.
+
+**The pushback** (#1455). A nose-in stand's plane waits for its tug however
+its passengers board (`Turnaround.Setting.NoseIn`; a contact stand that
+boards by bus too). The tug stays with the plane until it leaves, pushes it back at the nose
+wheel along the plane's own pushback path (`GroundMovements.PushTug`), lets go
+where the plane starts to taxi, and drives home across the empty stand. Walk-out and remote stands
+have no tug.
+
 Older plans (before format 3) and converted old airports keep version 1's counted
 vehicles (`AirportGround.Counted`: no roads needed, enough of everything)
 until a yard is placed; the presets lay a one-lane road along the stands'
@@ -600,7 +806,13 @@ terminal's ends.
 The tools: "Airport: draw an apron road" and "Airport: place a vehicle
 yard" (its middle, then the way its gate faces), the submenu setting a new
 yard's electric share and the roads' lanes; console `airport handling`,
-`handler` and `yard` (see [COMMANDS.md](COMMANDS.md)).
+`handler` and `yard` (see [COMMANDS.md](COMMANDS.md)). A click on a yard with
+nothing in hand opens its card (#1456, `AirportYardInspector`): the airport's
+handlers as pictures over their colours, the yard's lit, names and fees on
+mouse-over; a click gives another the yard. Two tiles license a handler or an
+airline that handles itself (eight handlers at most, each new one in a colour nobody has),
+and a row of colours paints the lit handler's vehicles, with a tile that
+withdraws its licence.
 
 ### Fuel (issue #1420)
 
@@ -622,6 +834,12 @@ cover** are the stock over that average (`airport fuel` on the console shows
 it). A farm sized for 3 days is preferred; below 2 the check warns; a region may
 ask for 7 to 12 (`fuel.days_preferred`, `fuel.days_warn`).
 
+**The panel** (issue #1441, `AirportFuelPanel`, `AirportInspector`): the
+airport's card shows the stock as a row of filled tanks, the cover as a row
+of days (coloured by `fuel.days_warn` and `fuel.days_preferred`), and the
+day's demand beside what the pipeline and the road bring. The figures are
+on mouse-over.
+
 **Supply** — each day the supply that is up fills the tanks, no further than
 they hold:
 
@@ -634,11 +852,53 @@ they hold:
   and warns; a farm with neither warns "it will run dry".
 - Rail and barge supply (decision AF4) wait for #1363's loading places. The
   seam is `AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode, day)`: give
-  each mode its part kind and a case there; `Step` is the only reader. The
-  pipeline's far end is the regional supplier, not a refinery or a depot of the
-  map; a source in the city would report its availability there.
-- `AirportFuel.Disrupt` takes a supply down for some days (a pipeline break, a
-  tanker drivers' strike). Nothing sets it off by itself yet.
+  each mode its part kind and a case there; `Step` is the only reader.
+
+**Where a pipeline's fuel comes from** (issue #1442, `Core/Air/AirportFuelSources.cs`).
+The far end of a pipeline (the one not at a farm) joins, within 250 m, whichever
+gives most:
+
+- the city's **oil products pipelines** (issue #255), when a refinery, a depot
+  or the map's edge is on the same network: no more than the network has room
+  for that day, shared with the city's trade, and than its refineries make;
+- a **refinery** at work (a firm that makes a good carried by products
+  pipelines): no more than its workers make a day, shared by the airports;
+- a **depot**: a tank farm or jetty that takes tankers of liquids;
+- the **map's edge**, within 40 m: its whole flow, from the supplier outside.
+
+A pipeline that reaches none of them, or joins a network nothing feeds, brings
+nothing, and the checks and the tool say so. A ruleset can assume a distant
+supplier that gives such a pipeline a share of its flow, and tops a weaker
+source up to it (`fuel.assumed_supplier_pct`, 0 by default). The fuel is not bought from the refinery in the economy. The links are
+worked out again each day and when something changes, not saved.
+
+**Road tankers** (issue #1442, `Core/Air/AirportFuelTankers.cs`). Each day a rack
+sends for whole loads, as many as the tanks have room for beside what is on the
+way and with what the planes will use, beyond the pipelines' share, while the
+tankers drive; one that finds the tanks full waits at the rack. The tankers drive on the city's roads as traffic (tank lorries with
+dangerous goods, so they keep out of tunnels closed to those) from the nearest
+refinery or depot, or from where the nearest road comes into the map; they unload
+at the rack (45 calendar minutes a load, at least ten seconds of play) and drive
+back empty. The fuel is in the tanks only then, so a jam delays it. The calendar
+runs much faster than traffic, so one drive may bring several loads. Without a
+road within 500 m of both ends, with no traffic, or when a road edit takes a
+tanker off, it arrives by an estimate: fuel never vanishes.
+
+**Disruptions** (issue #1440, `Core/Air/AirportFuelSupply.cs`). By the region's
+rules a tanker drivers' strike stops the road tankers of every airport (once in
+ten years, 2 to 7 days), and an airport's pipeline breaks (once in twenty years,
+3 to 10 days). Each day's draw depends only on the world's seed, the day and the
+airport, so it is the same on every machine and after a load. Tankers already on
+the road still arrive. `airport fuel disrupt pipeline|road <days>` on the console
+or a scenario sets one off (`DisruptAirportFuelCommand`, with the god-mode
+disasters cheat in a game); 0 days ends it. A pipeline brings a day's fuel as the
+day begins, so one broken by hand misses that many days from the next.
+
+**Notices** on the timeline, source `airport_fuel` (a plugin hears them as the
+`notification` event): a strike or a break and its days, the supply back, and
+the stock going low (below `fuel.days_warn`), below the airlines' own-fuel limit,
+and empty. Each level is told once, until the cover is back half way between
+the warning and the preferred days.
 
 **Running out** — below 1 day of cover (`fuel.days_own_fuel`) the airlines
 bring their own fuel: nothing is drawn and the city sells none. With the tanks
@@ -653,7 +913,11 @@ without it; an older save's farms count as bunded); at least 3 tanks
 (`fuel.min_tanks`, warns); outside the runway strip and the end safety area
 (refused, as for any building); not through the transitional surface (refused);
 and `fuel.public_distance_m` (100 m; the US asks 30.5 m) from the terminal
-(warns). Public areas outside the airport are the site check's, not this one's.
+(warns). `AirportFuelSurroundings.Check` looks at the map round the farm (issue
+#1442): homes, and public places (shops, service buildings, stations), within
+`fuel.public_distance_m`, and surface roads and railways within
+`fuel.road_distance_m`. It warns, naming the nearest of each: in the tool before the
+farm is built and in `airport check`.
 
 **The farm drawn** — the farm's model (three tanks, pump house and tanker
 gantry) stands unstretched at the back of its site; each tank beyond three is a
@@ -664,7 +928,12 @@ site grows 30 m for each row.
 | --- | --- | --- |
 | `days_preferred`, `days_warn`, `days_own_fuel` | 3, 2, 1 | days of cover: preferred, warn below, airlines bring their own below |
 | `min_tanks`, `bund_share`, `tank_m3` | 3, 1.10, 3 000 | tanks a farm needs, the bund's share of the largest tank, a tank's storage when the part gives no count |
-| `public_distance_m` | 100 | the farm's distance from the terminal |
+| `public_distance_m` | 100 | the farm's distance from the terminal, homes and public places |
+| `road_distance_m` | 30 | the farm's distance from public roads and railways |
+| `assumed_supplier_pct` | 0 | share of its flow a pipeline gets when it reaches no source (0: none, 100: all) |
+| `rack_unload_min` | 45 | calendar minutes to unload a load at the rack |
+| `strikes_per_year`, `strike_days_min`, `strike_days_max` | 0.1, 2, 7 | tanker drivers' strikes and their days (0 a year: none) |
+| `pipeline_breaks_per_year`, `pipeline_break_days_min`, `pipeline_break_days_max` | 0.05, 3, 10 | breaks of an airport's pipeline and their days |
 | `initial_fill_pct` | 60 | what a new farm holds |
 | `pipeline_m3_per_hour`, `join_m` | 250, 80 | a pipeline's flow; how near it must come to a farm |
 | `tanker_m3`, `tanker_trips_per_day`, `rack_unloads_per_day` | 36, 4, 20 | road tanker supply |
@@ -690,8 +959,8 @@ plus the airport's number; the others that plus 2^26.
 
 | Command | What | Permission |
 | --- | --- | --- |
-| `PlaceAirportPresetCommand(preset, centre, heading, length, side)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading) | `transport.facilities` |
-| `AddAirportPartCommand(number, part)` | a part on an airport of parts, refused by the checks above or the ground | `transport.facilities` |
+| `PlaceAirportPresetCommand(preset, centre, heading, length, side, level)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading), the ground levelled first where asked and needed | `transport.facilities` |
+| `AddAirportPartCommand(number, part, level)` | a part on an airport of parts, refused by the checks above or the ground, which is levelled first where asked and needed | `transport.facilities` |
 | `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway) | `transport.remove` |
 | `ConvertAirportCommand(number)` | an old airport to parts, free and at once | `transport.facilities` |
 | `SetAirportOwnershipCommand(number, ownership)` | the city or a concession | `transport.facilities` |
@@ -705,6 +974,36 @@ Enter finishes); "draw an apron" (its corners, Enter closes it); "place a
 stand" (its middle, then the way the nose points; the submenu's rows set
 its kind and code letter, which taxiways drawn take too); "convert to
 parts"; and the old types' tools and "Close an airport" as before.
+
+**The buildings** (issue #1428, `AirportPlacing`; the tools in
+`PathToolsHud.AirportBuildings`) each have a tile with their model's
+picture in the dock's "airport-buildings" section, the name and price on
+mouse-over: control tower, fire station, de-icing pad, fuel farm, fuel
+lorry bay, hangar and windsock, beside the terminal's parts. The footprint
+snaps to a grid of 6 m bays in the runway's frame (decision AC15): a
+building near a terminal or runway faces it, a second click turns it in
+steps of 15°. A hangar is dragged to its size (three clicks, 5 bays at
+least each way); the others take the size of their grade, from the
+submenu's rows or `[` and `]`: the tower's height (27, 45, 60 or 90 m), the
+station's category (3, 5, 7, 9 or 10), the farm's tanks (3, 6, 9, 15 or
+30), the bay's lorries (2, 4, 6 or 10), the windsock's lamps.
+
+**While placing**, the card by the cursor has the price, what the command
+would refuse, and what `AirportReview.Check` would newly warn of with the
+part built (`AirportPlacing.Check`: the findings after less those before,
+five at most, the rest counted). A tower, AFIS unit, remote tower, ILS, VOR
+or radar is also surveyed against the city's buildings and wind turbines.
+
+**Navigation aids** (issue #1448, `AtcPlacing`; the tools in
+`PathToolsHud.AirportNavaids`) are in the "navigation-aids" section: ILS,
+approach lights, PAPI, RVR, an RNAV procedure, GBAS, VOR, radar,
+multilateration, surface radar, weather station, AFIS unit and remote
+tower. One for a runway end goes to the end nearest the click; the others
+stand where clicked, up to 30 km from the airport. The zones each keeps
+clear are drawn on the ground from the first hover. A second one of the
+same at one end is refused by the tool (RVR sensors add up, to three), and one the end's declared approach would not
+use is warned of. "Draw a restricted area" takes the middle and the edge;
+the submenu sets its kind and its ceiling.
 
 ### Old airports (legacy)
 
@@ -724,7 +1023,7 @@ The planning classes (core.transport's `aircraft.toml`):
 
 Models and data for what is to come (#1425): `core.europe-vehicles` also has a code E
 `wide-body-airliner` (350 seats, 64.8 m span, 18.5 m tail) and `air-freighter` (the same airframe, about
-100 t), and a `floatplane`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
+100 t), a `floatplane` and a `flying-boat`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
 letter, main gear span band, tail height, approach speed, wake category, length and width, doors, holds, fuel
 per km; helicopters `d_m`, `rd_m` and the performance class; seaplanes `tod50_water_m`, `min_depth_m` and
 `amphibian`), with the key names and units in [ASSETS.md](ASSETS.md) "Aircraft data". The apron's vehicles are
@@ -857,8 +1156,8 @@ the flag 128 for end B (`AtcParts.EndB`); the default points
 The models are `core.europe-airports`' (`ils-localiser`, `ils-glide-path`,
 `approach-lights`, `papi`, `met-station`, `rvr-sensor`,
 `surveillance-radar`, `adsb-mlat-mast`, `ground-radar`, `vor-beacon`,
-`afis-hut`, `remote-tower-mast`, and `windsock-mast` for a lit windsock);
-GBAS has none yet (drawn as a slab). Radars, VORs, GBAS stations and RNAV
+`afis-hut`, `remote-tower-mast`, `windsock-mast` for a lit windsock and
+`gbas-station` for the GBAS). Radars, VORs, GBAS stations and RNAV
 procedures stand outside the airport's area; approach lights widen it.
 
 **Approach category per runway end** (decisions AC10, AX2). The runway
@@ -887,11 +1186,17 @@ the visibility and a ceiling (`AtcWeather.From`: in fog its top, a tenth of
 the visibility, at least 15 m; with more than half the sky clouded,
 125 m for each degree between the air and its dew point; else none).
 Below an end's landing minima the arrivals hold in their stacks and divert
-after `divert_after_min` (they leave the game; `AirTraffic.Diversions`
-counts them; the flights ask `AirTraffic.RunwayGate`, an `AtcGate`, beside
+after `divert_after_min` ("Diversions" under Flights; the flights ask
+`AirTraffic.RunwayGate`, an `AtcGate`, beside
 the curfew's `AirTraffic.Gate`); below its take-off minima departures wait at their stands; at
 night where the airport does not work at night no arrivals come and none
 leave. A visual end needs PAPI to land at night.
+
+**Paths by category** (issue #1449, `ApproachPaths`). A runway end's
+category also says how its approach is flown: a visual end by a circuit, a
+non-precision one (VOR, RNAV) by a satellite procedure with a longer final,
+CAT I to III down the instrument landing system as before ("Approaches by
+category" under Flights).
 
 **Arrival gaps** (`AtcStatus.GapS`): 150 s procedural, 90 s with a radar or
 ADS-B/MLAT, 75 s with both (5, 3 and 2.5 NM at about 140 kt); 20 % more in
@@ -965,10 +1270,13 @@ cat3 and radar.
 ### Airspace (issue #1418)
 
 The overlay (`AtcAirspace.Overlay`, decision AX3): each airport's control
-zone (a circle of `control_zone_m` round its runway, with a 15 km by 4 km
-stub along each final, to `control_zone_top_m`), the terminal area (a
+zone (a circle of `control_zone_m` round its first runway, with a 15 km by
+4 km stub along each final of every runway, to `control_zone_top_m`), the terminal area (a
 ribbon `terminal_area_half_m` either side of each approach and climb path of
-the airspace book), and the restricted areas.
+the airspace book), and the restricted areas. The "airspace" view draws
+them on the ground (`AirspaceOverlay`, `AirspaceView`; issue #1447) with the
+runways' pairs; the name and the heights are on mouse-over
+(`AirspaceLines.At`).
 
 **Restricted areas** are drawn by the player or a scenario
 (`AddRestrictedAreaCommand`, `airspace add`): prohibited, restricted or
@@ -1093,6 +1401,7 @@ same fields in a `terminals` table of their own):
 | `kerb_m_per_thousand`, `car_park_pax_h_per_space` | 120, 0.4 | landside capacity |
 | `park_share_pct`, `park_stay_days`, `parking_cents_per_day` | 25, 2.5, 1 500 | who parks, for how long, at what fee |
 | `rail_share_pct`, `metro_share_pct`, `bus_share_pct`, `transit_share_max_pct` | 40, 25, 8, 70 | the mode share of what serves the terminal |
+| `hotel_guest_permille` | 20 | of a thousand passengers who land, how many stay at the airport's hotels |
 
 **Seams.** The hall is a footprint with counted processors and the gates
 are boarding places as parts, the shape station parts (#1362) and modular
@@ -1101,15 +1410,53 @@ building whose processors are its modules without changing the chain. Air
 cargo's loading places are the documented extension point
 `ICargoLoadingPlaces` (#1363, for #1421); nothing implements it yet.
 
-**Not yet.** Presets lay out linear terminals only (piers and satellites are
-drawn by hand); hotel guests are not modelled as visitors; the walk is
-counted, not walked by people; processors are not drawn inside the hall.
+**Inside the terminal** (#1450). Processors are counts (AT1), so where each
+stands is worked out (`TerminalInterior`), not placed: in rows from the
+landside face in the order passengers meet them (check-in and bag drops,
+security, passport desks, shops) on the top level, then the one below, the
+reclaim belts on the ground from the airside face, an aisle of 6 m through
+the middle of every row. Each takes the floor its count takes; if the rows
+do not fit, all are drawn smaller together. The inside view (`TerminalView`)
+draws the halls, satellites, piers and connectors as open floors with low
+walls and plain blocks in place of their models, up to the floor chosen in
+the airport submenu or with `airport inside`; it is on by itself while the
+processors tool is in hand. The view of the whole city is unchanged.
+
+**Passengers on foot** (#1451). While a plane is at its stand, one in six of
+its passengers, at most 30 each way, is drawn walking
+(`TerminalWalkers`): out from the gate past the reclaim belts to the
+kerb, a car park, the rail hub or the hotel in its deplaning time, and in from there
+through check-in, security and passport control to the gate, aboard in its
+boarding time. They take the way the walk is measured on
+(`AirportTerminals.Paths`), ride the people movers out of sight (the cars of
+those above the ground run to and fro in the inside view), and at a walk-out
+stand cross the apron. Those indoors are drawn in the inside view only. Their
+places follow from the minute of the turn: nothing is simulated or
+saved, a flight's walks are worked out once, for planes within 1 200 m of the
+camera, and at most 600 people are drawn. They are looks only; the capacity is the
+chain's. A passenger who could not reach the gate in time from the kerb after
+the plane has parked is not drawn.
+
+**Hotel guests** (#1451, AT6). A few of the passengers who land
+(`hotel_guest_permille`) stay one to three nights at the hotels on the
+airport's land, as many as 85 % of the rooms take, and spend their days in
+town as the city's hotel guests do (`AirportHotels`, `Tourism.PlanDays`):
+sights, meals, shops and events, counted among the tourists. They come and leave by
+plane. The parties are drawn again from the seed and the day, so nothing is
+saved. Their room price is the hotel firm's and pays the city no tax yet.
+
+**Staff by employer** (#1452). `airport staff` and a row of the airport
+submenu show the posts of the airport in view by employer, with an icon and
+a name for each (`AirportEmployers`), the firms on airport land and the border and customs
+officers among them.
+
+**Not yet.** An airport with the old single terminal part has no walkers and
+no inside; no passengers are drawn on the buses to remote stands.
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
-works the layer `airport-noise` (dB, 50 m cells) from each airport's traffic: the movements an hour of
-the day, the planes it takes (those its longest runway suits, each as often as another, as the flights
-pick them) and the way the runway is used. Along each way of the runway it cuts four tracks into pieces
+works the layer `airport-noise` (dB, 50 m cells) from each airport's traffic: each runway's take-offs and
+landings by aircraft type and hour of the day ("Movements" below) and the way the runway is used. Along each way of the runway it cuts four tracks into pieces
 of 100 m near the runway end and up to 8 % of the distance farther off: the take-off run, a straight
 climb out to 20 km at the climb gradient (8 %) up to the route height, a straight final approach from
 15 km down the 3° slope, and the landing run. Each piece is a line of sound at its height, with the
@@ -1122,21 +1469,49 @@ bound, so the cost is the cells near the tracks.
 **Lden or DNL.** Each hour's movements weigh by their time of day: Lden counts the evening (19:00 to
 23:00) 5 dB and the night (23:00 to 07:00) 10 dB over the day; DNL (the US, 14 CFR 150) counts 22:00 to
 07:00 10 dB and has no evening. The layer holds the metric the ruleset says (`metric_dnl`, true in the
-built-in US region; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
+shipped rulesets' US region, issue #1445; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
 (`AirportNoise.ContourLevels`). `TrafficNoise.LevelAt` adds the airports' level to the streets' as
 energies, so quality of life, land value and politics read it with no change; the flight paths no longer
 feed the 500 m layer (helicopter shuttles still do).
 
 **Rebuilding.** `AirportNoiseSession.BuildContours` runs when the noise layers are built (`NoiseSystem`),
-but works the contours only when the airports, the planes on offer, a policy or the rules changed, or the
-layer is empty, not with every road edit.
+but works the contours only when the airports, the planes on offer, a policy, the rules, the climate or the
+movement logs changed, or the layer is empty, not with every road edit.
+
+**Movements (issue #1436, `Core/Air/AirportMovements.cs`).** Each take-off and landing is logged by runway,
+hour of the calendar's day and aircraft type (`MovementLog`), with the seconds each hour was watched: the
+calendar runs faster than the planes, so an hour's rate is its movements over the time watched. Every six
+hours of the movement clock (`AirTraffic.LogPeriodS`) the log is folded into the one the contours read, what
+was there before counting half, and the contours are built again. Until enough is logged they lean on an
+estimate, which counts as 900 s of watching in each hour (a full log outweighs it two to one): the busy hour's
+movements (`Airfield.MovementsPerHour`) over the daily profile, every type the airport takes as often as
+another, spread over the runways meant for them. The hours a curfew bans are silent and a cap or a quota holds
+at once, whatever was logged before it.
+
+**The day (`DailyTraffic`).** An airport's traffic follows the hours: a peak in the morning, a lower one in the
+early evening, a quiet night (from 8 % of the busy hour at 2 to 100 % at 7 and 8 o'clock; estimate [E]). The
+shares sum to 16 busy hours, what `FlightPlans.FlyingHoursPerDay` has always divided a day by. The flights
+follow it: an arrival due comes with the hour's share as its chance (`AirTraffic.ArrivalShare`), less what the
+curfew's quota and the cap leave of it. `daily_profile_bp` turns it down (0: the same traffic every hour).
+
+**Runway ends.** The share of the movements from each end follows the climate's wind over the year
+(`RunwayPerformance.FromAShare`, the wind rose of the crosswind survey): the flights turn a runway round when
+the wind from behind passes 2.5 m/s and leave it as it is otherwise, so each end's share is its share of those
+turns. Parallel runways are used the same way.
 
 **Zoning (AX6).** `AirportNoiseZoning.Verdict`: new homes are refused from `zone_refuse_db` (65 dB) and
 warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn). `ZoningSystems.Place`
 refuses only homes where the raw contour reaches the refusal level: a zone with housing grows as
 `ZoneRules.WithoutHousing` (its other uses, shops, offices, industry, as usual), and a zone of homes alone
 grows nothing; what stands stays. The verdict's
-message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
+message is `AirportNoiseZoning.Message`. While a zone with homes is painted (`ZoningTool.AirportNoise.cs`, issue #1435)
+the rings are drawn, and the card by the cursor shows the warning or the refusal for the place under it; so it does
+for a plot a building is started on. The zone is painted all the same.
+
+**The rings (issue #1435).** The map mode "Aircraft noise" (`UI/Hud/AirportNoiseOverlay.cs`) draws the contours as
+lines on the ground, one colour a level, over any tint another map mode gives it; the legend names each ring, what
+zoning does from it and the metric. `Core/Air/AirportNoiseRings.cs` cuts the lines out of the layer's cells (marching
+squares); a refusal or warning level that is not among the contours gets a ring of its own.
 
 **Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
 insulate that share of the homes inside the refusal level. The cost is `insulation_cents_per_home`
@@ -1161,9 +1536,11 @@ under the climb-out gain land value (`TrafficNoise.LandValuePermille`). The resi
 (noise up, jobs and the commute down). **The flights keep to it**: `AirTraffic.Gate`
 (`IMovementGate`, held by `AirportNoiseSession.Gate`) closes an airport like a volcanic ash closing
 does while its hour is banned or the hour's allowance (the usual movements times the quota's share,
-at most the cap) is used up: no new arrivals, departures held, planes on the approach still land.
-The gate counts the movements of the hour from the calendar's hour and does not save them, so a game
-loaded part way through an hour starts that hour's count afresh.
+at most the cap, never under one movement) is used up: no new arrivals, departures held, planes on the approach still land.
+The gate counts the movements of the calendar's hour; the counts are saved with the flights, so a game
+loaded or joined part way through an hour goes on with that hour's count. The usual movements are the hour's by the
+daily profile. The calendar's hour is only a few minutes of flying, so on its own the count would let more
+through than the quota: the arrivals are thinned to it as well (`AirportNoiseSession.ArrivalShare`).
 
 **Hook for integrator night waves (#1421).** `AirportCurfew.Allows(hour, MovementClass.NightWave)`
 is what the cargo lane asks: a curfew stops the wave unless the ruleset sets `night_waves_exempt`
@@ -1183,7 +1560,8 @@ region of the country applies, `AerodromeRules.NoiseNow`):
 | `ban_from_h`, `ban_to_h` | 23, 6 | curfew 1 |
 | `shoulder_ban_from_h`, `shoulder_ban_to_h`, `shoulder_hours`, `shoulder_share_bp` | 23, 5, 1, 5 000 | curfew 2 |
 | `long_ban_from_h`, `long_ban_to_h` | 22, 7 | curfew 3 |
-| `cap_min_per_hour`, `cap_max_per_hour`, `cap_default_per_hour` | 10, 200, 0 | the cap's bounds, and a cap before the city sets one (read; no region sets one yet) |
+| `cap_min_per_hour`, `cap_max_per_hour`, `cap_default_per_hour` | 10, 200, 0 | the cap's bounds, and the cap that holds until the city sets its own (0: none; no built-in region sets one) |
+| `daily_profile_bp` | 10 000 | how much of the daily traffic profile the flights and the contours follow (0: the same traffic every hour) |
 | `night_waves_exempt` | false | integrators' night waves pass a curfew |
 
 The numbers marked [E] in the research (the €15 000 a home, the half of a busy hour as the shoulder
@@ -1206,49 +1584,49 @@ reused, and planes keep their stand by it. A plan before version 3 has counted v
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
+`transport.airport-fuel` (`AirportFuelSaveSection`, version 1, Order 587; issues #1440
+and #1442): whether the system ran and its tankers drove on the traffic, then the
+low-stock level told of each airport, the notices not posted yet, and each road
+tanker's trip (airport, rack, litres, loads, phase, traffic agent, tick, ends). The
+days a supply is down are in the airport's fuel state. A save without it has no
+tankers out.
+
 `air.restricted` (`RestrictedAreaSaveSection`, version 1, Order 165; issue
 #1418): the next number, then each restricted area's number, kind, middle,
 radius, floor, ceiling and name. A save without it has none. The
-survey, the staffing, the gate and the diversions are not saved: they are
-worked out again from the saved city.
+survey, the staffing and the control's own gate are not saved: they are worked out again
+from the saved city. The diversions are saved with the flights (`air.flights`).
 
-`transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
+`transport.heliports` (`HeliportSaveSection`, version 2, Order 543; issues #1423, #1444): whether
 the system ran, then the next number and each heliport's number, preset id, price,
 opening day and plan (`AirportPlan.Write`, format 1: the heliport parts are new kinds, by
-value, so no format changed). A save without it has none. `transport.helicopters` is
+value, so no format changed), then (version 2) the day the pads were last looked at and the
+congested ones' ids; after a version 1 save they are looked at on the first day. A save without
+the section has none. `transport.helicopters` is
 unchanged (version 5): the pads' rules read the pads and the line types, not the lines.
 
 ### Not yet
 
-- Planes on a runway other than the first keep to a taxi line from the
-  apron to its two ends over the network; the taxi blocks do not yet guard
-  where that line crosses another runway (crossing runways are kept by the
-  flights' own rule: a plane on one keeps the other).
-- The flights keep to one taxiway line (`Spine`); routing each plane over
-  the whole network, with its holding positions and rapid exits, is a
-  follow-up, as is moving a stand's or taxiway's points once built.
-- The ground vehicles drive their routes for the view only; they do not
-  yet meet or queue on the apron roads, and the tug does not draw the
-  pushback (#1417 follow-up). The third tier ("later", decision AG1) has
-  no kinds or models yet: three placeholders in `GroundVehicles.All`.
-- Handler liveries are #1432; handlers do not yet bid for a licence.
+- A stand's or a taxiway's points cannot be moved once built.
+- A departure's runway and entry are chosen before it pushes back; it does
+  not take off from part way along the runway, and none overtakes another
+  in the line.
+- The ground vehicles drive and queue for the view only: a jam on the apron
+  roads does not make a turn longer. A vehicle due before it could drive to a
+  plane that has just come is first seen on its way. The third tier ("later",
+  decision AG1) has no kinds or models yet: three placeholders in
+  `GroundVehicles.All`.
+- Handlers do not yet bid for a licence.
 - Terminals are built from their own airport parts (#1416, "Terminals"),
   shaped for station parts to adopt once #1362 builds them; air cargo
   (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
   loading places.
-- The tools do not yet place buildings (tower, fire station, hangar) one by
-  one; only the presets lay them out. The fuel farm, pipeline and tanker rack
-  and the terminal's parts have tools.
-- Heliport parts have no models yet (the view draws nothing for them), and the pads
-  of heliports from parts have no tool in the HUD (the `heli place` command and
-  `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
-- The gradient and stand-slope rules are read but the survey still uses the
-  old fixed values.
-- Air traffic control (issue #1418): the tools do not place navigation aids
-  one by one (the presets and `atc kit` do, or `AddAirportPartCommand`);
-  the airspace overlay is worked out but not drawn on the map yet; the
-  flights fly the same approach whatever the category (only when and how
-  often they may); a diverted plane simply leaves.
+- The de-icing pad and the RNAV procedure have no model, so their tiles show a
+  pictogram.
+- A standing runway end's declared approach cannot be changed; the runway
+  tool sets it as the runway is drawn (#1448).
+- The heliport tools have no undo, as the airports' have none; the ground of a heliport from
+  parts is not kept free of later roads and buildings; and one that stands alone pays no upkeep.
 
 ### Seaplane bases (issue #1424)
 
@@ -1292,12 +1670,34 @@ The table has its own `regions` (countries and the fields that differ).
 **The waterlane length rule** is the research's table C2 (1.3 times
 preferred, 1.0 the limit); the 1.15 of its B2 is not used. Ship channels are
 the water network's canals and fairways (refused) and natural rivers boats
-use (a warning only: `ShipChannel.WarnOnly`). Currents, waves and water level
-come later.
+use (a warning only: `ShipChannel.WarnOnly`).
+
+**Water level, waves and currents (issue #1439; `SeaplaneWater`).** The depth is
+checked at low water: the lowest tide of the map on tidal water, or a lake
+`lake_fall_m` lower. There is no sea state in the game, so both are worked out:
+the waves from the wind, the open water upwind of the longest lane (its fetch,
+to `open_fetch_m` off the map) and its depth (the shallow-water SMB formula);
+the current from the river's flow through its bed, or from how fast the tide
+rises or falls. Building checks the year (the climate's mean wave and windiest
+month, the yearly river flow, the spring tide); each hour of the day is then
+checked as it comes, with the tide, the weather and the visibility the base's
+control tier flies in, and the hours a base is shut are cut from its lines'
+day (`SeaplaneLine.OpenShare` and why, `SeaplaneShut`). An aircraft's own
+`max_wave_m`, `max_current_kt` and `min_depth_m` come before the rules':
+
+| Key | Default | What |
+| --- | --- | --- |
+| `current_preferred_kt`, `current_limit_kt` | 3, 6 | a current over the first warns, over the second refuses |
+| `wave_limit_m` | 0.6 | the waves that stop a seaplane whose asset names none |
+| `tide_current_share` | 0.3 | how much of the tide's fall runs past the base as current |
+| `open_fetch_m` | 20 000 | the open water assumed beyond the map's edge |
+| `lake_fall_m` | 0.3 | how far a lake or river falls in a dry season |
+| `tidal_ops` | false | true: a base too shallow at low tide only warns, and shuts for those hours |
 
 **Who may fly a base** (`SeaplaneReview.Refusal`): a water aircraft (from its
 asset's `[vehicle_aircraft]`: `tod50_water_m`, `min_depth_m`, `amphibian`;
-the floatplane); an open waterlane at least `length_factor_limit` times its
+the `floatplane`, and the 30-seat amphibian `flying-boat` of 28.6 m span, 815 m run and
+1.8 m of water); an open waterlane at least `length_factor_limit` times its
 take-off run, wide and deep enough; an open berth that takes its span, or, for
 an amphibian, an open ramp.
 
@@ -1316,7 +1716,7 @@ row's ends, then the terminal, hangar and windsock.
 
 **Lines (AW2)** work like helicopter lines: `SeaplaneLineSet`
 (`Core/Transit/SeaplaneLines.cs`) between two bases, on a `seaplane-services`
-type (`seaplane-services.toml`: `sea.shuttle`, `sea.charter`), flown every
+type (`seaplane-services.toml`: `sea.shuttle`, `sea.charter`, `sea.flying-boat`), flown every
 calendar day with `HeliShuttles.Day`'s economics; the water decides which
 types may fly a line, and a water-taxi leg at each end (the taxi to the
 lane's far end at 20 km/h) lengthens a flight. Flights run by day only (the
@@ -1324,14 +1724,122 @@ rules' day hours) unless both bases have `NightOps`. Fares and costs go to
 the budget as `fee:seaplane_fares` and `transport:seaplanes`; upkeep
 `transport:seaplane_bases`. Console: `sea` (see [COMMANDS.md](COMMANDS.md)).
 
-**Saved** in its own section `transport.seaplanes` (version 1, Order 570):
-the book (next number; each base's number, name, preset, design aircraft,
-night flag, passengers flag, plan) and the lines (their own format 1).
+**Tools (issue #1437; `PathToolsHud.Seaplanes.cs`).** Transport, Air, Seaplanes:
+a ready-made base by its waterlane's two ends, each water part by hand, a
+windsock, AFIS unit or small tower, a line between two bases, and picking a
+part, a base or its night flag. A part joins the base within 600 m
+(`SeaplaneParts.BaseFor`); a waterlane near none begins a new base. A base works
+once a waterlane and a berth or ramp are open. `SeaplaneView` draws the buoys,
+docks and ramps on the water at the tide's level, and the craft at their berths
+and in the air. The lines panel lists the lines and the bases; a base's chip, or
+a click on it, opens its card (`SeaplaneBaseInspector`). Undo takes back a base,
+a part and a line (undo kinds 80 to 82); a ready-made base with parts drawn at
+it since is refused until those are undone. A base's buildings on the shore are refused on protected land,
+a road, a building or a utility, as an airport's are, and a part on top of another.
 
-Not yet: a HUD tool and drawing of the bases (the console places them), a
-base inside an airport boundary feeding its flights, seaplane noise
-contours (#1422), air-traffic control of water aerodromes (#1418), currents,
-waves and water level (AW1 later), flying boats of code E.
+**Beside the airports (issue #1438; `SeaplaneAirspace`).** A base with a berth, dock
+or building inside an airport's boundary takes that airport's passengers, as a
+helicopter pad there does. Its lines' movements are sources of the airports' noise
+contours. Its windsock, AFIS unit or tower gives its control tier, with that
+tier's cap on movements and weather; its longest lane is a site of the airspace
+checks (against the runways refused where an airport's would be, between two
+bases only a warning), and its lines fly round prohibited and restricted areas.
+
+**Saved** in its own section `transport.seaplanes` (version 2, Order 570; version 1 still loads):
+the book (next number; each base's number, name, preset, design aircraft,
+night flag, passengers flag, plan; from version 2 what was built last and where, for undo) and the lines
+(their own format 2: the airport passengers and the hours the water shut).
+
+Not yet: an amphibian landing on an airport's runway, the craft's taxi and run on
+the water as drawn (it lifts off from the lane's middle), flying boats of code E.
+
+## Light aircraft (issue #1430)
+
+Small aeroplanes fly from an airport's **light stands**: those of up to 24 m
+span (code A and B) that no airliner on offer can use, at an airport with a
+mixed-use runway long enough. The `ga-airfield` preset's six stands are such
+stands, so it has traffic though no airliner can land there; a stand too small
+for airliners at a large airport has them too. The base game's types are
+`light-aircraft` (a high-wing four-seat tourer) and `light-trainer` (a low-wing
+two-seater). Any vehicle with mode `air`, role `aircraft`, a top speed under
+300 km/h and a `[vehicle_aircraft]` table that gives a code letter A or B and a
+`field_length_m` is one, so a mod adds a type with an asset. Helicopters,
+balloons and floatplanes give no field length.
+
+**What they do.** Of the light stands `light.based_pct` have an aircraft based
+there. After its time on the ground each flies a **training flight** of
+`light.landings_per_training` left-hand circuits, each a touch-and-go but the
+last, or a **private flight** off the map's edge and back. The other stands
+take **visitors**, which land, park and leave for good. The circuit runs
+1 500 m beside the runway at `light.circuit_height_m`, with a 1 200 m final at
+4 degrees; those coming in join its downwind leg from outside, at the circuit's
+height before they come to where airliners fly their own visual downwind.
+
+**Rules of the air.** They take off by day, from `light.from_hour` to
+`light.to_hour`, in weather to fly by sight and a crosswind they can take, and
+not while the airport is shut or closed by a curfew or the movement cap (their
+own movements do not count towards that cap); those in the air come down, a
+training flight at its next landing, and one at the holding point goes back to its
+stand after five minutes (after half an hour at a runway that is never free). Of
+those ready to go the one that has waited longest leaves first. Airliners
+come first: a light aircraft does not line up, and goes around, when an airliner
+is on the runway, 90 s from landing, or took off or landed less than 120 s ago,
+and an airliner never lines up or lands on one. It turns in from the downwind
+leg only when no airliner lands before it or within 90 s after it, so none comes
+up behind it on the final approach; until then it flies left-hand rounds there.
+After five go-arounds and rounds in a row it flies away. One light aircraft at a
+time moves on the taxiways, and it waits up to three minutes for airliners
+there; it takes no part in the taxiway blocks. It crosses a runway on its way
+(`LightPlans.Crossings`) only when nobody is on that runway or about to land on
+it, waiting short of it until then, and the airliners keep off the runway until
+it is across. An airliner taxies across a runway only when no light aircraft is
+on it or less than 25 s from landing (`IRunwayOccupancy.MayCross`); one further
+out goes around for it. They keep behind one another in the circuit and use the
+runway the way the airliners do: it is turned round only when none of them uses
+it (`IRunwayOccupancy.InUse`), and while the wind wants it turned
+(`AirTraffic.TurnWanted`) no flight starts and those in the circuit stop at
+their next landing.
+
+**Money and fuel.** Each landing pays `light.landing_fee_cents` and each
+touch-and-go `light.touch_fee_cents`, on the landing-fee line (a concession
+pays the city its share); no passenger charge and no air navigation fee. When
+one parks it takes on what it burnt: avgas, bought at `avgas_cents_per_litre`
+and sold with the into-plane fee, at an airport of the city's with a refueller
+bay or a fuel farm. Avgas does not come out of the farm's jet fuel.
+
+**Noise.** The contours ("Noise, curfews and zoning") hear them: the circuits,
+the touch-and-goes and the flights out and in, at full power in the climb, 5 dB
+less in level flight and 8 dB less going down, with the movements an hour the
+airfield's light stands are expected to fly (`LightTraffic.ExpectedPerHour`),
+each runway used either way by the wind's share for that runway.
+
+The ruleset's `aerodrome_rules.light` sub-table, which a region may change:
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `based_pct` | 80 | light stands with an aircraft based there, percent (at least one) |
+| `training_pct` | 45 | flights of the based aircraft that are training, percent |
+| `landings_per_training` | 5 | landings of a training flight |
+| `max_in_circuit` | 4 | light aircraft in the circuit or joining it |
+| `movements_per_hour` | 40 | most take-offs and landings of light aircraft an hour |
+| `ground_min`, `trip_min`, `visitor_min` | 40, 30, 40 | minutes on the ground, away on a private flight and between visitors (0: none); each half to one and a half times |
+| `circuit_height_m` | 305 | the circuit above the airfield |
+| `from_hour`, `to_hour` | 8, 20 | the hours they take off in, never in the dark |
+| `min_visibility_m`, `min_ceiling_m` | 5 000, 450 | the weather they take off in |
+| `landing_fee_cents`, `touch_fee_cents` | 1 500, 500 | what a landing and a touch-and-go pay |
+
+Saved: the save section `air.light-aircraft` (order 589, version 2) keeps each
+aircraft with its type, stand, runway, phase and place on its path, and each
+airfield's next visitor and flight; since version 2 also the seconds to its
+touchdown and the runways it is taxiing across, which the airliners ask for
+first after a load (a version 1 save has them from its first step). A save
+without the section opens with none and the
+airfields fill as new ones do. Console: `light-aircraft`. Code:
+`Core/Air/LightTraffic.cs` (who flies, the rules of the air, saving),
+`LightAircraft.cs` (the types and the paths), `LightCharges.cs`,
+`AirportNoise.Light.cs`, `AerodromeRules.Light.cs`,
+`Simulation/Transport/LightAircraftSystem.cs`,
+`Presentation/Transport/LightAircraftView.cs`; tests: `LightTrafficTests`.
 
 ## Flights (issue #220)
 
@@ -1344,6 +1852,10 @@ them, plane types, the geometry of every leg in `FlightPlans`, and the
 traffic itself in `AirTraffic`; all plain C#, tested by `FlightsTests`),
 `Core/Air/Holding.cs` and `GoAround.cs` (holding stacks and go-arounds,
 issue #955, tested by `ArrivalHoldingTests`),
+`Core/Air/ApproachPaths.cs` and `AirTraffic.Diversions.cs` (approaches by
+category and diversions, issue #1449, tested by `FlightDiversionTests`),
+`Core/Air/AirportMovements.cs` (the day's profile and the movement log,
+issue #1436, tested by `AirportMovementsTests`),
 `Simulation/Transport/AirTrafficSystem.cs` (`AirTrafficSession` and the
 system that flies them every tick), `AirTrafficSaveSection.cs`,
 `Presentation/Transport/AircraftView.cs` (the models, nose up as they
@@ -1398,6 +1910,12 @@ phase, the place and speed on it and the time left parked are saved:
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
 | GoAround | from where it went around, straight ahead over the runway and 2.5 km beyond at 8 %, then a turn back out along its air route to its stack, joined at 1 500 m | climb speed |
+| Diverting | from where it left its stack, 5 km on at its height, then climbing at 8 % to over the stacks' top level: to the other airport's stack, or 15 km out along its air route and gone | climb speed |
+
+The approach in the table is the instrument one ("Approaches by category" below), and
+the ways on the ground are an old airport's. At an airport of parts the ways in and out
+are the network's ("Taxi routes" above): the plane leaves the runway at its
+exit's speed, and the line for the runway is on the taxiway itself.
 
 **On the ground** (issue #955, `Core/Air/TaxiBlocks.cs`, tested by
 `TaxiBlocksTests`), planes keep clear of each other as trains do, by
@@ -1446,7 +1964,7 @@ apart (each is let onto its approach only when its time to touchdown,
 `AirTraffic.ApproachSeconds`, keeps that gap after the one before, so
 longer and shorter routes do not bunch at the runway). Each
 airport's arrivals come half its movements an hour apart on average (60 to
-140 % of the gap, by chance), each to a free stand that takes a plane that
+140 % of the gap, by chance, and fewer in the day's quieter hours, issue #1436), each to a free stand that takes a plane that
 uses the runway (the longest one), the plane picked among those by chance;
 with every stand taken it looks again a minute later. A new airport starts
 with planes on every other stand, part way through their turnaround. A
@@ -1470,6 +1988,29 @@ first. With its stack full, a new arrival comes a minute later instead.
 Waiting planes keep their stand, and they are drawn where they fly, so the
 camera sees them when it looks out past the edge.
 
+**Approaches by category** (issue #1449). All start at the stack's fix at
+the route's height and end at the aiming point on the 3° slope, so stacks,
+spacing and go-arounds are the same for each (`ApproachProcedure`):
+
+| Procedure | For | Path |
+| --- | --- | --- |
+| Instrument | CAT I to III; old airports and airfields that say nothing | the table's: a final of 6 km |
+| Rnav | non-precision (VOR, RNAV) | by an initial fix 3 km beside the approach onto a final of 9 km |
+| Visual | visual ends | a downwind leg 2.5 km beside the runway, at most 450 m above it (higher on a map too small to be down by then), a base leg and a final of 3 km; straight in when it comes from behind the runway's end |
+
+A plane is given its procedure with its runway and keeps it, also when the
+airport's kit changes while it is on its way. The airspace book plans the
+paths as they are flown.
+
+**Diversions** (issues #1418 and #1449). A plane held `divert_after_min` in
+its stack with every runway it may use below the landing minima diverts: to
+the other airport of the map whose stack is nearest, if that one is open,
+takes the plane, has a runway above its minima, a free stand (kept for it
+from then on) and room in the stack. It joins that stack on top and lands in
+its turn. With no such airport it flies off the map. A plane diverts once:
+if the second airport closes in too, it leaves the map. `Diversions` counts
+them all, `DivertedAway` those that left; both are saved.
+
 **Go-arounds** (issue #955). From 20 s before touchdown, a landing plane
 checks that the runway will be clear by then: no plane still on its landing
 run (and 15 s to turn off), lining up or rolling for take-off, and nothing
@@ -1490,7 +2031,7 @@ flies. Where two airports' paths cross on the ground they are kept apart:
   side of the crossing, joined to its path at 8 %: a climb is held under
   the other path, else an approach is kept over it, else an approach is
   brought down under it, else a climb is kept over it. The final approach
-  (from the fix 6 km out) and a climb's first 300 m are never moved, no
+  (from its fix, 6 km out on an instrument approach) and a climb's first 300 m are never moved, no
   level is lower than 300 m above the runway or higher than 600 m above the
   air route, and a level must not undo a crossing already kept apart.
 - **Else by time.** Each plane books a slot of 25 s either side of its time
@@ -1541,7 +2082,7 @@ over an hour of the movement clock) and `AirTraffic.NoiseLines` still gives nois
 airliner's paths, but the noise layers no longer take them: their reach is 500 m. The contours do not
 follow the flown routes after the climb-out.
 
-**Saving.** Section `air.flights` (version 4): the clock, the next id, the
+**Saving.** Section `air.flights` (version 5): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
 last take-off and arrival, the noise and what was last heard); every plane;
 then the go-arounds so far and each plane's stack level and height and
@@ -1552,7 +2093,7 @@ for life, never reused, so taking a stand away moves no other plane; an
 old airport's stand is its place plus one, which is also the id its stand
 part gets when the airport is converted (the stands become its first
 parts), so its planes stay put. A version 1 or 2 save's places are read as
-those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids.
+those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids. Since version 5 (issues #1449 and #1436) it also keeps the diversions so far, how each plane flies its approach, whether it has diverted and, on its way, from where, and each runway's movement logs, appended; an older save's planes fly the instrument approach, and its logs start empty.
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
@@ -1568,7 +2109,7 @@ approach does not avoid terrain; paths of two airports that run side by
 side without crossing are not kept apart, and the levels are worked out
 for a typical airliner (a slower climb is a little lower); emergency
 helicopters (police, air ambulance) do not ask the airspace; air routes are bearings, not the
-neighbours' airports (#223); a curfew is a city policy (#1422) and there are no passengers boarding
-(the airport's capacity, #219, carries the economy); no air pollution from
-the engines; the movements are even round the clock (a curfew cuts them, but no hour is busier than
-another); the contours follow the runway's axis, not the routes flown.
+neighbours' airports (#223); the passengers who walk to and from the planes are
+only seen: the airport's capacity (#219) carries the economy; no air pollution
+from the engines; the airliners' contours follow the runway's axis, not the
+routes flown (the light aircraft's follow their circuit).

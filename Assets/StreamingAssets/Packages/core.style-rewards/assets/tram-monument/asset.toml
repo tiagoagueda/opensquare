@@ -12,6 +12,7 @@ depth_m = 10.4
 height_m = 4.78
 storeys = 1
 icon = "tram-front"
+props_menu = true
 available = "1960"
 
 [capacity]

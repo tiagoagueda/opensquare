@@ -182,6 +182,7 @@
     <Compile Include="$(OsDir)Core\Zoning\Expropriation.cs" />
     <Compile Include="$(OsDir)Core\Zoning\LandSale.cs" />
     <Compile Include="$(OsDir)Core\Zoning\HeritageListing.cs" />
+    <Compile Include="$(OsDir)Core\Freight\**\*.cs" />
     <Compile Include="$(OsDir)Core\Zoning\GrowableFit.cs" />
     <Compile Include="$(OsDir)Core\Transit\**\*.cs" />
     <Compile Include="$(OsDir)Core\People\HomeMoving.cs" />
@@ -368,6 +369,7 @@
     <Compile Include="$(OsDir)UI\Inspect\ServiceCallFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\HealthFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\FreightTerminalFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />
@@ -474,6 +476,8 @@
     <Compile Include="$(OsDir)Simulation\Traffic\LaneLocator.cs" />
     <Compile Include="$(OsDir)Simulation\Transport\CallSides.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
+    <!-- The street too steep for a line, found on the way it would take (#1339). -->
+    <Compile Include="$(OsDir)Simulation\Transport\SteepWays.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
     <!-- A road rebuilt in hand and its price (#1314). -->

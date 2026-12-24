@@ -13,6 +13,7 @@ height_m = 2.75
 storeys = 1
 regions = ["latin-america"]
 icon = "bus"
+props_menu = true
 available = "1950"
 
 [capacity]

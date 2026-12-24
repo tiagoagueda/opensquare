@@ -12,6 +12,7 @@ depth_m = 0.3
 height_m = 1.05
 storeys = 1
 regions = ["latin-america"]
+props_menu = true
 available = "1930"
 
 [capacity]

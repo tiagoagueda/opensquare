@@ -3,7 +3,6 @@
 id = "arcade-block"
 name = "Arcaded block"
 description = "A four-storey ochre block over an arcade of round arches with shuttered windows, the covered pavement of the towns of northern Italy."
-placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
 model = "model.glb"
@@ -15,6 +14,7 @@ storeys = 4
 available = "1700"
 regions = ["europe"]
 countries = ["CH", "HR", "IT", "SI", "SM"]
+placement = "middle"
 
 [capacity]
 households = 8

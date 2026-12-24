@@ -2026,7 +2026,6 @@ SA_H = 28.0                                  # OSM height: the tower's dome
 
 
 def san_agustin_real(m):
-    P = placer(0.0, 0.0, 0.0)
     # the nave (OSM part 829542234: to 20 m) under its hipped roof
     m.box("render_stone", -11.5, 18.8, 0.0, 14.0, -2.0, 31.3)
     m.gable_roof("roof_tile", -12.0, 19.3, -2.0, 31.6, 14.0, 6.0, along="z", hip=9.0)

@@ -86,12 +86,13 @@ FIBRE = 0.6         # fibre duct axis: telecom chamber
 PIPES = {}
 
 
-def asset(id, name, description, depth_m, icon="layers", pipe=None):
+def asset(id, name, description, depth_m, icon="layers", pipe=None, props_menu=True):
+    """Registers a builder. props_menu: only the props menu puts it up (#1476); the game places the others."""
     def wrap(fn):
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth_m,
-            footing=None, centred=False, icon=icon, build=fn))
+            footing=None, centred=False, icon=icon, props_menu=props_menu, build=fn))
         if pipe:
             PIPES[id] = pipe
         return fn
@@ -459,7 +460,7 @@ def louvres(m, x, side, z0, z1, y0, y1):
 
 @asset("tunnel-fan-house", "Tunnel ventilation fan house",
        "The surface building over a road tunnel's ventilation shaft: a 16 by 12 m concrete house 7 m to the roof, louvred intakes in both long walls, a service door, a roof-mounted fan casing feeding a 6 m exhaust stack (13.5 m overall). Generic, no real place.",
-       depth_m=SKIRT, icon="wind")
+       depth_m=SKIRT, icon="wind", props_menu=False)
 def tunnel_fan_house(m):
     hw, hl = FAN_W / 2, FAN_L / 2
     wx, wz = hw - 0.2, hl - 0.2                         # walls; the plinth and cornice reach the full size
@@ -507,7 +508,7 @@ def tunnel_fan_house(m):
 
 @asset("tunnel-exit-house", "Tunnel stair-shaft exit house",
        "The small surface house over a road tunnel's emergency stair shaft: 7 by 7 m, 3.5 m to the ridge, a pitched roof, an exit door with a green emergency sign over it, a landing with a handrail and the shaft's steel access cover. Generic, no real place.",
-       depth_m=SKIRT, icon="door-open")
+       depth_m=SKIRT, icon="door-open", props_menu=False)
 def tunnel_exit_house(m):
     h = EXIT_SIZE / 2
     front = 2.5                                       # the door wall; the landing fills the last metre to z = +3.5

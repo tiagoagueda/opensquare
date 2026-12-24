@@ -13,6 +13,7 @@ height_m = 2.3
 storeys = 1
 available = "1900"
 icon = "coffee"
+props_menu = true
 regions = ["south-asia"]
 
 [capacity]

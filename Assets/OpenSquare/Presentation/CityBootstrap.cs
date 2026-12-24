@@ -95,14 +95,22 @@ namespace OpenSquare.Presentation
             AddIfMissing<TankerShipView>(city);   // tankers coming in to the jetties and lying alongside (#428)
             AddIfMissing<AirportView>(city);
             AddIfMissing<AircraftView>(city);   // planes landing, taxiing, parked and taking off (#220)
+            AddIfMissing<LightAircraftView>(city);   // light aircraft at the airfields and in their circuits (#1430)
             AddIfMissing<GroundVehicleView>(city);   // the airports' ground vehicles round the parked planes and in their yards (#1417)
+            AddIfMissing<FuelTankerView>(city);   // road tankers unloading at the airports' racks (#1442)
+            AddIfMissing<TerminalView>(city);   // the inside of the terminals, and their passengers on foot (#1450, #1451)
+            AddIfMissing<HeliportView>(city);   // heliports and vertiports from parts (#1444)
             AddIfMissing<HeliShuttleView>(city);   // passenger helicopters flying their shuttle lines (#425)
+            AddIfMissing<SeaplaneView>(city);   // seaplane bases on the water, their craft moored and flying (#1437)
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
             AddIfMissing<TransportTool>(city);
             AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
             AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
             AddIfMissing<StreetStopTool>(city);   // bus and tram stops drawn along a lane (#1401)
+            AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
+            AddIfMissing<FreightPlaceView>(city);
+            AddIfMissing<FreightRoleOverlay>(city);
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)

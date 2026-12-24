@@ -149,7 +149,7 @@ namespace OpenSquare.Simulation.Transport
             s_AirspaceFields.Clear();
             SourceIn(world)?.GetAirfields(s_AirspaceFields);
             MapDefinition map = MapSession.Current.Definition;
-            Traffic.Airspace.Update(s_AirspaceFields, new FlightBounds(map.Min.x, map.Min.y, map.Max.x, map.Max.y));
+            Traffic.UpdateAirspace(s_AirspaceFields, new FlightBounds(map.Min.x, map.Min.y, map.Max.x, map.Max.y));
             return Traffic.Airspace;
         }
 
@@ -164,11 +164,16 @@ namespace OpenSquare.Simulation.Transport
         public static void Reset()
         {
             Traffic.Clear();
-            s_Map = MapSession.HasMap ? MapSession.Current : null;
+            AirportNoiseSession.Gate.Clear();
+            Loaded();
         }
 
-        /// <summary>Marks the loaded state as belonging to the map now open (called by the save section).</summary>
-        public static void Loaded() => s_Map = MapSession.HasMap ? MapSession.Current : null;
+        /// <summary>Marks the loaded state as belonging to the map now open (called by the save section); the noise contours follow its movement logs.</summary>
+        public static void Loaded()
+        {
+            s_Map = MapSession.HasMap ? MapSession.Current : null;
+            AirportNoiseSession.MarkDirty();
+        }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -243,6 +248,9 @@ namespace OpenSquare.Simulation.Transport
             // The city's curfew and movement cap (#1422): the planes keep to them, and the contours follow them.
             if (AirportNoiseSession.Refresh(clock.CalendarMs)) NoiseSession.Stale = true;
             traffic.Gate = AirportNoiseSession.Gate;
+            // The day's quieter hours bring fewer planes, and each movement is logged by its hour (#1436).
+            traffic.ArrivalShare = AirportNoiseSession.ArrivalShare;
+            traffic.HourOfDay = AirportNoiseSession.HourOfDay;
 
             // Landing fees and passenger charges, booked as each plane lands at one of the city's airports (#570).
             if (!ReferenceEquals(book, m_ChargedBook))
@@ -267,8 +275,15 @@ namespace OpenSquare.Simulation.Transport
             var bounds = new FlightBounds(min.x, min.y, max.x, max.y);
             // The hour's mean wind, saved with the weather (not its gusts, which views add).
             WindSample wind = WeatherReport.HasWeather ? new WindSample(WeatherReport.Current.WindSpeed, WeatherReport.Current.WindFrom) : WindField.Calm;
+            int logs = traffic.LogsPublished;
             traffic.Step(SimConstants.TickSeconds, AirTrafficSession.Airfields, AirTrafficSession.TypesOn(clock.CalendarMs), bounds,
                 wind.UpwindX, wind.UpwindZ, wind.Speed);
+            if (traffic.LogsPublished != logs)
+            {
+                // The contours follow the movements logged.
+                AirportNoiseSession.MarkDirty();
+                NoiseSession.Stale = true;
+            }
         }
     }
 }

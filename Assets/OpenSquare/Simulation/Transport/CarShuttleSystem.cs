@@ -177,7 +177,7 @@ namespace OpenSquare.Simulation.Transport
             int tps = SimConstants.TicksPerSecond;
             foreach (BusService.Line line in buses.Lines)
             {
-                if (line.Travel != Core.Traffic.TravelMode.Train || line.Freight || line.Def == null || line.Def.Shape != LineShape.TwoWay
+                if (line.Travel != Core.Traffic.TravelMode.Train || (line.Freight && line.Service != Core.Freight.TerminalServiceKind.RollingRoad) || line.Def == null || line.Def.Shape != LineShape.TwoWay
                     || line.Termini == null || line.Termini.Count < 2 || line.Round.Count < 2)
                 {
                     continue;
@@ -386,6 +386,23 @@ namespace OpenSquare.Simulation.Transport
             TransportSystem.Of(World)?.Buses?.ChargeFare(q.Line, q.FareCents);
             return true;
         }
+
+        // ---------------------------------------------------------------- lorries on a rolling road (#1363)
+
+        /// <summary>The rolling roads running now, by line: where lorries drive on and what the terminal's lanes and ramp can do. Set by TransportSystem whenever the lines are built.</summary>
+        public IReadOnlyList<(Core.Freight.RollingRoadSite site, Core.Freight.RollingRoadFigures figures)> RollingRoadSites { get; private set; } =
+            Array.Empty<(Core.Freight.RollingRoadSite, Core.Freight.RollingRoadFigures)>();
+
+        public void SetRollingRoads(IReadOnlyList<(Core.Freight.RollingRoadSite site, Core.Freight.RollingRoadFigures figures)> sites) =>
+            RollingRoadSites = sites ?? Array.Empty<(Core.Freight.RollingRoadSite, Core.Freight.RollingRoadFigures)>();
+
+        /// <summary>
+        /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
+        /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
+        /// as every lorry does while no rolling road runs.
+        /// </summary>
+        public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, Core.Freight.FreightDirection direction,
+            TrafficTravelTimes driving, ulong now) => false;
 
         // ---------------------------------------------------------------- coaches
 

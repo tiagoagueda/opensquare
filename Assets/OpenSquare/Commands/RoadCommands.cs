@@ -527,7 +527,8 @@ namespace OpenSquare.Commands
             }
 
             // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
-            if (OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) is string platform)
+            if ((OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) ??
+                 OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes)) is string platform) // #1363: or beside a loading place
             {
                 Reason = platform;
                 return;
@@ -776,7 +777,7 @@ namespace OpenSquare.Commands
             Plan = RoadNetworkEditor.PlanRoundabout(entityManager, Point, Size);
             if (!Plan.Valid)
             {
-                Reason = JunctionArms.RoundaboutProblem(Plan.Issue);   // issue #632
+                Reason = JunctionArms.RoundaboutProblem(Plan);   // issue #632
                 return;
             }
 
@@ -916,7 +917,8 @@ namespace OpenSquare.Commands
             }
 
             // Track beside a drawn platform (#1388, A8): remove the platform first.
-            if (OpenSquare.Simulation.Stations.PlatformGuard.RemovalRefusal(entityManager, segment) is string platform)
+            if ((OpenSquare.Simulation.Stations.PlatformGuard.RemovalRefusal(entityManager, segment) ??
+                 OpenSquare.Simulation.Freight.FreightGuard.RemovalRefusal(entityManager, segment)) is string platform) // #1363: or beside a loading place
             {
                 Reason = platform;
                 return;

@@ -839,6 +839,102 @@ return {
     kwh_m2_open = 20, kwh_m2_enclosed = 100, kwh_m2_underground = 200, cooling = 1.0,
   },
 
+  -- Freight terminals (#1363) ------------------------------------------------
+  -- Track in freight yards, per rail kind: a preferred_ value warns, the plain one refuses; train_length and the
+  -- fields without a preferred_ twin never refuse. Metres; grades as fractions. Left out: parking_max_grade is the
+  -- kind's in platforms, min_radius the kind's station and yard curve. Regions change single fields.
+  freight_track = {
+    heavy = {
+      train_length = 740,                                          -- the EU's standard train (TEN-T)
+      preferred_parking_max_grade = 0,
+      preferred_loop_max_grade = 0, loop_max_grade = 0.005,
+      preferred_bowl_max_grade = 0.001, bowl_max_grade = 0.004,
+      preferred_hump_descent = 0.04, hump_descent = 0.055,
+      preferred_min_radius = 190, min_radius = 100,
+      preferred_loop_min_radius = 233, loop_min_radius = 200,
+      preferred_hump_min_radius = 190, hump_min_radius = 100,
+      preferred_track_spacing = 4.5, track_spacing = 4.0,
+      preferred_ladder_spacing = 6.1, ladder_spacing = 4.5,        -- people walk between the trains there
+      buffer_clearance = 10, respot_minutes = 10,                  -- each cut of a train longer than its loading track
+      sorted_flat_per_track = 50, sorted_flat_most = 1500, sorted_hump_per_track = 75, sorted_hump_most = 3000,   -- wagons a day
+    },
+    commuter = { inherits = "heavy" },
+    regions = {
+      us = { countries = { "US", "CA" }, heavy = { train_length = 2400, min_radius = 146, preferred_track_spacing = 4.3, loop_max_grade = 0.002 } },
+      cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" }, heavy = { train_length = 1050, preferred_parking_max_grade = 0.0015 } },
+      china = { countries = { "CN" }, heavy = { train_length = 850 } },
+      india = { countries = { "IN" }, heavy = { train_length = 650 } },
+      australia = { countries = { "AU" }, heavy = { train_length = 1800 } },
+      japan = { countries = { "JP" }, heavy = { train_length = 520 } },
+    },
+  },
+
+  -- Loading places and stores (#1363). Places: tonnes an hour each position loads and unloads (m3_per_hour for hoses),
+  -- metres of track a position takes (0: one, however long), the shortest and the widths it may be drawn.
+  freight_places = {
+    preferred_dangerous_zone = 15, dangerous_zone = 7.6,           -- metres kept clear around dangerous goods
+    siding_handling = 2.50,                                        -- a tonne on a firm's own siding
+    trailer_drop_minutes = 10, parcel_t_per_m2 = 0.15, shunt_minutes = 5, parcel_shunt_minutes = 2,
+    -- Whole lorries with their drivers by train; the fare and the lorry's own cost weigh in its choice, nobody is paid.
+    rolling_road = { train_length = 500, stand_minutes = 45, fare = 40, lorry_per_km = 1.20, beyond_kmh = 80, lane_buffer_m = 200 },
+    places = {
+      container_gantry = { load_tph = 600, unload_tph = 600, metres_per_position = 250, min_length = 250, preferred_width = 30, min_width = 22, max_width = 46 },   -- 25 boxes of 24 t an hour
+      container_pad = { load_tph = 480, unload_tph = 480, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      container_platform = { load_tph = 480, unload_tph = 480, metres_per_position = 80, min_length = 80, preferred_width = 12, min_width = 9, max_width = 30 },
+      trailer_transfer = { load_tph = 50, unload_tph = 50, metres_per_position = 17, min_length = 17, preferred_width = 16, min_width = 14, max_width = 30, straight = true },
+      rolling_road_ramp = { metres_per_position = 0, min_length = 30, preferred_width = 10, min_width = 4, max_width = 20, straight = true },
+      goods_dock_rail = { load_tph = 31, unload_tph = 31, metres_per_position = 20, min_length = 20, preferred_width = 20, min_width = 15, max_width = 30 },
+      goods_dock_road = { load_tph = 90, unload_tph = 90, metres_per_position = 4, min_length = 4, preferred_width = 45, min_width = 35, max_width = 80,
+                          preferred_max_grade = 0.02, max_grade = 0.05 },   -- the doors and the lorries' apron
+      vehicle_ramp = { load_tph = 42, unload_tph = 42, metres_per_position = 0, min_length = 10, preferred_width = 10, min_width = 4, max_width = 20 },
+      bulk_loader = { load_tph = 2000, unload_tph = 0, metres_per_position = 0, min_length = 20, preferred_width = 25, min_width = 15, max_width = 60 },
+      bulk_pit = { load_tph = 0, unload_tph = 500, metres_per_position = 25, min_length = 25, preferred_width = 10, min_width = 8, max_width = 30 },
+      rotary_dumper = { load_tph = 0, unload_tph = 2500, metres_per_position = 0, min_length = 40, preferred_width = 30, min_width = 30, max_width = 60 },
+      bulk_grab = { load_tph = 250, unload_tph = 250, metres_per_position = 50, min_length = 50, preferred_width = 15, min_width = 12, max_width = 40 },
+      tank_rack = { m3_per_hour = 78, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      gas_rack = { m3_per_hour = 90, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      timber_yard = { load_tph = 120, unload_tph = 120, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      steel_hall = { load_tph = 150, unload_tph = 150, metres_per_position = 40, min_length = 40, preferred_width = 30, min_width = 22, max_width = 40 },
+      livestock_ramp = { load_tph = 80, unload_tph = 80, metres_per_position = 0, min_length = 10, preferred_width = 6, min_width = 6, max_width = 20 },
+      parcel_platform = { load_tph = 26, unload_tph = 26, metres_per_position = 10, min_length = 20, preferred_width = 6, min_width = 4, max_width = 60 },   -- the platform's width
+    },
+    -- What stores hold: kilograms a square metre of ground; silos in tonnes and tanks in cubic metres, built in steps.
+    storage = {
+      container_stack = { kg_per_m2 = 1200, kg_per_m2_pad = 600 },   -- 1,000 boxes of 20 feet a hectare under a gantry, 500 behind reach stackers, 12 t each
+      stockpile = { kg_per_m2 = 7500 }, silo = { steps = { 500, 1000, 2500, 5000 } },
+      tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 }, gas_tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 },
+      shed = { kg_per_m2 = 1000 }, car_park = { kg_per_m2 = 21 }, log_deck = { kg_per_m2 = 1500 }, pen = { kg_per_m2 = 375 },
+      trailer_park = { kg_per_m2 = 200 }, lorry_park = { m2_per_bay = 125 },
+    },
+  },
+
+  -- Freight parts (#1363), the keys of station_part_costs: euros at the 2024 Western European level, estimates from the
+  -- #1363 research. A silo is per tonne it holds and a tank per cubic metre (per_m3). Posts are people on duty while open.
+  freight_part_costs = {
+    small_gate_posts = 0.25,                                                                    -- a gate lane without containers, trailers or lorry trains
+    yard_track = { per_m = 1000, equipment = 0.1, upkeep = 0.015 }, flat_yard = { posts = 0.05, noise = 105 },
+    hump_crest = { cost = 5000000, equipment = 1, upkeep = 0.015, posts = 12, noise = 120 },     -- on duty day and night
+    bowl_track = { cost = 280000, equipment = 1, upkeep = 0.015 },
+    container_gantry_rmg = { cost = 5200000, equipment = 1, upkeep = 0.035, posts = 1, noise = 97 },
+    container_gantry_rtg = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 100 },
+    reach_stacker = { cost = 550000, equipment = 1, upkeep = 0.09, posts = 1, noise = 107 }, container_pad = { per_m2 = 200, equipment = 0.1, upkeep = 0.01 },
+    goods_shed = { per_m2 = 700, equipment = 0.1, upkeep = 0.015 }, dock_door = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 0.5, noise = 95 },
+    vehicle_ramp = { cost = 150000, equipment = 0.1, upkeep = 0.01, posts = 0.5 },
+    trailer_transfer = { cost = 300000, equipment = 1, upkeep = 0.03, posts = 0.1, noise = 100 },
+    rolling_road_ramp = { cost = 300000, equipment = 0.1, upkeep = 0.015, posts = 2, noise = 100 },
+    trailer_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 }, lorry_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 },
+    parcel_platform = { cost = 30000, equipment = 1, upkeep = 0.03, posts = 0.25, noise = 90 },
+    silo = { per_m3 = 150, equipment = 0.1, upkeep = 0.015 },
+    flood_loader = { cost = 5000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 100 }, track_hopper = { cost = 1500000, equipment = 1, upkeep = 0.035, posts = 0.5, noise = 100 },
+    rotary_dumper = { cost = 10000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 110 }, grab_crane = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 105 },
+    tank_rack = { cost = 400000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 }, gas_rack = { cost = 800000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 },
+    tank_steel = { per_m3 = 200, equipment = 0.1, upkeep = 0.012 }, tank_stainless = { per_m3 = 860, equipment = 0.1, upkeep = 0.012 },
+    tank_cryogenic = { per_m3 = 6000, equipment = 0.1, upkeep = 0.012 }, stockpile = { per_m2 = 50, equipment = 0.1, upkeep = 0.01 },
+    timber_yard = { per_m2 = 60, equipment = 0.1, upkeep = 0.01, posts = 1, noise = 105 }, steel_hall = { per_m2 = 1100, equipment = 0.1, upkeep = 0.015, posts = 1, noise = 108 },
+    livestock_ramp = { cost = 60000, equipment = 0.1, upkeep = 0.01, posts = 0.5, noise = 95 }, pen = { per_m2 = 250, equipment = 0.1, upkeep = 0.01 },
+    car_park = { per_m2 = 60, equipment = 0.1, upkeep = 0.01 }, gate_lane = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 1 },
+  },
+
   -- Road code ---------------------------------------------------------------
   -- Follows Portugal (see core.rules-portugal), the game's reference country.
   traffic = {
@@ -923,18 +1019,61 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
-  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
     regions = {
-      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
-      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
-      -- and the EEA's.
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {
         countries = {
           "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
           "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
         },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
         handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
+      -- The United Kingdom: the EU's aerodrome and air operations rules kept in UK law (UK Reg (EU) 139/2014 and 965/2012), so the
+      -- same values [E: that the UK text keeps each number was not checked, nor CAP 168's for the aerodromes it licenses].
+      -- No least number of handlers.
+      uk = {
+        countries = { "GB" },
+        resa_preferred_m = 240, resa_limit_m = 90,
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,
+        fuel_with_passengers = true,
+        handling = { min_handlers = 0 },
+        heliport = { class1 = 2 },
+        atc = { control_zone_m = 9300 },
+      },
+      -- The United States: the FAA's AC 150/5300-13B (Change 1, 2024) unless another source is named. Parallel runways keep
+      -- ICAO's spacing here too (decision AC11).
+      us = {
+        countries = { "US" },
+        resa_preferred_m = 245,                 -- the runway safety area reaches 1 000 ft past the end (Tables G-9 to G-12): 305 m less the 60 m strip
+        crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
+        taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
+        stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
+        fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
+        fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
+        heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns
+        atc = { control_zone_m = 7800, control_zone_top_m = 762 },   -- Class D: about 4.2 NM, to 2 500 ft (FAA JO 7400.2, chapter 17 section 2)
+      },
+    },
+    noise = {
+      regions = {
+        -- 14 CFR 150, Appendix A: DNL (nights from 22:00 to 07:00 weigh 10 dB, no evening); homes are compatible below 65 dB, so no warning.
+        us = { countries = { "US" }, metric_dnl = true, evening_penalty_db = 0, evening_from_h = 22, night_from_h = 22, zone_warn_db = 0 },
+      },
+    },
+    seaplane = {
+      regions = {
+        us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
       },
     },
   },

@@ -12,6 +12,7 @@ depth_m = 0.63
 height_m = 4.55
 storeys = 1
 icon = "clock"
+props_menu = true
 available = "1880"
 
 [capacity]

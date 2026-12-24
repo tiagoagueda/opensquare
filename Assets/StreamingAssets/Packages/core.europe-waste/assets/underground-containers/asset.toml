@@ -12,6 +12,7 @@ depth_m = 2.6
 height_m = 1.18
 storeys = 1
 icon = "trash-2"
+props_menu = true
 available = "1995"
 
 [capacity]

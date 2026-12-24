@@ -74,7 +74,7 @@ namespace OpenSquare.Presentation.Transport
                 foreach (HeliInAir f in m_InAir)
                 {
                     HeliPad a = f.Outbound ? from : to, b = f.Outbound ? to : from;
-                    float ya = MapSession.GroundHeight(a.X, a.Z) + a.HeightM, yb = MapSession.GroundHeight(b.X, b.Z) + b.HeightM;
+                    float ya = MapSession.GroundHeight(a.X, a.Z) + a.HeightM + a.RiseM, yb = MapSession.GroundHeight(b.X, b.Z) + b.HeightM + b.RiseM;
                     float s = (float)f.Share;
                     float lift = f.Lift * liftScale;
                     var at = new Vector3(math.lerp(a.X, b.X, s), math.lerp(ya, yb, s) + lift, math.lerp(a.Z, b.Z, s));

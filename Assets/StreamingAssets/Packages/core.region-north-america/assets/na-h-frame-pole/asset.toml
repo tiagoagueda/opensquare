@@ -11,6 +11,7 @@ width_m = 8.0
 depth_m = 0.39
 height_m = 18.4
 storeys = 1
+props_menu = true
 available = "1920"
 regions = ["north-america"]
 

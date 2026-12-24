@@ -12,6 +12,7 @@ depth_m = 3.0
 height_m = 1.59
 storeys = 1
 icon = "waves"
+props_menu = true
 
 [capacity]
 households = 0

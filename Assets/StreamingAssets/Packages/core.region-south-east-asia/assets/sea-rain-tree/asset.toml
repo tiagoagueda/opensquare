@@ -12,6 +12,7 @@ depth_m = 21.24
 height_m = 12.9
 storeys = 1
 icon = "tree-deciduous"
+props_menu = true
 regions = ["south-east-asia"]
 available = "1900"
 

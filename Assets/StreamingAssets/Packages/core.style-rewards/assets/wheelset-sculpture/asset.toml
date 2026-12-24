@@ -12,6 +12,7 @@ depth_m = 1.9
 height_m = 2.81
 storeys = 1
 icon = "train-front"
+props_menu = true
 available = "1850"
 
 [capacity]

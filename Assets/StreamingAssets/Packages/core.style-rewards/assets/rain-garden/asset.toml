@@ -12,6 +12,7 @@ depth_m = 4.6
 height_m = 1.23
 storeys = 1
 icon = "sprout"
+props_menu = true
 available = "1990"
 
 [capacity]

@@ -21,9 +21,12 @@ namespace OpenSquare.Core.Modding
         public const string LogPrefix = "OpenSquare: git self-check ";
 
         /// <summary>Runs the check; <paramref name="line"/> is the log line, starting with <see cref="LogPrefix"/> and then "ok" or "FAILED".</summary>
-        public static bool Run(out string line)
+        public static bool Run(out string line) => Run(Path.GetTempPath(), out line);
+
+        /// <summary>The same check, making its folder in <paramref name="temp"/> and not in the computer's temporary folder: the tests give each run its own (#1477).</summary>
+        internal static bool Run(string temp, out string line)
         {
-            string root = Path.Combine(Path.GetTempPath(), "os-git-selfcheck-" + Guid.NewGuid().ToString("N"));
+            string root = Path.Combine(temp, "os-git-selfcheck-" + Guid.NewGuid().ToString("N"));
             try
             {
                 var git = new LibGit2Runner();

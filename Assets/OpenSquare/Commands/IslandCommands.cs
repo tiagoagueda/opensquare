@@ -114,7 +114,8 @@ namespace OpenSquare.Commands
             if (PlatformBuilds.Overlapping(em, near, plan.Near.Side, plan.Near.From, plan.Near.To) != Entity.Null ||
                 PlatformBuilds.Overlapping(em, far, plan.Far.Side, plan.Far.From, plan.Far.To) != Entity.Null)
             {
-                Reason = PlatformBuilds.Overlaps;
+                Reason = Simulation.Freight.FreightGuard.PlatformRefusal(em, near, plan.Near.Side, plan.Near.From, plan.Near.To) ??
+                         Simulation.Freight.FreightGuard.PlatformRefusal(em, far, plan.Far.Side, plan.Far.From, plan.Far.To) ?? PlatformBuilds.Overlaps;
                 return;
             }
 
@@ -304,7 +305,8 @@ namespace OpenSquare.Commands
             if (!relays && (PlatformBuilds.Overlapping(em, near.Segment, plan.Near.Side, plan.Near.From, plan.Near.To, b.Near) != Entity.Null ||
                             PlatformBuilds.Overlapping(em, far.Segment, plan.Far.Side, plan.Far.From, plan.Far.To, b.Far) != Entity.Null))
             {
-                Reason = PlatformBuilds.Overlaps;
+                Reason = Simulation.Freight.FreightGuard.PlatformRefusal(em, near.Segment, plan.Near.Side, plan.Near.From, plan.Near.To) ??
+                         Simulation.Freight.FreightGuard.PlatformRefusal(em, far.Segment, plan.Far.Side, plan.Far.From, plan.Far.To) ?? PlatformBuilds.Overlaps;
                 return;
             }
 

@@ -12,6 +12,7 @@ depth_m = 0.55
 height_m = 1.1
 storeys = 1
 icon = "armchair"
+props_menu = true
 available = "1950"
 regions = ["north-america"]
 

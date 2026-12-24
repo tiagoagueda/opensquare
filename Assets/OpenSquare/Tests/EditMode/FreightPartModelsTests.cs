@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Pictures;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The freight terminals' models (#1363, core.freight-parts, <c>Tools/assets/freight_parts.py</c>): each shipped at the
+    /// size its table says, every kind of place and store drawn but the livestock ones (#1365) and what airports report
+    /// (#1421), its pieces on its footprint, its store drawn as full as it is; the wagons and the milk lorry no other pack
+    /// has, on every gauge; and the glyphs. Plain .NET.
+    /// </summary>
+    public class FreightPartModelsTests
+    {
+        const string PackageId = "core.freight-parts";
+
+        static readonly FreightPlaceRules Rules = FreightPlaceRules.Default();
+
+        static readonly int[] WideGauges = { 1435, 1520, 1668, 1676 };
+        static readonly int[] NarrowGauges = { 1000, 1067 };
+
+        static List<AssetDefinition> s_Assets;
+
+        static string Folder() => Path.Combine(BasePackDatesTests.PackagesFolder(), PackageId);
+
+        static List<AssetDefinition> Shipped()
+        {
+            if (s_Assets != null) return s_Assets;
+            using ModPackage package = ModPackage.Open(Folder());
+            Assert.That(package.Id, Is.EqualTo(PackageId));
+            var errors = new List<string>();
+            List<AssetDefinition> all = AssetDefinition.ReadAll(package, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            return s_Assets = all;
+        }
+
+        static IEnumerable<LoadingPlaceKind> Places() => LoadingPlaceKinds.Drawn.Where(k => k != LoadingPlaceKind.LivestockRamp);
+
+        static IEnumerable<FreightStorageKind> Stores()
+        {
+            for (int k = 1; k < FreightStorageKinds.Count; k++)
+            {
+                if ((FreightStorageKind)k != FreightStorageKind.Pen) yield return (FreightStorageKind)k;
+            }
+        }
+
+        static List<PartPiece> Of(LoadingPlaceKind kind, float length, float width, int positions, float fill = 1f, PlaceFlags flags = PlaceFlags.None)
+        {
+            var into = new List<PartPiece>();
+            FreightPartModels.Pieces(kind, length, width, positions, flags, fill, into);
+            return into;
+        }
+
+        static List<PartPiece> Of(FreightStorageKind kind, float length, float width, int size = 0, float fill = 1f, TankProduct product = TankProduct.None)
+        {
+            var into = new List<PartPiece>();
+            FreightPartModels.Pieces(kind, length, width, size, product, fill, into);
+            return into;
+        }
+
+        static PartModel ModelOf(PartPiece p)
+        {
+            PartModel m = FreightPartModels.All.FirstOrDefault(x => x.Id == p.Id);
+            Assert.That(m.IsSet, Is.True, p.Id + " is in the table");
+            return m;
+        }
+
+        static void OnItsGround(List<PartPiece> pieces, float length, float width, float reach, string what)
+        {
+            foreach (PartPiece p in pieces)
+            {
+                PartModel m = ModelOf(p);
+                foreach (float s in new[] { p.ScaleX, p.ScaleY, p.ScaleZ }) Assert.That(s, Is.GreaterThan(0f).And.LessThan(20f), $"{what}: {p}");
+                float x = m.Width * p.ScaleX * 0.5f, z = m.Length * p.ScaleZ * 0.5f;
+                Assert.That(p.Across - x, Is.GreaterThanOrEqualTo(-width * 0.5f - 0.02f), $"{what}: {p} off the back");
+                Assert.That(p.Across + x, Is.LessThanOrEqualTo(width * 0.5f + reach + 0.02f), $"{what}: {p} off the front");
+                Assert.That(Math.Abs(p.Along) + z, Is.LessThanOrEqualTo(length * 0.5f + 0.02f), $"{what}: {p} off the end");
+                Assert.That(p.Up, Is.GreaterThanOrEqualTo(0f), $"{what}: {p}");
+            }
+        }
+
+        [Test]
+        public void EachModelIsShippedAtItsSize()
+        {
+            Dictionary<string, AssetDefinition> shipped = Shipped().Where(a => a.Type != BuildingType.Vehicle).ToDictionary(a => AssetDefinition.FullId(PackageId, a.Id));
+            Assert.That(FreightPartModels.All.Select(m => m.Id), Is.EquivalentTo(shipped.Keys), "the table is the package's parts");
+            foreach (PartModel m in FreightPartModels.All)
+            {
+                AssetDefinition a = shipped[m.Id];
+                Assert.That(a.DepthMetres, Is.EqualTo(m.Length).Within(0.02), m.Id + ": its length");
+                Assert.That(a.WidthMetres, Is.EqualTo(m.Width).Within(0.02), m.Id + ": its width");
+                Assert.That(a.HeightMetres, Is.InRange(m.Rise - 0.25f, m.Rise + 0.02f), m.Id + ": its top (a crane stands on its rail, not the ground)");
+            }
+        }
+
+        [Test]
+        public void EveryModelPassesTheChecksWithoutWarnings()
+        {
+            var problems = new List<string>();
+            using ModPackage package = ModPackage.Open(Folder());
+            foreach (AssetDefinition a in Shipped())
+            {
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                problems.AddRange(AssetChecks.Run(a, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{a.Id}: {c}"));
+                Assert.That(a.Description, Is.Not.Empty, a.Id);
+                if (a.Type != BuildingType.Prop) Assert.That(a.Available.HasValue, Is.True, a.Id + ": dated, as the base packs' buildings and vehicles");
+            }
+
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        [Test]
+        public void WhatAYardDrawsByTheHundredIsLight()
+        {
+            using ModPackage package = ModPackage.Open(Folder());
+            foreach ((PartModel m, int most) in new[]
+            {
+                (FreightPartModels.Container, 260), (FreightPartModels.ContainerReefer, 350), (FreightPartModels.Car, 300), (FreightPartModels.LorryBay, 60),
+                (FreightPartModels.LogStack, 800), (FreightPartModels.Trailer, 800), (FreightPartModels.RollCage, 450),
+            })
+            {
+                AssetDefinition a = Shipped().Single(x => AssetDefinition.FullId(PackageId, x.Id) == m.Id);
+                Assert.That(GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}")).Triangles, Is.LessThanOrEqualTo(most), m.Id);
+            }
+        }
+
+        [Test]
+        public void EveryKindIsDrawnButTheLivestockOnesAndTheAirports()
+        {
+            foreach (LoadingPlaceKind kind in Places())
+            {
+                PlaceRule rule = Rules.Of(kind);
+                float length = Math.Max(60f, rule.MinLength);
+                foreach (float width in new[] { rule.Width.Hard, rule.Width.Preferred, rule.WidestWidth })
+                {
+                    foreach (float fill in new[] { 0f, 0.5f, 1f })
+                    {
+                        List<PartPiece> pieces = Of(kind, length, width, Math.Max(1, rule.Positions(length)), fill, PlaceFlags.Reefer);
+                        Assert.That(pieces, Is.Not.Empty, kind.ToString());
+                        OnItsGround(pieces, length, width, FreightPartModels.MaxReach, $"{kind} {width} m wide");
+                    }
+                }
+            }
+
+            foreach (LoadingPlaceKind kind in new[] { LoadingPlaceKind.None, LoadingPlaceKind.LivestockRamp, LoadingPlaceKind.CargoStand, LoadingPlaceKind.UldHall })
+            {
+                Assert.That(Of(kind, 60f, 20f, 2), Is.Empty, kind.ToString());
+            }
+
+            foreach (FreightStorageKind kind in Stores())
+            {
+                List<PartPiece> pieces = Of(kind, 60f, 30f, 1_000);
+                Assert.That(pieces, Is.Not.Empty, kind.ToString());
+                OnItsGround(pieces, 60f, 30f, 0f, kind.ToString());
+            }
+
+            Assert.That(Of(FreightStorageKind.Pen, 60f, 30f), Is.Empty);
+        }
+
+        [Test]
+        public void TheTinyPartsOfConvertedYardsStayOnTheirGround()
+        {
+            foreach (LoadingPlaceKind kind in Places())
+            {
+                if (kind == LoadingPlaceKind.TrailerTransfer || kind == LoadingPlaceKind.RollingRoadRamp || kind == LoadingPlaceKind.ParcelPlatform) continue; // no old yard had one
+                foreach ((float length, float width) in new[] { (12f, 2.4f), (25f, 5f), (100f, 2.4f), (18f, 9f) })
+                {
+                    List<PartPiece> pieces = Of(kind, length, width, 1);
+                    Assert.That(pieces, Is.Not.Empty, kind.ToString());
+                    OnItsGround(pieces, length, width, FreightPartModels.MaxReach, $"{kind} {length} x {width}");
+                }
+            }
+
+            foreach (FreightStorageKind kind in Stores())
+            {
+                foreach ((float length, float width) in new[] { (8f, 2.4f), (2.4f, 2.4f), (14f, 14f) })
+                {
+                    OnItsGround(Of(kind, length, width, 1_000), length, width, 0f, $"{kind} {length} x {width}");
+                }
+            }
+        }
+
+        [Test]
+        public void NothingIsDrawnForNoGround()
+        {
+            Assert.That(Of(LoadingPlaceKind.ContainerPad, 0f, 20f, 1), Is.Empty);
+            Assert.That(Of(LoadingPlaceKind.ContainerPad, float.NaN, 20f, 1), Is.Empty);
+            Assert.That(Of(FreightStorageKind.Stockpile, 20f, float.PositiveInfinity), Is.Empty);
+            Assert.That(Of(LoadingPlaceKind.TankRack, 20f, 10f, 0), Is.Not.Empty, "a place of no position is drawn as one");
+        }
+
+        [Test]
+        public void AMachineStandsAtEachPositionAndReachesTheTrack()
+        {
+            foreach ((LoadingPlaceKind kind, PartModel machine) in new[]
+            {
+                (LoadingPlaceKind.ContainerGantry, FreightPartModels.Portal), (LoadingPlaceKind.BulkLoader, FreightPartModels.BulkLoader),
+                (LoadingPlaceKind.BulkGrab, FreightPartModels.GrabCrane), (LoadingPlaceKind.TankRack, FreightPartModels.TankRack),
+                (LoadingPlaceKind.SteelHall, FreightPartModels.HallCrane), (LoadingPlaceKind.GasRack, FreightPartModels.GasRack), (LoadingPlaceKind.RotaryDumper, FreightPartModels.RotaryDumper),
+            })
+            {
+                PlaceRule rule = Rules.Of(kind);
+                List<PartPiece> pieces = Of(kind, 180f, rule.Width.Preferred, 3).Where(p => p.Id == machine.Id).ToList();
+                Assert.That(pieces.Count, Is.EqualTo(3), kind.ToString());
+                float front = pieces[0].Across + machine.Width * pieces[0].ScaleX * 0.5f - rule.Width.Preferred * 0.5f;
+                Assert.That(front, Is.GreaterThanOrEqualTo(PlatformGeometry.TrackToEdge - 0.01f), kind + ": over the track's centre");
+                Assert.That(pieces.Select(p => p.Along), Is.Ordered);
+            }
+        }
+
+        [Test]
+        public void AStoreIsDrawnAsFullAsItIs()
+        {
+            int Boxes(float fill) => Of(FreightStorageKind.ContainerStack, 100f, 20f, 0, fill).Count;
+            Assert.That(Boxes(0f), Is.EqualTo(0));
+            Assert.That(Boxes(0.5f), Is.InRange((int)(Boxes(1f) * 0.4f), (int)(Boxes(1f) * 0.6f)));
+            Assert.That(Of(FreightStorageKind.ContainerStack, 100f, 20f, 0, 0.5f), Is.EqualTo(Of(FreightStorageKind.ContainerStack, 100f, 20f, 0, 0.5f)), "the same every time");
+
+            foreach (FreightStorageKind kind in new[] { FreightStorageKind.CarPark, FreightStorageKind.LogDeck, FreightStorageKind.TrailerPark })
+            {
+                Assert.That(Of(kind, 100f, 40f, 0, 0.3f).Count, Is.LessThan(Of(kind, 100f, 40f).Count), kind.ToString());
+            }
+
+            float Heap(float fill) => Of(FreightStorageKind.Stockpile, 40f, 30f, 0, fill)[0].ScaleY;
+            Assert.That(Heap(0.2f), Is.LessThan(Heap(1f)));
+            Assert.That(Of(FreightStorageKind.Stockpile, 40f, 30f, 0, 0f), Is.Empty);
+        }
+
+        [Test]
+        public void ATankIsItsProductsAndABiggerOneIsHigher()
+        {
+            Assert.That(Of(FreightStorageKind.Tank, 14f, 14f, 1_000, 1f, TankProduct.Oil)[0].Id, Is.EqualTo(FreightPartModels.Tank.Id));
+            Assert.That(Of(FreightStorageKind.Tank, 14f, 14f, 1_000, 1f, TankProduct.Food)[0].Id, Is.EqualTo(FreightPartModels.TankFood.Id));
+            Assert.That(Of(FreightStorageKind.GasTank, 14f, 14f, 1_000, 1f, TankProduct.Gas)[0].Id, Is.EqualTo(FreightPartModels.GasTank.Id));
+            PartPiece small = Of(FreightStorageKind.Tank, 14f, 14f, 1_000, 1f, TankProduct.Oil)[0];
+            Assert.That((small.ScaleX, small.ScaleY, small.ScaleZ), Is.EqualTo((1f, 1f, 1f)), "built for 1,000 m3 on 14 m");
+            Assert.That(Of(FreightStorageKind.Tank, 20f, 20f, 5_000, 1f, TankProduct.Oil)[0].ScaleY, Is.GreaterThan(1f));
+            Assert.That(Of(FreightStorageKind.Silo, 40f, 16f, 5_000).Count, Is.EqualTo(10), "ten silos of 500 t");
+        }
+
+        [Test]
+        public void ChilledPlacesHaveChilledContainers()
+        {
+            bool Chilled(PlaceFlags flags) => Of(LoadingPlaceKind.ContainerPad, 100f, 30f, 1, 1f, flags).Any(p => p.Id == FreightPartModels.ContainerReefer.Id);
+            Assert.That(Chilled(PlaceFlags.Reefer), Is.True);
+            Assert.That(Chilled(PlaceFlags.None), Is.False);
+        }
+
+        [Test]
+        public void EveryGaugeHasTheWagonsNoOtherPackHas()
+        {
+            List<AssetDefinition> wagons = Shipped().Where(a => a.Role == "wagon").ToList();
+            Assert.That(wagons.Count, Is.EqualTo(3 * 6 + 2 * 4));
+            foreach (AssetDefinition w in wagons)
+            {
+                Assert.That(w.Spec.SystemId, Is.EqualTo("freight"), w.Id);
+                Assert.That(w.Spec.GrossMassTonnes / w.Spec.Axles, Is.LessThanOrEqualTo(25.0), w.Id + ": the usual axle load");
+            }
+
+            bool Has(int gauge, StockClass s) => wagons.Any(w => w.Spec.GaugeMm == gauge && StockClasses.Fits(s, w.Spec));
+            foreach (int gauge in WideGauges.Concat(NarrowGauges))
+            {
+                bool wide = WideGauges.Contains(gauge);
+                Assert.That(Has(gauge, StockClass.FoodLiquid), Is.True, $"milk on {gauge}");
+                Assert.That(Has(gauge, StockClass.Gas), Is.True, $"gas on {gauge}");
+                Assert.That(Has(gauge, StockClass.Parcels), Is.True, $"parcels on {gauge}");
+                Assert.That(Has(gauge, StockClass.Trailer), Is.EqualTo(wide), $"trailers on {gauge}");
+                Assert.That(wagons.Any(w => w.Spec.GaugeMm == gauge && w.Spec.CarriesVehicles.Contains("lorry")), Is.EqualTo(wide), $"lorries on {gauge}");
+                Assert.That(Has(gauge, StockClass.Oil) || Has(gauge, StockClass.Chemicals) || Has(gauge, StockClass.Vehicles), Is.False, $"nothing else on {gauge}");
+            }
+        }
+
+        [Test]
+        public void TheMilkLorryCarriesOnlyFoodLiquids()
+        {
+            AssetDefinition lorry = Shipped().Single(a => a.Id == "milk-tank-lorry");
+            Assert.That(lorry.Spec.FoodGrade, Is.True);
+            Assert.That(StockClasses.Fits(StockClass.FoodLiquid, lorry.Spec), Is.True);
+            Assert.That(StockClasses.Fits(StockClass.Oil, lorry.Spec), Is.False);
+            Assert.That(lorry.Spec.GrossMassTonnes / lorry.Spec.Axles, Is.LessThanOrEqualTo(11.5));
+        }
+
+        [Test]
+        public void EveryKindRoleAndFlagHasItsGlyph()
+        {
+            var glyphs = new List<string> { FreightGlyphs.Gate };
+            glyphs.AddRange(Places().Select(FreightGlyphs.Of));
+            glyphs.AddRange(Stores().Select(FreightGlyphs.Of));
+            glyphs.AddRange(FreightTrackRoles.All.Select(FreightGlyphs.Of));
+            glyphs.Add(FreightGlyphs.Of(FreightTrackRole.None));
+            glyphs.AddRange(new[] { PlaceFlags.Reefer, PlaceFlags.DangerousGoods, PlaceFlags.FoodGrade }.Select(FreightGlyphs.Of));
+            Assert.That(glyphs, Is.Unique);
+            foreach (string glyph in glyphs)
+            {
+                foreach (int size in GlyphNames.Sizes) Assert.That(CorePicturesTests.HasGlyph(glyph, size), Is.True, $"{glyph} at {size}");
+            }
+
+            Assert.That(FreightGlyphs.Of(LoadingPlaceKind.LivestockRamp), Is.Empty);
+            Assert.That(FreightGlyphs.Of(FreightStorageKind.Pen), Is.Empty);
+        }
+    }
+}

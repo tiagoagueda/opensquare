@@ -219,7 +219,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | --- | --- |
 | `icon` | Optional: the pictogram the game's menus show for it, the name of a glyph such as `trees` or `lamp` (see "Glyphs" under "In the game"). A name no package ships a glyph for shows a package |
 | `picture` | Optional: the asset's own picture for the game's menus and cards, a PNG or JPEG in its folder (the path relative to it, such as `picture.png`), square, 64 to 512 pixels a side, at most 256 KB, best on a transparent background. Without one the game renders the model (see "Pictures" under "In the game"). Not `icon`, which names a pictogram. A missing or unusable picture is a warning in the asset editor, not an error: the game renders one instead |
-| `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). Placed so, it is scenery: it gives no service |
+| `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). It also marks a prop meant only for the props menu, such as street furniture, a tree or a sign, so the asset checks count it as used (#1476). Placed so, it is scenery: it gives no service |
 | `type` | `residential`, `commercial`, `office`, `industrial`, `agricultural`, `service`, `transport`, `utility`, `landmark`, `prop` (street furniture and trees) or `vehicle`. The first five grow on zoned land and need `zones` |
 | `zones` | Land-use groups it fits: `residential`, `commercial`, `industrial`, `mixed`, `agricultural`, `natural`, `protected` (the ruleset groups; a test keeps them in step) |
 | `placement` | Optional, for growables in zones of attached buildings (no side gap): where in a row it goes, left and right as seen from the street. `middle` (party walls both sides), `end-left`, `end-right` (the last of a row, its gable windowed on that side), `corner-left`, `corner-right` (a corner building, its second street front on that side). Empty: anywhere, detached or attached. Detached zones grow only models without one |
@@ -255,6 +255,7 @@ wheelchair_spaces = 1
 crew = 1               # driver and staff on board: jobs for the operator
 cargo_m3 = 0.0         # cargo volume
 cargo_kind = "general" # only with cargo, see below
+food_grade = false     # a tank for food liquids only (#1363): with cargo_kind = "liquid"
 doors = 3              # doorways on the kerb or platform side, whatever their leaves (#1371)
 boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
 step_free = true       # low floor or level boarding: today's answer (see "Boarding data" below)
@@ -558,6 +559,7 @@ rtod_m = 120.0             # rejected take-off distance, metres
 tod50_water_m = 490.0      # take-off distance to 50 ft over water, metres: sizes the waterlane
 min_depth_m = 1.2          # least water depth
 max_wave_m = 0.3           # highest wave it takes
+max_current_kt = 6         # strongest current, knots; the ruleset's limit when left out
 amphibian = false          # can also use a runway
 ```
 
@@ -565,7 +567,9 @@ The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop`
 bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
 main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
 (D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
-plane), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
+plane), the `flying-boat` (a twin-turboprop amphibian for 30, code C by its 28.6 m span, 290 km/h),
+the `light-aircraft` and `light-trainer` (code A, with a `field_length_m`, so they fly
+as light traffic: docs/AVIATION.md "Light aircraft"), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
 typical aircraft of the kind, rounded; those the makers do not publish are estimates.
 
 ### Body sections of articulated vehicles (#1330)
@@ -785,6 +789,7 @@ keel_clearance_m = 1.0              # water kept under the keel
 berth_offset_m = 3.0                # where the water is sounded: metres out from the front edge (negative: inside, a pontoon's walkway)
 tonnes_per_hour = 100.0             # also teu_per_hour, passengers_per_hour, vehicles_per_hour
 storage_tonnes = 0.0                # jetties and tank farms (#428): what the tanks hold
+food_grade = false                  # jetties and tank farms (#1363): food liquids only (milk)
 exclusion_m = 0.0                   # jetties and tank farms: the safety distance kept clear of homes
 upkeep_cents_per_year = 4000000     # the city's yearly upkeep besides the staff (issue #570; each kind has a default)
 ```
@@ -1288,7 +1293,13 @@ texture or `asset.toml` and the picture is rendered again the next time the
 game runs; deleting the folder is always safe. A few are made each frame,
 newest request first, so opening a menu never stalls the game; until then
 a plain placeholder shows. A game without a GPU (a dedicated server) makes
-none. Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
+none. The base game's airport parts and ground vehicles, its light aircraft,
+floatplane, wide-body and freighter ship pictures of their own (issue #1431):
+`Tools/assets/asset_pictures.py` lists them and the side each is seen from
+(ground vehicles from their right, where they serve; aircraft from their left,
+where they board), their generators write the `picture` line, and
+`Tools/assets/render_pictures.py -- --only asset/` renders them.
+Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
 `Core/Assets/PictureQueue.cs` (queue and cache names, Unity-free),
 `Presentation/Thumbnails/` (service, renderer, cache).
 
@@ -2304,7 +2315,8 @@ giant 360 m: hull and portholes, lifeboats hung along a recess above it,
 decks of balcony cabins, bridge wings, a sun deck with pools, funnel and
 mast, each the length, beam and air draught of its class); narrow-body
 airliner, regional turboprop, a code E wide-body airliner and freighter
-(64.8 m span, 18.5 m tail, #1425), a floatplane, helicopter, police helicopter,
+(64.8 m span, 18.5 m tail, #1425), a floatplane, a twin-engine flying boat (#1439), a high-wing light aircraft and a low-wing trainer
+(11 and 10 m span, #1430), helicopter, police helicopter,
 hot-air balloon and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
 stand at the waterline, their hulls below it; every boat type and cruise
 class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical European dimensions and EU road limits (2.55 m
@@ -2998,7 +3010,7 @@ below.
 - **Street props:** a street lamp and a transformer pole (drawn in the frame of the game's own street light column and distribution pole, so a kit's `[models]` can set them in their place), a bus shelter with its stop bay, a bin, a stone bench, a tea stall, a hand pump and a roadside shrine.
 - **Name cultures** in `names/*.toml` (`in`, `pk`, `bd`, `lk`, `np`, `bt`, `mv`): invented pairings of common names, in Latin letters.
 - **Region kits** in `regions/*.toml`: one for each country, and `south-asia`, the region's own, for a map with no country. They set metric units, `traffic = "left"`, the building tradition `SouthAsia`, the country's currency and names, and the lamp and pole in `[models]`.
-- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`).
+- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`). With the Iberian 1668 mm they carry their last two figures, 00, 68 and 76, between the rails (#1488).
 
 Not built, and why: street cattle (the game has no animals on roads yet), a Kolkata 1676 mm metro, and the regional road signs (the kits keep the game's metric signs).
 
@@ -3295,6 +3307,34 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   them to the placed part (stairs, escalators and ramps by their rise too)
   or repeats a section along it (footbridge 4 m, underpass 5 m, canopy 10 m,
   screen doors 5 m).
+- **`core.freight-parts`** (`Tools/assets/freight_parts.py`, #1363): what drawn
+  freight terminals are built from, and the stock no other pack has.
+  `freight-<part>`: the rail-mounted gantry and its runway, a rubber-tyred
+  gantry, a reach stacker, 40 ft containers in four colours and a chilled one,
+  the goods shed, open dock and lorry dock door, ramps for new cars and for
+  whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
+  grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
+  silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
+  transfer module (its bed is a `gate-left` node) and a parked trailer, new
+  cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
+  floodlight, the buffer stop and the hump's control tower. Machines and
+  buildings are `transport` (dated), the rest props (`PROPS`), which the props
+  menu shows too. Drawn in the game's axes and mirrored, like the station
+  parts: the track is on the game's +X, the length along +Z, but the origin is
+  the ground in the middle of the model's own bounding box, and the size in the
+  module's `DESIGN` table is exactly that box. `FreightPartModels` repeats the
+  table and says where each stands at a place or a store, stretched, repeated,
+  or as many as it is full; a machine that works over the track reaches up to
+  5.3 m past its place's edge. `FreightPartModelsTests` checks both.
+  Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
+  `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
+  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
+  is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
+  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
+  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
+  prices are estimates of the usual kind of each wagon.
+  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
@@ -3511,7 +3551,12 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
   `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
   gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
-  long sides; and the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`. Parts face
+  long sides; the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`; the parts of
+  heliports and vertiports (#1443: `heli-pad` and `vertipad`, a 26 m site for a 13 m helicopter
+  that the game scales, `heli-stand`, `heli-charger`, `heli-fire-station`, `heli-fire-post`,
+  `heli-deck`, `heli-column` and `heli-core`, the last three stretched to a roof pad's height)
+  and `gbas-station`. The new ones that are not symmetric are mirrored across X at the end
+  (`mirror_x`), because the game negates glTF X. Parts face
   +Z with their working side towards the aircraft; a rail depot,
   goods shed, freight sidings, a level crossing with half barriers,
   signals, a signal gantry, a buffer stop, a footbridge and a signal box
@@ -4844,7 +4889,7 @@ achievement that allows asset packages.
 | `Simulation/Assets/PlacedAssets.cs` | Hand-placed props: component, add and remove, save section |
 | `Commands/AssetCommands.cs` | `PlaceAssetsCommand`, `RemovePlacedAssetsCommand`, `ClearPlacedAssetsCommand` |
 | `Presentation/Assets/AssetModels.cs` | Loading models from packages and drawing them, instanced, in batches of one 256 m map chunk each, skipping batches out of every camera's view (with room for their shadows); `ModelSet` keeps the still parts of instances that stand for many frames in cached batches and poses only the moving parts each frame (#555) |
-| `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content) or listed as props-menu-only or not placed yet (#436) |
+| `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content), says `props_menu = true`, or is listed as found by a prefix or not placed yet (#436, #1476) |
 | `Presentation/Assets/PlacedAssetPresenter.cs` | Draws the placed props |
 | `Presentation/Tools/PropTool.cs`, `UI/Hud/PropsHud.cs` | The props tool, its menu and console commands |
 | `Core/Assets/ForestBrush.cs`, `RunPieces.cs`, `PlacedGroup.cs` | The forest brush's scatter and thinning, fences laid end to end, and copies that turn and mirror (Unity-free, tested in .NET) |

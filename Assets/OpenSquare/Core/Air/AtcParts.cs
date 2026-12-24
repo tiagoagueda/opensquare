@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Air
             return new AirportRunway((ax + bx) * 0.5f, (az + bz) * 0.5f, heading, length, Math.Max(18f, runway.WidthM), elevation, elevation);
         }
 
-        /// <summary>The model a kind is drawn with (core.europe-airports, #1425), empty for none (a GBAS station and an RNAV procedure are drawn as a plain block or not at all).</summary>
+        /// <summary>The model a kind is drawn with (core.europe-airports, #1425), empty for none (an RNAV procedure is not drawn; the GBAS station is #1443's).</summary>
         public static string DefaultAsset(AirportPart p)
         {
             string pack = AirportPartCatalog.Pack;
@@ -90,6 +90,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.AdsbMlat: return pack + "adsb-mlat-mast";
                 case AirportPartKind.GroundRadar: return pack + "ground-radar";
                 case AirportPartKind.Vor: return pack + "vor-beacon";
+                case AirportPartKind.Gbas: return pack + "gbas-station";
                 default: return string.Empty;
             }
         }
@@ -99,7 +100,7 @@ namespace OpenSquare.Core.Air
 
         public static string LitWindsockAsset => AirportPartCatalog.Pack + "windsock-mast";
 
-        /// <summary>The models' footprints, metres (across their front, deep): #1425's sizes; a GBAS station a 20 m plot [E].</summary>
+        /// <summary>The models' footprints, metres (across their front, deep): #1425's sizes; a GBAS station a 20 m plot [E] (#1443).</summary>
         public static (float x, float z) Size(AirportPart p) => p.Kind switch
         {
             AirportPartKind.AfisUnit => (8f, 11f),
