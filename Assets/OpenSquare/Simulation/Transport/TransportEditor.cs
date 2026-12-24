@@ -283,6 +283,7 @@ namespace OpenSquare.Simulation.Transport
             reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
             // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
+            if (SteepReason(em, traffic.Sim, input, from, to, VehiclesOf(em, depot), Name(from), Name(to)) is string steep) return steep; // #1339
             // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
             string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
 
@@ -1337,8 +1338,8 @@ namespace OpenSquare.Simulation.Transport
 
                         // The first reason, unless a later vehicle got further along the line: a train of another
                         // gauge cannot leave the depot at all, which says nothing of where the track is cut (#619).
-                        if (refusal.Reason == null || reached > refusal.Reached) cut = at;
-                        refusal.Offer(why, reached);
+                        // Nor does it hide the slope that stops one of the track's own gauge as early (#1339).
+                        if (refusal.Offer(why, reached, SteepOf(why) != null)) cut = at;
                         reason = refusal.Reason;
                     }
 
@@ -1647,11 +1648,11 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// Whether <paramref name="other"/> can run in one fleet with a line's own
         /// type <paramref name="own"/> (issue #190): the same mode, and the same
-        /// track gauge, wires and ends, so every vehicle keeps to the line's route.
+        /// track gauge, wires and ends, so every vehicle keeps to the line's route;
+        /// gauges compared as the line tool does (#1344).
         /// </summary>
         public static bool MixFits(TransitVehicleType own, TransitVehicleType other) =>
-            own != null && other != null && own.Mode == other.Mode && own.UsesWire == other.UsesWire &&
-            own.GaugeMm == other.GaugeMm && own.DoubleEnded == other.DoubleEnded;
+            FleetFits.Mixes(own, other);
 
         /// <summary>A line's mixed fleet (<see cref="BusLineVehicleMix"/>): the other types it runs and how many of each; empty for none.</summary>
         public static List<(string type, int count)> MixOf(EntityManager em, Entity e)

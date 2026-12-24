@@ -437,6 +437,8 @@
     <Compile Include="$(OsDir)Simulation\Traffic\LaneLocator.cs" />
     <Compile Include="$(OsDir)Simulation\Transport\CallSides.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
+    <!-- The street too steep for a line, found on the way it would take (#1339). -->
+    <Compile Include="$(OsDir)Simulation\Transport\SteepWays.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
     <!-- A road rebuilt in hand and its price (#1314). -->

@@ -58,6 +58,8 @@ namespace OpenSquare.UI
                 m_Detail.Add(cut);
             }
 
+            AddStanding(info, theirs: true); // #1338, #1339
+
             // Its trains and how often they run, as the state runs them.
             var service = Ui.Box("os-row", "os-lines-section");
             var trains = Ui.Box("os-row", "os-lines-stat");
