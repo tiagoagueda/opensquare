@@ -263,6 +263,10 @@ namespace OpenSquare.Tests
                 @"m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));",
                 @"m_Route = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));",
             }),
+            ["Transport/GroundVehicleView.cs"] = ("each ground handler's own colour (data)", new[]
+            {
+                @"material = CityMaterials.Lit(new Color32((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour, 255), 0.5f);",
+            }),
             ["Transport/LineMapView.cs"] = ("the stops' white rim, the fare zones' grey rings and each line's own colour (data)", new[]
             {
                 @"m_Materials[0] = CityMaterials.Unlit(Color.white);",
