@@ -1,6 +1,6 @@
 # Guide page: Approval and elections (issue #673). Format: docs/design/LEARNING.md '#673'.
 # Sources, checked against the code and docs when this page was written:
-#   - docs/POLITICS.md 'Opinion', 'Opinion over time', 'Campaigns and promises', 'Scandals', 'Elections'
+#   - docs/POLITICS.md 'Opinion', 'Opinion over time', 'Interest groups', 'Campaigns and promises', 'Scandals', 'Elections'
 #   - Core/Politics/PoliticsWorld.cs (CampaignDays 90)
 title = "Approval and elections"
 summary = "What people think of the mayor, and how an election is won."
@@ -24,6 +24,10 @@ value = "90 days before"
 [[section.figures]]
 label = "Promises"
 value = "up to 3"
+
+[[section]]
+title = "Interest groups"
+text = "Neighbourhood associations, the business association and the environmental group each ask for a few things. Meet them and their members warm to the mayor; ignore them for half a year and they cool. In the campaign each group endorses a party. Promise what a group asks and it may back yours."
 
 [[section]]
 title = "Election day"

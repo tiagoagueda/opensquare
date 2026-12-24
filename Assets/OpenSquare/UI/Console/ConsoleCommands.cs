@@ -378,6 +378,7 @@ namespace OpenSquare.UI
             IrrigationConsole.Register();
             ReservoirWaterConsole.Register();
             PolicyConsole.Register(); // issues #318, #319
+            PoliticsConsole.Register(); // issues #756, #757
             TerritoryConsole.Register();
             AgreementsConsole.Register();
             ProtectedAreaConsole.Register();

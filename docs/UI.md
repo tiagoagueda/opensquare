@@ -1267,7 +1267,7 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 |---|---|---|
 | Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land), Concessions (`ConcessionsView`) |
 | Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
-| Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
+| Politics | `politics.panel` | Assembly, Parties, Public opinion, Interest groups (#756), Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
 | Team | `politics.team` | the offices |
 | Lines and timetables | `transport.lines.panel` | the lines |
 | Statistics | `statistics` | a tab per area |
@@ -1931,7 +1931,9 @@ drag to move the camera.
 
 The Opinion map mode (`OpinionOverlay`) tints the
 ground from households' opinions and hosts its legend (a `MapLegend`) as a
-`HudPanel` (see [POLITICS.md](POLITICS.md)).
+`HudPanel` (see [POLITICS.md](POLITICS.md)). The map button on an open
+proposal's card turns it to that proposal (`OpinionOverlay.ShowProposal`,
+issue #757), with a bar per area under the legend.
 The Accessibility and Walkability map modes (`AccessibilityOverlay`) tint the
 ground from the accessibility number layers: jobs within 30 minutes by one
 mode at a time (the legend's last row steps through on foot, by bike, by

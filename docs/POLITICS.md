@@ -61,6 +61,61 @@ approves. It shows approval of the mayor; the legend's last row switches
 it to satisfaction with one topic at a time. It is rebuilt once a game day
 while shown (at most every two seconds) and only reads `Electorate`.
 
+**Consultations on the map** (issue #757). An open proposal's card has a
+button that turns the Opinion map to it and moves the camera to its place:
+blue where the households support it, pale where they are undecided, red
+where they object (`OpinionMap.ForProposal`, by each household's stance as the
+consultation counts it, `Electorate.StatedStance`). Under the legend each area
+has a bar with its figures on mouse-over (`ConsultationAreas`): the districts
+the players drew, the most opposed first, or, in a town with none, rings
+around the proposal's place (around the middle of the town for a proposal
+with no place). The areas add up to the town's own count, and the legend also
+gives those within the proposal's reach and the sides the interest groups
+take. The legend's last row goes back to the mayor's approval.
+Not yet: how each area's view moved while the consultation ran.
+
+**Interest groups** (issue #756, `InterestGroup`, `PoliticsWorld.Groups.cs`).
+Residents organise: a neighbourhood association per district the players drew
+or, where none is drawn, per square kilometre (named after its main street),
+where at least 50 electors live; the town's business association; and its
+environmental group (20 members each). Who belongs is worked out each day from
+the household: homeowners and people over 45 join their association more often, those
+who earn well above the town's mean the business association, those with green
+views and more schooling the environmental group. A household may belong to
+several.
+
+- *Demands.* Each term a group asks for up to three things, in the terms
+  campaign promises are made in: an association its members' two worst
+  worries, businesses a frozen or lower business tax, jobs or commutes, the
+  environmental group cleaner air, parks or public transport. "Improve" is
+  measured on the group's own members, and a park or school counts for the
+  association whose area it stands in. A contested project an association or
+  the environmental group objects to becomes a demand to stop it.
+- *Mood.* A group's mood towards the mayor starts neutral and moves each month
+  with what it asked and got, or still waits for after half a year; decisions
+  on proposals it took a side on move it at once. A new mayor inherits a
+  quarter of it. The mood moves its members' approval by at most 10 points
+  either way (`GroupApprovalBp`), a part of its own in the approval's reasons.
+- *Sides.* On each proposal a group is for, against or silent, by its
+  members' stances and what it stands for; an association speaks only when a
+  tenth of its members live within reach. Its side moves its members' answer
+  in the consultation, petitions and referendum (`GroupStanceShift`). When a
+  party weighs what voters think before a vote, those the groups moved count by
+  their share of the whole town, so a small group does not speak for a town
+  that is mostly undecided.
+- *Endorsements.* In the campaign each group backs the party that answers it
+  best: closeness, trust, promises that match its demands, and its mood for
+  the mayor's party. It is worth about a kept promise to its members
+  (`GroupEndorsement`) and is looked at daily, so a promise can win one. The
+  Interest groups tab has a button on each demand to promise it.
+
+The town's two groups and its three largest associations make the news.
+Neighbouring municipalities with their own politics have groups too. Groups
+are saved from politics version 16; who belongs and the sides are not, as
+they are counted again each day. Not yet: rules for groups in the ruleset,
+meeting a group between elections, and the groups' part among the reasons a
+referendum gives for its result (they move its votes).
+
 **Opinion over time** (issue #755). On the first day with electors and then
 on the first of each month, politics keeps the town's satisfaction with each
 topic and the mayor's approval (`PoliticsWorld.TopicPolls`, the latest 240
