@@ -247,8 +247,8 @@ namespace OpenSquare.UI
         };
 
         /// <summary>What an item is made of, marked for translation.</summary>
-        // TRANSLATORS: A paved square people walk across, as a kind of thing on the map
         static string NameOf(SurfaceItem item) => Core.Roads.Paint.RoadPaint.Is(item.Kind) ? Core.Roads.Paint.RoadPaint.NameOf(item)
+            // TRANSLATORS: A paved square people walk across, as a kind of thing on the map
             : item.Kind == SurfaceKind.Plaza ? Translations.Mark("Plaza")
             : item.Kind == SurfaceKind.Stamp ? SurfaceStamps.Of(item.Material)?.Name ?? item.Material
             : SurfaceMaterials.Of(item.Material)?.Name ?? item.Material;

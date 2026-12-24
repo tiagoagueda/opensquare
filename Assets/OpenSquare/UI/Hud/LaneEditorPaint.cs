@@ -44,11 +44,11 @@ namespace OpenSquare.UI
         {
             if (context.Selected < 0) return null;
             VisualElement block = null;
-            Add(context.Selected, "chevrons-up", -90f);
-            Add(context.Selected + 1, "chevrons-up", 90f);
+            LineRow(context.Selected, "chevrons-up", -90f);
+            LineRow(context.Selected + 1, "chevrons-up", 90f);
             return block;
 
-            void Add(int boundary, string icon, float turn)
+            void LineRow(int boundary, string icon, float turn)
             {
                 CrossSection section = context.Section;
                 if (!RoadPaintEdits.HasLaneLine(section, boundary)) return;

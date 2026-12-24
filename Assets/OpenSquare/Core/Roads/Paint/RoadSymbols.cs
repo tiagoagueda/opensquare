@@ -44,10 +44,15 @@ namespace OpenSquare.Core.Roads.Paint
             Drawn(Diamond, Translations.Mark("Diamond"), "diamond", 1f, 3f, Lozenge),
             // TRANSLATORS: A picture painted on a road (#1406): a cross of two bars, for ambulances. Short text: keep the translation short too
             Drawn(Cross, Translations.Mark("Cross"), "ambulance", 1.2f, 1.2f, Plus),
+            // TRANSLATORS: A picture painted on a road (#1406): an arrow for driving straight on. Short text: keep the translation short too
             Turning("arrow", TurnMask.Straight, Translations.Mark("Arrow straight on"), "os-turn-straight"),
+            // TRANSLATORS: A picture painted on a road (#1406): an arrow for turning left. Short text: keep the translation short too
             Turning("arrow-left", TurnMask.Left, Translations.Mark("Arrow left"), "os-turn-left"),
+            // TRANSLATORS: A picture painted on a road (#1406): an arrow for turning right. Short text: keep the translation short too
             Turning("arrow-right", TurnMask.Right, Translations.Mark("Arrow right"), "os-turn-right"),
+            // TRANSLATORS: A picture painted on a road (#1406): an arrow with two heads, straight on and to the left. Short text: keep the translation short too
             Turning("arrow-straight-left", TurnMask.Straight | TurnMask.Left, Translations.Mark("Arrow straight on and left"), "split"),
+            // TRANSLATORS: A picture painted on a road (#1406): an arrow with two heads, straight on and to the right. Short text: keep the translation short too
             Turning("arrow-straight-right", TurnMask.Straight | TurnMask.Right, Translations.Mark("Arrow straight on and right"), "join"),
         };
 

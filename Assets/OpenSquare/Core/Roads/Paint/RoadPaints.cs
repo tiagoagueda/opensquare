@@ -261,6 +261,7 @@ namespace OpenSquare.Core.Roads.Paint
             SurfaceKind.LaneTint => Translations.Mark("Lane colour"),
             // TRANSLATORS: Something painted on a road (#1406): a word. Short text: keep the translation short too
             SurfaceKind.RoadText => Translations.Mark("Painted word"),
+            // TRANSLATORS: Something painted on a road (#1406): a picture, such as a bicycle. Short text: keep the translation short too
             _ => RoadSymbols.Of(item.Text)?.Name ?? Translations.Mark("Painted picture"),
         };
 

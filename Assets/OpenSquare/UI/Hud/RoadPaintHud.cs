@@ -115,8 +115,10 @@ namespace OpenSquare.UI
             }
 
             Func<bool> marking = () => tool.Is(TextId) || tool.Is(SymbolId);
+            // TRANSLATORS: A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too
             Option("paint.smaller", "paint-size", 260, "Smaller ([)", "minus", marking, null, () => Resize(-1));
             Option("paint.size", "paint-size", 261, "Size of the marking", "ruler", marking, null, null, () => DisplayUnits.Number(s_Scale * 100.0) + "%");
+            // TRANSLATORS: A button that makes a word or picture painted on a road larger (#1406); the key is in brackets. Short text: keep the translation short too
             Option("paint.larger", "paint-size", 262, "Larger (])", "plus", marking, null, () => Resize(1));
             Option("paint.turn", "paint-size", 263, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", marking, null, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
         }
