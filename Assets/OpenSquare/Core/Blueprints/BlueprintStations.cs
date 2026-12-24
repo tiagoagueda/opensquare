@@ -224,7 +224,7 @@ namespace OpenSquare.Core.Blueprints
         /// Reads the station content of a file of format 2 or 3: what cannot be read is left out and said; a link or platform
         /// left dangling goes with it. A platform or part is named by its index in the file or by its id (#1590).
         /// </summary>
-        void ReadStation(Dictionary<string, object> top, List<string> problems)
+        void ReadStation(Dictionary<string, object> top, HashSet<string> takenIds, List<string> problems)
         {
             if (JsonLite.Obj(top, "preset") is Dictionary<string, object> preset)
             {
@@ -271,7 +271,7 @@ namespace OpenSquare.Core.Blueprints
             });
 
             // The ids first, so a part may link one that comes later in the file.
-            var ids = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> ids = takenIds; // shared with the units, read before (#1587)
             Dictionary<string, int> platformIds = Ids(top, "platforms", MaxPlatforms, ids, problems), partIds = Ids(top, "parts", MaxParts, ids, problems);
 
             // Platforms, keeping each one's index in the file so the parts' references follow what is kept.

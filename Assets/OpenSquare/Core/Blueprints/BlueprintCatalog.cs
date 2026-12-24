@@ -136,7 +136,7 @@ namespace OpenSquare.Core.Blueprints
                     return null;
                 }
 
-                blueprint = Blueprint.Parse(package.ReadText(path), problems);
+                blueprint = Blueprint.Parse(package.ReadText(path), problems, fromPackage: true);
             }
             catch (ModException e)
             {

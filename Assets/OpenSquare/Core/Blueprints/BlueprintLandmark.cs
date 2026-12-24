@@ -51,7 +51,7 @@ namespace OpenSquare.Core.Blueprints
 
     public sealed partial class Blueprint
     {
-        /// <summary>The name of the landmark block in a file's <c>requires</c>: the only feature this game knows.</summary>
+        /// <summary>The name of the landmark block in a file's <c>requires</c>. The features this game knows: <see cref="KnowsFeature"/>.</summary>
         public const string LandmarkFeature = "landmark";
 
         /// <summary>Entries <c>exempt</c>, <c>stands_in_for</c> and <c>former_ids</c> list at most, each.</summary>
@@ -76,7 +76,7 @@ namespace OpenSquare.Core.Blueprints
             {
                 if (!(f is string name)) return "requires is not a list of features";
                 name = Trim(name);
-                if (name != LandmarkFeature && !unknown.Contains(name) && unknown.Count < 8) unknown.Add(name);
+                if (!KnowsFeature(name) && !unknown.Contains(name) && unknown.Count < 8) unknown.Add(name);
             }
 
             return unknown.Count == 0 ? null : $"the file needs what this game does not have: {string.Join(", ", unknown)}";
