@@ -747,6 +747,32 @@ frame.Open();
 Used by the selected card, the dam and river cards and every panel
 listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 
+### The freight terminal's card
+
+`FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of
+parts") opens on a click on any loading place, store or gate; the part clicked is
+picked. Everything is a picture, its name and figures on mouse-over:
+
+- what the terminal still needs, in amber;
+- a bar for each kind of goods, how full its room is, amber when more lies there
+  than there is room for, and the kinds its places work that no wagon carries;
+- its trains, the wagons of one, how often it is divided, the lorries served at
+  once, the wagons its sorting tracks could sort (shown only: no trains of single
+  wagons run yet), its staff and its upkeep;
+- its hours (three choices), its points to the line (both amber until one is
+  chosen, the price on mouse-over), and the train it sends, in the same rows as an
+  old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
+- a tile for each part, amber where something is said against it as it stands
+  (`FreightQueries.WarningOf`, the drawing checks without what stands around it).
+  A click picks one, and the bulldozer below takes that one away.
+
+An old yard's card (`FreightYardInspector`) ends with what it would be as a
+terminal of parts: the goods it would no longer take, its room for the others,
+trains, people and upkeep before and after (`YardConversion.Preview`, kept for ten
+seconds at most), and the button that rebuilds it, off with the reason where it
+cannot be. The texts of both are in `FreightTerminalFacts` (Unity-free,
+`FreightHudTests`). Not covered: naming a terminal, and hours other than the three.
+
 ### Inspecting
 
 With no tool in hand, a left click on the city opens the inspect panel
