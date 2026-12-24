@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
-using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -28,6 +27,9 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Those hired so far; -1 without an economy.</summary>
         public int Workers;
 
+        /// <summary>For a firm's own siding, the premises whose firm pays for all of it (<see cref="FirmSidingBook.PayingSite"/>); -1 when the city does.</summary>
+        public int PayingSite = -1;
+
         /// <summary>Its places, stores, gate and sorting a year, cents, without its staff's wages.</summary>
         public long UpkeepCentsPerYear;
 
@@ -37,7 +39,7 @@ namespace OpenSquare.Simulation.Freight
 
     /// <summary>
     /// The jobs of the freight terminals (#1363, <see cref="TerminalBudget"/>), as the stations' are in their staff book.
-    /// A firm's own siding is not in it: its firm hires and pays for it.
+    /// A firm's own siding is in it too, with who pays: its firm hires there, and without one nobody does.
     /// </summary>
     public static class FreightTerminalStaff
     {
@@ -114,8 +116,7 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>
-        /// Gives models what the city adds to a terminal's parts: the hours it keeps and its staff's id. A firm's siding gets
-        /// the hours alone.
+        /// Gives models what the city adds to a terminal's parts: the hours it keeps and its staff's id.
         /// </summary>
         public static void Describe(EntityManager em, List<TerminalModel> models)
         {
@@ -125,7 +126,7 @@ namespace OpenSquare.Simulation.Freight
                 if (!terminals.TryGetValue(m.Number, out Entity e)) continue;
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(e);
                 m.Hours = HoursOf(t);
-                m.PostId = t.FirmBuilding != 0 ? 0 : TerminalBudget.PostId(PersistentIds.Of(em, e));
+                m.PostId = TerminalBudget.PostId(PersistentIds.Of(em, e));
             }
         }
 
@@ -150,7 +151,7 @@ namespace OpenSquare.Simulation.Freight
             ClosedSeconds = TerminalBudget.SecondsUntilOpen(terminal.Hours, calendarMs, calendarMsPerTick),
         };
 
-        static List<FreightStaffEntry> Collect(EntityManager em, EconomyWorld economy)
+        internal static List<FreightStaffEntry> Collect(EntityManager em, EconomyWorld economy)
         {
             var result = new List<FreightStaffEntry>();
             if (!FreightQueries.Any(em)) return result;
@@ -164,11 +165,13 @@ namespace OpenSquare.Simulation.Freight
             {
                 if (m.PostId == 0 || !terminals.TryGetValue(m.Number, out Entity e)) continue;
                 parts.TryGetValue(e, out long upkeep);
-                int jobs = TerminalBudget.JobsOf(m, costs);
+                int payingSite = FirmSidingBook.PayingSite(m);
+                bool worked = m.Firm == 0 || payingSite >= 0; // nobody works at a siding whose firm has left
+                int jobs = worked ? TerminalBudget.JobsOf(m, costs) : 0;
                 result.Add(new FreightStaffEntry
                 {
-                    Terminal = e, Number = m.Number, PostId = m.PostId, Position = m.Gate, Hours = m.Hours, Posts = TerminalBudget.PostsAt(m, costs, TerminalBudget.HoursPerYear(m.Hours)), Jobs = jobs,
-                    Workers = Hired(economy, m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs),
+                    Terminal = e, Number = m.Number, PostId = m.PostId, Position = m.Gate, Hours = m.Hours, Posts = worked ? TerminalBudget.PostsAt(m, costs, TerminalBudget.HoursPerYear(m.Hours)) : 0f, Jobs = jobs,
+                    Workers = Hired(economy, m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs), PayingSite = payingSite,
                 });
             }
 
@@ -254,17 +257,7 @@ namespace OpenSquare.Simulation.Freight
 
         static void Book(EconomyWorld economy)
         {
-            if (economy?.Budget == null) return;
-            long upkeep = 0;
-            var ids = new List<int>();
-            foreach (FreightStaffEntry e in FreightTerminalStaff.Entries)
-            {
-                upkeep += e.UpkeepCentsPerYear;
-                if (e.Jobs > 0) ids.Add(e.PostId);
-            }
-
-            // TRANSLATORS: a line of the city's budget: what its railway goods terminals cost a month
-            economy.Budget.SetRecurring(TerminalBudget.UpkeepId, Translations.Mark("Freight terminals: upkeep and staff"), StationBudget.MonthlyCents(upkeep, 0, ids, economy.PublicStaff.MonthlyWagesCents));
+            if (economy?.Budget != null) FirmSidingBook.BookCity(economy, FirmSidingCosts.Bills(FreightTerminalStaff.Entries));
         }
     }
 }

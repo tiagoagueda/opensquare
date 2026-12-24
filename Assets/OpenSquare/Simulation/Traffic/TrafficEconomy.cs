@@ -650,14 +650,15 @@ namespace OpenSquare.Simulation.Traffic
         /// A rail shipment by its freight service: an import is handed in at the
         /// railway's end at the map edge for the next train in, to the yard; an
         /// export goes by lorry from the seller to the yard, each load handed in
-        /// there for the next train out as its lorry is unloaded.
+        /// there for the next train out as its lorry is unloaded. At the seller's own
+        /// siding (#1363) no lorry drives: the goods are loaded where they are.
         /// </summary>
         void DispatchByRail(in Shipment shipment, FreightRoute route, CargoClass cargo, ulong now)
         {
             BookFor(route.Line).Stats.Shipments++;
             GoodDef good = GoodOf(shipment.Good);
             Consignment goods = Core.Freight.RailDispatch.Goods(shipment, good, cargo, route, now);
-            if (shipment.FromFirm < 0)
+            if (shipment.FromFirm < 0 || goods.AtSiding)
             {
                 m_Remaining[shipment.Id] = 1;
                 BookFor(goods.Line).Consign(goods);
@@ -819,6 +820,7 @@ namespace OpenSquare.Simulation.Traffic
             foreach (FreightUnloaded off in m_RailOff)
             {
                 Consignment goods = off.Goods;
+                if (book == Rail && goods.AtSiding && TakeOffSiding(off, now)) continue;
                 if (off.Released || !goods.IsImport)
                 {
                     m_Arrivals.Add((off.Released ? now : off.Tick, m_Sequence++, goods.Shipment));
@@ -832,6 +834,53 @@ namespace OpenSquare.Simulation.Traffic
                     good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo), good, goods.Stock, book == Rail ? goods.AlightKey : 0);
                 m_Remaining[goods.Shipment] = left + vehicles - 1;
             }
+        }
+
+        /// <summary>
+        /// Goods of a firm's own siding (#1363). Off a train there they are at the buyer's door, or go on by lorry to where it
+        /// has moved. Released because the siding closed or went, they go by another terminal of the same railway end, with a
+        /// lorry as other goods do; with none there, an estimate brings them. False: nothing special, as any other goods.
+        /// </summary>
+        bool TakeOffSiding(in FreightUnloaded off, ulong now)
+        {
+            Consignment goods = off.Goods;
+            if (!off.Released && !goods.IsImport) return false;
+            EconomyWorld economy = EconomySession.Current;
+            GoodDef good = GoodOf(goods.Good);
+            Core.Underground.AdrTunnelCode adr = good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo);
+            int left = m_Remaining.TryGetValue(goods.Shipment, out int l) ? l : 1;
+            if (!off.Released)
+            {
+                ulong at = math.max(now, off.Tick);
+                Firm buyer = economy != null && goods.Firm < economy.Firms.Count ? economy.Firms[goods.Firm] : null;
+                if (buyer == null || Core.Freight.RailDispatch.AtItsDoor(Rail, goods, buyer.SiteId))
+                {
+                    m_Arrivals.Add((at, m_Sequence++, goods.Shipment));
+                    return true;
+                }
+
+                int lorries = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, buyer.Position, goods.ToFirm, goods.LinkId, goods.Cargo, goods.MassKg, at, null, adr, good, goods.Stock, goods.AlightKey);
+                m_Remaining[goods.Shipment] = left + lorries - 1;
+                return true;
+            }
+
+            if (!Core.Freight.RailDispatch.TryEnds(economy, goods, out MapPoint firm, out MapPoint link)) return false;
+            if (!Core.Freight.RailDispatch.TryOnward(Rail, goods, good, firm, link, now, out Consignment onward))
+            {
+                Stats.Estimated++;
+                m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(firm, link, TransportMode.Rail) * SimConstants.TicksPerSecond), m_Sequence++, goods.Shipment));
+                return true;
+            }
+
+            if (onward.IsImport)
+            {
+                Rail.Consign(onward);
+                return true;
+            }
+
+            int sent = Drive(goods.Shipment, firm, goods.Firm, goods.LinkId, onward.Yard, -1, goods.LinkId, goods.Cargo, goods.MassKg, now, onward, adr, good, onward.Stock);
+            m_Remaining[goods.Shipment] = left + sent - 1;
+            return true;
         }
 
         /// <summary>Writes the freight trains' goods (TransitRunsSaveSection, after the lines in motion).</summary>

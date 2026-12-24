@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Freight
     /// </summary>
     public interface IFreightTerminals
     {
-        /// <param name="building">The firm's building, whose own siding comes first; 0 for none.</param>
+        /// <param name="building">The firm's premises (<see cref="Firm.SiteId"/>, not the building's persistent id), whose own siding comes first; -1 for none.</param>
         bool Carries(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
 
         /// <summary>Kilograms the chosen terminal still takes. <paramref name="wantedKg"/>: what the firm would move, of which a parcel share is a part.</summary>

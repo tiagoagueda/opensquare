@@ -5434,7 +5434,26 @@ with these differences. Old yards keep everything above.
   `transport.freight-terminals`. A converted yard no longer pays its flat
   upkeep; what its card said it would pay is summed by the same rules
   (`TerminalLayouts.BuiltUpkeepCents`). The tracks are kept with every other railway. A firm's own siding is
-  not in it.
+  paid by its firm (below).
+- **A firm's own siding** (`TerminalModel.Firm`: the building's persistent
+  id; `FirmSite`: the premises there, by which the economy asks for it): once open it has a line of its own with one train an hour, never a
+  railway end's, and only the firm in that building may use it.
+  - Its goods get on and off the train there, with no lorry at either end
+    (`Consignment.AtSiding`), at €2.50 a tonne for handling instead of €5.00
+    (`siding_handling`, `HandlingCentsPerTonne`). Goods it does not take, or
+    has no room for, go by lorry to a terminal at €5.00. Where the railway end
+    has no other terminal they wait for room.
+  - The city pays to build it. The firm in the building pays its upkeep and
+    its staff's wages, taken as the month closes and shown with its freight
+    (`FirmSidingBook`, `FirmSidingCosts`). Its staff are posts in the labour
+    market as at any terminal. Whoever is in the building when the month
+    closes pays for the whole month.
+  - When the firm leaves, the siding closes, its staff are let go and the city
+    pays the upkeep until another firm moves in.
+  - Goods on their way when it closes or is pulled down go by another terminal
+    of the same railway end, with a lorry (`RailDispatch.TryOnward`); with
+    none there, an estimate brings them. Goods for a firm that has moved go on
+    from the siding by lorry.
 
 ## Cargo ships
 

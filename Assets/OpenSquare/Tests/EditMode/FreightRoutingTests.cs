@@ -21,8 +21,8 @@ namespace OpenSquare.Tests
 
         static RouteCandidate Of(TerminalModel t) => new RouteCandidate { Line = 100 + (int)t.Key, Key = t.Key, Gate = t.Gate, Work = t };
 
-        static int Choose(IReadOnlyList<RouteCandidate> at, string good, long building = 0, Func<long, GoodDef, long> room = null) =>
-            FreightRouting.Choose(at, Good(good), s_Firm, building, FreightDirection.Export, room);
+        static int Choose(IReadOnlyList<RouteCandidate> at, string good, long site = -1, Func<long, GoodDef, long> room = null) =>
+            FreightRouting.Choose(at, Good(good), s_Firm, site, FreightDirection.Export, room);
 
         [Test]
         public void TheNearestTerminalThatTakesTheGoodHasIt()
@@ -42,12 +42,18 @@ namespace OpenSquare.Tests
         public void AFirmsOwnSidingComesFirstAndOthersNever()
         {
             TerminalModel own = Pads(1, 5_000), others = Pads(2, 10);
-            own.Firm = 77;
-            others.Firm = 78;
+            own.Firm = 78; // the buildings' ids, which nobody asks by
+            others.Firm = 77;
+            own.FirmSite = 77;
+            others.FirmSite = 78;
             RouteCandidate[] at = { Of(others), Of(Pads(3, 100)), Of(own) };
             Assert.That(Choose(at, "textiles", 77), Is.EqualTo(2));
             Assert.That(Choose(at, "textiles", 77, (key, _) => key == 1 ? 0 : 1), Is.EqualTo(1), "it is full");
             Assert.That(Choose(at, "textiles"), Is.EqualTo(1));
+            others.FirmSite = 0;
+            Assert.That(Choose(at, "textiles", 0), Is.Zero, "premises may have the id 0");
+            others.FirmSite = -1;
+            Assert.That(Choose(at, "textiles"), Is.EqualTo(1), "no firm in particular has no siding, nor has a building without premises a firm");
         }
 
         [Test]
