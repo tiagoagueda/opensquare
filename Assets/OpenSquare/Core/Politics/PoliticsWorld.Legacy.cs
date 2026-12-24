@@ -120,7 +120,7 @@ namespace OpenSquare.Core.Politics
                 CountPromises(term);
                 AddTerm(term);
                 from = e.Day;
-                party = e.MayorParty;
+                party = e.MayorParty >= 0 && e.MayorParty < m_Parties.Count ? e.MayorParty : PlayerPartyId; // a damaged save names nobody
             }
 
             StartTerm(from);

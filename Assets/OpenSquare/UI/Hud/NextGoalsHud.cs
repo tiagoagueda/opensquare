@@ -98,6 +98,7 @@ namespace OpenSquare.UI
         bool m_ScoreClosed;
         bool? m_SeenFinished;
         readonly Dictionary<string, GoalCardState> m_SeenCards = new Dictionary<string, GoalCardState>();
+        readonly HashSet<string> m_CelebratedCards = new HashSet<string>();
         int m_SeenMet = -1;
         int m_SeenSteps = -1;
         bool m_IdeasWanted;
@@ -565,7 +566,9 @@ namespace OpenSquare.UI
         {
             foreach (GoalCard c in cards)
             {
-                if (c.State == GoalCardState.Met && m_SeenCards.TryGetValue(c.Id, out GoalCardState before) && before == GoalCardState.Open)
+                if (c.State == GoalCardState.Met && m_SeenCards.TryGetValue(c.Id, out GoalCardState before) && before == GoalCardState.Open
+                    // Once for each goal and deadline: one that wavers (a close race in the polls, issue #764) is not celebrated each time.
+                    && m_CelebratedCards.Add(c.Id + " " + c.DeadlineMs + " " + GoalCardViews.Words(c)))
                 {
                     CelebrationHud.Announce(new CelebrationHud.Banner
                     {

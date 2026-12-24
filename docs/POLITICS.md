@@ -263,8 +263,8 @@ approval (average, best, last), the mayor's party's promises kept and broken
 in it, and how it ended. The big builds of a term come from the chronicle
 (`MayorLegacy.Landmarks`). A term of the player's after somebody else's is a
 comeback. The record shows in the politics panel's **Legacy** tab, in the
-scenario debrief and on **Retire as mayor** in the pause menu, which changes
-nothing: the player stays in office or leaves for the main menu. After an
+scenario debrief and on **Retire as mayor** in the pause menu (for the player
+who holds the mayor's office), which changes nothing: the player stays in office or leaves for the main menu. After an
 election a card says how the term that ended went, with a button to the tab.
 Console: `politics legacy`. A save from before terms were recorded works them
 out from its elections, promises and monthly polls (the first starts "before

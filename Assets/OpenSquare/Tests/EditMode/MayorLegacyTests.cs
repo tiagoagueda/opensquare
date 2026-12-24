@@ -108,6 +108,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AMotionOfNoConfidenceEndsTheTerm()
+        {
+            PoliticsWorld w = World();
+            RunDays(w, 40);
+            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+            Proposal motion = w.TableNoConfidence(1);
+            Assert.That(motion, Is.Not.Null);
+            for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
+            Assert.That(w.PlayerIsMayor, Is.False, "the motion should have passed");
+            Assert.That(w.Elections, Is.Empty);
+            TermRecord ended = w.FinishedTerms.Single();
+            Assert.That(ended.How, Is.EqualTo(TermEnd.NoConfidence));
+            Assert.That(ended.PartyId, Is.EqualTo(w.PlayerPartyId));
+            Assert.That(ended.StartDay, Is.EqualTo(GameCalendar.DayNumber(Start)));
+            Assert.That(w.CurrentTerm().StartDay, Is.EqualTo(ended.EndDay));
+            Assert.That(w.CurrentTerm().PartyId, Is.EqualTo(w.MayorPartyId));
+            Assert.That(w.WinBackGoals(), Is.Not.Empty);
+            Assert.That(Load(Save(w)).LegacyTerms().Select(Says), Is.EqualTo(w.LegacyTerms().Select(Says)));
+        }
+
+        [Test]
         public void ATermCountsThePromisesJudgedInIt()
         {
             PoliticsWorld w = World();
@@ -174,6 +195,21 @@ namespace OpenSquare.Tests
             // The save section's migration appends the block's flag alone, which reads the same.
             PoliticsWorld c = Load(older.Concat(new byte[1]).ToArray());
             Assert.That(c.LegacyTerms().Select(Says), Is.EqualTo(b.LegacyTerms().Select(Says)));
+        }
+
+        [Test]
+        public void AnOlderSaveWithADamagedElectionStillLoadsAndSaves()
+        {
+            PoliticsWorld w = World();
+            Win(w);
+            Win(w);
+            w.Elections[0].MayorParty = 99;
+            using var tail = new MemoryStream();
+            using (var o = new BinaryWriter(tail)) w.WriteLegacy(o);
+            byte[] current = Save(w);
+            PoliticsWorld b = Load(current.Take(current.Length - tail.ToArray().Length).ToArray(), 16);
+            Assert.That(b.LegacyTerms().All(t => t.PartyId >= 0 && t.PartyId < b.Parties.Count), Is.True);
+            Assert.DoesNotThrow(() => Load(Save(b)));
         }
 
         [Test]

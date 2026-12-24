@@ -474,7 +474,10 @@ namespace OpenSquare.UI
         {
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
             PoliticsWorld w = PoliticsSession.Current;
-            return w != null && w.Started && w.PlayerIsMayor;
+            if (w == null || !w.Started || !w.PlayerIsMayor) return false;
+            // The players' party governs, but this player may hold another office (a team's councillor, the region's president).
+            GovernanceState team = GovernanceSession.Current;
+            return team == null || team.ActsAs(GovernanceSession.LocalPlayer, team.Definition.HeadOffice);
         }
 
         /// <summary>The pause menu's retirement page (#656): the legacy, then leaving or staying. Nothing changes in the game.</summary>

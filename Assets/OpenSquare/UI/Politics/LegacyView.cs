@@ -65,6 +65,7 @@ namespace OpenSquare.UI
             row.Add(who);
 
             var track = Ui.Box("os-politics-bar", "os-grow");
+            track.style.minWidth = 80f; // the counts and pictures beside it wrap before it is squeezed away
             var fill = Ui.Box("os-politics-bar-fill", t.ApprovalBp >= 5_000 ? "os-politics-good" : "os-politics-mid");
             fill.style.width = Length.Percent(Mathf.Clamp(t.ApprovalBp / 100f, 0f, 100f));
             track.Add(fill);
