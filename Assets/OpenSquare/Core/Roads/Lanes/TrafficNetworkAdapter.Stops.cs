@@ -95,6 +95,44 @@ namespace OpenSquare.Core.Roads.Lanes
             if (back != null) back.Curves = WithCurves(back.Curves, returning);
         }
 
+        /// <summary>
+        /// Cars and buses slow over the road raised to a kerbside tram stop's platform (#1562, C1,
+        /// <see cref="LaneNetwork.RaisedRoads"/>), as over a speed table: a stretch of lower speed on the lanes it lies
+        /// across (<see cref="Lane.Curves"/>). Trams and bicycles keep their speed.
+        /// </summary>
+        static void SlowOverRaisedRoads(LaneNetwork lanes, TrafficNetwork network, int[] trafficLane, int[] reverseLane)
+        {
+            if (lanes.RaisedRoads == null) return;
+            for (int s = 0; s < lanes.RaisedRoads.Length; s++)
+            {
+                Transit.RaisedRoad[] raised = lanes.RaisedRoads[s];
+                if (raised == null) continue;
+                for (int i = lanes.SegmentLaneStart[s]; i < lanes.SegmentLaneStart[s + 1]; i++)
+                {
+                    NetLane lane = lanes.Lanes[i];
+                    if (lane.Pocket || trafficLane[i] < 0) continue;
+                    // A lane running against the street's curve starts at its end.
+                    bool against = lane.Direction == LaneDirection.Backward;
+                    Slow(network.Lanes[trafficLane[i]], lane.Index, against);
+                    if (reverseLane[i] >= 0) Slow(network.Lanes[reverseLane[i]], lane.Index, !against);
+                }
+
+                void Slow(Lane lane, int strip, bool against)
+                {
+                    if (lane.Kind != LaneKind.Driving && lane.Kind != LaneKind.Bus) return;
+                    List<SpeedStretch> slow = null;
+                    foreach (Transit.RaisedRoad r in raised)
+                    {
+                        if (!r.Covers(strip) || !(r.Speed > 0f) || r.Speed >= lane.SpeedLimit) continue;
+                        float from = against ? 1f - r.To : r.From, to = against ? 1f - r.From : r.To;
+                        (slow ??= new List<SpeedStretch>()).Add(new SpeedStretch(math.saturate(from) * lane.Length, math.saturate(to) * lane.Length, r.Speed));
+                    }
+
+                    lane.Curves = WithCurves(lane.Curves, slow);
+                }
+            }
+        }
+
         static IReadOnlyList<SpeedStretch> WithCurves(IReadOnlyList<SpeedStretch> curves, List<SpeedStretch> tapers)
         {
             if (tapers == null) return curves;

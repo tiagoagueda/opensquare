@@ -157,14 +157,14 @@ namespace OpenSquare.Simulation.Transport
         /// <see cref="BeginParkAndRide"/> must have run for this moment. The
         /// park-and-ride options also go to <see cref="GoParkAndRide"/>'s fields.
         /// </summary>
-        TripQuote Quote(in TripRequest t, int age, bool student, bool ownBike, int electricPermille, in QuoteTick now, bool stepFree = false)
+        TripQuote Quote(in TripRequest t, int age, bool student, bool ownBike, int electricPermille, in QuoteTick now, bool stepFree = false, bool luggage = false)
         {
             ModeChoiceParams p = now.Rules.ModeChoice;
             float3 from = t.From.Position, to = t.To.Position;
             float metres = math.distance(from.xz, to.xz);
             var quote = new TripQuote();
             quote.Transit = now.Routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit)
-                { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), KeepPath = now.KeepPaths, StepFree = stepFree }, now.Costs);
+                { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), KeepPath = now.KeepPaths, StepFree = stepFree, Luggage = luggage }, now.Costs);
             Journey journey = quote.Transit?.ToJourney();
             bool commute = t.Purpose == TripPurpose.Work || t.Purpose == TripPurpose.School
                 || (t.Purpose == TripPurpose.Home && (t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School));

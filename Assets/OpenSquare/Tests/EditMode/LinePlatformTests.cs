@@ -127,6 +127,34 @@ namespace OpenSquare.Tests
         LineCall CallOf(Entity line, int i) => Em.GetBuffer<LineCall>(line)[i];
 
         [Test]
+        public void ABranchOffTrackALineCallsAtCostsTheLiveLineMarkup()
+        {
+            // #1532 (S6): idle track at the design price, 30 % more on the point end once a line calls there.
+            Entity track = Track();
+            Entity platform = Draw(0f, Left, 50f, 300f);
+            var branch = new Bezier3(new float3(420f, 0f, 0f), new float3(470f, 0f, 0f), new float3(520f, 0f, -6f), new float3(580f, 0f, -22f));
+            CrossSection single = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 1, Electrification.Overhead, RailRules.Current).Id).Clone();
+            single.SpeedLimit = 40f / 3.6f;
+            long Cents() => RoadNetworkEditor.TrackSwitchCents(Em, branch, single, RoadVerticalMode.FollowTerrain, default);
+
+            long idle = Cents();
+            Assert.That(idle, Is.GreaterThan(0), "the branch lays a switch");
+            Assert.That(RoadNetworkEditor.TrackInService(Em, new[] { track }), Is.False);
+
+            Entity line = Line(1, LineShape.Loop, StationOf(platform));
+            Assert.That(LinePlatforms.Refresh(Em, line), Is.True);
+            Assert.That(RoadNetworkEditor.TrackInService(Em, new[] { track }), Is.True);
+            long live = Cents();
+            byte size = RailSwitches.ForLine(RailKind.Heavy, single.SpeedLimit);
+            Assert.That(live, Is.GreaterThan(idle));
+            Assert.That(live - idle, Is.EqualTo(StationPricing.TurnoutCents(size, RailKind.Heavy, true, true) - StationPricing.TurnoutCents(size, RailKind.Heavy, true, false)),
+                "the live-line share of the point end and the overhead line, and nothing else");
+
+            RoadPlan preview = RoadNetworkEditor.Plan(Em, branch, single, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+            Assert.That(preview.SwitchCents, Is.EqualTo(live), "the preview shows what is charged");
+        }
+
+        [Test]
         public void ACallGetsAFreePlatformThatFitsAndKeepsIt()
         {
             Track();
@@ -322,6 +350,54 @@ namespace OpenSquare.Tests
             Assert.That(CallOf(loaded, 0).Platform, Is.EqualTo(pinned));
             Assert.That(CallOf(loaded, 0).Pinned, Is.True);
             Assert.That(CallOf(loaded, 0).Stop, Is.EqualTo(Em.GetComponentData<Platform>(pinned).Station));
+        }
+
+        /// <summary>#1511: the card greys a platform for the same reason the pin would be refused.</summary>
+        [Test]
+        public void TheCardsReasonIsThePinsOwn()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            Entity b = Draw(0f, Right, From, From + 60f);
+            Entity line = Line(1, LineShape.Loop, StationOf(a));
+            LinePlatforms.Refresh(Em, line);
+            Assert.That(LinePlatforms.PinRefusal(Em, line, 0, a), Is.Null);
+            Assert.That(CallOf(line, 0).Pinned, Is.False, "asking pins nothing");
+            string why = LinePlatforms.PinRefusal(Em, line, 0, b);
+            Assert.That(why, Is.EqualTo(LinePlatforms.Pin(Em, line, 0, b)));
+        }
+
+        /// <summary>#1576: a click on a drawn platform opens the station's card; a click beside it does not.</summary>
+        [Test]
+        public void AClickOnAPlatformPicksItsStation()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            float3 deck = PlatformBuilds.DeckMiddle(Em, a);
+            var inspector = new UI.TransitStopInspector();
+            var down = new UnityEngine.Ray(new UnityEngine.Vector3(deck.x, deck.y + 100f, deck.z), UnityEngine.Vector3.down);
+            Assert.That(inspector.TryPick(Em, down, 101f, out UI.InspectTarget target, out float distance), Is.True);
+            Assert.That(target.Entity, Is.EqualTo(StationOf(a)));
+            Assert.That(distance, Is.EqualTo(100f).Within(3f));
+            Assert.That(inspector.Exists(Em, target), Is.True);
+            var beside = new UnityEngine.Ray(new UnityEngine.Vector3(deck.x, deck.y + 100f, deck.z + 60f), UnityEngine.Vector3.down);
+            Assert.That(inspector.TryPick(Em, beside, 101f, out _, out _), Is.False);
+        }
+
+        /// <summary>#1511: the card shows a call each way, but one at the end of the line, and says which the player pinned.</summary>
+        [Test]
+        public void TheCardListsALinesCallsAtTheStation()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            Entity line = Line(1, LineShape.Loop, StationOf(a));
+            LinePlatforms.Refresh(Em, line);
+            List<UI.StationCard.CallAt> calls = UI.StationCard.CallsAt(Em, line, StationOf(a));
+            Assert.That(calls.Count, Is.EqualTo(1));
+            Assert.That(calls[0].Platform, Is.EqualTo(a));
+            Assert.That(calls[0].Pinned, Is.False);
+            Assert.That(LinePlatforms.Pin(Em, line, 0, a), Is.Null);
+            Assert.That(UI.StationCard.CallsAt(Em, line, StationOf(a))[0].Pinned, Is.True);
         }
     }
 }

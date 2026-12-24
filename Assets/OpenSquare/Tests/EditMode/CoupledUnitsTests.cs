@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 
@@ -187,6 +188,57 @@ namespace OpenSquare.Tests
             Assert.That(TransitVehicleCatalog.Type("+00000000"), Is.Null);
             Assert.That(TransitVehicleCatalog.Type("+00000000"), Is.Null);
             Assert.That(TransitVehicleCatalog.Type("+"), Is.Null);
+        }
+
+        static readonly PowerSystem Ac25 = Named("25kV 50Hz"), Dc3 = Named("3kV DC"), Dc15 = Named("1.5kV DC");
+
+        static PowerSystem Named(string text) => PowerSystem.TryParse(text, out PowerSystem system) ? system : throw new System.ArgumentException(text);
+
+        /// <summary>The Portuguese pair that couples, its units given power systems of the test's own.</summary>
+        static (TransitVehicleType front, TransitVehicleType behind) Pair(ModPackage package, PowerSystem[] front, PowerSystem[] behind)
+        {
+            TransitVehicleCatalog.Refresh(AssetCatalog.Build(new[] { package }));
+            TransitVehicleType a = TransitVehicleCatalog.Type(Unit), b = TransitVehicleCatalog.Type("pt-articulated-emu");
+            a.Spec.PowerSystems = front;
+            b.Spec.PowerSystems = behind;
+            return (a, b);
+        }
+
+        [Test]
+        public void AMixedTrainRunsOnlyOnThePowerSystemsAllItsUnitsShare()
+        {
+            using ModPackage package = ModPackage.Open(PackFolder());
+            (TransitVehicleType both, TransitVehicleType ac) = Pair(package, new[] { Dc3, Ac25 }, new[] { Ac25 });
+            TransitVehicleType train = TransitVehicleCatalog.Formation(new List<TransitVehicleType> { both, ac });
+            Assert.That(train.PowerSystems, Is.EqualTo(new[] { Ac25 }), "not the front unit's 3 kV");
+            Assert.That(TrainRoutes.PowerFits(train, true, false, Ac25, false), Is.True);
+            Assert.That(TrainRoutes.PowerFits(train, true, false, Dc3, false), Is.False, "the unit behind has no power there");
+            Assert.That(TrainRoutes.PowerFits(both, true, false, Dc3, false), Is.True, "alone it still runs there");
+            Assert.That(both.PowerSystems.Length, Is.EqualTo(2), "the unit itself is unchanged");
+
+            (TransitVehicleType any, TransitVehicleType named) = Pair(package, new PowerSystem[0], new[] { Dc3 });
+            Assert.That(TransitVehicleCatalog.Formation(new List<TransitVehicleType> { any, named }).PowerSystems, Is.EqualTo(new[] { Dc3 }), "a unit that names none runs on any");
+        }
+
+        [Test]
+        public void UnitsWithNoPowerSystemInCommonDoNotCoupleButASavedTrainOfThemStillLoads()
+        {
+            using ModPackage package = ModPackage.Open(PackFolder());
+            (TransitVehicleType a, TransitVehicleType b) = Pair(package, new[] { Ac25 }, new[] { Ac25 });
+            string saved = TransitVehicleCatalog.Formation(new List<TransitVehicleType> { a, b }).Id;
+
+            (a, b) = Pair(package, new[] { Ac25 }, new[] { Dc3, Dc15 });
+            var units = new List<TransitVehicleType> { a, b };
+            Assert.That(TransitVehicleCatalog.MixRefusal(units), Is.EqualTo(TransitVehicleCatalog.NoSharedPower));
+            Assert.That(TransitVehicleCatalog.Formation(units), Is.Null);
+            Assert.That(TransitVehicleCatalog.CouplesWith(a), Has.No.Member(b));
+            Assert.That(TransitVehicleCatalog.CouplesWith(a, otherPowerToo: true), Has.Member(b), "the panel shows it greyed, with the reason");
+
+            TransitVehicleType old = TransitVehicleCatalog.Type(saved);
+            Assert.That(old, Is.Not.Null, "a line saved with it keeps its train");
+            Assert.That(old.UnitIds, Is.EqualTo(new[] { a.Id, b.Id }));
+            Assert.That(old.PowerSystems, Is.EqualTo(new[] { Ac25 }), "on the front unit's system, as before");
+            Assert.That(TransitVehicleCatalog.Formation(units), Is.Null, "still no new one");
         }
     }
 }

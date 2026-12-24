@@ -3,13 +3,17 @@ using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Stations;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -37,7 +41,70 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The copy of everything inside a rectangle (a drag, issue #688).</summary>
         public static PlacedGroup Inside(EntityManager em, AreaSelection area) => Take(em, p => area.Contains(p.x, p.y));
 
-        static PlacedGroup Take(EntityManager em, Func<float2, bool> inside)
+        /// <summary>What a copy took when it may hold drawn stations (#1523).</summary>
+        public sealed class Copied
+        {
+            /// <summary>The pieces to hold and draw: all of the copy, or a station blueprint's other pieces.</summary>
+            public PlacedGroup Group;
+
+            /// <summary>The whole copy as a blueprint, put down as a station preset is, when it holds a drawn station; else null.</summary>
+            public Blueprint Station;
+
+            /// <summary>The middle of what a <see cref="Station"/> blueprint was copied from, on the map.</summary>
+            public float2 Middle;
+
+            /// <summary>Why each piece left out was, marked for translation.</summary>
+            public readonly List<string> LeftOut = new List<string>();
+
+            public bool IsEmpty => Station == null && Group.IsEmpty;
+        }
+
+        // TRANSLATORS: Why track is not in a copy that holds a station, after "2 pieces left out: "
+        public static readonly string TrackStays = Translations.Mark("a copied station goes onto track that is there, so track is not copied with it");
+
+        /// <summary>As <see cref="Near"/>, with the drawn stations there (#1523).</summary>
+        public static Copied WithStationsNear(EntityManager em, float2 centre, float radius)
+        {
+            float r2 = radius * radius;
+            return WithStations(em, p => math.distancesq(p, centre) <= r2);
+        }
+
+        /// <summary>As <see cref="Inside"/>, with the drawn stations there (#1523).</summary>
+        public static Copied WithStationsInside(EntityManager em, AreaSelection area) => WithStations(em, p => area.Contains(p.x, p.y));
+
+        /// <summary>
+        /// The copy of everything inside, drawn stations too (<see cref="StationCopier"/>). With a station it is a blueprint that
+        /// fits onto track as a preset does, its other pieces turned into the station's frame; the railway and tram track
+        /// inside is left out, for the copy stands beside track already laid and never brings a throat (X4).
+        /// </summary>
+        static Copied WithStations(EntityManager em, Func<float2, bool> inside)
+        {
+            var copied = new Copied();
+            Blueprint station = StationCopier.Take(em, inside, copied.LeftOut, out PresetPose pose);
+            if (station == null)
+            {
+                copied.Group = Take(em, inside);
+                return copied;
+            }
+
+            PlacedGroup others = Take(em, inside, copied.LeftOut);
+            float2 at = pose.Local(new float2(others.OriginX, others.OriginZ));
+            others.Turn(-pose.Heading);
+            Blueprint pieces = BlueprintSections.ToBlueprint(others, string.Empty, null);
+            StationCopy.Add(station, pieces, at.x, at.y);
+            station.Traffic = pieces.Traffic;
+            station.Created = pieces.Created;
+            // TRANSLATORS: The name of a copied drawn station until the player gives it one
+            station.Name = Translations.T("Station");
+            float2 middle = StationCopy.Measure(station);
+            copied.Station = station;
+            copied.Middle = pose.Apply(middle.x, middle.y);
+            copied.Group = BlueprintSections.ToGroup(station, new List<string>());
+            return copied;
+        }
+
+        /// <summary>Everything inside but drawn stations; with <paramref name="trackLeftOut"/> no railway or tram track, each said in it.</summary>
+        static PlacedGroup Take(EntityManager em, Func<float2, bool> inside, List<string> trackLeftOut = null)
         {
             var picked = new List<(string assetId, float x, float z, float yaw, float size)>();
             foreach (PlacedAsset placed in PlacedAssets.All(em))
@@ -49,11 +116,11 @@ namespace OpenSquare.Presentation.Tools
                 picked.Add((a.FullId, placed.Position.x, placed.Position.y, placed.Yaw, placed.SizeFactor));
             }
 
-            return PlacedGroup.Of(picked, Roads(em, inside), Wires(em, inside), Services(em, inside), Facilities(em, inside));
+            return PlacedGroup.Of(picked, Roads(em, inside, trackLeftOut), Wires(em, inside), Services(em, inside), Facilities(em, inside));
         }
 
         /// <summary>The road and track segments with both ends inside, as PlacedGroup.Of takes them.</summary>
-        static List<(float[] points, int vertical, object section)> Roads(EntityManager em, Func<float2, bool> inside)
+        static List<(float[] points, int vertical, object section)> Roads(EntityManager em, Func<float2, bool> inside, List<string> trackLeftOut)
         {
             var list = new List<(float[] points, int vertical, object section)>();
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
@@ -64,7 +131,14 @@ namespace OpenSquare.Presentation.Tools
                 RoadSegment s = segments[i];
                 if (!inside(s.Curve.A.xz) || !inside(s.Curve.D.xz)) continue;
                 if (em.HasComponent<LandmarkDeck>(entities[i])) continue;
-                list.Add((Points(s.Curve), (int)s.Vertical, SegmentCrossSection.Read(em, entities[i])));
+                CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                if (trackLeftOut != null && section != null && section.Network != TrackNetwork.Road)
+                {
+                    trackLeftOut.Add(TrackStays);
+                    continue;
+                }
+
+                list.Add((Points(s.Curve), (int)s.Vertical, section));
             }
 
             return list;

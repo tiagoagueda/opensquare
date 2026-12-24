@@ -326,7 +326,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 float x = OnStretch(s, place, d), rear = x - agent.Profile.Length, length = StretchLength(s);
                 if (x < 0f || rear >= length) continue;
-                if (agent.Mode != TravelMode.Tram && m_StopHolds.TryGetValue(lane, out float held) && d > held) return false;
+                // (A bus setting off from the berth ahead of the tram is past it: BusService lets nobody behind go first, #1568.)
+                if (agent.Mode != TravelMode.Tram && agent.Mode != TravelMode.Bus && m_StopHolds.TryGetValue(lane, out float held) && d > held) return false;
                 for (int k = 0; k < s.Lanes.Length; k++)
                 {
                     if (k == place) continue;

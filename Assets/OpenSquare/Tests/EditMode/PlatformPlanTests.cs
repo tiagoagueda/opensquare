@@ -320,6 +320,23 @@ namespace OpenSquare.Tests
             Assert.That(side, Is.EqualTo(-1));
         }
 
+        [Test]
+        public void AStretchIsSeenOnTheTrackLaidInItsPlace()
+        {
+            // #1553: the middle piece of three, laid from its far end, joined into one segment 600 m long.
+            Bezier3 whole = Bezier3.Line(float3.zero, new float3(600f, 0f, 0f));
+            Bezier3 back = Bezier3.Line(new float3(400f, 0f, 0f), new float3(200f, 0f, 0f));
+            float2 span = PlatformSpans.Onto(back, 40f, 160f, whole, out bool reversed);
+            Assert.That(span.x, Is.EqualTo(240f).Within(0.05f));
+            Assert.That(span.y, Is.EqualTo(360f).Within(0.05f));
+            Assert.That(reversed, Is.True);
+
+            float2 aside = PlatformSpans.Onto(Bezier3.Line(new float3(200f, 0f, 3f), new float3(400f, 0f, 3f)), 10f, 60f, whole, out reversed);
+            Assert.That(aside.x, Is.EqualTo(210f).Within(0.05f), "square across from a line 3 m aside");
+            Assert.That(aside.y, Is.EqualTo(260f).Within(0.05f));
+            Assert.That(reversed, Is.False);
+        }
+
         // ---- stations: merge distance, parts, kinds ------------------------------------------------------------
 
         [Test]

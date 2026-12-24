@@ -353,6 +353,7 @@ DATES = {
     "station-part-building": ("1830", None),
     "station-part-street-entrance": ("1960", None),
     "station-part-street-entrance-stairs": ("1900", None),
+    "station-part-street-stair-well": ("1900", None),
     "station-part-canopy": ("1850", None),
     "station-part-airlock": ("2020", None),      # with the vacuum tube's station
     "station-part-screen-doors-full": ("1987", None),   # Singapore's first metro line

@@ -105,6 +105,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void PartsOnTheTwoFacesOfAnIslandDoNotStandOnEachOther()
+        {
+            // #1546: an island 8 m wide, a lift 2.8 m in from the far face's edge; the far face's track runs the other way.
+            PartPlatform p = Platform(width: 8f);
+            p.Island = true;
+            PartSpot far = StationPartChecks.FromOtherFace(Spot(StationPartKind.Lift, 20f, 27.8f, 2.8f, 1.8f), 57.8f, 50f, 8f);
+            Assert.That(far.From, Is.EqualTo(50f));
+            Assert.That(far.To, Is.EqualTo(57.8f));
+            Assert.That(far.FromEdge, Is.EqualTo(3.4f).Within(1e-4f), "8 m less its 2.8 m and its own width");
+            var others = new List<PartSpot> { far };
+            Assert.That(StationPartChecks.CheckOnPlatform(p, Spot(StationPartKind.Bench, 52f, 54f, 3.6f, 0.6f), others, rules: Rules, costs: Costs).Refusal?.Check,
+                Is.EqualTo(PartCheck.Overlap));
+            Assert.That(StationPartChecks.CheckOnPlatform(p, Spot(StationPartKind.Bench, 60f, 62f, 3.6f, 0.6f), others, rules: Rules, costs: Costs).Allowed, Is.True,
+                "along from it");
+        }
+
+        [Test]
         public void ACanopysColumnsKeepTheClearWidthOfASmallObstacle()
         {
             PartPlatform p = Platform(width: 3f);

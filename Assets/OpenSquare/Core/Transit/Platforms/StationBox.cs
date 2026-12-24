@@ -49,11 +49,19 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The box's envelope, centred on (<paramref name="x"/>, <paramref name="z"/>) (the middle of the box on the ground
-        /// plane), its length along <paramref name="along"/>; <paramref name="id"/> its owner's id in the underground index.
+        /// plane), its length along <paramref name="along"/>; <paramref name="id"/> its owner's id in the underground index;
+        /// <paramref name="cavern"/>: mined, with an arched roof (<see cref="CrownRise"/>), not dug from the street.
         /// </summary>
-        public UndergroundVolume Volume(long id, float x, float z, Vector2 along, float railLevel) =>
+        public UndergroundVolume Volume(long id, float x, float z, Vector2 along, float railLevel, bool cavern = false) =>
             UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, id, UndergroundStations.BoxDetail), x, z, along, Length, Width,
-                Top(railLevel), Bottom(railLevel));
+                Top(railLevel), Bottom(railLevel), cavern ? CrownRise : 0f);
+
+        /// <summary>
+        /// How far a mined cavern's roof of this size rises from its walls to its crown, m (#1538): as a junction cavern's
+        /// (<see cref="TunnelJunctions.CrownRiseShare"/> of the span), and never more than a third of the depth, so the
+        /// platform's back keeps its headroom. The crown is where the box's roof would be.
+        /// </summary>
+        public float CrownRise => Math.Min(Depth / 3f, Math.Min(TunnelJunctions.MaxCrownRise, Width * TunnelJunctions.CrownRiseShare));
 
         /// <summary>
         /// Why rails <paramref name="railDepth"/> metres below the ground cannot have this box (English, marked for

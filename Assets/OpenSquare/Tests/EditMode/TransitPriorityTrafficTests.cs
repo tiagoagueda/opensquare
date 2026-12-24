@@ -12,7 +12,7 @@ namespace OpenSquare.Tests
         const float Limit = 13.9f;
 
         /// <summary>Tram track west to east and a street south to north, crossing at the origin.</summary>
-        static TrafficNetwork Crossing(out int junction, out int tramIn, out int tramOut, out int tramTurn, out int carTurn)
+        static TrafficNetwork Crossing(out int junction, out int tramIn, out int tramOut, out int tramTurn, out int carTurn, bool buses = false)
         {
             var b = new TrafficNetworkBuilder();
             junction = b.AddIntersection(float3.zero);
@@ -24,6 +24,13 @@ namespace OpenSquare.Tests
             tramOut = b.AddLane(LaneKind.Tram, junction, east, new Polyline(new float3(8f, 0f, 0f), new float3(200f, 0f, 0f)), Limit, 2);
             int carIn = b.AddLane(LaneKind.Driving, south, junction, new Polyline(new float3(2f, 0f, -200f), new float3(2f, 0f, -8f)), Limit, 3);
             int carOut = b.AddLane(LaneKind.Driving, junction, north, new Polyline(new float3(2f, 0f, 8f), new float3(2f, 0f, 200f)), Limit, 4);
+            if (buses)
+            {
+                // As along an island stop buses call at too (#1558).
+                b.SetBusTrack(tramIn, 0f, 0f);
+                b.SetBusTrack(tramOut, 0f, 0f);
+            }
+
             tramTurn = b.AddTurn(tramIn, tramOut);
             carTurn = b.AddTurn(carIn, carOut);
             return b.Build();
@@ -169,6 +176,31 @@ namespace OpenSquare.Tests
             network.SetStopSigns(junction, new[] { tramIn });
             ulong stopped = TramArrives(new TrafficSim(network) { TramPriorityEnabled = false }, tramIn, tramOut);
             Assert.That(first, Is.LessThan(stopped), "without right of way it stops at the line first");
+        }
+
+        [Test]
+        public void ABusOnATramTrackHasNoTramsRightOfWay()
+        {
+            // A stop sign on the track: the bus stops there and a car on the street goes on as if it were alone.
+            ulong CarArrives(bool withBus)
+            {
+                TrafficNetwork network = Crossing(out int junction, out int tramIn, out int tramOut, out _, out int carTurn, buses: true);
+                network.SetStopSigns(junction, new[] { tramIn });
+                var sim = new TrafficSim(network) { TramPriorityEnabled = true };
+                if (withBus) Assert.That(sim.AddTrip(TravelMode.Bus, tramIn, 20f, tramOut, 100f, 0), Is.GreaterThanOrEqualTo(0), "the bus has a way");
+                Turn turn = network.Turns[carTurn];
+                int car = sim.AddTrip(TravelMode.Car, turn.FromLane, 10f, turn.ToLane, 100f, 0);
+                for (ulong tick = 1; tick < 180UL * (ulong)SimConstants.TicksPerSecond; tick++)
+                {
+                    sim.Step(tick);
+                    if (sim.Agents[car].Finished) return tick;
+                }
+
+                Assert.Fail("the car never arrived");
+                return 0;
+            }
+
+            Assert.That(CarArrives(true), Is.LessThanOrEqualTo(CarArrives(false) + (ulong)SimConstants.TicksPerSecond), "the car does not give way to a bus as to a tram");
         }
     }
 }

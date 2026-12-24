@@ -51,6 +51,13 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Whether buses call at new tram islands and capes too, stopping in the track lane (#1558, C2); off: trams only.</summary>
         public bool BusesToo { get; private set; }
 
+        /// <summary>What the player chose for new stops' validators (#1557); null: the region's usual check for the mode (<see cref="Validators"/>).</summary>
+        bool? m_Validators;
+
+        /// <summary>Whether new stops get ticket validators (#1557): as chosen, else where the region's new bus or tram lines check fares at their stops.</summary>
+        public bool Validators =>
+            m_Validators ?? FareChecks.Default(Is(Mode.Tram) ? TransitMode.Tram : TransitMode.Bus).Mode is StationFare.Gates or StationFare.Validators;
+
         /// <summary>The plan under the pointer or being drawn, or null.</summary>
         public StreetStopPlan Plan => m_Plan;
 
@@ -124,6 +131,8 @@ namespace OpenSquare.Presentation.Transport
         public void ToggleStepFree() => StepFree = !StepFree;
 
         public void ToggleBusesToo() => BusesToo = !BusesToo;
+
+        public void ToggleValidators() => m_Validators = !Validators;
 
         bool StepBack()
         {
@@ -228,7 +237,7 @@ namespace OpenSquare.Presentation.Transport
             ShowQuote();
             if (mouse.leftButton.wasReleasedThisFrame)
             {
-                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, m_From, m_To, m_Across, Serves, Shelter, Core.GameSession.IsScenarioEditor, StepFree, m_TakeParking));
+                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, m_From, m_To, m_Across, Serves, Shelter, Core.GameSession.IsScenarioEditor, StepFree, m_TakeParking, Validators));
                 else if (m_Plan != null) SentCommands.Tell(m_Plan.Reason);
                 Cancel();
             }
@@ -237,7 +246,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Plans the stretch as the command will judge it (<see cref="TransportEditor.AskStreetStop"/>); a click's may move along the street to keep its length.</summary>
         void Ask(EntityManager em, Entity segment, float from, float to, float across, bool click)
         {
-            var request = new StreetStopRequest { Serves = Serves, From = from, To = to, Across = across, Shelter = Shelter, StepFree = StepFree };
+            var request = new StreetStopRequest { Serves = Serves, From = from, To = to, Across = across, Shelter = Shelter, StepFree = StepFree, Validators = Validators };
             StreetStopAsk ask = TransportEditor.AskStreetStop(em, segment, request, Core.GameSession.IsScenarioEditor, click, m_Callers);
             m_Plan = ask.Plan;
             m_Redraws = ask.Redraws;

@@ -631,12 +631,15 @@ namespace OpenSquare.Commands
             Moved = PlacedAssets.Move(entityManager, Id, Position, Yaw, out PlacedAsset moved);
             if (!Moved || asset == null || asset.Definition.Decks.Count == 0) return;
 
-            // Its decks go as a demolished road and come back where it now stands.
+            // Its decks go as a demolished road and come back where it now stands, its own platforms with them (#1524).
+            float BaseAt(float2 at) => StructureSpec.BaseHeight(asset.Definition, MapSession.HasMap ? MapSession.GroundHeight(at.x, at.y) : 0f,
+                MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f);
+            float2 old = found.Value.Position;
+            var platforms = Simulation.Stations.LandmarkPlatforms.TakeOff(entityManager, Id, new float3(old.x, BaseAt(old), old.y), found.Value.Yaw);
+            float ground = BaseAt(moved.Position);
             Simulation.Roads.RoadNetworkEditor.RemoveLandmarkDecks(entityManager, new System.Collections.Generic.HashSet<int> { Id });
-            float ground = MapSession.HasMap ? MapSession.GroundHeight(moved.Position.x, moved.Position.y) : 0f;
-            float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
-            Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, Id, asset.Definition, moved.Position, moved.Yaw,
-                StructureSpec.BaseHeight(asset.Definition, ground, sea));
+            Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, Id, asset.Definition, moved.Position, moved.Yaw, ground);
+            platforms.PutBack(entityManager, new float3(moved.Position.x, ground, moved.Position.y), moved.Yaw);
         }
 
         static string UnderStructureAt(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees)

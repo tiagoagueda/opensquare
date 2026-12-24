@@ -1435,7 +1435,9 @@ facilities and assets that say `props_menu = true`. The menu's move tool
 picks up any hand-placed asset (click it: of several under the pointer, the
 smallest footprint), keeps its heading (R and G work as in placing) and puts
 it down at the next click (`MovePlacedAssetCommand`; a structure's decks go
-with it, docs/ROADS.md); right-click or Escape lets go. A move off the map,
+with it, docs/ROADS.md, and a landmark's own exempt platforms on them with
+their stations, `LandmarkPlatforms`, #1524; a platform a player drew there
+refuses the move); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
 could not be placed, is refused and the tool says why. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
@@ -1513,6 +1515,13 @@ lands. Mirroring flips the layout and the headings; a model itself is not
 mirrored, so a lamp's arm still reaches the same way from its post, and a
 road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
 `CopyPieces`). A landmark's own decks stay with it.
+
+A drawn station wholly inside is copied too (#1523). The copy is then put
+down as a station preset is: it snaps to the railway or tram track under
+the cursor, with everything else in the copy placed about the station, and
+no railway or tram track is copied with it. docs/TRANSIT.md "Station
+presets" says what of a station comes along. Saving it keeps it as it was
+copied, whichever way it is turned or mirrored in the hand.
 
 **Blueprints** (issue #688) are copies kept as files. The props menu's
 blueprint buttons save the copy held as a blueprint of the player's own
@@ -3311,9 +3320,11 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   underpass, foot crossing, concourse, concourse over the tracks, building,
   street entrance, stairs from the street, canopy, bench, end barrier, end
   ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
-  validator, ticket machine, staff point, control room, vacuum plant) and two
-  pieces the view adds (`station-part-support`, a trestle under a deck's end;
-  `station-part-crossing-light`); type `transport` (dated) but for the
+  validator, ticket machine, staff point, control room, vacuum plant) and four
+  pieces the view adds (`station-part-support`, a trestle under a deck;
+  `station-part-crossing-light`; `station-part-canopy-column`; and
+  `station-part-street-stair-well`, a flight of the stairs from the street,
+  #1525); type `transport` (dated) but for the
   furniture and the low parts, which are props (`PROPS`). They are drawn in
   the game's axes and mirrored for the glTF X the game negates (on a
   platform the edge is the game's +X); origin on the part's floor in the
@@ -4416,6 +4427,10 @@ track, turned along the chord between them (`CarPlacement`), so the cars
 of an articulated unit meet end to end on curves over the bogies they
 share; any other car is drawn as before, turned the way the track points
 at its front.
+A coach that no train names as its `middle_car` or in its `formation` would
+be offered as a train without a locomotive, so every shipped coach is named
+by one (#1574; `ShippedCouplersTests`): the Middle East's sleeper coaches
+run three at the back of `me-intercity-loco`'s train, behind six day coaches.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
@@ -4433,7 +4448,8 @@ one takes that one's whole name. The names several shipped units share are
 articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
 CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
 intercity locomotives). A matching name is not enough: units of
-different kinds of train, gauges or energy never couple
+different kinds of train, gauges or energy never couple, nor units
+with no power system in common
 (`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
 their railway's plain type; the cars inside a unit name none, and neither
 does a vehicle whose coupler was not found, which couples with its own

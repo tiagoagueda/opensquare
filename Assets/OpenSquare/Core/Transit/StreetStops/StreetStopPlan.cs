@@ -57,6 +57,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>A shelter instead of a plain pole.</summary>
         public bool Shelter;
 
+        /// <summary>Ticket validators on the stop, one a berth (#1557).</summary>
+        public bool Validators;
+
         /// <summary>
         /// Step-free boarding at a kerbside stop or a cape (#1403, C1, C9): a raised kerb or platform with a ramp beyond each
         /// end of the boarding, and at a kerbside tram stop with traffic lanes before the track the road raised to it.
@@ -287,6 +290,7 @@ namespace OpenSquare.Core.Transit
 
             plan.AddMarkings(section);
             plan.Price(request.Shelter, costs, factors);
+            plan.FitValidators(request.Validators, costs, factors); // #1557
             return plan;
         }
 
@@ -541,11 +545,20 @@ namespace OpenSquare.Core.Transit
         {
             Markings.Clear();
             if (Serves != StreetStopServes.Buses || Strip < 0 || Strip >= section.Lanes.Count) return;
-            Unity.Mathematics.float2 edges = section.LaneEdges(Strip);
-            float near = Side > 0 ? edges.y : edges.x, far = Side > 0 ? edges.x : edges.y;
-            Markings.Add(new StreetStopMarking(From, From, near, far, false));
-            Markings.Add(new StreetStopMarking(To, To, near, far, false));
-            Markings.Add(new StreetStopMarking(From, To, far, far, true));
+            Markings.AddRange(MarkingsOf(section, Strip, Side, From, To));
+        }
+
+        /// <summary>A bus stop's markings from its record alone, for what is drawn of a built one (#1550).</summary>
+        public static StreetStopMarking[] MarkingsOf(CrossSection section, int strip, int side, float from, float to)
+        {
+            Unity.Mathematics.float2 edges = section.LaneEdges(strip);
+            float near = side > 0 ? edges.y : edges.x, far = side > 0 ? edges.x : edges.y;
+            return new[]
+            {
+                new StreetStopMarking(from, from, near, far, false),
+                new StreetStopMarking(to, to, near, far, false),
+                new StreetStopMarking(from, to, far, far, true),
+            };
         }
 
         /// <summary>The metres of paint the markings take, for their price.</summary>
