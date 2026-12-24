@@ -1705,7 +1705,9 @@ main thread after player commands, every new day, month and year.
 A general Lua plugin is a file listed under `plugins` in the manifest. It
 runs in its own `LuaSandbox` with exactly what rulesets have (the libraries
 and `game.*` calls above); it can also add UI panels (see "Plugin panels"
-below), add toolbar tools (see "Plugin tools" below) and react to events (see "Plugin events" below). The plugin API
+below), add toolbar tools (see "Plugin tools" below), react to events (see "Plugin events" below) and
+list goals, challenges and new-game modifiers ([PLUGINS.md](PLUGINS.md) "Goals
+and challenges", #811). The plugin API
 proper, versioned and kept stable (what a plugin may read with
 `game.query`, which commands it may issue, the permissions it declares and
 whose office its commands need), is in [PLUGINS.md](PLUGINS.md). A tiny

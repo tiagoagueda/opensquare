@@ -628,7 +628,7 @@ namespace OpenSquare.UI.Economy
                 take.name = "loan.take." + (a / 1_000_000_00L) + "m"; // for scripted runs (-osuiscript): loan.take.1m, .5m, .20m
                 take.Add(new Icon(IconKind.Plus));
                 take.Add(Ui.Raw(Money(a)));
-                take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);
+                take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight && !MunicipalBudget.NoLoans);
                 // TRANSLATORS: A tooltip in the economy panels. {0} is the count; {1} is an amount of money; {2} is a percentage
                 take.tooltip = Translations.N(years, "Borrow {1} over {0} year at {2} a year", "Borrow {1} over {0} years at {2} a year", Money(a), Percent(rate))
                     // TRANSLATORS: A tooltip in the economy panels. {0} is the letters
@@ -636,6 +636,7 @@ namespace OpenSquare.UI.Economy
                 // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
                 if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
                     take.tooltip += "\n" + Translations.T("A first small loan: no party opposes it on principle.");
+                if (MunicipalBudget.NoLoans) take.tooltip = MunicipalBudget.NoLoansReason; // #654
                 offers.Add(take);
             }
 

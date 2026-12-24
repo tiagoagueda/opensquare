@@ -167,8 +167,15 @@ namespace OpenSquare.Commands
                 float3 p = line.Position((float)t);
                 return (p.x, p.z);
             }, line.Length(), (x, z) => map.IsWater(new float2((float)x, (float)z)));
-            return wet ? Translations.Mark("Bridges over water are not unlocked yet in this scenario.") : null;
+            return !wet ? null : Core.Rules.FeatureGate.ModifierReason(Core.Rules.Features.Bridge)
+                ?? Translations.Mark("Bridges over water are not unlocked yet in this scenario.");
         }
+
+        /// <summary>Why a motorway may not be built (<see cref="Core.Rules.Features.Motorway"/>, #654), or null: any other road may. Never in the scenario editor, whose works the rules' own roads are too.</summary>
+        public static string MotorwayRefusal(EntityManager em, CrossSection section, bool editor) =>
+            section == null || section.Class != RoadClass.Motorway || section.Network != TrackNetwork.Road
+                ? null
+                : Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Motorway, editor);
 
         public static BuildRoadCommand Curved(float3 from, float3 control, float3 to) =>
             new BuildRoadCommand(Bezier3.FromQuadratic(from, control, to));
@@ -185,6 +192,12 @@ namespace OpenSquare.Commands
             if (BridgeRefusal(entityManager, Curve, Context == TerraformContext.ScenarioEditor) is string bridge)
             {
                 Reason = bridge;
+                return;
+            }
+
+            if (MotorwayRefusal(entityManager, Section, Context == TerraformContext.ScenarioEditor) is string motorway) // #654
+            {
+                Reason = motorway;
                 return;
             }
 
@@ -495,6 +508,13 @@ namespace OpenSquare.Commands
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
             becomes = becomes.WithMappedTracksOf(old); // track added to an imported street follows the tram grade limit (#1319)
+            // A motorway already there may still be changed; no road becomes one (#654).
+            if (old.Class != RoadClass.Motorway && BuildRoadCommand.MotorwayRefusal(entityManager, Section, free) is string motorway)
+            {
+                Reason = motorway;
+                return;
+            }
+
             // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
             if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
                 OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))

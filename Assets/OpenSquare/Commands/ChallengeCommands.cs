@@ -22,7 +22,14 @@ namespace OpenSquare.Commands
             : null;
 
         /// <summary>The challenge's words for a notice: its English name translated, else its id.</summary>
-        public static string Words(string name, string id) => string.IsNullOrEmpty(name) ? id : Translations.T(name);
+        public static string Words(string name, string id) => string.IsNullOrEmpty(name) ? id : Translations.TP(PackageOf(id), name);
+
+        /// <summary>The package of a plugin's "package/plugin:goal" (issue #811), whose own translations its words take; empty for the ruleset's.</summary>
+        public static string PackageOf(string id)
+        {
+            int slash = id == null ? -1 : id.IndexOf('/');
+            return slash > 0 ? id.Substring(0, slash) : string.Empty;
+        }
     }
 
     /// <summary>

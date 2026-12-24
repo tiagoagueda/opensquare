@@ -82,6 +82,14 @@ namespace OpenSquare.UI
             }, "os-menu-item");
             guide.name = "pause.guide";
             panel.Add(guide);
+            if (!GameSession.IsScenarioEditor)
+            {
+                // The city's score and the challenge code to share (#658).
+                // TRANSLATORS: A button label in the pause menu: the city's points. Short text: keep the translation short too
+                Button score = Ui.Button("Score", ShowScore, "os-menu-item");
+                score.name = "pause.score";
+                panel.Add(score);
+            }
 
             if (GameSession.IsScenarioEditor)
             {
@@ -441,6 +449,15 @@ namespace OpenSquare.UI
             if (m_PauseMenu == null || world == null || !world.IsCreated) return;
             m_PauseMenu.Clear();
             m_PauseMenu.Add(ScenarioDebriefPage.Build(world.EntityManager, () => AskScenarioEnd(state)));
+        }
+
+        /// <summary>The pause menu's score page (#658).</summary>
+        void ShowScore()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (m_PauseMenu == null || world == null || !world.IsCreated) return;
+            m_PauseMenu.Clear();
+            m_PauseMenu.Add(ScoreView.Page(world.EntityManager, BackToPauseMenu));
         }
 
         /// <summary>A menu button with a pictogram before its (short) text.</summary>

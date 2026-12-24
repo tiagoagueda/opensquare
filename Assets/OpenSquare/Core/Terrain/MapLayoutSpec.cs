@@ -118,6 +118,32 @@ namespace OpenSquare.Core.Terrain
         static readonly string[] CoastWords = { "beach", "cliffs", "rocky", "inlets" }, RiverWords = { "water", "narrow", "medium", "wide" },
             WoodsWords = { "bare", "some", "much" }, ReserveWords = { "none", "few", "many" };
 
+        /// <summary>
+        /// The text <see cref="TryParse"/> reads back into the same ground, for challenge codes (issue #658): a part
+        /// that is <see cref="ProceduralSettings.Default"/>'s is left empty, and empty parts at the end are left out.
+        /// The seed and the <see cref="ProceduralSettings.Shape"/> are not in it. A part added to
+        /// <see cref="TryParse"/> is added here too.
+        /// </summary>
+        public static string Format(ProceduralSettings settings)
+        {
+            ProceduralSettings s = Clean(settings), d = ProceduralSettings.Default(settings.Seed);
+            string Part(float v, float usual) => v == usual ? string.Empty : v.ToString("R", CultureInfo.InvariantCulture);
+            string sides = s.Layout != MapLayout.Sides ? "any"
+                : string.Concat(KindLetters[(int)s.North], KindLetters[(int)s.East], KindLetters[(int)s.South], KindLetters[(int)s.West]);
+            string[] parts =
+            {
+                sides,
+                s.Middle == MiddleKind.Lake ? "lake" : string.Empty,
+                Part(s.SeaShare, d.SeaShare), Part(s.HillHeight, d.HillHeight), Part(s.MountainHeight, d.MountainHeight),
+                Part(s.FeatureSize, d.FeatureSize), Part(s.BaseElevation, d.BaseElevation),
+                s.Coast == d.Coast ? string.Empty : CoastWords[(int)s.Coast],
+                s.Rivers == d.Rivers ? string.Empty : RiverWords[(int)s.Rivers],
+                s.Woods == d.Woods ? string.Empty : WoodsWords[(int)s.Woods],
+                s.Reserves == d.Reserves ? string.Empty : ReserveWords[(int)s.Reserves],
+            };
+            return string.Join(",", parts).TrimEnd(',');
+        }
+
         static bool Word<T>(string[] parts, int at, bool present, string name, string[] words, ref T value, out string error) where T : Enum
         {
             error = null;

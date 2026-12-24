@@ -190,6 +190,10 @@ namespace OpenSquare.Scripting
             Register("may", q => MayAct(q.Sandbox, q.Args.String("permission")));
             // Level 2 (#587): places and lists, charged to the asking script's budget.
             PluginPlaceQueries.RegisterAll(Register);
+            // Level 3 (#811): the game's goals, modifiers and score.
+            Register("goals", _ => PluginGoals.Query());
+            Register("modifiers", _ => PluginGoals.QueryModifiers());
+            Register("score", _ => PluginGoals.QueryScore());
             foreach (string name in s_Queries.Keys) s_BuiltIn.Add(name);
         }
 

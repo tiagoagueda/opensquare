@@ -164,7 +164,10 @@ the frame), and add spots in a fixed order: the picks depend on it.
   (`UI/Hud/DisasterHud.cs`, `CityOptionsHud`), which also turns natural
   disasters on or off and sets how often. Changes are `SetDisastersCommand`
   and `SetDisasterKindCommand` (`game.pace`); those already coming run
-  their course.
+  their course. With the challenge modifier **Frequent disasters** (#654,
+  [GOALS.md](GOALS.md)) they stay on, at least three times as often as usual,
+  and no kind can be made rarer: the panel greys what would, and the commands
+  refuse it.
 - **Severity and place** are drawn from a stream keyed by the new
   disaster's id (`DrawSeverity`, `TryPlace`).
 - **Start** is the one entry point:

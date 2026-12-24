@@ -22,6 +22,7 @@ namespace OpenSquare.Core.Rules
                 return null;
             }
 
+            if (ModifierReason(featureId) is string modifier) return modifier;
             int residents = CareerMilestones.PopulationFor(featureId);
             if (residents > 0 && RulesStateAccess.State(em).Mode == UnlockMode.CareerUnlocks && RulesStateAccess.IsLockedByScenario(em, featureId))
             {
@@ -30,6 +31,14 @@ namespace OpenSquare.Core.Rules
             }
 
             return Translations.Mark("Not unlocked yet in this scenario.");
+        }
+
+        /// <summary>What a feature a challenge modifier locks says (#654), translated: the modifier's name. Null when none does.</summary>
+        public static string ModifierReason(string featureId)
+        {
+            Goals.ActiveModifier m = Goals.GoalRunSession.Current.LockedBy(featureId);
+            // TRANSLATORS: A text in the feature gate: why a tool cannot be used. {0} is the name of a challenge rule chosen for the game, such as "No motorways"
+            return m == null ? null : Translations.T("Off in this game: {0}", Goals.GoalModifiers.NameOf(m.Id));
         }
 
         /// <summary>

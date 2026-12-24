@@ -161,6 +161,12 @@ namespace OpenSquare.Commands
                 {
                     case StrandKind.Road:
                         CrossSection section = ParallelStrandCatalog.Road(p.Strand.Preset);
+                        if (BuildRoadCommand.MotorwayRefusal(em, section, Context == TerraformContext.ScenarioEditor) is string motorway) // #654
+                        {
+                            Reason = motorway;
+                            return;
+                        }
+
                         bool cityPays = RoadCosts.OwnerOf(section) == TransportOwner.Municipal;
                         foreach (PlanarCubic piece in p.Path)
                         {

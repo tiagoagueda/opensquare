@@ -1044,12 +1044,18 @@ building of the service with a place free, as the services' coverage map
 says, not a number of minutes.
 
 The challenges are the ruleset's ([RULESETS.md](RULESETS.md)
-"Challenges"): the default rules offer nine, France and Portugal eight each,
+"Challenges") and, after them, those of the plugins switched on
+([PLUGINS.md](PLUGINS.md) "Goals and challenges", #811). The default rules offer nine, France and Portugal eight each,
 named after their state programmes. They are on in sandbox and career games,
 off in scenarios unless the scenario asks for them, and the new game's
 Advanced settings can turn them off ("State challenges"). Cheats do not turn
 them off; with unlimited money the reward is paid and ignored, as
-everything else is.
+everything else is. An urgent offer, one that answers something that has just
+happened to the city, does not wait for the months between two offers.
+
+With the challenge modifier **Tight budget** (#654,
+[design/GOALS.md](design/GOALS.md)) the city starts with a quarter of the usual
+money and no bank lends to it for the whole game; the loan controls say so.
 
 The tags a finished project reports (`ProjectTags`), and so what a grant's
 `requires` can name:

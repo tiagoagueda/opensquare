@@ -73,6 +73,13 @@ namespace OpenSquare.Scripting
                 ["damaged_buildings"] = (StatUnit.Count, "buildings damaged by a disaster or a flood and not yet repaired"),
                 ["abandoned_buildings"] = (StatUnit.Count, "finished buildings left empty to rot"),
                 ["challenges_met"] = (StatUnit.Count, "state challenges met in this game"),
+                // Issue #659: how people live, not how many they are (docs/design/GOALS.md "Playing styles").
+                ["car_free_share"] = (StatUnit.ShareBp, "share of households with a home that own no car"),
+                ["transit_share"] = (StatUnit.ShareBp, "share of yesterday's trips made by public transport"),
+                ["walkability"] = (StatUnit.ShareBp, "everyday needs within a 15-minute walk of home, the residents' average share, worked out each month"),
+                ["green_space"] = (StatUnit.ShareBp, "green ground within 100 m of home, the residents' average share, worked out each month"),
+                // Issue #658: docs/design/GOALS.md "The score".
+                ["score"] = (StatUnit.Count, "the city's score, worked out on the first day of each month"),
             };
 
         static readonly Dictionary<string, (StatUnit unit, Func<long> read)> s_Providers =

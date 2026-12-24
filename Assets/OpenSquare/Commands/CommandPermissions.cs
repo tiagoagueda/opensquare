@@ -475,6 +475,8 @@ namespace OpenSquare.Commands
             "MoveDiagramStationCommand", "ResetDiagramCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
+            // The city's score and the plugins' goals (issues #658, #811): booked by the rules only.
+            "RecordScoreCommand", "GoalResultCommand",
         };
 
         /// <summary>
@@ -513,6 +515,7 @@ namespace OpenSquare.Commands
             { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
+            { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -523,6 +526,7 @@ namespace OpenSquare.Commands
         {
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
+            "RecordScoreCommand", "GoalResultCommand",
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
         };
 

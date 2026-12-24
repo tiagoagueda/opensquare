@@ -388,7 +388,7 @@ namespace OpenSquare.Presentation.Tools
         TunnelServices m_PlannedServices;
         bool m_HasPreviewCurve;
 
-        /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or null.</summary>
+        /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or be a motorway (#654), or null.</summary>
         string m_BridgeLocked;
         Entity m_HoverSegment;
         Entity m_HoverNode;
@@ -897,7 +897,8 @@ namespace OpenSquare.Presentation.Tools
                 m_PlannedVersion = version;
                 m_PlannedHalfWidth = Section.HalfWidth;
                 // A scenario's locked bridges (#652): said before the click, as the command refuses it.
-                m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, GameSession.TerraformContext == TerraformContext.ScenarioEditor);
+                bool author = GameSession.TerraformContext == TerraformContext.ScenarioEditor;
+                m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, author) ?? BuildRoadCommand.MotorwayRefusal(em, BuildSection, author); // and a challenge's motorways (#654)
             }
 
             m_PreviewValid = m_Plan.Valid && m_BridgeLocked == null;

@@ -431,7 +431,7 @@ Given to the game's executable, for scripted checks.
 
 | Switch | Effect |
 | --- | --- |
-| `-osfreshsettings` | Start from default user settings and keep them to yourself: the settings file is neither read nor written. Implied by `-osnewmap`, `-osdemo`, `-osuiscript`, `-osuishot`, `-osuipage`, `-osgraphicsprobe` and `-osmods`, so a scripted or CI game never inherits a seed or layout an earlier run left, and a player's own settings are never touched ("Clean settings" in [TESTING.md](TESTING.md)) |
+| `-osfreshsettings` | Start from default user settings and keep them to yourself: the settings file is neither read nor written. Implied by `-osnewmap`, `-osdemo`, `-osuiscript`, `-osuishot`, `-osuipage`, `-osgraphicsprobe`, `-osmods` and `-oschallenge`, so a scripted or CI game never inherits a seed or layout an earlier run left, and a player's own settings are never touched ("Clean settings" in [TESTING.md](TESTING.md)) |
 | `-osmods a,b,c` | Switch on these community packages (ids, comma-separated) for a game started from the command line (`-osmap`, `-osrealmap`, `-osnewmap`) or from the menu it opens; `-osmods last` takes those the settings file's last setup has on (read, never written), `-osmods none` none. The core packages are always on. They load as in a new game from the menu: their asset dates and real-world landmarks apply. A named package that is not installed is skipped with a warning; the log's `OpenSquare: packages` line lists what loaded. Implies `-osfreshsettings` (#983) |
 | `-osallregions` | A new sandbox game shows every world region's buildings and vehicles whatever its place, as the new-game page's Every region switch does (#962). A scenario or a game outside sandbox mode keeps its place's regions |
 | `-osmap folder` | Open a map folder and skip the menu; on a map of a real place, its real-world landmarks are placed as in a new game |
@@ -486,6 +486,7 @@ Given to the game's executable, for scripted checks.
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
+| `-oschallenge code` | Play a challenge code (`OSQ-...`) from the menu at once, as pasting it on the new-game page does (#658, [design/GOALS.md](design/GOALS.md)). Implies `-osfreshsettings`; name community packages it needs with `-osmods`. A code that cannot start is an error in the log and a line in the menu |
 | `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit (in batch mode, drawn offscreen: no window needed) |
 | `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none); the HUD screenshots ask it first |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
