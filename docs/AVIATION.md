@@ -257,12 +257,17 @@ why it cannot be built.
   parts need one (`AddHeliportPartCommand`, `RemoveHeliportPartCommand`).
 - A pad clicked on a building stands on its roof, 1 m above it, with its lift, its stair
   and the foam its fire category asks for. A roof preset takes the building's own height
-  when it is put on one.
+  when it is put on one; with no roof under it, it stands on its own columns at the preset's
+  height, and the ground must be free as for a ground pad.
 - `HeliportParts.Refusal` refuses only what the part added makes worse: a finding that was
   there before does not stop another part. On top of the review it refuses fire cover or a
   charger on a pad's safety area, and stands that overlap one another or hold a charger or
   fire cover. The ground is checked too: water, a road or a building in the way, protected
-  land, another heliport or an airport (`HeliportEditor.GroundRefusal`).
+  land, another heliport or an airport (`HeliportEditor.GroundRefusal`). A heliport has at most
+  400 parts, and a part that names a pad or stand must name one of its own
+  (`HeliportParts.JoinRefusal`). The deck of a roof pad reaches 40 m for its stands and chargers
+  (`HeliportParts.DeckReachM`), and not into a taller building. The city must afford the part with all that comes with it, and
+  the parts open after their build days at the game's construction speed.
 - Removing the last pad removes the heliport. Nothing is paid back.
 
 **View** (`HeliportView`; the layout is `HeliportPieces`, Unity-free): the pads, stands,
@@ -275,7 +280,8 @@ helicopter. A pad on a slope is levelled on a deck.
 `HeliportBook.RefreshCongested`) and again when a line is opened: a pad the town has grown
 round becomes congested, and one it left stops being so. Where class 1 is refused, a line
 whose helicopters cannot fly it stops flying until it may again; `heli` says why
-(`HeliLineSet.GroundedReason`), and `heli pads` marks the congested ones.
+(`HeliLineSet.GroundedReason`). A line of an older save to a rooftop outside such an area flies on
+(`HeliportReview.Grounds`), and `heli pads` marks the congested ones.
 
 ### Parts
 
