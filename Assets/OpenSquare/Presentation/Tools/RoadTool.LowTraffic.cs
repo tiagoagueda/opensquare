@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics.Policies;
@@ -45,6 +46,7 @@ namespace OpenSquare.Presentation.Tools
         uint m_LowTrafficRoads;
         LowTrafficProposal m_LowTrafficProposal;
         LowTrafficEffect? m_LowTrafficEffect;
+        Task<LowTrafficEffect> m_LowTrafficWork;
         HashSet<Entity> m_LowTrafficBuses;
         (int2 at, int corners, uint roads, uint schemes) m_LowTrafficKey;
         float m_LowTrafficMoved;
@@ -60,6 +62,7 @@ namespace OpenSquare.Presentation.Tools
             m_LowTrafficCorners.Clear();
             m_LowTrafficProposal = null;
             m_LowTrafficEffect = null;
+            m_LowTrafficWork = null;
             m_LowTrafficStreets = null;
             m_LowTrafficBuses = null;
             m_LowTrafficKey = default;
@@ -111,6 +114,7 @@ namespace OpenSquare.Presentation.Tools
                 m_LowTrafficMoved = Time.unscaledTime;
                 m_LowTrafficProposal = null;
                 m_LowTrafficEffect = null;
+                m_LowTrafficWork = null; // what is still worked out is of the area before
                 var corners = new List<float2>(m_LowTrafficCorners);
                 if (!m_LowTrafficClosing) corners.Add(pointer);
                 if (corners.Count < LowTrafficSchemes.MinPoints) return;
@@ -124,10 +128,20 @@ namespace OpenSquare.Presentation.Tools
                 m_LowTrafficProposal = LowTrafficProposal.Of(MapSession.Current, m_LowTrafficStreets, corners);
             }
 
-            if (m_LowTrafficProposal != null && m_LowTrafficEffect == null && m_LowTrafficProposal.Reason == null &&
+            if (m_LowTrafficProposal != null && m_LowTrafficEffect == null && m_LowTrafficWork == null && m_LowTrafficProposal.Reason == null &&
                 Time.unscaledTime - m_LowTrafficMoved >= LowTrafficRest)
             {
-                m_LowTrafficEffect = LowTrafficEffect.Of(m_LowTrafficStreets.Streets, m_LowTrafficProposal.Filters, m_LowTrafficStreets.Standing);
+                // Off the main thread, on a copy: a large area in a large city takes longer than a frame.
+                var streets = new List<LowTrafficPlan.Street>(m_LowTrafficStreets.Streets);
+                List<PolicyFilter> filters = m_LowTrafficProposal.Filters, standing = m_LowTrafficStreets.Standing;
+                m_LowTrafficWork = Task.Run(() => LowTrafficEffect.Of(streets, filters, standing));
+            }
+
+            if (m_LowTrafficWork != null && m_LowTrafficWork.IsCompleted && m_LowTrafficEffect == null)
+            {
+                if (m_LowTrafficWork.IsFaulted) Debug.LogException(m_LowTrafficWork.Exception);
+                m_LowTrafficEffect = m_LowTrafficWork.IsFaulted ? default(LowTrafficEffect) : m_LowTrafficWork.Result;
+                m_LowTrafficWork = null;
             }
         }
 
@@ -222,7 +236,7 @@ namespace OpenSquare.Presentation.Tools
                 {
                     if (!s.Inner || !plan.Streets.ByKey.TryGetValue(s.Key, out Entity e) || !em.Exists(e)) continue;
                     RoadSegment data = em.GetComponentData<RoadSegment>(e);
-                    m_LowTrafficStrips.Road(0, data.Curve, data.Length, SegmentCrossSection.HalfWidth(em, e) * 0.6f, PreviewY + 0.5f);
+                    m_LowTrafficStrips.Road(0, data, SegmentCrossSection.HalfWidth(em, e) * 0.6f, PreviewY + 0.5f);
                 }
 
                 foreach (PolicyFilter f in plan.Filters)

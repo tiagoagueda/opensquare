@@ -95,7 +95,7 @@ namespace OpenSquare.Presentation.Traffic
                 LorryRoad kind = KindOf(LaneNetworkSystem.LorryBanOf(em, e, section, routes), section);
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
                 Metres[(int)kind] += s.Length;
-                m_Strips.Road((int)kind, s.Curve, s.Length, section.HalfWidth * 0.6f, Lift);
+                m_Strips.Road((int)kind, s, section.HalfWidth * 0.6f, Lift);
             }
 
             m_Strips.Lay();

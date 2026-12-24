@@ -128,7 +128,7 @@ namespace OpenSquare.Presentation.Traffic
                 {
                     if (!s.Inner || !m_Streets.ByKey.TryGetValue(s.Key, out Entity e) || !em.Exists(e)) continue;
                     RoadSegment data = em.GetComponentData<RoadSegment>(e);
-                    m_Strips.Road(0, data.Curve, data.Length, SegmentCrossSection.HalfWidth(em, e) * (strong ? 1f : 0.6f), Lift);
+                    m_Strips.Road(0, data, SegmentCrossSection.HalfWidth(em, e) * (strong ? 1f : 0.6f), Lift);
                 }
 
                 for (int i = 0; i < scheme.Points.Count; i++)

@@ -89,6 +89,7 @@ namespace OpenSquare.Tests
             // A side street cuts the filtered one in two: the filter is still found.
             Build(RoadPresets.LocalStreet, new float3(0, 0, 0), new float3(0, 0, 150));
             var remove = new RemoveLowTrafficSchemeCommand(place.SchemeId);
+            Assert.That(LandPlaces.Of(remove), Is.EqualTo(area), "a neighbouring municipality may not end it");
             remove.Apply(Em, 3);
             Assert.That(remove.Applied, Is.True);
             Assert.That(ModalFilterEditor.All(Em).Count(), Is.EqualTo(0));

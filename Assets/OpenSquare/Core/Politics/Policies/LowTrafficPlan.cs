@@ -65,7 +65,21 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>The filters to place, in street key order.</summary>
         public static List<PolicyFilter> Filters(IReadOnlyList<Street> streets)
         {
-            var sorted = new List<Street>(streets);
+            // Only the inner streets and the roads that meet them: a tool asks again as the pointer moves, in a whole city.
+            var innerNodes = new HashSet<int>();
+            foreach (Street s in streets)
+            {
+                if (!s.Inner) continue;
+                innerNodes.Add(s.Start);
+                innerNodes.Add(s.End);
+            }
+
+            var sorted = new List<Street>();
+            foreach (Street s in streets)
+            {
+                if (s.Inner || innerNodes.Contains(s.Start) || innerNodes.Contains(s.End)) sorted.Add(s);
+            }
+
             sorted.Sort((a, b) => a.Key.CompareTo(b.Key));
 
             // Inner streets at each node, and the nodes some other road meets (the entries).

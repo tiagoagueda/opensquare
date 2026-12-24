@@ -100,7 +100,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) continue;
                 RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-                m_Builder.AddFlatStrip(s.Curve, s.Length, PreviewY + 0.5f, SegmentCrossSection.HalfWidth(em, segment)); // over the lorry map's strips
+                StreetStrips.Lay(m_Builder, s, SegmentCrossSection.HalfWidth(em, segment), PreviewY + 0.5f); // over the lorry map's strips
             }
 
             m_Builder.AddRing(m_Hover, LorryRadius, math.max(1f, LorryRadius * 0.04f), PreviewY + 0.52f);

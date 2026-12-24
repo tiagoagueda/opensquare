@@ -116,7 +116,7 @@ namespace OpenSquare.UI
         static readonly HashSet<string> s_GoodToBad = new HashSet<string>
         {
             "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "crime", "fire-risk", "landslide",
-            "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need",
+            "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need", "lorries",
         };
 
         static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees" };

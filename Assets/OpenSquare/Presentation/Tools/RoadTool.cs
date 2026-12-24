@@ -431,6 +431,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_DeckMesh != null) Destroy(m_DeckMesh);
             if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
+            m_LowTrafficStrips?.Destroy(); // #735
         }
 
         // ---------- A second deck in the preview (issue #569) ----------

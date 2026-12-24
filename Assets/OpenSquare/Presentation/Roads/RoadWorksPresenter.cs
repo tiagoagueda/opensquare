@@ -77,7 +77,7 @@ namespace OpenSquare.Presentation.Roads
                 m_World = world;
                 m_Works = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadWorks>());
                 m_Clock = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
-                m_Built = 0;
+                Clear(); // nothing of the old world stays
                 m_NextLook = 0f;
             }
 
@@ -96,11 +96,7 @@ namespace OpenSquare.Presentation.Roads
             if (m_Works.IsEmptyIgnoreFilter)
             {
                 if (m_Built == 0) return;
-                m_Built = 0;
-                m_Models.Clear();
-                m_Beds.Clear();
-                m_Beds.ToMesh(m_BedMesh);
-                StretchCount = PropCount = 0;
+                Clear();
                 return;
             }
 
@@ -122,6 +118,15 @@ namespace OpenSquare.Presentation.Roads
             m_Built = stamp;
             m_BuiltCatalog = AssetCatalog.Generation;
             using (m_Ground.Watching(map)) Build(em, entities, now);
+        }
+
+        void Clear()
+        {
+            m_Built = 0;
+            m_Models.Clear();
+            m_Beds.Clear();
+            m_Beds.ToMesh(m_BedMesh);
+            StretchCount = PropCount = 0;
         }
 
         static int HalfOf(in RoadWorks works, long now) => RoadWorksRules.PhaseAt(works.Days, (now - works.StartMs) / (double)GameCalendar.MsPerDay);

@@ -36,11 +36,14 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>Inner streets on a through route the filters leave open that are one-way, so no filter can stand on them.</summary>
         public int OneWayLeft;
 
-        /// <summary>Inner streets a car could reach before and cannot after; the plan makes none, filters already there may.</summary>
+        /// <summary>Inner streets a car could reach before and cannot after; the plan makes none, filters already there may. By the ways in measured (<see cref="MostMeasured"/>).</summary>
         public int CutOff;
 
         /// <summary>No route further than this from a way in is looked for, metres: a detour is not worth more, and the rest of the city is left alone.</summary>
         public const float SearchMetres = 6000f;
+
+        /// <summary>The most ways in the detours are measured from, evenly picked among them: a neighbourhood has fewer, and a whole town drawn round would take minutes.</summary>
+        public const int MostMeasured = 32;
 
         /// <summary>
         /// The effect of <paramref name="added"/> filters on <paramref name="streets"/> (the inner
@@ -100,8 +103,10 @@ namespace OpenSquare.Core.Politics.Policies
             int counted = 0;
             var reachedBefore = new HashSet<int>();
             var reachedAfter = new HashSet<int>();
+            int step = (entries.Count + MostMeasured - 1) / MostMeasured, nth = 0;
             foreach (int entry in entries)
             {
+                if (nth++ % step != 0) continue;
                 Dictionary<int, float> was = Distances(sorted, at, before, entry, innerNodes);
                 Dictionary<int, float> now = Distances(sorted, at, after, entry, innerNodes);
                 for (int i = 0; i < sorted.Count; i++)

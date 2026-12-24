@@ -46,6 +46,7 @@ namespace OpenSquare.Commands
 
             proposal.Filters = LowTrafficPlan.Filters(streets.Streets);
             if (proposal.Filters.Count == 0) proposal.Reason = Translations.Mark("No through traffic crosses this area: it needs no filters.");
+            else if (proposal.Filters.Count > LowTrafficSchemes.MaxFilters) proposal.Reason = Translations.Mark("This area is too large for one neighbourhood."); // more than a save takes back
             return proposal;
         }
     }
@@ -124,6 +125,7 @@ namespace OpenSquare.Commands
             {
                 Entity segment = proposal.Streets.ByKey[f.Road];
                 Entity node = LowTrafficStreets.NodeOf(em, segment, f.AtStart);
+                if (ModalFilterEditor.Get(em, node, segment) != VehicleMask.None) continue; // the city's own stays as it is
                 bool gate = BusGates || IsBusStreet(em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f).xz);
                 if (!ModalFilterEditor.Set(em, node, segment, MaskOf(gate), out _)) continue;
                 scheme.Filters.Add(new LowTrafficFilter { Road = f.Road, AtStart = f.AtStart, Node = LaneNetworkSystem.SegmentKey(em, node), BusGate = gate });

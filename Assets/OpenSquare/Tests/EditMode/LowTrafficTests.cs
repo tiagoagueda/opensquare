@@ -111,6 +111,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AWholeTownDrawnRoundIsStillMeasuredQuickly()
+        {
+            // A grid of 40 by 40 junctions, its outer ring main roads: some 150 ways in.
+            const int n = 40;
+            var streets = new List<LowTrafficPlan.Street>();
+            ulong key = 1;
+            for (int x = 0; x < n; x++)
+            {
+                for (int z = 0; z < n; z++)
+                {
+                    if (x + 1 < n) streets.Add(Street(key++, x * n + z, (x + 1) * n + z, inner: z > 0 && z < n - 1));
+                    if (z + 1 < n) streets.Add(Street(key++, x * n + z, x * n + z + 1, inner: x > 0 && x < n - 1));
+                }
+            }
+
+            List<PolicyFilter> filters = LowTrafficPlan.Filters(streets);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            LowTrafficEffect effect = LowTrafficEffect.Of(streets, filters);
+            Assert.That(effect.Entries, Is.GreaterThan(LowTrafficEffect.MostMeasured));
+            Assert.That(effect.ThroughBefore, Is.GreaterThan(0));
+            Assert.That(effect.ThroughAfter, Is.EqualTo(0));
+            Assert.That(effect.LongestDetour, Is.GreaterThan(0f));
+            Assert.That(clock.ElapsedMilliseconds, Is.LessThan(20_000));
+
+            // Roads that meet none of the inner streets change nothing.
+            streets.Add(Street(0, 90_000, 90_001, inner: false));
+            Assert.That(LowTrafficPlan.Filters(streets), Is.EqualTo(filters));
+        }
+
+        [Test]
         public void TheFlowIsVehiclesPastAPointInAnHour()
         {
             var sum = new StreetFlow.Sum();
