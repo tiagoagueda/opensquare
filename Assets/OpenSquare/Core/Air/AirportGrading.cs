@@ -11,6 +11,9 @@ namespace OpenSquare.Core.Air
         public int Samples;
         public float DeepestM;
 
+        /// <summary>The shape spans more samples than <see cref="AirportGrading.MaxSamples"/>: nothing was measured or changed.</summary>
+        public bool TooLarge;
+
         public double Total => Cut + Fill;
     }
 
@@ -29,6 +32,15 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The deepest cut or fill under a part that may be levelled, metres: what the reach allows at 1 : 1.5.</summary>
         public const float MaxDepthM = ReachM * CorridorShape.EmbankmentSlope;
+
+        /// <summary>The most samples one levelling may span (as <c>Terraformer.MaxSamples</c>, issue #1076), so no command keeps every machine busy.</summary>
+        public const long MaxSamples = 1L << 24;
+
+        /// <summary>The ground kept along an airport's own taxiways is at least this wide, metres: more than the pieces a taxiway is levelled in, so a crossing is never missed.</summary>
+        const float LeastKeptM = 16f;
+
+        /// <summary>A taxiway is levelled in pieces of at most this length, metres.</summary>
+        const float PieceM = 15f;
 
         /// <summary>The beds are graded to this share of the preferred gradients, so the ground's rounding never takes them over.</summary>
         const double Within = 0.9;
@@ -74,6 +86,9 @@ namespace OpenSquare.Core.Air
         }
 
         readonly List<Bed> m_Beds = new List<Bed>();
+
+        /// <summary>The pavements and buildings the airport has already: their ground is not touched, whatever is levelled beside them.</summary>
+        readonly List<Bed> m_Kept = new List<Bed>();
         readonly Func<float, float, float> m_Level;
 
         AirportGrading(Func<float, float, float> level) => m_Level = level;
@@ -87,6 +102,20 @@ namespace OpenSquare.Core.Air
         void Add(Bed bed)
         {
             if (bed.Points.Count == 0) return;
+            if (bed.Line && bed.Points.Count > 2)
+            {
+                // Piece by piece: a long line's box is mostly ground it never reaches.
+                for (int i = 1; i < bed.Points.Count; i++)
+                {
+                    var piece = new Bed { Line = true, Half = bed.Half };
+                    piece.Points.Add(bed.Points[i - 1]);
+                    piece.Points.Add(bed.Points[i]);
+                    Add(piece);
+                }
+
+                return;
+            }
+
             m_Beds.Add(bed.Close());
             MinX = Math.Min(MinX, bed.MinX - ReachM);
             MinZ = Math.Min(MinZ, bed.MinZ - ReachM);
@@ -132,9 +161,10 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// The heights of points <paramref name="step"/> metres apart along a line, as near the ground's as they can be with
         /// no piece steeper than <paramref name="maxPct"/>: half way between the lowest such line above the ground and the
-        /// highest below it, so ground that is gentle enough stays as it is.
+        /// highest below it, so ground that is gentle enough stays as it is. The points <paramref name="pinned"/> marks keep
+        /// the ground's height; null when they are too far apart in height for the gradient.
         /// </summary>
-        public static float[] Eased(IReadOnlyList<float> ground, double step, double maxPct)
+        public static float[] Eased(IReadOnlyList<float> ground, double step, double maxPct, IReadOnlyList<bool> pinned = null)
         {
             int n = ground.Count;
             var over = new double[n];
@@ -154,6 +184,28 @@ namespace OpenSquare.Core.Air
 
             var eased = new float[n];
             for (int i = 0; i < n; i++) eased[i] = (float)((over[i] + under[i]) / 2);
+            if (pinned == null) return eased;
+
+            // What each pinned point allows at the others: no further from its height than the gradient climbs on the way.
+            for (int i = 0; i < n; i++)
+            {
+                double least = pinned[i] ? ground[i] : double.NegativeInfinity, most = pinned[i] ? ground[i] : double.PositiveInfinity;
+                over[i] = i == 0 ? least : Math.Max(least, over[i - 1] - rise);
+                under[i] = i == 0 ? most : Math.Min(most, under[i - 1] + rise);
+            }
+
+            for (int i = n - 1; i >= 0; i--)
+            {
+                if (i < n - 1)
+                {
+                    over[i] = Math.Max(over[i], over[i + 1] - rise);
+                    under[i] = Math.Min(under[i], under[i + 1] + rise);
+                }
+
+                if (over[i] > under[i] + 1e-6) return null;
+                eased[i] = (float)Math.Max(over[i], Math.Min(under[i], eased[i]));
+            }
+
             return eased;
         }
 
@@ -186,12 +238,55 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// The ground of one part added to an airport: a runway (its heights set on the part), a taxiway or a stand; null for
-        /// a part no gradient is checked for.
+        /// a part no gradient is checked for, and where no levelling brings it within the limits. The ground under the
+        /// runways, taxiways, stands and buildings of <paramref name="airport"/> stays as it is, and a taxiway meets it at its own height.
         /// </summary>
-        public static AirportGrading ForPart(AirportPart part, Func<float, float, float> ground, float marginM, AerodromeRules rules = null)
+        public static AirportGrading ForPart(AirportPart part, Func<float, float, float> ground, float marginM, AirportLayout airport = null, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            List<Bed> kept = Kept(airport, marginM);
+            AirportGrading g = Shape(part, ground, marginM, kept, r);
+            if (g == null) return null;
+            g.m_Kept.AddRange(kept);
+            return AirportGradients.Refusal(part, (x, z) => g.HeightAt(x, z, ground(x, z)), r) == null ? g : null;
+        }
+
+        /// <summary>The ground under what an airport has: its runways' pavement (<paramref name="marginM"/> wider), taxiways, stands and buildings. Aprons and roads follow the ground beside them.</summary>
+        static List<Bed> Kept(AirportLayout airport, float marginM)
+        {
+            var kept = new List<Bed>();
+            if (airport?.Plan == null) return kept;
+            foreach (LaidRunway lr in airport.Runways)
+            {
+                AirportRunway rw = lr.Geometry;
+                kept.Add(Rectangle(rw.CentreX, rw.CentreZ, rw.HeadingDeg, rw.WidthM * 0.5f + marginM, rw.LengthM * 0.5f + marginM).Close());
+            }
+
+            foreach (AirportPart p in airport.Plan.Parts)
+            {
+                if (p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Apron || p.Kind == AirportPartKind.ServiceRoad) continue;
+                Bed bed = BedOf(airport.Runway, p, 0f);
+                if (bed.Points.Count == 0) continue;
+                if (bed.Line) bed.Half = Math.Max(bed.Half, LeastKeptM * 0.5f);
+                kept.Add(bed.Close());
+            }
+
+            return kept;
+        }
+
+        static bool On(List<Bed> beds, float x, float z)
+        {
+            foreach (Bed bed in beds)
+            {
+                if (bed.Distance(x, z) <= 0f) return true;
+            }
+
+            return false;
+        }
+
+        static AirportGrading Shape(AirportPart part, Func<float, float, float> ground, float marginM, List<Bed> kept, AerodromeRules r)
         {
             if (part == null || ground == null || part.Points.Count == 0) return null;
-            AerodromeRules r = rules ?? AerodromeRules.Current;
             AirportGrading g;
             switch (part.Kind)
             {
@@ -209,10 +304,19 @@ namespace OpenSquare.Core.Air
 
                 case AirportPartKind.Taxiway when part.Points.Count >= 2:
                 {
-                    (List<(float x, float z)> line, double step) = Pieces(part.Points, 15f);
+                    (List<(float x, float z)> line, double step) = Pieces(part.Points, PieceM);
                     var heights = new List<float>(line.Count);
-                    foreach ((float x, float z) in line) heights.Add(ground(x, z));
-                    float[] eased = Eased(heights, step, r.TaxiwayGradientPreferred(part.Letter) * Within);
+                    var pinned = new List<bool>(line.Count);
+                    foreach ((float x, float z) in line)
+                    {
+                        heights.Add(ground(x, z));
+                        pinned.Add(On(kept, x, z));
+                    }
+
+                    // Between what the airport has already it may take the limit to get up or down.
+                    float[] eased = Eased(heights, step, r.TaxiwayGradientPreferred(part.Letter) * Within, pinned)
+                                    ?? Eased(heights, step, r.TaxiwayGradientLimit(part.Letter) * Within, pinned);
+                    if (eased == null) return null;
                     g = new AirportGrading((x, z) =>
                     {
                         float best = float.MaxValue, level = eased[0];
@@ -354,16 +458,18 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Whether a point lies on a bed, where the ground is brought to the bed's level whatever it was.</summary>
-        public bool OnBed(float x, float z) => Distance(x, z) <= 0f;
+        public bool OnBed(float x, float z) => Distance(x, z) <= 0f && !On(m_Kept, x, z);
 
         /// <summary>The height the ground at a point is brought to: the bed's on it, within the cuttings' and embankments' slope beside it, itself beyond.</summary>
         public float HeightAt(float x, float z, float ground) => HeightAt(x, z, ground, out _);
 
-        float HeightAt(float x, float z, float ground, out bool onBed)
+        float HeightAt(float x, float z, float ground, out bool onBed) => HeightAt(x, z, ground, Distance(x, z), out onBed);
+
+        float HeightAt(float x, float z, float ground, float distance, out bool onBed)
         {
-            float distance = Distance(x, z);
+            onBed = false;
+            if (distance > ReachM || On(m_Kept, x, z)) return ground;
             onBed = distance <= 0f;
-            if (distance > ReachM) return ground;
             float slack = distance * CorridorShape.EmbankmentSlope;
             return CorridorShape.Height(ground, m_Level(x, z), slack, false, 0f);
         }
@@ -377,13 +483,40 @@ namespace OpenSquare.Core.Air
             var volume = new GradingVolume();
             int i0 = Math.Max(0, (int)Math.Floor((MinX - cornerX) / cell)), i1 = Math.Min(columns - 1, (int)Math.Ceiling((MaxX - cornerX) / cell));
             int j0 = Math.Max(0, (int)Math.Floor((MinZ - cornerZ) / cell)), j1 = Math.Min(rows - 1, (int)Math.Ceiling((MaxZ - cornerZ) / cell));
+            if (i1 < i0 || j1 < j0) return volume;
+            int wide = i1 - i0 + 1;
+            if ((long)wide * (j1 - j0 + 1) > MaxSamples)
+            {
+                volume.TooLarge = true;
+                return volume;
+            }
+
+            // The distance to the nearest bed, bed by bed over its own box: an airport's box is mostly ground few of its beds reach.
+            var distance = new float[wide * (j1 - j0 + 1)];
+            for (int k = 0; k < distance.Length; k++) distance[k] = float.MaxValue;
+            foreach (Bed bed in m_Beds)
+            {
+                int bi0 = Math.Max(i0, (int)Math.Floor((bed.MinX - ReachM - cornerX) / cell)), bi1 = Math.Min(i1, (int)Math.Ceiling((bed.MaxX + ReachM - cornerX) / cell));
+                int bj0 = Math.Max(j0, (int)Math.Floor((bed.MinZ - ReachM - cornerZ) / cell)), bj1 = Math.Min(j1, (int)Math.Ceiling((bed.MaxZ + ReachM - cornerZ) / cell));
+                for (int j = bj0; j <= bj1; j++)
+                {
+                    for (int i = bi0; i <= bi1; i++)
+                    {
+                        int k = (j - j0) * wide + i - i0;
+                        if (distance[k] > 0f) distance[k] = Math.Min(distance[k], bed.Distance(cornerX + i * cell, cornerZ + j * cell));
+                    }
+                }
+            }
+
             double area = (double)cell * cell;
             for (int j = j0; j <= j1; j++)
             {
                 for (int i = i0; i <= i1; i++)
                 {
+                    float d = distance[(j - j0) * wide + i - i0];
+                    if (d > ReachM) continue;
                     float was = ground(i, j);
-                    float now = HeightAt(cornerX + i * cell, cornerZ + j * cell, was, out bool onBed);
+                    float now = HeightAt(cornerX + i * cell, cornerZ + j * cell, was, d, out bool onBed);
                     float change = now - was;
                     if (Math.Abs(change) < 0.01f) continue;
                     if (change > 0f) volume.Fill += change * area;

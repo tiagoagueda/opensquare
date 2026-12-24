@@ -64,7 +64,7 @@ namespace OpenSquare.Simulation.Transport
                 part.SetRunwayHeights(ea, eb);
             }
 
-            return CheckAdded(em, a, part, editor, false) ?? Measure(AirportGrading.ForPart(part, s_Ground, Margin), editor, out levelling);
+            return CheckAdded(em, a, part, editor, false) ?? Measure(AirportGrading.ForPart(part, s_Ground, Margin, a.WholeLayout), editor, out levelling);
         }
 
         /// <summary>Earthworks done but not yet charged, cents: what an affordability check of more must add.</summary>

@@ -52,6 +52,35 @@ namespace OpenSquare.Core.Air
             return null;
         }
 
+        /// <summary>Why the ground refuses a part by its gradient (untranslated), or null: a runway on its even grade, a taxiway or a stand; other parts are not checked.</summary>
+        public static string Refusal(AirportPart part, Func<float, float, float> ground, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            switch (part.Kind)
+            {
+                case AirportPartKind.Runway:
+                {
+                    if (!(part.RunwayGeometry(0f) is AirportRunway runway)) return null;
+                    int steps = Math.Max(1, (int)Math.Ceiling(runway.LengthM / Airports.SurveyStepM));
+                    var along = new List<float>(steps + 1);
+                    for (int i = 0; i <= steps; i++)
+                    {
+                        runway.ToWorld(runway.LengthM * (i / (float)steps - 0.5f), 0f, out float x, out float z);
+                        along.Add(ground(x, z));
+                    }
+
+                    return RunwayRefusal(runway.LengthM, along, r);
+                }
+
+                case AirportPartKind.Taxiway when part.Points.Count >= 2:
+                    return SteepestPct(part.Points, ground) > r.TaxiwayGradientLimit(part.Letter) + Tolerance ? s_Taxiway : null;
+                case AirportPartKind.Stand:
+                    return StandSlopePct(part, ground, r) > r.StandSlopeMaxPct + Tolerance ? s_Stand : null;
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>The steepest piece of a line over the ground, percent (its pieces <see cref="TaxiwayPieceM"/> long or a little less; a line under 10 m has none).</summary>
         public static double SteepestPct(IReadOnlyList<(float x, float z)> line, Func<float, float, float> ground)
         {
@@ -101,9 +130,9 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>The slope of the plane that fits the ground under a stand best, percent.</summary>
-        public static double StandSlopePct(AirportPart stand, Func<float, float, float> ground)
+        public static double StandSlopePct(AirportPart stand, Func<float, float, float> ground, AerodromeRules rules = null)
         {
-            (float w, float d) = AirportPartCatalog.StandSize(stand);
+            (float w, float d) = AirportPartCatalog.StandSize(stand, rules);
             (float x, float z) = stand.At;
             GroundPlane plane = GroundPlane.Fit(x, z, stand.HeadingDeg, w, d, ground);
             return plane.SlopePct;
@@ -154,7 +183,7 @@ namespace OpenSquare.Core.Air
                 }
                 else if (p.Kind == AirportPartKind.Stand)
                 {
-                    double slope = StandSlopePct(p, ground);
+                    double slope = StandSlopePct(p, ground, r);
                     if (slope > r.StandSlopeMaxPct + Tolerance)
                     {
                         found.Add(new AirportFinding(FindingLevel.Refuse, s_Stand, p.Id));

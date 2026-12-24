@@ -257,6 +257,51 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATaxiwayUpAHillLeavesTheRunwayItStartsOnAsItIs()
+        {
+            // Level by the runway, then 10 % up to a plateau 8 m higher.
+            Func<float, float, float> hill = (x, z) => Math.Max(0f, Math.Min(8f, (z - 60f) * 0.1f));
+            var ground = new Ground(hill);
+            AirportLayout airport = Preset("regional", (x, z) => 0f, false);
+            AirportPart up = Taxiway(CodeLetter.C, (0f, 0f), (0f, 800f));
+            Assert.That(Added(up, ground.At).Single().Level, Is.EqualTo(FindingLevel.Refuse));
+
+            ground.Level(AirportGrading.ForPart(up, ground.At, 2f + Ground.Cell, airport));
+            Assert.That(Added(up, ground.At), Is.Empty);
+            foreach (float x in new[] { -200f, 0f, 200f })
+            {
+                foreach (float z in new[] { -20f, 0f, 20f }) Assert.That(ground.At(x, z), Is.EqualTo(0f), "no earth on the runway");
+            }
+
+            // Another taxiway on the plateau, 130 m from the runway: 8 m cannot be climbed between the two.
+            AirportPlan plan = airport.Plan.Clone();
+            plan.Add(Taxiway(CodeLetter.C, (-200f, 150f), (200f, 150f)));
+            var both = new AirportLayout(airport.Type, airport.Runway, plan);
+            AirportPart link = Taxiway(CodeLetter.C, (0f, 0f), (0f, 150f));
+            Assert.That(AirportGrading.ForPart(link, hill, 10f, both), Is.Null);
+            Assert.That(AirportGrading.ForPart(link, hill, 10f, airport), Is.Not.Null, "with nothing at its other end that is lowered");
+        }
+
+        [Test]
+        public void PinnedPointsKeepTheirHeightOrNothingFits()
+        {
+            var ground = new[] { 0f, 0f, 3f, 3f, 3f, 3f };
+            float[] eased = AirportGrading.Eased(ground, 15, 2, new[] { true, false, false, false, false, false });
+            Assert.That(eased[0], Is.EqualTo(0f));
+            for (int i = 1; i < eased.Length; i++) Assert.That(Math.Abs(eased[i] - eased[i - 1]), Is.LessThanOrEqualTo(0.3001f));
+            Assert.That(AirportGrading.Eased(ground, 15, 2, new[] { true, false, false, false, false, true }), Is.Null, "3 m in 75 m at 2 %");
+        }
+
+        [Test]
+        public void ALevellingOfTooManySamplesIsNotRun()
+        {
+            AirportGrading grading = AirportGrading.ForPart(Stand(0f, 0f), (x, z) => x * 0.04f, 10f);
+            GradingVolume v = grading.Run(-1_000f, -1_000f, 0.02f, 100_000, 100_000, (i, j) => throw new InvalidOperationException());
+            Assert.That(v.TooLarge, Is.True);
+            Assert.That(v.Total, Is.EqualTo(0));
+        }
+
+        [Test]
         public void TheBanksBesideABedAreNoSteeperThanARoads()
         {
             var ground = new Ground((x, z) => 12f);

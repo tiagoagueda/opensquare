@@ -11,7 +11,7 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public static class TerrainGrading
     {
-        /// <summary>Measures and prices the levelling, and does it with <paramref name="apply"/>. <paramref name="deepestM"/>: the most the ground moves under a part.</summary>
+        /// <summary>Measures and prices the levelling, and does it with <paramref name="apply"/>. <paramref name="deepestM"/>: the most the ground moves under a part (infinite: too large to level).</summary>
         public static TerraformResult Grade(TerrainMap map, AirportGrading grading, TerraformContext context, bool apply, out float deepestM)
         {
             deepestM = 0f;
@@ -21,7 +21,8 @@ namespace OpenSquare.Core.Terrain
             var changes = apply ? new List<(int i, int j, float delta)>() : null;
             GradingVolume volume = grading.Run(d.Min.x, d.Min.y, d.CellSize, d.SamplesX, d.SamplesZ, Ground,
                 apply ? (i, j, y) => changes.Add((i, j, y - map.BaseSample(0, i, j))) : (System.Action<int, int, float>)null);
-            deepestM = volume.DeepestM;
+            deepestM = volume.TooLarge ? float.PositiveInfinity : volume.DeepestM;
+            if (volume.TooLarge) return default;
             var result = new TerraformResult { Volume = volume.Total, Cost = Terraformer.Price(volume.Total, context), Cut = volume.Cut, Fill = volume.Fill };
             if (!apply) return result;
 
