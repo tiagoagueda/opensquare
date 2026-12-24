@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-23 18:52+0000\n"
+"PO-Revision-Date: 2026-12-24 12:06+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Italian <https://translate.tiagoagueda.com/projects/opensquare/game/it/>\n"
 "Language: it\n"
@@ -673,7 +673,7 @@ msgstr "Equipaggio a bordo in servizio: conducenti e personale (posti di lavoro 
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Passenger doorways on the platform or kerb side, whatever their leaves"
-msgstr ""
+msgstr "Porte per i passeggeri sul lato banchina o marciapiede, qualunque sia il numero di ante"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Seconds for one passenger to board or alight through one door"
@@ -685,23 +685,23 @@ msgstr "Accesso senza gradini da marciapiede o banchina (pianale ribassato, acce
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Floor at the doors above the rail or road, mm: about 330 a low-floor bus, 350 a tram, 1100 a metro, 1150 a train"
-msgstr ""
+msgstr "Altezza del pavimento alle porte sopra la rotaia o la strada, in mm: circa 330 per un autobus a pianale ribassato, 350 per un tram, 1100 per una metropolitana, 1150 per un treno"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Clear width of a doorway, mm: one person passes for each 650 mm"
-msgstr ""
+msgstr "Larghezza libera di una porta, in mm: passa una persona ogni 650 mm"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Clear height of a doorway, mm"
-msgstr ""
+msgstr "Altezza libera di una porta, in mm"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "What it carries to bridge a step or a gap at its doors: a ramp, a lift, a sliding step or a gap filler"
-msgstr ""
+msgstr "Cosa ha a bordo per superare un gradino o uno spazio vuoto alle porte: una rampa, un elevatore, un gradino scorrevole o un riduttore di intercapedine"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "How far a bus lowers at a stop, mm; 0 if it does not kneel"
-msgstr ""
+msgstr "Di quanto si abbassa un autobus alla fermata, in mm; 0 se non si inclina"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Payload in tonnes"
@@ -909,7 +909,7 @@ msgstr "Costi"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Price new, euros at 2024 prices"
-msgstr ""
+msgstr "Prezzo da nuovo, in euro ai prezzi del 2024"
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Service life in years (whichever of years and km comes first)"
@@ -1407,11 +1407,11 @@ msgstr "Qui non c'è nessuna strada."
 
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 msgid "That cannot take the place of what is there."
-msgstr ""
+msgstr "Non può prendere il posto di ciò che c'è."
 
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 msgid "The city cannot afford to replace all of these roads."
-msgstr ""
+msgstr "La città non può permettersi di sostituire tutte queste strade."
 
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
@@ -1420,11 +1420,11 @@ msgstr "Ce l'ha già."
 
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 msgid "That is not to be had at this date."
-msgstr ""
+msgstr "Non è disponibile a questa data."
 
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 msgid "There is nothing of it left to replace."
-msgstr ""
+msgstr "Non ne resta più niente da sostituire."
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
@@ -1606,7 +1606,7 @@ msgstr "Sfida fallita"
 #: Assets/OpenSquare/Commands/ChallengeCommands.cs
 #, csharp-format
 msgid "{0}. It costs nothing."
-msgstr ""
+msgstr "{0}. Non costa niente."
 
 #. A text in the challenge result command. {0} is the words
 #: Assets/OpenSquare/Commands/ChallengeCommands.cs
@@ -1620,7 +1620,7 @@ msgstr "Questa offerta non esiste."
 
 #: Assets/OpenSquare/Commands/CityEventCommands.cs
 msgid "This event cannot be held there."
-msgstr ""
+msgstr "Questo evento non può tenersi lì."
 
 #: Assets/OpenSquare/Commands/CityNameCommands.cs
 msgid "A city needs a name."
@@ -1700,7 +1700,7 @@ msgstr "Le regole non consentono di rinnovare questo contratto."
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "The company does not want another term."
-msgstr ""
+msgstr "La società non vuole rinnovare la concessione."
 
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
 msgid "The ground here is clean."
@@ -1708,7 +1708,7 @@ msgstr "Il suolo qui è pulito."
 
 #: Assets/OpenSquare/Commands/ConvertStationCommand.cs
 msgid "There is no old station there."
-msgstr ""
+msgstr "Lì non c'è nessuna vecchia stazione."
 
 #: Assets/OpenSquare/Commands/DamCommands.cs
 msgid "Proposed: a contested project, the dam is built once it is approved."
@@ -1987,38 +1987,38 @@ msgstr "Impossibile applicare le tariffe approvate"
 
 #: Assets/OpenSquare/Commands/FreePathCommand.cs
 msgid "The city cannot afford this path."
-msgstr ""
+msgstr "La città non può permettersi questo percorso."
 
 #: Assets/OpenSquare/Commands/FreePathCommand.cs
 msgid "Part of the path could not be built."
-msgstr ""
+msgstr "Non è stato possibile costruire una parte del percorso."
 
 #. A notice when a challenge's years are over. {0} is the city's score, a number of points
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 #, csharp-format
 msgid "Final score: {0}"
-msgstr ""
+msgstr "Punteggio finale: {0}"
 
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 msgid "The challenge's years are over. Cheats were used, so the score is marked. The city goes on."
-msgstr ""
+msgstr "Gli anni della sfida sono finiti. Sono stati usati dei trucchi, quindi il punteggio è contrassegnato. La città va avanti."
 
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 #: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
 msgid "The challenge's years are over. The city goes on."
-msgstr ""
+msgstr "Gli anni della sfida sono finiti. La città va avanti."
 
 #. "Goal met": A title of a notice. Short text: keep the translation short too | "Goal missed": A title of a notice. Short text: keep the translation short too
 #. A message to the player in the next goals hud. Short text: keep the translation short too
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 #: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
 msgid "Goal met"
-msgstr ""
+msgstr "Obiettivo raggiunto"
 
 #. "Goal met": A title of a notice. Short text: keep the translation short too | "Goal missed": A title of a notice. Short text: keep the translation short too
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 msgid "Goal missed"
-msgstr ""
+msgstr "Obiettivo mancato"
 
 #. "Remove the holder of {0}": A heading in the governance command. {0} is a value | "Fill the office of {0}": A heading in the governance command. {0} is a value
 #: Assets/OpenSquare/Commands/GovernanceCommands.cs
@@ -2090,12 +2090,12 @@ msgstr "Nessun sistema irriguo qui."
 #. What a drawn island platform is called in the city's list of projects (#1397).
 #: Assets/OpenSquare/Commands/IslandCommands.cs
 msgid "Island platform"
-msgstr ""
+msgstr "Banchina a isola"
 
 #: Assets/OpenSquare/Commands/IslandCommands.cs
 #: Assets/OpenSquare/Commands/PlatformUndo.cs
 msgid "Parts stand on it now: remove them first."
-msgstr ""
+msgstr "Ora ci sono sopra degli elementi: rimuovi prima quelli."
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
@@ -2154,17 +2154,17 @@ msgstr "Un incrocio è troppo vicino all'anello."
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "This roundabout has that design already."
-msgstr ""
+msgstr "Questa rotatoria ha già quel tipo di progetto."
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "This roundabout is no longer a whole ring: take it away and build it again."
-msgstr ""
+msgstr "Questa rotatoria non è più un anello completo: rimuovila e costruiscila di nuovo."
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "A road here would have to move too far to reach the smaller ring."
-msgstr ""
+msgstr "Una strada qui dovrebbe spostarsi troppo per raggiungere l'anello più piccolo."
 
 #: Assets/OpenSquare/Commands/LandSaleCommands.cs
 msgid "Only a building the municipality owns, outside its social housing, can be sold."
@@ -2240,11 +2240,11 @@ msgstr "Un verde deve durare tra 10 secondi e 4 minuti."
 
 #: Assets/OpenSquare/Commands/LineContracts.cs
 msgid "The town's contract does not allow that timetable: keep its hours, and headways near its own."
-msgstr ""
+msgstr "Il contratto con il comune non consente quell'orario: rispettane le fasce orarie e mantieni frequenze vicine alle sue."
 
 #: Assets/OpenSquare/Commands/LineContracts.cs
 msgid "The town's contract asks for more vehicles on this line."
-msgstr ""
+msgstr "Il contratto con il comune richiede più veicoli su questa linea."
 
 #: Assets/OpenSquare/Commands/LineContracts.cs
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
@@ -2261,17 +2261,17 @@ msgstr "Questa linea non esiste."
 
 #: Assets/OpenSquare/Commands/LineContracts.cs
 msgid "Only a line under a concession has a contract."
-msgstr ""
+msgstr "Solo una linea in concessione ha un contratto."
 
 #. A notice to a transport company. {0} is a line's number; {1} is the company's name (a proper name)
 #: Assets/OpenSquare/Commands/LineContracts.cs
 #, csharp-format
 msgid "The town changed the contract for line {0}, run by {1}."
-msgstr ""
+msgstr "Il comune ha modificato il contratto della linea {0}, gestita da {1}."
 
 #: Assets/OpenSquare/Commands/LinePlatformCommands.cs
 msgid "There is no such platform."
-msgstr ""
+msgstr "Quella banchina non esiste."
 
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
@@ -2396,27 +2396,27 @@ msgstr "Su questa strada non circolano camion."
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs
 msgid "The state's roads stay open to lorries: only the state may close them."
-msgstr ""
+msgstr "Le strade dello Stato restano aperte ai camion: solo lo Stato può chiuderle."
 
 #: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
 msgid "There are no local streets of the municipality in this area."
-msgstr ""
+msgstr "In questa zona non ci sono strade locali del comune."
 
 #: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
 msgid "Some of these streets are in a low-traffic neighbourhood already."
-msgstr ""
+msgstr "Alcune di queste vie fanno già parte di un quartiere a basso traffico."
 
 #: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
 msgid "No through traffic crosses this area: it needs no filters."
-msgstr ""
+msgstr "Nessun traffico di attraversamento passa per questa zona: non servono filtri."
 
 #: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
 msgid "This area is too large for one neighbourhood."
-msgstr ""
+msgstr "Questa zona è troppo grande per un solo quartiere."
 
 #: Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs
 msgid "There are too many low-traffic neighbourhoods already."
-msgstr ""
+msgstr "Ci sono già troppi quartieri a basso traffico."
 
 #: Assets/OpenSquare/Commands/MainsCommands.cs
 msgid "There is nothing to lay."
@@ -2740,7 +2740,7 @@ msgstr "Non parli più a nome del partito che hai lasciato"
 #. Why the region's say could not be given in a town (issue #1409): the town has no politics of its own in this game
 #: Assets/OpenSquare/Commands/PoliticsCommands.cs
 msgid "That town has no government of its own in this game."
-msgstr ""
+msgstr "Quel comune non ha un governo proprio in questa partita."
 
 #: Assets/OpenSquare/Commands/PoliticsCommands.cs
 msgid "That vote is over"
@@ -2868,38 +2868,38 @@ msgstr "La regione offre un cofinanziamento"
 #. Why the region's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "There is no region to play in this game."
-msgstr ""
+msgstr "In questa partita non c'è una regione da giocare."
 
 #. Why the region's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "That town is not one of the region's in this game."
-msgstr ""
+msgstr "Quel comune non fa parte della regione in questa partita."
 
 #. A notification title: the regional president's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "No grant from the region"
-msgstr ""
+msgstr "Nessun contributo dalla regione"
 
 #. A notification title: the regional president grants a town money each month (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "The region grants a town"
-msgstr ""
+msgstr "La regione concede un contributo a un comune"
 
 #. A notification title: the regional president ends a town's grant (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "The region ends a grant"
-msgstr ""
+msgstr "La regione interrompe un contributo"
 
 #. A notification: the region's grant to a town. {0} is the money a month; {1} is the months
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 #, csharp-format
 msgid "{0} a month for {1} months, from the region's budget while its funds last."
-msgstr ""
+msgstr "{0} al mese per {1} mesi, dal bilancio della regione finché ci sono fondi."
 
 #. A notification: the region's grant to a town has ended (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "Nothing more is paid from the region's budget."
-msgstr ""
+msgstr "Dal bilancio della regione non viene versato più niente."
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
 msgid "The intake must lie between the bed and the full level."
@@ -2970,32 +2970,32 @@ msgstr "Impossibile costruire lì {0} delle {1} vie del reticolo."
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Road markings go on a road."
-msgstr ""
+msgstr "La segnaletica orizzontale va su una strada."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 msgid "A box goes over a junction."
-msgstr ""
+msgstr "Una griglia va sopra un incrocio."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 msgid "There is a box here already."
-msgstr ""
+msgstr "Qui c'è già una griglia."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 msgid "It goes along a lane."
-msgstr ""
+msgstr "Va lungo una corsia."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 msgid "Only bus, tram and cycle lanes have a colour. The lane editor makes this lane one."
-msgstr ""
+msgstr "Solo le corsie per autobus, tram e biciclette hanno un colore. L'editor di corsie può trasformare questa corsia in una di quelle."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 msgid "It goes along a traffic lane."
-msgstr ""
+msgstr "Va lungo una corsia di marcia."
 
 #: Assets/OpenSquare/Commands/RoadPaintSiting.cs
 msgid "Hatching keeps vehicles off: on a road it lies beside the lanes."
-msgstr ""
+msgstr "La zebratura tiene lontani i veicoli: su una strada si trova a lato delle corsie."
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
 msgid "Only a grid with the state's roads in it is asked of the state."
@@ -3184,23 +3184,23 @@ msgstr "Banchina"
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "There is no platform there."
-msgstr ""
+msgstr "Lì non c'è nessuna banchina."
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "This platform belongs to a station as it was built: it cannot be reshaped."
-msgstr ""
+msgstr "Questa banchina appartiene a una stazione così com'è stata costruita: non si può modificarne la forma."
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "An island platform is resized with the island tool."
-msgstr ""
+msgstr "Una banchina a isola si ridimensiona con lo strumento isola."
 
 #: Assets/OpenSquare/Commands/StationPartCommands.cs
 msgid "There is no station part there."
-msgstr ""
+msgstr "Lì non c'è nessun elemento di stazione."
 
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 msgid "Nothing of the station is left to undo."
-msgstr ""
+msgstr "Non resta niente della stazione da annullare."
 
 #: Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "A street needs a name."
@@ -3237,7 +3237,7 @@ msgstr "La via non prosegue oltre quel punto."
 #. What a bus or tram stop drawn along a street is called in the city's list of projects (#1401).
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
 msgid "Street stop"
-msgstr ""
+msgstr "Fermata su strada"
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -3281,15 +3281,15 @@ msgstr "Quella sezione trasversale non può essere costruita."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "The city has as much painted ground as it can keep. Remove some first."
-msgstr ""
+msgstr "La città ha già tutto il suolo dipinto che può mantenere. Rimuovine prima un po'."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "Draw more points."
-msgstr ""
+msgstr "Traccia altri punti."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "There are too many points. Draw it in parts."
-msgstr ""
+msgstr "Ci sono troppi punti. Traccialo a pezzi."
 
 #. Refusal of a tool that draws an outline (a solar plant's site, an airport's apron): two of its sides cross.
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
@@ -3300,35 +3300,35 @@ msgstr "Il perimetro si interseca."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "It is too small."
-msgstr ""
+msgstr "È troppo piccolo."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "It is too large. Draw it in parts."
-msgstr ""
+msgstr "È troppo grande. Traccialo a pezzi."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "That cannot be laid."
-msgstr ""
+msgstr "Non si può posare."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "It runs off the map."
-msgstr ""
+msgstr "Esce dalla mappa."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "It cannot lie in the water."
-msgstr ""
+msgstr "Non può trovarsi in acqua."
 
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 msgid "There is a plaza in the way."
-msgstr ""
+msgstr "C'è una piazza in mezzo."
 
 #: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
 msgid "There is no such telecom company here."
-msgstr ""
+msgstr "Qui non esiste quella società di telecomunicazioni."
 
 #: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
 msgid "The rules do not allow that price."
-msgstr ""
+msgstr "Le regole non consentono quel prezzo."
 
 #. A text in the annex territory command. {0} is the name text
 #: Assets/OpenSquare/Commands/TerritoryCommands.cs
@@ -3504,23 +3504,23 @@ msgstr "Qui non c'è nessuna linea o impianto di rete."
 
 #: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 msgid "Nobody plays this company: it decides on its own."
-msgstr ""
+msgstr "Nessuno gioca con questa società: decide da sola."
 
 #: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 msgid "The company does not run this network."
-msgstr ""
+msgstr "La società non gestisce questa rete."
 
 #. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
 #: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 #, csharp-format
 msgid "{0} asks to renew its concession when it ends: {1}."
-msgstr ""
+msgstr "{0} chiede di rinnovare la sua concessione alla scadenza: {1}."
 
 #. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
 #: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 #, csharp-format
 msgid "{0} will not renew its concession when it ends: {1}."
-msgstr ""
+msgstr "{0} non rinnoverà la sua concessione alla scadenza: {1}."
 
 #: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -3587,21 +3587,21 @@ msgstr "il disboscamento"
 
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "There is no woodland of another kind to replace there."
-msgstr ""
+msgstr "Lì non c'è nessun bosco di altro tipo da sostituire."
 
 #. What the city asked the state for: a permit to replant natural woodland with the other kind of tree (#692)
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Broadleaf woods in place of conifers"
-msgstr ""
+msgstr "Boschi di latifoglie al posto delle conifere"
 
 #. What the city asked the state for: a permit to replant natural woodland with the other kind of tree (#692)
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Conifer woods in place of broadleaves"
-msgstr ""
+msgstr "Boschi di conifere al posto delle latifoglie"
 
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "the replanting of the woods"
-msgstr ""
+msgstr "il reimpianto dei boschi"
 
 #: Assets/OpenSquare/Commands/ZoningCommands.cs
 msgid "The scenario has not unlocked this zone yet."
@@ -3765,25 +3765,25 @@ msgstr "al {0}% di gradimento"
 #: Assets/OpenSquare/Core/Achievements/AchievementContent.cs
 #, csharp-format
 msgid "with {0}% of trips by public transport"
-msgstr ""
+msgstr "con il {0}% degli spostamenti con i mezzi pubblici"
 
 #. A text in the unlock hints. {0} is a number
 #: Assets/OpenSquare/Core/Achievements/AchievementContent.cs
 #, csharp-format
 msgid "with {0}% of households without a car"
-msgstr ""
+msgstr "con il {0}% dei nuclei familiari senza auto"
 
 #. A text in the unlock hints. {0} is a number
 #: Assets/OpenSquare/Core/Achievements/AchievementContent.cs
 #, csharp-format
 msgid "with {0}% of the ground near homes green"
-msgstr ""
+msgstr "con il {0}% del suolo vicino alle abitazioni a verde"
 
 #. A text in the unlock hints. {0} is a number
 #: Assets/OpenSquare/Core/Achievements/AchievementContent.cs
 #, csharp-format
 msgid "with {0}% of everyday needs within a walk of home"
-msgstr ""
+msgstr "con il {0}% dei bisogni quotidiani raggiungibile a piedi da casa"
 
 #. A text in the unlock hints. {0} is the stat; {1} is the number
 #: Assets/OpenSquare/Core/Achievements/AchievementContent.cs
@@ -4100,80 +4100,80 @@ msgstr "Fai ciò che chiede entro quella data: una promessa mancata costa al par
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "{0} is overdrawn"
-msgstr ""
+msgstr "{0} è in rosso"
 
 #. An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "The company owes {0} of the {1} it may owe. If it is still overdrawn at the end of this month, or owes more than {1}, it is insolvent, and the town takes over its lines and networks."
-msgstr ""
+msgstr "La società deve {0} su un massimo consentito di {1}. Se alla fine di questo mese è ancora in rosso, o deve più di {1}, è insolvente e il comune rileva le sue linee e le sue reti."
 
 #. An advisor's text for a company's chief executive (issue #1411). {0} and {1} are amounts of money; {2} is a count of months
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "The company owes {0} of the {1} it may owe. It has {2} months to get back in credit, and owing more than {1} at a month's end makes it insolvent at once."
-msgstr ""
+msgstr "La società deve {0} su un massimo consentito di {1}. Ha {2} mesi per tornare in attivo, e se a fine mese deve più di {1} diventa subito insolvente."
 
 #. An advisor's fix for a company's chief executive (issue #1411)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 msgid "Run fewer vehicles on the emptiest lines, keep the old fleet a while longer and buy nothing until the cash is back."
-msgstr ""
+msgstr "Riduci i veicoli sulle linee più vuote, tieni la vecchia flotta ancora per un po' e non comprare niente finché non torna la liquidità."
 
 #. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "{0} lost money last month"
-msgstr ""
+msgstr "{0} ha perso denaro il mese scorso"
 
 #. An advisor's text for the head of the town's own company (issue #1411). {0} is an amount of money
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "The town paid {0} to cover the company's loss."
-msgstr ""
+msgstr "Il comune ha pagato {0} per coprire la perdita della società."
 
 #. An advisor's text for a company's chief executive (issue #1411). {0} is an amount of money; {1} is an amount of money
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "It spent {0} more than it earned; {1} is left in hand."
-msgstr ""
+msgstr "Ha speso {0} più di quanto ha incassato; restano {1} in cassa."
 
 #. An advisor's fix for a company's chief executive (issue #1411)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 msgid "Open the company's books in the politics panel: see which costs grew, and run the lines that pay their way more often."
-msgstr ""
+msgstr "Apri i conti della società nel pannello della politica: guarda quali costi sono cresciuti e aumenta la frequenza delle linee che si ripagano."
 
 #. An advisor's title for a company's chief executive (issue #1411)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 msgid "Riders wait longer than the timetable says"
-msgstr ""
+msgstr "I passeggeri aspettano più di quanto dice l'orario"
 
 #. An advisor's text for a company's chief executive (issue #1411). {0} is the company's name (a proper name); {1} is a percentage
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "Last month {0}'s vehicles kept {1} of the headways they promise."
-msgstr ""
+msgstr "Il mese scorso i veicoli di {0} hanno rispettato il {1} delle frequenze promesse."
 
 #. An advisor's fix for a company's chief executive (issue #1411)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 msgid "Turn on headway holding, give the lines spare vehicles, or move stops off the jammed streets."
-msgstr ""
+msgstr "Attiva la regolazione delle frequenze, assegna veicoli di riserva alle linee o sposta le fermate dalle vie congestionate."
 
 #. An advisor's title for a company's chief executive (issue #1411). {0} is the company's name (a proper name)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "{0} is losing riders"
-msgstr ""
+msgstr "{0} sta perdendo passeggeri"
 
 #. An advisor's text for a company's chief executive (issue #1411). {0} is a percentage; {1} is a percentage
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 #, csharp-format
 msgid "Its lines carried {0} of the town's riders last month, against {1} the month before."
-msgstr ""
+msgstr "Il mese scorso le sue linee hanno trasportato il {0} dei passeggeri della città, contro il {1} del mese precedente."
 
 #. An advisor's fix for a company's chief executive (issue #1411)
 #: Assets/OpenSquare/Core/Advisors/CompanyChecks.cs
 msgid "Run its lines more often where people wait longest, and look at the lines panel for the ones left behind full."
-msgstr ""
+msgstr "Aumenta la frequenza delle sue linee dove si aspetta di più e cerca nel pannello delle linee quelle che lasciano a terra i passeggeri perché piene."
 
 #. An asset check message in the budget deficit check. {0} is an amount of money
 #: Assets/OpenSquare/Core/Advisors/FirstChecks.cs
@@ -4565,7 +4565,7 @@ msgstr "Qui il rumore degli aerei disturberà chi vive nelle nuove abitazioni."
 #. Refusal of the airport tools: the apron, building, road or other part drawn is far larger than any airport's.
 #: Assets/OpenSquare/Core/Air/AirportPartLimits.cs
 msgid "This part of the airport is too large."
-msgstr ""
+msgstr "Questa parte dell'aeroporto è troppo grande."
 
 #. A check of the airport tool: the navigation aid placed is for a better approach than its runway end was built for, so planes cannot use it.
 #: Assets/OpenSquare/Core/Air/AirportPlacing.cs
@@ -5314,11 +5314,11 @@ msgstr "Una risorsa non può essere un aspetto stagionale di sé stessa."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "An asset cannot be a region look of itself."
-msgstr ""
+msgstr "Una risorsa non può essere l'aspetto regionale di sé stessa."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A region look is only drawn in place of the asset it names: its own location, and whether it is unique, are never used."
-msgstr ""
+msgstr "Un aspetto regionale viene solo disegnato al posto della risorsa che indica: la sua posizione e il fatto che sia unico non vengono mai usati."
 
 #. "At {0} by {1} and {2} tall, th": An asset check message in the asset checks. {0} is a value; {1} is a value; {2} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -5460,25 +5460,25 @@ msgstr "Un veicolo con passeggeri richiede porte e un tempo di salita per passeg
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "A floor of {0} mm (floor_mm) is outside what vehicles of its kind have, {1} to {2} mm at the doors."
-msgstr ""
+msgstr "Un pavimento di {0} mm (floor_mm) è fuori dai valori dei veicoli di questo tipo, da {1} a {2} mm alle porte."
 
 #. An asset check. {0} and {1} are the narrowest door width and lowest door height in mm.
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "A passenger door should be at least {0} mm wide and {1} mm high."
-msgstr ""
+msgstr "Una porta per i passeggeri dovrebbe essere larga almeno {0} mm e alta almeno {1} mm."
 
 #. An asset check. [[vehicle_doors]] and doors are file keys: keep them as they are. {0} and {1} are counts.
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The [[vehicle_doors]] groups have {0} doors a side, but doors says {1}."
-msgstr ""
+msgstr "I gruppi [[vehicle_doors]] hanno {0} porte per lato, ma doors indica {1}."
 
 #. An asset check. step_free and floor_mm are file keys: keep them as they are. {0} is the floor in mm.
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "It says step_free, but a floor of {0} mm at a kerb or tram stop needs steps, and it has no ramp or lift."
-msgstr ""
+msgstr "Indica step_free, ma un pavimento di {0} mm a un marciapiede o a una fermata del tram richiede dei gradini, e non ha né rampa né elevatore."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A vehicle with cargo needs a cargo kind, such as \"general\" or \"container\"."
@@ -6108,7 +6108,7 @@ msgstr "Le immagini del modello contengono più di {0} milioni di pixel."
 
 #: Assets/OpenSquare/Core/Blueprints/BlueprintStations.cs
 msgid "presets never include a throat: turnouts, signals and interlockings are drawn and paid apart"
-msgstr ""
+msgstr "i preset non includono mai la radice di stazione: scambi, segnali e apparati centrali si tracciano e si pagano a parte"
 
 #. A text in the pace explanation. {0} is the count
 #: Assets/OpenSquare/Core/Calendar/PaceExplanation.cs
@@ -6680,7 +6680,7 @@ msgstr "Turismo"
 #. What a district specialises in. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "Technology"
-msgstr ""
+msgstr "Tecnologia"
 
 #. What a district specialises in: a harbour and its industry. Short text: keep the translation short too
 #. A text in the multiplayer page. Short text: keep the translation short too
@@ -6699,23 +6699,23 @@ msgstr "Agricoltura"
 #. A district that specialises in nothing. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "No focus"
-msgstr ""
+msgstr "Nessuna vocazione"
 
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "Developers build more shops and hotels, and its attractions draw more visitors. Residents mind the noise and dearer homes."
-msgstr ""
+msgstr "I costruttori realizzano più negozi e hotel, e le attrazioni richiamano più visitatori. Ai residenti pesano il rumore e le case più care."
 
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "Developers build more offices, most of all where broadband is fast. Homes let for more."
-msgstr ""
+msgstr "I costruttori realizzano più uffici, soprattutto dove la banda larga è veloce. Gli affitti delle case salgono."
 
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "Developers build more industry and warehouses and fewer homes. Residents mind the noise and the air."
-msgstr ""
+msgstr "I costruttori realizzano più industrie e magazzini e meno abitazioni. Ai residenti pesano il rumore e la qualità dell'aria."
 
 #: Assets/OpenSquare/Core/Districts/DistrictFocus.cs
 msgid "Developers build more farms, leave farm buildings standing and build fewer homes."
-msgstr ""
+msgstr "I costruttori realizzano più aziende agricole, lasciano in piedi gli edifici rurali e costruiscono meno abitazioni."
 
 #. A text in the dock defaults. Short text: keep the translation short too
 #. A name or label in the wellbeing. Short text: keep the translation short too
@@ -6823,7 +6823,7 @@ msgstr "Parcheggio"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Road markings"
-msgstr ""
+msgstr "Segnaletica orizzontale"
 
 #. A text in the dock defaults. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
@@ -7151,7 +7151,7 @@ msgstr "Geologia"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Plazas, paths and paint"
-msgstr ""
+msgstr "Piazze, percorsi e pittura"
 
 #. name of the achievement core.achievements/city.
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
@@ -7474,7 +7474,7 @@ msgstr "In queste regole non esiste la tariffa «{0}»."
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
 msgid "No bank lends to the city in this game: {0}"
-msgstr ""
+msgstr "In questa partita nessuna banca presta denaro alla città: {0}"
 
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 msgid "Under the state's recovery programme the municipality cannot borrow."
@@ -7693,7 +7693,7 @@ msgstr "Progetti vicino a casa"
 #: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Interest groups"
-msgstr ""
+msgstr "Gruppi d'interesse"
 
 #. A name or label in the why builders. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
@@ -8178,12 +8178,12 @@ msgstr "Bacino salino"
 #. A name or label in the geology units: a dry lake bed white with salt. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Geology/GeologyUnit.cs
 msgid "Salt flat"
-msgstr ""
+msgstr "Distesa salata"
 
 #. A name or label in the geology units: the red earth of hot, wet countries. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Geology/GeologyUnit.cs
 msgid "Laterite"
-msgstr ""
+msgstr "Laterite"
 
 #: Assets/OpenSquare/Core/Geology/GeologyUnit.cs
 msgid "Sand and gravel"
@@ -8310,65 +8310,65 @@ msgstr "Il fondo della cava è sopra la falda acquifera: non potrebbe contenere 
 
 #: Assets/OpenSquare/Core/Goals/ChallengeCode.cs
 msgid "This is not a challenge code."
-msgstr ""
+msgstr "Questo non è un codice sfida."
 
 #: Assets/OpenSquare/Core/Goals/ChallengeCode.cs
 msgid "This challenge code is damaged: copy all of it again."
-msgstr ""
+msgstr "Questo codice sfida è danneggiato: copialo di nuovo per intero."
 
 #: Assets/OpenSquare/Core/Goals/ChallengeCode.cs
 msgid "This challenge code was made by a newer version of the game."
-msgstr ""
+msgstr "Questo codice sfida è stato creato con una versione più recente del gioco."
 
 #. A name of a challenge rule chosen for a new game (#654), shown on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "Car-free"
-msgstr ""
+msgstr "Senza auto"
 
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "No resident owns a car and there are no car parks. Buses, lorries, taxis, services and visitors still drive."
-msgstr ""
+msgstr "Nessun residente possiede un'auto e non ci sono parcheggi. Autobus, camion, taxi, mezzi di servizio e visitatori circolano comunque."
 
 #. A name of a challenge rule chosen for a new game (#654), shown on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "Island without bridges"
-msgstr ""
+msgstr "Isola senza ponti"
 
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "The generated map is land with sea on every side, and no road or track may cross water."
-msgstr ""
+msgstr "La mappa generata è terra circondata dal mare su ogni lato, e nessuna strada né binario può attraversare l'acqua."
 
 #. A name of a challenge rule chosen for a new game (#654), shown on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "Tight budget"
-msgstr ""
+msgstr "Bilancio ristretto"
 
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "The city starts with a quarter of the usual money and no bank lends to it."
-msgstr ""
+msgstr "La città inizia con un quarto del denaro abituale e nessuna banca le fa prestiti."
 
 #. A name of a challenge rule chosen for a new game (#654), shown on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "No motorways"
-msgstr ""
+msgstr "Niente autostrade"
 
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "No motorway may be built, by the city or for it."
-msgstr ""
+msgstr "Non si può costruire nessuna autostrada, né da parte della città né per suo conto."
 
 #. A name of a challenge rule chosen for a new game (#654), shown on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "Frequent disasters"
-msgstr ""
+msgstr "Calamità frequenti"
 
 #: Assets/OpenSquare/Core/Goals/GoalModifiers.cs
 msgid "Every kind of natural disaster comes at least three times as often as in reality, and none can be turned off."
-msgstr ""
+msgstr "Ogni tipo di calamità naturale si verifica almeno tre volte più spesso che nella realtà, e nessuna può essere disattivata."
 
 #. A goal offered after a disaster. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Goals/RecoveryGoalRules.cs
 msgid "Rebuild after the disaster"
-msgstr ""
+msgstr "Ricostruisci dopo la calamità"
 
 #. "the state": A text in the guide facts. Short text: keep the translation short too | "the city": A text in the guide facts. Short text: keep the translation short too
 #. A text in the placed asset inspector. Short text: keep the translation short too
@@ -8593,7 +8593,7 @@ msgstr "Screenshot (con Shift, con l'interfaccia)"
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Show or hide the reference pictures"
-msgstr ""
+msgstr "Mostra o nascondi le immagini di riferimento"
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Follow what is under the cursor"
@@ -12384,33 +12384,33 @@ msgstr "Nave da crociera"
 
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 msgid "Someone new has moved to town"
-msgstr ""
+msgstr "Una nuova persona si è trasferita in città"
 
 #. A line of the citizens' news. {0} is the number of people, two or more
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 #, csharp-format
 msgid "A family of {0} has moved in"
-msgstr ""
+msgstr "Si è trasferita in città una famiglia di {0} persone"
 
 #. A line of the citizens' news. {0} is the number of people, two or more
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 #, csharp-format
 msgid "A new household of {0} has moved in"
-msgstr ""
+msgstr "È arrivato un nuovo nucleo familiare di {0} persone"
 
 #. A line of the citizens' news. {0} is the kind of business
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 #, csharp-format
 msgid "A new business has opened its doors: {0}"
-msgstr ""
+msgstr "Ha aperto i battenti una nuova attività: {0}"
 
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 msgid "A student has graduated from university"
-msgstr ""
+msgstr "Uno studente si è laureato"
 
 #: Assets/OpenSquare/Core/People/LifeNews.cs
 msgid "A young resident has finished secondary school"
-msgstr ""
+msgstr "Un giovane residente ha finito le superiori"
 
 #. name of a public holiday.
 #: Assets/OpenSquare/Core/People/PublicHolidays.cs
@@ -12423,103 +12423,103 @@ msgstr "Capodanno"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A film crew is shooting in town"
-msgstr ""
+msgstr "Una troupe sta girando un film in città"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Lights, vans and curious onlookers."
-msgstr ""
+msgstr "Luci, furgoni e curiosi."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The film crew has packed up"
-msgstr ""
+msgstr "La troupe ha smontato il set"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A balloon festival fills the sky"
-msgstr ""
+msgstr "Un festival di mongolfiere riempie il cielo"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Balloons of every colour drift over the roofs."
-msgstr ""
+msgstr "Mongolfiere di ogni colore volano sopra i tetti."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The last balloons have landed"
-msgstr ""
+msgstr "Le ultime mongolfiere sono atterrate"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A giant mural is being painted"
-msgstr ""
+msgstr "È in corso la realizzazione di un murale gigante"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A blank wall is turning into a picture."
-msgstr ""
+msgstr "Un muro vuoto si sta trasformando in un quadro."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The new mural is finished"
-msgstr ""
+msgstr "Il nuovo murale è finito"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Dancers have taken over a square"
-msgstr ""
+msgstr "I ballerini hanno invaso una piazza"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Nobody saw it coming, and everybody is filming."
-msgstr ""
+msgstr "Nessuno se l'aspettava, e tutti stanno filmando."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A travelling circus has pitched its tent"
-msgstr ""
+msgstr "Un circo itinerante ha montato il tendone"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Jugglers and acrobats are in town for a few days."
-msgstr ""
+msgstr "Giocolieri e acrobati sono in città per qualche giorno."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The circus has moved on"
-msgstr ""
+msgstr "Il circo è ripartito"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Rare birds have stopped over"
-msgstr ""
+msgstr "Uccelli rari hanno fatto sosta qui"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Birdwatchers are out with their binoculars."
-msgstr ""
+msgstr "Gli appassionati di birdwatching sono usciti con i binocoli."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The rare birds have flown on"
-msgstr ""
+msgstr "Gli uccelli rari hanno ripreso il volo"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Tall ships are visiting the coast"
-msgstr ""
+msgstr "I grandi velieri visitano la costa"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Masts and sails along the waterfront."
-msgstr ""
+msgstr "Alberi e vele lungo il lungomare."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The tall ships have sailed"
-msgstr ""
+msgstr "I grandi velieri sono salpati"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Polar lights over the city"
-msgstr ""
+msgstr "Aurora polare sulla città"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "Green curtains of light in the night sky."
-msgstr ""
+msgstr "Cortine di luce verde nel cielo notturno."
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "The polar lights have faded"
-msgstr ""
+msgstr "L'aurora polare è svanita"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "A meteor shower lights up the night"
-msgstr ""
+msgstr "Una pioggia di meteore illumina la notte"
 
 #: Assets/OpenSquare/Core/People/RareSurprises.cs
 msgid "People are out looking up."
-msgstr ""
+msgstr "La gente è fuori con lo sguardo all'insù."
 
 #. A message to the player in the thoughts. {0} is the say
 #: Assets/OpenSquare/Core/People/Thoughts.cs
@@ -12801,32 +12801,32 @@ msgstr "Quella puntina non è tua."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "Pick two points further apart."
-msgstr ""
+msgstr "Scegli due punti più distanti tra loro."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "Type the real distance in metres."
-msgstr ""
+msgstr "Digita la distanza reale in metri."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "That would make the picture too small or too large."
-msgstr ""
+msgstr "L'immagine diventerebbe troppo piccola o troppo grande."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "There are four reference pictures already: remove one first."
-msgstr ""
+msgstr "Ci sono già quattro immagini di riferimento: rimuovine prima una."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "That is not a PNG or JPEG picture."
-msgstr ""
+msgstr "Non è un'immagine PNG o JPEG."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "The picture file is larger than 16 MB."
-msgstr ""
+msgstr "Il file dell'immagine supera i 16 MB."
 
 #: Assets/OpenSquare/Core/Planning/ReferenceImage.cs
 msgid "The picture is larger than 4096 pixels a side."
-msgstr ""
+msgstr "L'immagine supera i 4096 pixel per lato."
 
 #. A name or label in the agreements. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/Agreements.cs
@@ -13497,7 +13497,7 @@ msgstr "Quello è il territorio di un altro comune, e spetta al suo governo deci
 #. Why a regional president's command was refused (issue #1409): the region acts in the towns only with its own powers
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
 msgid "The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals."
-msgstr ""
+msgstr "La regione agisce nei suoi comuni solo con i propri poteri: cofinanziamento, reti regionali e parere sulle proposte."
 
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
 msgid "This acts on the main municipality's whole town; in yours, act on your own land, your budget and your assembly."
@@ -13506,33 +13506,33 @@ msgstr "Questo agisce sull'intero territorio del comune principale; nel tuo, agi
 #. Why the regional president's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Core/Politics/Governance/RegionGovernment.cs
 msgid "A grant is between nothing and ten million a month."
-msgstr ""
+msgstr "Un contributo va da zero a dieci milioni al mese."
 
 #. Why the regional president's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Core/Politics/Governance/RegionGovernment.cs
 msgid "A grant runs for one month to ten years."
-msgstr ""
+msgstr "Un contributo dura da un mese a dieci anni."
 
 #. An interest group's name: the town's businesses together. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/InterestGroups.cs
 msgid "Business association"
-msgstr ""
+msgstr "Associazione delle imprese"
 
 #. An interest group's name: residents who campaign for nature and clean air. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/InterestGroups.cs
 msgid "Environmental group"
-msgstr ""
+msgstr "Gruppo ambientalista"
 
 #. An interest group's name: a neighbourhood association whose place has no name. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/InterestGroups.cs
 msgid "Residents' association"
-msgstr ""
+msgstr "Associazione di residenti"
 
 #. The name of a neighbourhood association; {0} is its district or main street
 #: Assets/OpenSquare/Core/Politics/InterestGroups.cs
 #, csharp-format
 msgid "Residents of {0}"
-msgstr ""
+msgstr "Residenti di {0}"
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "State co-funding for roads"
@@ -13963,11 +13963,11 @@ msgstr "La città paga l'insonorizzazione delle abitazioni dentro la curva di ru
 #. A name or label in the policy defaults: what a district specialises in. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
 msgid "District focus"
-msgstr ""
+msgstr "Vocazione del quartiere"
 
 #: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
 msgid "The district specialises: developers build more of what its focus is about and less of what gets in the way."
-msgstr ""
+msgstr "Il quartiere si specializza: i costruttori realizzano più di ciò che riguarda la sua vocazione e meno di ciò che la ostacola."
 
 #. "Change {0} to {1} across the t": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} ({1}) across the ": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} across the town": A name or label in the policy requests. {0} is a value
 #: Assets/OpenSquare/Core/Politics/Policies/PolicyRequests.cs
@@ -14060,25 +14060,25 @@ msgstr "Soddisfazione {0}, obiettivo {1}"
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.Groups.cs
 #, csharp-format
 msgid "{0}: patience with the mayor has run out"
-msgstr ""
+msgstr "{0}: la pazienza con il sindaco è finita"
 
 #. A headline in the politics news. {0} is an interest group ("Residents of Alfama")
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.Groups.cs
 #, csharp-format
 msgid "{0}: praise for the mayor"
-msgstr ""
+msgstr "{0}: elogi al sindaco"
 
 #. What residents ask of the mayor, and what a campaign may promise them; {0} is a proposal's title, such as "Build a contested project: Landfill"
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.Groups.cs
 #, csharp-format
 msgid "Stop this: {0}"
-msgstr ""
+msgstr "Fermare questo: {0}"
 
 #. A headline in the politics news. {0} is an interest group ("Residents of Alfama"); {1} is a party
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.Groups.cs
 #, csharp-format
 msgid "{0}: our vote goes to {1}"
-msgstr ""
+msgstr "{0}: il nostro voto va a {1}"
 
 #. A name or label in the national government. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
@@ -14906,7 +14906,7 @@ msgstr "La strada non può essere costruita qui."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "A platform stands in the way: remove the platform first."
-msgstr ""
+msgstr "C'è di mezzo una banchina: rimuovi prima la banchina."
 
 #. why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
@@ -15401,19 +15401,19 @@ msgstr "Cambio di scartamento"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
 msgid "Lane line: continuous, nobody changes lanes here"
-msgstr ""
+msgstr "Linea di corsia: continua, qui nessuno cambia corsia"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
 msgid "Lane line: only the lane on the right may change over"
-msgstr ""
+msgstr "Linea di corsia: può cambiare solo la corsia di destra"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
 msgid "Lane line: only the lane on the left may change over"
-msgstr ""
+msgstr "Linea di corsia: può cambiare solo la corsia di sinistra"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPaintEdits.cs
 msgid "Lane line: broken, both lanes may change over"
-msgstr ""
+msgstr "Linea di corsia: tratteggiata, possono cambiare entrambe le corsie"
 
 #. A name or label in the road presets. Short text: keep the translation short too
 #. A text in the traffic hud. Short text: keep the translation short too
@@ -15576,7 +15576,7 @@ msgstr "Strada di servizio del piazzale"
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Stairs"
-msgstr ""
+msgstr "Scale"
 
 #. A name or label in the road supplements. Short text: keep the translation short too
 #. A name or label in the utility families. Short text: keep the translation short too
@@ -15754,7 +15754,7 @@ msgstr "Stalli per ambulanze"
 #. A name or label in the kerb parking choices: bays marked for motorcycles and mopeds. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
 msgid "Motorcycle bays"
-msgstr ""
+msgstr "Stalli per moto"
 
 #. A name or label in the kerb parking choices. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
@@ -15856,19 +15856,19 @@ msgstr "Linea di mezzeria: secondo le regole della regione"
 
 #: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
 msgid "Edge lines: none"
-msgstr ""
+msgstr "Linee di margine: nessuna"
 
 #: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
 msgid "Edge lines: continuous"
-msgstr ""
+msgstr "Linee di margine: continue"
 
 #: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
 msgid "Edge lines: broken"
-msgstr ""
+msgstr "Linee di margine: tratteggiate"
 
 #: Assets/OpenSquare/Core/Roads/Markings/EdgeLineChoice.cs
 msgid "Edge lines: as the region's rules give them"
-msgstr ""
+msgstr "Linee di margine: secondo le regole della regione"
 
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
 msgid "Single tram track from OpenStreetMap"
@@ -15885,63 +15885,63 @@ msgstr "Via da OpenStreetMap"
 #. A paint for road markings (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "White paint"
-msgstr ""
+msgstr "Vernice bianca"
 
 #. A paint for road markings (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Yellow paint"
-msgstr ""
+msgstr "Vernice gialla"
 
 #. A paint for road markings (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Red surface"
-msgstr ""
+msgstr "Fondo rosso"
 
 #. A paint for road markings (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Green surface"
-msgstr ""
+msgstr "Fondo verde"
 
 #. A paint for road markings (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Blue surface"
-msgstr ""
+msgstr "Fondo blu"
 
 #. No colour on a stretch of bus or cycle lane (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "No colour"
-msgstr ""
+msgstr "Nessun colore"
 
 #. Something painted on a road (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Hatched island"
-msgstr ""
+msgstr "Isola zebrata"
 
 #. Something painted on a road (#1406): the crossed box vehicles may not stop in. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Box junction"
-msgstr ""
+msgstr "Griglia d'incrocio"
 
 #. Something painted on a road (#1406): a stretch of lane nobody waits on. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Keep-clear stretch"
-msgstr ""
+msgstr "Tratto da lasciare libero"
 
 #. Something painted on a road (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Lane colour"
-msgstr ""
+msgstr "Colore della corsia"
 
 #. Something painted on a road (#1406): a word. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Painted word"
-msgstr ""
+msgstr "Parola dipinta"
 
 #. Something painted on a road (#1406): a picture, such as a bicycle. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadPaints.cs
 msgid "Painted picture"
-msgstr ""
+msgstr "Simbolo dipinto"
 
 #. A picture painted on a road (#1406). Short text: keep the translation short too
 #. name of the asset core.europe-vehicles/bicycle.
@@ -15954,52 +15954,52 @@ msgstr "Bicicletta"
 #. A picture painted on a road (#1406): a person walking. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Person walking"
-msgstr ""
+msgstr "Pedone"
 
 #. A picture painted on a road (#1406). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Wheelchair"
-msgstr ""
+msgstr "Sedia a rotelle"
 
 #. A picture painted on a road (#1406): electric cars charge here. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Charging"
-msgstr ""
+msgstr "Ricarica"
 
 #. A picture painted on a road (#1406): a diamond marks a lane for shared cars or buses. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Diamond"
-msgstr ""
+msgstr "Rombo"
 
 #. A picture painted on a road (#1406): a cross of two bars, for ambulances. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Cross"
-msgstr ""
+msgstr "Croce"
 
 #. A picture painted on a road (#1406): an arrow for driving straight on. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Arrow straight on"
-msgstr ""
+msgstr "Freccia dritto"
 
 #. A picture painted on a road (#1406): an arrow for turning left. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Arrow left"
-msgstr ""
+msgstr "Freccia a sinistra"
 
 #. A picture painted on a road (#1406): an arrow for turning right. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Arrow right"
-msgstr ""
+msgstr "Freccia a destra"
 
 #. A picture painted on a road (#1406): an arrow with two heads, straight on and to the left. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Arrow straight on and left"
-msgstr ""
+msgstr "Freccia dritto e a sinistra"
 
 #. A picture painted on a road (#1406): an arrow with two heads, straight on and to the right. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/Paint/RoadSymbols.cs
 msgid "Arrow straight on and right"
-msgstr ""
+msgstr "Freccia dritto e a destra"
 
 #. A name or label in the road cost estimate. Short text: keep the translation short too
 #. A text in the freight yard inspector, beside the power line icon. Short text: keep the translation short too
@@ -16062,7 +16062,7 @@ msgstr "Non ancora sbloccato in questo scenario."
 #: Assets/OpenSquare/Core/Rules/FeatureGate.cs
 #, csharp-format
 msgid "Off in this game: {0}"
-msgstr ""
+msgstr "Disattivato in questa partita: {0}"
 
 #. A text in the feature gate. {0} is the t; {1} is the population
 #: Assets/OpenSquare/Core/Rules/FeatureGate.cs
@@ -16867,92 +16867,92 @@ msgstr "Luci della città"
 #. A surface to paint the ground with (#702): small granite cobbles. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceMaterials.cs
 msgid "Setts"
-msgstr ""
+msgstr "Cubetti di granito"
 
 #. A surface to paint the ground with (#702): Portuguese pavement of small limestone cubes. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceMaterials.cs
 msgid "Calçada"
-msgstr ""
+msgstr "Calçada"
 
 #. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "circle-dot"
-msgstr ""
+msgstr "circle-dot"
 
 #. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Manhole cover"
-msgstr ""
+msgstr "Tombino"
 
 #. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "rows-3"
-msgstr ""
+msgstr "rows-3"
 
 #. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Drain grate"
-msgstr ""
+msgstr "Griglia di scolo"
 
 #. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "zap"
-msgstr ""
+msgstr "zap"
 
 #. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Cracks"
-msgstr ""
+msgstr "Crepe"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "droplet"
-msgstr ""
+msgstr "droplet"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Oil stain"
-msgstr ""
+msgstr "Macchia d'olio"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "droplets"
-msgstr ""
+msgstr "droplets"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Puddle"
-msgstr ""
+msgstr "Pozzanghera"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "leaf"
-msgstr ""
+msgstr "leaf"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Fallen leaves"
-msgstr ""
+msgstr "Foglie cadute"
 
 #. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "footprints"
-msgstr ""
+msgstr "footprints"
 
 #. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Worn grass"
-msgstr ""
+msgstr "Erba consumata"
 
 #. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "car"
-msgstr ""
+msgstr "car"
 
 #. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Tyre marks"
-msgstr ""
+msgstr "Segni di frenata"
 
 #: Assets/OpenSquare/Core/Terrain/DamLosses.cs
 msgid "The reservoir would flood protected heritage: only the state that protects it can agree."
@@ -17710,31 +17710,31 @@ msgstr "Disoccupazione alla fine"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Make the busiest way through the priority road; the other roads give way"
-msgstr ""
+msgstr "Rendi prioritario il percorso più trafficato; le altre strade danno la precedenza"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Put up traffic lights that sense the traffic"
-msgstr ""
+msgstr "Installa semafori che rilevano il traffico"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Let the traffic lights time themselves by the traffic"
-msgstr ""
+msgstr "Lascia che i semafori regolino i tempi in base al traffico"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Paint the inner lane for those turning across the oncoming traffic"
-msgstr ""
+msgstr "Riserva la corsia interna a chi svolta attraversando il senso opposto"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Rebuild the road with a lane in the middle for those turning across the oncoming traffic"
-msgstr ""
+msgstr "Ricostruisci la strada con una corsia centrale per chi svolta attraversando il senso opposto"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "Rebuild the junction as a roundabout"
-msgstr ""
+msgstr "Trasforma l'incrocio in una rotatoria"
 
 #: Assets/OpenSquare/Core/Traffic/JunctionAdvice.cs
 msgid "No change here would shorten the waits much"
-msgstr ""
+msgstr "Nessuna modifica qui ridurrebbe di molto le attese"
 
 #. A name or label in the air tour weather. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/AirTours.cs
@@ -17840,15 +17840,15 @@ msgstr "I loro agganci non sono compatibili."
 
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
-msgstr ""
+msgstr "Scegli come vengono controllati i biglietti della linea."
 
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Freight trains carry no riders."
-msgstr ""
+msgstr "I treni merci non trasportano passeggeri."
 
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "These vehicles have no driver: riders cannot board past one."
-msgstr ""
+msgstr "Questi veicoli non hanno conducente: i passeggeri non possono salire passandogli davanti."
 
 #: Assets/OpenSquare/Core/Transit/FareZones.cs
 msgid "Too many fare zones."
@@ -18085,11 +18085,11 @@ msgstr "Le piazzole sono troppo vicine per una navetta in elicottero."
 
 #: Assets/OpenSquare/Core/Transit/Limit.cs
 msgid "Past the preferred value"
-msgstr ""
+msgstr "Oltre il valore consigliato"
 
 #: Assets/OpenSquare/Core/Transit/Limit.cs
 msgid "Past the limit"
-msgstr ""
+msgstr "Oltre il limite"
 
 #. On a transit line's card. {0} is what its vehicles are called, such as "trams"
 #: Assets/OpenSquare/Core/Transit/LineFeeds.cs
@@ -18304,197 +18304,197 @@ msgstr "Il pennello ha bisogno di un punto e di un raggio."
 
 #: Assets/OpenSquare/Core/Transit/PlatformRules.cs
 msgid "People may not cross this kind of track on the level"
-msgstr ""
+msgstr "Le persone non possono attraversare a raso questo tipo di binario"
 
 #: Assets/OpenSquare/Core/Transit/PlatformRules.cs
 msgid "Trains pass too fast for people to cross on the level"
-msgstr ""
+msgstr "I treni passano troppo veloci perché le persone attraversino a raso"
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "No room to move the tracks apart: the curves would run past a junction or the end of the track."
-msgstr ""
+msgstr "Non c'è spazio per allontanare i binari: le curve andrebbero oltre un nodo o la fine del binario."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "The curves to move the tracks apart would be too tight here."
-msgstr ""
+msgstr "Le curve per allontanare i binari sarebbero troppo strette qui."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "Other track is in the way of moving the tracks apart."
-msgstr ""
+msgstr "Un altro binario impedisce di allontanare i binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "A road is in the way of moving the tracks apart."
-msgstr ""
+msgstr "Una strada impedisce di allontanare i binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "A platform is in the way of moving the tracks apart."
-msgstr ""
+msgstr "Una banchina impedisce di allontanare i binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "A building is in the way of moving the tracks apart."
-msgstr ""
+msgstr "Un edificio impedisce di allontanare i binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "Track on a bridge, a viaduct or in a tunnel is not moved apart."
-msgstr ""
+msgstr "I binari su un ponte, su un viadotto o in galleria non si possono allontanare."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "A platform stands beside the track that would move: remove it first."
-msgstr ""
+msgstr "Accanto al binario da spostare c'è una banchina: rimuovila prima."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "An island needs track on both sides: draw it between two tracks."
-msgstr ""
+msgstr "Un'isola ha bisogno di binari su entrambi i lati: tracciala tra due binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "The two tracks do not run side by side along the island."
-msgstr ""
+msgstr "I due binari non corrono affiancati lungo l'isola."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "The other track does not run beside this stretch."
-msgstr ""
+msgstr "L'altro binario non corre accanto a questo tratto."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "The tracks are too close for an island."
-msgstr ""
+msgstr "I binari sono troppo vicini per un'isola."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
 msgid "The two tracks are of different kinds: an island serves one kind for now."
-msgstr ""
+msgstr "I due binari sono di tipo diverso: per ora un'isola ne serve uno solo."
 
 #. Refusing to remove a drawn platform that lines stop at (#1392). {1} is the line numbers, e.g. "3" or "3 and 7"
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 #, csharp-format
 msgid "Line {1} stops here: re-route or pin it elsewhere first."
 msgid_plural "Lines {1} stop here: re-route or pin them elsewhere first."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "La linea {1} ferma qui: prima cambiane il percorso o fissala altrove."
+msgstr[1] "Le linee {1} fermano qui: prima cambiane il percorso o fissale altrove."
 
 #. Joining a list of numbers (#1392): {0} the list so far, {1} the next one; ", " between all but the last two
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 #, csharp-format
 msgid "{0} and {1}"
-msgstr ""
+msgstr "{0} e {1}"
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "The trains are longer than the platform."
-msgstr ""
+msgstr "I treni sono più lunghi della banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "Too steep for trains to stand: a line cannot end at this platform."
-msgstr ""
+msgstr "Troppo ripido perché i treni sostino: una linea non può terminare a questa banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "A vacuum tube line calls only at platforms with airlocks."
-msgstr ""
+msgstr "Una linea in tubo a vuoto ferma solo a banchine con camere stagne."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "The platform's screen doors are laid out for other trains' doors."
-msgstr ""
+msgstr "Le porte di banchina sono predisposte per le porte di altri treni."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "The trains cannot stand at this platform going this way."
-msgstr ""
+msgstr "I treni non possono sostare a questa banchina in questa direzione."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/MonorailPlatforms.cs
 msgid "A station needs a gentler curve: its platforms cannot stand on so sharp a turn of the beam."
-msgstr ""
+msgstr "Una stazione richiede una curva più dolce: le sue banchine non possono stare su una svolta così stretta della trave."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The viaduct's deck is widened for it."
-msgstr ""
+msgstr "L'impalcato del viadotto viene allargato per farle posto."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The slope beside it is cut back."
-msgstr ""
+msgstr "Il pendio accanto viene arretrato."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "A cut-and-cover station box is dug round it."
-msgstr ""
+msgstr "Attorno viene scavato uno scatolare di stazione a cielo aperto."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The track is too deep for a box: a station cavern is mined round it."
-msgstr ""
+msgstr "Il binario è troppo profondo per uno scatolare: attorno viene scavata una caverna di stazione."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "This bridge's deck cannot be widened for a platform: only viaducts and girder bridges can."
-msgstr ""
+msgstr "L'impalcato di questo ponte non può essere allargato per una banchina: si può solo con viadotti e ponti a travata."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
-msgstr ""
+msgstr "Questo impalcato è condiviso con un'altra strada o ferrovia: non può essere allargato per una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The cutting is too deep to make room for a platform here."
-msgstr ""
+msgstr "La trincea è troppo profonda per fare posto a una banchina qui."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "A platform needs track beside it."
-msgstr ""
+msgstr "Una banchina ha bisogno di un binario accanto."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Track in a street gets a street stop: use the street stop tool."
-msgstr ""
+msgstr "Per i binari in strada serve una fermata su strada: usa lo strumento apposito."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "The platform runs off the end of the track."
-msgstr ""
+msgstr "La banchina va oltre la fine del binario."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too short for a platform."
-msgstr ""
+msgstr "Troppo corta per una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Platforms cannot stand over a switch, a crossing or a junction."
-msgstr ""
+msgstr "Le banchine non possono stare sopra uno scambio, un'intersezione o un nodo."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too tight a bend for a platform this wide."
-msgstr ""
+msgstr "Curva troppo stretta per una banchina così larga."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "A tighter curve than platforms should have: trains stand away from the edge."
-msgstr ""
+msgstr "Curva più stretta di quanto dovrebbero avere le banchine: i treni restano distanti dal bordo."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too tight a curve for a platform."
-msgstr ""
+msgstr "Curva troppo stretta per una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Steeper than platforms should be."
-msgstr ""
+msgstr "Più ripido di quanto dovrebbero essere le banchine."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too steep for a platform."
-msgstr ""
+msgstr "Troppo ripido per una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too steep for trains to stand: no line may end here."
-msgstr ""
+msgstr "Troppo ripido perché i treni sostino: nessuna linea può terminare qui."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Narrower than platforms should be."
-msgstr ""
+msgstr "Più stretta di quanto dovrebbero essere le banchine."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too narrow for trains passing at this speed."
-msgstr ""
+msgstr "Troppo stretta per i treni che passano a questa velocità."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "The platform's ends are too narrow."
-msgstr ""
+msgstr "Le estremità della banchina sono troppo strette."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Platforms of this kind are not built at this height here."
-msgstr ""
+msgstr "Qui le banchine di questo tipo non si costruiscono a questa altezza."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Too close to the platform edge: people need room to pass."
-msgstr ""
+msgstr "Troppo vicino al bordo della banchina: le persone hanno bisogno di spazio per passare."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Does not fit on the platform."
-msgstr ""
+msgstr "Non ci sta sulla banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationBox.cs
 #: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
@@ -18511,7 +18511,7 @@ msgstr "Qui il binario è troppo profondo per un cassone di stazione."
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-escalator/asset.toml
 msgid "Escalator"
-msgstr ""
+msgstr "Scala mobile"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. A button label in the emergency panel (element os-quiet). Short text: keep the translation short too
@@ -18525,7 +18525,7 @@ msgstr "Revoca"
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Ramp"
-msgstr ""
+msgstr "Rampa"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.europe-railways/footbridge.
@@ -18537,238 +18537,238 @@ msgstr "Passerella"
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Underpass"
-msgstr ""
+msgstr "Sottopassaggio"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-foot-crossing.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-foot-crossing/asset.toml
 msgid "Foot crossing"
-msgstr ""
+msgstr "Attraversamento a raso"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-concourse.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
 msgid "Concourse"
-msgstr ""
+msgstr "Atrio"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-concourse-over-tracks.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse-over-tracks/asset.toml
 msgid "Concourse over the tracks"
-msgstr ""
+msgstr "Atrio sopra i binari"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-building.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-building/asset.toml
 msgid "Station building"
-msgstr ""
+msgstr "Fabbricato viaggiatori"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-street-entrance.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance/asset.toml
 msgid "Street entrance"
-msgstr ""
+msgstr "Ingresso dalla strada"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
 msgid "Stairs from the street"
-msgstr ""
+msgstr "Scale dalla strada"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Canopy"
-msgstr ""
+msgstr "Pensilina"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Bench"
-msgstr ""
+msgstr "Panchina"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "End barrier"
-msgstr ""
+msgstr "Barriera di estremità"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "End ramp"
-msgstr ""
+msgstr "Rampa di estremità"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-mini-high.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-mini-high/asset.toml
 msgid "Mini-high platform"
-msgstr ""
+msgstr "Banchina rialzata parziale"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-airlock.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-airlock/asset.toml
 msgid "Airlock"
-msgstr ""
+msgstr "Camera stagna"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-screen-doors-half.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-half/asset.toml
 msgid "Half-height screen doors"
-msgstr ""
+msgstr "Porte di banchina a mezza altezza"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-screen-doors-full.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-screen-doors-full/asset.toml
 msgid "Full-height screen doors"
-msgstr ""
+msgstr "Porte di banchina a tutta altezza"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Ticket gates"
-msgstr ""
+msgstr "Tornelli"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-validator.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-validator/asset.toml
 msgid "Validator"
-msgstr ""
+msgstr "Validatrice"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-ticket-machine.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-ticket-machine/asset.toml
 msgid "Ticket machine"
-msgstr ""
+msgstr "Emettitrice di biglietti"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-staff-point.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-staff-point/asset.toml
 msgid "Staff point"
-msgstr ""
+msgstr "Punto assistenza"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Control room"
-msgstr ""
+msgstr "Sala di controllo"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #. name of the asset core.stations/station-part-vacuum-plant.
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-vacuum-plant/asset.toml
 msgid "Vacuum plant"
-msgstr ""
+msgstr "Impianto del vuoto"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Station box"
-msgstr ""
+msgstr "Scatolare di stazione"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Station cavern"
-msgstr ""
+msgstr "Caverna di stazione"
 
 #. A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartCatalog.cs
 msgid "Station part"
-msgstr ""
+msgstr "Elemento di stazione"
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "This part does not stand on a platform."
-msgstr ""
+msgstr "Questo elemento non va su una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "This part cannot be placed by hand."
-msgstr ""
+msgstr "Questo elemento non si può posizionare a mano."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Only vacuum tube platforms have airlocks."
-msgstr ""
+msgstr "Solo le banchine del tubo a vuoto hanno camere stagne."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "People need room to pass behind it: widen the platform first."
-msgstr ""
+msgstr "Le persone hanno bisogno di spazio per passare dietro: allarga prima la banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Bus and coach stops have no screen doors."
-msgstr ""
+msgstr "Le fermate di autobus e pullman non hanno porte di banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Something stands there already."
-msgstr ""
+msgstr "Lì c'è già qualcosa."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Nobody reaches this end at track level: close it with a barrier."
-msgstr ""
+msgstr "Nessuno raggiunge questa estremità dal livello dei binari: chiudila con una barriera."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "People may not cross third-rail track on the level."
-msgstr ""
+msgstr "Le persone non possono attraversare a raso un binario con terza rotaia."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "A short warning for people crossing."
-msgstr ""
+msgstr "Preavviso breve per chi attraversa."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Too short a warning for people to cross before a train."
-msgstr ""
+msgstr "Preavviso troppo breve perché le persone attraversino prima di un treno."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "A vacuum tube line calls only at platforms with an airlock."
-msgstr ""
+msgstr "Una linea in tubo a vuoto ferma solo a banchine con una camera stagna."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "The line's riders pass ticket gates: the station has none."
-msgstr ""
+msgstr "I passeggeri della linea passano dai tornelli: la stazione non ne ha."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "The line's riders use validators: the station has none."
-msgstr ""
+msgstr "I passeggeri della linea usano le validatrici: la stazione non ne ha."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "The trains' doors do not line up with the screen doors."
-msgstr ""
+msgstr "Le porte dei treni non sono allineate con le porte di banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Place it on a platform."
-msgstr ""
+msgstr "Posizionalo su una banchina."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "It must reach a platform on each side of the tracks."
-msgstr ""
+msgstr "Deve raggiungere una banchina su ciascun lato dei binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationPartChecks.cs
 msgid "Only underground stations have street entrances down to them."
-msgstr ""
+msgstr "Solo le stazioni sotterranee hanno ingressi che scendono dalla strada."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
 msgid "An underground platform has no way to the street: build stairs, escalators or a lift to an entrance."
-msgstr ""
+msgstr "Una banchina sotterranea non è collegata alla strada: costruisci scale, scale mobili o un ascensore fino a un ingresso."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
 msgid "An underground platform needs two separate ways out to the street."
-msgstr ""
+msgstr "Una banchina sotterranea richiede due uscite separate verso la strada."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
 msgid "That is the last way to a platform: build another first."
-msgstr ""
+msgstr "È l'ultimo accesso a una banchina: costruiscine prima un altro."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
 msgid "Only a double track can be split for an island between its tracks."
-msgstr ""
+msgstr "Solo un doppio binario può essere diviso per inserire un'isola tra i binari."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
 msgid "This track cannot be split into two single tracks."
-msgstr ""
+msgstr "Questo binario non può essere diviso in due binari semplici."
 
 #. A text in the power stops. {0} is the vehicles; {1} is the to string
 #: Assets/OpenSquare/Core/Transit/PowerStops.cs
@@ -19054,43 +19054,43 @@ msgstr "La via in alto è troppo lontana dal vano per una passerella."
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Nobody may cross this road on foot to reach an island"
-msgstr ""
+msgstr "Nessuno può attraversare a piedi questa strada per raggiungere un'isola"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "No room for a crossing to the island between the junctions"
-msgstr ""
+msgstr "Non c'è spazio per un attraversamento verso l'isola tra gli incroci"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "No room for the island's ramps: it is not step-free"
-msgstr ""
+msgstr "Non c'è spazio per le rampe dell'isola: non è accessibile"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: nobody can cross the road to this island any more"
-msgstr ""
+msgstr "Non accessibile: nessuno può più attraversare la strada fino a questa isola"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "Buses call only at a tram island or cape"
-msgstr ""
+msgstr "Gli autobus fermano solo a un'isola o a una penisola del tram"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "Buses cannot call where the track runs both ways"
-msgstr ""
+msgstr "Gli autobus non possono fermare dove il binario è a doppio senso"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "No lane buses drive in leads onto the track here"
-msgstr ""
+msgstr "Qui nessuna corsia percorsa dagli autobus porta sul binario"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "A solid line keeps buses off the track here"
-msgstr ""
+msgstr "Qui una linea continua tiene gli autobus lontani dal binario"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
 msgid "The pavement is too narrow for the ramps and a clear footway: draw it with a plain kerb"
-msgstr ""
+msgstr "Il marciapiede è troppo stretto per le rampe e un passaggio libero: tracciala con un cordolo semplice"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
 msgid "The pavement is too narrow for the ramps and a clear footway: the stop can take the parking lane"
-msgstr ""
+msgstr "Il marciapiede è troppo stretto per le rampe e un passaggio libero: la fermata può occupare la fascia di sosta"
 
 #. A kind of street stop (#1401): the pavement brought out to the tram track.
 #. name of the asset core.europe-transit/tram-stop-cape.
@@ -19102,69 +19102,69 @@ msgstr "Fermata a penisola"
 #. A kind of street stop (#1401): a raised island in the street beside the track or lane.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
 msgid "Island stop"
-msgstr ""
+msgstr "Fermata a isola"
 
 #. A kind of street stop (#1401): a platform on the street's median.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
 msgid "Stop on the median"
-msgstr ""
+msgstr "Fermata sullo spartitraffico"
 
 #. A kind of street stop (#1401): at the kerb, the pavement as its platform.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs
 msgid "Kerbside stop"
-msgstr ""
+msgstr "Fermata a bordo strada"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "There is no tram track in this street"
-msgstr ""
+msgstr "In questa via non ci sono binari del tram"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "A stop is drawn along a street"
-msgstr ""
+msgstr "Una fermata si traccia lungo una via"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Buses do not drive in this lane"
-msgstr ""
+msgstr "Gli autobus non circolano in questa corsia"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "A bus stops at the kerb lane or beside a boarding platform"
-msgstr ""
+msgstr "Un autobus ferma nella corsia accanto al marciapiede o a fianco di una banchina"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "There is no pavement on this side to wait on"
-msgstr ""
+msgstr "Su questo lato non c'è un marciapiede dove aspettare"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Too short for a stop"
-msgstr ""
+msgstr "Troppo corta per una fermata"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "No room for a stop between the junctions"
-msgstr ""
+msgstr "Non c'è spazio per una fermata tra gli incroci"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Shorter than the longest vehicle: its last doors stay shut"
-msgstr ""
+msgstr "Più corta del veicolo più lungo: le ultime porte restano chiuse"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Narrower than a stop's preferred waiting room"
-msgstr ""
+msgstr "Più stretta dello spazio d'attesa consigliato per una fermata"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Too narrow to wait on"
-msgstr ""
+msgstr "Troppo stretta per aspettarci"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "A median used from both sides is too narrow for a stop"
-msgstr ""
+msgstr "Uno spartitraffico usato da entrambi i lati è troppo stretto per una fermata"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Steeper than a stop should be"
-msgstr ""
+msgstr "Più ripida di quanto dovrebbe essere una fermata"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 msgid "Too steep for a stop"
-msgstr ""
+msgstr "Troppo ripida per una fermata"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopPlan.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -19174,12 +19174,12 @@ msgstr "Qui c'è già una fermata."
 #. Why a street's lanes cannot be changed as the player asked: a drawn bus or tram stop needs what the change takes away.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
 msgid "A stop drawn along this street would lose its lane, its track or its kerb: remove the stop first."
-msgstr ""
+msgstr "Una fermata tracciata lungo questa via perderebbe la corsia, il binario o il cordolo: rimuovi prima la fermata."
 
 #. Why a street's lanes cannot be changed as the player asked: two bus or tram stops drawn along it would then need the same lane or the same platform.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopRefit.cs
 msgid "Two stops drawn along this street would end up in the same place: remove one of them first."
-msgstr ""
+msgstr "Due fermate tracciate lungo questa via finirebbero nello stesso posto: rimuovine prima una."
 
 #. A text in the transit hub. {0} is a value
 #: Assets/OpenSquare/Core/Transit/TransitHubs.cs
@@ -19602,7 +19602,7 @@ msgstr "Questo sistema di permessi non esiste."
 
 #: Assets/OpenSquare/Core/Transport/ParkingZones.cs
 msgid "There is no such rule for motorcycles."
-msgstr ""
+msgstr "Non esiste una regola del genere per le moto."
 
 #: Assets/OpenSquare/Core/Transport/Ports.cs
 msgid "A crane stands on a quay, facing the water."
@@ -20004,11 +20004,11 @@ msgstr "la fermata, il deposito o il parcheggio"
 #. A text in the undo button's mouse-over: what undo takes back, a platform drawn or reshaped (#1389)
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the platform"
-msgstr ""
+msgstr "la banchina"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the station part"
-msgstr ""
+msgstr "l'elemento di stazione"
 
 #. A text in the undo text. {0} is the count
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -20075,23 +20075,23 @@ msgstr[1] "il modello ({0} pezzi)"
 #, csharp-format
 msgid "the station ({0} piece)"
 msgid_plural "the station ({0} pieces)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "la stazione ({0} pezzo)"
+msgstr[1] "la stazione ({0} pezzi)"
 
 #. A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the street stop"
-msgstr ""
+msgstr "la fermata su strada"
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the phone mast"
-msgstr ""
+msgstr "l'antenna telefonica"
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the fibre cable"
-msgstr ""
+msgstr "il cavo in fibra ottica"
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -20111,20 +20111,20 @@ msgstr ""
 #. A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the painted ground"
-msgstr ""
+msgstr "il suolo dipinto"
 
 #. A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the line"
-msgstr ""
+msgstr "la linea"
 
 #. A text in the undo button's mouse-over: what undo takes back, trees, props or stands of woodland swapped for another kind (#692). {0} is the count
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 #, csharp-format
 msgid "{0} replacement"
 msgid_plural "{0} replacements"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} sostituzione"
+msgstr[1] "{0} sostituzioni"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -21293,59 +21293,59 @@ msgstr "Demolizione di un edificio storico vincolato"
 #. Why a building the player chose cannot be put on a plot; so are the next ones
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building does not grow on zoned land."
-msgstr ""
+msgstr "Questo edificio non sorge su terreno con zona assegnata."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building is not made for this zone."
-msgstr ""
+msgstr "Questo edificio non è adatto a questa zona."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The plot is too narrow for this building."
-msgstr ""
+msgstr "Il lotto è troppo stretto per questo edificio."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The plot is not deep enough for this building."
-msgstr ""
+msgstr "Il lotto non è abbastanza profondo per questo edificio."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building is taller than the zone or the height limits allow here."
-msgstr ""
+msgstr "Questo edificio è più alto di quanto consentano qui la zona o i limiti di altezza."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building would cover more of the plot than the zone allows."
-msgstr ""
+msgstr "Questo edificio coprirebbe una parte del lotto maggiore di quella consentita dalla zona."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building has more floor area than the zone allows on this plot."
-msgstr ""
+msgstr "Questo edificio ha più superficie di quanta la zona ne consenta su questo lotto."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building is too small for what the zone is planned for here."
-msgstr ""
+msgstr "Questo edificio è troppo piccolo per ciò che la zona prevede qui."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The zone does not allow this building's mix of homes and businesses."
-msgstr ""
+msgstr "La zona non consente il mix di abitazioni e attività di questo edificio."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "There is no room for the parking this building needs."
-msgstr ""
+msgstr "Non c'è spazio per i parcheggi richiesti da questo edificio."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building goes at another place in the row: a corner, an end or between neighbours."
-msgstr ""
+msgstr "Questo edificio va in un altro punto della schiera: ad angolo, in testa o tra due vicini."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building is not offered at this date or in this game's regions."
-msgstr ""
+msgstr "Questo edificio non è disponibile a questa data o nelle regioni di questa partita."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The airport is too loud here for new homes."
-msgstr ""
+msgstr "Qui l'aeroporto è troppo rumoroso per nuove abitazioni."
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The ground is too steep, or something above or below is in the way."
-msgstr ""
+msgstr "Il terreno è troppo ripido, oppure c'è un ostacolo sopra o sotto."
 
 #: Assets/OpenSquare/Core/Zoning/HeritageListing.cs
 msgid "The building is already coming down."
@@ -21392,32 +21392,32 @@ msgstr "Revoca del vincolo di un edificio storico"
 #. How well homes are served: the lowest of six steps, without power, water or drains. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Bare homes"
-msgstr ""
+msgstr "Abitazioni spoglie"
 
 #. How well homes are served: the first step, with power, water and drains. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Basic homes"
-msgstr ""
+msgstr "Abitazioni essenziali"
 
 #. How well homes are served: the second step, with a school and a doctor too. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Well-served homes"
-msgstr ""
+msgstr "Abitazioni ben servite"
 
 #. How well homes are served: the third step, with public transport and shops near by. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Well-connected homes"
-msgstr ""
+msgstr "Abitazioni ben collegate"
 
 #. How well homes are served: the fourth step, with parks and safe streets. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Homes by the park"
-msgstr ""
+msgstr "Abitazioni vicino al parco"
 
 #. How well homes are served: the highest step. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Fine homes"
-msgstr ""
+msgstr "Abitazioni di pregio"
 
 #. Something homes need. Short text: keep the translation short too
 #. name of the achievement core.achievements/running-water.
@@ -21429,47 +21429,47 @@ msgstr "Acqua corrente"
 #. Something homes need: sewers. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Working drains"
-msgstr ""
+msgstr "Fognature funzionanti"
 
 #. Something homes need: a primary school with places left. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "A school with places"
-msgstr ""
+msgstr "Una scuola con posti liberi"
 
 #. Something homes need: a clinic or hospital. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "A doctor with places"
-msgstr ""
+msgstr "Un medico con posti liberi"
 
 #. Something homes need. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "A stop within a walk"
-msgstr ""
+msgstr "Una fermata raggiungibile a piedi"
 
 #. Something homes need. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Shops within a walk"
-msgstr ""
+msgstr "Negozi raggiungibili a piedi"
 
 #. Something homes need. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "A park or somewhere to go out"
-msgstr ""
+msgstr "Un parco o un posto dove uscire"
 
 #. Something homes need: little crime. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Safe streets"
-msgstr ""
+msgstr "Strade sicure"
 
 #. Something homes need. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "A secondary school or university"
-msgstr ""
+msgstr "Una scuola superiore o un'università"
 
 #. Something homes need: little traffic noise. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Zoning/HomeStandards.cs
 msgid "Quiet streets"
-msgstr ""
+msgstr "Strade tranquille"
 
 #. A heading in the land sale. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Core/Zoning/LandSale.cs
@@ -21692,39 +21692,39 @@ msgstr "Trascina un rettangolo su ciò che vuoi rimuovere, fino a {0} per lato; 
 #, csharp-format
 msgid "{0} stand of natural woodland: replacing its trees needs a state permit."
 msgid_plural "{0} stands of natural woodland: replacing their trees needs a state permit."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} area di bosco naturale: per sostituirne gli alberi serve un'autorizzazione dello Stato."
+msgstr[1] "{0} aree di bosco naturale: per sostituirne gli alberi serve un'autorizzazione dello Stato."
 
 #. A text in the area replace tool. {0} is an amount of money
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 #, csharp-format
 msgid "Asking the state costs {0} in replanting."
-msgstr ""
+msgstr "Chiedere allo Stato costa {0} di reimpianto."
 
 #. A text in the area replace tool. {0} is the count
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 #, csharp-format
 msgid "{0} thing to replace"
 msgid_plural "{0} things to replace"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} cosa da sostituire"
+msgstr[1] "{0} cose da sostituire"
 
 #. A text in the area replace tool. {0} is a length; {1} is the key that turns the rectangle
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 #, csharp-format
 msgid "Drag a rectangle over what to replace, up to {0} a side; {1} turns it. Nothing changes until you confirm."
-msgstr ""
+msgstr "Trascina un rettangolo su ciò che vuoi sostituire, fino a {0} per lato; {1} lo ruota. Non cambia niente finché non confermi."
 
 #. A text in the area replace tool, once a rectangle is drawn
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 msgid "Pick what to replace, then what with. Esc to drag again."
-msgstr ""
+msgstr "Scegli cosa sostituire, poi con cosa. Esc per trascinare di nuovo."
 
 #. A text in the area replace tool. {0} is the key that turns the rectangle
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 #, csharp-format
 msgid "Press Enter or use the panel to replace what is lit. {0} turns the rectangle. Esc to drag again."
-msgstr ""
+msgstr "Premi Enter o usa il pannello per sostituire ciò che è illuminato. {0} ruota il rettangolo. Esc per trascinare di nuovo."
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -21760,13 +21760,13 @@ msgstr "Trascina un rettangolo sugli edifici da riempire di nuclei familiari e l
 #: Assets/OpenSquare/Presentation/Tools/FreePathTool.cs
 #, csharp-format
 msgid "{0}. Let go to build the path."
-msgstr ""
+msgstr "{0}. Rilascia per costruire il percorso."
 
 #. Hint of the free path tool (#701). {0} is a distance with its unit: the longest path
 #: Assets/OpenSquare/Presentation/Tools/FreePathTool.cs
 #, csharp-format
 msgid "Hold the mouse button and draw the path, up to {0}."
-msgstr ""
+msgstr "Tieni premuto il pulsante del mouse e traccia il percorso, fino a {0}."
 
 #. Shown while placing a mining or quarry permit. {0} is the number of homes in the ring, {1} how many of those households are against it.
 #: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
@@ -21800,15 +21800,15 @@ msgstr "Il permesso è concesso."
 
 #: Assets/OpenSquare/Presentation/Tools/JourneyPlannerTool.cs
 msgid "Click where the trip starts: a building or a place."
-msgstr ""
+msgstr "Clicca dove inizia lo spostamento: un edificio o un luogo."
 
 #: Assets/OpenSquare/Presentation/Tools/JourneyPlannerTool.cs
 msgid "Click where it ends. Right click takes the start back."
-msgstr ""
+msgstr "Clicca dove finisce. Il clic destro toglie la partenza."
 
 #: Assets/OpenSquare/Presentation/Tools/JourneyPlannerTool.cs
 msgid "Point at a way to see it on the map. Click for another trip; right click takes the end back."
-msgstr ""
+msgstr "Punta su una modalità per vederla sulla mappa. Clicca per un altro spostamento; il clic destro toglie l'arrivo."
 
 #: Assets/OpenSquare/Presentation/Tools/MapPinTool.cs
 msgid "Click the map to put a pin there. Write its words in the panel first. Esc stops."
@@ -21978,7 +21978,7 @@ msgstr "clicca dove inizia la fila"
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 msgid "Following the road: move along it, on the side you want, and click."
-msgstr ""
+msgstr "Segue la strada: spostati lungo di essa, sul lato che vuoi, e clicca."
 
 #. A text in the prop tool. {0} is a name
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
@@ -22010,7 +22010,7 @@ msgstr "{0} di larghezza, {1} alberi per ettaro, {2}"
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
 msgid "Click a railway to put the station {0} beside it. Turned more than a quarter with R it runs the other way along the track; M puts it on the other side; right-click lets it go."
-msgstr ""
+msgstr "Clicca su una ferrovia per mettere accanto la stazione {0}. Se la ruoti di oltre un quarto di giro con R, corre nell'altro senso lungo il binario; M la mette sull'altro lato; il clic destro la rilascia."
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go."
@@ -22104,31 +22104,31 @@ msgstr "Visuale protetta {0}"
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "Click a point on the picture whose real place you know."
-msgstr ""
+msgstr "Clicca su un punto dell'immagine di cui conosci la posizione reale."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "Click a second point on the picture."
-msgstr ""
+msgstr "Clicca su un secondo punto dell'immagine."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "Type how far apart the two points really are."
-msgstr ""
+msgstr "Digita la distanza reale tra i due punti."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "Drag a picture to move it. Esc stops."
-msgstr ""
+msgstr "Trascina un'immagine per spostarla. Esc per smettere."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "There is no file path to read."
-msgstr ""
+msgstr "Non c'è nessun percorso di file da leggere."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "There is no PNG or JPEG picture at that path."
-msgstr ""
+msgstr "In quel percorso non c'è nessuna immagine PNG o JPEG."
 
 #: Assets/OpenSquare/Presentation/Tools/ReferenceImageTool.cs
 msgid "The picture file could not be read."
-msgstr ""
+msgstr "Impossibile leggere il file dell'immagine."
 
 #. A text in the road tool. {0} is a value; {1} is the speed
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Capacity.cs
@@ -22243,69 +22243,69 @@ msgstr "Clicca per costruire il reticolo. Esc per smettere."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 msgid "Hold the left button to mark lorry routes. Once the town has one, its other streets and collectors take lorries for access only. [ and ] change the brush."
-msgstr ""
+msgstr "Tieni premuto il tasto sinistro per segnare gli itinerari per camion. Quando la città ne ha uno, le altre vie e le strade di quartiere ammettono i camion solo per l'accesso. [ e ] cambiano il pennello."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 msgid "Hold the left button to close roads to through lorries. [ and ] change the brush."
-msgstr ""
+msgstr "Tieni premuto il tasto sinistro per chiudere le strade ai camion in transito. [ e ] cambiano il pennello."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 msgid "Hold the left button to close roads to all lorries: vans serve them. [ and ] change the brush."
-msgstr ""
+msgstr "Tieni premuto il tasto sinistro per chiudere le strade a tutti i camion: le servono i furgoni. [ e ] cambiano il pennello."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 msgid "Hold the left button to take lorry orders off roads. [ and ] change the brush."
-msgstr ""
+msgstr "Tieni premuto il tasto sinistro per togliere dalle strade le ordinanze sui camion. [ e ] cambiano il pennello."
 
 #. A text in the road tool. {0} is the count
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 #, csharp-format
 msgid "{0} roads under the brush change."
-msgstr ""
+msgstr "Cambiano {0} strade sotto il pennello."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LorryRoutes.cs
 msgid "The state's roads stay open to lorries."
-msgstr ""
+msgstr "Le strade dello Stato restano aperte ai camion."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 msgid "Click round the streets to keep through traffic out of, corner by corner. Cars still reach every street; people and bicycles pass everywhere."
-msgstr ""
+msgstr "Clicca attorno alle vie da cui escludere il traffico di attraversamento, angolo per angolo. Le auto raggiungono comunque ogni via; pedoni e biciclette passano ovunque."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 msgid "Click to put up the filters."
-msgstr ""
+msgstr "Clicca per installare i filtri."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 msgid "Click the next corner, or the first one again to finish. Esc takes the last corner away."
-msgstr ""
+msgstr "Clicca sull'angolo successivo, o di nuovo sul primo per finire. Esc toglie l'ultimo angolo."
 
 #. A text in the road tool. {0} is a count of modal filters
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 #, csharp-format
 msgid "{0} filter"
 msgid_plural "{0} filters"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} filtro"
+msgstr[1] "{0} filtri"
 
 #. A text in the road tool: routes through a neighbourhood from one way in to another. {0} is how many there are; {1} is how many are left
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 #, csharp-format
 msgid "Ways through: {0}, then {1}."
-msgstr ""
+msgstr "Percorsi di attraversamento: {0}, poi {1}."
 
 #. A text in the road tool. {0} is a length; {1} is a length
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 #, csharp-format
 msgid "Residents drive {0} further on average, {1} at most."
-msgstr ""
+msgstr "I residenti percorrono in auto {0} in più in media, {1} al massimo."
 
 #. A text in the road tool. {0} is a count of streets
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.LowTraffic.cs
 #, csharp-format
 msgid "{0} one-way street still leads through: turn it round or make it two-way."
 msgid_plural "{0} one-way streets still lead through: turn them round or make them two-way."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} via a senso unico permette ancora di attraversare: invertila o rendila a doppio senso."
+msgstr[1] "{0} vie a senso unico permettono ancora di attraversare: invertile o rendile a doppio senso."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.SpeedZone.cs
 msgid "Hold the left button to put streets back at their usual speed limit. [ and ] change the brush."
@@ -22431,7 +22431,7 @@ msgstr "Clicca un incrocio, una strada o un terreno libero."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click to rebuild this roundabout with this design."
-msgstr ""
+msgstr "Clicca per ricostruire questa rotatoria con questo progetto."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click to turn this junction into a roundabout."
@@ -22861,7 +22861,7 @@ msgstr "Serve entro {0}."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 msgid "Hold Shift and drag for a row of them; [ and ] change the gap."
-msgstr ""
+msgstr "Tieni premuto Shift e trascina per metterne una fila; [ e ] cambiano la distanza."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -23108,120 +23108,120 @@ msgstr "Clicca una pista da sci per rimuoverla."
 #: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
 #, csharp-format
 msgid "{0} long, {1} wide"
-msgstr ""
+msgstr "Lunga {0}, larga {1}"
 
 #. Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "The tracks are moved apart for it."
-msgstr ""
+msgstr "I binari vengono allontanati per farle posto."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
-msgstr ""
+msgstr "Premi accanto a un binario e trascina lungo di esso per tracciare una banchina. Trascina il bordo esterno di una banchina per allargarla, o un'estremità per allungarla. Ctrl e la rotellina cambiano la larghezza."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
-msgstr ""
+msgstr "Rilascia per costruirla. L'ambra avvisa, il rosso non si può costruire. Clic destro per annullare."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Drag an island's middle to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
-msgstr ""
+msgstr "Premi tra due binari e trascina lungo di essi per tracciare una banchina a isola. Dove sono troppo vicini vengono allontanati. Trascina il centro di un'isola per allargarla, o un'estremità per allungarla. Ctrl e la rotellina cambiano la larghezza."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Click a platform to remove it."
-msgstr ""
+msgstr "Clicca su una banchina per rimuoverla."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Pick a part to place: stairs, a lift, a footbridge, a canopy."
-msgstr ""
+msgstr "Scegli un elemento da posizionare: scale, un ascensore, una passerella, una pensilina."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Click the platform it starts from."
-msgstr ""
+msgstr "Clicca sulla banchina da cui parte."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Click the platform it goes to. Right click to start again."
-msgstr ""
+msgstr "Clicca sulla banchina a cui arriva. Clic destro per ricominciare."
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Click a platform to place it. R turns a part standing on its own."
-msgstr ""
+msgstr "Clicca su una banchina per posizionarlo. R ruota un elemento isolato."
 
 #. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
 msgid "{0}, {1} long, {2} at once"
-msgstr ""
+msgstr "{0}, lunga {1}, {2} alla volta"
 
 #. By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Draws the old stop again: its lines keep it."
-msgstr ""
+msgstr "Ritraccia la vecchia fermata: le sue linee la mantengono."
 
 #. By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Takes the parking lane for its ramps and a clear footway."
-msgstr ""
+msgstr "Occupa la fascia di sosta per le rampe e un passaggio libero."
 
 #. By the cursor while drawing a street stop (#1403): it has a raised kerb with ramps (and, for a tram at the kerb, a raised road), so people in wheelchairs can board. {0} is the kerb's height
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
 msgid "Step-free, raised to {0}"
-msgstr ""
+msgstr "Accessibile, rialzata a {0}"
 
 #. By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "A signal holds the traffic while doors are open."
-msgstr ""
+msgstr "Un semaforo ferma il traffico mentre le porte sono aperte."
 
 #. By the cursor while drawing a tram island or cape (#1558): buses call there too, stopping in the tram track lane at its edge.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "Buses call too, in the track lane"
-msgstr ""
+msgstr "Fermano anche gli autobus, sulla corsia del binario"
 
 #. On the card while drawing a tram or bus stop again: the vehicles that call do not board level, but the crew put out a ramp. Short text: keep the translation short too
 #. The accessibility mark on a station's card: step-free with a ramp put out by staff or the train's crew. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
 msgid "Step-free, assisted"
-msgstr ""
+msgstr "Accessibile con assistenza"
 
 #. On the card while drawing a tram or bus stop again: the platform is raised, but the floors of the vehicles that call there are too high or too low for it
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Not step-free: the vehicles that call do not match its height"
-msgstr ""
+msgstr "Non accessibile: i veicoli che fermano qui non corrispondono alla sua altezza"
 
 #. On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Crossing at the junction's lights"
-msgstr ""
+msgstr "Attraversamento ai semafori dell'incrocio"
 
 #. On the card while drawing an island stop (#1402): a new crossing with traffic lights (and tram signals) is built with it.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "New crossing with lights"
-msgstr ""
+msgstr "Nuovo attraversamento semaforizzato"
 
 #. On the card while drawing an island stop (#1402): a new zebra crossing without lights is built with it.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "New zebra crossing"
-msgstr ""
+msgstr "Nuove strisce pedonali"
 
 #. On the card while drawing an island stop (#1402): it has ramps and a crossing, so wheelchair users can use it.
 #. The accessibility mark on a station's card. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
 msgid "Step-free"
-msgstr ""
+msgstr "Accessibile"
 
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Press on a street with tram track and drag along it to draw a tram stop: on the pavement at the kerb, over the lanes a cape, beside the track an island."
-msgstr ""
+msgstr "Premi su una via con binari del tram e trascina lungo di essa per tracciare una fermata del tram: sul marciapiede è a bordo strada, sopra le corsie è una penisola, accanto al binario è un'isola."
 
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Press in the kerb lane, or the lane beside a median, and drag along it to draw a bus stop."
-msgstr ""
+msgstr "Premi sulla corsia accanto al marciapiede, o su quella accanto a uno spartitraffico, e trascina lungo di essa per tracciare una fermata dell'autobus."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Ask the state to run a line instead: click its stations in order."
@@ -23269,15 +23269,15 @@ msgstr "Premi il treno accanto al suggerimento per chiedere allo Stato: compra i
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Suggestions.cs
 #, csharp-format
 msgid "Riders a weekday: {0}. Homes newly near a line: {1}. Fares cover {2} of its costs."
-msgstr ""
+msgstr "Passeggeri in un giorno feriale: {0}. Abitazioni che avranno per la prima volta una linea vicina: {1}. I biglietti coprono il {2} dei costi."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 msgid "The depot is gone: click another."
-msgstr ""
+msgstr "Il deposito non c'è più: clicca su un altro."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 msgid "The line ends too near its start."
-msgstr ""
+msgstr "La linea finisce troppo vicino alla partenza."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -23286,11 +23286,11 @@ msgstr "Clicca dove inizia la linea."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 msgid "Click where the line ends."
-msgstr ""
+msgstr "Clicca dove finisce la linea."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 msgid "Drag a stop or the way to change the line; click a stop to leave it out, Shift-click to add one. [ and ] change the vehicles; Enter builds it all."
-msgstr ""
+msgstr "Trascina una fermata o il percorso per modificare la linea; clicca su una fermata per escluderla, Shift+clic per aggiungerne una. [ e ] cambiano i veicoli; Enter costruisce tutto."
 
 #. A text in the transport tool. {0} is a list of names, joined with commas
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
@@ -23390,7 +23390,7 @@ msgstr "Tipo di linea: automatico, in base al deposito e al binario."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 msgid "Or click a dashed line: many people commute that way and no line takes them."
-msgstr ""
+msgstr "Oppure clicca su una linea tratteggiata: molte persone fanno quel tragitto e nessuna linea le trasporta."
 
 #. A text in the transport tool. {0} is a length; {1} is a number; {2} is a number
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
@@ -23602,11 +23602,11 @@ msgstr "Una grande diga: qui la costruisce lo Stato; il comune può costruire tr
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.Follow.cs
 msgid "The road bends too tightly here to run a line beside it."
-msgstr ""
+msgstr "Qui la strada curva troppo stretta per farle correre accanto una linea."
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.Follow.cs
 msgid "Too long to lay in one go."
-msgstr ""
+msgstr "Troppo lunga da posare in una volta sola."
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 msgid "No road here."
@@ -23782,17 +23782,17 @@ msgstr "Il sindaco apre una linea di autobus"
 #: Assets/OpenSquare/Scripting/ChallengeCodes.cs
 #, csharp-format
 msgid "Made with version {0} of the game; this is {1}. The city may differ."
-msgstr ""
+msgstr "Creato con la versione {0} del gioco; questa è la {1}. La città potrebbe essere diversa."
 
 #: Assets/OpenSquare/Scripting/ChallengeCodes.cs
 msgid "Made with other packages, or other versions of them. The city may differ."
-msgstr ""
+msgstr "Creato con altri pacchetti, o con altre versioni di essi. La città potrebbe essere diversa."
 
 #. A warning under a pasted challenge code. {0} is the identifier of a rule that a plugin adds
 #: Assets/OpenSquare/Scripting/ChallengeCodes.cs
 #, csharp-format
 msgid "Its rule \"{0}\" comes from a plugin that is not switched on."
-msgstr ""
+msgstr "La sua regola \"{0}\" viene da un plugin che non è attivato."
 
 #. A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
 #: Assets/OpenSquare/Scripting/ChallengeSystem.cs
@@ -23814,19 +23814,19 @@ msgstr "I contenuti sono in fase di installazione o aggiornamento da git; avvia 
 #: Assets/OpenSquare/Scripting/GovernanceSystem.cs
 #, csharp-format
 msgid "The region keeps its {0}"
-msgstr ""
+msgstr "Elezioni regionali: {0} riconfermato"
 
 #. A notification title: the region's voters did not re-elect its head (issue #1409). {0} is the office's name
 #: Assets/OpenSquare/Scripting/GovernanceSystem.cs
 #, csharp-format
 msgid "The region votes for a new {0}"
-msgstr ""
+msgstr "Elezioni regionali: nuovo {0}"
 
 #. A notification: the result of a regional election (issue #1409). {0} is the person; {1} is their standing across the region in percent
 #: Assets/OpenSquare/Scripting/GovernanceSystem.cs
 #, csharp-format
 msgid "{0} had {1}% of the region's voters behind them."
-msgstr ""
+msgstr "{0} aveva dalla sua parte il {1}% degli elettori della regione."
 
 #. A text in the multiplayer content. {0} is a value
 #: Assets/OpenSquare/Scripting/MultiplayerContent.cs
@@ -24707,7 +24707,7 @@ msgstr "Offre {0}. L'offerta resta valida per {1} mesi; vedi «accordi»."
 
 #: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
 msgid "The company cannot afford it."
-msgstr ""
+msgstr "La società non può permetterselo."
 
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 msgid "Desync at turn "
@@ -24793,7 +24793,7 @@ msgstr "Non può ricaricare da sola: esci dalla partita e unisciti di nuovo."
 #: Assets/OpenSquare/Simulation/People/CityNewsFeed.cs
 #, csharp-format
 msgid "In {0}."
-msgstr ""
+msgstr "A {0}."
 
 #. A text in the evacuation system. Short text: keep the translation short too
 #. Console output in the evacuation console. Short text: keep the translation short too
@@ -24892,18 +24892,18 @@ msgstr "La strada è di nuovo aperta."
 #: Assets/OpenSquare/Simulation/Services/CityEventSystem.cs
 #, csharp-format
 msgid "About {0} people are expected."
-msgstr ""
+msgstr "Sono attese circa {0} persone."
 
 #. Part of a notice about a city event: when the streets around it are closed to vehicles. {0} and {1}: times, such as 09:00
 #: Assets/OpenSquare/Simulation/Services/CityEventSystem.cs
 #, csharp-format
 msgid "The streets there are closed to vehicles from {0} to {1}."
-msgstr ""
+msgstr "Lì le vie sono chiuse ai veicoli dalle {0} alle {1}."
 
 #. Part of a notice about a city event: why it draws fewer people than it could
 #: Assets/OpenSquare/Simulation/Services/CityEventSystem.cs
 msgid "Half of the crowd stays away: there is no police or health service near."
-msgstr ""
+msgstr "Metà del pubblico non si presenta: non ci sono servizi di polizia o sanitari nelle vicinanze."
 
 #. A text in the disaster response system. {0} is a value
 #: Assets/OpenSquare/Simulation/Services/DisasterResponseSystem.cs
@@ -25051,124 +25051,124 @@ msgstr "Le chiuse del canale {0} usano {1} al giorno, e l'acqua da cui si alimen
 
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
-msgstr ""
+msgstr "Questa non è una banchina a isola."
 
 #. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
 #. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why no platform there takes the line's trains.
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 #, csharp-format
 msgid "Stop {0}: {1}"
-msgstr ""
+msgstr "Fermata {0}: {1}"
 
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 msgid "The line has no such stop."
-msgstr ""
+msgstr "La linea non ha questa fermata."
 
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 msgid "The line calls there only one way."
-msgstr ""
+msgstr "La linea ferma lì in una sola direzione."
 
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 msgid "That platform is not at this stop."
-msgstr ""
+msgstr "Quella banchina non è a questa fermata."
 
 #. Refusing to remove a monorail station's platform its lines stop at (#1400). {1} is the line numbers, e.g. "3" or "3 and 7"
 #: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
 #, csharp-format
 msgid "Monorail {1} stops here: take the line down first."
 msgid_plural "Monorails {1} stop here: take the lines down first."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "La monorotaia {1} ferma qui: smantella prima la linea."
+msgstr[1] "Le monorotaie {1} fermano qui: smantella prima le linee."
 
 #: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
 msgid "A monorail station's own platforms keep the shape it was built with."
-msgstr ""
+msgstr "Le banchine originali di una stazione della monorotaia mantengono la forma con cui è stata costruita."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformBuilds.cs
 msgid "Another platform stands there."
-msgstr ""
+msgstr "Lì c'è già un'altra banchina."
 
 #. A notification's heading when water or subsidence takes drawn platforms. {0} is a list of station names, comma-separated
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 #, csharp-format
 msgid "Platforms lost at {0}"
-msgstr ""
+msgstr "Banchine perse a {0}"
 
 #. The text of the notification "Platforms lost at …"
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "The track beside them was destroyed, and their platforms went with it."
-msgstr ""
+msgstr "Il binario accanto è stato distrutto, e con esso le banchine."
 
 #. The name of a drawn station the player has not named. {0} is its number
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 #, csharp-format
 msgid "Station {0}"
-msgstr ""
+msgstr "Stazione {0}"
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "This would cross a platform on the level: bridge over it or tunnel under it, or remove the platform first."
-msgstr ""
+msgstr "Attraverserebbe a raso una banchina: passaci sopra con un ponte o sotto con una galleria, oppure rimuovi prima la banchina."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this structure's track: remove the platform first."
-msgstr ""
+msgstr "Accanto al binario di questa struttura c'è una banchina: rimuovi prima la banchina."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this track: remove the platform first."
-msgstr ""
+msgstr "Accanto a questo binario c'è una banchina: rimuovi prima la banchina."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "This would put a switch or a crossing at a platform: remove the platform first, or join further along."
-msgstr ""
+msgstr "Metterebbe uno scambio o un'intersezione in corrispondenza di una banchina: rimuovi prima la banchina, o collegati più avanti."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "The track under this station's platforms cannot be changed."
-msgstr ""
+msgstr "Il binario sotto le banchine di questa stazione non può essere modificato."
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this track: it cannot become another kind of track until the platform is removed."
-msgstr ""
+msgstr "Accanto a questo binario c'è una banchina: non può diventare un altro tipo di binario finché la banchina non viene rimossa."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
 msgid "The station box goes with its platform."
-msgstr ""
+msgstr "Lo scatolare di stazione viene rimosso insieme alla sua banchina."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
 msgid "Join it to a platform or a hall."
-msgstr ""
+msgstr "Collegalo a una banchina o a un atrio."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
 msgid "Place it on a platform or in a hall."
-msgstr ""
+msgstr "Posizionalo su una banchina o in un atrio."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
 msgid "Only vacuum tube stations have a vacuum plant."
-msgstr ""
+msgstr "Solo le stazioni del tubo a vuoto hanno un impianto del vuoto."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlanBuilder.cs
 msgid "Footbridges, underpasses and crossings join platforms on the ground or in a cutting."
-msgstr ""
+msgstr "Passerelle, sottopassaggi e attraversamenti collegano banchine a livello del suolo o in trincea."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
 msgid "That is not a station preset."
-msgstr ""
+msgstr "Non è un preset di stazione."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
 msgid "No preset rebuilds this station."
-msgstr ""
+msgstr "Nessun preset ricostruisce questa stazione."
 
 #: Assets/OpenSquare/Simulation/Stations/StationPresets.cs
 msgid "The preset needs track to stand beside: put it on a railway."
-msgstr ""
+msgstr "Il preset ha bisogno di un binario accanto: mettilo su una ferrovia."
 
 #: Assets/OpenSquare/Simulation/Stations/StationStaffSystem.cs
 msgid "Stations: upkeep, staff and energy"
-msgstr ""
+msgstr "Stazioni: manutenzione, personale ed energia"
 
 #: Assets/OpenSquare/Simulation/Surfaces/SurfaceLayerSystem.cs
 msgid "Plazas: cleaning and repairs"
-msgstr ""
+msgstr "Piazze: pulizia e riparazioni"
 
 #: Assets/OpenSquare/Simulation/Traffic/RoadSnowSystem.cs
 msgid "Winter service: ploughs and gritters"
@@ -25676,17 +25676,17 @@ msgstr "Non esiste ancora nessun veicolo per questo tipo di linea."
 #. Why a tram line cannot call at a stop: it was drawn along a bus lane or kerb lane, for buses.
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
 msgid "Only buses call at this stop: it was drawn for buses."
-msgstr ""
+msgstr "A questa fermata fermano solo gli autobus: è stata tracciata per loro."
 
 #. Why an old stop cannot be drawn again as a bus stop: a tram line calls there.
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
 msgid "Trams call at this stop: draw it for trams, or take it off their lines first."
-msgstr ""
+msgstr "A questa fermata fermano i tram: tracciala per i tram, o toglila prima dalle loro linee."
 
 #. A warning while drawing an old stop again for trams: bus lines call there too.
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
 msgid "Bus lines call at this stop, and it is drawn for trams only"
-msgstr ""
+msgstr "A questa fermata fermano linee di autobus, ma è tracciata solo per i tram"
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
 msgid "Only a train line has a top speed of its own."
@@ -25709,7 +25709,7 @@ msgstr "Una linea ha bisogno di almeno due fermate."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 msgid "No depot with room for it."
-msgstr ""
+msgstr "Nessun deposito ha posto."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -25720,17 +25720,17 @@ msgstr "Una linea parte da un deposito di autobus o tram."
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 #, csharp-format
 msgid "The depot's {0} cannot get to the line and back."
-msgstr ""
+msgstr "Veicoli del deposito ({0}): non possono raggiungere la linea e tornare."
 
 #. The line wizard's reason (#715). {0} is the depot's vehicles: buses, trams or trains
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 #, csharp-format
 msgid "The depot's {0} have no way there and back."
-msgstr ""
+msgstr "Veicoli del deposito ({0}): non hanno un percorso di andata e ritorno."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 msgid "Start and end the line at stations its trains fit."
-msgstr ""
+msgstr "Fai iniziare e finire la linea in stazioni adatte ai suoi treni."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -25739,7 +25739,7 @@ msgstr "I pullman fermano solo alle autostazioni, ai nodi di interscambio degli 
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
 msgid "This kind of line calls only at stations that stand."
-msgstr ""
+msgstr "Questo tipo di linea ferma solo in stazioni già esistenti."
 
 #. A text in the transport editor. {0} is the vehicles of
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -25949,31 +25949,31 @@ msgstr "L'autobus {0} era quasi scarico ed è tornato al deposito; se la linea h
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
 msgid "{0} is still overdrawn by {1}: if it is at the end of this month, or owes more than {2}, it is insolvent."
-msgstr ""
+msgstr "{0} è ancora in rosso di {1}: se lo è anche alla fine di questo mese, o deve più di {2}, è insolvente."
 
 #. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} and {3} are amounts of money; {2} is a count of months, 2 or more
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
 msgid "{0} is overdrawn by {1}: {2} months to get back in credit, and owing more than {3} at a month's end, it is insolvent at once."
-msgstr ""
+msgstr "{0} è in rosso di {1}: ha {2} mesi per tornare in attivo e, se a fine mese deve più di {3}, è subito insolvente."
 
 #. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
 msgid "{0} is back in credit."
-msgstr ""
+msgstr "{0} è di nuovo in attivo."
 
 #. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
 msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr ""
+msgstr "{0} deve più del suo limite di {1} ed è insolvente: il comune rileva le sue linee e le sue reti, e i proprietari la fanno ripartire."
 
 #. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
 msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr ""
+msgstr "{0} è insolvente: il comune rileva le sue linee e le sue reti, e i proprietari la fanno ripartire."
 
 #. A notice's title. {0} is a transit line's number
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Standing.cs
@@ -26073,15 +26073,15 @@ msgstr "La linea {0} è di nuovo in servizio"
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #, csharp-format
 msgid "Line {0} has no power feed"
-msgstr ""
+msgstr "La linea {0} non ha alimentazione"
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line."
-msgstr ""
+msgstr "Il suo deposito non è collegato alla rete elettrica, quindi i treni sono fermi. Collega il deposito con una linea elettrica."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."
-msgstr ""
+msgstr "Il suo deposito non è collegato alla rete elettrica. La linea è ancora in servizio; collega il deposito con una linea elettrica."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "There is no such operator."
@@ -26117,7 +26117,7 @@ msgstr "{0} {1} non è in servizio: {2}"
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #, csharp-format
 msgid "{0} {1} has trains too long for its depot's bays; it keeps running, but no more trains can be added."
-msgstr ""
+msgstr "{0} {1} ha treni troppo lunghi per gli stalli del suo deposito; resta in servizio, ma non si possono aggiungere altri treni."
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -26627,13 +26627,13 @@ msgstr "Le forti piogge a monte stanno mandando una piena lungo il fiume: raggiu
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flash flood warning"
-msgstr ""
+msgstr "Allerta piena improvvisa"
 
 #. A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is the hours
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
 msgid "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
-msgstr ""
+msgstr "Una tempesta sta riempiendo il letto asciutto di un fiume: l'acqua dovrebbe iniziare a scorrere tra circa {0} ore. Stanne alla larga; le strade sommerse verranno chiuse."
 
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -26649,13 +26649,13 @@ msgstr "Il fiume sta salendo e dovrebbe esondare tra circa {0} ore. Stai lontano
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flash flood"
-msgstr ""
+msgstr "Piena improvvisa"
 
 #. A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is a height
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
 msgid "A dry river bed is running after the storm, {0} deep. Roads under water are closed; buildings in the water are damaged."
-msgstr ""
+msgstr "Dopo la tempesta l'acqua scorre nel letto asciutto di un fiume, con una profondità di {0}. Le strade sommerse sono chiuse; gli edifici nell'acqua subiscono danni."
 
 #. A text in the river flood session. {0} is a height
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -26762,11 +26762,11 @@ msgstr "Non c'è spazio per i pannelli qui: il terreno è edificato, troppo ripi
 
 #: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
 msgid "A telecom company builds phone masts, fibre cables and their exchanges."
-msgstr ""
+msgstr "Una società di telecomunicazioni costruisce antenne telefoniche, cavi in fibra ottica e le relative centrali."
 
 #: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
 msgid "The backbone here is the town's: ask the town for an exchange."
-msgstr ""
+msgstr "Qui la dorsale appartiene al comune: chiedi al comune una centrale."
 
 #: Assets/OpenSquare/Simulation/Utilities/UnconnectedBuildings.cs
 msgid "Buildings never connected"
@@ -26907,7 +26907,7 @@ msgstr "Le regole non consentono una concessione qui."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
 msgid "A telecom company's cable: the company lays a new one instead."
-msgstr ""
+msgstr "Il cavo di una società di telecomunicazioni: è la società a posarne uno nuovo."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
 msgid "This line cannot become that type where it lies."
@@ -29004,79 +29004,79 @@ msgstr "Ancora nessuna funivia."
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Lists the rest days, public holidays, city events and festive lights of the coming days (30 by default)."
-msgstr ""
+msgstr "Elenca i giorni di riposo, i giorni festivi, gli eventi cittadini e le luminarie dei prossimi giorni (30 se non specificato)."
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Lists the city's events: when each is next held, whether it is on, and the latest with their crowds, money and closed streets. With on or off, lets an event be held or not."
-msgstr ""
+msgstr "Elenca gli eventi della città: quando si terrà ciascuno, se è attivo, e gli ultimi con pubblico, denaro e strade chiuse. Con on o off, consente o meno lo svolgimento di un evento."
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Shows the festive lights hanging now; on hangs them today, off takes them down, auto follows the region's calendar."
-msgstr ""
+msgstr "Mostra le luminarie appese ora; on le appende oggi, off le toglie, auto segue il calendario della regione."
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Usage: calendar [1 to 366 days]"
-msgstr ""
+msgstr "Uso: calendar [da 1 a 366 giorni]"
 
 #. Console output of the calendar command. {0} is the id of the calendar in force; {1} is a list of short weekday names
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "Calendar {0}. Rest days: {1}."
-msgstr ""
+msgstr "Calendario {0}. Giorni di riposo: {1}."
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Usage: events [on|off <event>]"
-msgstr ""
+msgstr "Uso: events [on|off <event>]"
 
 #. Console output of the events command. {0} is the id the player typed
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "There is no event '{0}' in this region's calendar."
-msgstr ""
+msgstr "Nel calendario di questa regione non c'è nessun evento «{0}»."
 
 #. Console output of the events command. {0} is the event's name
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "{0}: held from its next day on."
-msgstr ""
+msgstr "{0}: si tiene a partire dalla prossima data."
 
 #. Console output of the events command. {0} is the event's name
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "{0}: no longer held."
-msgstr ""
+msgstr "{0}: non si tiene più."
 
 #. Of a city event such as a street market, in a list in the console: the player has turned it off, so it is not held
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "switched off"
-msgstr ""
+msgstr "disattivato"
 
 #. Console output of the events command. {0} is a number of people
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "from {0} residents on"
-msgstr ""
+msgstr "da {0} residenti in su"
 
 #. Console output of the events command. {0} is a date; {1} is the event's name; {2} is a number of people; {3} and {4} are amounts of money; {5} is a number of streets
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "{0}: {1}, {2} people, cost {3}, income {4}, {5} streets closed"
-msgstr ""
+msgstr "{0}: {1}, {2} persone, costo {3}, entrate {4}, {5} strade chiuse"
 
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "Usage: festive [auto|on|off]"
-msgstr ""
+msgstr "Uso: festive [auto|on|off]"
 
 #. Console output of the festive command. {0} is the name of the festive lights that hang now, such as Christmas lights
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 msgid "No festive lights hang now."
-msgstr ""
+msgstr "Al momento non ci sono luminarie appese."
 
 #. Console output of the festive command. {0} is the name of the festive lights that hang now, such as Christmas lights
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #, csharp-format
 msgid "Hanging now: {0}."
-msgstr ""
+msgstr "Appese ora: {0}."
 
 #: Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs
 msgid "Shows the sea's storm surge climate and the coastal floods coming or striking, orders the low coast evacuated, or sets how big surges get."
@@ -30538,28 +30538,28 @@ msgstr "Nessun impianto irriguo {0}."
 
 #: Assets/OpenSquare/UI/Console/JourneyConsole.cs
 msgid "Use: transit journey <x> <z> <x> <z> [no-car] [no-bike], in metres on the map."
-msgstr ""
+msgstr "Uso: transit journey <x> <z> <x> <z> [no-car] [no-bike], in metri sulla mappa."
 
 #. Console output, a line per way of making a trip. {0} is the way (On foot, Own car), {1} the minutes door to door, {2} what it costs, {3} the share of residents who would choose it
 #: Assets/OpenSquare/UI/Console/JourneyConsole.cs
 #, csharp-format
 msgid "{0}: {1} min, {2}, {3} of residents"
-msgstr ""
+msgstr "{0}: {1} min, {2}, {3} dei residenti"
 
 #. Console output under a public transport trip, a line per ride. {0} is the line's number and name, {1} the minutes aboard
 #: Assets/OpenSquare/UI/Console/JourneyConsole.cs
 #, csharp-format
 msgid "line {0}, {1} min"
-msgstr ""
+msgstr "linea {0}, {1} min"
 
 #: Assets/OpenSquare/UI/Console/LandformsConsole.cs
 msgid "Lists the landforms the invented map was made with, by its climate and rock, and where its volcanoes, pans and dry river beds lie."
-msgstr ""
+msgstr "Elenca le forme del terreno con cui è stata creata la mappa inventata, in base al clima e alla roccia, e dove si trovano vulcani, distese salate e letti di fiumi asciutti."
 
 #. Console output: the open map was made without dunes, volcanoes and other landforms
 #: Assets/OpenSquare/UI/Console/LandformsConsole.cs
 msgid "This map has no landforms."
-msgstr ""
+msgstr "Questa mappa non ha forme del terreno."
 
 #. Help of the console command "light-aircraft". Light aircraft: small private and training aeroplanes. A "circuit" is the rectangular course flown round an airfield to practise landings.
 #: Assets/OpenSquare/UI/Console/LightAircraftConsoleCommands.cs
@@ -30638,7 +30638,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/LineWizardConsole.cs
 msgid "Use: bus wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>], the number from bus list, in metres on the map."
-msgstr ""
+msgstr "Uso: bus wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>], il numero da bus list, in metri sulla mappa."
 
 #. Console output in the transport console commands. {0} is the args
 #: Assets/OpenSquare/UI/Console/LineWizardConsole.cs
@@ -30649,17 +30649,17 @@ msgstr "«{0}» non è un tipo di linea: bus, trolleybus, coach, tram, metro, co
 
 #: Assets/OpenSquare/UI/Console/LineWizardConsole.cs
 msgid "No line to suggest: too few people commute where no line takes them, or no bus depot with room can be reached from there."
-msgstr ""
+msgstr "Nessuna linea da suggerire: troppo poche persone si spostano dove manca una linea, oppure da lì non si raggiunge nessun deposito degli autobus con posto."
 
 #: Assets/OpenSquare/UI/Console/LineWizardConsole.cs
 msgid "Use: bus suggest [open <n>], the number from bus suggest."
-msgstr ""
+msgstr "Uso: bus suggest [open <n>], il numero da bus suggest."
 
 #. Console output, a line about to be opened. {0} is the number of its stops both ways, {1} its length there and back, {2} its vehicles, {3} its price
 #: Assets/OpenSquare/UI/Console/LineWizardConsole.cs
 #, csharp-format
 msgid "Stops: {0}, there and back: {1}, vehicles: {2}, price: {3}."
-msgstr ""
+msgstr "Fermate: {0}, andata e ritorno: {1}, veicoli: {2}, prezzo: {3}."
 
 #: Assets/OpenSquare/UI/Console/MallConsoleCommands.cs
 msgid "Lists the underground shopping malls, builds one under where the camera looks (its levels, and the heading of its main entrance in degrees), or fills in the one there."
@@ -31008,12 +31008,12 @@ msgstr "Mostra il modello che posa lo strumento parallelo (tracciati, scostament
 #. Console output: this template (of networks laid side by side) comes with the game
 #: Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs
 msgid "built in"
-msgstr ""
+msgstr "integrato"
 
 #. Console output: this template was saved by the player who reads it
 #: Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs
 msgid "mine"
-msgstr ""
+msgstr "mio"
 
 #: Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs
 msgid "Usage: parallel use <id>"
@@ -31288,7 +31288,7 @@ msgstr "Proposta di {0} ({1}): passa per la politica come prevedono le regole."
 
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 msgid "Lists the proposals under way with their numbers; lists the interest groups with their mood, demands and endorsement, the mayor's terms or the opposition's goals; or shows on the map who supports and who objects to a proposal, with the count by area."
-msgstr ""
+msgstr "Elenca le proposte in corso con i loro numeri; elenca i gruppi d'interesse con umore, richieste e sostegno, i mandati del sindaco o gli obiettivi dell'opposizione; oppure mostra sulla mappa chi sostiene e chi contesta una proposta, con il conteggio per zona."
 
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
@@ -31299,18 +31299,18 @@ msgstr "La politica inizia con il primo giorno di gioco."
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #, csharp-format
 msgid "{0}: {1} to {2}, approval {3}, kept {4}, broken {5}"
-msgstr ""
+msgstr "{0}: dal {1} al {2}, gradimento {3}, mantenute {4}, mancate {5}"
 
 #. Console output in the politics console
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 msgid "You hold the mayor's office."
-msgstr ""
+msgstr "Ricopri la carica di sindaco."
 
 #. Console output in the politics console. {0} is a proposal's number; {1} is its title; {2} and {3} are percentages
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #, csharp-format
 msgid "{0}: {1}; for {2}, against {3}"
-msgstr ""
+msgstr "{0}: {1}; a favore {2}, contro {3}"
 
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
@@ -31322,75 +31322,75 @@ msgstr "Niente all'ordine del giorno."
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Groups.cs
 #, csharp-format
 msgid "Back it: {0}"
-msgstr ""
+msgstr "A favore: {0}"
 
 #. "Back it: {0}": A tooltip in the politics hud. {0} is a list of interest groups | "Object to it: {0}": A tooltip in the politics hud. {0} is a list of interest groups
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Groups.cs
 #, csharp-format
 msgid "Object to it: {0}"
-msgstr ""
+msgstr "Contrari: {0}"
 
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Groups.cs
 msgid "Residents organise once the town has enough of them."
-msgstr ""
+msgstr "I residenti si organizzano quando la città ne ha abbastanza."
 
 #. Console output in the politics console. {0} is an interest group; {1} is a number of people; {2} is a percentage
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #, csharp-format
 msgid "{0}: {1} members, {2} happy with the mayor"
-msgstr ""
+msgstr "{0}: {1} membri, {2} contenti del sindaco"
 
 #. A tooltip in the politics hud. {0} is a party an interest group asks its members to vote for
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Groups.cs
 #, csharp-format
 msgid "Endorses {0}"
-msgstr ""
+msgstr "Sostiene {0}"
 
 #. A tooltip in the politics hud. {0} is what an interest group asks for ("Cleaner air"); {1} is how far along it is
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Groups.cs
 #, csharp-format
 msgid "Asks for: {0}. {1}"
-msgstr ""
+msgstr "Chiede: {0}. {1}"
 
 #. Console output in the politics console. {0} is a number the player typed
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #, csharp-format
 msgid "No proposal {0} is under way. See 'politics'."
-msgstr ""
+msgstr "Nessuna proposta {0} in corso. Vedi «politics»."
 
 #. A text in the opinion overlay. {0} is how a whole town sees a proposal ("For 40 %, against 35 %, undecided 25 %")
 #: Assets/OpenSquare/UI/Console/PoliticsConsole.cs
 #: Assets/OpenSquare/UI/Hud/OpinionOverlay.cs
 #, csharp-format
 msgid "Whole town: {0}"
-msgstr ""
+msgstr "Tutta la città: {0}"
 
 #: Assets/OpenSquare/UI/Console/PreparednessConsole.cs
 msgid "Lists how ready the city is for each risk, and what each score is made of."
-msgstr ""
+msgstr "Elenca quanto la città è preparata a ogni rischio e da cosa dipende ciascun punteggio."
 
 #: Assets/OpenSquare/UI/Console/PreparednessConsole.cs
 msgid "Shows the disaster relief fund; or sets the share of each month's taxes put into it, per cent."
-msgstr ""
+msgstr "Mostra il fondo per le calamità; oppure imposta la quota delle tasse di ogni mese da versarvi, in percentuale."
 
 #: Assets/OpenSquare/UI/Console/PreparednessConsole.cs
 #: Assets/OpenSquare/UI/Hud/PreparednessHud.cs
 msgid "No disaster can happen here."
-msgstr ""
+msgstr "Qui non può verificarsi nessuna calamità."
 
 #. A console answer. {0} is a percentage; {1} is an amount of money; {2} is an amount of money
 #: Assets/OpenSquare/UI/Console/PreparednessConsole.cs
 #, csharp-format
 msgid "Relief fund: {0} % of taxes a month, {1} in it, {2} paid out."
-msgstr ""
+msgstr "Fondo per le calamità: {0}% delle tasse al mese, {1} in cassa, {2} erogati."
 
 #: Assets/OpenSquare/UI/Console/PreparednessConsole.cs
 msgid "The relief fund's share changes from the next step."
-msgstr ""
+msgstr "La quota del fondo per le calamità cambia dal prossimo passo."
 
 #: Assets/OpenSquare/UI/Console/ProtectedAreaConsole.cs
 msgid "Shows the protected areas (heritage, nature reserve, flood plain) where the camera looks (or at a map point) and what they refuse; or, in the scenario editor, adds or removes one within a radius."
@@ -31508,16 +31508,16 @@ msgstr "Recintato, senza passaggi a livello."
 
 #: Assets/OpenSquare/UI/Console/ReferenceConsoleCommands.cs
 msgid "The plans and old maps laid under the city to trace: lists them, adds one from the reference pictures folder, places, turns, fades, hides, locks and removes them, or matches two map points to their real distance."
-msgstr ""
+msgstr "Le piante e le vecchie mappe stese sotto la città da ricalcare: le elenca, ne aggiunge una dalla cartella delle immagini di riferimento, le posiziona, ruota, sfuma, nasconde, blocca e rimuove, oppure fa corrispondere due punti della mappa alla loro distanza reale."
 
 #: Assets/OpenSquare/UI/Console/ReferenceConsoleCommands.cs
 msgid "No reference pictures."
-msgstr ""
+msgstr "Nessuna immagine di riferimento."
 
 #. Console output: a reference picture (a plan or old map on the ground) is hidden
 #: Assets/OpenSquare/UI/Console/ReferenceConsoleCommands.cs
 msgid "hidden"
-msgstr ""
+msgstr "nascosta"
 
 #. Console output: a reference picture (a plan or old map on the ground) is locked in place
 #. "unlocked": A label in the achievements page (element os-badge). Short text: keep the translation short too | "locked": A label in the achievements page (element os-badge). Short text: keep the translation short too
@@ -32339,33 +32339,33 @@ msgstr "Servizio invernale {0}: {1} mezzi · {2} strade con neve, {3} rallentate
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "Platforms: platform list shows every station with its platforms (length, side, kind, height, and whether it is an old station's legacy platform or exempt); platform convert <station #> rebuilds an old station as its preset's parts (free), where a preset stands for its type."
-msgstr ""
+msgstr "Banchine: platform list mostra ogni stazione con le sue banchine (lunghezza, lato, tipo, altezza, e se è la banchina originaria di una vecchia stazione o è esente); platform convert <station #> ricostruisce una vecchia stazione con gli elementi del suo preset (gratis), se esiste un preset per quel tipo."
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "Use: platform list or platform convert <station #>."
-msgstr ""
+msgstr "Uso: platform list o platform convert <station #>."
 
 #. Console output of platform list. {0} is the station's number; {1} its name.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 #, csharp-format
 msgid "Station {0}: {1}"
-msgstr ""
+msgstr "Stazione {0}: {1}"
 
 #. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "old station"
-msgstr ""
+msgstr "vecchia stazione"
 
 #. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "exempt"
-msgstr ""
+msgstr "esente"
 
 #. Console output of platform list. {0} is the platform's number at its station; {1} its length; {2} its side of the track; {3} its kind; {4} its height in millimetres; {5} what it is, if old or exempt.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 #, csharp-format
 msgid "  Platform {0}: {1} long, {2}, {3}, {4} mm {5}"
-msgstr ""
+msgstr "  Banchina {0}: lunga {1}, {2}, {3}, {4} mm {5}"
 
 #. "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
 #. "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
@@ -32387,29 +32387,29 @@ msgstr "destra"
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "There are no stations with platforms."
-msgstr ""
+msgstr "Non ci sono stazioni con banchine."
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "Use: platform convert <station #>, numbers from platform list."
-msgstr ""
+msgstr "Uso: platform convert <station #>, numeri da platform list."
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "This station is already drawn from parts."
-msgstr ""
+msgstr "Questa stazione è già tracciata a elementi."
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "No preset rebuilds this old station, or it is converted already."
-msgstr ""
+msgstr "Nessun preset ricostruisce questa vecchia stazione, oppure è già stata convertita."
 
 #. Console reply when an old station is rebuilt from station parts; {0} is the station's number in "platform list".
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 #, csharp-format
 msgid "Converting station {0} to its preset."
-msgstr ""
+msgstr "Conversione della stazione {0} nel suo preset in corso."
 
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "There is no such station."
-msgstr ""
+msgstr "Quella stazione non esiste."
 
 #: Assets/OpenSquare/UI/Console/StormConsole.cs
 msgid "Lists the storms forecast or blowing, the power lines they brought down and the city's storm readiness; or keeps the trees trimmed back from the overhead lines, or line crews on standby for storm warnings."
@@ -32486,21 +32486,21 @@ msgstr "Ancora nessun ascensore pubblico."
 
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 msgid "Lists the plazas, painted ground and stamps with their numbers, lays one through map points (metres), or removes one."
-msgstr ""
+msgstr "Elenca le piazze, il suolo dipinto e le decalcomanie con i loro numeri, ne posa uno attraverso punti della mappa (metri) o ne rimuove uno."
 
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 msgid "Paints a road marking at map points (metres), as the marking tools do: a box over a junction, a hatched island, a stretch of lane kept clear or coloured, a word or a picture. 'surface remove' takes one away."
-msgstr ""
+msgstr "Dipinge segnaletica orizzontale in punti della mappa (metri), come gli strumenti della segnaletica: una griglia su un incrocio, un'isola zebrata, un tratto di corsia da lasciare libero o colorato, una parola o un simbolo. «surface remove» la rimuove."
 
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 msgid "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, steps."
-msgstr ""
+msgstr "Costruisce un percorso curvilineo attraverso punti della mappa (metri), come fa lo strumento percorso libero con un tratto. Il preset è quello di un percorso: footpath, trail, steps."
 
 #. Answer of the console: {0} is the number of a plaza, a strip or a stamp
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 #, csharp-format
 msgid "There is no painted surface {0}."
-msgstr ""
+msgstr "La superficie dipinta {0} non esiste."
 
 #. A text in the path tools hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
@@ -32515,7 +32515,7 @@ msgstr "Rimosso."
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 #, csharp-format
 msgid "Usage: {0}"
-msgstr ""
+msgstr "Uso: {0}"
 
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
