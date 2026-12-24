@@ -289,6 +289,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATrackLaidAlongItsLineSinceRefusesTheUndo()
+        {
+            Draw(0f, Left);
+            ClearPlatformsCommand clear = Commands<ClearPlatformsCommand>(AreaBulldoze.Find(Em, All))[0];
+            clear.Apply(Em, Tick);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(50f, 0f, 0f), new float3(550f, 0f, 0f)), TerraformContext.ScenarioEditor, out _), Is.EqualTo(1));
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(RoadNetworkEditor.BuiltInTheWay));
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(1), "only the new road");
+        }
+
+        [Test]
+        public void ATrackThatStayedAndWasCutSinceRefusesTheUndoAndLeavesNoStation()
+        {
+            Draw(0f, Left);
+            ClearPlatformsCommand clear = Commands<ClearPlatformsCommand>(AreaBulldoze.Find(Em, AreaSelection.Drag(280f, -50f, 470f, 50f)))[0];
+            Assert.That(clear.Tracks, Is.Empty);
+            clear.Apply(Em, Tick);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(375f, 0f, 0f), 2f), Is.Not.EqualTo(Entity.Null), "the track is two pieces now");
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(ClearedPlatforms.TrackChanged));
+            Assert.That(Count<Station>() + Count<Platform>(), Is.EqualTo(0));
+        }
+
+        [Test]
         public void AnIslandGoesWholeAndComesBackWhole()
         {
             Track(0f);

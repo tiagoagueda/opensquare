@@ -161,8 +161,8 @@ namespace OpenSquare.UI
                 DisplayUnits.Count(tool.Found.ProtectedWoodland)));
             if (tool.Found.PlatformsStay > 0) lines.Add(Translations.N(tool.Found.PlatformsStay,
                 // TRANSLATORS: A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
-                "{0} platform and its track stay: a line stops there, or not all of it is inside.",
-                "{0} platforms and their track stay: lines stop there, or not all of them is inside.",
+                "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside.",
+                "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside.",
                 DisplayUnits.Count(tool.Found.PlatformsStay)));
             // TRANSLATORS: A text in the area bulldoze hud. {0} is the left out
             if (tool.LeftOut > 0) lines.Add(Translations.T("{0} more are over the limit of one go: drag again for them.", tool.LeftOut));

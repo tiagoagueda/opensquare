@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
@@ -15,6 +16,9 @@ namespace OpenSquare.Simulation.Stations
     public static class ClearedPlatforms
     {
         static readonly SaveSection s_Stations = new StationSaveSection(), s_Platforms = new PlatformSaveSection(), s_Parts = new StationPartSaveSection();
+
+        // TRANSLATORS: why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
+        public static readonly string TrackChanged = Translations.Mark("The track the platforms stood beside has changed.");
 
         /// <summary>Writes <paramref name="platforms"/> and <paramref name="track"/>, all about to be removed.</summary>
         public static byte[] Write(EntityManager em, IReadOnlyCollection<Entity> platforms, IReadOnlyList<Entity> track)
@@ -55,6 +59,19 @@ namespace OpenSquare.Simulation.Stations
 
             using var stream = new MemoryStream();
             using var to = new BinaryWriter(stream);
+
+            // The track that stays: without it a platform has nothing to stand beside.
+            var stays = new List<ulong>();
+            foreach (Entity p in platforms)
+            {
+                Entity beside = em.GetComponentData<Platform>(p).Segment;
+                bool goes = false;
+                for (int i = 0; i < track.Count && !goes; i++) goes = track[i] == beside;
+                if (!goes) stays.Add(PersistentIds.Of(em, beside));
+            }
+
+            to.Write(stays.Count);
+            foreach (ulong id in stays) to.Write(id);
             RoadNetworkEditor.WriteTaken(em, track, to);
             Put(to, em, s_Stations, stations);
             Put(to, em, s_Platforms, platforms);
@@ -80,6 +97,13 @@ namespace OpenSquare.Simulation.Stations
             platforms = 0;
             using var stream = new MemoryStream(data);
             using var from = new BinaryReader(stream);
+            Dictionary<ulong, Entity> standing = PieceSave.Known(em);
+            int stays = from.ReadInt32();
+            for (int i = 0; i < stays; i++)
+            {
+                if (!standing.ContainsKey(from.ReadUInt64())) return TrackChanged;
+            }
+
             string refusal = RoadNetworkEditor.LayAgain(em, from, track);
             if (refusal != null) return refusal;
 

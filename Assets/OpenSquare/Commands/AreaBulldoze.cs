@@ -210,11 +210,14 @@ namespace OpenSquare.Commands
             return false;
         }
 
+        static readonly List<Entity> s_NoPlatforms = new List<Entity>();
+
         static void AddRoads(EntityManager em, in AreaSelection area, Found found, HashSet<Entity> platforms, HashSet<Entity> tracks)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            bool guarded = Simulation.Stations.StationQueries.Any(em);
             for (int i = 0; i < entities.Length; i++)
             {
                 Bezier3 curve = segments[i].Curve;
@@ -222,7 +225,7 @@ namespace OpenSquare.Commands
 
                 // Track beside a platform that stays cannot go (#1388, A8).
                 bool kept = false;
-                foreach (Entity p in Simulation.Stations.PlatformGuard.Guarded(em, entities[i]))
+                foreach (Entity p in guarded ? Simulation.Stations.PlatformGuard.Guarded(em, entities[i]) : s_NoPlatforms)
                 {
                     if (platforms.Contains(p)) continue;
                     kept = true;

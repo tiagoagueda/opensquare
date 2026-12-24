@@ -131,6 +131,7 @@ namespace OpenSquare.Simulation.Roads
                 if (a != Entity.Null) nodes[t.Start] = a;
                 if (b != Entity.Null) nodes[t.End] = b;
                 if (a != Entity.Null && b != Entity.Null && SegmentBetween(em, a, b) != Entity.Null) return BuiltInTheWay;
+                if (LiesOnAnother(em, t.Curve)) return BuiltInTheWay;
                 foreach (var crossing in CollectCrossings(em, t.Curve, t.Curve.Length(), a, b))
                 {
                     float other = RoadHeight(em, crossing.segment, em.GetComponentData<RoadSegment>(crossing.segment), crossing.tOnSegment);
@@ -211,6 +212,28 @@ namespace OpenSquare.Simulation.Roads
 
             Commit(em, touched);
             return null;
+        }
+
+        /// <summary>Whether a road or track runs along this line at its level: laid over it, it crosses it nowhere.</summary>
+        static bool LiesOnAnother(EntityManager em, in Bezier3 curve)
+        {
+            float4 box = curve.BoundsXZ();
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            using Unity.Collections.NativeArray<Entity> all = q.ToEntityArray(Unity.Collections.Allocator.Temp);
+            foreach (Entity e in all)
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                float4 b = s.Curve.BoundsXZ();
+                if (b.x > box.z + 1f || b.z < box.x - 1f || b.y > box.w + 1f || b.w < box.y - 1f) continue;
+                for (int k = 1; k <= 3; k++)
+                {
+                    float3 p = curve.Position(k * 0.25f);
+                    float t = s.Curve.ClosestT(p);
+                    if (math.distance(s.Curve.Position(t).xz, p.xz) < 1f && math.abs(RoadHeight(em, e, s, t) - p.y) < LayAgainClearance) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Whether nothing but <paramref name="segments"/> meets at <paramref name="node"/>.</summary>

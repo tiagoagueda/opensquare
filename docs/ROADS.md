@@ -1518,7 +1518,8 @@ was drawn there since, it is an ordinary stop. Drawn platforms (kind 52, #1580,
 track that went with them: the track laid again as it was
 (`RoadNetworkEditor.LayAgain`), the station, its platforms, its parts and their
 links (`ClearedPlatforms`); what the track gave back is paid again, and it is
-refused where something was built in the track's way since. Each kind is its own
+refused where something was built in the track's way since, or where track that
+stayed beside a cleared platform has been cut or removed. Each kind is its own
 undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed
