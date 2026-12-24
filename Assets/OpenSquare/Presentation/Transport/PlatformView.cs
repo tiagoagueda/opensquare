@@ -21,7 +21,7 @@ namespace OpenSquare.Presentation.Transport
     /// as the old stations' raised platforms have; a platform whose offer widened a viaduct's deck (#1398) stands on a
     /// slab as deep as the viaduct's deck, so the deck reads as widened. Beside a maglev the platform stands at the cars' floor. It also gives
     /// <see cref="TransportView"/> the middle of every 20 m of drawn platform, where trains open their doors (#1192) and
-    /// third rail keeps away (#1177). Built again only when a platform or the track changes.
+    /// third rail keeps away (#1177). Built again only when a platform, the track or the ground under them changes.
     /// </summary>
     public sealed class PlatformView : MonoBehaviour
     {
@@ -46,6 +46,9 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Mesh, m_Cube;
         Material[] m_Materials;
         ulong m_Built = ulong.MaxValue;
+
+        /// <summary>The ground the walls and columns reach down to (#1538): laid again when it moves.</summary>
+        readonly GroundWatch m_Ground = new();
 
         static readonly List<(float x, float z)> s_Middles = new();
 
@@ -73,10 +76,10 @@ namespace OpenSquare.Presentation.Transport
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
             ulong signature = Signature(em);
-            if (signature != m_Built)
+            if (signature != m_Built || m_Ground.Moved(MapSession.Current))
             {
                 m_Built = signature;
-                Lay(em);
+                using (m_Ground.Watching(MapSession.Current)) Lay(em);
             }
 
             if (m_Mesh.vertexCount > 0)
