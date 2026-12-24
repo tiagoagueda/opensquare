@@ -136,7 +136,7 @@ namespace OpenSquare.Simulation.Traffic
 
                 float left = (agent.OnLastStep ? agent.Route.EndOffset : LengthOf(lane)) - agent.Distance;
                 int target = LaneChangeTarget(agent);
-                if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead)
+                if (target >= 0 && LooksToChange(agent, lane, left))
                 {
                     MustChange(agent, target, left);
                 }
@@ -145,6 +145,16 @@ namespace OpenSquare.Simulation.Traffic
                     MaybeChooseLane(agent, target, left);
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a vehicle that has to change off this lane looks for its gap yet: near the lane's end; a bus on the track
+        /// past an island's crossing (#1567) as soon as its tail is clear of the crossing, not to run on along the trams' way.
+        /// </summary>
+        bool LooksToChange(TrafficAgent agent, int lane, float left)
+        {
+            if (!m_Network.Lanes[lane].BusesLeaveOnly) return left <= LaneChangeRules.MandatoryLookahead;
+            return agent.Distance >= agent.Profile.Length || left <= agent.Profile.Length + JoinSpare;
         }
 
         void MustChange(TrafficAgent agent, int target, float left)
@@ -546,7 +556,7 @@ namespace OpenSquare.Simulation.Traffic
 
                     int target = LaneChangeTarget(other);
                     float left = (other.OnLastStep ? other.Route.EndOffset : LengthOf(beside)) - other.Distance;
-                    if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
+                    if (target >= 0 && LooksToChange(other, beside, left) && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
                         !(agent.Granted && LeavesBusTrack(other, beside, lane))) // one with its turn already goes on past the bus
                     {
                         nearest = other;

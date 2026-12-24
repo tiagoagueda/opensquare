@@ -162,7 +162,7 @@ namespace OpenSquare.Simulation.Traffic
                         }
 
                         Lane from = m_Network.Lanes[p];
-                        float change = LaneChangePenalty + (from.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f)
+                        float change = LaneChangePenalty + (from.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f) + LeavesTooSoon(from, into)
                             + LorryBans.EntryPenalty((from.AccessOnlyFor & m_Class) != 0, (into.AccessOnlyFor & m_Class) != 0) + s;
                         if (change < reach.ByChange[p])
                         {

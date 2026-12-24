@@ -169,8 +169,12 @@ namespace OpenSquare.Simulation.Transport
         /// was built for (<see cref="IslandCrossings.Holds"/>). The player's change in the junction panel counts at once
         /// (what they set is read before the lane network, which follows a tick later).
         /// </summary>
-        public static bool IslandCrossingHolds(EntityManager em, Entity stop)
+        public static bool IslandCrossingHolds(EntityManager em, Entity stop) => IslandCrossingHolds(em, stop, out _);
+
+        /// <summary>As <see cref="IslandCrossingHolds(EntityManager, Entity)"/>; <paramref name="tooFar"/>: the junction's crossing is there but further from the island than the rules allow (#1570), so it does not hold.</summary>
+        static bool IslandCrossingHolds(EntityManager em, Entity stop, out bool tooFar)
         {
+            tooFar = false;
             if (!IsDrawnStreetStop(em, stop) || !em.HasComponent<StreetStopIsland>(stop)) return false;
             StreetStopIsland island = em.GetComponentData<StreetStopIsland>(stop);
             Entity segment = em.GetComponentData<StreetStop>(stop).Segment;
@@ -190,11 +194,17 @@ namespace OpenSquare.Simulation.Transport
             JunctionSettings settings = JunctionEditor.Get(em, node);
             control = settings.Override ? settings.Control : ControlAt(em, node);
             int streets = em.HasBuffer<NodeSegment>(node) ? em.GetBuffer<NodeSegment>(node, true).Length : 0;
-            return IslandCrossings.Holds(island.Crossing, control, JunctionEditor.GetArm(em, node, segment).Crossing, streets);
+            if (!IslandCrossings.Holds(island.Crossing, control, JunctionEditor.GetArm(em, node, segment).Crossing, streets)) return false;
+            if (island.Crossing != IslandCrossingKind.Junction) return true;
+            RoadSegment street = em.GetComponentData<RoadSegment>(segment);
+            StreetStop s = em.GetComponentData<StreetStop>(stop);
+            float distance = IslandCrossings.DistanceTo(island.End, s.From, s.To, island.RampMetres, street.Curve.Length(), street.StartTrim, street.EndTrim);
+            tooFar = !IslandCrossings.Near(island.Crossing, distance, PlatformRules.Current.StreetStops);
+            return !tooFar;
         }
 
         /// <summary>
-        /// Takes step-free boarding off every island and median stop whose crossing has gone, and gives it back to those
+        /// Takes step-free boarding off every island and median stop whose crossing has gone or is too far (#1570), and gives it back to those
         /// whose crossing is back (#1559). Run when the roads or the lane network change and after a load, so the save
         /// needs nothing more than the flag it already has. Returns how many stops changed (their facilities are marked as
         /// changed, so the lines and the cards follow).
@@ -224,7 +234,12 @@ namespace OpenSquare.Simulation.Transport
         {
             if (!IsDrawnStreetStop(em, stop) || !em.HasComponent<StreetStopIsland>(stop) || em.GetComponentData<StreetStop>(stop).StepFree) return null;
             StreetStopIsland island = em.GetComponentData<StreetStopIsland>(stop);
-            if (island.RampMetres > 0f && island.Crossing != IslandCrossingKind.None) return IslandCrossings.CrossingGone;
+            if (island.RampMetres > 0f && island.Crossing != IslandCrossingKind.None)
+            {
+                IslandCrossingHolds(em, stop, out bool tooFar);
+                return tooFar ? IslandCrossings.CrossingTooFar : IslandCrossings.CrossingGone;
+            }
+
             return island.RampMetres > 0f ? null : IslandAccesses.NoRoomForRamps;
         }
 

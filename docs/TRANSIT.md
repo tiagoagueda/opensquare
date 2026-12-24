@@ -2746,9 +2746,13 @@ station. For each call the line keeps the platform its trains stand at
   lines pick theirs when the lines are next built. Tested by
   `LineCallsTests` (.NET) and `LinePlatformTests` (Unity).
 
+**A street line at a drawn station** (#1516): a tram or bus line there and
+back that calls at a drawn station too still finds the stops across the
+street from its street stops (#1321), and calls at the station both ways, at
+the platform of each way (`LineCall.Platform` and `PlatformBack`).
+
 Not yet: a panel to pin a platform with the mouse (the console and the
-command do it); trains calling at a drawn station on the way back of a
-street line (the stops across the street are a street stop's, #1321).
+command do it).
 
 **Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
 gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
@@ -2993,8 +2997,9 @@ or median of one over the other's) anywhere along its **raised stretch, ramps in
 and their vehicles stand in the same strip (track used both ways may have a stop on each side). The other kerb and the
 other half of the street are free. A **median takes a bus stop on each side** (C10): the second is judged as one used
 from both, at least `median_min_width` (2.0 m) wide. A tram platform between the tracks serves both already, so nothing
-else stands on it or stops on either track there. The two stops of a median are not yet found as each other's way back
-(#1321 pairs stops that face each other): a line lists both.
+else stands on it or stops on either track there. The two stops of a median are each other's way back though
+they stand back to back (#1579, `OppositeStops`): a line there and back lists one, and its buses call at each from the
+roadway of its own way (`TransportEditor.MedianWay`), as both are as near.
 
 **Who calls is what was drawn**: a stop drawn for buses on a median is a bus stop also where the median lies beside tram
 track and its place alone would read as a tram's island (`TransportEditor.OnBusMedian`): bus lines call there, tram lines
@@ -3034,11 +3039,14 @@ plain kerb**:
   with it (`TransportEditor.HoldsTraffic`); old kerbside tram stops keep their hold as before, without a price (C11).
 - **Raised road** (C1): such a stop is step-free only with the road between the kerb and the track raised to the
   platform along the boarding and its ramps, like a cape (`raised_road` per m²); with a plain kerb it is not step-free.
-  A tram stop at the kerb with no lane before the track needs only the raised kerb.
+  A tram stop at the kerb with no lane before the track needs only the raised kerb. Cars and buses slow over the raised
+  road, ramps included, to `platforms.street_stops.raised_road_speed` (30 km/h, as over a speed table; #1562), on every
+  lane between the kerb and the track (`LaneNetwork.RaisedRoads`, a stretch of `Lane.Curves`); trams and bicycles keep
+  their speed.
 
 What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
 parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
-are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
+are not drawn (the stop's model is as before).
 
 **Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
 platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,
@@ -3090,7 +3098,9 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
   and a new signalled one need signals in force and a crossing over the street; a zebra needs a marked or unmarked
   crossing (or signals; left to the game, only a junction of three streets or more has one). The stop wanted ramps and
   a crossing at the start (`StreetStopIsland.RampMetres`, `Crossing`), so the save keeps only the flag it had: no format
-  change. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
+  change. A junction's crossing must also stay within `junction_crossing_distance` of the island's ramp, as when it was
+  drawn (#1570, `IslandCrossings.Near`, half a metre to spare): when the street is split or the junction moved so that it
+  is further, the stop is not step-free and its card says the crossing is too far. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
   Not yet: a two-stage crossing on wide roads (pavement to island, island across the track), and the junction's own
   stages tuned when its crossing serves an island.
 
@@ -3104,7 +3114,7 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   beside the track is broken for the stop), with no solid line on its side towards the track. Elsewhere the tool refuses
   with the reason (a kerbside tram stop: buses have their own stop at the kerb; track used both ways; no lane; a solid line).
 - **At a cape** the lanes it takes already run over the track beside it (#1286): a bus stops in its own lane there, on
-  the track's path, and cars wait behind it as behind a tram.
+  the track's path. (Cars do not wait behind a bus standing there yet, only behind a tram.)
 - **At an island** the track takes buses along its street (`Lane.TakesBuses`, from `LaneNetwork.BusTracks`, filled by
   `TransportEditor.BusTracksBySegment`): it becomes the neighbour of the lane beyond the island, buses change into it
   before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
@@ -3120,12 +3130,24 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   runs on for more than the bus's length after the stretch, as it then changes clear of it), a vehicle that has
   asked for its turn but not got it lets it in, and after 3 s the lane need not have room promised for it
   (`PushesOffTrack`; away from the views too), so it never waits for a gap that cannot come.
+- **Off past the crossing** (#1567, `StreetStopBuses.Beyond`): where the street's end is that crossing, not a junction,
+  a bus with under 30 m of track past the boarding drives on over it in the track lane and changes out on the far side
+  as soon as its tail is clear of the crossing, so it is not drawn over the island's end. The track there takes buses only
+  to leave it (`Lane.BusesLeaveOnly`: none changes onto it or stops on it). Not where the next junction is under 60 m
+  away, a tram stop stands on that piece, the track there runs both ways or a solid line lies beside it: then it comes
+  off before the crossing, as above.
 - **Too little room**: a junction built on the new crossing cuts the street back over the island's end. With less than
   2 m of track open past the boarding (`StreetStopBuses.LeaveMetres`) buses no longer use the track: they call from the
   lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
   on it is taken off with its riders, as by any road edit that leaves no way on.
-- Buses stand from the stop's far end, the next berth behind, as trams do there; a tram and a bus at an island share the
-  berths of the track lane.
+- **One row of berths** (#1568, `StopBerths.Shared`): buses stand from the stop's far end, as trams do there, and both
+  share the stop's berths at an island and at a cape alike, whichever lane they came by. Each berth is its share of the
+  stop's length. A vehicle takes the berth behind the last one standing, as it cannot pass it, or waits for one, doors
+  shut, and leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
+  than 2 minutes after that one's doors shut). At a cape
+  a bus coming up behind a standing tram waits behind its tail with the cars, and takes its berth when the tram has gone.
+- **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
+  do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules
   (`StreetBoarding.BusesToo`: its ramp onto a kerb at least `ramp_min_kerb` high), a tram by a tram's. Without its
   ramps and crossing (or with a plain kerb at a cape) it is step-free for neither.
@@ -3135,8 +3157,8 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   again from the street).
 
 Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
-(a lower stretch at the bus kerb height); a bus steering clear of the island's end before the new crossing (it is drawn
-sliding over it); the bus box is not painted on the track.
+(a lower stretch at the bus kerb height); a bus steering clear of the island's end where it comes off before the crossing
+(it is drawn sliding over it); the bus box is not painted on the track.
 
 ## Station presets (#1381)
 

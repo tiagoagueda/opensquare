@@ -24,8 +24,8 @@ namespace OpenSquare.Tests
         /// <summary>The boarding, metres along the avenue's middle piece (from x = 0 to the new crossing).</summary>
         const float From = 80f, To = 120f, Crossing = 126.1f;
 
-        /// <summary>The avenue from x = -300 to 500 with joints at 0 and at the new crossing, a shared island right of the forward track between them; <paramref name="cut"/>: buses' boarding reaches the track's end, as where a junction cuts the street back; <paramref name="crossing"/>: where the middle piece ends.</summary>
-        static TrafficNetwork Avenue(bool cut = false, float crossing = Crossing)
+        /// <summary>The avenue from x = -300 to 500 with joints at 0 and at the new crossing, a shared island right of the forward track between them; <paramref name="cut"/>: buses' boarding reaches the track's end, as where a junction cuts the street back; <paramref name="crossing"/>: where the middle piece ends; <paramref name="beyond"/>: no solid line keeps buses from leaving the track past the crossing (#1567).</summary>
+        static TrafficNetwork Avenue(bool cut = false, float crossing = Crossing, bool beyond = false)
         {
             var input = new NetworkInput();
             foreach (float x in new[] { -300f, 0f, crossing, 500f }) input.Nodes.Add(new NetworkInput.Node { Position = new float3(x, 0f, 0f) });
@@ -35,6 +35,15 @@ namespace OpenSquare.Tests
                 {
                     Key = (ulong)(s + 1), Start = s, End = s + 1, Curve = Bezier3.Line(input.Nodes[s].Position, input.Nodes[s + 1].Position), Section = RoadPresets.Get(RoadPresets.TramAvenue),
                 });
+            }
+
+            if (!beyond)
+            {
+                CrossSection solid = input.Segments[2].Section.Clone();
+                LaneSpec beside = solid.Lanes[7]; // the inner lane beside the track
+                beside.Change = LaneChangeBan.Left;
+                solid.Lanes[7] = beside;
+                input.Segments[2].Section = solid;
             }
 
             input.ShapeJunctions();
@@ -94,6 +103,38 @@ namespace OpenSquare.Tests
             for (int i = 0; i < 90 * SimConstants.TicksPerSecond && !sim.Agents[bus].Finished; i++) sim.Step(sim.Tick + 1);
             Assert.That(sim.Agents[bus].Arrived, Is.True);
             Assert.That(sim.Stats.LaneChanges, Is.GreaterThanOrEqualTo(1), "off the track");
+        }
+
+        [Test]
+        public void WhereTheTrackPastTheCrossingLetsItOffItDrivesOnAndChangesThere([Values(12f, 18f)] float length, [Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            var sim = new TrafficSim(Avenue(beyond: true));
+            sim.SetDetail(detail, default);
+            Lane track = BusTrackOf(sim.Network);
+            int beyond = Beyond(sim.Network, track.Id);
+            Assert.That(sim.Network.Lanes[beyond].BusesLeaveOnly, Is.True);
+            int bus = SetOff(sim, length, 1);
+            bool overCrossing = false;
+            int changedFrom = -1;
+            float changedAt = 0f;
+            for (int i = 0; i < 90 * SimConstants.TicksPerSecond && !sim.Agents[bus].Finished; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                TrafficAgent a = sim.Agents[bus];
+                overCrossing |= a.Spawned && !a.Finished && a.CurrentStep.Traversable == beyond;
+                if (a.LaneChangedFrom < 0 || changedFrom >= 0) continue;
+                changedFrom = a.LaneChangedFrom;
+                changedAt = a.Distance;
+            }
+
+            Assert.That(sim.Agents[bus].Arrived, Is.True);
+            Assert.That(overCrossing, Is.True, "on along the track");
+            if (detail == DetailMode.Everything) // away from the views a trip ends beside its lane without the change
+            {
+                Assert.That(changedFrom, Is.EqualTo(beyond), "off it past the crossing, not over the island's end");
+                Assert.That(changedAt, Is.GreaterThanOrEqualTo(length - 0.5f).And.LessThanOrEqualTo(length + 40f), "once its tail is clear of the crossing, not at the far end");
+            }
+            Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
         }
 
         [Test]

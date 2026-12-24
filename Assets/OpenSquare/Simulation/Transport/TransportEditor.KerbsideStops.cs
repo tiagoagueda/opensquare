@@ -144,5 +144,57 @@ namespace OpenSquare.Simulation.Transport
 
             return stamp;
         }
+
+        /// <summary>
+        /// The road raised to drawn kerbside tram stops (C1, #1562), by segment, for the lane network (cars and buses slow
+        /// over it to <c>platforms.street_stops.raised_road_speed</c>): each its track, side and raised stretch (ramps
+        /// included) as shares of the street between its junctions, in persistent-id order.
+        /// </summary>
+        public static Dictionary<Entity, List<RaisedRoad>> RaisedRoadsBySegment(EntityManager em)
+        {
+            var result = new Dictionary<Entity, List<RaisedRoad>>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<KerbsideStop>(), ComponentType.ReadOnly<StreetStop>());
+            using NativeArray<Entity> stops = query.ToEntityArray(Allocator.Temp);
+            var sorted = new List<Entity>(stops.ToArray());
+            sorted.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
+            float speed = PlatformRules.Current.StreetStops.RaisedRoadSpeedKmh / 3.6f;
+            foreach (Entity e in sorted)
+            {
+                KerbsideStop kerb = em.GetComponentData<KerbsideStop>(e);
+                if (!(kerb.RaisedRoadWidth > 0f) || !IsDrawnStreetStop(em, e)) continue;
+                StreetStop stop = em.GetComponentData<StreetStop>(e);
+                RoadSegment s = em.GetComponentData<RoadSegment>(stop.Segment);
+                float span = new ArcLength(s.Curve).Length - s.StartTrim - s.EndTrim;
+                if (span <= 0.1f) continue;
+                float from = math.saturate((stop.From - kerb.RampMetres - s.StartTrim) / span);
+                float to = math.saturate((stop.To + kerb.RampMetres - s.StartTrim) / span);
+                if (to <= from) continue;
+                if (!result.TryGetValue(stop.Segment, out List<RaisedRoad> list)) result[stop.Segment] = list = new List<RaisedRoad>();
+                list.Add(new RaisedRoad(stop.Strip, stop.Side, from, to, speed));
+            }
+
+            return result;
+        }
+
+        /// <summary>A stamp of <see cref="RaisedRoadsBySegment"/>: the lanes are built again when it changes.</summary>
+        public static ulong RaisedRoadsStamp(Dictionary<Entity, List<RaisedRoad>> raised, EntityManager em)
+        {
+            ulong stamp = 0;
+            foreach (KeyValuePair<Entity, List<RaisedRoad>> street in raised)
+            {
+                ulong h = LaneNetworkSystem.SegmentKey(em, street.Key) ^ 0xD6E8FEB86659FD93UL;
+                foreach (RaisedRoad r in street.Value)
+                {
+                    h = unchecked((h ^ (ulong)(uint)(r.Track * 2 + (r.Side > 0 ? 1 : 0))) * 1099511628211UL);
+                    h = unchecked((h ^ math.asuint(r.From)) * 1099511628211UL);
+                    h = unchecked((h ^ math.asuint(r.To)) * 1099511628211UL);
+                    h = unchecked((h ^ math.asuint(r.Speed)) * 1099511628211UL);
+                }
+
+                stamp = unchecked(stamp + h * 1099511628211UL);
+            }
+
+            return stamp;
+        }
     }
 }

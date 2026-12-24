@@ -203,7 +203,7 @@ namespace OpenSquare.Simulation.Traffic
 
                 float cost = m_Network.WetLanes > 0 && m_Network.IsFloodedFor(nextLane, mode)
                     ? float.PositiveInfinity
-                    : LaneChangePenalty + (lane.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f);
+                    : LaneChangePenalty + (lane.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f) + LeavesTooSoon(lane, m_Network.Lanes[nextLane]);
                 arcs.Add(new RouteArc(nextLane, cost, -1));
             }
         }
