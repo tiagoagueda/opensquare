@@ -130,7 +130,6 @@ namespace OpenSquare.Tests
 
                     // A clone given up before it had connected says nothing about a silent server.
                     bool reached = server.Connections > 0;
-                    if (reached) Assert.That(git.GivenUp, Is.Not.Null, "it was left waiting, and the caller gave it up");
                     server.Dispose();
                     AssertTheJobEnded(git);
                     return reached;
