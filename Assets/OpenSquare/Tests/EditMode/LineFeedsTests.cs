@@ -67,6 +67,8 @@ namespace OpenSquare.Tests
             Told(watch, 8, true, 10);
             watch.Keep(new[] { 7 });
             Assert.That(Told(watch, 8, true, 10), Is.EqualTo(1), "another line with its number");
+            watch.Clear();
+            Assert.That(Told(watch, 8, true, 10), Is.EqualTo(1), "another city's line with its number");
         }
 
         [Test]

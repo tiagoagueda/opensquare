@@ -633,7 +633,7 @@ namespace OpenSquare.Simulation.Transport
         {
             m_AfterLoad = true;
             m_PowerStopped.Clear();
-            m_SteepStopped.Clear();
+            ForgetStanding();
         }
 
         void DescribeCuts(Dictionary<Entity, long> keys, bool trafficBuilt)

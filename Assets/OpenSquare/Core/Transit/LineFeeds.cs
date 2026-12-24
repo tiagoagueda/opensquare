@@ -36,6 +36,9 @@ namespace OpenSquare.Core.Transit
             return c.dead == ChecksBeforeNotice - 1;
         }
 
+        /// <summary>Forgets every line: another city was loaded.</summary>
+        public void Clear() => m_Lines.Clear();
+
         /// <summary>Forgets the lines that are not among <paramref name="lines"/>.</summary>
         public void Keep(ICollection<int> lines)
         {

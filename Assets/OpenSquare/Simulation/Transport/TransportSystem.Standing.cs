@@ -19,6 +19,14 @@ namespace OpenSquare.Simulation.Transport
         readonly List<int> m_DeadWires = new List<int>();
         readonly List<int> m_SteepStopped = new List<int>();
 
+        /// <summary>Another city is loaded: what was told of the last one's lines, kept by their numbers, says nothing of its own.</summary>
+        void ForgetStanding()
+        {
+            m_WireFeeds.Clear();
+            m_DeadWires.Clear();
+            m_SteepStopped.Clear();
+        }
+
         /// <summary>Checks the wire lines' depots with every reading of the loads: a line whose vehicles stand is told of once.</summary>
         void CheckWireFeeds(EntityManager em)
         {
