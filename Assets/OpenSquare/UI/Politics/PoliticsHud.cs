@@ -36,6 +36,8 @@ namespace OpenSquare.UI
             Agreements,
             Permits,
             Companies,
+            Groups,
+            Legacy,
         }
 
         const string PanelId = "politics.panel";
@@ -48,6 +50,8 @@ namespace OpenSquare.UI
             (Tab.Parties, Translations.Mark("Parties")),
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Opinion, Translations.Mark("Public opinion")),
+            // TRANSLATORS: A tab of the politics panel: neighbourhood associations, the business association and the environmental group (issue #756). Short text: keep the translation short too
+            (Tab.Groups, Translations.Mark("Interest groups")),
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Proposals, Translations.Mark("Proposals")),
             (Tab.Campaign, Translations.Mark("Campaign and promises")),
@@ -60,6 +64,8 @@ namespace OpenSquare.UI
             (Tab.Permits, Translations.Mark("Permits and heritage")),
             // TRANSLATORS: A name or label in the politics hud: companies' books (issue #1411). Short text: keep the translation short too
             (Tab.Companies, Translations.Mark("Companies")),
+            // TRANSLATORS: A tab of the politics panel: the record of the mayor's terms (issue #656). Short text: keep the translation short too
+            (Tab.Legacy, Translations.Mark("Legacy")),
         };
 
         PanelFrame m_Frame;
@@ -158,6 +164,8 @@ namespace OpenSquare.UI
                 SetOpen(!m_Open);
             }
 
+            WatchElections(); // the card after an election (issue #656)
+
             // Rebuild only when politics changed (a new day, news, proposals) or after the player acted,
             // so hovering and clicking are not interrupted.
             if (m_Open && (State() != m_ShownState || (m_RefreshAt >= 0f && Time.unscaledTime >= m_RefreshAt)))
@@ -216,12 +224,14 @@ namespace OpenSquare.UI
                 case Tab.Assembly: Assembly(page, w); break;
                 case Tab.Parties: Parties(page, w); break;
                 case Tab.Opinion: Opinion(page, w); break;
+                case Tab.Groups: GroupsTab(page, w); break;
                 case Tab.Proposals: Proposals(page, w); break;
                 case Tab.State: StateTab(page, w); break;
                 case Tab.Policies: PoliciesTab(page, w); break;
                 case Tab.Agreements: AgreementsTab(page, w); break;
                 case Tab.Permits: PermitsTab(page, w); break;
                 case Tab.Companies: CompaniesTab(page, w); break; // issue #1411: PoliticsHud.Companies.cs
+                case Tab.Legacy: LegacyTab(page, w); break;
                 default: Campaign(page, w); break;
             }
 
@@ -592,6 +602,15 @@ namespace OpenSquare.UI
                 row.Add(days);
             }
 
+            if (p.IsOpen)
+            {
+                // Who supports and who objects, on the map (issue #757).
+                int shown = p.Id;
+                Button map = Ui.IconButton(IconKind.Opinion, "See who supports it and who objects, on the map", () => OpinionOverlay.ShowProposal(shown), "os-quiet");
+                map.name = "politics.proposal.map." + shown;
+                row.Add(map);
+            }
+
             card.Add(row);
 
             long counted = p.CityFor + p.CityAgainst;
@@ -603,6 +622,8 @@ namespace OpenSquare.UI
                 support.Add(Bar(p.CityFor * 10_000 / counted, "os-politics-good", Translations.T("For {0}, against {1}", Percent(p.CityFor * 10_000 / counted), Percent(p.CityAgainst * 10_000 / counted))));
                 card.Add(support);
             }
+
+            if (GroupSides(w, p) is VisualElement sides) card.Add(sides); // the interest groups' (issue #756)
 
             if (p.LocalElectors > 0 || p.Petition != null)
             {
@@ -815,6 +836,7 @@ namespace OpenSquare.UI
             top.Add(Stat(IconKind.Money, DisplayUnits.Money(w.PlayerParty.FundsCents / 100.0), "Party funds"));
             top.Add(Stat(IconKind.Trust, Percent(w.PlayerParty.TrustBp), "Trust in your party"));
             into.Add(top);
+            OppositionTab(into, w); // the way back to the office (issue #764)
 
             if (w.InCampaign)
             {

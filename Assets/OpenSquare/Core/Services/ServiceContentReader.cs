@@ -160,6 +160,8 @@ namespace OpenSquare.Core.Services
                 type.Events.Add(ReadEvent(e, at));
             }
 
+            type.Holds = String(s, "holds", at, ""); // a place for the city's events (issue #761)
+
             if (s.TryGetValue("waste", out object waste) && waste != null)
             {
                 // A waste facility (issue #284): what it does with the waste and what it costs or earns a tonne.

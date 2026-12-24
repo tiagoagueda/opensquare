@@ -177,20 +177,7 @@ namespace OpenSquare.Core.Zoning
 
             if (chosenFrom.Count == 0) return false;
             (CatalogAsset picked, Building chosen) = chosenFrom[random.NextInt(chosenFrom.Count)];
-            float slack = math.max(0f, (buildable - (float)picked.Definition.WidthMetres) * 0.5f);
-            if (!attached)
-            {
-                // A detached building sits anywhere across what the setbacks leave free.
-                chosen.Footprint.Centre += plot.Area.Right * random.NextFloat(-slack, slack);
-            }
-            else if (slack > 0f)
-            {
-                // Narrower than its plot: against the neighbour, so the row stays closed.
-                bool openLeft = (plot.Ends & PlotEnds.OpenLeft) != 0, openRight = (plot.Ends & PlotEnds.OpenRight) != 0;
-                if (openLeft != openRight) chosen.Footprint.Centre += plot.Area.Right * (openLeft ? -slack : slack);
-            }
-
-            chosen.StyleSeed = random.NextUInt();
+            Settle(plot, zone, picked, attached, ref random, ref chosen);
             building = chosen;
             return true;
         }
@@ -217,28 +204,66 @@ namespace OpenSquare.Core.Zoning
             }
         }
 
+        /// <summary>
+        /// The building a player chose for the plot (issue #707), under the rules a model that grows there keeps: the same
+        /// fit, the same place in a row, the same place across the plot. Only the preference for dense models and for the
+        /// region's own does not apply, as the player did the choosing. <see cref="GrowableRefusal.None"/> when it goes there.
+        /// </summary>
+        public static GrowableRefusal Choose(in Plot plot, ZoneRules zone, ConstructionRules construction, CatalogAsset asset,
+            ref Random random, out Building building)
+        {
+            building = default;
+            if (asset == null || zone == null || !zone.AllowsBuildings) return GrowableRefusal.NotGrowable;
+            GrowableRefusal refusal = Fit(plot, zone, construction, asset, 0f, out Building b);
+            if (refusal != GrowableRefusal.None) return refusal;
+            bool attached = zone.SideSetback < 0.5f;
+            if (Rank(asset.Definition.Placement, plot.Ends, attached) < 0) return GrowableRefusal.WrongPlaceInRow;
+            Settle(plot, zone, asset, attached, ref random, ref b);
+            building = b;
+            return GrowableRefusal.None;
+        }
+
+        // Where across the plot a chosen model stands, and its style.
+        static void Settle(in Plot plot, ZoneRules zone, CatalogAsset picked, bool attached, ref Random random, ref Building chosen)
+        {
+            float buildable = plot.Frontage - 2f * zone.SideSetback;
+            float slack = math.max(0f, (buildable - (float)picked.Definition.WidthMetres) * 0.5f);
+            if (!attached)
+            {
+                // A detached building sits anywhere across what the setbacks leave free.
+                chosen.Footprint.Centre += plot.Area.Right * random.NextFloat(-slack, slack);
+            }
+            else if (slack > 0f)
+            {
+                // Narrower than its plot: against the neighbour, so the row stays closed.
+                bool openLeft = (plot.Ends & PlotEnds.OpenLeft) != 0, openRight = (plot.Ends & PlotEnds.OpenRight) != 0;
+                if (openLeft != openRight) chosen.Footprint.Centre += plot.Area.Right * (openLeft ? -slack : slack);
+            }
+
+            chosen.StyleSeed = random.NextUInt();
+        }
+
         /// <summary>Whether one model fits the plot under the zone's rules, and the building it makes there.</summary>
-        public static bool TryFit(in Plot plot, ZoneRules zone, ConstructionRules construction, CatalogAsset asset, float lateralOffset, out Building b)
+        public static bool TryFit(in Plot plot, ZoneRules zone, ConstructionRules construction, CatalogAsset asset, float lateralOffset, out Building b) =>
+            Fit(plot, zone, construction, asset, lateralOffset, out b) == GrowableRefusal.None;
+
+        /// <summary><see cref="TryFit"/>, saying why not (<see cref="GrowableFit"/>).</summary>
+        public static GrowableRefusal Fit(in Plot plot, ZoneRules zone, ConstructionRules construction, CatalogAsset asset, float lateralOffset, out Building b)
         {
             b = default;
             AssetDefinition d = asset.Definition;
-            if (!AssetDefinition.IsGrowable(d.Type) || !d.Zones.Contains(zone.Group)) return false;
+            if (!AssetDefinition.IsGrowable(d.Type)) return GrowableRefusal.NotGrowable;
+            if (!d.Zones.Contains(zone.Group)) return GrowableRefusal.WrongZone;
 
             float width = (float)d.WidthMetres, depth = (float)d.DepthMetres, height = (float)d.HeightMetres;
             int storeys = math.max(1, d.Storeys);
-            if (width <= 0f || depth <= 0f || height <= 0f) return false;
-
             float plotArea = plot.Area.Area;
-            float buildableWidth = plot.Frontage - 2f * zone.SideSetback;
-            float buildableDepth = plot.Depth - zone.FrontSetback - zone.RearSetback;
-            const float tolerance = 0.01f;
-            if (width > buildableWidth + tolerance || depth > buildableDepth + tolerance) return false;
-            if (height > zone.MaxHeight + tolerance) return false;
+            var room = new GrowableFit.Room(plot.Frontage - 2f * zone.SideSetback, plot.Depth - zone.FrontSetback - zone.RearSetback,
+                zone.MaxHeight, plotArea, zone.MaxSiteCoverage, zone.MaxFloorAreaRatio);
+            GrowableRefusal size = GrowableFit.Size(width, depth, height, storeys, room, MinUseOfAllowedArea);
+            if (size != GrowableRefusal.None) return size;
             float footprintArea = width * depth;
-            if (footprintArea > zone.MaxSiteCoverage * plotArea + tolerance) return false;
             float floorArea = footprintArea * storeys;
-            float allowed = zone.MaxFloorAreaRatio * plotArea;
-            if (floorArea > allowed + tolerance || floorArea < allowed * MinUseOfAllowedArea) return false;
 
             // How the floor area divides: homes in flats of the usual size, the rest to the model's type.
             BuildingUse main = UseOf(d.Type);
@@ -247,7 +272,7 @@ namespace OpenSquare.Core.Zoning
             {
                 other = d.Jobs > 0 ? math.min(footprintArea, floorArea * 0.5f) : 0f;
                 housing = floorArea - other;
-                if (d.Households <= 0) return false;
+                if (d.Households <= 0) return GrowableRefusal.WrongUses;
             }
             else
             {
@@ -261,14 +286,17 @@ namespace OpenSquare.Core.Zoning
             var area = new float[ZoneRules.UseCount];
             area[(int)BuildingUse.Housing] += housing;
             area[(int)otherUse] += other;
+            var least = new float[ZoneRules.UseCount];
+            var most = new float[ZoneRules.UseCount];
             for (int u = 0; u < ZoneRules.UseCount; u++)
             {
-                float share = area[u] / floorArea;
                 UseShare? rule = zone.Share((BuildingUse)u);
-                float min = rule.HasValue ? rule.Value.MinMilli / 1000f : 0f;
-                float max = rule.HasValue ? rule.Value.MaxMilli / 1000f : 0f;
-                if (share < min - 0.001f || share > max + 0.001f) return false;
+                least[u] = rule.HasValue ? rule.Value.MinMilli / 1000f : 0f;
+                most[u] = rule.HasValue ? rule.Value.MaxMilli / 1000f : 0f;
             }
+
+            GrowableRefusal uses = GrowableFit.Uses(area, floorArea, least, most);
+            if (uses != GrowableRefusal.None) return uses;
 
             var footprint = new Rect2(
                 plot.FrontMiddle - plot.Area.Forward * (zone.FrontSetback + depth * 0.5f) + plot.Area.Right * lateralOffset,
@@ -298,7 +326,7 @@ namespace OpenSquare.Core.Zoning
             };
 
             BuildingGenerator.Parking(ref b, plot, zone, construction, plotArea, math.max(1, d.BasementLevels));
-            return b.ParkingSurface + b.ParkingUnderground >= b.ParkingRequired;
+            return b.ParkingSurface + b.ParkingUnderground >= b.ParkingRequired ? GrowableRefusal.None : GrowableRefusal.NoParking;
         }
     }
 }

@@ -88,6 +88,8 @@ namespace OpenSquare.Tests
         {
             Assert.That(ToolPermissions.For("road.straight"), Is.EqualTo(Permissions.RoadsBuild));
             Assert.That(ToolPermissions.For("road.bulldoze"), Is.EqualTo(Permissions.RoadsDemolish));
+            Assert.That(ToolPermissions.For("road.lorries"), Is.EqualTo(Permissions.RoadsTraffic)); // as its command asks (#736)
+            Assert.That(ToolPermissions.For("road.low-traffic"), Is.EqualTo(Permissions.RoadsTraffic)); // #735
             Assert.That(ToolPermissions.For("zoning.zone.residential_low"), Is.EqualTo(Permissions.PlanningZone));
             Assert.That(ToolPermissions.For("zoning.build"), Is.EqualTo(Permissions.BuildingsPlace));
             Assert.That(ToolPermissions.For("transport.bus.line"), Is.EqualTo(Permissions.TransportLines));

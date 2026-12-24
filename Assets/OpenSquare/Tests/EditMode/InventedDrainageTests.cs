@@ -282,7 +282,7 @@ namespace OpenSquare.Tests
                 Assert.That(((ProceduralHeightSource)loaded.Source).Settings.Shape, Is.EqualTo(0), "a map made before keeps its generator");
             }
 
-            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 5, \"Source\": \"procedural\"}", null, out _));
+            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 6, \"Source\": \"procedural\"}", null, out _));
         }
 
         [Test]

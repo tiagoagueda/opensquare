@@ -23,6 +23,8 @@
 #                 train, tram, coach, electric, freight, transport),
 #                 line_letter a short mark beside it
 # walk_reach_metres    how far people walk to a stop of it
+# stop_spacing_metres  how far apart the line wizard puts its stops (#715);
+#                 left out: four fifths of walk_reach_metres
 # min_layover_seconds  the least rest at the end of the line
 # layover_share_bp     the rest as a share of the running time (basis points)
 # timetable       a new line's: urban, frequent, suburban, intercity, high-speed
@@ -84,6 +86,7 @@ hud_group = "transport"
 hud_subgroup = "buses"
 icon = "transport"
 walk_reach_metres = 500.0
+stop_spacing_metres = 400.0
 min_layover_seconds = 180
 layover_share_bp = 1200
 timetable = "urban"
@@ -112,6 +115,7 @@ hud_group = "transport"
 hud_subgroup = "trams"
 icon = "electric"
 walk_reach_metres = 500.0
+stop_spacing_metres = 400.0
 min_layover_seconds = 180
 layover_share_bp = 1200
 timetable = "urban"
@@ -172,6 +176,7 @@ hud_group = "transport"
 hud_subgroup = "trams"
 icon = "tram"
 walk_reach_metres = 500.0
+stop_spacing_metres = 500.0
 min_layover_seconds = 180
 layover_share_bp = 800
 timetable = "urban"
@@ -207,6 +212,7 @@ hud_subgroup = "metro-and-light-rail"
 icon = "tram"
 line_letter = "LR"
 walk_reach_metres = 900.0
+stop_spacing_metres = 700.0
 min_layover_seconds = 120
 layover_share_bp = 800
 timetable = "urban"
@@ -239,6 +245,7 @@ hud_subgroup = "metro-and-light-rail"
 icon = "train"
 line_letter = "M"
 walk_reach_metres = 900.0
+stop_spacing_metres = 900.0
 min_layover_seconds = 120
 layover_share_bp = 800
 timetable = "frequent"
@@ -274,6 +281,7 @@ hud_subgroup = "rail"
 icon = "train"
 line_letter = "C"
 walk_reach_metres = 1200.0
+stop_spacing_metres = 2000.0
 min_layover_seconds = 300
 layover_share_bp = 800
 timetable = "suburban"

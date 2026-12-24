@@ -40,6 +40,12 @@ namespace OpenSquare.Tests
                 "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
                 "skate-park", "tree-cypress-row", "tree-date-palm", "tree-fan-palm", "tree-umbrella-pine-old",
             },
+            // What the playing-style achievements unlock (#659); its landmarks are in the landmarks menu.
+            ["core.style-rewards"] = new[]
+            {
+                "chess-tables", "compass-paving", "flower-clock", "insect-hotel", "pergola-walk", "platform-clock", "rain-garden", "tram-monument",
+                "wheelset-sculpture",
+            },
             ["core.region-latin-america"] = new[] { "lat-banca", "lat-basurero", "lat-glorieta", "lat-hydrant", "lat-parada", "lat-puesto" },
             ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
             ["core.region-europe-extra"] = new[] { "bike-shelter", "concrete-bus-shelter", "concrete-lamp-post", "courtyard-play-frame", "glazed-wind-shelter", "wayside-cross" },
@@ -88,7 +94,7 @@ namespace OpenSquare.Tests
                 "na-sign-slippery-road", "na-sign-stop-ahead", "na-sign-street-name", "na-sign-t-junction", "na-sign-turn-right",
                 "na-sign-winding-road", "na-sign-wrong-way", "na-sign-yield-ahead",
             }
-            // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
+            // Canada's km/h plates (#965): the Canada kit's [signs] finds them by their prefix (#962).
             .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
             // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
             ["core.region-south-east-asia"] = new[]
@@ -122,6 +128,12 @@ namespace OpenSquare.Tests
             from CatenaryFamily f in Enum.GetValues(typeof(CatenaryFamily))
             from CatenaryPart p in Enum.GetValues(typeof(CatenaryPart))
             select CatenaryFamilies.ModelId(f, p));
+
+        /// <summary>The lights strung over streets (#785), whose ids are a calendar's prefix and a span (<see cref="Core.Festivities.FestiveLighting.StringModel"/>).</summary>
+        static readonly HashSet<string> FestiveStrings = new HashSet<string>(
+            from prefix in Core.Festivities.FestiveLighting.Strings
+            from span in Core.Festivities.FestiveLighting.Spans
+            select Core.Festivities.FestiveLighting.StringModel(prefix, span));
 
         static string s_Root;
 
@@ -200,6 +212,8 @@ namespace OpenSquare.Tests
         static bool ChosenByData(Shipped a) =>
             Grows(a)
             || Regex.IsMatch(a.Toml, "^variant_of\\s*=", RegexOptions.Multiline)
+            // A region look is drawn in place of the asset it names (#962).
+            || Regex.IsMatch(a.Toml, "^look_of\\s*=", RegexOptions.Multiline)
             || Regex.IsMatch(a.Toml, "^\\[vehicle\\]", RegexOptions.Multiline)
             || a.Type == "landmark"
             // Port facilities are placed from the props menu, whatever their type (AssetCatalog.Props).
@@ -207,7 +221,8 @@ namespace OpenSquare.Tests
             // So is a building that says so (#618).
             || Regex.IsMatch(a.Toml, "^props_menu\\s*=\\s*true", RegexOptions.Multiline)
             || FoundById.Contains(a.Package)
-            || CatenaryFamilyParts.Contains(a.FullId);
+            || CatenaryFamilyParts.Contains(a.FullId)
+            || FestiveStrings.Contains(a.FullId);
 
         static bool Named(Shipped a, string text) => text.Contains("\"" + a.FullId + "\"") || text.Contains("\"" + a.Id + "\"");
 

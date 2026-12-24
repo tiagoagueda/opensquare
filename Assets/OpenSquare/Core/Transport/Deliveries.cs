@@ -4,7 +4,7 @@ using OpenSquare.Core.Economy;
 
 namespace OpenSquare.Core.Transport
 {
-    /// <summary>The vehicles goods go by on roads, smallest first.</summary>
+    /// <summary>The vehicles goods go by on roads, smallest first; the courier's motorcycle, smaller still, came last (saved by number).</summary>
     public enum DeliveryVehicle : byte
     {
         /// <summary>A 3.5 t panel van: parcels, shops, trades (1.4 t payload).</summary>
@@ -13,6 +13,8 @@ namespace OpenSquare.Core.Transport
         RigidLorry,
         /// <summary>A 40 t tractor and semi-trailer (25 t).</summary>
         ArticulatedLorry,
+        /// <summary>A courier's motorcycle with a top box or panniers (issue #935): the smallest loads, 100 kg.</summary>
+        Motorcycle,
     }
 
     /// <summary>Where a vehicle stands to load or unload.</summary>
@@ -46,6 +48,7 @@ namespace OpenSquare.Core.Transport
         {
             DeliveryVehicle.Van => 1_400,
             DeliveryVehicle.RigidLorry => 9_000,
+            DeliveryVehicle.Motorcycle => 100,
             _ => 25_000,
         };
 
@@ -54,6 +57,7 @@ namespace OpenSquare.Core.Transport
         {
             DeliveryVehicle.Van => "panel-van",
             DeliveryVehicle.RigidLorry => "rigid-lorry",
+            DeliveryVehicle.Motorcycle => "motorcycle",
             _ => "articulated-lorry",
         };
 
@@ -62,6 +66,7 @@ namespace OpenSquare.Core.Transport
         {
             DeliveryVehicle.Van => 6f,
             DeliveryVehicle.RigidLorry => 10f,
+            DeliveryVehicle.Motorcycle => 2.2f,
             _ => 16.5f,
         };
 
@@ -107,6 +112,18 @@ namespace OpenSquare.Core.Transport
             return loads;
         }
 
+        /// <summary>
+        /// Whether a load goes by a courier's motorcycle (issue #935): small enough for one, and among the
+        /// <paramref name="sharePermille"/> of such loads that do (<see cref="Traffic.MotorcycleRules.CourierSharePermille"/>).
+        /// Fixed by the load and its two ends, so every machine picks alike and nothing is kept.
+        /// </summary>
+        public static bool ByMotorcycle(long massKg, MapPoint from, MapPoint to, int sharePermille)
+        {
+            if (sharePermille <= 0 || massKg > PayloadKg(DeliveryVehicle.Motorcycle)) return false;
+            ulong a = ((ulong)(uint)from.X << 32) | (uint)from.Z, b = ((ulong)(uint)to.X << 32) | (uint)to.Z;
+            return Traffic.MotorcycleRules.Rides(sharePermille, (uint)Math.Max(0, massKg), unchecked(a * 0xD6E8FEB86659FD93UL + b));
+        }
+
         /// <summary>Kilograms a minute moved on or off at a bay.</summary>
         public static float RateKgPerMinute(CargoClass cargo, BayKind bay)
         {
@@ -139,6 +156,7 @@ namespace OpenSquare.Core.Transport
         {
             DeliveryVehicle.Van => 3f,
             DeliveryVehicle.RigidLorry => 6f,
+            DeliveryVehicle.Motorcycle => 1f,
             _ => 10f,
         };
 

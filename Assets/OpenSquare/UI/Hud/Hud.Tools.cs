@@ -56,6 +56,9 @@ namespace OpenSquare.UI
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
+                "works" => mode == RoadTool.Mode.Upgrade,
+                "lorries" => mode == RoadTool.Mode.LorryRoutes,
+                "low-traffic" => mode == RoadTool.Mode.LowTraffic,
                 "underground" or "street" or "lamps" or "speed" or "parking" or "chargers" or "tram-gauge" or "tram-surface" => section,
                 _ => true,
             };
@@ -81,6 +84,7 @@ namespace OpenSquare.UI
                     Price = () => RoadPrice(preset),
                     // Trunk roads and motorways are the state's: greyed unless the player holds the state's office (god mode).
                     Permission = () => RoadCosts.PermissionFor(preset, null),
+                    Feature = preset.Class == RoadClass.Motorway ? Core.Rules.Features.Motorway : null, // a challenge may lock them (#654)
                     AsksState = () => RoadTool.AsksTheState(preset), // greyed, and still drawn to ask for (#608)
                     Select = () =>
                     {
@@ -118,6 +122,9 @@ namespace OpenSquare.UI
                 Road("road.roundabout", "Roundabout", IconKind.Roundabout, "O", RoadTool.Mode.Roundabout);
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
+                SurfacesHud.Register(FindAnyObjectByType<PathTool>(), FindAnyObjectByType<FreePathTool>()); // plazas, painted ground, strips, stamps, freehand paths (#701, #702)
+                AreaReplaceHud.Register(FindAnyObjectByType<AreaReplaceTool>()); // one thing for another over a rectangle (#692)
+                RoadPaintHud.Register(FindAnyObjectByType<PathTool>()); // road markings (#1406)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
                 // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
@@ -126,6 +133,9 @@ namespace OpenSquare.UI
 
                 StarterStreetsHud.Register(); // the switch for bare streets (#638)
                 SpeedZoneHud.Register(road); // painting a speed limit over an area (#734)
+                RoadWorksHud.Register(); // a lane open or the road closed for a rebuild's works (#730)
+                LorryRoutesHud.Register(road); // lorry routes and bans, and their map (#736)
+                LowTrafficHud.Register(road); // low-traffic neighbourhoods, and their map (#735)
 
                 RegisterTracks(road);
                 TrackRestrictionHud.Register(road); // the speed restriction brush on track (#1002)
@@ -719,6 +729,7 @@ namespace OpenSquare.UI
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)
             ParkingOverlay.Register(); // parking taken, and the walk from car to door (#732)
             AffordabilityOverlay.Register(); // rents against incomes, and the households displaced (#754)
+            HomeStandardOverlay.Register(); // how well homes are served and looked after (#660)
             FlowLinesOverlay.Register(); // the goods map's flow lines (#723)
             EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
@@ -726,7 +737,11 @@ namespace OpenSquare.UI
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)
             EvacuationHud.Register(FindAnyObjectByType<EvacuationTool>()); // drawing, ordering and lifting evacuations (#615)
             MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)
+            JourneyPlannerCard.Register(FindAnyObjectByType<JourneyPlannerTool>()); // how a resident would go from A to B (#717)
+            NetworkDiagramPanel.Register(); // the lines as a metro map, opened from the lines panel (#675)
+            ReferenceImageHud.Register(FindAnyObjectByType<ReferenceImageTool>()); // plans and old maps to trace (#700)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
+            PreparednessHud.Register(); // how ready the city is for each risk (#770)
         }
 
         /// <summary>The public transport tools and, among them, those listed from the transport catalogues (#610).</summary>
@@ -963,6 +978,7 @@ namespace OpenSquare.UI
                 case RoadPresets.SharedPath: return "split";       // walkers and cyclists side by side
                 case RoadPresets.Trail: return "backpack";         // a dirt footpath for hikers (#1138), not the gravel road's mountain
                 case RoadPresets.GravelRoute: return "waypoints";  // a gravel cycle route (#1138), not the cycle track's bike
+                case RoadPresets.Stairs: return "chevrons-up";     // up a flight of steps (#701)
                 case RoadPresets.ApronServiceRoad: return "plane-takeoff"; // the ground vehicles' road on an airport's apron (#1417)
             }
 

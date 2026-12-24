@@ -1,0 +1,9 @@
+# Hollows with no way out dry to a flat, white pan (as the chotts of Tunisia).
+id = "salt-flats"
+name = "Salt flats"
+form = "salt-flats"
+annual = [5, 60]
+rain = [0, 300]
+share = 0.45
+size = 900      # the radius of a basin, m
+height = 9      # how far its floor lies under the land round it, m

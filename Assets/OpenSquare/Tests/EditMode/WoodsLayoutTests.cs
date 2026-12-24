@@ -42,6 +42,8 @@ namespace OpenSquare.Tests
             Assert.That(Count(LandCoverKind.Rock, WildRole.Rock), Is.InRange(squares / 5, squares / 2));
             Assert.That(Count(LandCoverKind.Open, WildRole.Lone), Is.InRange(1, squares / 20));
             Assert.That(Square(0f, 0f, LandCoverKind.Water), Is.Empty);
+            Assert.That(Count(LandCoverKind.Sand, WildRole.Shrub), Is.InRange(1, squares / 10), "a bush here and there between the dunes (#961)");
+            foreach (WildRole role in System.Enum.GetValues(typeof(WildRole))) Assert.That(Count(LandCoverKind.Salt, role), Is.Zero, "nothing on salt");
         }
 
         [Test]

@@ -147,7 +147,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 14]; // and (version 15, #1177) the conductor rail's side and contact
+                var data = new byte[c.Data.Length - 16]; // and (version 15, #1177) the conductor rail's side and contact, and (version 16, #935) the motorcycle bays
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 8, data));
             }
@@ -156,6 +156,28 @@ namespace OpenSquare.Tests
             Assert.That(warnings, Is.Empty);
             Assert.That(Loaded().KerbPerSide, Is.False, "an older save has one layout per road");
             Assert.That(Loaded().Kerb.Disabled, Is.EqualTo(1), "the road's own (the right kerb's) layout");
+        }
+
+        [Test]
+        public void MotorcycleBaysAreSavedForEachKerb()
+        {
+            // Issue #935: the kerbs differ in nothing but their bays for motorcycles.
+            using var world = new World("motorcycle bays");
+            EntityManager em = world.EntityManager;
+            const float z = -900f;
+            RoadNetworkEditor.BuildRoad(em, Bezier3.Line(new float3(0f, 0f, z), new float3(300f, 0f, z)), Street(), TerraformContext.ScenarioEditor, out _);
+            Entity segment = RoadNetworkEditor.FindSegment(em, new float3(150f, 0f, z), RoadSpec.SnapRadius, out _);
+            CrossSection left = KerbParkingChoices.ToggleReserved(SegmentCrossSection.Read(em, segment), BayUse.Motorcycle, RoadSide.Left);
+            Assert.That(RoadNetworkEditor.SetCrossSection(em, segment, left, TerraformContext.ScenarioEditor, out _), Is.True);
+
+            var sections = new SaveSection[] { new RoadSaveSection(), new JunctionSaveSection() };
+            var warnings = new List<string>();
+            WorldSaver.Restore(em, WorldSaver.Capture(em, sections, warnings), sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            CrossSection loaded = SegmentCrossSection.Read(em, RoadNetworkEditor.FindSegment(em, new float3(150f, 0f, z), RoadSpec.SnapRadius, out _));
+            Assert.That(loaded.KerbPerSide, Is.True);
+            Assert.That(loaded.KerbOn(false).Motorcycle, Is.EqualTo(left.KerbOn(false).Motorcycle).And.GreaterThan(0));
+            Assert.That(loaded.KerbOn(true).Motorcycle, Is.EqualTo(0));
         }
 
         [Test]

@@ -370,15 +370,13 @@ Decided here without asking:
 
 - **Ferries that leave the map** (MAPS.md "Not yet"). The island uses the
   headland's road instead. This is a transit feature for later.
-- **Challenge modifiers (#654) and seed challenges with a score (#658).**
-  They are M15, and they build on these scenarios. A score needs its own
-  design.
 - **Progress bars for scenario objectives** written as free `condition`
   text. Challenges use `at_least`/`at_most` so they can have a bar. Objective
   bars can reuse `ChallengeProgress` later, for objectives in that form.
-- **Transit ridership as a statistic.** Daily line counts are not saved
-  (ACHIEVEMENTS.md), so no goal here uses it. Saving them belongs to #674
-  (ridership flow map).
+- **Riders of each line as a statistic.** Daily line counts are not saved
+  (ACHIEVEMENTS.md), so no goal here uses them. Saving them belongs to #674
+  (ridership flow map). The share of trips made by transit is one since #659
+  (below).
 - **Career steps beyond 100 000 and per-region step names.** The data
   format allows both, but only the default table ships now.
 - **A `build_track` script command.** The builder lays track in C#, and
@@ -394,3 +392,118 @@ These answers settle the choices above; where they differ from a recommendation,
 - #647: policy groups unlock at the Town, Large town and City steps.
 - #652: starting towns from a scripted builder (I run it in Unity on pegasus).
 - #652: the island's bridge is locked until an optional objective opens it.
+
+# Modifiers, a score to share, playing styles and plugin goals
+
+Issues #654, #658, #659 and #811 (wave 13). Decided by the maintainer: the
+score is of the whole city; car-free means the residents own no cars and
+parking is locked; the styles unlock new models made for it; whoever shares a
+challenge picks its years, ten to begin with, and the score is then frozen
+while play goes on.
+
+## What a game keeps: `GoalRun`
+
+`Core/Goals/GoalRun.cs` (Unity-free) holds the modifiers in force, the code,
+the start and end months, the score and the settled plugin goals, saved in
+`goals.run` ([SAVES.md](../SAVES.md)). `GameFlow.StartGame` makes it once, when
+the packages are loaded; nothing changes a game's modifiers afterwards. The
+scenario editor has none.
+
+## Challenge modifiers (#654)
+
+Chosen on the new-game page ([UI.md](../UI.md) "Challenge rules"). Several may
+be chosen; what they add to the score adds up.
+
+| Modifier | Score | What it does |
+| --- | --- | --- |
+| Car-free (`car_free`) | +40 % | `HouseholdOps.CarTarget` is 0, so no resident owns a car; `transport.parking` is locked. Buses, lorries, taxis, service vehicles and visitors still drive |
+| Island without bridges (`island`) | +20 % | The generated map is land with sea on all four sides, whatever its layout was; `tool.bridge` is locked. Dropped on a real place, a saved map or a scenario's own |
+| Tight budget (`tight_budget`) | +30 % | A quarter of the starting money, a scenario's own sum and a starting city's too; no bank lends (`MunicipalBudget.NoLoans`) |
+| No motorways (`no_motorways`) | +15 % | `tool.motorway` is locked: none is built, no road is made into one |
+| Frequent disasters (`frequent_disasters`) | +30 % | Natural disasters on, three times as often as usual or more, every kind; the disaster commands refuse anything less |
+
+A lock is asked through `FeatureGate`, like a scenario's, and says which
+modifier it is from. Unlike a scenario's it never opens. Plugins add their own
+([PLUGINS.md](../PLUGINS.md) "Goals and challenges").
+
+## The city's score (#658)
+
+`GameScore` (Unity-free, whole numbers only), booked on the first of each month
+by `ScoreSystem` through `RecordScoreCommand`:
+
+| Part | Points | From |
+| --- | --- | --- |
+| Residents | 300 for each doubling, counted from 100; no most | `population` |
+| Approval | up to 1 000 | the mayor's approval; half when there is no politics |
+| Services | up to 1 500 | the mean of power, water and sewage supplied and of the served shares of health, fire, police, primary and secondary school |
+| Budget | up to 1 000 | half for owing nothing (none left at a year's income of debt), half for a month without a loss and money in the bank |
+| Goals | 100 each, up to 1 000 | scenario objectives and state challenges met |
+
+Approval, services and budget count in proportion under 1 000 residents, so an
+empty map scores nothing. The sum is multiplied by what the modifiers add. So
+a town of 6 000 that is run well beats a poor city of 100 000.
+
+When the challenge's years are over, the next booking is the **final score**:
+frozen, told in a notice and a banner, and the city goes on.
+
+## Sharing a challenge (#658)
+
+A **challenge code** (`ChallengeCode`, Unity-free) is a line of text starting
+with `OSQ-`: the scenario, or the generated map's size, grid, seed, ground and
+climate; the ruleset, difficulty, pace, sides, disasters, regions and
+modifiers; the years; and the game version and a fingerprint of the packages.
+Base 32 without look-alike letters, with a checksum, so a mistyped code is
+refused rather than played wrong. No server takes part. A map made from a real
+place, drawn by hand or saved has no code, as a text cannot carry it.
+
+Pasting it on the new-game page (or `-oschallenge`,
+[COMMANDS.md](../COMMANDS.md)) starts the same map with the same rules. A
+different game version, other packages or a missing plugin's modifier are
+warned about, not refused.
+
+Scores are compared by the players themselves. **A score proves nothing**: the
+game is offline and open, and anyone can change it. A game with any cheat or
+any console tool used has its score marked, on the page and in the final
+notice; that is a courtesy, not a guard. Two players' cities on the same code
+differ as soon as they play differently.
+
+## Playing styles (#659)
+
+Four statistics measure how people live (`Scripting/StyleRuleStats.cs`,
+`StyleShares`): `transit_share`, `car_free_share`, `walkability` and
+`green_space` ([RULESETS.md](../RULESETS.md) "Statistics"). The last two are the
+residents' averages of the walkability and green layers read at every home,
+worked out on the first of the month before any rule reads them, and saved.
+Six achievements use them, a town's step and a city's for transit, green and
+walkable ([ACHIEVEMENTS.md](../ACHIEVEMENTS.md) "Playing styles"). What they
+unlock is made for it: `core.style-rewards`, from
+`Tools/assets/style_rewards.py`. It only looks different: no tool or building
+type waits behind a style.
+
+## Goals from plugins and other features (#811)
+
+- **A goal that pays nothing** is a `GoalCard` from a provider registered in
+  `GoalCards`: its owner judges it, the card only shows it. Plugins' goals are
+  judged by `PluginGoalSystem` and settled once by `GoalResultCommand`.
+- **A goal that pays** goes through the challenge book: `ChallengeSources` adds
+  rules after the ruleset's, and the same monthly check offers, settles and
+  pays them. `ChallengeRule.Urgent` skips the wait between two offers.
+
+Both registries only read simulation state, so every machine shows and offers
+the same.
+
+The first feature to use them is the recovery goal (#769, [DISASTERS.md](DISASTERS.md)
+"The recovery goal"): a `ChallengeSources` provider with one urgent rule a calamity.
+
+## Left out of these
+
+- **A table of scores**, online or on this machine. It needs a server or an
+  account to mean anything.
+- **Modifiers in scenarios as part of the scenario file.** The player chooses
+  them; a scenario locks features itself.
+- **Codes for real places.** The place would have to be downloaded and built
+  the same on both machines, and the source data change.
+- **Achievements for car-free cities.** The statistic is there; the modifier
+  gives the score instead.
+- **Tuned figures.** The modifiers' percentages and the styles' thresholds are
+  first guesses until cities have been played with them.

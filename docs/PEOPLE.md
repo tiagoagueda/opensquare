@@ -329,6 +329,9 @@ A holiday can also be:
   `holiday_regions` names that region or municipality, so one ruleset lists
   Alsace-Moselle's extra days or a town's own day and the city takes the ones it
   lies in. The city does not choose its region in the game yet;
+- **of some countries** (`countries`, `not_in`, `dates`, issue #773): the default
+  ruleset lists the main holidays of about 100 countries, and a game keeps those of
+  its map's country (`RestDays.Country`); without a known country, New Year's Day only;
 - **lunar or lunisolar**: `islamic = "MM-DD"` follows the Islamic calendar
   (Eid al-Fitr is `"10-01"`, Eid al-Adha `"12-10"`, the Islamic New Year
   `"01-01"`), `chinese_new_year = days` follows the Chinese New Year (the
@@ -339,11 +342,32 @@ A holiday can also be:
   2100, computed from Meeus, "Astronomical Algorithms", with months by the
   traditional rules in China Standard Time; there is none outside those years.
 
-Not yet: Hindu (Diwali and others), Hebrew, Buddhist and Orthodox Easter
+`diwali = days` follows Diwali (issue #785), from a table computed the same
+way: the evening of the new moon day of Kartika in Indian Standard Time.
+
+Not yet: other Hindu holidays, Hebrew, Buddhist and Orthodox Easter
 holidays, and Chinese festivals other than those a fixed number of days from
 the New Year (the Mid-Autumn Festival); a city choosing its own region or a
-municipal day in the game; and no holiday brings parades or other events of
-its own.
+municipal day in the game. What the city itself does on its holidays is under
+"City events" below.
+
+**Rest days** (issue #773). The ruleset's `rest_days` say which days of the week
+are off ([RULESETS.md](RULESETS.md), "Rest days"; `RestDays.Current`,
+`Core/Calendar/RestDays.cs`). The rules above are written for a week that ends
+in a Saturday and a Sunday, so every day plays a *part* in such a week
+(`WeekShape.Part`): the main rest day the Sunday, another rest day the
+Saturday, the last working day the Friday and the first the Monday. In Riyadh
+Friday is the Sunday, Saturday the Saturday, Thursday the Friday and Sunday the
+Monday. Commuting, schools, shopping, timetables, opening hours ("Monday to
+Saturday" shops shut on Friday), power and water demand, day visitors, hotel
+bookings and matches all ask for the part, never the weekday. Nights out follow
+the evening (`WeekShape.NightPart`): the big nights are those before a day off.
+Holidays with `substitute` move to the first (or nearest) working day of the
+region's own week. A place with one rest day has no Saturday timetable, and
+matches held on Saturdays are held on that day. The firm card and the lines
+panel name the real days. Nothing is saved: the week follows from the ruleset
+and the map. Not yet: half days (Friday afternoon in the United Arab Emirates
+and Israel, Thursday in Iran), and weeks that change from a year on.
 
 **School holidays.** Schools and universities close on weekends and in the
 holidays of the ruleset's `school_calendar` (`SchoolCalendar.Current`, see
@@ -621,6 +645,45 @@ Not yet: rail commuters appear at the station rather than riding the train in
 the summed in-commuters of the economy's labour
 market are not checked against how long the trip in takes.
 
+### City events (#761)
+
+The city holds markets, festivals, concerts and runs of its own. Which, when and
+how large is the region's calendar (`calendars/*.toml` of a package,
+[MODDING.md](MODDING.md), "Region calendars"); the rules are in
+`Core/Festivities/CityEvents.cs` (pure), the day in
+`Simulation/Services/CityEventSystem.cs`. Each new day, after `SportsEventSystem`
+and before `OutsideVisitorSystem`:
+
+- **Where.** A service type with `holds = "square"` or `"park"` (the town
+  square and the parks of `core.europe-parks`) may hold events. The game picks
+  the largest of the first kind the event asks for that is not taken that day.
+  A city with neither holds none.
+- **Who.** A share (`draw`) of the residents in reach aged 12 and over, fewer in
+  bad weather, half without the services the event `needs` near (police and
+  health for the big ones). They go as leisure trips there and back in the day's
+  schedule, by the ordinary mode choice, when they are not at work or already
+  going somewhere. To a market or a festival they come spread over its hours; to a
+  concert or a run in the half hour before it starts. Visitors come from outside
+  through `OutsideVisitorSystem`, as match fans do.
+- **Streets.** The streets within `closes` metres of the place, or along a run's
+  route (`RaceRoute`, a loop from the nearest corner), are shut to vehicles from an
+  hour before until half an hour after (`RoadWorksSystem.Closures`): routes
+  and bus lines go round, people walk and cycle through, and parked cars stay.
+  Motorways, trunk roads, tunnels and streets with tram or railway track stay
+  open, and arterials shut for a run only.
+- **Money.** `cost` and `cost_per_head` go out, `income_per_head` (stalls,
+  licences, entries) comes in, on the budget line `events:city`.
+- **The player** switches a kind of event off or picks another place for it in the
+  Calendar panel ([UI.md](UI.md), "Calendar"), through `SetCityEventCommand` and
+  `SetCityEventHostCommand` (permission `services.level`).
+
+The event log is saved in `events.city` ([SAVES.md](SAVES.md)). Tests:
+`CityEventsTests` and `RegionCalendarTests` (plain .NET), `CityEventSystemTests`.
+
+Not yet: events the player plans; stalls, stages and crowds drawn in the square;
+extra services on transit lines; noise for the neighbours; police and
+health staff drawn away from their work by an event.
+
 ## Homes, jobs and services (for zoning, economy and services)
 
 The people model asks for homes, jobs and services through interfaces in
@@ -658,7 +721,9 @@ stand-in was there) and refreshes it whenever the buildings change
   bedrooms (350 € plus 200 € a bedroom), scaled by the plot's land value,
   the building's condition and the housing rent index, which follows the
   vacancy month by month (issue #273; [LAND.md](design/LAND.md), "Rents and
-  prices").
+  prices"). The homes' standard adds up to 5 % to the rent and 10 points to
+  the home's quality (issue #660; [LAND.md](design/LAND.md), "Home
+  standards"), and a technology district 5 % to the rent (issue #751).
 - **Moving in.** The smallest home that fits and that the household can
   afford, nearest to `HomeSearch.NearPosition` when the search gives one,
   then the lowest number. The household keeps the number (`HomeId`), the
@@ -892,6 +957,42 @@ Not yet: today's trip outcomes per household (a trip given up, a long
 search for parking). The sentences for them exist, but no household keeps
 its own outcomes yet, only the city's totals.
 
+## News of the city's people
+
+(#759) The feed tells now and then what happens to people, about one line a
+week however big the city (`Core/People/LifeNews.cs`, `LifeNewsTeller`): a
+household moving in from outside (how many, and whether a family), a new
+business opening (the kind of business), or a young person finishing
+secondary school or university. The kinds take turns; of each, one of the
+newest day's events is drawn, and one older than 30 days is never told. The
+line is in the Citizens area (timeline and news ticker), names the district
+when there is one and its "go to" leads to the home or the business. The
+lines are output only: the draw is its own hash of the world seed, so it
+changes no result, and nothing is saved for it (the feed keeps what was told;
+after a load the teller waits for new events). The Finance line "New firm"
+stays as it was.
+
+(#789) About once a month something rare happens (`Core/People/RareSurprises.cs`):
+a film crew, a balloon festival, a mural being painted, dancers in a square, a
+travelling circus, rare birds, tall ships, polar lights or a meteor shower,
+for one to five days. It comes unplanned: each block of 30 days holds one,
+its day and kind drawn from the world seed, among those that fit the month
+(seasons flip south of the equator), the latitude (polar lights from 55°) and
+the map (tall ships need the sea). Places under 200 residents have none. A
+line tells it has started, with a viewpoint or sight to go to when the city
+has one, and a line when it is over. While it lasts the hotels book a few more
+leisure guests (1 to 6 %, see [ECONOMY.md](ECONOMY.md) "Tourists and
+attractions"). It closes no road, asks for no service and costs nothing:
+dated events belong to the calendar (#761). Nothing is saved: every machine
+works it out from the seed, the day, the map and the residents.
+
+Settings, Interface, "Surprises and life events" turns the lines of both off
+on this machine (the visitors still come); muting Citizens on the news ticker
+keeps them on the timeline only. `surprise` in the console says what is next.
+
+Not yet: nothing shows on the map for a surprise (feed lines only), and a
+moving-in line does not say where the household came from.
+
 ## Saved games
 
 The `people.households` section (`Simulation/People/HouseholdSaveSection.cs`)
@@ -931,6 +1032,7 @@ own seed. See [SAVES.md](SAVES.md).
 | `Core/People/Markets.cs` | Housing, job and city-life interfaces and stand-ins, `HomeIds` |
 | `Simulation/People/ZonedHousingMarket.cs` | `ZonedHousingMarket` (homes in zoned buildings) and `HousingMarketSystem` |
 | `Core/People/PopulationStats.cs` | Statistics components |
+| `Core/People/LifeNews.cs`, `Core/People/RareSurprises.cs`, `Simulation/People/CityNewsFeed.cs` | Life events (#759) and rare surprises (#789) in the feed |
 | `Simulation/People/` | The systems, `HouseholdOps`, `HouseholdDirectory`, `HouseholdSaveSection`, `HouseholdTraffic` (trips in traffic) and its save section |
 | `Core/People/HomeMoving.cs`, `Core/People/Homelessness.cs` | Moving within the city and eviction (#266); homelessness and shelters (#268) |
 | `Commands/PeopleCommands.cs` | `AddStubHomesAndJobsCommand` (also stand-in shelter beds), `SettleHouseholdsCommand` |

@@ -13,12 +13,12 @@ needs = "population >= 50"
 
 [before]
 title = "What a line needs"
-text = "A bus line runs from a depot and calls at stops, so it needs a bus depot and at least two bus stops on a street. Open Buses on the dock and place them if you have not. The tool lists what a type needs before you place it. Press Next when they stand."
-highlight = ["transport.bus.depot", "transport.bus.stop"]
+text = "A bus line runs from a depot and calls at stops, so it needs a bus depot. Open Buses on the dock and place one beside a street if you have not. The tool lists what a type needs before you place it. The stops can wait: the line tool puts them where they are missing. Press Next when the depot stands."
+highlight = "transport.bus.depot"
 
 [draw]
 title = "Draw the line"
-text = "Pick the bus line tool. Click a depot, then the stops in the order the bus should call, then press Enter. The line gets a colour and a number."
+text = "Pick the bus line tool. Click a depot, then where the line starts and where it ends. The way and its stops are proposed: drag them to change them, then press Enter to build it all. Or click a dashed line, a suggestion where many people commute. The line gets a colour and a number."
 highlight = "transport.bus.line"
 command = "AddBusLineCommand"
 

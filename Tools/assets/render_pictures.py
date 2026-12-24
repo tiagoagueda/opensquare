@@ -800,6 +800,31 @@ def p_parking():
     return {"azimuth": 30, "elevation": 40}
 
 
+@picture("dock/roads/markings")
+def p_markings():
+    ground(ASPHALT, 24, 16, (0, 0, 0))
+    box(0xA8483C, (12, 3.4, 0.02), (6, -5.4, 0))  # a red bus lane
+    box(MARKING, (24, 0.25, 0.04), (0, -3.4, 0))
+    yellow, x0, x1, y0, y1 = 0xF2C230, -11, -1, -2.6, 7.2
+    for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        beam(yellow, (*a, 0), (*b, 0), 0.35, 0.05)
+    for k in range(-4, 5):  # the hatching of a box, both ways
+        u, step = k * 2.4, []
+        for t in (x0, x1):
+            step.append((t, t - (x0 + x1) / 2 + u + (y0 + y1) / 2))
+        lo, hi = sorted(((y0 - (step[0][1] - x0)), (y1 - (step[0][1] - x0))))
+        a, b = max(x0, lo), min(x1, hi)
+        if b - a > 0.5:
+            c = step[0][1] - x0
+            beam(yellow, (a, a + c, 0), (b, b + c, 0), 0.3, 0.04)
+            beam(yellow, (a, y0 + y1 - a - c, 0), (b, y0 + y1 - b - c, 0), 0.3, 0.04)
+    box(MARKING, (0.6, 9.8, 0.04), (1.6, 2.3, 0))  # the stop line, and an arrow to it
+    box(MARKING, (5, 0.5, 0.04), (7.5, 2.3, 0))
+    for side in (-1, 1):
+        beam(MARKING, (3.4, 2.3, 0), (5.4, 2.3 + side * 1.3, 0), 0.6, 0.05)
+    return {"azimuth": 20, "elevation": 48}
+
+
 @picture("dock/zones/zones")
 def p_zones_tab():
     for i, colour in enumerate((0x4CAF50, 0xFFC107, 0x3F7FBF)):
@@ -879,6 +904,20 @@ def p_geology():
         sphere(colour, r, (x, y, z))
     m("workplaces", "mine-headframe", (3, 2, 0), 0, 0.4)
     return {"azimuth": 25, "elevation": 22}
+
+
+@picture("dock/landscape/paving")
+def p_paving():
+    ground(GRASS, 20, 16, (0, 0, 0))
+    box(CONCRETE, (13, 9, 0.2), (-2.5, 2.5, 0.0))
+    for ix in range(6):
+        for iy in range(4):
+            box(PAVING if (ix + iy) % 2 else 0xC98F6B, (1.95, 1.95, 0.12), (-7.6 + ix * 2.05, -0.6 + iy * 2.05, 0.2))
+    beam(PAVING, (-10, -5.5, 0.06), (0, -5.5, 0.06), 2.2, 0.14)
+    beam(PAVING, (0, -5.5, 0.06), (10, -1.5, 0.06), 2.2, 0.14)
+    m("starter", "park-bench", (-5, 4.5, 0.3), 0)
+    tree((7.5, 4.5), "tree-plane")
+    return {"azimuth": 25, "elevation": 40}
 
 
 @picture("dock/more/city")

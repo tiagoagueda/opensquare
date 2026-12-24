@@ -35,6 +35,18 @@ namespace OpenSquare.UI
         /// <summary>The short name of a day's weekday: "Thu".</summary>
         public static string WeekdayName(long dayNumber) => Translations.TC("weekday", s_Days[Weekday(dayNumber)]);
 
+        /// <summary>The short names of several weekdays (bit 0 Monday to bit 6 Sunday): "Sun, Mon"; empty for none.</summary>
+        public static string WeekdayList(int days)
+        {
+            var names = new System.Collections.Generic.List<string>(7);
+            for (int d = 0; d < 7; d++)
+            {
+                if ((days & (1 << d)) != 0) names.Add(Translations.TC("weekday", s_Days[d]));
+            }
+
+            return string.Join(", ", names);
+        }
+
         /// <summary>"Thu 1 January 2026".</summary>
         public static string Day(long calendarMs)
         {

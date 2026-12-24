@@ -147,6 +147,7 @@ expect-count rail.station 2
 note The lines, once the state has built: trams between the two stops, the metro between its stations
 camera 650 650 1000 0
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @tram.depot
 click 400 662
 click 900 662
@@ -154,6 +155,7 @@ key Enter
 key Escape
 camera 810 1530 1100 0
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @metro.depot
 click 775 1500
 click 775 1750

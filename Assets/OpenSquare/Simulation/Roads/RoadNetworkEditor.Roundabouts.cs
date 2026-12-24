@@ -38,12 +38,27 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>Index into the plan's arms of each crossing.</summary>
             public readonly List<int> Arms = new List<int>();
+
+            // A ring redesigned in place (#737, RoadNetworkEditor.Redesign.cs).
+
+            /// <summary>Whether the road's start and end stood on the old ring.</summary>
+            public bool StartOnRing, EndOnRing;
+
+            /// <summary><see cref="Data"/>'s curve is the road's carried on to a smaller ring, or drawn anew to it.</summary>
+            public bool Extended, Bent;
+
+            /// <summary>The road's own parameters at the curve's ends (0 and 1 unless carried on), and the curve's where the road began and ended.</summary>
+            public float From, To = 1f, OldFrom, OldTo = 1f;
+
+            /// <summary>The road's own parameter at one of the curve's.</summary>
+            public float Own(float t) => math.lerp(From, To, t);
         }
 
         /// <summary>
         /// Works out what <see cref="BuildRoundabout"/> would do at p, changing nothing.
         /// The centre snaps to a junction within <see cref="RoundaboutJunctionSnap"/>, or
-        /// to the nearest point of a road within <see cref="RoadSpec.SnapRadius"/>.
+        /// to the nearest point of a road within <see cref="RoadSpec.SnapRadius"/>. Inside
+        /// a ring the game built, it is that ring redesigned, about its own centre (issue #737).
         /// </summary>
         public static RoundaboutPlan PlanRoundabout(EntityManager em, float3 p, RoundaboutSize size) =>
             AnalyseRoundabout(em, p, size, out _);
@@ -54,8 +69,19 @@ namespace OpenSquare.Simulation.Roads
             var plan = new RoundaboutPlan { Size = size, Spec = spec };
             cuts = new List<RoundaboutCut>();
 
-            Entity junction = FindNode(em, p, RoundaboutJunctionSnap);
-            if (junction != Entity.Null)
+            StandingRing old = RingAt(em, p); // redesigned in place (#737)
+            Entity junction = old != null ? Entity.Null : FindNode(em, p, RoundaboutJunctionSnap);
+            if (old != null)
+            {
+                plan.Replaces = old;
+                plan.Centre = OnGround(old.Whole ? old.Centre : p);
+                if (!old.Whole || (old.Closed && old.Size == size))
+                {
+                    plan.Issue = old.Whole ? RoundaboutPlan.Problem.SameDesign : RoundaboutPlan.Problem.BrokenRing;
+                    return plan;
+                }
+            }
+            else if (junction != Entity.Null)
             {
                 plan.Junction = junction;
                 plan.Centre = Position(em, junction);
@@ -123,8 +149,17 @@ namespace OpenSquare.Simulation.Roads
 
             // In persistent-id order either way, so the first problem found is the same on every machine (#1017).
             candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity));
-            foreach ((Entity entity, RoadSegment data) in candidates)
+            foreach ((Entity entity, RoadSegment standing) in candidates)
             {
+                if (old != null && old.Segments.Contains(entity)) continue;
+                var cut = new RoundaboutCut { Segment = entity, Data = standing };
+                if (old != null && (old.Nodes.Contains(standing.Start) || old.Nodes.Contains(standing.End)))
+                {
+                    plan.Issue = CarryOnToRing(em, old, rc, cut);
+                    if (!plan.Valid) return plan;
+                }
+
+                RoadSegment data = cut.Data;
                 float half = SegmentCrossSection.HalfWidth(em, entity);
                 float reach = outer + half + 1f;
                 float4 bounds = data.Curve.BoundsXZ();
@@ -137,7 +172,7 @@ namespace OpenSquare.Simulation.Roads
                 int steps = math.clamp((int)math.ceil(data.Length / 0.5f), 16, 2048);
                 float previous = Radial(data.Curve, 0f, c, rc);
                 float nearest = previous;
-                var cut = new RoundaboutCut { Segment = entity, Data = data, StartInside = previous < 0f };
+                cut.StartInside = previous < 0f;
                 for (int k = 1; k <= steps; k++)
                 {
                     float t = k / (float)steps;
@@ -148,7 +183,7 @@ namespace OpenSquare.Simulation.Roads
                         cut.Crossings.Add(Bisect(data.Curve, (k - 1) / (float)steps, t, c, rc));
                     }
 
-                    if (f < 0f && data.Vertical.Elevates() && MapSession.HasMap)
+                    if (f < 0f && data.Vertical.Elevates() && MapSession.HasMap && cut.Own(t) >= 0f && cut.Own(t) <= 1f)
                     {
                         // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
                         float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
@@ -207,6 +242,8 @@ namespace OpenSquare.Simulation.Roads
                         return plan;
                     }
                 }
+
+                PlanExtensions(plan, cut); // #737
             }
 
             if (roadTooClose)
@@ -258,6 +295,15 @@ namespace OpenSquare.Simulation.Roads
                 ringClass = Bigger(ringClass, cut.Section.Class);
                 modules.AddRange(cut.Section.Modules);
                 overhead |= cut.Section.Overhead & OverheadWires.Trolleybus;
+            }
+
+            if (old != null)
+            {
+                // What the old ring carried goes on round the new one (#737), and it comes down at a demolition's price.
+                modules.AddRange(old.Section.Modules);
+                overhead |= old.Section.Overhead & OverheadWires.Trolleybus;
+                plan.StateRoad |= RoadCosts.IsState(old.Section);
+                plan.OldRingCents = RingDemolitionCents(em, old);
             }
 
             CrossSection ring = RoundaboutDesign.RingSection(size, GameSetup.Current.TrafficSides.Road, ringClass, modules);
@@ -333,6 +379,8 @@ namespace OpenSquare.Simulation.Roads
                     total.Cut += r.Cut;
                     total.Fill += r.Fill;
                 }
+
+                foreach ((Bezier3 curve, float halfWidth) in plan.Extensions) GradeExtension(map, curve, halfWidth, context, ref total, apply: false);
             }
 
             plan.Earthworks = total;
@@ -345,6 +393,9 @@ namespace OpenSquare.Simulation.Roads
         /// replaces the junction; on a road it splits the road; on open ground it
         /// stands alone until roads are drawn to it. Every road that reaches the ring
         /// is cut where it meets it and joins it there; road inside the ring goes.
+        /// Placed inside a ring the game built, it takes that ring's place, about the same
+        /// centre (issue #737): its roads are cut back to a bigger ring or carried on to a
+        /// smaller one, and the ring keeps its name and the lines and wires it carried.
         /// Traffic circulates anticlockwise where it drives on the right. The ring is
         /// graded through layer 1 like any road. Returns false (changing nothing) if
         /// the plan is not valid.
@@ -393,6 +444,12 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            // The ground under the roads carried on to a smaller ring (#737), over the old ring and its island.
+            if (MapSession.HasMap)
+            {
+                foreach ((Bezier3 curve, float halfWidth) in plan.Extensions) GradeExtension(MapSession.Current, curve, halfWidth, context, ref grading, apply: true);
+            }
+
             // The roads, cut back to the ring. New pieces first, so their outer nodes are kept.
             foreach (RoundaboutCut cut in cuts)
             {
@@ -405,6 +462,9 @@ namespace OpenSquare.Simulation.Roads
                 RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(cut.Segment) : default;
                 string name = StreetNameEditor.Get(em, cut.Segment); // #566: the pieces outside the ring keep the street's name
                 uint street = StreetEditor.StreetOf(em, cut.Segment); // #627: and its street
+                RoadModalFilter filter = em.HasComponent<RoadModalFilter>(cut.Segment) ? em.GetComponentData<RoadModalFilter>(cut.Segment) : default;
+                List<LaneControlEntry> controls = LaneControlEditor.Get(em, cut.Segment);
+                Entity firstPiece = Entity.Null, lastPiece = Entity.Null; // the pieces at the road's own ends, which keep its filters there (#737)
 
                 // None of the tunnel is inside the ring, so the pieces kept share all its upkeep and load.
                 float keptRange = 0f, sharedRange = 0f;
@@ -424,8 +484,12 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     Bezier3 piece = cut.Data.Curve.Sub(t0, t1).WithEnds(Position(em, start), Position(em, end));
+                    if (cut.Extended) piece = ExtendedHeights(piece, cut.Data.Vertical);
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
-                    CopyBridges(em, bridges, t0, t1, kept);
+                    CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
+                    LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
+                    if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;
+                    if (t1 >= 1f || cut.EndOnRing) lastPiece = kept;
                     StreetNameEditor.Carry(em, name, street, kept);
 
                     // As old as the road it came from, or cutting a road would renew its demolition refund.
@@ -446,6 +510,8 @@ namespace OpenSquare.Simulation.Roads
                     touched.Add(start);
                     touched.Add(end);
                 }
+
+                KeepEndFilters(em, filter, firstPiece, lastPiece);
             }
 
             foreach (RoundaboutCut cut in cuts)
@@ -455,6 +521,8 @@ namespace OpenSquare.Simulation.Roads
                     RemoveSegment(em, cut.Segment, touched, removeOrphanNodes: true);
                 }
             }
+
+            RemoveOldRing(em, plan.Replaces, touched); // #737
 
             // The ring, one-way in the direction of travel.
             var structures = default(RoadGrading.StructureResult);
@@ -467,6 +535,7 @@ namespace OpenSquare.Simulation.Roads
                     .WithEnds(Position(em, from), Position(em, to));
                 Entity segment = CreateSegment(em, from, to, arc, ring, RoadVerticalMode.FollowTerrain);
                 plan.RingSegments.Add(segment);
+                if (plan.Replaces != null) StreetNameEditor.Carry(em, plan.Replaces.Name, plan.Replaces.Street, segment); // #737
                 GradeSegment(em, segment, ring.HalfWidth, ring.HalfWidth * 2f, context, ref grading, ref structures);
             }
 

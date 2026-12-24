@@ -507,6 +507,9 @@ namespace OpenSquare.Core.Routing
             }
         }
 
+        /// <summary>Keep the way each trip out goes, to draw it (#717, <see cref="RouteQuery.KeepPath"/>); it changes nothing else.</summary>
+        public bool KeepPaths;
+
         /// <summary>
         /// The best trip from (fx, fz) to (tx, tz) setting off in the
         /// <paramref name="kind"/> of vehicle, leaving it at a site and riding
@@ -537,7 +540,7 @@ namespace OpenSquare.Core.Routing
 
             m_Costs.Use(costs, kind, nodes, stayHours);
             RouteModes vehicle = kind == ParkAndRideKind.Car ? RouteModes.Car : RouteModes.Bike;
-            var q = new RouteQuery(fx, fz, tx, tz, RouteModes.Walk | RouteModes.Transit | vehicle) { VehicleStart = true };
+            var q = new RouteQuery(fx, fz, tx, tz, RouteModes.Walk | RouteModes.Transit | vehicle) { VehicleStart = true, KeepPath = KeepPaths };
             RouteResult r = routes.Find(q, m_Costs);
             if (r == null || !r.UsesTransit)
             {

@@ -89,10 +89,17 @@ namespace OpenSquare.Core.Rules
         /// when the scenario never locked it, or it has been unlocked since.
         /// Feature ids are listed in docs/RULESETS.md ("Features"). In either
         /// mode, a feature an achievement unlocks stays locked until the game
-        /// has that achievement (docs/ACHIEVEMENTS.md "Unlocks").
+        /// has that achievement (docs/ACHIEVEMENTS.md "Unlocks"). A feature a
+        /// challenge modifier locks (#654) stays locked for the whole game,
+        /// whatever a scenario, a career step or a cheat opens.
         /// </summary>
         public static bool IsUnlocked(EntityManager em, string featureId)
         {
+            if (Goals.GoalRunSession.Current.LockedBy(featureId) != null)
+            {
+                return false;
+            }
+
             if (Achievements.AchievementContent.Current.IsFeatureLocked(featureId))
             {
                 return false;
@@ -227,6 +234,9 @@ namespace OpenSquare.Core.Rules
 
         /// <summary>Bridges over water (#652): while locked, a road or track may not cross water (<see cref="BridgeLock"/>).</summary>
         public const string Bridge = "tool.bridge";
+
+        /// <summary>Motorways the player builds (#654): locked by the challenge modifier "No motorways".</summary>
+        public const string Motorway = "tool.motorway";
 
         public static string Service(string serviceId) => ServicePrefix + serviceId;
         public static string Zone(string landUseClassId) => ZonePrefix + landUseClassId;

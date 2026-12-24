@@ -46,7 +46,7 @@ namespace OpenSquare.Core.Economy
             if (Starts(line, "upkeep:") || Starts(line, "backlog:") || Starts(line, "repairs:") || Starts(line, "flood:") || Starts(line, "damage:")) return SpendingCategory.Upkeep;
             if (Starts(line, "construction:") || Starts(line, "property:") || line == "transit:vehicles" || Starts(line, "dams:")) return SpendingCategory.Construction;
             if (Starts(line, "interest:") || Starts(line, "principal:") || Starts(line, "loan:") || Starts(line, "overdraft:")) return SpendingCategory.Loans;
-            if (Starts(line, "disposal:") || Starts(line, "subsidy:") || Starts(line, "incentive:") || Starts(line, "social_housing:") || Starts(line, "clawback:")) return SpendingCategory.Programmes;
+            if (Starts(line, "disposal:") || Starts(line, "subsidy:") || Starts(line, "incentive:") || Starts(line, "relief:") || Starts(line, "social_housing:") || Starts(line, "clawback:")) return SpendingCategory.Programmes;
             return SpendingCategory.Other;
         }
 

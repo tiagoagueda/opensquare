@@ -364,6 +364,7 @@ Under the sliders for water, hills and mountains, the New game page offers:
 | River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
 | Woods | **Bare** (no natural land, as every map made before), **Some** (the default) or **Much**: the woods, heath, wetland and rock the map starts with ("Woods, heath and rock on invented maps" below, issue #956) | `Woods` |
 | Nature reserves | **None**, **A few** (the default) or **Many**: how much of the natural land is a nature reserve, protected as a real map's ("Nature reserves" below, issue #956) | `Reserves` |
+| Landforms | **On** (the default) or **Off**: the shapes of the ground that belong to the map's climate and rock ("Landforms" below, issue #961) | `Landforms` |
 
 On a map laid out by the seed, a coast other than a beach (or a base
 elevation) shapes the ground by its distance from the shore, worked out from
@@ -454,6 +455,95 @@ The lakes' water joins the river flow ([River flow](#river-flow)): a river
 that runs into a lake carries on down the river that leaves it.
 
 Not yet: rivers coming in from a side at any point but its middle.
+
+### Landforms by climate and rock (issue #961)
+
+An invented map takes the shapes its climate and its rock make in nature, on
+any continent: dunes and dry river beds in a desert, U-shaped valleys where
+the mountains once stood under ice, hollows and gorges in limestone,
+volcanoes where the rock is volcanic, winding rivers and swamps in the wet
+tropics. Real maps already have theirs and get none; they share only the
+look of the ground (below).
+
+**From data.** Each `landforms/*.toml` of a package is one landform
+(`Core/Terrain/Landforms.cs`): the shape it asks for, the climate it forms
+in, the rock it forms on, how much of it there is and how big it is. The
+game's own are the package `core.landforms`; another package adds its own, or
+replaces one by its id. Of two with the same shape that both fit, the higher
+`priority` wins.
+
+| Key | What |
+| --- | --- |
+| `id`, `name` | Lower case letters, digits and `-`; the English name, for the console |
+| `form` | `dunes`, `mesas`, `wadis`, `salt-flats`, `glacial`, `karst`, `cones`, `lava-plains`, `meanders`, `swamps`, `weathering`: built in code |
+| `annual`, `warmest`, `rain` | [lowest, highest] of the weather station's yearly mean and warmest month's mean (°C) and its yearly rain (mm). Left out: any |
+| `units` | The geology units it forms on (`limestone`, `marl-basin`, …). Left out: any |
+| `share` | How much of the ground that suits it, 0 to 1 |
+| `size`, `height` | Metres (for `meanders`, river widths) |
+| `cooling` | For `glacial`: how much colder the ice age was, °C |
+| `widen` | For `meanders`: how much wider the rivers are |
+| `priority` | A whole number, 0 when left out |
+
+| Shape | Where the game's own files put it | What it does |
+| --- | --- | --- |
+| Dunes | Under 250 mm of rain, warmest month over 18 °C, on soft rock and level ground | Crests up to 14 m high, some 220 m apart, across the year's prevailing wind, with a long back and a short steep front; dune sand in the geology, sand in the cover |
+| Mesas and buttes | Under 400 mm, on sandstone and limestone | Flat tops 90 m over the land, a cliff, and a skirt of scree |
+| Dry river beds (wadis) | Under 250 mm | A river that rises on the map is a bed with no water but after a storm ("Dry river beds" under "River flow"). A river that comes in over the map's edge keeps its water all year, as the Nile does |
+| Salt flats | Under 300 mm | Hollows with no way out dry to a flat white pan: no lake, salt in the geology and the cover |
+| Glacial valleys | Yearly mean under 18 °C, over 300 mm; above the ice line, where the mean of the ice age, 8 °C colder, was under -1 °C (some 1,200 m in Porto's climate, the sea in Lapland's) | Among hills, valley floors cut down and widened to a U, cirques at their heads with small lakes, long lakes behind the sills, and a moraine where each glacier ended. On a mild map only the high mountains; on a cold one most hills. Plains stay plains |
+| Karst | Limestone and chalk, over 450 mm | Dolines, hollows whose water goes underground, rivers that sink and rise again further down, and gorges (its rivers cut up to 2.5 times as fast) |
+| Volcanoes | Volcanic rock, any climate | Cones up to 520 m with a crater, one in four a wide caldera; a crater holds a lake where rain falls. A volcanic eruption starts from their craters first ([design/DISASTERS.md](design/DISASTERS.md)) |
+| Lava plains | Volcanic rock | Low ground levelled by the flows, with small hummocks; bare rock that greens over sooner in the wet |
+| Winding rivers | Mean over 21 °C, over 1,200 mm | Rivers 1.6 times as wide, winding over their plains, with cut-off bends (oxbow lakes) beside them |
+| Swamps | The same | Wetland on low, flat ground within 600 m of the water |
+| Red earth | Mean over 20 °C, over 900 mm, on hard rock | Laterite, deep and poor, over 70 % of it ([GEOLOGY.md](GEOLOGY.md)) |
+
+**How it is made** (`Core/Terrain/LandformField.cs`, tested in .NET by
+`LandformsTests`): on the drainage's grid, in four steps.
+`Before` raises volcanoes and mesas and levels lava plains on the noise;
+the water then wears them. `Reshape`, between the wearing and the drainage,
+cuts the glacial valleys and the closed hollows, and the rivers and lakes are
+worked out on that ground (`TerrainDrainage`, whose `DrainageShaper` also says
+which hollows hold no lake and which lose their water underground). `After`
+lays dunes, dolines and flat pans on the worn ground. One thread, a fixed
+order, whole-number hashes: every machine makes the same bytes. The middle of
+the map, where the town starts, keeps its ground (nothing within the lesser of
+600 m and 12 % of the shorter side, all of it from twice that), and no shape
+moves a shore.
+
+**Kept with the map.** `map.json` keeps a copy of the landforms the map
+was made with and the climate they came from (`"Landforms"`), so a package
+changed later never moves the ground of a map made before. Such a map is
+version 5, which older games refuse; one with none stays as it was. Maps made
+before have the choice off, and `-osnewmap` maps have none unless its
+`landforms` part says `on`; its `climate` part picks the climate
+([COMMANDS.md](COMMANDS.md)). The console's `landforms` lists them and where
+the volcanoes, dry beds and pans lie.
+
+**The look of the ground**, on every map, invented or real
+(`Core/Terrain/GroundLook.cs`, tested by `GroundLookTests`;
+`Presentation/Terrain/GroundLookPresenter.cs`; Terrain.shader): one texture
+over the map, a texel 32 m or a 1,024th of the longer side, filled in the
+first seconds, of the bare ground that shows through the grass:
+
+- in **dry land** the rock's own stony ground (red over sandstone, pale over
+  limestone, dark over basalt). How bare follows de Martonne's index, the
+  yearly rain in mm over the mean temperature plus 10: all bare under 5
+  (Riyadh 3), grass from 16 up (Lisbon 28, Warsaw 29), steppe between. River
+  silts stay greener;
+- **sand** where the geology has dune sand: open in the desert, half grown
+  over on a wet coast;
+- **salt** on salt flats, **lava** where it is young, **red earth** over
+  laterite.
+
+**Lasting snow** lies above the height where the year's mean is under
+-4 °C, from the map's own climate rather than at a fixed 1,800 m: about
+3,000 m in Porto's, 1,000 m in Lapland's, 5,000 m in the tropics'. Winter's
+snow comes below it as before ([SKY.md](SKY.md)).
+
+Not yet: landforms on a map laid out by side made before `Shape` 3; dunes
+that move; glaciers drawn as ice; caves; shapes painted by hand in the
+scenario editor.
 
 ### Woods, heath and rock on invented maps (issue #956)
 
@@ -555,8 +645,9 @@ Cost: one grid of 66 000 ground samples the first time the plan is read
 as tiles load; nothing a frame.
 
 Not yet: a tint of autumn and winter for broadleaf woods seen from afar
-(their models change with the season, the tint does not); sand and dunes as
-a cover (#961); region kits' own biomes (#962).
+(their models change with the season, the tint does not); region kits' own
+biomes (#962). Sand and salt are covers of their own since #961, natural land
+in the plan: a bush here and there on sand, nothing on salt.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -569,7 +660,7 @@ the seed puts it, is within a bridge's reach. No combination is refused.
 `"BaseElevation"`, `"Coast"`, `"Rivers"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; a map worn by water or with the new choices is
-version 3; one of `Shape` 3 or with nature reserves version 4 (#956, #958); every other map stays version 1, and a map with
+version 3; one of `Shape` 3 or with nature reserves version 4 (#956, #958); one with landforms version 5 (#961); every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles),
@@ -1568,6 +1659,19 @@ adds to it below the edge); river lines (`WaterLines`) with their names in
 `lines.bin` (names live in `river-means.json`); lakes on a
 river holding water back (reservoirs come with #395); the network does not
 change when the player reshapes the ground.
+
+### Dry river beds (issue #961)
+
+A river that rises on a map of dry land is a wadi (`WaterLine.WadiKind`): its
+valley and bed are cut as a river's, 1.6 m deep at most, with no water. No
+groundwater feeds it and nothing comes down it from beyond the map
+(`RiverReach.Dry`). Its land has a crust that lets in 1 mm of rain an hour;
+half of what falls faster runs off (`RiverFlow.CrustSoaksMmPerHour`,
+`CrustRunoff`), so a rare storm fills it. It then floods from its bed up as soon
+as 8 mm a day runs off its land (`RiverFloodDesign.BedRunsMmPerDay`), with the
+warnings and the damage of a river flood, and is dry ground again days later.
+Water works, ships and tutorials do not take it for water; the river panel
+says "Dry river bed".
 
 ### River floods
 

@@ -539,6 +539,9 @@ return {
     min_driving_age = 18,
     blood_alcohol_limit = 0.5,            -- art. 81.º
     motorcycle_share = 0.04,              -- drivers on a motorcycle or moped (#926): a few in a hundred, estimated from the registered fleet
+    motorcycles_in_bus_lanes = false,     -- only where the lane is signed for them (#935)
+    motorcycle_parking = "car_bays",      -- their own bays and car bays; pavements are for people (art. 49.º)
+    motorcycle_filtering = "stopped",     -- past queues that stand
     novice_blood_alcohol_limit = 0.2,     -- first three years, and professional drivers
     -- JAE design norm: tightest curve per design speed.
     min_curve_radius = { [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },

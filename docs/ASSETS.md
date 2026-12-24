@@ -1033,7 +1033,7 @@ mobile_operators = 3     # operators sharing the site
 `former_id = "package/old-id"` in `[landmark]` (#917) names the full id an asset had
 before it was renamed or moved: a saved game that placed the old id loads the
 new asset (the catalogue's alias, as for a package's `replaces`). The six
-generic buildings of LANDMARKS.md use it, and have no `real_name` and no
+generic buildings of LANDMARKS.md use it (any other asset uses `aliases`, below), and have no `real_name` and no
 `[location]` and are not `unique`, so they stand for no real place and a player
 places them by hand, as many as they like.
 
@@ -1393,6 +1393,11 @@ street's level, with a plinth or stepped base down a slope (see "Slopes" in
 [design/LAND.md](design/LAND.md)). When no model
 fits, a building is generated as before.
 
+**Placed trees and props can be swapped over an area** (issue #692): "Replace in
+an area" in the roads menu puts another tree or prop in the place of every one
+of a model inside a rectangle, each keeping its place, heading and size (see
+[ROADS.md](ROADS.md), "Replacing in an area").
+
 **Props and trees are placed by hand** with the props tool (toolbar button
 with the trees pictogram, or T): one at a time, or a row at an exact
 spacing; turned in 15° or 1° steps; snapped to a 0.5 to 5 m grid if wanted;
@@ -1421,6 +1426,15 @@ sides; the ghost marks each skipped point with a red ring and the card by the
 cursor counts them, and one prop on a road is refused with its reason before the
 click. Real landmarks, structures with decks, port facilities and vehicles are
 not checked.
+
+**Rows along a curve or a kerb** (#704): two switches in the props menu while
+a row is being drawn. *Curved row* takes a bend point between the two ends, as
+the curved road tool does. *Follow the kerb of a road* makes a row started on
+or beside a road run along it on the cursor's side (at the back of a pavement,
+or just outside an edge without one), through junctions while the cursor stays
+with the road. The spacing is measured along the curve, each prop faces the
+way of the row there, and fences, walls and hedges are laid end to end round
+it (`RoadChain`, `AlongPath`). Skipped points are marked as on a straight row.
 
 **The forest brush** (issue #698) paints woods. Its radius is 10 to 200 m
 (`[` and `]`) and its density 50 to 800 trees a hectare (Shift+`[` and
@@ -1706,8 +1720,8 @@ and the station buildings. The rest were tied to one country.
 
 ### What is built (#962)
 
-Points 2 (adding), 3 and 4 below are built. Swapping looks (`look_of`) and sign conventions as
-data are not built yet.
+Points 2 to 5 below are built. No pack ships a region look yet: the engine draws them, and the
+packs that move the European designs out of the base (wave 2) will bring the first.
 
 - **Tags.** An `asset.toml` may say `regions = ["north-america"]` and, to narrow further,
   `countries = ["US", "CA"]` (ISO 3166 codes). The region ids are `europe`, `north-america`,
@@ -1721,6 +1735,14 @@ data are not built yet.
   `region` is used, then the regions of the ruleset's `country`. An invented map with none of
   these gets every region. Only a sandbox game may add regions (the new-game page, the `regions`
   console command, `-osallregions`). The game saves its regions in the `core.regions` section.
+- **Region looks.** An asset with `look_of` is drawn in place of the asset it names; see "Region
+  looks" below.
+- **Styles finer than a region.** `core.regions` also holds `world-regions/styles.toml`: the building
+  tradition of Europe's countries, time zones and boxes (the Low Countries). Everywhere else a place
+  builds in its region's own style, so Lima and Monterrey are Latin American and no `America/*` time
+  zone counts as North America by itself.
+- **Sign conventions** are `signs/*.toml` in a package: `vienna`, `us` and `uk` in `core.europe-signs`. The
+  region kit in force picks one, or has signs of its own (MODDING.md, "Sign conventions").
 - **Region first.** Where some regions are active, growth, traffic and the AI's services pick the
   active regions' own models before untagged ones. Models of other regions never show: not in
   menus, growth, traffic or the bought rolling stock. A service type or a transport tool whose
@@ -1753,8 +1775,7 @@ data are not built yet.
    default. MUTCD, Japanese, Chinese and the other conventions come in region packs.
    - A `signs/*.toml` names a convention, its units and its model prefixes.
    - The region picks the convention. The display units only break a tie.
-   - This replaces the code list in `SpeedSignStyles`, which today picks signs by the player's
-     units.
+   - This replaced the code list in `SpeedSignStyles`, which picked signs by the player's units.
 
 ### Base packs
 
@@ -1830,8 +1851,8 @@ Nordic and so on) remain looks within it.
   - 12 and 25 kV 60 Hz catenary.
 - **The other seven** follow, at about 40 to 60 models each. The audit lists each region's
   first needs. Two of those needs are engine work:
-  - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
-    North America.
+  - Latin America needed `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
+    North America: done (#962).
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
 
 ### The Oceania pack
@@ -2210,6 +2231,10 @@ pine, silver birch, Norway spruce), parking and buses (surface car park of 24
 bays, multi-storey car park of 280 on five levels, underground car park of 152
 on two basement levels, bus depot for 40 buses) and utilities (400 kV and 132 kV pylons, distribution pole,
 compact and fenced substations, water tower, pumping station).
+
+Three stand at road works (#730, `RoadWorksPresenter`): `traffic-cone` (75 cm),
+`works-barrier` (a red and white board 2 m wide with a yellow lamp at each end) and `pedestrian-barrier`
+(2 m, round a closed pavement).
 
 They are made by a script, not by hand, so anyone can change and re-run it:
 
@@ -3093,6 +3118,11 @@ left where traffic keeps left), no turn on red (`no-turn-on-red`, a red light
 over a turning arrow struck through in a red ring) and the bus gate of a
 modal filter (`bus-gate`, a white bus on a blue disc).
 
+Lorry orders (#736) have `lorry-route` (a white lorry under an arrow on a blue square),
+`no-through-lorries` and `no-lorries`; road works (#730) have
+`warning-road-works`. Each has a mirrored twin ending in `-lh` for countries
+that drive on the left, whose picture faces the other way.
+
 **Rail speed boards** (#1002). Lineside boards for speed restrictions on
 railway track: black figures on a white board with a black border, on a post
 with the board's lower edge 1.6 m up, wider for three figures. One plain look
@@ -3110,6 +3140,17 @@ straight strokes, like a segment display. They are ordinary `prop` assets
 are public regulatory symbols, the models original work. Tests:
 `EuropeSignsPackTests` (the checks pass, every family is there, heights and
 sizes, the `.osmod` reads back).
+
+## Festive lights (`core.festive`, #785)
+
+Generated by `Tools/assets/festive_lights.py`: seven motifs for the side of a
+lamp column (`motif-star`, `-snowflake`, `-bell`, `-flower`, `-crescent`,
+`-lantern`, `-diya`) and four runs over a street in spans of 10, 16, 22 and 30 m
+between their posts (`string-warm-<n>`, `string-colour-<n>`,
+`string-lantern-<n>`, `bunting-<n>`). The game hangs them by the region's calendar
+([SKY.md](SKY.md), "Festive lights"). The figures, spans and depth are
+`Core/Festivities/FestiveLighting.cs`'s too: change both. The calendars in the
+package's `calendars/` are written by hand; the generator leaves them alone.
 
 ## The base game's utility works, street blocks, transit stops, catenary and underground
 
@@ -3387,6 +3428,15 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   (`pocket-park`, 30 x 30 m), a town square (`town-square`, 40 x 30 m,
   with the fountain's jet) and a town park (`town-park`, 120 x 90 m, with a
   pond and groves). All `prop`.
+- **`core.style-rewards`** (`style_rewards.py`, #659): what the achievements of
+  the three playing styles unlock ([ACHIEVEMENTS.md](ACHIEVEMENTS.md) "Playing
+  styles"), of no country's look: for transit a hall of glass on timber arches
+  (`interchange-hall`), an old tram on a plinth, a wheelset sculpture and a
+  platform clock; for green a palm house (`great-glasshouse`), a flower clock,
+  an insect hotel and a rain garden; for walkable a ramped tower
+  (`lookout-spiral`), compass paving, a pergola walk and chess tables. The
+  first of each is a `landmark`, the rest are `prop`; none does anything a
+  building open to everyone does not.
 - **`core.europe-waste`** (`europe_waste.py`): landfill, household recycling
   centre, materials recovery facility, incinerator (#890: tipping hall and bunker,
   furnace hall, flue-gas cleaning, a 70 m stack), transfer station, composting site and
@@ -3519,7 +3569,8 @@ boulder, a rock slab and an outcrop. Universal: nothing in it belongs to one
 country. The same script writes the package's `vegetation/*.toml`, the seven
 biomes that say which of these stand for each climate's conifers,
 broadleaves, lone trees, shrubs, reeds and rocks; a package may add its own
-biomes or replace one by its id. They are props too, so a player may place
+biomes or replace one by its id. (The shapes of the ground by climate, `landforms/*.toml`, work the
+same way: [MAPS.md](MAPS.md) "Landforms by climate and rock", issue #961.) They are props too, so a player may place
 them by hand. Tests: `NaturePackTests`, `VegetationTests`.
 
 ## The base game's creatures
@@ -4572,6 +4623,51 @@ keeps: the fire record (`BuildingFire`, issue #288), the flood damage
 record (issue #241), disaster damage records (#360), the condition and
 vacancy (`BuildingCondition`).
 
+### Aliases: an asset renamed or moved
+
+`aliases` lists the full ids an asset had before (#962); an id alone is one of its own package:
+
+```toml
+id = "bench"
+aliases = ["core.europe-starter/bench", "park-bench"]
+```
+
+A saved game that holds an old id loads this asset, and keeps the new id from then on
+(`AssetCatalog.Canonical`). Anything that names the old id finds it too. An asset's aliases come before
+its package's `replaces`, so one asset of a replaced package can go to another name. An alias
+that is still the id of a loaded asset, or that an earlier asset already has, is refused: the
+catalogue reports it when content loads.
+
+### Region looks
+
+An asset can be drawn differently where its region is home (#962), without being another asset:
+
+```toml
+id = "lamp-japan"
+look_of = "core.europe-starter/street-lamp-column"   # or an id in this package
+region = "east-asia"       # or regions = ["east-asia", "south-east-asia"]
+countries = ["JP"]         # optional: only in these countries (the map's, else the ruleset's)
+```
+
+Where the region is home, everything that draws the base asset draws the look's model, and the
+menus show the look's picture. Saves and the simulation keep the base asset and never see the
+look: its size, capacity, price and dates are the base's. So **draw a look in the base's frame**:
+the same origin, facing and footprint, and close to its height. Lamps and animated parts are the look's own.
+
+- **Home regions** are the map's place, else the ruleset's. Regions a sandbox player adds change no
+  look, and on an invented map where every region is home the base is drawn.
+- **Which look.** One that names the game's country, else one for the whole region; the first in load order
+  of several. With two home regions (Turkey, Cyprus) the region of
+  the kit in force goes first, then the order of the world regions.
+- A look is never offered in the menus, grown, bought or placed by itself.
+- A look whose model cannot be loaded leaves the base drawn. A look of a look, of an asset of another type, or of
+  an asset that is not loaded is reported and never drawn.
+- **Seasons** (below) are the look's own: a look with no seasonal variants stays the same all year.
+  A variant names the look in `variant_of`.
+- An asset with a left-hand version (`-lh`) is two assets, so each needs a look of its own.
+
+`RegionLooks` (Core) holds which looks are shown, and `AssetModels` asks it.
+
 ### Seasonal looks
 
 Trees (or any asset) can change with the time of year (#387). Each look
@@ -4681,7 +4777,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.festive`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.style-rewards`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

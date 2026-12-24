@@ -74,7 +74,7 @@ namespace OpenSquare.Simulation.Utilities
                     zs[p] = line.Points[p].y;
                 }
 
-                lines.Add(new RiverLine(line.Width, xs, zs));
+                lines.Add(new RiverLine(line.Width, xs, zs, line.IsDry));
             }
 
             if (lines.Count == 0)

@@ -201,8 +201,11 @@ namespace OpenSquare.Core.People
         public int Age;
         public Sex Sex;
 
-        /// <summary>Deaths: where the household lives (its home's position), for the hearse (issue #291).</summary>
+        /// <summary>Deaths, school and university leavers: where the household lives (its home's position), for the hearse (issue #291) and the news (issue #759).</summary>
         public float3 Home;
+
+        /// <summary>School and university leavers: 1 when they got the certificate or the degree (issue #759).</summary>
+        public byte Passed;
     }
 
     /// <summary>The daily step of one household, shared by the Burst job and the tests.</summary>
@@ -255,7 +258,7 @@ namespace OpenSquare.Core.People
                 // Birthdays move people through school, university and retirement.
                 if (Demography.AgeOn(p.BirthDay, today - 1) != age || (p.Activity == Activity.Infant && age >= Demography.SchoolAge))
                 {
-                    Birthday(ref p, age, ref random, settings, household.Id, events);
+                    Birthday(ref p, age, ref random, settings, household.Id, household.HomePosition, events);
                 }
 
                 if (p.Activity == Activity.Working)
@@ -294,7 +297,7 @@ namespace OpenSquare.Core.People
             };
         }
 
-        static void Birthday(ref Person p, int age, ref Random random, in PeopleSettings settings, uint householdId, NativeQueue<LifeEvent>.ParallelWriter events)
+        static void Birthday(ref Person p, int age, ref Random random, in PeopleSettings settings, uint householdId, float3 home, NativeQueue<LifeEvent>.ParallelWriter events)
         {
             if (age >= Demography.SchoolAge && p.Activity == Activity.Infant)
             {
@@ -330,7 +333,7 @@ namespace OpenSquare.Core.People
                 p.Activity = p.Education == Education.Secondary && random.NextInt(0, 100) < 50 ? Activity.Student : Activity.JobSeeking;
                 p.School = p.Activity == Activity.Student ? p.School : PlaceRef.None;
                 p.Skill = Demography.SkillFor(p.Education, p.DaysWorked);
-                events.Enqueue(new LifeEvent { Kind = LifeEventKind.FinishedSchool, HouseholdId = householdId, PersonId = p.Id, JobId = -1, Age = age, Sex = p.Sex });
+                events.Enqueue(new LifeEvent { Kind = LifeEventKind.FinishedSchool, HouseholdId = householdId, PersonId = p.Id, JobId = -1, Age = age, Sex = p.Sex, Home = home, Passed = (byte)(p.Education == Education.Secondary ? 1 : 0) });
             }
 
             if (age == Demography.DegreeAge && p.Activity == Activity.Student)
@@ -347,7 +350,7 @@ namespace OpenSquare.Core.People
                 p.Activity = Activity.JobSeeking;
                 p.School = PlaceRef.None;
                 p.Skill = Demography.SkillFor(p.Education, p.DaysWorked);
-                events.Enqueue(new LifeEvent { Kind = LifeEventKind.Graduated, HouseholdId = householdId, PersonId = p.Id, JobId = -1, Age = age, Sex = p.Sex });
+                events.Enqueue(new LifeEvent { Kind = LifeEventKind.Graduated, HouseholdId = householdId, PersonId = p.Id, JobId = -1, Age = age, Sex = p.Sex, Home = home, Passed = (byte)(p.Education == Education.Tertiary ? 1 : 0) });
             }
 
             if (age >= settings.RetirementAge && (p.Activity == Activity.Working || p.Activity == Activity.JobSeeking))

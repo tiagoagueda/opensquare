@@ -13,8 +13,8 @@ issues of milestone M10.
   not have (`GameVersion.SupportedApis`). This is version 1.
 - **Level.** Within a version the API only grows: new commands, queries,
   query fields, hooks and events. Each addition raises the level
-  (`PluginApi.Level`); this is **level 2**. A plugin that needs a newer
-  level says so in its table, `api_level = 2`, and is refused with a clear
+  (`PluginApi.Level`); this is **level 3**. A plugin that needs a newer
+  level says so in its table, `api_level = 3`, and is refused with a clear
   message by an older game; or it tests `game.api.level` and does without.
 - **The promise.** Inside version 1 nothing is removed, renamed or changes
   meaning: names, arguments, units, field names and what a command does stay
@@ -46,6 +46,7 @@ issues of milestone M10.
 | --- | --- |
 | 1 | `game.api`, `game.query`, `game.can`; declared permissions; the commands, queries and events below; the calendar hooks |
 | 2 | queries about places and lists (`at`, `building`, `buildings`, `districts`, `district`, `households`, `lines`); commands that build (`build_road`, `zone`, `place_service_building`, `demolish_building`); panel inputs; the events' `message` and `arg1`... fields (#513, #587) |
+| 3 | goals, challenges and modifiers in the plugin's table; the queries `goals`, `modifiers` and `score` (#811) |
 
 Code: `Core/Modding/PluginApi.cs` (version, permissions, the data behind
 the queries; Unity-free, tested in .NET), `Scripting/PluginApi.cs` (the
@@ -162,7 +163,7 @@ The older calls stay: `game.tick()`, `game.date()`, `game.stat(name)`,
 
 | Query | Arguments | Returns |
 | --- | --- | --- |
-| `api` | | `{ version = "1", level = 2 }`, as `game.api` |
+| `api` | | `{ version = "1", level = 3 }`, as `game.api` |
 | `commands` | | the commands this script may issue, sorted |
 | `queries` | | every query's name, sorted |
 | `stats` | | every statistic: `{ name, unit, meaning, provided }`; `unit` is `count`, `money`, `share` or `raw`; `provided` is false while nothing measures it yet |
@@ -172,6 +173,9 @@ The older calls stay: `game.tick()`, `game.date()`, `game.stat(name)`,
 | `loans` | | the municipality's loans, oldest first: `{ id, principal, outstanding, monthly_payment, rate, months_left }` |
 | `policies` | | the policies in force, by id then district: `{ id, district, value, since_day }` (district 0 is the whole municipality) |
 | `career` | | the steps of a career game in rising order: `{ id, name, population, reward, picture, features, open }`; `reward` is in basis points of the starting cash, `open` is true once everything the step opens is unlocked |
+| `goals` | | level 3: every plugin's goals, then the challenges open: `{ id, kind, state, progress }`; `kind` is `goal` (`state` is `open`, `met` or `missed`) or `challenge` (`offered` or `accepted`); `progress` is 0 to 1 |
+| `modifiers` | | level 3: the challenge modifiers in force: `{ id, score_bonus, locks }` |
+| `score` | | level 3: `{ score, bonus, finished, final }`: the score as booked on the first of the month, what the modifiers add (0.4 is 40 %), whether the challenge's years are over and the score taken then (0 before) |
 | `actor` | | who the script acts for now: `{ player, host, offices, acting }` (offices it holds, and offices it runs for someone else) |
 | `permissions` | | what that player's offices allow (every permission with no government running) |
 | `declared` | | the plugin's own `permissions` |
@@ -209,6 +213,55 @@ answer nil or empty lists.
 | `district` | `id` (0 for land in no district) | `{ id, name, buildings, homes, jobs, households, people }`, or nil for a district the map does not have |
 | `households` | `x`, `z`, `radius`, `limit` | the households living around the point: `{ id, x, z, people, building, kind }` (`building` is the home's building id, 0 for a stand-in flat) |
 | `lines` | | every public transport line, by number: `{ number, mode, vehicle_type, vehicles, stops }` |
+
+## Goals and challenges
+
+Level 3 (#811, `Scripting/PluginGoals.cs`; the feature as a whole is in
+[design/GOALS.md](design/GOALS.md)). A plugin's table may list three things,
+all plain data, read once when it loads. Nothing in them runs, so every
+machine judges them the same.
+
+```lua
+return {
+  id = "leafy",
+  api_level = 3,
+  permissions = { "finance.grants" },        -- only because it lists challenges
+  goals = {
+    { id = "green", name = "A leafy town", picture = "leaf",
+      at_least = { green_space = 0.4, population = 2000 }, deadline_months = 120 },
+  },
+  challenges = {
+    { id = "transit", name = "A third of all trips by public transport", picture = "bus",
+      at_least = { transit_share = 0.33 }, offer_when = "population >= 5000", reward = 500000 },
+  },
+  modifiers = {
+    { id = "no_airports", name = "No airports", detail = "Everyone travels by land or sea.",
+      picture = "plane", score_bonus = 0.1, locks = { "transport.airport" } },
+  },
+}
+```
+
+- **`goals`** (at most 50) show on the goal card with a progress bar and pay
+  nothing. `at_least` and `at_most` name statistics as a ruleset's challenges
+  do ([RULESETS.md](RULESETS.md) "Challenges"); every part must hold. Judged
+  once a day: met as soon as they hold, missed from the first day of the
+  month `deadline_months` after the game began (none when left out, and none
+  in a save from before goals were kept). A goal settled is settled for good,
+  told in a notice, and leaves the card a month later.
+- **`challenges`** are offered, accepted, settled and paid exactly as the
+  ruleset's own, after them in the list, with the same fields. They pay the
+  city, so the plugin must declare `finance.grants`; the Content page shows
+  that before the package is switched on.
+- **`modifiers`** (at most 10) appear on the new-game page beside the game's
+  own once the package is switched on. `score_bonus` is a fraction from 0 to
+  1, `locks` are features ([RULESETS.md](RULESETS.md) "Features") that stay
+  locked for the whole game: no scenario, career step or achievement opens
+  them. What was chosen is saved with the city, so a game goes on with it
+  when the plugin is gone.
+- **Ids** are snake_case; the game keeps them as `package/plugin:id`, so no
+  two plugins' meet. `name` and `detail` are English and take the package's
+  own translations. A bad entry (an unknown statistic, an id twice, a
+  challenge without the permission) stops the plugin loading, with the reason.
 
 ## Hooks and events
 
@@ -278,6 +331,8 @@ C# plugins"): `ITrustedPlugin.OnLoad` gets a `TrustedPluginContext` whose
   that, the coordinator's digest has to reach joiners in the session's
   announcement, a protocol change.
 - Queries about people one by one, and about roads and traffic.
+- Goals written as a Lua function, or that pay money outside the challenge
+  book: goals are data only, so that every machine agrees (#811).
 - Building other networks (rail, utilities) and service buildings' levels
   from plugins: only `build_road`, `zone`, `place_service_building` and
   `demolish_building` so far.

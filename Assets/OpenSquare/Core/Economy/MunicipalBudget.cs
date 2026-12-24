@@ -361,11 +361,21 @@ namespace OpenSquare.Core.Economy
             return (long)decimal.Ceiling(payment);
         }
 
+        /// <summary>No bank lends in this game: the challenge modifier "Tight budget" (#654).</summary>
+        public static bool NoLoans => Goals.GoalRunSession.Has(Goals.GoalModifiers.TightBudget);
+
+        // TRANSLATORS: Why the city cannot borrow. {0} is the name of a challenge rule chosen for the game, "Tight budget"
+        public static string NoLoansReason => Translations.T("No bank lends to the city in this game: {0}", Goals.GoalModifiers.NameOf(Goals.GoalModifiers.TightBudget));
+
+        /// <summary>A new game on a scenario's starting city, whose budget comes with it: the money in it is cut under "Tight budget" (#654). Once, as the game starts.</summary>
+        public void CutStartingCity() => BalanceCents = Goals.GoalModifiers.TightStart(BalanceCents);
+
         /// <summary>Borrows from a bank. Returns an error message, or null when the money arrived.</summary>
         public string TakeLoan(long amountCents, int years, long calendarMs)
         {
             DebtRule rule = Rules.Debt;
             if (amountCents <= 0) return Translations.T("The amount must be above zero.");
+            if (NoLoans) return NoLoansReason;
             if (UnderOversight && !NoDebtLimit) return Translations.T("Under the state's recovery programme the municipality cannot borrow.");
             // TRANSLATORS: A text in the municipal budget. {0} is the count
             if (years < 1 || years > rule.MaxYears) return Translations.N(rule.MaxYears, "Loans run for 1 to {0} year.", "Loans run for 1 to {0} years.");

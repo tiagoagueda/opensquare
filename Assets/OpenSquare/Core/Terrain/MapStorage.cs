@@ -293,9 +293,16 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The <c>map.json</c> version of an invented map whose ground or plan a game of version 3 would make
         /// otherwise (issues #956, #958, #960): <see cref="ProceduralSettings.Shape"/> 3 (a map laid out by side worn by
-        /// water, the geology reckoned from the base elevation) or nature reserves. The newest version this game reads.
+        /// water, the geology reckoned from the base elevation) or nature reserves.
         /// </summary>
         const int WornMapVersion = 4;
+
+        /// <summary>
+        /// The <c>map.json</c> version of an invented map with landforms (issue #961): the block "Landforms" keeps the
+        /// shapes of its climate and rock (<see cref="LandformSet"/>), and a game from before would make other ground.
+        /// The newest version this game reads.
+        /// </summary>
+        const int LandformMapVersion = 5;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
 
         [Serializable]
@@ -308,6 +315,9 @@ namespace OpenSquare.Core.Terrain
             /// <summary>"procedural", "flat" or "tiles".</summary>
             public string Source;
             public ProceduralSettings Procedural;
+
+            /// <summary>The landforms an invented map was made with (issue #961); empty or left out for none.</summary>
+            public LandformSet Landforms;
             public float FlatHeight;
 
             /// <summary>Free text: where the elevation data came from, its licence and attribution.</summary>
@@ -425,13 +435,14 @@ namespace OpenSquare.Core.Terrain
         /// when it has one.
         /// </summary>
         public static void WriteProcedural(string folder, string name, MapDefinition definition, ProceduralSettings settings,
-            string climateName = null)
+            string climateName = null, LandformSet landforms = null)
         {
+            using var source = new ProceduralHeightSource(settings, landforms); // which of them it uses
             Directory.CreateDirectory(folder);
             Sky.Climate climate = string.IsNullOrEmpty(climateName) ? null : Sky.ClimateCatalog.Named(climateName);
             WriteMapFile(folder, new MapFile
             {
-                Name = name, Definition = definition, Source = "procedural", Procedural = settings,
+                Name = name, Definition = definition, Source = "procedural", Procedural = settings, Landforms = source.Landforms,
                 TimeZone = PlaceTimeZone(definition), Climate = climate != null ? climate.Name : null,
                 Territory = DefaultTerritory,
             });
@@ -581,6 +592,7 @@ namespace OpenSquare.Core.Terrain
                     case ProceduralHeightSource procedural:
                         file.Source = "procedural";
                         file.Procedural = procedural.Settings;
+                        file.Landforms = procedural.Landforms;
                         break;
                     case FlatHeightSource flat:
                         file.Source = "flat";
@@ -739,6 +751,7 @@ namespace OpenSquare.Core.Terrain
                 case ProceduralHeightSource procedural:
                     file.Source = "procedural";
                     file.Procedural = procedural.Settings;
+                    file.Landforms = procedural.Landforms;
                     break;
                 case FlatHeightSource flat:
                     file.Source = "flat";
@@ -757,6 +770,7 @@ namespace OpenSquare.Core.Terrain
             if (file.Source == "procedural" && file.Procedural.Layout != MapLayout.Any) file.Version = LayoutMapVersion;
             if (file.Source == "procedural" && IsShaped(file.Procedural)) file.Version = ShapedMapVersion;
             if (file.Source == "procedural" && (file.Procedural.Shape >= 3 || file.Procedural.Reserves != ReserveAmount.None)) file.Version = WornMapVersion;
+            if (file.Source == "procedural" && file.Landforms != null && !file.Landforms.IsEmpty) file.Version = LandformMapVersion; // #961
             return file;
         }
 
@@ -776,7 +790,7 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > WornMapVersion)
+            if (file == null || file.Version > LandformMapVersion)
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }
@@ -789,7 +803,7 @@ namespace OpenSquare.Core.Terrain
             name = file.Name;
             IHeightSource source = file.Source switch
             {
-                "procedural" => new ProceduralHeightSource(file.Procedural),
+                "procedural" => new ProceduralHeightSource(file.Procedural, file.Landforms),
                 "flat" => new FlatHeightSource(file.FlatHeight),
                 "tiles" => new TileFileHeightSource(folder),
                 _ => throw new InvalidDataException($"Unknown layer 0 source '{file.Source}'."),

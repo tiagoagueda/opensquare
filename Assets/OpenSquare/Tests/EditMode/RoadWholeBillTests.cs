@@ -170,7 +170,8 @@ namespace OpenSquare.Tests
 
             long bare = RoadCosts.Upgrade(old, avenue, Em.GetComponentData<RoadSegment>(segment).Length).Total;
             Assert.That(RoadNetworkEditor.PlanCrossSection(Em, segment, avenue, TerraformContext.Game, out TerraformResult earth, out RoadGrading.StructureResult works), Is.True);
-            long whole = bare + (long)math.round((earth.Cost + works.Cost) * 100.0);
+            long traffic = RoadBills.TrafficManagementCents(Em, old, avenue, bare, TerraformContext.Game, false); // a lane stays open (#730)
+            long whole = bare + traffic + (long)math.round((earth.Cost + works.Cost) * 100.0);
             Assert.That(whole, Is.GreaterThan(bare + 200_00), "the wider cutting is part of the bill");
             float edge = Map.HeightAt(new float2(0f, avenue.HalfWidth - 0.5f));
 

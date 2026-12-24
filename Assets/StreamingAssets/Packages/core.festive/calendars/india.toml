@@ -1,0 +1,43 @@
+# India and Nepal (issues #761 and #785): Diwali, from a table of its dates.
+id = "india"
+
+[[festive]]
+name = "Diwali lights"
+diwali = -7
+days = 11
+motifs = ["core.festive/motif-diya", "core.festive/motif-flower"]
+strings = "core.festive/string-colour-"
+
+[[festive]]
+name = "Year-end lights"
+from = "12-24"
+to = "01-02"
+motifs = ["core.festive/motif-star"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 2
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/bunting-"
+
+[[event]]
+id = "diwali-fair"
+name = "Diwali fair"
+kind = "festival"
+diwali = -3
+days = 4
+start = "16:00"
+hours = 7
+stay = 120
+draw = 130
+visitors = 10
+capacity = 40000
+population = 500
+places = ["park", "square"]
+closes = 150
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1

@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, (int count, string why)> AllowedCs = new Dictionary<string, (int, string)>
         {
             ["Common/UiColours.cs"] = (9, "the one place that builds a Unity colour from data, a tone or a number"),
-            ["Menu/MapCreation.cs"] = (8, "the new-map preview's relief colours (water, lowland, upland, snow), a picture of ground"),
+            ["Menu/MapCreation.cs"] = (9, "the new-map preview's relief colours (water, lowland, upland, snow; dunes, salt and lava, #961), a picture of ground"),
             ["Menu/CreditsPage.cs"] = (2, "the QR code's two pixel values: white on transparent"),
         };
 
@@ -105,11 +105,23 @@ namespace OpenSquare.Tests
                 @"CropKind.Grass => new Color(0.52f, 0.60f, 0.30f),",
                 @"_ => new Color(0.32f, 0.55f, 0.24f),",
             }),
+            ["Buildings/HomeImprovementsView.cs"] = ("the leaves, flowers, wood, stone and railings of improved homes (#660)", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.24f, 0.40f, 0.18f)),",
+                @"CityMaterials.Lit(new Color(0.80f, 0.30f, 0.34f)),",
+                @"CityMaterials.Lit(new Color(0.42f, 0.32f, 0.24f)),",
+                @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)),",
+                @"CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f), 0.4f),",
+            }),
             ["Debugging/CameraDemoTargets.cs"] = ("a debug scene's paint", new[]
             {
                 @"Color[] paint = { new Color(0.75f, 0.12f, 0.1f), new Color(0.1f, 0.3f, 0.7f), new Color(0.9f, 0.85f, 0.8f) };",
                 @"Color[] clothes = { new Color(0.85f, 0.55f, 0.2f), new Color(0.3f, 0.6f, 0.35f), new Color(0.55f, 0.35f, 0.6f), new Color(0.2f, 0.2f, 0.25f) };",
                 @"Paint(tower, new Color(0.7f, 0.68f, 0.62f));",
+            }),
+            ["Districts/DistrictBannersView.cs"] = ("the pale emblems of a focus district's banners (#751)", new[]
+            {
+                @"void Awake() => m_Pale = CityMaterials.Lit(new Color(0.94f, 0.93f, 0.89f));",
             }),
             ["Rendering/ViewColours.cs"] = ("the one place in the views that builds a Unity colour from a palette colour", new[]
             {
@@ -134,6 +146,7 @@ namespace OpenSquare.Tests
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
+                @"static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);", // the lane colours of RoadPaints
                 @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
                 @"CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),",
                 @"CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),",
@@ -201,6 +214,14 @@ namespace OpenSquare.Tests
             ["Sky/WeatherParticles.cs"] = ("rain and snow", new[]
             {
                 @"main.startColor = rain ? new Color(0.75f, 0.8f, 0.88f, 0.45f) : new Color(1f, 1f, 1f, 0.9f);",
+            }),
+            ["Surfaces/SurfaceLayerPresenter.cs"] = ("a painted surface's own flat colour (data, #702)", new[]
+            {
+                @"if (!m.Surface.HasValue) return CityMaterials.Lit(new Color(m.Colour.x, m.Colour.y, m.Colour.z, m.Colour.w), m.Gloss);",
+            }),
+            ["Terrain/GroundLookPresenter.cs"] = ("the ground's own colour by climate and rock, from GroundLook (data, #961)", new[]
+            {
+                @"m_Pixels[m_Row * w + i] = new Color32(t.R, t.G, t.B, t.A);",
             }),
             ["Terrain/TerrainRenderer.cs"] = ("a lens overlay's packed colours (data)", new[]
             {

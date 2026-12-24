@@ -257,13 +257,15 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// The quality of life where a household lives, 0 to 100, as its
-        /// satisfaction counts it: the place's, less hazards, noise, cleared
+        /// satisfaction counts it: the place's, a little more for a well-served home, less hazards, noise, cleared
         /// woodland, a tanker terminal's safety distance and crime (what a
         /// security firm leaves of it). Read only; the household card's why
         /// card (#664) asks it too.
         /// </summary>
         public static int HomeQuality(in Household h, HomeHazards hazards) =>
             math.clamp(CityMarkets.Life.QualityOfLife(h.HomePosition) - hazards.QualityPenalty
+                // A well-served home, looked after accordingly (issue #660).
+                + (h.IsHomeless || !(CityMarkets.Housing is ZonedHousingMarket homes) ? 0 : OpenSquare.Core.Zoning.HomeStandards.QualityPerLevel * (int)homes.LevelOf(h.HomeId))
                 - OpenSquare.Simulation.Traffic.NoiseSession.QualityPenaltyAt(h.HomePosition)
                 // Natural woodland cleared next door, while it regrows (M13 wave 2).
                 - (h.IsHomeless ? 0 : OpenSquare.Simulation.Zoning.ForestrySession.QualityPenaltyAt(h.HomePosition))

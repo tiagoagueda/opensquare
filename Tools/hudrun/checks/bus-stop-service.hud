@@ -67,6 +67,7 @@ click 1150 862
 click 1300 862
 expect-count bus.stop 3
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @bus.depot
 click 400 862
 click 1150 862

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Markings;
 using Unity.Mathematics;
 
 namespace OpenSquare.Presentation.Roads
@@ -126,16 +128,21 @@ namespace OpenSquare.Presentation.Roads
         /// The pocket's markings: a dashed line between it and the lane it widens
         /// out of, along its full width (drivers may move over, as in any lane).
         /// </summary>
-        void AddPocketMarkings(in Bezier3 centre, float length, float2[] edges)
+        void AddPocketMarkings(in Bezier3 centre, float length, CrossSection section, float2[] edges)
         {
+            RoadMarkingStyle style = MarkingStyle ?? CurrentStyle();
+            style.Dash(section.SpeedLimit, out float dash, out float gap);
+            int subMesh = PaintSubMesh(style.LaneColour);
             foreach (PocketCut cut in Pockets)
             {
                 if (cut.Strip < 0 || cut.Strip >= edges.Length) continue;
                 float offset = cut.FromLeft ? edges[cut.Strip].x : edges[cut.Strip].y;
-                for (float d = DashGap * 0.5f; d + DashLength <= length; d += DashLength + DashGap)
+                m_Spans.Clear();
+                RoadLineRules.Dashes(length, dash, gap, m_Spans); // the region's dashes, in step with the road's other lines (#1406)
+                foreach ((float from, float to) in m_Spans)
                 {
-                    float t0 = d / length, t1 = (d + DashLength) / length;
-                    if (cut.Share(t0) >= 1f && cut.Share(t1) >= 1f) AddMarking(centre, t0, t1, offset);
+                    float t0 = from / length, t1 = to / length;
+                    if (cut.Share(t0) >= 1f && cut.Share(t1) >= 1f) AddMarking(centre, t0, t1, offset, offset, subMesh);
                 }
             }
         }

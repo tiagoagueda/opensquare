@@ -201,6 +201,22 @@ namespace OpenSquare.Presentation.Terrain
         public static Material CutMaterial;
         const int OverlayTexels = 64;
 
+        /// <summary>
+        /// A picture laid on the ground (a reference picture, issue #700). The chunks it touches are drawn
+        /// again with <see cref="Ground"/> and their water with <see cref="Water"/>, so it lies exactly on the
+        /// surface at every level of detail, and roads and all else that stands on the ground cover it.
+        /// </summary>
+        public struct GroundPicture
+        {
+            public Material Ground, Water;
+
+            /// <summary>The area it covers: (min.x, min.z, max.x, max.z).</summary>
+            public float4 Bounds;
+        }
+
+        /// <summary>The pictures drawn on the ground, the later over the earlier; kept by the tool that shows them.</summary>
+        public static readonly List<GroundPicture> GroundPictures = new List<GroundPicture>();
+
         static void DestroyChunk(Chunk chunk)
         {
             if (chunk.Overlay != null) Destroy(chunk.Overlay);
@@ -474,6 +490,25 @@ namespace OpenSquare.Presentation.Terrain
                 if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid))
                 {
                     Graphics.RenderMesh(waterParams, chunk.Water, 0, chunk.Matrix);
+                }
+            }
+
+            DrawPictures();
+        }
+
+        void DrawPictures()
+        {
+            foreach (GroundPicture picture in GroundPictures)
+            {
+                if (picture.Ground == null || picture.Water == null) continue;
+                var ground = new RenderParams(picture.Ground) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, layer = gameObject.layer };
+                var water = new RenderParams(picture.Water) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, layer = gameObject.layer };
+                foreach (ChunkKey key in m_Draw)
+                {
+                    if (!Overlaps(key, picture.Bounds)) continue;
+                    Chunk chunk = m_Chunks[key];
+                    Graphics.RenderMesh(ground, chunk.Mesh, 0, chunk.Matrix);
+                    if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid)) Graphics.RenderMesh(water, chunk.Water, 0, chunk.Matrix);
                 }
             }
         }

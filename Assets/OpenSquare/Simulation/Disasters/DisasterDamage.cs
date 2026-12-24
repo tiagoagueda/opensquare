@@ -757,9 +757,8 @@ namespace OpenSquare.Simulation.Disasters
             {
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget == null) return true;
-                if (!budget.CanAfford(cents)) return false;
-                budget.Pay(DisasterDamage.LineOf(record.Target), cents);
-                return true;
+                // The relief fund pays first, as far as it goes (issue #768).
+                return ReliefFundSession.Current.TryPay(budget, DisasterDamage.LineOf(record.Target), cents);
             }
 
             public void OwnersPay(DamageRecord record, long cents)

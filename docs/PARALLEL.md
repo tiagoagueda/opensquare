@@ -135,13 +135,48 @@ copied between computers:
 }
 ```
 
+## Following a road (#696, #704)
+
+A utility line clicked on a road, or within 6 m of its edge, follows it: move
+the cursor along the road (or drag) and the line runs beside it on the
+cursor's side, carried on through junctions onto whatever joins while the
+cursor stays with it, shorter again when the cursor goes back, and straight on
+to the cursor where it leaves. The click that ends it, or letting go of a
+drag, builds it; drawing carries on from its end. A cursor that has not moved
+along the road draws an ordinary straight line. **Follow roads** in the
+utility menus switches it off (on by default, kept between games). (#696)
+
+Where it stands (`RoadVerge.Offset`): an overhead line 0.6 m inside the edge of
+a road whose outer strip on that side is a pavement, at the back of the
+footway, and 1.5 m outside the edge otherwise; a buried line 1 m outside the
+edge. Poles stand at most 49.5 m apart, closer on bends so that no span cuts a
+curve by more than 25 cm. It is one `BuildParallelCommand` with a single line
+strand on the path already set off from the road, so it is checked span by span
+and built all or nothing, and Ctrl+Z takes the whole of it back. Only its two
+ends join what is near; the poles between never join another line's. The state's lines, and lines asked of the state, do
+not follow. (#696)
+
+Rows of props and of service buildings use the same pieces (`RoadChain`,
+`AlongPath`): see [ASSETS.md](ASSETS.md) and
+[design/SERVICES.md](design/SERVICES.md). (#704)
+
+**Templates from packages** (issue #708). A package lists template files, or
+folders of them, under `parallel_templates` in its manifest
+([MODDING.md](MODDING.md) "Parallel template files"). Their tiles follow the
+game's and come before your own, with the small custom mark; the package
+shows on mouse-over. Saving one (Ctrl+S) makes your own copy; packages'
+templates cannot be deleted. A strand whose preset or asset is in a package
+that is off reports it, as with any missing asset.
+
 ## Code
 
 | Where | What |
 | --- | --- |
-| `Core/Networks/Parallel` (pure .NET, `ParallelLayoutTests`) | `PlanarCubic` (double-precision curves), `ParallelOffset` (exact parallels), `ParallelLayout` (plans, overlaps, gaps, snap radii), `ParallelTemplate`, `ParallelTemplates` |
+| `Core/Networks/Parallel` (pure .NET, `ParallelLayoutTests`) | `PlanarCubic` (double-precision curves), `ParallelOffset` (exact parallels), `ParallelLayout` (plans, overlaps, gaps, snap radii), `ParallelTemplate`, `ParallelTemplates`, `ParallelTemplateCatalog` (the packages' templates, `ParallelTemplateCatalogTests`) |
 | `Core/Networks/ParallelStrandCatalog.cs` | Real widths from road presets, rail presets, line types and package props |
 | `Commands/ParallelCommands.cs` | `BuildParallelCommand` |
+| `Core/Networks/Parallel/RoadVerge.cs`, `RoadChain.cs`, `AlongPath.cs` (`RoadVergeTests`, `AlongPathTests`) | Following a road and spacing along a path (#696, #704) |
+| `Presentation/Tools/RoadFollow.cs`, `Presentation/Utilities/UtilityTool.Follow.cs` | The roads under the cursor; lines that follow them (#696) |
 | `Presentation/Tools/ParallelTool.cs`, `ParallelTemplateFiles.cs` | The tool, its preview and the saved files |
 | `UI/Hud/ParallelHud.cs`, `UI/Console/ParallelConsoleCommands.cs` | Pictogram menu, console |
 
@@ -150,11 +185,11 @@ let a build use a smaller snap radius at its ends.
 
 ## Not yet
 
+- The price shown for a followed line along a utility gallery is that of
+  digging it; what is paid is the gallery's lower price. (#696)
 - Building rail strands (waits for the rail network and its tool).
 - Bridges and tunnels for a whole template at once: strands follow the road
   tool's slope mode, each graded on its own, so parallel strands on a
   viaduct get separate viaducts.
-- Templates from packages (`ParallelTemplates.Register` is ready; the
-  package loader does not read them yet).
 - Editing a strand's preset with a picker in the menu: N cycles through the
   presets of its kind, and `parallel set <n> preset <id>` names one.

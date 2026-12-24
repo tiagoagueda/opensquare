@@ -30,6 +30,8 @@ namespace OpenSquare.Core.Transport
         Police,
         /// <summary>Ambulances.</summary>
         Ambulance,
+        /// <summary>Motorcycles and mopeds, side by side across the strip: a metre of kerb each (issue #935).</summary>
+        Motorcycle,
     }
 
     /// <summary>Kind of charger at a road's charging bays. Part of the save format: append only.</summary>
@@ -121,6 +123,9 @@ namespace OpenSquare.Core.Transport
         /// <summary>Most reserved bays of one use per 100 m.</summary>
         public const int MaxPerHundred = 20;
 
+        /// <summary>Kerb one motorcycle's bay takes, metres (issue #935).</summary>
+        public const float MotorcycleBayMetres = 1f;
+
         public ParkingLayout Layout;
         public byte Disabled;
         public byte EvCharging;
@@ -128,6 +133,7 @@ namespace OpenSquare.Core.Transport
         public byte Taxi;
         public byte Police;
         public byte Ambulance;
+        public byte Motorcycle;
 
         /// <summary>The charger at every charging bay of the road.</summary>
         public ChargerKind Charger;
@@ -135,12 +141,12 @@ namespace OpenSquare.Core.Transport
         /// <summary>The special uses, in the order bays are given out when the kerb is too short for all of them (most needed first).</summary>
         public static readonly BayUse[] Reserved =
         {
-            BayUse.Ambulance, BayUse.Disabled, BayUse.Police, BayUse.Taxi, BayUse.Loading, BayUse.EvCharging,
+            BayUse.Ambulance, BayUse.Disabled, BayUse.Police, BayUse.Taxi, BayUse.Loading, BayUse.EvCharging, BayUse.Motorcycle,
         };
 
         public static KerbParking Of(ParkingLayout layout) => new KerbParking { Layout = layout };
 
-        public bool HasReserved => Disabled + EvCharging + Loading + Taxi + Police + Ambulance > 0;
+        public bool HasReserved => Disabled + EvCharging + Loading + Taxi + Police + Ambulance + Motorcycle > 0;
 
         /// <summary>Reserved bays of a use per 100 m of kerb.</summary>
         public int PerHundred(BayUse use) => use switch
@@ -151,6 +157,7 @@ namespace OpenSquare.Core.Transport
             BayUse.Taxi => Taxi,
             BayUse.Police => Police,
             BayUse.Ambulance => Ambulance,
+            BayUse.Motorcycle => Motorcycle,
             _ => 0,
         };
 
@@ -167,6 +174,7 @@ namespace OpenSquare.Core.Transport
                 case BayUse.Taxi: k.Taxi = n; break;
                 case BayUse.Police: k.Police = n; break;
                 case BayUse.Ambulance: k.Ambulance = n; break;
+                case BayUse.Motorcycle: k.Motorcycle = n; break;
             }
 
             return k;
@@ -185,9 +193,15 @@ namespace OpenSquare.Core.Transport
         /// pull out), longer for vans, ambulances and disabled drivers (room to
         /// get out at the back). Perpendicular: 2.5 m wide, 3.5 m for disabled
         /// drivers and ambulances. Angled at 45°: the perpendicular width over sin 45°.
+        /// A motorcycle's bay takes a metre whatever the layout: it stands across the strip.
         /// </summary>
         public static float BayLength(ParkingLayout layout, BayUse use)
         {
+            if (use == BayUse.Motorcycle)
+            {
+                return MotorcycleBayMetres;
+            }
+
             if (layout == ParkingLayout.Parallel)
             {
                 return use switch
@@ -219,7 +233,7 @@ namespace OpenSquare.Core.Transport
         /// </summary>
         public int[] Split(float metres)
         {
-            var bays = new int[7];
+            var bays = new int[8];
             if (metres <= 0f)
             {
                 return bays;
@@ -259,7 +273,7 @@ namespace OpenSquare.Core.Transport
 
         public bool Equals(KerbParking other) =>
             Layout == other.Layout && Disabled == other.Disabled && EvCharging == other.EvCharging && Loading == other.Loading &&
-            Taxi == other.Taxi && Police == other.Police && Ambulance == other.Ambulance && Charger == other.Charger;
+            Taxi == other.Taxi && Police == other.Police && Ambulance == other.Ambulance && Motorcycle == other.Motorcycle && Charger == other.Charger;
 
         public override bool Equals(object obj) => obj is KerbParking other && Equals(other);
 
@@ -270,9 +284,9 @@ namespace OpenSquare.Core.Transport
         /// </summary>
         public static bool Alike(KerbParking a, KerbParking b) =>
             a.Layout == b.Layout && a.Disabled == b.Disabled && a.EvCharging == b.EvCharging && a.Loading == b.Loading &&
-            a.Taxi == b.Taxi && a.Police == b.Police && a.Ambulance == b.Ambulance && (a.EvCharging == 0 || a.Charger == b.Charger);
+            a.Taxi == b.Taxi && a.Police == b.Police && a.Ambulance == b.Ambulance && a.Motorcycle == b.Motorcycle && (a.EvCharging == 0 || a.Charger == b.Charger);
 
-        public override int GetHashCode() => HashCode.Combine((int)Layout, Disabled, EvCharging, Loading, Taxi, Police, Ambulance, (int)Charger);
+        public override int GetHashCode() => HashCode.Combine((int)Layout, Disabled, EvCharging, Loading, Taxi, Police, Ambulance, (int)Charger | (Motorcycle << 8));
 
         public override string ToString()
         {
