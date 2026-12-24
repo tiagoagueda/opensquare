@@ -461,6 +461,7 @@ namespace OpenSquare.Simulation.Freight
                 if (facility != Entity.Null && em.Exists(facility) && em.HasComponent<TransportFacility>(facility)) PutStop(m, OldStop(em, em.GetComponentData<TransportFacility>(facility).Position.xz, ends));
             }
 
+            FirmsOf(em, models);
             return models;
         }
 

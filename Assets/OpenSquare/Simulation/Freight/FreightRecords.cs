@@ -19,7 +19,7 @@ namespace OpenSquare.Simulation.Freight
     /// (<see cref="FreightTerminalSaveSection"/>), and what puts back a part the area bulldozer took
     /// (<see cref="Taken"/>, <see cref="PutBack"/>).
     /// </summary>
-    public static class FreightRecords
+    public static partial class FreightRecords
     {
         internal static FreightTerminalState.Terminal OfTerminal(EntityManager em, Entity e)
         {
@@ -119,7 +119,7 @@ namespace OpenSquare.Simulation.Freight
             return one;
         }
 
-        /// <summary>Where the parts of a record stand on the map; one beside track that is gone is left out.</summary>
+        /// <summary>Where the parts of a record stand on the map, with the lots of firms' sidings, as for drawing one; one beside track that is gone is left out.</summary>
         public static List<float2> PointsOf(EntityManager em, FreightTerminalState record)
         {
             var points = new List<float2>();
@@ -129,6 +129,7 @@ namespace OpenSquare.Simulation.Freight
                 else if (TrackOf(em, p, out _) is PlatformTrack track) points.Add(track.Curve.Position(track.Arc.TAt((p.From + p.To) * 0.5f)).xz);
             }
 
+            AddLots(em, record, points);
             foreach (FreightTerminalState.Store s in record.Stores) points.Add(new float2(s.CentreX, s.CentreZ));
             foreach (FreightTerminalState.Part p in record.Parts) points.Add(new float2(p.CentreX, p.CentreZ));
             return points;
@@ -158,8 +159,10 @@ namespace OpenSquare.Simulation.Freight
             {
                 FreightTerminalState.Place p = one.Places[0];
                 if (FreightQueries.ById<LoadingPlace>(em, (long)p.Id) != Entity.Null) return false;
-                reason = Refusal(em, p, terminal, out Entity segment, out Entity platform);
+                Entity lot = LotFor(em, p, ref t);
+                reason = Refusal(em, p, terminal, lot, out Entity segment, out Entity platform);
                 if (reason != null) return false;
+                if ((p.Flags & PlaceFlags.FirmOwned) != 0) terminal = SidingFor(em, terminal, t);
                 terminal = Again(em, terminal, t, yard);
                 FreightEditor.Again(em, ToPlace(p, terminal, segment, platform), p.Id, "Loading place");
                 if (p.Host == LoadingHost.Track && FreightQueries.RoleOf(em, segment) == FreightTrackRole.None) FreightEditor.PutRole(em, segment, FreightTrackRole.Loading);
@@ -194,7 +197,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>A converted yard's parts stand closer than drawn ones may: the other parts of its terminal are not in the way.</summary>
         static Entity Among(PlaceFlags flags, Entity terminal) => (flags & PlaceFlags.Exempt) != 0 ? terminal : Entity.Null;
 
-        static string Refusal(EntityManager em, in FreightTerminalState.Place p, Entity terminal, out Entity segment, out Entity platform)
+        static string Refusal(EntityManager em, in FreightTerminalState.Place p, Entity terminal, Entity lot, out Entity segment, out Entity platform)
         {
             segment = platform = Entity.Null;
             float height = FreightQueries.HeightOf(p.Kind);
@@ -218,7 +221,7 @@ namespace OpenSquare.Simulation.Freight
 
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);
-            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal));
+            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot);
         }
 
         /// <summary>The terminal a part goes back to: itself, or built again with the yard it was made from when they went with their last part.</summary>

@@ -73,16 +73,19 @@ namespace OpenSquare.Simulation.Freight
                 terminal = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
             }
 
+            string offLot = OnFirmLot(em, ground, ref r, ref terminal, out Entity lot);
             Sorts(em, terminal, ref r);
-            LoadingPlacePlan plan = LoadingPlaceChecks.OnTrack(r, track, RoleOf(em, segment), IsFirms(em, terminal), Sites(em), null, null, null);
+            LoadingPlacePlan plan = LoadingPlaceChecks.OnTrack(r, track, RoleOf(em, segment), lot != Entity.Null || IsFirms(em, terminal), Sites(em), null, null, null);
+            plan.FirmBuilding = (long)PersistentIds.Of(em, lot);
             if (!plan.Allowed) return plan;
-            string reason = PlatformBuilds.LevelOf(em, segment, r.From, r.To) != StationLevel.Surface ? OffGround
+            string reason = offLot != null ? offLot
+                : PlatformBuilds.LevelOf(em, segment, r.From, r.To) != StationLevel.Surface ? OffGround
                 : Overlapping(em, segment, r.Side, r.From, r.To, self) != Entity.Null ? PlaceThere
                 : PlatformOn(em, segment, r.Side, r.From, r.To) ? PlatformThere
                 : terminal == Entity.Null && NoNumberLeft(em) ? TooMany
-                : SiteRefusal(em, ground, NodesOf(em, segment), segment, self, HeightOf(r.Kind), r.Kind == LoadingPlaceKind.ContainerGantry);
+                : SiteRefusal(em, ground, NodesOf(em, segment), segment, self, HeightOf(r.Kind), r.Kind == LoadingPlaceKind.ContainerGantry, lot: lot);
             if (reason != null) return plan.Refuse(reason);
-            if (r.Id == 0) plan.CostCents += FreightPartChecks.ConnectionCents(ConnectionToBuy(em, terminal, segment));
+            if (r.Id == 0) plan.CostCents += FreightPartChecks.ConnectionCents(lot != Entity.Null ? SidingConnection(terminal) : ConnectionToBuy(em, terminal, segment));
             return plan;
         }
 
@@ -197,7 +200,7 @@ namespace OpenSquare.Simulation.Freight
             if (Overlapping(em, now.Segment, now.Side, before.From, before.To, place) != Entity.Null) return PlaceThere;
             if (PlatformOn(em, now.Segment, now.Side, before.From, before.To)) return PlatformThere;
             Strip(StationQueries.Track(em, now.Segment), before.From, before.To, now.Side, before.Width, ground);
-            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry, terminal: among);
+            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry, terminal: among, lot: LotOf(em, now.Terminal));
         }
 
         /// <summary>The gauge and power of the track a terminal's trains stand on, for the stock that may be chosen: its first place's; unwired main-line track when it has none.</summary>
@@ -459,8 +462,9 @@ namespace OpenSquare.Simulation.Freight
         /// <param name="overRails">It spans other tracks (a gantry crane).</param>
         /// <param name="yard">The old yard it takes the place of.</param>
         /// <param name="terminal">A converted yard, whose own parts stand closer than drawn ones may: not in the way.</param>
+        /// <param name="lot">The building whose siding it is: its lot is not in the way, only the building itself.</param>
         internal static string SiteRefusal(EntityManager em, List<Rect2> ground, HashSet<Entity> joined, Entity own, Entity except, float height, bool overRails,
-            Entity yard = default, Entity terminal = default)
+            Entity yard = default, Entity terminal = default, Entity lot = default)
         {
             if (ground.Count == 0) return null;
             float4 all = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
@@ -505,10 +509,10 @@ namespace OpenSquare.Simulation.Freight
 
             // The simple tests look at every building: only where the whole lies over one is it worth asking piece by piece.
             var around = new Rect2((all.xy + all.zw) * 0.5f, new float2(0f, 1f), (all.zw - all.xy) * 0.5f);
-            bool buildings = TransportEditor.OverlapsBuilding(em, around), utilities = TransportEditor.OverlapsUtility(em, around);
+            bool buildings = OnBuilding(em, around, lot), utilities = TransportEditor.OverlapsUtility(em, around);
             foreach (Rect2 r in ground)
             {
-                if ((buildings && TransportEditor.OverlapsBuilding(em, r)) || (utilities && TransportEditor.OverlapsUtility(em, r))) return SomethingThere;
+                if ((buildings && OnBuilding(em, r, lot)) || (utilities && TransportEditor.OverlapsUtility(em, r))) return SomethingThere;
             }
 
             var other = new List<Rect2>();
