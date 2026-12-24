@@ -47,6 +47,7 @@ namespace OpenSquare.UI
                 foreach (BusService.Line line in service.Lines)
                 {
                     hash = hash * 31 + line.Number * 4 + (line.Suspended ? 2 : 0) + (StandsWithoutPower(line) ? 1 : 0);
+                    if (line.Suspended) hash = hash * 31 + (line.CutReason?.GetHashCode() ?? 0); // cut elsewhere, or by another slope
                     if (line.Number == m_Selected && StandsWithoutPower(line)) hash = hash * 31 + (int)FeedOf(line);
                 }
             }
@@ -78,10 +79,17 @@ namespace OpenSquare.UI
         static void MarkStanding(VisualElement chip, LineInfo info)
         {
             if (info.Running == null) return;
-            bool dark = StandsWithoutPower(info.Running);
-            if (!dark && !info.Running.Suspended) return;
-            chip.Add(new Icon(dark ? IconKind.Electric : IconKind.Warning).Classes("os-icon-sm"));
-            chip.tooltip += "\n" + (info.Running.CutReason ?? LineFeeds.Standing(VehiclesOf(info.Type)));
+            if (info.Running.Suspended)
+            {
+                chip.Add(new Icon(IconKind.Warning).Classes("os-icon-sm"));
+                if (info.Running.CutReason != null) chip.tooltip += "\n" + info.Running.CutReason;
+            }
+
+            if (StandsWithoutPower(info.Running))
+            {
+                chip.Add(new Icon(IconKind.Electric).Classes("os-icon-sm"));
+                chip.tooltip += "\n" + LineFeeds.Standing(VehiclesOf(info.Type));
+            }
         }
 
         /// <summary>What the line's system calls its vehicles (#434), buses when it says nothing.</summary>
@@ -89,22 +97,28 @@ namespace OpenSquare.UI
             // TRANSLATORS: What a line's vehicles are called, in "its buses stand"
             TransitSystems.Of(type.Mode).VehiclesName is string named ? Translations.T(named) : Translations.T("buses");
 
-        /// <summary>The card's rows for a line that stands: below why it is cut, the way to a street too steep and a vehicle that climbs it; and its dead wires.</summary>
-        void AddStanding(LineInfo info)
+        /// <summary>The card's rows for a line that stands: below why it is cut, the way to a street too steep and a vehicle that climbs it (not when the state runs the line, <paramref name="theirs"/>); and its dead wires.</summary>
+        void AddStanding(LineInfo info, bool theirs = false)
         {
             BusService.Line running = info.Running;
             if (running == null) return;
-            if (running.CutSteep != null) AddSteep(info, running);
+            if (running.CutSteep != null) AddSteep(info, running, theirs);
             if (StandsWithoutPower(running)) AddDeadWires(info, running);
         }
 
-        void AddSteep(LineInfo info, BusService.Line running)
+        void AddSteep(LineInfo info, BusService.Line running, bool theirs)
         {
             int number = info.Line.Number;
             float3 at = running.CutSteep.Middle;
             var row = Ui.Box("os-row", "os-lines-section");
             // TRANSLATORS: A button's tooltip on a stopped line's card: moves the view to the street its trams cannot climb
             row.Add(Ui.IconButton(IconKind.Focus, "Go to the street that is too steep", () => LookAt(at)));
+            if (theirs)
+            {
+                m_Detail.Add(row);
+                return; // its trains are the state's to choose
+            }
+
             if (!ReferenceEquals(m_ClimberOf, running))
             {
                 m_ClimberOf = running;
