@@ -1315,6 +1315,7 @@ msgstr "Không có thỏa thuận nào mang số đó."
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/StreetLiftCommands.cs
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
+#: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
 #: Assets/OpenSquare/Commands/SurfaceCommands.cs
 #: Assets/OpenSquare/Commands/TerraformCommand.cs
 #: Assets/OpenSquare/Commands/TerraformSlopeCommand.cs
@@ -1392,6 +1393,7 @@ msgstr "Quá muộn để hoàn tác: đã xây từ quá lâu."
 #: Assets/OpenSquare/Commands/AreaFreightRestore.cs
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
+#: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
@@ -1638,6 +1640,11 @@ msgstr "Không thể tổ chức sự kiện này ở đó."
 #: Assets/OpenSquare/Commands/CityNameCommands.cs
 msgid "A city needs a name."
 msgstr "Thành phố cần có tên."
+
+#: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
+#: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "There is no platform there."
+msgstr "Ở đó không có sân ga."
 
 #: Assets/OpenSquare/Commands/CoastalFloodCommands.cs
 msgid "No coastal flood is coming."
@@ -2329,6 +2336,7 @@ msgstr "Hợp đồng của thị trấn đòi hỏi nhiều phương tiện hơ
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
 #: Assets/OpenSquare/Simulation/Transport/LineFares.cs
+#: Assets/OpenSquare/Simulation/Transport/MoverFares.cs
 #: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
@@ -3316,10 +3324,6 @@ msgid "Platform"
 msgstr "Sân ga"
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
-msgid "There is no platform there."
-msgstr "Ở đó không có sân ga."
-
-#: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "This platform belongs to a station as it was built: it cannot be reshaped."
 msgstr "Sân ga này thuộc một ga giữ nguyên như lúc xây: không thể thay đổi hình dạng."
 
@@ -3371,6 +3375,10 @@ msgstr "Con phố không kéo dài quá điểm đó."
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
 msgid "Street stop"
 msgstr "Điểm dừng trên phố"
+
+#: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
+msgid "Only a stop drawn along a lane takes ticket validators."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -18437,6 +18445,11 @@ msgstr "Các đơn vị lấy điện theo cách khác nhau."
 msgid "Their couplers do not match."
 msgstr "Đầu nối của chúng không khớp nhau."
 
+#. Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "The units have no power system in common."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
 msgstr "Chọn cách kiểm soát vé của tuyến."
@@ -18889,6 +18902,10 @@ msgstr "Tuyến mới không thể rời dầm ở đây: mặt đất phía tr�
 msgid "The beam would stand too high here: the ground falls away too far or too steeply."
 msgstr "Dầm sẽ nằm quá cao ở đây: mặt đất hạ xuống quá xa hoặc quá dốc."
 
+#: Assets/OpenSquare/Core/Transit/MoverFareChecks.cs
+msgid "These vehicles have no crew on board: check fares at every door."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "Only robotaxi services have a service area."
 msgstr "Chỉ dịch vụ taxi tự lái mới có vùng phục vụ."
@@ -19021,6 +19038,11 @@ msgstr "Mặt cây cầu này không thể mở rộng để đặt sân ga: ch�
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
 msgstr "Mặt cầu này dùng chung với đường bộ hoặc đường sắt khác: không thể mở rộng để đặt sân ga."
+
+#. shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "Another road or railway is carried beside this track: the deck cannot be widened into it."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The cutting is too deep to make room for a platform here."
@@ -19664,6 +19686,11 @@ msgstr "Không đủ chỗ cho dốc của đảo: lối lên đảo có bậc"
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: nobody can cross the road to this island any more"
 msgstr "Không còn lối đi không bậc: không ai sang đường tới đảo này được nữa"
+
+#. shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Not step-free: the junction's crossing is too far from this island now"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "Buses call only at a tram island or cape"
@@ -20723,6 +20750,18 @@ msgstr "cột phát sóng di động"
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the fibre cable"
 msgstr "cáp quang"
+
+#. A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared platform"
+msgid_plural "{0} cleared platforms"
+msgstr[0] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the stop's ticket validators"
+msgstr ""
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -22348,6 +22387,23 @@ msgstr "Chọn thứ cần thay thế, rồi chọn thứ thay vào. Esc để k
 #, csharp-format
 msgid "Press Enter or use the panel to replace what is lit. {0} turns the rectangle. Esc to drag again."
 msgstr "Nhấn Enter hoặc dùng bảng để thay thế những gì đang sáng. {0} xoay hình chữ nhật. Esc để kéo lại."
+
+#. Why track is not in a copy that holds a station, after "2 pieces left out: "
+#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
+msgid "a copied station goes onto track that is there, so track is not copied with it"
+msgstr ""
+
+#. The name of a copied drawn station until the player gives it one
+#. A text in the underground view. Short text: keep the translation short too
+#. A row in a panel in the underground hud. Short text: keep the translation short too
+#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
+#. A text in the line station inspector. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+msgid "Station"
+msgstr "Ga"
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -24162,16 +24218,6 @@ msgstr "Bãi đỗ xe ngầm"
 msgid "Road tunnel"
 msgstr "Hầm đường bộ"
 
-#. A text in the underground view. Short text: keep the translation short too
-#. A row in a panel in the underground hud. Short text: keep the translation short too
-#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
-#. A text in the line station inspector. Short text: keep the translation short too
-#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
-#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
-msgid "Station"
-msgstr "Ga"
-
 #. A text in the underground view. {0} is the what; {1} is a length; {2} is a length; {3} is the t
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 #, csharp-format
@@ -25691,6 +25737,10 @@ msgstr "Có một trụ cầu ở đây."
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr "Quá cao để đi dưới cầu: thiếu {0} tĩnh không."
 
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
+msgid "Something was built where the track lay."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
 msgid "Roads and streets"
 msgstr "Đường và phố"
@@ -25874,6 +25924,11 @@ msgstr "Kênh thiếu nước"
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr "Các âu thuyền của kênh {0} dùng {1} mỗi ngày, còn nguồn nước cấp cho kênh chỉ có {2} mỗi ngày: các đoạn kênh cạn dần và tàu thuyền phải chờ ở âu cho đến khi đầy nước trở lại. Nên giảm số lượt qua âu, hoặc làm kênh lấy nước từ một con sông lớn hơn."
 
+#. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
+#: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
+msgid "The track the platforms stood beside has changed."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
 msgstr "Đây không phải là sân ga đảo."
@@ -25953,6 +26008,31 @@ msgstr "Không thể thay đổi đường ray dưới các sân ga của ga nà
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this track: it cannot become another kind of track until the platform is removed."
 msgstr "Có sân ga nằm cạnh đường ray này: không thể đổi sang loại đường ray khác cho đến khi gỡ bỏ sân ga."
+
+#. Why a station is not in a copy, after "1 piece left out: ". The copy tool copies what lies inside a rectangle or a circle.
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a station is copied only when all of it is inside"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a landmark's station stays with its landmark"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: ". Converting makes an old one-piece station into platforms and parts.
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "convert the old station first"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a station with an island platform, a monorail beam or a street stop cannot be copied"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "there are too many platforms or parts for one copy"
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
 msgid "The station box goes with its platform."
@@ -33950,6 +34030,12 @@ msgstr "{0} chuyến đi: đi bộ {1}, xe đạp {2}, ô tô {3}, giao thông c
 msgid "{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now"
 msgstr "{0} chuyến đi không tìm được hành trình bằng giao thông công cộng · {1} hành khách bỏ cuộc hoặc bị kẹt lại · {2} đang đi"
 
+#. Console output in the transport console commands. {0} is a number of trips
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "{0} trips turned away by a full platform"
+msgstr ""
+
 #. Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
@@ -37837,8 +37923,8 @@ msgstr "Không có gì trong số đã chọn nằm bên trong."
 #. A text in the area bulldoze hud. {0} is the count; {1} is the come back
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
-msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
-msgstr "Sẽ gỡ bỏ: {0}. Hoàn tác (Ctrl+Z) khôi phục miễn phí {1} trong số đó (vật trang trí, cây, điểm dừng, tường và kênh) trong một phút; phần còn lại mất hẳn."
+msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone."
+msgstr ""
 
 #. A text in the area bulldoze hud. {0} is the count
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -37853,6 +37939,13 @@ msgstr "Sẽ gỡ bỏ: {0}. Không thể hoàn tác."
 msgid "{0} stand of woodland on protected land stays."
 msgid_plural "{0} stands of woodland on protected land stay."
 msgstr[0] "{0} khoảnh rừng trên đất được bảo vệ được giữ lại."
+
+#. A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
+#: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#, csharp-format
+msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."
+msgid_plural "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside."
+msgstr[0] ""
 
 #. A text in the area bulldoze hud. {0} is the left out
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -42297,24 +42390,32 @@ msgstr "Trên xe, qua chỗ người lái: hành khách lên cửa trước, ch�
 msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
 msgstr "Trên xe, ở mọi cửa: mỗi cửa một máy xác nhận vé, lên xe nhanh hơn nhưng trốn vé nhiều hơn. Máy xác nhận vé: {0} mỗi năm cho mỗi phương tiện"
 
+#. A tooltip in the lines panel, on a line whose riders pay the driver but which also runs driverless vehicles. {0} is how many of its vehicles are driverless
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver"
+msgstr ""
+
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
-msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
-msgstr "Hành khách không trả tiền. Các ga này thiếu cổng hoặc máy xác nhận vé mà tuyến cần, nên hành khách ở đó không bị kiểm soát: {0}"
+msgid "Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
-msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
-msgstr "Hành khách không trả tiền. Một số ga thiếu cổng hoặc máy xác nhận vé mà tuyến cần: hành khách ở đó không bị kiểm soát"
+msgid "Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there"
+msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)"
 msgstr "Hành khách không trả tiền, theo cách tuyến kiểm soát vé (nhiều hơn ở nơi cổng để mở tại ga không có nhân viên)"
 
 #. A tooltip in the lines panel for a line from an older save: no fare check chosen yet
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Fares are checked as before: choose how, to plan gates, validators and evasion"
 msgstr "Vé được kiểm soát như trước: hãy chọn cách kiểm soát, để tính toán cổng, máy xác nhận vé và mức trốn vé"
 
@@ -42547,6 +42648,28 @@ msgstr "Thêm một đoàn tàu (tối đa theo hệ thống tín hiệu cho ph�
 #, csharp-format
 msgid "Riders: {0} this month, {1} last month. Fares {2}, running costs {3} this month."
 msgstr "Hành khách: {0} tháng này, {1} tháng trước. Giá vé {2}, chi phí vận hành {3} tháng này."
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at ticket gates in its stations or on its piers
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+msgid "Ticket gates at the stations or piers: few ride without paying"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at validators at its stations or piers
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+msgid "Validators at the stations or piers: more ride without paying than through gates"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry or funicular: riders show their ticket to the crew. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#, csharp-format
+msgid "On board, past the crew: few evade. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: a validator at every door of the vehicles or cabins. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#, csharp-format
+msgid "On board, at every door: more evasion. Validators: {0} a year each vehicle or cabin"
+msgstr ""
 
 #. A text in the lines panel. {0} is the label
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
@@ -43275,6 +43398,10 @@ msgstr "Thời gian chờ trung bình tại điểm dừng"
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Left behind by a full vehicle"
 msgstr "Bị bỏ lại vì phương tiện đã đầy"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Turned away by a full platform"
+msgstr ""
 
 #. A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -48369,6 +48496,14 @@ msgstr "Bó vỉa thường, có bậc"
 msgid "Trams only"
 msgstr "Chỉ tàu điện"
 
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "With ticket validators"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "No ticket validators: fares on board"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Plaza: a paved square people walk across"
 msgstr "Quảng trường: khoảng sân lát mặt cho người đi bộ qua"
@@ -53107,6 +53242,7 @@ msgstr "không có phương tiện nào đang đến"
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "return"
 msgstr "chiều về"
@@ -53114,6 +53250,7 @@ msgstr "chiều về"
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "outbound"
 msgstr "chiều đi"
@@ -55013,6 +55150,105 @@ msgstr "Không sân ga nào có lối không bậc từ phố: những người 
 msgid "Rebuild from station parts (free)"
 msgstr "Xây lại từ các bộ phận ga (miễn phí)"
 
+#. A warning on a station's card: no line can call there yet; the reason is on mouse-over. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Not open yet"
+msgstr ""
+
+#. Mouse-over of a station's staff state: {0} is how many of the station's jobs are filled, {1} how many jobs it has.
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "{0} of {1} jobs filled"
+msgstr ""
+
+#. A station's state on its card: somebody is on duty while it is open. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Staffed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Somebody is on duty while the station is open: gates are checked and people are helped on board"
+msgstr ""
+
+#. A station's state on its card: nobody is on duty. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Unstaffed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Nobody is on duty: ticket gates stand open, and only the train's crew can help people on board. Add a staff point"
+msgstr ""
+
+#. A station's state on its card: an underground station with nobody on duty is shut. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Closed: no staff"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "An underground station opens only with somebody on duty, or for trains without a driver: add a staff point"
+msgstr ""
+
+#. Mouse-over of an amount of money on an old station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Staff wages a month"
+msgstr ""
+
+#. Mouse-over of an amount of money on a station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Cost a month: upkeep, cleaning, energy and staff wages"
+msgstr ""
+
+#. Mouse-over of a number of people on a stop's or station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Riders a day getting on and off here, on average over about a week"
+msgstr ""
+
+#. Mouse-over of a number of people on a station's card. {0} is yesterday's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Riders turned away by a full platform today; yesterday {0}. Widen it, add stairs elsewhere along it or run more trains"
+msgstr ""
+
+#. A heading on a station's card, over its platforms. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Platforms"
+msgstr ""
+
+#. Mouse-over of a platform on a station's card. {0} is its number; {1} its length, {2} its width and {3} its height above the rails, each with its unit
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Platform {0}: {1} long, {2} wide, {3} above the rails"
+msgstr ""
+
+#. Mouse-over of a platform on a station's card, under its size. {0} is how many people wait there now, {1} how many it holds
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "{0} waiting, room for {1}"
+msgstr ""
+
+#. A heading on a station's card, over pictures of its stairs, lifts, canopies and so on. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Parts"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card; the player fixed the line to this platform. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Pinned to platform {0}: click to let the game choose"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card; the game chose this platform for the line. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Its trains stand at platform {0}: click to keep them there"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Send its trains to platform {0}"
+msgstr ""
+
 #. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
 msgid "Crowded platform"
@@ -55071,6 +55307,17 @@ msgstr "Trên xe, qua chỗ người lái"
 msgid "On board, at every door"
 msgstr "Trên xe, ở mọi cửa"
 
+#. A button's tooltip on a bus or tram stop's card (#1557): removes its ticket validators; no money back
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Ticket validators: take them off (nothing is paid back)"
+msgstr ""
+
+#. A button's tooltip on a bus or tram stop's card (#1557): puts ticket validators on it. {0} is money
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+#, csharp-format
+msgid "Put ticket validators here, one for each vehicle that stands at once: {0}"
+msgstr ""
+
 #. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "Fares unchecked"
@@ -55080,6 +55327,11 @@ msgstr "Không kiểm soát vé"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "A line calling here checks fares at ticket gates, and the station has none: add gates"
 msgstr "Một tuyến dừng ở đây kiểm soát vé tại cổng soát vé, mà ga không có: hãy thêm cổng"
+
+#. The reason under "Fares unchecked", on a bus or tram stop's card (#1557)
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at validators at the stop, and this stop has none: add validators"
+msgstr ""
 
 #. The reason under "Fares unchecked"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
@@ -83703,8 +83955,18 @@ msgstr "Một nhà ga đơn giản, 20 x 12 m với một tầng cao: tường t
 
 #. description of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
-msgid "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
-msgstr "Một đoạn mái che trên sân ga: một cột cách mép sau 1 m, dầm vươn ra tới mép sân ga (+X), mái dốc nhẹ về phía sau có máng nước, và một dải đèn, khoảng thông thủy 3,5 m. Trò chơi lặp lại đoạn này dọc theo mái che và kéo giãn nó theo chiều ngang sân ga."
+msgid "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
+msgstr ""
+
+#. name of the asset core.stations/station-part-canopy-column.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
+msgid "Canopy column"
+msgstr ""
+
+#. description of the asset core.stations/station-part-canopy-column.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
+msgid "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section."
+msgstr ""
 
 #. description of the asset core.stations/station-part-concourse.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
@@ -83833,8 +84095,18 @@ msgstr "Một gian nhà kính trên lối xuống ga, 9 x 4,2 m: tường kính 
 
 #. description of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
-msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts."
-msgstr "Một miệng cầu thang lộ thiên đi xuống từ phố, 9 x 4,2 m: bậc đá giữa hai tường có lan can kính và tay vịn thép, dải gạch xúc giác ở trên cùng, một cột biển hình tàu hỏa trên nền xanh lam ở góc phố. Các bậc đi xuống 6 m; lối đi tiếp tới sảnh được vẽ bằng các bộ phận của nó."
+msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep."
+msgstr ""
+
+#. name of the asset core.stations/station-part-street-stair-well.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
+msgid "Flight of the stairs from the street"
+msgstr ""
+
+#. description of the asset core.stations/station-part-street-stair-well.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
+msgid "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round."
+msgstr ""
 
 #. name of the asset core.stations/station-part-support.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-support/asset.toml
@@ -89802,6 +90074,23 @@ msgstr "Toa lòng trũng xếp chồng hai tầng"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Một toa lòng trũng dài 40 ft chở hai container chồng lên nhau, container trên dài đến 45 ft: chỉ khổ giới hạn lớn của Bắc Mỹ mới cho lọt."
+
+#, csharp-format
+#~ msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
+#~ msgstr "Sẽ gỡ bỏ: {0}. Hoàn tác (Ctrl+Z) khôi phục miễn phí {1} trong số đó (vật trang trí, cây, điểm dừng, tường và kênh) trong một phút; phần còn lại mất hẳn."
+
+#, csharp-format
+#~ msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+#~ msgstr "Hành khách không trả tiền. Các ga này thiếu cổng hoặc máy xác nhận vé mà tuyến cần, nên hành khách ở đó không bị kiểm soát: {0}"
+
+#~ msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
+#~ msgstr "Hành khách không trả tiền. Một số ga thiếu cổng hoặc máy xác nhận vé mà tuyến cần: hành khách ở đó không bị kiểm soát"
+
+#~ msgid "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
+#~ msgstr "Một đoạn mái che trên sân ga: một cột cách mép sau 1 m, dầm vươn ra tới mép sân ga (+X), mái dốc nhẹ về phía sau có máng nước, và một dải đèn, khoảng thông thủy 3,5 m. Trò chơi lặp lại đoạn này dọc theo mái che và kéo giãn nó theo chiều ngang sân ga."
+
+#~ msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts."
+#~ msgstr "Một miệng cầu thang lộ thiên đi xuống từ phố, 9 x 4,2 m: bậc đá giữa hai tường có lan can kính và tay vịn thép, dải gạch xúc giác ở trên cùng, một cột biển hình tàu hỏa trên nền xanh lam ở góc phố. Các bậc đi xuống 6 m; lối đi tiếp tới sảnh được vẽ bằng các bộ phận của nó."
 
 #~ msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
 #~ msgstr "Liệt kê bản mẫu của các gói đã tải; lưu những gì nằm trong bán kính quanh một điểm trên bản đồ thành bản mẫu trong nội dung của bạn; đặt một bản mẫu với tâm tại một điểm trên bản đồ, có xoay và lật đối xứng; xóa một bản mẫu của bạn."
