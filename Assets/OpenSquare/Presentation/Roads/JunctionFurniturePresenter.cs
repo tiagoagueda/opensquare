@@ -37,7 +37,7 @@ namespace OpenSquare.Presentation.Roads
         public const string NoTurnOnRedModel = "core.europe-signs/no-turn-on-red", BusGateModel = "core.europe-signs/bus-gate";
         public const string RoadClosedModel = "core.europe-signs/road-closed", BollardModel = "core.europe-starter/bollard";
 
-        /// <summary>Speed limit signs, followed by the limit in km/h (the first style of <see cref="SpeedSignStyles"/>).</summary>
+        /// <summary>Speed limit signs, followed by the limit in km/h (<see cref="SpeedSignStyles.Vienna"/>).</summary>
         public const string SpeedLimitModel = "core.europe-signs/speed-limit-";
 
         /// <summary>How far back from the junction's mouth signs and filters stand, metres, and how far outside the carriageway a sign's post is.</summary>
@@ -158,12 +158,12 @@ namespace OpenSquare.Presentation.Roads
         /// Speed limit signs (issue #734), from the roads as they are: at a
         /// junction, a road whose limit none of the others there has is signed
         /// for the traffic turning into it (<see cref="SpeedZones.NeedsSign"/>).
-        /// The look of the signs follows the player's units (<see cref="SpeedSignStyles"/>); nothing is drawn for a limit the style has no model of.
+        /// The look of the signs is the place's (<see cref="SpeedSignStyles.InForce"/>); nothing is drawn for a limit the style has no model of.
         /// </summary>
         void PlaceSpeedSigns(EntityManager em, bool leftHand)
         {
             var keys = new Dictionary<string, uint>();
-            SpeedSignStyle style = SpeedSignStyles.For(Core.Setup.DisplayUnits.System);
+            SpeedSignStyle style = SpeedSignStyles.InForce(Core.Setup.DisplayUnits.System);
             var arms = new List<(Entity segment, CrossSection section)>();
             var others = new List<float>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<NodeSegment>());
@@ -213,15 +213,14 @@ namespace OpenSquare.Presentation.Roads
         /// entered at another speed than the railways it comes from, a board of
         /// its speed stands beside it a little in, on the side trains run on,
         /// facing them; so one where a restriction starts and the line speed's
-        /// where it ends. The board is the rail board style's for the player's
-        /// units (<see cref="Core.Rail.RailBoardStyles"/>: the plain board, or a
-        /// region kit's), of that speed or the highest below it; nothing is drawn
+        /// where it ends. The board is the region kit in force's, or the plain
+        /// one in the player's units (<see cref="Core.Rail.RailBoardStyles.InForce"/>), of that speed or the highest below it; nothing is drawn
         /// for a speed below its lowest.
         /// </summary>
         void PlaceTrackRestrictionBoards(EntityManager em)
         {
             var keys = new Dictionary<string, uint>();
-            Core.Rail.RailBoardStyle boards = Core.Rail.RailBoardStyles.For(Core.Setup.DisplayUnits.System);
+            Core.Rail.RailBoardStyle boards = Core.Rail.RailBoardStyles.InForce(Core.Setup.DisplayUnits.System);
             bool leftRunning = Core.Setup.GameSetup.Current?.TrafficSides.HeavyRail != Core.Setup.TrafficSide.Right;
             var arms = new List<(Entity segment, float kmh)>();
             var others = new List<float>();

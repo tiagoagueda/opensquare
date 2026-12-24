@@ -1435,7 +1435,7 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships two kits outside Europe,
+only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
@@ -1452,7 +1452,8 @@ region = "north-america"         # optional (#962): the world region the kit is 
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
 
-[signs]                          # speed limit signs (SpeedSignStyle)
+[signs]                          # speed limit signs of its own (SpeedSignStyle); or, above the first table,
+                                 # signs = "vienna" for a convention of a package ("Sign conventions" below)
 id = "us"                        # left out: the kit's id
 model_prefix = "core.europe-signs/speed-limit-mph-"   # the model of a limit is this plus its number
 limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
@@ -1497,12 +1498,12 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
   control character or a bad id leaves the kit out, and the reason is logged with the file and key.
   A kit that asks for a package that is not loaded is kept, and the missing package is logged.
-- **What a kit registers.** Its signs and markings are added ahead of the game's own for the same
-  units (`SpeedSignStyles.Register`, `RoadMarkingStyles.Register`) when content loads, and taken away
-  when it reloads. So are its rail speed boards (#1002, `RailBoardStyles.Register`): a speed with no
-  board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
-  plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
-  the built-in US style says in code, so loading it changes nothing.
+- **Signs, markings and boards are the kit in force's** (#962), whatever units the player reads: Japan's
+  signs stand in Japan and nowhere else. A kit without signs gets the default convention in its own units, and
+  one without `[markings]` the markings that go with its signs. A kit without `[rail_boards]` uses the game's
+  plain board for its units (#1002); a speed with no board of its own shows the highest board below it.
+  With no kit in force a real map is signed by the default convention, in km/h. On an invented one the
+  player's units choose: the Vienna signs in km/h, the United States' in mph.
 - **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
   with no countries (for an invented map), and `jp` (Japan, with its own speed
   signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
@@ -1512,8 +1513,9 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
   writes them from `Tools/assets/region_east_asia_data.py`.
 - **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
-  (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
-  else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and
+  (or the ruleset's), else the kit of the game's first home region (`id` equal to the region's,
+  else the last kit naming that region with no countries). Regions a sandbox player adds do not
+  count, and an invented map where every region is home has no kit. `RegionKitCatalog.InForce` holds it, and
   `CultureFor(country)` gives the culture to name things in.
 - **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
   `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
@@ -1525,8 +1527,32 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   sides at their defaults. A save keeps its own sides.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
   names no countries.
-- **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
+- **Not in a kit yet:** rail gauges. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
+
+### Sign conventions
+
+A convention is a set of speed limit signs that several region kits can share (#962). A package adds one with
+a `signs/<id>.toml`; a later package's convention with the same id replaces an earlier one. A kit picks it with
+`signs = "<id>"`.
+
+```toml
+id = "vienna"
+name = "Vienna Convention"
+
+[metric]                         # the signs in km/h; [imperial] the ones in mph. At least one of the two
+model_prefix = "core.europe-signs/speed-limit-"   # the model of a limit is this plus its number
+limits = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
+zone_prefix = "core.europe-signs/zone-"           # optional: plates for entering a speed zone
+zone_limits = [20, 30, 40, 50]
+lane_signs = true                # optional: a sign for each lane signed otherwise than its road
+```
+
+The place picks the convention, and the player's units only choose between its two sets. A convention with
+one set shows it to every player: American signs are in mph for someone who reads km/h too. The game ships
+`vienna`, the default, `us`, and `uk` (the red ring in mph), all in `core.europe-signs`; its `gb` kit there names
+`uk` for the United Kingdom, Guernsey, Jersey and the Isle of Man, and says nothing else yet. A convention a kit names but no package has is
+reported, and the default is used.
 
 ### Names per culture
 

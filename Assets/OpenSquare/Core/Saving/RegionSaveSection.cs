@@ -44,18 +44,39 @@ namespace OpenSquare.Core.Saving
         public static string KitCountry(GameSetup setup) =>
             !string.IsNullOrEmpty(setup?.MapCountry) ? setup.MapCountry : BuildingStyles.RulesetCountry ?? string.Empty;
 
-        /// <summary>Makes a setup's regions the running game's: what shows (<see cref="ActiveRegions"/>) and the kit whose models are placed.</summary>
-        public static void Apply(GameSetup setup)
+        /// <summary>
+        /// A game's home regions: its map's place, else its ruleset's (<see cref="ActiveRegions.Resolve"/>),
+        /// without what a sandbox player adds. Worked out again from the map and the ruleset, so it needs no save of its own.
+        /// </summary>
+        public static string[] Home(GameSetup setup, TerrainMap map)
+        {
+            MapDefinition d = map != null ? map.Definition : default;
+            bool all = false;
+            return ActiveRegions.Resolve(RegionPlaces.Current, map != null && d.IsGeographic, setup?.MapCountry, d.CentreLatitude, d.CentreLongitude,
+                ActiveRegions.RulesetRegions, BuildingStyles.RulesetCountry, null, false, ref all);
+        }
+
+        /// <summary>
+        /// Makes a setup's regions the running game's: what shows (<see cref="ActiveRegions"/>), the kit whose models,
+        /// signs and markings are used, and the looks assets are drawn in (<see cref="Assets.RegionLooks"/>). The last two follow the
+        /// home regions alone, so a sandbox player's extra regions change neither, and a map with every
+        /// region home has the game's own. <paramref name="map"/> is the game's map, the open one when null.
+        /// </summary>
+        public static void Apply(GameSetup setup, TerrainMap map = null)
         {
             if (setup == null)
             {
                 ActiveRegions.Reset();
                 RegionKitCatalog.ChooseNone();
+                Assets.RegionLooks.Reset();
                 return;
             }
 
             ActiveRegions.Set(setup.Regions, setup.AllRegions, setup.MapCountry);
-            RegionKitCatalog.Choose(KitCountry(setup), setup.Regions ?? Array.Empty<string>());
+            map = map ?? MapSession.Current;
+            string[] home = Home(setup, map);
+            RegionKitCatalog.Choose(KitCountry(setup), home.Length < WorldRegions.Count ? home : Array.Empty<string>(), map != null && map.Definition.IsGeographic);
+            Assets.RegionLooks.Set(home, RegionKitCatalog.RegionOf(RegionKitCatalog.InForce), KitCountry(setup));
         }
     }
 

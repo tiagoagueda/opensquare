@@ -308,7 +308,7 @@ namespace OpenSquare.UI
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
-            Core.Saving.GameRegions.Apply(GameSetup.Current);
+            Core.Saving.GameRegions.Apply(GameSetup.Current, map); // the map is opened below
             GameSession.IsScenarioEditor = editor;
             UserSettings.Current.ReloadLanguage(); // the game's packages may bring translations
             ResetClock(setup);

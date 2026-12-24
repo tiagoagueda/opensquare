@@ -1,5 +1,5 @@
-# Canada as a region kit (issues #771, #779, #965): metric units (its km/h limit
-# plates wait, see [signs] below), yellow centre lines as in the United States, North American buildings
+# Canada as a region kit (issues #771, #779, #965): metric units with its own km/h
+# limit plates, yellow centre lines as in the United States, North American buildings
 # and vehicles, Canadian dollars, and English and French names. One kit for the
 # whole country, its signs in English (Quebec's ARRÊT signs are not drawn yet).
 id = "ca"
@@ -13,15 +13,12 @@ region = "north-america"        # the world region (#962): its assets grow and a
 traffic = "right"               # the side new games on Canadian maps keep to (#962)
 packages = ["core.region-north-america", "core.rules-north-america", "core.vehicles-united-states", "core.europe-signs", "core.names"]
 
-# No [signs] yet: the game takes a kit's sign style for every map of its units, not only the kit's own
-# (SpeedSignStyles.For), so a metric Canadian style would put Canada's plates and yellow centre lines on
-# every metric map. Once styles follow the kit in force, add the white MAXIMUM plates in km/h of
-# core.region-north-america (na-ca-speed-limit-30 to -120, after the MUTCD for Canada's Rb-1):
-#   [signs]
-#   id = "ca"
-#   model_prefix = "core.region-north-america/na-ca-speed-limit-"
-#   limits = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
-#   lane_signs = false
+# The white MAXIMUM plates in km/h of core.region-north-america, after the MUTCD for Canada's Rb-1 (#962).
+[signs]
+id = "ca"
+model_prefix = "core.region-north-america/na-ca-speed-limit-"
+limits = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
+lane_signs = false
 
 [markings]
 centre_colour = "yellow"
