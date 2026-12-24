@@ -42,6 +42,7 @@ from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
 import asset_dates  # noqa: E402
 from infra import recentre  # noqa: E402
+from asset_pictures import with_picture  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
 
 PACKAGE_ID = "core.vehicles-airport"
@@ -636,7 +637,8 @@ def main():
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(ev.vehicle_toml(v, lo, hi, ev.moving_parts(m), ev.sections_toml(m)).replace("Tools/assets/europe_vehicles.py", "Tools/assets/airport_vehicles.py"))
+            toml = ev.vehicle_toml(v, lo, hi, ev.moving_parts(m), ev.sections_toml(m)).replace("Tools/assets/europe_vehicles.py", "Tools/assets/airport_vehicles.py")
+            f.write(with_picture(toml, PACKAGE_ID, v["id"]))
         if args.list:
             print(f"{v['id']:30} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
     write_metas(args.out)
