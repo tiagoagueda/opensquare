@@ -18,6 +18,9 @@ namespace OpenSquare.Commands
     /// joining its neighbours'. All or nothing: when one unit cannot stand, none is placed and
     /// <see cref="Reason"/> says why. What stands is remembered as one placed blueprint
     /// (<see cref="PlacedBlueprints"/>), which nobody moves or removes in parts.
+    /// <para>Its ground comes first (#1656, section 7.2): each patch is levelled or shaped before a unit stands, so the
+    /// units and their decks take their height from the ground as it will be. The ground is priced as terraforming, and
+    /// free when a new game on a real map places it (<see cref="Context"/>).</para>
     /// <para>For now a blueprint is put down only at its real place, on a map made from it: by hand comes with the
     /// keeper and the rules of who may change a landmark (section 9).</para>
     /// </summary>
@@ -25,6 +28,15 @@ namespace OpenSquare.Commands
     {
         /// <summary>The blueprint's key in the catalogue: its package and file (<c>core.landmarks-portugal/blueprints/ponte-vasco-da-gama</c>).</summary>
         public readonly string Key;
+
+        /// <summary>
+        /// Whether its ground is priced (a game) or free (the scenario editor, and a new game placing what stands in
+        /// reality). The rules' only (issue #499): a peer's copy is <see cref="TerraformContext.Game"/>.
+        /// </summary>
+        [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
+
+        /// <summary>The earth its ground moved and what that cost; nothing when it has none or it lay so already.</summary>
+        public TerraformResult Earth { get; private set; }
 
         /// <summary>Units placed; 0 when the whole was refused (<see cref="Reason"/>).</summary>
         public int Placed { get; private set; }
@@ -39,8 +51,14 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
 
         public PlaceBlueprintCommand(string key)
+            : this(key, Core.GameSession.TerraformContext)
+        {
+        }
+
+        public PlaceBlueprintCommand(string key, TerraformContext context)
         {
             Key = key;
+            Context = context;
         }
 
         /// <summary>The limits a key keeps to, checked for a peer's copy too (issue #500).</summary>
@@ -87,7 +105,7 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                CommandQueue.Enqueue(new PlaceBlueprintCommand(s.Entry.Key));
+                CommandQueue.Enqueue(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor)); // its ground is free: it lies so in reality
                 count++;
             }
 
@@ -137,6 +155,10 @@ namespace OpenSquare.Commands
             }
 
             MapDefinition d = MapSession.Current.Definition;
+            var ground = new BlueprintEarth(entityManager, blueprint, patch => blueprint.FrameOnMap(patch, d.CentreLatitude, d.CentreLongitude));
+            if ((Reason = ground.Refusal(Context)) != null) return;
+            Earth = ground.Move(Context);
+
             var record = new List<(string, int)>(units.Count);
             foreach (UnitPlace u in units)
             {

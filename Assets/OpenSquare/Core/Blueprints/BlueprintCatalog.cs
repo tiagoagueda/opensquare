@@ -149,6 +149,7 @@ namespace OpenSquare.Core.Blueprints
 
             foreach (string p in problems) errors?.Add($"{where}: {p}");
             if (blueprint == null) return null;
+            ReadGroundFiles(package, path, blueprint, errors);
             BlueprintEntry entry = Entry(package.Id, path, blueprint, ReadPicture(package, path, blueprint, errors));
             entry.PackageVersion = package.Manifest.Version.ToString();
             return entry;
@@ -170,6 +171,31 @@ namespace OpenSquare.Core.Blueprints
             string p = path ?? string.Empty;
             if (p.EndsWith(Blueprint.Extension, StringComparison.OrdinalIgnoreCase)) p = p.Substring(0, p.Length - Blueprint.Extension.Length);
             return packageId + "/" + p;
+        }
+
+        /// <summary>Reads the heights its ground patches keep in files beside it (#1656); a patch whose file is missing or wrong is left out and said.</summary>
+        static void ReadGroundFiles(ModPackage package, string path, Blueprint blueprint, List<string> errors)
+        {
+            int slash = path.LastIndexOf('/');
+            string folder = slash >= 0 ? path.Substring(0, slash + 1) : string.Empty;
+            blueprint.Ground.RemoveAll(g =>
+            {
+                if (g.File.Length == 0) return false;
+                string why;
+                try
+                {
+                    if (!package.Exists(folder + g.File)) why = "it is not in the package";
+                    else g.Heights = GroundPatch.Decode(package.ReadBytes(folder + g.File), g.Columns * g.Rows, Blueprint.HeightLimit(g), out why);
+                }
+                catch (ModException e)
+                {
+                    why = e.Message;
+                }
+
+                if (why == null) return false;
+                errors?.Add($"{package.Id}: {path}: a ground patch is left out: {g.File}: {why}");
+                return true;
+            });
         }
 
         static byte[] ReadPicture(ModPackage package, string path, Blueprint blueprint, List<string> errors)

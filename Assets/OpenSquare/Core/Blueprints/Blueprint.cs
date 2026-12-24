@@ -24,7 +24,7 @@ namespace OpenSquare.Core.Blueprints
     /// Format 3 (#1590) adds station presets (#1381, <c>BlueprintStations.cs</c>: transport facilities, stations,
     /// platforms, station parts and pre-modelled units, and how the preset meets track), the <c>landmark</c> block
     /// (<c>BlueprintLandmark.cs</c>), a landmark's <c>units</c> with the datum of its heights (#1587,
-    /// <c>BlueprintUnits.cs</c>), and <c>requires</c>: features a file cannot do without, so a game that lacks one
+    /// <c>BlueprintUnits.cs</c>), the <c>ground</c> it levels or shapes (#1656, <c>BlueprintGround.cs</c>), and <c>requires</c>: features a file cannot do without, so a game that lacks one
     /// refuses the file instead of leaving its content out unsaid. Formats 1 and 2 (the station content before the
     /// landmark block, never released) still load; a blueprint with neither is written as format 1, so older games read it.
     /// </summary>
@@ -315,6 +315,7 @@ namespace OpenSquare.Core.Blueprints
             if (FormerIds.Count > 0) Field(o, "former_ids", Texts(FormerIds));
             if (Landmark != null) Field(o, "landmark", WriteLandmark(Landmark));
             WriteUnits(o); // the datum, the real-map rule and the units (#1587)
+            WriteGround(o); // the ground under them (#1656)
             List(o, "props", Props, p => "{\"asset\": " + Quote(p.AssetId) + ", \"x\": " + Num(p.X) + ", \"z\": " + Num(p.Z) + ", \"yaw\": " + Num(p.Yaw) +
                 (Math.Abs(p.Size - 1f) > 1e-4f ? ", \"size\": " + Num(p.Size) : string.Empty) + "}");
             List(o, "roads", Roads, r =>
@@ -545,6 +546,7 @@ namespace OpenSquare.Core.Blueprints
             var takenIds = new HashSet<string>(StringComparer.Ordinal); // an id is one piece's in the whole file
             if (format >= 3) b.ReadLandmark(top, problems); // before the preset, whose old landmark flag gives way to it
             if (format >= 3) b.ReadUnits(top, fromPackage, takenIds, problems); // after the landmark, whose location a unit's latitude and longitude need
+            if (format >= 3) b.ReadGround(top, fromPackage, takenIds, problems); // #1656
             if (format >= 2) b.ReadStation(top, takenIds, problems); // station presets (#1381)
 
             if (b.IsEmpty)

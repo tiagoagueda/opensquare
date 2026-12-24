@@ -198,6 +198,8 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 
 ```json
 "ground": [
+  {"id": "pad", "mode": "level",
+   "outline": [[-60, -45], [60, -45], [60, 45], [-60, 45]], "blend_m": 8},
   {"id": "terraces", "mode": "shape", "datum": "sea",
    "file": "machu-picchu.terraces.ground.bin",
    "x": -260, "z": -170, "yaw": 0, "spacing_m": 1, "columns": 520, "rows": 340,
@@ -206,16 +208,27 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 ]
 ```
 
-- `mode`: `shape` gives the heights the ground must have; the game works out the change where it lands. `offset` gives heights added to the ground that is there.
+- `mode`: `level` is a flat pad at the height of the ground around it (below). `shape` gives the heights the ground must have; the game works out the change where it lands. `offset` gives heights added to the ground that is there.
+- `outline` is the ground the patch may touch, in the blueprint's frame. A `level` patch needs one; the others take the whole grid when it is left out.
 - `x`, `z` is the patch's south-west corner; rows run south to north, columns west to east, `spacing_m` apart (0.5, 1, 2 or 4).
 - The file is `columns × rows` 32-bit floats, little-endian, in metres. NaN means "leave the ground alone". Its size must be exactly `columns × rows × 4` bytes.
 - Inline, for small patches: `"heights": "<base64 of the same bytes>"` in place of `file`.
-- `blend_m` is the band inside the outline over which the patch fades into the surrounding ground.
+- `blend_m` is the band inside the outline over which the patch fades into the surrounding ground; 6 when left out.
+- A `shape`'s `datum` is `sea` or `origin`; heights above the ground under each point are an `offset`, which has no `datum`.
 - On a real map a `shape` patch is shifted up or down to fit the ground along its outline before blending, unless `"absolute": true`. The map's heights come from 30 m data and will not match a survey.
-- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels.
+- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (Tunnels are not looked at yet; terraforming does not either.)
 - A patch is written in one go, past the terraformer's 5 m step. It is priced as terraforming, and free when a new real map places it.
 - The ground is a height field: no vertical faces. Terrace walls are units or `walls` at the steps.
 - A blueprint without a real place that carries ground (a copied cutting or mound) may be put down anywhere.
+
+**`level`: a flat pad (#1656).** For a building that stands on level ground: it carries no heights, so it fits any site and any map, and a landmark that has only this kind of ground is not tied to its real place.
+
+- The pad's height is the median of the ground along its outline, read every 4 m (t) before anything moves, and rounded to the centimetre. The median, so that a cliff at one corner, or a tower in the height data (which is a surface model and holds buildings), does not move the whole pad. Points under water or off the map do not count. If none is left there is no pad.
+- The flat part is what lies `blend_m` or more inside the outline. It must hold the footprint of every unit it is for (section 11).
+- It gives way instead of refusing the whole: ground under water (without `reclaim`) and under standing roads, tracks, junctions, buildings and facilities stays as it is, and the rest is levelled.
+- A pad that would fill more than 40 m (t) anywhere, or cut more than that on its outline, is not made, and the units stand on the ground as it is. Such a site needs a `shape`. A bump inside the outline is cut whatever its height: it is most often the landmark itself in the height data.
+- `datum`, `file`, `heights` and `absolute` have no meaning here, and a `level` patch with one of them is left out.
+- No pad for a bridge, nor for any unit that stands by the sea datum: only, where wanted, one at each abutment.
 
 ### 7.3 `include`
 
@@ -647,7 +660,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 - A JSON Schema (`docs/schema/blueprint-3.schema.json`) for editors, and a `blueprint check` console command.
 - CI checks every shipped blueprint, and runs every shipped script with its default, lowest and highest parameters: the result must stay within the limits and give every piece a unique `id`.
 - The deck ends of neighbouring units meet within 10 cm. (Most asset generators use 111,195 m per degree and the game 111,320; pieces placed by latitude and longitude stand up to 2.6 m apart in six shipped bridges: #1594.)
-- The ground is level under each unit's footprint, unless the unit has `own_base`.
+- The ground is level under each unit's footprint, unless the unit has `own_base`. For a `level` patch: no unit stands partly on its flat and partly off it.
 - Given canal levels add up, and pounds are long enough.
 
 ## 12. Limits
@@ -669,7 +682,8 @@ A blueprint is content someone else wrote. Starting values (t):
 | Connectors / `replaces_osm` / `stands_in_for` | 0 | 64 / 256 / 64 |
 | Points in an outline or line | 512 | 512 |
 | Claim area | none | 4 km² |
-| Ground samples, one patch / all | 4,096 / 4,096 | 4,194,304 / 16,777,216 |
+| Ground samples, one patch / all | 4,096 / 4,096 | 4,194,304 / 16,777,216 (4,096 in the JSON itself) |
+| Ground patches / width of one | 64 / 4 km | 64 / 4 km |
 | Includes / depth | 0 | 64 / 8, counted over the whole expansion |
 | Parameters / script | 0 / none | 32 / 256 KB |
 
@@ -738,14 +752,14 @@ The Channel Tunnel scenario of the roles work is a saved city and does not wait 
 
 ## 17. Decisions
 
-All by Tiago, 23 December 2026, on #1590.
+All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 
 | # | Decision |
 | --- | --- |
 | 1 | Fully parametric; airport recipes move into the standard |
 | 2 | Free nesting of includes, to a depth limit |
 | 3 | Side files beside the JSON; small ground inline |
-| 4 | A landmark with ground stands at its real place only |
+| 4 | A landmark with ground stands at its real place only (narrowed by 49 to ground of mode `shape`) |
 | 5 | Layout rules are a Lua script in the game's sandbox |
 | 6 | Dated pieces; a later stage is offered on the card |
 | 7 | Trials first |
@@ -790,6 +804,7 @@ All by Tiago, 23 December 2026, on #1590.
 | 46 | Layout scripts get new queries in the plugin interface |
 | 47 | Upkeep and damage are per unit |
 | 48 | A plain copy keeps the settings of its junctions |
+| 49 | Every landmark gets a blueprint with its ground: a flat pad (`level`), which stands on any map, for most; `shape` for those built on a rock or a hill, which alone are tied to their real place (24 December 2026, #1656) |
 
 ## 18. Open points
 

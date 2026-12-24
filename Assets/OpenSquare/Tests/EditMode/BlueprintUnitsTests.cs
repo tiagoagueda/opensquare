@@ -86,10 +86,10 @@ namespace OpenSquare.Tests
         public void AFileThatRequiresWhatThisGameLacksIsRefusedByName()
         {
             var problems = new List<string>();
-            Blueprint b = Blueprint.Parse(Bridge.Replace("[\"landmark\", \"units\"]", "[\"landmark\", \"units\", \"ground\", \"script\"]"), problems, fromPackage: true);
+            Blueprint b = Blueprint.Parse(Bridge.Replace("[\"landmark\", \"units\"]", "[\"landmark\", \"units\", \"include\", \"script\"]"), problems, fromPackage: true);
             Assert.That(b, Is.Null);
             string said = string.Join("; ", problems);
-            Assert.That(said, Does.Contain("ground").And.Contain("script"));
+            Assert.That(said, Does.Contain("include").And.Contain("script"));
             Assert.That(said, Does.Not.Contain("units,"), "units are known now");
         }
 
