@@ -1137,6 +1137,134 @@ def s_rack():
     return p_funicular("hill-tram", "vehicles")
 
 
+# ---------------------------------------------------------------- the heliport tools (issue #1443)
+
+def heli_path(at, heading, length=30.0, rise=7.0, width=9.0):
+    """An approach path in the air: a blue ribbon that comes down to the pad, narrower there, with an arrow head."""
+    a = math.radians(heading)
+    along, across = Vector((math.sin(a), math.cos(a), 0)), Vector((math.cos(a), -math.sin(a), 0))
+    base = Vector(at) + Vector((0, 0, 0.8))
+    up = Vector((0, 0, rise / length))
+    quads = [((13.0, width * 0.30), (length + 13.0, width * 0.55)), ((6.0, 0.02), (13.0, width * 0.62))]
+    for (d0, w0), (d1, w1) in quads:
+        bm = bmesh.new()
+        p = [base + (along + up) * d + across * w for d, w in ((d0, -w0), (d1, -w1), (d1, w1), (d0, w0))]
+        low = [bm.verts.new(v) for v in p]
+        high = [bm.verts.new(v + Vector((0, 0, 0.35))) for v in p]
+        bm.faces.new(low)
+        bm.faces.new(high)
+        for i in range(4):
+            bm.faces.new((low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        _from_bmesh("path", bm, 0x4FA8E0)
+
+
+def heli_roof(w, d, h, colour=0xC9CED2, glass=0x4C6E86, storeys=5):
+    """A plain building under a roof pad: bands of glass, a flat roof."""
+    box(colour, (w, d, h), (0, 0, 0))
+    step = h / storeys
+    for k in range(storeys):
+        box(glass, (w + 0.3, d + 0.3, step * 0.5), (0, 0, step * (k + 0.3)))
+
+
+def heli_deck(z, asset="heli-pad"):
+    """A roof pad: its deck on columns, the pad, and the lift and stair beside it. Returns the pad's top."""
+    m("airports", "heli-deck", (0, 0, z + 1.0))
+    for x in (-9, 9):
+        for y in (-9, 9):
+            cylinder(STEEL, 0.35, 1.0, (x, y, z))
+    m("airports", asset, (0, 0, z + 1.6))
+    return z + 1.7
+
+
+@picture("tool/transport.heli.port.heliport-ground")
+def t_heliport_ground():
+    ground(GRASS, 48, 46, (8, 0, 0))
+    m("airports", "heli-pad", (0, 0, 0))
+    m("vehicles", "helicopter", (0, 0, 0.1), 30)
+    m("airports", "heli-stand", (22, -9, 0))
+    m("airports", "heli-stand", (22, 9, 0))
+    m("vehicles", "helicopter", (22, 9, 0.1), 90)
+    return {"elevation": 38}
+
+
+@picture("tool/transport.heli.port.heliport-roof")
+def t_heliport_roof():
+    heli_roof(24, 24, 26)
+    top = heli_deck(26)
+    m("vehicles", "helicopter", (0, 0, top), 30)
+    return {"elevation": 33}
+
+
+@picture("tool/transport.heli.port.heliport-twin")
+def t_heliport_twin():
+    ground(GRASS, 74, 48, (0, -6, 0))
+    for x in (-20, 20):
+        m("airports", "heli-pad", (x, 3, 0))
+        m("airports", "heli-stand", (x, -20, 0))
+    m("vehicles", "helicopter", (-20, 3, 0.1), 30)
+    m("vehicles", "helicopter", (20, -20, 0.1), 120)
+    m("airports", "heli-fire-station", (0, -22, 0))
+    return {"elevation": 40}
+
+
+@picture("tool/transport.heli.port.vertiport")
+def t_vertiport():
+    ground(GRASS, 48, 46, (8, 0, 0))
+    m("airports", "vertipad", (0, 0, 0))
+    m("vehicles", "evtol-air-taxi", (0, 0, 6.0), 30)
+    for y in (-9, 9):
+        m("airports", "heli-stand", (22, y, 0))
+        m("airports", "heli-charger", (30.2, y, 0), 270, 1.6)
+    m("vehicles", "evtol-air-taxi", (22, -9, 0.1), 90)
+    return {"elevation": 38}
+
+
+@picture("tool/transport.heli.port.vertiport-roof")
+def t_vertiport_roof():
+    box(CONCRETE, (27, 27, 0.6), (0, 0, 0))
+    for k in range(3):                                                                           # an open car park
+        box(0x3A4046, (24, 24, 3.4), (0, 0, 0.6 + k * 4))
+        box(0xD8D4CA, (27, 27, 1.2), (0, 0, 3.4 + k * 4))
+    top = heli_deck(12.6, "vertipad")
+    m("vehicles", "evtol-air-taxi", (0, 0, top), 30)
+    return {"elevation": 33}
+
+
+@picture("tool/transport.heli.part.pad")
+def t_heli_pad():
+    m("airports", "heli-pad", (0, 0, 0))
+    return {"azimuth": 20, "elevation": 48}
+
+
+@picture("tool/transport.heli.part.path")
+def t_heli_path():
+    m("airports", "heli-pad", (0, 0, 0))
+    heli_path((0, 0, 0), 60)
+    m("vehicles", "helicopter", (24, 13.9, 8.0), 240)
+    return {"azimuth": 15, "elevation": 32}
+
+
+@picture("tool/transport.heli.part.stand")
+def t_heli_stand():
+    ground(0xC4C1B8, 20, 20, (0, 0, 0))
+    m("airports", "heli-stand", (0, 0, 0))
+    m("vehicles", "helicopter", (0, 0, 0.1), 20)
+    return {"elevation": 40}
+
+
+@picture("tool/transport.heli.part.charger")
+def t_heli_charger():
+    m("airports", "heli-charger", (0, 0, 0))
+    return {"azimuth": 25, "elevation": 20}
+
+
+@picture("tool/transport.heli.part.fire")
+def t_heli_fire():
+    m("airports", "heli-fire-station", (0, 0, 0))
+    return {"azimuth": 30, "elevation": 24}
+
+
 # ---------------------------------------------------------------- the managers
 
 def coins(at, count, radius=0.9):
