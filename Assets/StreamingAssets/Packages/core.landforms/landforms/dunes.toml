@@ -1,0 +1,11 @@
+# Seas of sand where hardly any rain falls, their crests across the wind (as the Rub' al Khali's
+# edges and the Namib's). On soft rock, which gives the sand; hard rock stays bare.
+id = "dunes"
+name = "Dune fields"
+form = "dunes"
+warmest = [18, 60]
+rain = [0, 250]
+units = ["sandstone", "marl-basin", "clay-vale", "salt-basin", "coal-measures", "glacial-till"]
+share = 0.4     # of the ground that suits them
+size = 220      # from crest to crest, m
+height = 14     # the highest crests, m

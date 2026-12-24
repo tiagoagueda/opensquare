@@ -20,8 +20,14 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Marsh, fen and bog by rivers, lakes and low coasts.</summary>
         Wetland = 4,
 
-        /// <summary>Bare rock and scree above the tree line and on cliffs.</summary>
+        /// <summary>Bare rock and scree above the tree line and on cliffs, and young lava.</summary>
         Rock = 5,
+
+        /// <summary>Dune fields inland (issue #961).</summary>
+        Sand = 6,
+
+        /// <summary>The crust of a dry pan (issue #961).</summary>
+        Salt = 7,
     }
 
     /// <summary>How wooded an invented map is (issue #956), a New game choice. Stored in <c>map.json</c> by number: never renumber.</summary>
@@ -102,9 +108,10 @@ namespace OpenSquare.Core.Terrain
         /// <summary>About the share of the land that suits trees which becomes woods, for each amount.</summary>
         public static float WoodsShare(WoodsAmount amount) => amount == WoodsAmount.Much ? 0.6f : amount == WoodsAmount.Some ? 0.3f : 0f;
 
-        /// <summary>The land-use plan's class for a cover (a <c>LandUse</c> byte): woods, heath, wetland and rock are Natural (6); open land and water stay unplanned (0).</summary>
+        /// <summary>The land-use plan's class for a cover (a <c>LandUse</c> byte): woods, heath, wetland, rock, sand and salt are Natural (6); open land and water stay unplanned (0).</summary>
         public static byte PlanClass(LandCoverKind kind) =>
-            kind == LandCoverKind.Woods || kind == LandCoverKind.Heath || kind == LandCoverKind.Wetland || kind == LandCoverKind.Rock ? (byte)6 : (byte)0;
+            kind == LandCoverKind.Woods || kind == LandCoverKind.Heath || kind == LandCoverKind.Wetland || kind == LandCoverKind.Rock
+            || kind == LandCoverKind.Sand || kind == LandCoverKind.Salt ? (byte)6 : (byte)0;
 
         /// <summary>
         /// Whether natural land at a point of a map (its corner <paramref name="minX"/>, <paramref name="minZ"/> and its

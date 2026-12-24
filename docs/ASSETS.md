@@ -3535,7 +3535,8 @@ boulder, a rock slab and an outcrop. Universal: nothing in it belongs to one
 country. The same script writes the package's `vegetation/*.toml`, the seven
 biomes that say which of these stand for each climate's conifers,
 broadleaves, lone trees, shrubs, reeds and rocks; a package may add its own
-biomes or replace one by its id. They are props too, so a player may place
+biomes or replace one by its id. (The shapes of the ground by climate, `landforms/*.toml`, work the
+same way: [MAPS.md](MAPS.md) "Landforms by climate and rock", issue #961.) They are props too, so a player may place
 them by hand. Tests: `NaturePackTests`, `VegetationTests`.
 
 ## The base game's creatures

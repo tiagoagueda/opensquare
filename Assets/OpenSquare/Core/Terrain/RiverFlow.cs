@@ -10,8 +10,12 @@ namespace OpenSquare.Core.Terrain
         public readonly float Width;
         public readonly float[] Xs, Zs;
 
-        public RiverLine(float width, float[] xs, float[] zs)
+        /// <summary>A bed that runs only after storms (a wadi, issue #961): no groundwater feeds it, and hard rain runs off the crusted land into it.</summary>
+        public readonly bool Dry;
+
+        public RiverLine(float width, float[] xs, float[] zs, bool dry = false)
         {
+            Dry = dry;
             Width = width;
             Xs = xs;
             Zs = zs;
@@ -109,6 +113,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>The river line (in the map's order) this stretch is part of.</summary>
         public int Line { get; internal set; }
+
+        /// <summary>A bed that runs only after storms (a wadi, issue #961).</summary>
+        public bool Dry { get; internal set; }
 
         public float Width { get; internal set; }
 
@@ -256,6 +263,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Speed water travels down a channel, m/s.</summary>
         public const double ChannelSpeed = 1d;
 
+        /// <summary>The rain the crusted ground of dry land lets in, mm an hour, and the share of what falls faster that runs off into its dry beds (issue #961).</summary>
+        public const double CrustSoaksMmPerHour = 1d, CrustRunoff = 0.5d;
+
         /// <summary>Mean runoff a year that the warm start assumes, mm (a dry Mediterranean catchment).</summary>
         public const double WarmStartRunoffMmPerYear = 200d;
 
@@ -389,6 +399,7 @@ namespace OpenSquare.Core.Terrain
                     if (along >= ReachMaxM || last)
                     {
                         RiverReach reach = NewReach(l, line.Width, along, xs, zs);
+                        reach.Dry = line.Dry;
                         if (previous != null) previous.Down = reach.Index;
                         previous = reach;
                         xs = new List<float> { line.Xs[p] };
@@ -642,7 +653,7 @@ namespace OpenSquare.Core.Terrain
             float edge = Math.Max(2f * m_GridCell, 100f);
             foreach (RiverReach reach in m_Reaches)
             {
-                if (fed[reach.Index]) continue;
+                if (fed[reach.Index] || reach.Dry) continue; // nothing comes down a dry bed from beyond the map (#961)
                 float x = reach.StartX, z = reach.StartZ;
                 bool onEdge = x - minX <= edge || minX + width - x <= edge || z - minZ <= edge || minZ + length - z <= edge;
                 if (onEdge)
@@ -913,10 +924,10 @@ namespace OpenSquare.Core.Terrain
             foreach (int r in m_Order)
             {
                 RiverReach reach = m_Reaches[r];
-                reach.SoilMm = SoilCapacityMm * 0.5d;
-                reach.GroundMm = baseMmPerHour / BaseflowPerHour;
+                reach.SoilMm = SoilCapacityMm * (reach.Dry ? 0.1d : 0.5d);
+                reach.GroundMm = reach.Dry ? 0d : baseMmPerHour / BaseflowPerHour;
                 reach.QuickMm = 0d;
-                reach.LocalM3s = baseMmPerHour * reach.CatchmentM2 / 1000d / 3600d * reach.RunoffScale;
+                reach.LocalM3s = reach.Dry ? 0d : baseMmPerHour * reach.CatchmentM2 / 1000d / 3600d * reach.RunoffScale;
                 reach.TakenM3s = 0d;
                 reach.InflowM3s = reach.LocalM3s + reach.EdgeMeanM3s * share;
                 reach.Release = double.NaN;
@@ -1042,6 +1053,13 @@ namespace OpenSquare.Core.Terrain
             double soaking = water * (1d - sealedShare) * (1d - TreeInterception * tree);
             double wet = reach.SoilMm / SoilCapacityMm;
             double runs = soaking * wet * wet;
+            if (reach.Dry)
+            {
+                // Dry land (issue #961): rain harder than its crust lets in runs off, however dry the soil under it.
+                double beyond = (water / hours - CrustSoaksMmPerHour) * hours * (1d - sealedShare);
+                runs = Math.Min(soaking, Math.Max(runs, CrustRunoff * beyond));
+            }
+
             quick += runs;
             reach.SoilMm += soaking - runs;
             if (reach.SoilMm > SoilCapacityMm)
@@ -1066,6 +1084,7 @@ namespace OpenSquare.Core.Terrain
 
             double baseflow = reach.GroundMm * (1d - Math.Exp(-BaseflowPerHour * hours));
             reach.GroundMm -= baseflow;
+            if (reach.Dry) baseflow = 0d; // the water table lies far below a dry bed
 
             reach.QuickMm += quick;
             double released = reach.QuickMm * (1d - Math.Exp(-hours / QuickHours(reach)));

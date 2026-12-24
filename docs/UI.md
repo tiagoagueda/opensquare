@@ -3163,7 +3163,9 @@ the highlighted button while there is no save to continue.
   and **River width** (with the water, narrow, medium, wide,
   `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
   issue #956) and **Nature reserves** (none, a few, many,
-  `newgame.reserves`; a few by default; issue #956). Every change redraws
+  `newgame.reserves`; a few by default; issue #956) and **Landforms** (off,
+  on, `newgame.landforms`; on by default; issue #961: the preview shows sand,
+  salt and lava). Every change redraws
   the preview; since #960 the pictures of the sea sides show the coast
   chosen. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".

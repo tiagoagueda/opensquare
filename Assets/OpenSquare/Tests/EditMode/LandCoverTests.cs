@@ -125,6 +125,8 @@ namespace OpenSquare.Tests
             Assert.That(LandCover.PlanClass(LandCoverKind.Heath), Is.EqualTo(6));
             Assert.That(LandCover.PlanClass(LandCoverKind.Wetland), Is.EqualTo(6));
             Assert.That(LandCover.PlanClass(LandCoverKind.Rock), Is.EqualTo(6));
+            Assert.That(LandCover.PlanClass(LandCoverKind.Sand), Is.EqualTo(6), "#961");
+            Assert.That(LandCover.PlanClass(LandCoverKind.Salt), Is.EqualTo(6));
             Assert.That(LandCover.PlanClass(LandCoverKind.Open), Is.EqualTo(0), "open land stays unplanned, free to zone");
             Assert.That(LandCover.PlanClass(LandCoverKind.Water), Is.EqualTo(0));
         }

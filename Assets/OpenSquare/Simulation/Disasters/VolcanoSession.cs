@@ -106,17 +106,23 @@ namespace OpenSquare.Simulation.Disasters
         /// <summary>Registers the <c>volcano</c> feature's builder (idempotent).</summary>
         public static void Register() => DisasterSite.RegisterBuilder(BuilderName, Vents);
 
-        /// <summary>The map's volcanoes: the summits of its volcanic ground.</summary>
+        /// <summary>The map's volcanoes: the craters of an invented map's cones (issue #961), and the other summits of its volcanic ground.</summary>
         static void Vents(DisasterSite site)
         {
             TerrainMap map = MapSession.Current;
             if (map == null) return;
             GeologyModel geology = GeologyLayer.ModelFor(map);
             if (geology == null) return;
+            IReadOnlyList<LandformCone> cones = map.Landforms?.Cones;
+            if (cones != null)
+            {
+                foreach (LandformCone cone in cones) site.Add(DisasterFeatures.Volcano, new DisasterSpot(cone.X, cone.Z, cone.Height));
+            }
+
             foreach (DisasterSpot spot in VolcanoVents.Find(site.MinX, site.MinZ, site.MaxX, site.MaxZ,
                          (x, z) => geology.UnitAt(x, z) == GeologyUnit.Volcanic, (x, z) => map.HeightAt(new float2(x, z))))
             {
-                site.Add(DisasterFeatures.Volcano, spot);
+                if (!VolcanoVents.OnACone(cones, spot.X, spot.Z)) site.Add(DisasterFeatures.Volcano, spot); // a cone's rim is not a volcano of its own
             }
         }
 

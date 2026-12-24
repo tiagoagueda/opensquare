@@ -369,6 +369,7 @@ namespace OpenSquare.UI
             UtilityConsole.Register();
             UtilityTradeConsole.Register();
             GeologyConsole.Register();
+            LandformsConsole.Register(); // #961
             DamConsole.Register();
             DamSafetyConsole.Register();
             RiverFloodConsole.Register();

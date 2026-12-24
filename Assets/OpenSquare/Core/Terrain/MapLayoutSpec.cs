@@ -37,6 +37,7 @@ namespace OpenSquare.Core.Terrain
             if (!Enum.IsDefined(typeof(RiverSize), s.Rivers)) s.Rivers = RiverSize.WithWater;
             if (!Enum.IsDefined(typeof(WoodsAmount), s.Woods)) s.Woods = WoodsAmount.Some;
             if (!Enum.IsDefined(typeof(ReserveAmount), s.Reserves)) s.Reserves = ReserveAmount.AFew;
+            if (!Enum.IsDefined(typeof(LandformsChoice), s.Landforms)) s.Landforms = LandformsChoice.On;
             if (s.Shape < 0 || s.Shape > ProceduralSettings.CurrentShape) s.Shape = ProceduralSettings.CurrentShape;
             return s;
         }
@@ -53,7 +54,8 @@ namespace OpenSquare.Core.Terrain
         /// <c>base</c>, the base elevation in metres; <c>coast</c>, one of <c>beach</c>, <c>cliffs</c>, <c>rocky</c>,
         /// <c>inlets</c>; and <c>rivers</c>, one of <c>water</c> (from the water level), <c>narrow</c>, <c>medium</c>,
         /// <c>wide</c>; and (issue #956) <c>woods</c>, one of <c>bare</c>, <c>some</c>, <c>much</c>, and <c>reserves</c>, one of
-        /// <c>none</c>, <c>few</c>, <c>many</c>.
+        /// <c>none</c>, <c>few</c>, <c>many</c>; and (issue #961) <c>landforms</c>, <c>off</c> or <c>on</c>, then
+        /// <c>climate</c>, a climate type (<see cref="TryParseClimate"/>).
         /// Anything left out keeps the default in <paramref name="settings"/>.
         /// Returns false, with <paramref name="error"/> saying why, when a part cannot be read.
         /// </summary>
@@ -110,13 +112,38 @@ namespace OpenSquare.Core.Terrain
             if (!Word(parts, first + 8, n > 8, "rivers", RiverWords, ref s.Rivers, out error)) return false;
             if (!Word(parts, first + 9, n > 9, "woods", WoodsWords, ref s.Woods, out error)) return false;
             if (!Word(parts, first + 10, n > 10, "reserves", ReserveWords, ref s.Reserves, out error)) return false; // #956
+            if (!Word(parts, first + 11, n > 11, "landforms", LandformWords, ref s.Landforms, out error)) return false; // #961
+            if (!TryParseClimate(parts, first, out _, out error)) return false;
             settings = Clean(s);
+            return true;
+        }
+
+        /// <summary>
+        /// The climate part of <c>-osnewmap</c>, after the landforms (issue #961): the id of a climate type
+        /// (<see cref="Sky.ClimateCatalog.Types"/>), or null when it is left out.
+        /// </summary>
+        public static bool TryParseClimate(string[] parts, int first, out string climate, out string error)
+        {
+            climate = null;
+            error = null;
+            int at = first + 12;
+            if (parts == null || parts.Length <= at || parts[at].Trim().Length == 0) return true;
+            string id = parts[at].Trim().ToLowerInvariant();
+            if (Sky.ClimateCatalog.Type(id) == null)
+            {
+                var ids = new System.Collections.Generic.List<string>();
+                foreach (Sky.ClimateCatalog.ClimateType type in Sky.ClimateCatalog.Types) ids.Add(type.Id);
+                error = "climate '" + id + "': use " + string.Join(", ", ids);
+                return false;
+            }
+
+            climate = id;
             return true;
         }
 
         /// <summary>The words for <see cref="CoastKind"/> and <see cref="RiverSize"/>, in the order of their numbers.</summary>
         static readonly string[] CoastWords = { "beach", "cliffs", "rocky", "inlets" }, RiverWords = { "water", "narrow", "medium", "wide" },
-            WoodsWords = { "bare", "some", "much" }, ReserveWords = { "none", "few", "many" };
+            WoodsWords = { "bare", "some", "much" }, ReserveWords = { "none", "few", "many" }, LandformWords = { "off", "on" };
 
         /// <summary>
         /// The text <see cref="TryParse"/> reads back into the same ground, for challenge codes (issue #658): a part
