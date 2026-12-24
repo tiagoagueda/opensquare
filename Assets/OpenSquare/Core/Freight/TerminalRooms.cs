@@ -83,6 +83,20 @@ namespace OpenSquare.Core.Freight
             if (work == null) return;
             var stock = new TerminalStock();
             Count(stock, now);
+            Uses(work, stock, into);
+        }
+
+        /// <summary>Counts what lies at every terminal afresh, for whoever shows them all; the economy's own count stays as it is.</summary>
+        public void Recount(TerminalStock into, ulong now)
+        {
+            into.Clear();
+            Count(into, now);
+        }
+
+        /// <summary>The same as <see cref="Uses(TerminalModel, ulong, List{TerminalUse})"/> from a count made already (<see cref="Recount"/>).</summary>
+        public static void Uses(TerminalModel work, TerminalStock stock, List<TerminalUse> into)
+        {
+            if (work == null) return;
             for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
             {
                 var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = work.CapKg(s, null) };

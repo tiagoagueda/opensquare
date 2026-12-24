@@ -6,6 +6,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -29,7 +30,8 @@ namespace OpenSquare.UI
     /// timber train when timber is most of the goods waiting, else its own
     /// (#939, <see cref="FreightTrains.SendsTimber"/>). The rows are
     /// kept across the card's refreshes and made again only when what they
-    /// offer changes, so a click is never lost.
+    /// offer changes, so a click is never lost. Below them is what the yard
+    /// would be as a terminal of parts, and the button that rebuilds it (#1363).
     /// </summary>
     public sealed class FreightYardInspector : IInspector
     {
@@ -51,7 +53,7 @@ namespace OpenSquare.UI
             Vector3 o = ray.origin, d = ray.direction;
             float ground = !float.IsInfinity(groundDistance) && groundDistance > 0f ? groundDistance : float.MaxValue;
             bool found = false;
-            HashSet<Entity> converted = OpenSquare.Simulation.Freight.YardConversion.ConvertedFacilities(em); // #1363: terminals now
+            HashSet<Entity> converted = YardConversion.ConvertedFacilities(em); // #1363: terminals now
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
@@ -116,12 +118,77 @@ namespace OpenSquare.UI
                     m_Page.Add(PowerRow(at, track, trackSet));
                 }
 
-                m_Page.Add(LocomotiveRow(at, standard, locos, chosenLoco, chosenWagons, wagons));
-                if (chosenLoco.Length > 0) m_Page.Add(WagonRow(at, wagons, chosenLoco, chosenWagons));
+                void Send(string loco, string wagon) => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, loco, wagon));
+                m_Page.Add(LocomotiveRow(standard, locos, chosenLoco, chosenWagons, wagons, Send));
+                if (chosenLoco.Length > 0) m_Page.Add(WagonRow(wagons, chosenLoco, chosenWagons, Send));
                 if (hasTimber) m_Page.Add(SendingRow(timber, sendsTimber, chosenWagons));
             }
 
             view.Add(m_Page);
+            FillConvert(em, target.Entity, facility.Position, chosenLoco + "|" + chosenWagons + "|" + track, view);
+        }
+
+        // ---- into a terminal of parts (#1363) ------------------------------------------------
+
+        /// <summary>Seconds a preview stays at most: what stands around the yard may have changed.</summary>
+        const float PreviewSeconds = 10f;
+
+        string m_PreviewOf, m_Refusal;
+        float m_PreviewUntil;
+        ConversionPreview m_Preview;
+
+        /// <summary>
+        /// What rebuilding the yard as a terminal of parts would change, and the button that does it: the goods it would no
+        /// longer take, what it keeps of the others, its trains, its people and its upkeep, as pictures with the figures on
+        /// mouse-over. The same plan the command carries out; where it would be refused, the button is off and says why.
+        /// </summary>
+        void FillConvert(EntityManager em, Entity yard, float3 at, string choice, InspectView view)
+        {
+            if (!YardConversion.CanConvert(em, yard)) return;
+            string of = $"{yard.Index}:{yard.Version}|{FreightQueries.Version}|{Simulation.Roads.RoadNetworkEditor.GetVersion(em)}|{choice}";
+            if (of != m_PreviewOf || Time.unscaledTime >= m_PreviewUntil)
+            {
+                m_PreviewOf = of;
+                m_PreviewUntil = Time.unscaledTime + PreviewSeconds;
+                m_Preview = YardConversion.Preview(em, yard, out m_Refusal);
+            }
+
+            // TRANSLATORS: Heading on an old freight yard's card: what changes when it is rebuilt from tracks, loading places and stores that can each be changed.
+            view.Section(IconKind.Construction, Translations.T("As a terminal of parts"));
+            VisualElement row = Ui.Box("os-dock-option-row");
+            if (m_Preview != null)
+            {
+                var stops = new List<string>();
+                foreach (string id in m_Preview.GoodsThatStop) stops.Add(Translations.T(Core.Economy.EconomySession.Catalog?.Good(id)?.Name ?? id));
+                string gone = FreightTerminalFacts.Stops(stops);
+                if (gone != null) row.Add(FreightTerminalInspector.Shown(null, IconKind.Ban, gone, true));
+                foreach ((Core.Freight.StockClass stock, long capKg) in m_Preview.Caps)
+                {
+                    // TRANSLATORS: On an old freight yard's card, before it is rebuilt as a goods terminal. {0} is a kind of goods (Containers, Timber...), {1} the weight there would be room for.
+                    string room = Translations.T("{0}: room for {1}", Translations.T(Core.Freight.StockClasses.Name(stock)), Core.Setup.DisplayUnits.Mass(capKg / 1_000.0));
+                    row.Add(FreightTerminalInspector.Shown(FreightTerminalFacts.GlyphOf(stock), IconKind.Box, room, false));
+                }
+
+                string trains = Translations.N(m_Preview.Trains, "{0} train serves it", "{0} trains serve it") + "\n" + Translations.N(m_Preview.Wagons, "Train of {0} wagon", "Train of {0} wagons");
+                row.Add(FreightTerminalInspector.Shown(null, IconKind.Train, trains, m_Preview.Trains == 0));
+                // TRANSLATORS: On an old freight yard's card, before it is rebuilt as a goods terminal. {0} is how many people would work there at the same time, such as 4.5.
+                row.Add(FreightTerminalInspector.Shown(null, IconKind.Work, Translations.T("People at work at once: {0:0.#}", m_Preview.Posts), false));
+                row.Add(FreightTerminalInspector.Shown(null, IconKind.Money, FreightTerminalFacts.Bill(m_Preview.YearlyBillBefore, m_Preview.YearlyBillAfter), m_Preview.YearlyBillAfter > m_Preview.YearlyBillBefore));
+            }
+
+            view.Add(row);
+            var button = new Button(() => CommandQueue.Enqueue(new ConvertYardCommand(at)));
+            button.AddToClassList("os-icon-button");
+            button.Add(new Icon(IconKind.Construction));
+            // TRANSLATORS: A button's tooltip on an old freight yard's card.
+            string tooltip = Translations.T("Rebuild it from tracks, loading places and stores: free, and it cannot be undone");
+            button.tooltip = m_Preview == null && m_Refusal != null ? tooltip + "\n" + Translations.T(m_Refusal) : tooltip;
+            button.SetEnabled(m_Preview != null);
+            var buttons = Ui.Box("os-row", "os-inspect-row");
+            buttons.Add(button);
+            // A button that is off shows no tooltip of its own.
+            if (m_Preview == null && m_Refusal != null) buttons.Add(FreightTerminalInspector.Shown(null, IconKind.Warning, Translations.T(m_Refusal), true));
+            view.Add(buttons);
         }
 
         /// <summary>The track nearest the yard, then each gauge the rules' main and commuter lines come in; the yard's is lit.</summary>
@@ -219,7 +286,7 @@ namespace OpenSquare.UI
             return row;
         }
 
-        static long? Today(EntityManager em)
+        internal static long? Today(EntityManager em)
         {
             using EntityQuery query = em.CreateEntityQuery(typeof(SimClock));
             return query.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : (long?)null;
@@ -235,19 +302,22 @@ namespace OpenSquare.UI
             return sb.ToString();
         }
 
-        /// <summary>The container train, then each locomotive that fits; the one the yard sends out is lit.</summary>
-        static VisualElement LocomotiveRow(float2 at, TransitVehicleType standard, List<CatalogAsset> locos, string chosenLoco, string chosenWagons, List<CatalogAsset> wagons)
+        /// <summary>
+        /// The container train, then each locomotive that fits; the one the yard sends out is lit. A click hands
+        /// <paramref name="send"/> the locomotive and its wagons, both empty for the game's own train. A terminal's card (#1363) has the same row.
+        /// </summary>
+        internal static VisualElement LocomotiveRow(TransitVehicleType standard, List<CatalogAsset> locos, string chosenLoco, string chosenWagons, List<CatalogAsset> wagons, System.Action<string, string> send)
         {
             VisualElement row = Ui.Box("os-dock-option-row");
             Button container = Tile(IconKind.Train, standard.AssetId, Translations.T(standard.Name), chosenLoco.Length == 0,
-                () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, string.Empty, string.Empty)));
+                () => send(string.Empty, string.Empty));
             row.Add(container);
             foreach (CatalogAsset loco in locos)
             {
                 string id = loco.FullId;
                 string wagon = WagonsFor(loco, chosenWagons, wagons);
                 Button tile = Tile(IconKind.Train, id, Translations.T(loco.Definition.Name), id == chosenLoco,
-                    () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, id, wagon)));
+                    () => send(id, wagon));
                 tile.SetEnabled(wagon.Length > 0);
                 row.Add(tile);
             }
@@ -256,14 +326,14 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The wagons on the yard's gauge for the chosen locomotive; the ones it hauls are lit.</summary>
-        static VisualElement WagonRow(float2 at, List<CatalogAsset> wagons, string chosenLoco, string chosenWagons)
+        internal static VisualElement WagonRow(List<CatalogAsset> wagons, string chosenLoco, string chosenWagons, System.Action<string, string> send)
         {
             VisualElement row = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
             foreach (CatalogAsset wagon in wagons)
             {
                 string id = wagon.FullId;
                 row.Add(Tile(IconKind.Box, id, Translations.T(wagon.Definition.Name), id == chosenWagons,
-                    () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, chosenLoco, id))));
+                    () => send(chosenLoco, id)));
             }
 
             return row;
@@ -295,7 +365,7 @@ namespace OpenSquare.UI
         static Button Tile(IconKind icon, string assetId, string name, bool chosen, System.Action click) =>
             Tile(new Icon(icon), assetId, name, chosen, click);
 
-        static Button Tile(Icon icon, string assetId, string name, bool chosen, System.Action click)
+        internal static Button Tile(Icon icon, string assetId, string name, bool chosen, System.Action click)
         {
             var tile = new Button(click);
             tile.AddToClassList("os-tool");

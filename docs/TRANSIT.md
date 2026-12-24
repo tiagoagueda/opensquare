@@ -4613,6 +4613,17 @@ and a road or track keeps its whole width off one on the level
 back. Where track with a loading place is cut, the place is cut with it; one with a
 single position stays whole on the longer side.
 
+**Drawn** (`FreightPlaceView`). The models of `core.freight-parts`, which
+`FreightPartModels` lays out in a part's own axes and `FreightPartPoses` puts on the
+map: beside a track each piece follows its bends, on the ground stacks and tanks
+stand on their own height and buildings level. Each terminal is one `ModelSet`, so
+its containers and cars are drawn in instanced batches. What lies there is counted
+every two seconds, once for all terminals (`TerminalRooms.Recount`), and shows in 16
+steps; only a terminal that looks different is placed again. Trailer beds stand
+swung out while a train is in. A gantry has masts behind its rows, a hump a tower
+where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
+keeps its ground free). Buffer stops are the railway's.
+
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
 bulldozer ([ROADS.md](ROADS.md), "Clearing an area"), which can be undone.
