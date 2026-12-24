@@ -103,6 +103,34 @@ namespace OpenSquare.Tests
             Assert.That(gate.Closed(7), Is.True);
         }
 
+        [Test]
+        public void TheHoursCountSurvivesASave()
+        {
+            var cap = new AirportCurfew(CurfewScheme.None, 2, NoiseRules.Default);
+            var gate = new CurfewGate { Curfew = cap, UsualPerHour = id => 12 };
+            gate.SetTime(12, 111);
+            gate.Moved(9);
+            gate.Moved(7);
+            gate.Moved(7);
+            Assert.That(gate.Closed(7), Is.True);
+
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) gate.Write(w);
+            stream.Position = 0;
+            var loaded = new CurfewGate { Curfew = cap, UsualPerHour = id => 12 };
+            loaded.Moved(3);
+            using (var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true)) loaded.Read(r);
+            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            loaded.SetTime(12, 111);
+            Assert.That(loaded.Closed(7), Is.True, "still used up in the same hour");
+            Assert.That(loaded.CountOf(9), Is.EqualTo(1));
+            Assert.That(loaded.CountOf(3), Is.EqualTo(0));
+            loaded.SetTime(13, 112);
+            Assert.That(loaded.Closed(7), Is.False);
+            gate.Clear();
+            Assert.That(gate.CountOf(7), Is.EqualTo(0));
+        }
+
         // ---------------------------------------------------------------- the log
 
         [Test]

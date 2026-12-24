@@ -267,7 +267,8 @@ namespace OpenSquare.Core.Air
         /// <summary>Movements an hour: what was logged over the time watched, with the estimate for the rest.</summary>
         static double Blend(MovementLog log, uint type, int hour, bool takeOff, double estimate)
         {
-            if (log == null) return estimate;
+            // Nothing watched yet: the estimate to the last bit, as before the airport had a log (a loaded game always has one).
+            if (log == null || !(log.Seconds[hour] > 0)) return estimate;
             return (log.Count(type, hour, takeOff) * 3600 + estimate * EstimateSeconds) / (log.Seconds[hour] + EstimateSeconds);
         }
 

@@ -164,6 +164,7 @@ namespace OpenSquare.Simulation.Transport
         public static void Reset()
         {
             Traffic.Clear();
+            AirportNoiseSession.Gate.Clear();
             Loaded();
         }
 
@@ -277,10 +278,12 @@ namespace OpenSquare.Simulation.Transport
             int logs = traffic.LogsPublished;
             traffic.Step(SimConstants.TickSeconds, AirTrafficSession.Airfields, AirTrafficSession.TypesOn(clock.CalendarMs), bounds,
                 wind.UpwindX, wind.UpwindZ, wind.Speed);
-            if (traffic.LogsPublished == logs) return;
-            // The contours follow the movements logged.
-            AirportNoiseSession.MarkDirty();
-            NoiseSession.Stale = true;
+            if (traffic.LogsPublished != logs)
+            {
+                // The contours follow the movements logged.
+                AirportNoiseSession.MarkDirty();
+                NoiseSession.Stale = true;
+            }
         }
     }
 }
