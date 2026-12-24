@@ -85,6 +85,7 @@ namespace OpenSquare.UI
             // Every car park, depot, stop and station in the catalogue; the id is the type's, after "transport.".
             foreach (TransportFacilityType type in TransportCatalog.Types)
             {
+                if (FreightHud.Replaces(type)) continue; // drawn with the freight tools, whole or in parts (#1363)
                 string id = type.Id;
                 string menu = type.IsParking ? parking : buses;
                 List(TransportGroups.Of(type), new HudTool

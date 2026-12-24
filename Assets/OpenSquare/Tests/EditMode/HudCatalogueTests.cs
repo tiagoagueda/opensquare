@@ -36,6 +36,8 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, string> NoHudEntry = new Dictionary<string, string>
         {
             ["utility:power.solar"] = "Retired: the drawn solar plant took its place. One in an older city stays and works.",
+            ["facility:rail.freight.sidings"] = "Built with the freight tools (#1363): ready-made, or drawn from parts. One in an older city stays until it is converted.",
+            ["facility:rail.goods.shed"] = "Built with the freight tools (#1363): ready-made, or drawn from parts. One in an older city stays until it is converted.",
         };
 
         readonly List<(string key, bool listed)> m_Types = new List<(string, bool)>();
@@ -118,6 +120,7 @@ namespace OpenSquare.Tests
             FerryHud.Register(m_Tools.AddComponent<FerryTool>());
             AirTourHud.Register(m_Tools.AddComponent<AirTourTool>());
             PathToolsHud.Register(m_Tools.AddComponent<PathTool>());
+            FreightHud.Register(m_Tools.AddComponent<FreightTool>());
             TransportHud.ListAll();
 
             void Each(string catalogue, IEnumerable<string> ids)

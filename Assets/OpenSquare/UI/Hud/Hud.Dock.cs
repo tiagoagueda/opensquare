@@ -303,7 +303,9 @@ namespace OpenSquare.UI
             for (int i = 0; i < options.Count; i++)
             {
                 HudMenuOption o = options[i];
-                if (o.Shown != null && InTray(o, tab) && o.Shown()) signature = signature * 31 + i + 1;
+                if (o.Shown == null || !InTray(o, tab) || !o.Shown()) continue;
+                // Its picture too: a button may show what it was set to (a yard track's use, #1363).
+                signature = (signature * 31 + i + 1) * 31 + (o.LucideIcon?.GetHashCode() ?? 0);
             }
 
             return signature;
