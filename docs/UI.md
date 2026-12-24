@@ -802,7 +802,8 @@ An old yard's card (`FreightYardInspector`) ends with what it would be as a
 terminal of parts: the goods it would no longer take, its room for the others,
 trains, people and upkeep before and after (`YardConversion.Preview`, kept for ten
 seconds at most), and the button that rebuilds it, off with the reason where it
-cannot be. The texts of both are in `FreightTerminalFacts` (Unity-free,
+cannot be. Once it is rebuilt, by whichever player, the terminal's card opens in
+its place (`ISucceededInspector`). The texts of both are in `FreightTerminalFacts` (Unity-free,
 `FreightHudTests`). Not covered: naming a terminal, and hours other than the three.
 
 ### Inspecting

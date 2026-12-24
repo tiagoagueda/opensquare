@@ -33,7 +33,7 @@ namespace OpenSquare.UI
     /// offer changes, so a click is never lost. Below them is what the yard
     /// would be as a terminal of parts, and the button that rebuilds it (#1363).
     /// </summary>
-    public sealed class FreightYardInspector : IInspector
+    public sealed class FreightYardInspector : IInspector, ISucceededInspector
     {
         public static readonly FreightYardInspector Instance = new FreightYardInspector();
 
@@ -70,7 +70,16 @@ namespace OpenSquare.UI
         }
 
         public bool Exists(EntityManager em, in InspectTarget target) =>
-            target.Entity != Entity.Null && em.Exists(target.Entity) && em.HasComponent<TransportFacility>(target.Entity);
+            target.Entity != Entity.Null && em.Exists(target.Entity) && em.HasComponent<TransportFacility>(target.Entity) && YardConversion.TerminalOf(em, target.Entity) == Entity.Null;
+
+        /// <summary>A converted yard's facility stays, for its key, but it is a terminal now, whoever converted it: that one's card opens in place of this.</summary>
+        public bool Became(EntityManager em, in InspectTarget target, out IInspector inspector, out InspectTarget became)
+        {
+            Entity terminal = YardConversion.TerminalOf(em, target.Entity);
+            inspector = FreightTerminalInspector.Instance;
+            became = new InspectTarget(terminal);
+            return terminal != Entity.Null;
+        }
 
         public void Fill(EntityManager em, in InspectTarget target, InspectView view)
         {
@@ -133,19 +142,21 @@ namespace OpenSquare.UI
         /// <summary>Seconds a preview stays at most: what stands around the yard may have changed.</summary>
         const float PreviewSeconds = 10f;
 
-        string m_PreviewOf, m_Refusal;
+        string m_PreviewOf, m_Refusal, m_ConvertSays;
+        VisualElement m_Convert;
         float m_PreviewUntil;
         ConversionPreview m_Preview;
 
         /// <summary>
         /// What rebuilding the yard as a terminal of parts would change, and the button that does it: the goods it would no
         /// longer take, what it keeps of the others, its trains, its people and its upkeep, as pictures with the figures on
-        /// mouse-over. The same plan the command carries out; where it would be refused, the button is off and says why.
+        /// mouse-over. The same plan the command carries out; where it would be refused, the button is off and says why. Made
+        /// again only when it says something else, so a click is not lost to the card's refresh.
         /// </summary>
         void FillConvert(EntityManager em, Entity yard, float3 at, string choice, InspectView view)
         {
             if (!YardConversion.CanConvert(em, yard)) return;
-            string of = $"{yard.Index}:{yard.Version}|{FreightQueries.Version}|{Simulation.Roads.RoadNetworkEditor.GetVersion(em)}|{choice}";
+            string of = $"{yard.Index}:{yard.Version}|{FreightQueries.Version}|{Simulation.Roads.RoadNetworkEditor.GetVersion(em)}|{choice}|{Translations.Language}";
             if (of != m_PreviewOf || Time.unscaledTime >= m_PreviewUntil)
             {
                 m_PreviewOf = of;
@@ -155,6 +166,20 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: Heading on an old freight yard's card: what changes when it is rebuilt from tracks, loading places and stores that can each be changed.
             view.Section(IconKind.Construction, Translations.T("As a terminal of parts"));
+            string says = of + "|" + m_Refusal + "|" + (m_Preview == null ? string.Empty
+                : $"{m_Preview.Trains}|{m_Preview.Wagons}|{m_Preview.Posts}|{m_Preview.YearlyBillBefore}|{m_Preview.YearlyBillAfter}|{string.Join(",", m_Preview.GoodsThatStop)}|{string.Join(",", m_Preview.Caps)}");
+            if (m_Convert == null || says != m_ConvertSays)
+            {
+                m_ConvertSays = says;
+                m_Convert = ConvertRows(at);
+            }
+
+            view.Add(m_Convert);
+        }
+
+        VisualElement ConvertRows(float3 at)
+        {
+            var rows = new VisualElement();
             VisualElement row = Ui.Box("os-dock-option-row");
             if (m_Preview != null)
             {
@@ -176,7 +201,7 @@ namespace OpenSquare.UI
                 row.Add(FreightTerminalInspector.Shown(null, IconKind.Money, FreightTerminalFacts.Bill(m_Preview.YearlyBillBefore, m_Preview.YearlyBillAfter), m_Preview.YearlyBillAfter > m_Preview.YearlyBillBefore));
             }
 
-            view.Add(row);
+            rows.Add(row);
             var button = new Button(() => CommandQueue.Enqueue(new ConvertYardCommand(at)));
             button.AddToClassList("os-icon-button");
             button.Add(new Icon(IconKind.Construction));
@@ -188,7 +213,8 @@ namespace OpenSquare.UI
             buttons.Add(button);
             // A button that is off shows no tooltip of its own.
             if (m_Preview == null && m_Refusal != null) buttons.Add(FreightTerminalInspector.Shown(null, IconKind.Warning, Translations.T(m_Refusal), true));
-            view.Add(buttons);
+            rows.Add(buttons);
+            return rows;
         }
 
         /// <summary>The track nearest the yard, then each gauge the rules' main and commuter lines come in; the yard's is lit.</summary>

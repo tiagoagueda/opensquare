@@ -112,6 +112,8 @@ namespace OpenSquare.UI
             Learn(em, terminal);
             view.Title(IconKind.Freight, FreightQueries.NameOf(t));
             view.Lens("transit.lines");
+            view.Edit(FreightHud.PlaceId);
+            view.Role(FreightHud.PlaceId);
             if (m_Model == null) return;
             PartOf picked = m_Parts.Find(p => p.Id == m_Picked);
             view.GoTo(FreightQueries.Middle(em, picked.Id != 0 ? picked.Entity : m_Parts.Count > 0 ? m_Parts[0].Entity : terminal));
@@ -264,7 +266,7 @@ namespace OpenSquare.UI
                 ? Translations.N(staff.Jobs, "{0} job", "{0} jobs")
                 : Translations.T(fact.English, staff.Workers, staff.Jobs);
             // TRANSLATORS: On a railway goods terminal's card, under its number of workers: short of staff it loads and unloads more slowly. {0} is a share, such as 60%.
-            if (staff.Staffing < 1f) text += "\n" + Translations.T("Works at {0} of its speed", Math.Max(0.25f, staff.Staffing).ToString("P0"));
+            if (staff.Staffing < 1f) text += "\n" + Translations.T("Works at {0} of its speed", DisplayUnits.Permille((int)Math.Round(Math.Max(0.25f, staff.Staffing) * 100f) * 10));
             row.Add(Shown(null, IconKind.Work, text, staff.Workers >= 0 && staff.Workers < staff.Jobs));
             // TRANSLATORS: On a railway goods terminal's card. {0} is the money its places, stores and gates cost the city each year, without wages.
             row.Add(Shown(null, IconKind.Money, Translations.T("Upkeep a year: {0}", MunicipalBudget.Money(staff.UpkeepCentsPerYear)), false));

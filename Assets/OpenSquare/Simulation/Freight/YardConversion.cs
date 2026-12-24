@@ -40,6 +40,18 @@ namespace OpenSquare.Simulation.Freight
             return converted;
         }
 
+        /// <summary>The terminal an old yard was made into; null while it is an old yard.</summary>
+        public static Entity TerminalOf(EntityManager em, Entity facility)
+        {
+            if (facility == Entity.Null) return Entity.Null;
+            foreach (Entity e in FreightQueries.All<FreightTerminal>(em))
+            {
+                if (em.GetComponentData<FreightTerminal>(e).Facility == facility) return e;
+            }
+
+            return Entity.Null;
+        }
+
         /// <summary>The transport building at a point, but never an old yard that is a terminal now: it has no building to point at, and its parts have commands of their own.</summary>
         public static Entity FindStanding(EntityManager em, float3 point, float radius, System.Func<TransportFacilityType, bool> accept = null)
         {

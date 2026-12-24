@@ -17,6 +17,7 @@ using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.UI;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -183,6 +184,28 @@ namespace OpenSquare.Tests
             FreightTerminalTrain train = Em.GetComponentData<FreightTerminalTrain>(Only<FreightTerminal>());
             Assert.That(train.Automatic, Is.Zero);
             Assert.That(train.Train.ToString(), Is.EqualTo("a/loco|a/wagon"));
+
+            // Stock nobody sells any more: the hours can change, another such train cannot be chosen.
+            int number = Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>()).Number;
+            Assert.That(Do(new SetTerminalTrainCommand(number, "a/loco", "a/wagon", 0, 1_440, 127)).Reason, Is.Null);
+            Assert.That((int)Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>()).CloseMinute, Is.EqualTo(1_440));
+            Assert.That(Do(new SetTerminalTrainCommand(number, "a/other", "a/wagon", 0, 1_440, 127)).Reason, Is.Not.Null);
+        }
+
+        [Test]
+        public void AnOldYardsCardTurnsIntoItsTerminals()
+        {
+            Entity yard = Yard(Shed);
+            var target = new InspectTarget(yard);
+            FreightYardInspector card = FreightYardInspector.Instance;
+            Assert.That(card.Exists(Em, target), Is.True);
+            Assert.That(card.Became(Em, target, out _, out _), Is.False);
+            Do(new ConvertYardCommand(YardAt));
+            Assert.That(card.Exists(Em, target), Is.False, "its facility stays, but nothing on the old card works any more");
+            Assert.That(card.Became(Em, target, out IInspector next, out InspectTarget became), Is.True);
+            Assert.That(next, Is.SameAs(FreightTerminalInspector.Instance));
+            Assert.That(became.Entity, Is.EqualTo(Only<FreightTerminal>()));
+            Assert.That(next.Exists(Em, became), Is.True);
         }
 
         [Test]
