@@ -227,8 +227,10 @@ namespace OpenSquare.Simulation.Freight
             Entity best = Entity.Null;
             float bestOff = float.PositiveInfinity, bestMiddle = float.PositiveInfinity;
             var ground = new List<Rect2>();
+            var box = new float4(point.xz, point.xz);
             foreach (Entity e in All<T>(em))
             {
+                if (!MayReach(em, e, box, reach)) continue;
                 ground.Clear();
                 Footprint(em, e, ground);
                 float off = float.PositiveInfinity;

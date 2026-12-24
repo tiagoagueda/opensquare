@@ -516,7 +516,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 foreach (Entity e in parts)
                 {
-                    if (e != except && (terminal == Entity.Null || TerminalOf(em, e) != terminal)) Footprint(em, e, other);
+                    if (e != except && (terminal == Entity.Null || TerminalOf(em, e) != terminal) && MayReach(em, e, all, 0f)) Footprint(em, e, other);
                 }
             }
 
@@ -690,10 +690,17 @@ namespace OpenSquare.Simulation.Freight
             float nearest = float.PositiveInfinity;
             int number = int.MaxValue;
             var theirs = new List<Rect2>();
+            var box = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
+            foreach (Rect2 r in ground)
+            {
+                float4 b = r.Bounds();
+                box = new float4(math.min(box.xy, b.xy), math.max(box.zw, b.zw));
+            }
+
             foreach (Entity e in parts)
             {
                 Entity terminal = TerminalOf(em, e);
-                if (terminal == Entity.Null || !em.Exists(terminal) || skipped.Contains(terminal)) continue;
+                if (terminal == Entity.Null || !em.Exists(terminal) || skipped.Contains(terminal) || !MayReach(em, e, box, reach)) continue;
                 theirs.Clear();
                 Footprint(em, e, theirs);
                 float d = float.PositiveInfinity;

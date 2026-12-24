@@ -69,14 +69,16 @@ namespace OpenSquare.Presentation.Transport
             if (world == null || !world.IsCreated) return;
             float now = Time.unscaledTime;
             uint ground = MapSession.Current?.DeltaRevision ?? 0;
-            if (world != m_World || m_Version != FreightQueries.Version || m_Catalog != AssetCatalog.Current || (ground != m_Ground && now >= m_NextGround))
+            bool edited = world != m_World || m_Version != FreightQueries.Version || m_Catalog != AssetCatalog.Current;
+            if (edited || (ground != m_Ground && now >= m_NextGround))
             {
                 m_World = world;
                 m_Version = FreightQueries.Version;
                 m_Catalog = AssetCatalog.Current;
                 m_Ground = ground;
                 m_NextGround = now + GroundEvery;
-                Rebuild(world.EntityManager);
+                if (edited) Rebuild(world.EntityManager);
+                else Settle(world.EntityManager);
             }
 
             if (m_Yards.Count > 0)
@@ -127,6 +129,18 @@ namespace OpenSquare.Presentation.Transport
                 Count(em.World, all: true);
             }
 
+            Towers(em);
+        }
+
+        /// <summary>The ground moved and nothing else: the same parts at its height now, without working the terminals out again.</summary>
+        void Settle(EntityManager em)
+        {
+            for (int i = 0; i < m_Yards.Count; i++) Place(em, m_Yards[i], i);
+            Towers(em);
+        }
+
+        void Towers(EntityManager em)
+        {
             m_Towers.Clear();
             foreach (Entity track in FreightQueries.All<FreightTrack>(em))
             {
