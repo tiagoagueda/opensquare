@@ -124,7 +124,7 @@ namespace OpenSquare.Core.Air
         static string s_RulesetCountry = string.Empty;
         static AerodromeRules s_Current;
         static NoiseRules s_Noise = NoiseRules.Default;
-        static string s_Country = string.Empty;
+        static string s_Country = string.Empty, s_Said;
 
         /// <summary>The noise sub-table (<c>aerodrome_rules.noise</c>, issue #1422); null for the defaults. Read apart from the fields above: <see cref="NoiseNow"/> is the one in force.</summary>
         public NoiseRules Noise;
@@ -138,8 +138,12 @@ namespace OpenSquare.Core.Air
 
         static void Refresh()
         {
+            // The rules are read in loops: nothing is worked out while the game names the same country (the same string).
+            string said = Setup.GameSetup.Current?.RailCountry;
+            if (ReferenceEquals(said, s_Said)) return;
             string country = CountryInForce(s_RulesetCountry);
             if (!string.Equals(country, s_Country, StringComparison.Ordinal)) Work(country);
+            s_Said = said;
         }
 
         static void Work(string country)
@@ -175,6 +179,7 @@ namespace OpenSquare.Core.Air
         {
             s_Base = rules;
             s_RulesetCountry = (country ?? string.Empty).Trim().ToUpperInvariant();
+            s_Said = Setup.GameSetup.Current?.RailCountry;
             Work(CountryInForce(s_RulesetCountry));
         }
 
