@@ -136,6 +136,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoTrackRunsOnFromTheEndALorryRampStandsAt()
+        {
+            Entity segment = Track();
+            RoadSegment data = Em.GetComponentData<RoadSegment>(segment);
+            Assert.That(FreightGuard.NodeRefusal(Em, data.End), Is.Null, "a free end");
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = TrackLength - 30f, To = TrackLength, Side = -1,
+                Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred };
+            LoadingPlacePlan plan = FreightQueries.Check(Em, segment, request);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            FreightEditor.AddPlace(Em, segment, plan, 1_000_00, 1_000_00);
+            Assert.That(FreightGuard.NodeRefusal(Em, data.End), Is.EqualTo(FreightGuard.TrackEndsAtRamp));
+            Assert.That(FreightGuard.NodeRefusal(Em, data.Start), Is.Null, "the line joins at the other end");
+        }
+
+        [Test]
         public void JoinedTracksCarryThePlacesOfBoth()
         {
             Entity first = Track(0f, 0f, 200f), second = Track(300f, 0f, 400f), joined = Track(600f);

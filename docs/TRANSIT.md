@@ -6921,6 +6921,64 @@ ferry lines from GTFS (`route_type` 4) and OSM (`route=ferry`) are
 recognised but left out of the import (`RealLines.Supported`), not opened
 as ferry lines.
 
+## Rolling roads
+
+A rolling road (#1363) is a freight train that carries whole lorries with their
+drivers out of the map and in. It is road traffic on rails, not rail goods: it
+uses the code of the car shuttles (next section) and never enters the freight
+book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
+`RollingRoadLines.cs` (line, train, headway, ramp, lorry park), and the
+`*.RollingRoad.cs` parts of `TransportSystem`, `BusService` and
+`CarShuttleSystem`. Tests: `RollingRoadTests`, `RollingRoadLinesTests`,
+`RollingRoadTrafficTests`.
+
+- **The terminal** is a freight terminal with a lorry ramp
+  (`LoadingPlaceKind.RollingRoadRamp`) and a gate; dock doors do not let lorries
+  in. The ramp is 30 m at the dead end of a straight loading track, and the tool
+  puts it there wherever on the track the pointer is. It is refused at firms'
+  sidings, and no track can be built on from the end it stands at. A lorry
+  waiting area (`FreightStorageKind.LorryPark`) adds a bay for
+  each 125 m2. The terminal may work goods too.
+- **Figures** (`RollingRoads.Figures`): a check-in booth a gate lane, 200 m of
+  queueing lane and 20 m more a bay, a loading lane a ramp. The train is a
+  locomotive and as many rolling-road wagons as the tracks with a ramp hold
+  together, 500 m at most, one lorry a wagon.
+- **Its line** (`TerminalServiceKind.RollingRoad`) runs beside the terminal's
+  goods trains to the nearest railway end that its train reaches from the ramp,
+  under a number of its own. Goods lines do not change for it, but a terminal
+  with both shares its trains between them. The rolling road's trains share
+  an hour, but leave no more often than they come back from beyond the map
+  (`RollingRoadLines.HeadwaySeconds`).
+- **At the terminal** a train stands 45 minutes, or as long as its lorries take
+  to drive off and on when that is longer, 10 minutes more for each cut, and
+  longer when the terminal is short of staff. Outside its hours nobody
+  sets out for it and nobody boards; the lorries queueing wait (a night is under
+  a minute of their clock, and trains are an hour apart), and a train that comes
+  in is unloaded.
+- **Who rides**: rigid and articulated lorries (`RollingRoadLines.MayRide`) with
+  a load to or from beyond the map by road, both ways. Vans, motorcycles and
+  goods with a UN class drive, and so does the lorry between a port and a firm.
+- **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
+  the value of time, kilometres and the fare by train, against time and
+  kilometres by road, beyond the map too. The ride is the way to the map edge
+  and half of the train's trip beyond it, both ways
+  (`RollingRoadLines.RideSeconds`). A refused quote (full lanes, closed,
+  no train) means the lorry drives.
+- **The journey** is a car shuttle's (`CarShuttleJourneys.StartRollingRoad`): out,
+  the lorry drives to the gate and its load is delivered beyond the map; in, it is
+  booked there and drives from the gate to the firm. Each load counts once in its
+  shipment. When the line goes, lorries on it are left behind and their loads
+  still delivered.
+- **Money**: the railway keeps the fare. It only weighs in the choice
+  (`rolling_road.fare`, #1581), so no line and no budget gets it. The city pays the
+  ramp's, the waiting area's and the gate's upkeep and staff.
+- **Visitors' cars** never use it: `BeyondGates` and `TakeBeyond` pass over
+  trains without places for cars.
+- **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
+  bays as the queue fills it. The ramp's model stands beside the end of its track
+  and rises towards it; lorries are not drawn driving over it.
+- **Saves**: in the car shuttles' section and the trains' own, both unchanged.
+
 ## Car shuttles
 
 Car shuttles (issue #1197) carry road vehicles on trains between two

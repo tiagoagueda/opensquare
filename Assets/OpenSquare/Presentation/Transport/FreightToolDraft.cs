@@ -595,6 +595,8 @@ namespace OpenSquare.Presentation.Transport
             float2 room = FreightDrawing.Room(m_Track);
             float2 span = Dragged(hit.xz) ? FreightDrawing.Stretch(m_Anchor, along, rule, room, m_Marks)
                 : FreightDrawing.Ghost(m_Phase == Phase.Dragging ? m_Anchor : along, rule, room, m_Marks);
+            // A lorry ramp stands only at the end of a track, so it goes there (#1363).
+            if (m_Kind == LoadingPlaceKind.RollingRoadRamp && RollingRoadLines.AtEnd(m_Track, along, rule, out float rampFrom, out float rampTo)) span = new float2(rampFrom, rampTo);
             if (!(span.y > span.x)) return;
             var draw = new DrawLoadingPlaceCommand(m_Track.Curve.Position(m_Track.Arc.TAt((span.x + span.y) / 2f)), span.x, span.y, (sbyte)m_Side, Width, m_Kind,
                 m_Flags & FreightPlaceRules.Current.FlagsOf(m_Kind), ProductOf(m_Kind == LoadingPlaceKind.TankRack, m_Kind == LoadingPlaceKind.GasRack));
@@ -776,6 +778,9 @@ namespace OpenSquare.Presentation.Transport
             long holds = FreightQueries.HoldsKg(em, m_Store, plan.Ground, place.Step, place.Product);
             // TRANSLATORS: By the cursor, how much a store at a railway goods terminal holds (#1363). {0} is a weight, such as "1,200 t"
             if (holds > 0) Offer.Note += "\n" + Translations.T("Holds {0}", DisplayUnits.Mass(holds / 1000.0, "#,0"));
+            int bays = m_Store == FreightStorageKind.LorryPark ? FreightPlaceRules.Current.LorryBays(plan.Ground.Area) : 0;
+            // TRANSLATORS: By the cursor, for a waiting area for lorries at a railway terminal (#1363). {0} is how many lorries can wait there.
+            if (bays > 0) Offer.Note += "\n" + Translations.N(bays, "Room for {0} lorry to wait", "Room for {0} lorries to wait");
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 

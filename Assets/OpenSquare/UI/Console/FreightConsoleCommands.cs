@@ -63,7 +63,9 @@ namespace OpenSquare.UI
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(FreightQueries.TerminalByNumber(em, m.Number));
                 // TRANSLATORS: Console output of freight list, a line for each goods terminal. {0} is its number; {1} its name; {2} how many loading places, {3} how many stores and {4} how many lorry gate lanes it has.
                 text.Append(Translations.T("{0}: {1} · loading places {2} · stores {3} · gate lanes {4}", m.Number, FreightQueries.NameOf(t), m.Places.Count, m.Stores.Count, m.GateLanes));
-                if (m.Missing != null) text.Append(" · ").Append(Translations.T(m.Missing));
+                string missing = RollingRoadLines.GoodsMissing(m);
+                if (missing != null) text.Append(" · ").Append(Translations.T(missing));
+                if (m.HasRamp) text.Append(" · ").Append(RollingRoadFacts.State(m, RollingRoadCard.Runs(em.World, m.Key)));
                 text.Append('\n');
             }
 

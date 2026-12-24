@@ -101,6 +101,10 @@ namespace OpenSquare.Core.Freight
         public bool HasStop;
         public float StopX, StopZ;
 
+        /// <summary>Where the rolling road's train stops, on the track of its first lorry ramp; without one, where the others do.</summary>
+        public bool HasRampStop;
+        public float RampX, RampZ;
+
         /// <summary>Trains still come in where the old yard's did.</summary>
         public bool LegacyAccess;
 
@@ -451,6 +455,12 @@ namespace OpenSquare.Core.Freight
                 Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0));
                 AddMetres(t.StopX);
                 AddMetres(t.StopZ);
+                if (t.HasRampStop)
+                {
+                    AddMetres(t.RampX);
+                    AddMetres(t.RampZ);
+                }
+
                 Add(t.Tracks.Count);
                 foreach (TerminalTrack track in t.Tracks)
                 {

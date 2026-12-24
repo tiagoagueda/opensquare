@@ -144,7 +144,8 @@ namespace OpenSquare.Simulation.Transport
 
             if (!m_Trains.TryGetValue(type.Id, out ShuttleTrain train))
             {
-                train = ShuttleTrain.Of(AssetCatalog.Current, type);
+                // A rolling road's (#1363): its wagons, whatever its locomotive's formation is.
+                train = type.Mode == TransitMode.Freight ? Core.Freight.RollingRoadLines.Places(AssetCatalog.Current, type) : ShuttleTrain.Of(AssetCatalog.Current, type);
                 m_Trains[type.Id] = train;
             }
 
@@ -172,7 +173,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         // The shuttle lines among the lines, and the work at their terminals.
-        void Step(BusService buses, ulong now)
+        internal void Step(BusService buses, ulong now)
         {
             int tps = SimConstants.TicksPerSecond;
             foreach (BusService.Line line in buses.Lines)
@@ -208,10 +209,14 @@ namespace OpenSquare.Simulation.Transport
                 int beyond = line.OutsideIndex == far ? 1 : line.OutsideIndex == first ? 0 : -1;
                 bool t0 = m_Terminals.TryGetValue(key0, out var term0), t1 = m_Terminals.TryGetValue(key1, out var term1);
                 float2 gate0 = t0 ? term0.gate : p0, gate1 = t1 ? term1.gate : p1;
+                (int, int, int) at0 = Figures(t0, term0.type);
+                if (line.Freight && !RollingRoadEnd(buses, line, out gate0, out at0)) continue; // #1363: CarShuttleSystem.RollingRoad.cs
+                // The time its legs take has the train's long stand in it, and the trip beyond the map all in the way back.
+                if (line.Freight) total = 2f * (outward = Core.Freight.RollingRoadLines.RideSeconds(math.distance(p0, p1), line.OutsideSeconds));
                 m_Ends[line.Number] = (gate0, gate1, key0, key1);
                 // Its ends for the quotes: where vehicles drive on and off.
                 ShuttleLine shuttle = Shuttles.Keep(line.Number, train, gate0.x, gate0.y, gate1.x, gate1.y, outward, total - outward, line.Suspended ? 0 : line.HeadwayNow, now);
-                Shuttles.SetEnds(shuttle, Figures(t0, term0.type), Figures(t1, term1.type), beyond, now);
+                Shuttles.SetEnds(shuttle, at0, Figures(t1, term1.type), beyond, now);
                 Shuttles.TrimRuns(shuttle, line.Runs.Count, now);
                 for (int i = 0; i < line.Runs.Count; i++)
                 {
@@ -246,7 +251,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     shuttle.Train = own;
-                    Shuttles.Work(shuttle, i, end, now, tps, DepartsAt(line, run, now));
+                    Shuttles.Work(shuttle, i, end, now, tps, line.Freight && RollingRoadClosed(line.Number) ? 0 : DepartsAt(line, run, now)); // closed: off, but nobody on
                     shuttle.Train = train;
                 }
             }
@@ -325,7 +330,8 @@ namespace OpenSquare.Simulation.Transport
             float2 from = trip.From.Position.xz, to = trip.To.Position.xz;
             foreach (ShuttleLine line in Shuttles.Lines)
             {
-                if (line.Beyond < 0 || !line.Running || !(GateOf(line.Number, 1 - line.Beyond) is float2 gate)) continue;
+                // Only one that takes cars: nobody drives his own onto a rolling road (#1363).
+                if (line.Beyond < 0 || !line.Running || line.Train.PlacesFor(ShuttleVehicle.Car) <= 0 || !(GateOf(line.Number, 1 - line.Beyond) is float2 gate)) continue;
                 bool comingIn = math.distancesq(from, gate) <= GateMetres * GateMetres;
                 bool goingOut = !comingIn && math.distancesq(to, gate) <= GateMetres * GateMetres;
                 if (!comingIn && !goingOut) continue;
@@ -350,7 +356,7 @@ namespace OpenSquare.Simulation.Transport
             var list = new List<(int, MapPoint)>();
             foreach (ShuttleLine line in Shuttles.Lines)
             {
-                if (line.Beyond < 0 || !line.Running || !line.Ends[1 - line.Beyond].IsTerminal || !(GateOf(line.Number, 1 - line.Beyond) is float2 gate)) continue;
+                if (line.Beyond < 0 || !line.Running || line.Train.PlacesFor(ShuttleVehicle.Car) <= 0 || !line.Ends[1 - line.Beyond].IsTerminal || !(GateOf(line.Number, 1 - line.Beyond) is float2 gate)) continue;
                 list.Add((line.Number, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y))));
             }
 
@@ -395,14 +401,6 @@ namespace OpenSquare.Simulation.Transport
 
         public void SetRollingRoads(IReadOnlyList<(Core.Freight.RollingRoadSite site, Core.Freight.RollingRoadFigures figures)> sites) =>
             RollingRoadSites = sites ?? Array.Empty<(Core.Freight.RollingRoadSite, Core.Freight.RollingRoadFigures)>();
-
-        /// <summary>
-        /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
-        /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
-        /// as every lorry does while no rolling road runs.
-        /// </summary>
-        public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, Core.Freight.FreightDirection direction,
-            TrafficTravelTimes driving, ulong now) => false;
 
         // ---------------------------------------------------------------- coaches
 

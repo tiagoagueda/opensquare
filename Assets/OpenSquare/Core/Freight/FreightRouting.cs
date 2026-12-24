@@ -153,11 +153,12 @@ namespace OpenSquare.Core.Freight
         static bool GoodsOpen(TerminalModel t) => t.HasGoodsPlaces && t.Missing == null;
 
         /// <summary>The trains of one service of a terminal (<see cref="Trains"/>), with the usual container train's sizes.</summary>
-        public static int TrainsOf(TerminalModel t, TerminalServiceKind kind, FreightTrackRules rules)
+        /// <param name="lorries">False where its rolling road has no line, for want of a train or a way: its goods trains then share with none.</param>
+        public static int TrainsOf(TerminalModel t, TerminalServiceKind kind, FreightTrackRules rules, bool lorries = true)
         {
             TerminalFigures goods = t.Figures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres);
             if (t.Parcels) return Trains(goods.TrainsHeld, goods.UsableMetres, 0f).goods;
-            TerminalFigures rolling = t.RollingRoadOpen ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
+            TerminalFigures rolling = lorries && t.RollingRoadOpen ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
             bool open = GoodsOpen(t);
             int held = open ? goods.TrainsHeld : rolling.TrainsHeld;
             (int forGoods, int forRolling) = Trains(held, open ? goods.UsableMetres : 0f, rolling.UsableMetres);

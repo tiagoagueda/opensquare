@@ -435,6 +435,8 @@ namespace OpenSquare.Simulation.Freight
                 }
             }
 
+            RampStops(em, stops, reached);   // the rolling road's: FreightQueries.RollingRoad.cs
+
             foreach ((Entity _, TerminalModel m) in models)
             {
                 if (!own.TryGetValue(m.Number, out List<long> list)) continue;

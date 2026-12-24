@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Freight
         public long End;
         public int Trains;
         public int HeadwaySeconds;
+
+        /// <summary>What it carries: goods, or whole lorries with their drivers (<see cref="RollingRoadLines"/>).</summary>
+        public TerminalServiceKind Service;
     }
 
     /// <summary>
@@ -41,8 +44,9 @@ namespace OpenSquare.Core.Freight
         /// <param name="ends">The railway ends, in order.</param>
         /// <param name="used">Line numbers taken already; those given here are added.</param>
         /// <param name="reaches">Whether trains run between a yard and an end, by their keys.</param>
+        /// <param name="lorriesReach">The same for a rolling road's train and its ramp; null: as <paramref name="reaches"/>.</param>
         public static List<FreightLinePlan> Lines(IReadOnlyList<FreightPlace> yards, IReadOnlyList<FreightPlace> stations, IReadOnlyList<(long id, MapPoint at)> ends,
-            HashSet<int> used, Func<long, long, bool> reaches)
+            HashSet<int> used, Func<long, long, bool> reaches, Func<long, long, bool> lorriesReach = null)
         {
             var lines = new List<FreightLinePlan>();
             var open = new List<FreightPlace>();
@@ -65,7 +69,7 @@ namespace OpenSquare.Core.Freight
                 return yes;
             }
 
-            // A rolling road's line is phase 2's (#1363).
+            // The rolling roads' lines come last (RollingRoadLines), under numbers of their own.
             // A firm's siding has a line of its own and is never an end's.
             var served = new List<TerminalModel>(terminals);
             served.AddRange(sidings);
@@ -102,7 +106,9 @@ namespace OpenSquare.Core.Freight
                 lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds });
             }
 
-            foreach (TerminalModel t in terminals) ShareTrains(lines, t);
+            int goodsLines = lines.Count;
+            RollingRoadLines.Add(lines, yards, ends, used, lorriesReach ?? Reaches);
+            foreach (TerminalModel t in terminals) ShareTrains(lines, goodsLines, t);
             return lines;
         }
 
@@ -110,16 +116,20 @@ namespace OpenSquare.Core.Freight
         public static bool OpenForGoods(TerminalModel t) => t.Firm == 0 && !t.Parcels && t.HasGoodsPlaces && t.Missing == null;
 
         // Its trains are the terminal's (2 to 6 by what it holds), also where several ends have their line to it: at least one each, the first lines the rest.
-        static void ShareTrains(List<FreightLinePlan> lines, TerminalModel t)
+        // The lines from goodsLines on are the rolling roads': a terminal's goods trains share with its own, where that runs.
+        static void ShareTrains(List<FreightLinePlan> lines, int goodsLines, TerminalModel t)
         {
             var mine = new List<int>();
+            bool lorries = false;
             for (int i = 0; i < lines.Count; i++)
             {
-                if (lines[i].Yard == t.Key) mine.Add(i);
+                if (lines[i].Yard != t.Key) continue;
+                if (i < goodsLines) mine.Add(i);
+                else lorries = true;
             }
 
             if (mine.Count == 0) return;
-            int trains = FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current);
+            int trains = FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current, lorries);
             for (int k = 0; k < mine.Count; k++)
             {
                 FreightLinePlan line = lines[mine[k]];

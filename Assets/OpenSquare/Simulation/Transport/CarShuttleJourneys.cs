@@ -229,6 +229,19 @@ namespace OpenSquare.Simulation.Transport
             }, shuttles, from, gate, driveSeconds, false, tick);
         }
 
+        /// <summary>
+        /// A lorry's load by rolling road (#1363): out, from its firm to the terminal's gate and past the map edge, where its trip
+        /// ends; or in, booked beyond the map, and from the gate to its firm.
+        /// </summary>
+        public void StartRollingRoad(CarShuttles shuttles, long shipment, DeliveryVehicle vehicle, float handlingSeconds, in ShuttleQuote quote, float2 firm, float2 gate, bool import, ulong tick)
+        {
+            Start(new ShuttleJourney
+            {
+                Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1,
+                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
+            }, shuttles, firm, gate, quote.DriveThereSeconds, import, tick);
+        }
+
         /// <summary>A coach of a line booked at the terminal it has driven to (it drives as its line's run): its ticket.</summary>
         public long BookCoach(CarShuttles shuttles, int line, int fromEnd, int coachLine, int coachRun, ulong tick)
         {
