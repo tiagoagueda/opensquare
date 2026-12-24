@@ -180,7 +180,7 @@ namespace OpenSquare.Core.Transit
         /// its pads takes <paramref name="driveMinutes"/>. With <paramref name="routeOf"/>, each line's
         /// way over the town is planned again for the day (#425: the town grows under it), and a
         /// line whose way the rules now refuse does not fly, nor one whose craft may no longer use
-        /// a pad that is in a congested area by now (<see cref="Air.HeliportReview.Class1Refuses"/>).
+        /// a pad that is in a congested area by now (<see cref="Air.HeliportReview.Grounds"/>).
         /// </summary>
         public void Update(long calendarMs, Func<long, HeliPad?> padOf, Func<HeliPad, HeliPad, float> driveMinutes, int residents, int airportPassengersPerDay,
             Func<string, HelicopterServiceType> typeOf, Func<HeliPad, HeliPad, HeliRoute> routeOf = null)
@@ -202,7 +202,7 @@ namespace OpenSquare.Core.Transit
                 HeliPad? a = padOf?.Invoke(l.FromPad), b = padOf?.Invoke(l.ToPad);
                 l.Flying = type != null && a.HasValue && b.HasValue && year >= type.AvailableYear;
                 // A pad the town has closed in on since the line opened takes class 1 craft only (issue #1444).
-                if (l.Flying && (Air.HeliportReview.Class1Refuses(a.Value, type) || Air.HeliportReview.Class1Refuses(b.Value, type))) l.Flying = false;
+                if (l.Flying && (Air.HeliportReview.Grounds(a.Value, type) || Air.HeliportReview.Grounds(b.Value, type))) l.Flying = false;
                 if (!l.Flying) continue;
                 if (routeOf != null)
                 {
@@ -228,7 +228,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Why a line's craft may not fly to one of its pads (untranslated), or null: the class 1 rule at a
-        /// pad on a roof or in a congested area (issue #1444). Pads that are gone say nothing.
+        /// pad in a congested area (issue #1444). Pads that are gone say nothing.
         /// </summary>
         public static string GroundedReason(HeliLine line, Func<long, HeliPad?> padOf, Func<string, HelicopterServiceType> typeOf)
         {
@@ -236,7 +236,7 @@ namespace OpenSquare.Core.Transit
             foreach (long id in line == null ? new long[0] : new[] { line.FromPad, line.ToPad })
             {
                 HeliPad? pad = padOf?.Invoke(id);
-                if (pad.HasValue && Air.HeliportReview.Class1Finding(pad.Value, type) is Air.AirportFinding f && f.Level == Air.FindingLevel.Refuse) return f.Message;
+                if (pad.HasValue && Air.HeliportReview.Grounds(pad.Value, type)) return Air.HeliportReview.Class1Finding(pad.Value, type)?.Message;
             }
 
             return null;

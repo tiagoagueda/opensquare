@@ -341,7 +341,7 @@ namespace OpenSquare.Core.Air
 
                 foreach (AirportPart s in plan.Of(AirportPartKind.HeliStand))
                 {
-                    if (s.Value != 0 && s.Value != pad.Id) continue;
+                    // Whichever pad it serves: a stand on another pad's area is as much in the way (issue #1444).
                     if (Dist(pad.At, s.At) < size.Site * 0.5) Refuse(Translations.Mark("A stand is on a pad's take-off or safety area."), s.Id);
                 }
 
@@ -418,9 +418,12 @@ namespace OpenSquare.Core.Air
                 Translations.Mark("A single-engine helicopter should not fly to a rooftop pad or over a congested area; a twin-engine one can."), 0);
         }
 
-        /// <summary>Whether the class 1 rule keeps a craft from flying to a pad.</summary>
-        public static bool Class1Refuses(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null) =>
-            Class1Finding(pad, type, rules) is AirportFinding f && f.Level == FindingLevel.Refuse;
+        /// <summary>
+        /// Whether the class 1 rule stops a line that is there from flying to a pad: only while the pad is in a
+        /// congested area. A rooftop was one when the line opened, so a line of an older save goes on flying to it.
+        /// </summary>
+        public static bool Grounds(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null) =>
+            pad.Congested && Class1Finding(pad, type, rules) is AirportFinding f && f.Level == FindingLevel.Refuse;
 
         /// <summary>
         /// What using <paramref name="pad"/> with a shuttle of <paramref name="type"/> costs the pad

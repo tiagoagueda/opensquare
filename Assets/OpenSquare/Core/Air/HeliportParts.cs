@@ -34,6 +34,9 @@ namespace OpenSquare.Core.Air
             if (!HeliportCatalog.IsHeliKind(p.Kind)) return $"{p.Kind} is not a heliport part";
             if (p.Points.Count != 1) return $"A {p.Kind} has one point, not {p.Points.Count}";
             string Range(string what, double v, double min, double max) => v >= min && v <= max ? null : $"{what} {v} of a {p.Kind} is not from {min} to {max}";
+            // A number its kind does not have stays 0, so none travels or is saved that nothing reads.
+            bool pad = p.Kind == AirportPartKind.HeliPad, sized = pad || p.Kind == AirportPartKind.HeliStand;
+            if ((!sized && p.SizeX != 0f) || (!pad && p.SizeZ != 0f) || (!pad && p.Kind != AirportPartKind.HeliCharger && p.Count != 0)) return $"A {p.Kind} has a number that is not its kind's";
             switch (p.Kind)
             {
                 case AirportPartKind.HeliPad:
@@ -49,6 +52,40 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.HeliCharger: return Range("Power", p.Value, 1, MaxChargerKw) ?? Range("Stand", p.Count, 0, int.MaxValue);
                 default: return Range("Pad", p.Value, 0, int.MaxValue);
             }
+        }
+
+        /// <summary>
+        /// Why a part may not join a plan (untranslated), or null: the pad or stand it names is not one of the plan's, or
+        /// it is farther than <see cref="JoinM"/> from the parts of a heliport (<paramref name="heliport"/>; an airport's own
+        /// ground is asked elsewhere), or there are as many as there may be. What the tool does not send but a peer can.
+        /// </summary>
+        public static string JoinRefusal(AirportPlan plan, AirportPart part, bool heliport)
+        {
+            if (plan == null || part == null) return null;
+            bool Is(int id, AirportPartKind kind) => id == 0 || plan.Find(id)?.Kind == kind;
+            bool known = part.Kind == AirportPartKind.HeliCharger ? Is(part.Count, AirportPartKind.HeliStand)
+                : (part.Kind != AirportPartKind.HeliStand && part.Kind != AirportPartKind.HeliApproach) || Is(part.Value, AirportPartKind.HeliPad);
+            // TRANSLATORS: Refusal of the heliport tools: the pad or parking stand the new part was meant for is not there.
+            if (!known) return Translations.Mark("There is no such part.");
+            // TRANSLATORS: Refusal of the heliport tools: the click is too far from the heliport for the part to belong to it.
+            if (heliport && Gap(plan, part.At.x, part.At.z) > JoinM) return Translations.Mark("This is too far from the heliport.");
+            int n = 0;
+            foreach (AirportPart p in plan.Parts) n += HeliportCatalog.IsHeliKind(p.Kind) ? 1 : 0;
+            // TRANSLATORS: Refusal of the heliport tools: the heliport already has the most pads, stands, chargers and other parts it can have.
+            return n >= MaxParts ? Translations.Mark("There are as many parts as a heliport can have.") : null;
+        }
+
+        /// <summary>A roof pad's stands and chargers are within this many metres of its safety area: its deck reaches out to them, over whatever is below.</summary>
+        public const float DeckReachM = 40f;
+
+        /// <summary>Why a part of a plan may not stand on the deck of its roof pad (untranslated), or null: the deck does not reach that far.</summary>
+        public static string DeckRefusal(AirportPlan plan, AirportPart part)
+        {
+            if (part == null || (part.Kind != AirportPartKind.HeliStand && part.Kind != AirportPartKind.HeliCharger)) return null;
+            AirportPart pad = PadOf(plan, part);
+            if (pad == null || !HeliportDesign.IsElevated(pad) || Gap(pad, part.At.x, part.At.z) <= DeckReachM) return null;
+            // TRANSLATORS: Refusal of the heliport tools: a parking stand or a charger goes on the same deck as the landing pad on the roof, and the click is too far from it.
+            return Translations.Mark("This is too far from the pad on the roof.");
         }
 
         /// <summary>The headings of a pad's paths: the first as given, the others spread evenly to the one opposite it (as the presets lay them, <see cref="HeliportPresets.Build"/>).</summary>

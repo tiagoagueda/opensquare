@@ -175,6 +175,60 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(HeliportParts.Problem(Part(AirportPartKind.HeliCharger, value: 1_000_000)));
             Assert.IsNotNull(HeliportParts.Problem(Part(AirportPartKind.Terminal)));
             Assert.IsNotNull(HeliportParts.Problem(null));
+            // What the kind has no use for, and the airport's own command.
+            Assert.IsNotNull(HeliportParts.Problem(Part(AirportPartKind.HeliCharger, value: 150, d: float.NaN)));
+            Assert.IsNotNull(HeliportParts.Problem(Part(AirportPartKind.HeliFireCover, value: 1, count: 9)));
+            Assert.IsNotNull(HeliportParts.Problem(Part(AirportPartKind.HeliStand, d: 13f, height: 5f)));
+            Assert.IsNotNull(AirportPartLimits.Problem(Pad(d: 90f)));
+            Assert.IsNull(AirportPartLimits.Problem(Pad()));
+        }
+
+        [Test]
+        public void APartJoinsOnlyWhatIsThereAndNear()
+        {
+            var plan = new AirportPlan();
+            int pad = HeliportParts.Add(plan, Pad(), 2)[0].Id;
+            int stand = HeliportParts.Add(plan, Part(AirportPartKind.HeliStand, 30f, 0f, d: 13f), 0)[0].Id;
+            string Join(AirportPart p, bool heliport = true) => HeliportParts.JoinRefusal(plan, p, heliport);
+            Assert.IsNull(Join(Part(AirportPartKind.HeliStand, 0f, 60f, value: pad, d: 13f)));
+            Assert.IsNull(Join(Part(AirportPartKind.HeliCharger, 39f, 0f, value: 150, count: stand)));
+            StringAssert.Contains("no such part", Join(Part(AirportPartKind.HeliStand, 0f, 60f, value: 999, d: 13f)));
+            StringAssert.Contains("no such part", Join(Part(AirportPartKind.HeliCharger, 39f, 0f, value: 150, count: pad)), "a pad is not a stand");
+            StringAssert.Contains("no such part", Join(Part(AirportPartKind.HeliApproach, value: stand)));
+            StringAssert.Contains("too far", Join(Pad(5_000f)));
+            Assert.IsNull(Join(Pad(5_000f), false), "an airport is asked of its own ground");
+            Assert.IsNull(HeliportParts.JoinRefusal(null, Pad(5_000f), true), "a new heliport goes anywhere");
+            while (plan.Parts.Count < HeliportParts.MaxParts) plan.Add(Part(AirportPartKind.HeliFireCover, 25f, 0f, value: 1));
+            StringAssert.Contains("as many parts", Join(Part(AirportPartKind.HeliFireCover, 25f, 0f, value: 1)));
+        }
+
+        [Test]
+        public void ARoofPadsDeckReachesOnlySoFar()
+        {
+            var plan = new AirportPlan();
+            HeliportParts.Add(plan, Pad(0f, 0f, 0f, 13f, 30f, Roof()), 2);
+            Assert.IsNull(HeliportParts.DeckRefusal(plan, Part(AirportPartKind.HeliStand, 30f, 0f, d: 13f)));
+            StringAssert.Contains("too far", HeliportParts.DeckRefusal(plan, Part(AirportPartKind.HeliStand, 100f, 0f, d: 13f)));
+            StringAssert.Contains("too far", HeliportParts.DeckRefusal(plan, Part(AirportPartKind.HeliCharger, 100f, 0f, value: 150)));
+            var ground = new AirportPlan();
+            HeliportParts.Add(ground, Pad(), 2);
+            Assert.IsNull(HeliportParts.DeckRefusal(ground, Part(AirportPartKind.HeliStand, 100f, 0f, d: 13f)), "on the ground it stands on its own");
+            foreach (AirportPreset p in AirportPresets.Heliports)
+            {
+                AirportPlan built = HeliportPresets.Build(p, 0f, 0f, 0f);
+                foreach (AirportPart part in built.Parts) Assert.IsNull(HeliportParts.DeckRefusal(built, part), p.Id);
+            }
+        }
+
+        [Test]
+        public void AStandKeepsOffEveryPadNotOnlyItsOwn()
+        {
+            var plan = new AirportPlan();
+            HeliportParts.Add(plan, Pad(), 2);
+            int far = HeliportParts.Add(plan, Pad(60f), 2)[0].Id;
+            AirportPlan trial = plan.Clone();
+            HeliportParts.Add(trial, Part(AirportPartKind.HeliStand, 3f, 0f, value: far, d: 13f), 0);
+            StringAssert.Contains("stand is on a pad", HeliportParts.Refusal(plan, trial));
         }
 
         [Test]
@@ -374,6 +428,17 @@ namespace OpenSquare.Tests
             type.Class1 = true;
             lines.Update(Start + 4 * Day, PadOf, null, 100_000, 5_000, _ => type);
             Assert.IsTrue(lines.Line(n).Flying, "a twin-engine craft flies on");
+        }
+
+        [Test]
+        public void AnOlderLineToARooftopOutOfTheTownFliesOn()
+        {
+            HelicopterServiceType type = Single();
+            var roof = new HeliPad { Id = 1, HeightM = 30f, Passengers = true };
+            Assert.IsFalse(HeliportReview.Grounds(roof, type), "opened before the rule: the roof has not changed");
+            Assert.IsNotNull(HeliportReview.Class1Finding(roof, type), "though no new line may");
+            roof.Congested = true;
+            Assert.IsTrue(HeliportReview.Grounds(roof, type));
         }
 
         [Test]
