@@ -580,9 +580,10 @@ namespace OpenSquare.Tests.EditMode
         /// <summary>
         /// Runs the real Linux helper with /bin/sh in a folder of its own,
         /// where it can exist (the .NET tests in CI run on Linux): a "player"
-        /// that is a two-line script stands in for the game.
+        /// that is a two-line script stands in for the game. The programs in
+        /// <paramref name="tools"/>, if given, come before the system's.
         /// </summary>
-        (int exit, string install) RunLinuxHelper(string newPlayer)
+        (int exit, string install) RunLinuxHelper(string newPlayer, string tools = null)
         {
             // Ignore, not Assume: Unity's command line fails a run with an inconclusive test.
             if (!File.Exists("/bin/sh") || Path.DirectorySeparatorChar != '/') Assert.Ignore("needs a POSIX shell");
@@ -595,18 +596,22 @@ namespace OpenSquare.Tests.EditMode
             File.WriteAllText(Path.Combine(stage, "new", "OpenSquare.x86_64"), newPlayer);
             File.WriteAllText(Path.Combine(stage, "new", "OpenSquare_Data", "a"), "new data");
             File.WriteAllText(Path.Combine(stage, "pending.txt"), "x");
-            foreach (string exe in new[] { Path.Combine(install, "OpenSquare.x86_64"), Path.Combine(stage, "new", "OpenSquare.x86_64") })
-            {
-                using var chmod = System.Diagnostics.Process.Start("chmod", "+x \"" + exe + "\"");
-                chmod.WaitForExit();
-            }
+            MakeExecutable(Path.Combine(install, "OpenSquare.x86_64"));
+            MakeExecutable(Path.Combine(stage, "new", "OpenSquare.x86_64"));
 
             SelfUpgrade.HelperLaunch launch = SelfUpgrade.Helper(PlayerPlatform.LinuxX64, install, 999999, Version);
             var start = new System.Diagnostics.ProcessStartInfo(launch.FileName, launch.Arguments) { UseShellExecute = false };
             foreach (KeyValuePair<string, string> pair in launch.Environment) start.EnvironmentVariables[pair.Key] = pair.Value;
+            if (tools != null) start.EnvironmentVariables["PATH"] = tools + ":" + Environment.GetEnvironmentVariable("PATH");
             using var helper = System.Diagnostics.Process.Start(start);
             Assert.That(helper.WaitForExit(60000), Is.True, "the helper finishes");
             return (helper.ExitCode, install);
+        }
+
+        static void MakeExecutable(string file)
+        {
+            using var chmod = System.Diagnostics.Process.Start("chmod", "+x \"" + file + "\"");
+            chmod.WaitForExit();
         }
 
         /// <summary>What is left in the work folder, for a failure's message (#1230): empty when it is gone.</summary>
@@ -644,6 +649,22 @@ namespace OpenSquare.Tests.EditMode
                 Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"), "run " + run);
                 Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started, run " + run + Left(install));
             }
+        }
+
+        [Test]
+        public void TheLinuxHelperTriesAgainWhenTheWorkFolderCannotBeRemovedAtFirst()
+        {
+            // #1230: an rm whose first removal of a folder fails, as when another program still has a file in it.
+            string tools = Path.Combine(m_Root, "tools");
+            string rm = Path.Combine(tools, "rm");
+            Directory.CreateDirectory(tools);
+            File.WriteAllText(rm, "#!/bin/sh\nfailed=\"$OS_UPGRADE_INSTALL/../rm-failed\"\n"
+                                  + "if [ \"$1\" = -rf ] && [ ! -e \"$failed\" ]; then : > \"$failed\"; exit 1; fi\nexec /bin/rm \"$@\"\n");
+            if (Path.DirectorySeparatorChar == '/') MakeExecutable(rm);
+            var (exit, install) = RunLinuxHelper("#!/bin/sh\necho ok > \"$OS_UPGRADE_STAGE/started.txt\"\n", tools);
+            Assert.That(exit, Is.EqualTo(0));
+            Assert.That(File.Exists(Path.Combine(m_Root, "rm-failed")), Is.True, "the first removal failed");
+            Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the second one held" + Left(install));
         }
 
         [Test]
