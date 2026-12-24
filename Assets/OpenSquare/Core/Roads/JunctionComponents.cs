@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Roads
     [InternalBufferCapacity(4)]
     public struct JunctionArmSetting : IBufferElementData
     {
-        /// <summary>The road segment the setting is for; ignored once that segment is gone (a split or a bulldozer).</summary>
+        /// <summary>The road segment the setting is for; ignored once that segment is gone. A split hands it to the piece that still meets the node (<see cref="JunctionCarryOver"/>, #1626).</summary>
         public Entity Segment;
 
         public ArmSettings Arm;
@@ -42,7 +42,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>Index in the node's <see cref="JunctionSignalStage"/> buffer.</summary>
         public byte Stage;
 
-        /// <summary>The roads it comes from and goes to; the same road for a crossing. Ignored once either is gone.</summary>
+        /// <summary>The roads it comes from and goes to; the same road for a crossing. Ignored once either is gone; a split hands them to its piece here (#1626).</summary>
         public Entity From;
         public Entity To;
 
@@ -67,7 +67,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>For any lane of the road.</summary>
         public const byte AnyLane = byte.MaxValue;
 
-        /// <summary>The road the lanes come from; <see cref="Entity.Null"/> for any. A rule on a road that is gone is ignored.</summary>
+        /// <summary>The road the lanes come from; <see cref="Entity.Null"/> for any. A rule on a road that is gone is ignored; a split hands it to its piece here (#1626).</summary>
         public Entity FromSegment;
 
         /// <summary>Lane index in that road's cross-section (<see cref="NetLane.Index"/>), or <see cref="AnyLane"/>.</summary>

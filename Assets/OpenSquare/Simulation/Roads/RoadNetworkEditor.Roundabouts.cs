@@ -512,6 +512,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 KeepEndFilters(em, filter, firstPiece, lastPiece);
+                JunctionEditor.CarryOverSplit(em, cut.Segment, cut.Data, cut.Section, controls, firstPiece, lastPiece); // #1626: the junctions at its far ends keep what was set there
             }
 
             foreach (RoundaboutCut cut in cuts)

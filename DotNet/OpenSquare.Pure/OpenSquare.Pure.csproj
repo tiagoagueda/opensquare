@@ -437,6 +437,8 @@
     <Compile Include="$(OsDir)Core\Roads\ArcLength.cs" />
     <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
+    <Compile Include="$(OsDir)Core\Roads\JunctionComponents.cs" />
+    <Compile Include="$(OsDir)Core\Roads\JunctionCarryOver.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\ApproachLines.cs" />
