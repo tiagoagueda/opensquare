@@ -60,6 +60,20 @@ namespace OpenSquare.Tests
             Assert.That(refusal.Reason, Is.EqualTo("first"));
         }
 
+        [Test]
+        public void AReasonThatNamesTheCauseComesBeforeOneThatDoesNotAsFarAlong()
+        {
+            var refusal = new LineRefusal();
+            Assert.That(refusal.Offer("no way from the depot", 0), Is.True);   // a tram of another gauge than the track's
+            Assert.That(refusal.Offer("too steep from the depot", 0, true), Is.True, "the one of its gauge says why (#1339)");
+            Assert.That(refusal.Offer("too steep for another too", 0, true), Is.False, "the first of those stands");
+            Assert.That(refusal.Offer("no way from the depot", 0), Is.False);
+            Assert.That(refusal.Reason, Is.EqualTo("too steep from the depot"));
+            Assert.That(refusal.Offer("no way from stop 1", 1), Is.True, "further along still comes first");
+            Assert.That(refusal.Offer("too steep from the depot", 0, true), Is.False);
+            Assert.That(refusal.Reason, Is.EqualTo("no way from stop 1"));
+        }
+
         /// <summary>A street on the ground along z = 0 (x 0 to 300) and a deck along z = 10, 20 m up (x 0 to 300), not joined.</summary>
         static TravelGraph StreetAndDeck(out int[] ground, out int[] deck)
         {

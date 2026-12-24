@@ -53,7 +53,8 @@ namespace OpenSquare.Tests
 
             trams = new BusService();
             trams.Rebuild(sim, new[] { Line("tram.heritage") }, 0);
-            Assert.That(trams.Lines[0].CutSteep, Is.Null, "the heritage tram climbs 9 %");
+            Assert.That(trams.Lines[0].Suspended, Is.False, "the heritage tram climbs 9 %");
+            Assert.That(trams.Lines[0].CutSteep, Is.Null);
         }
 
         [Test]

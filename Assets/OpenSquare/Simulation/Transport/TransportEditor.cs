@@ -1300,8 +1300,8 @@ namespace OpenSquare.Simulation.Transport
 
                         // The first reason, unless a later vehicle got further along the line: a train of another
                         // gauge cannot leave the depot at all, which says nothing of where the track is cut (#619).
-                        if (refusal.Reason == null || reached > refusal.Reached) cut = at;
-                        refusal.Offer(why, reached);
+                        // Nor does it hide the slope that stops one of the track's own gauge as early (#1339).
+                        if (refusal.Offer(why, reached, SteepOf(why) != null)) cut = at;
                         reason = refusal.Reason;
                     }
 
