@@ -225,6 +225,8 @@ namespace OpenSquare.Simulation.Freight
             if (track == null) return FreightQueries.NoTrack;
             FreightTrackRole role = FreightQueries.RoleOf(em, segment);
             if (role != FreightTrackRole.None && role != FreightTrackRole.Loading && role != FreightTrackRole.Siding) return LoadingPlaceChecks.OtherUse;
+            // Track may have been built on from its end since.
+            if (p.Kind == LoadingPlaceKind.RollingRoadRamp && !LoadingPlaceChecks.AtDeadEnd(track, p.From, p.To)) return LoadingPlaceChecks.NeedsEnd;
             if (FreightQueries.Overlapping(em, segment, p.Side, p.From, p.To, Entity.Null) != Entity.Null) return FreightQueries.PlaceThere;
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);

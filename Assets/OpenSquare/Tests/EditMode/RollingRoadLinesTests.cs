@@ -123,7 +123,7 @@ namespace OpenSquare.Tests
         {
             TerminalModel gateless = Ramp(3), apart = Ramp(3);
             gateless.GateLanes = 0;
-            apart.Connected = false;
+            apart.RampConnected = false;
             Assert.That(Plan(gateless), Is.Empty);
             Assert.That(Plan(apart), Is.Empty);
             Assert.That(Plan(Ramp(3), (_, __) => false), Is.Empty);

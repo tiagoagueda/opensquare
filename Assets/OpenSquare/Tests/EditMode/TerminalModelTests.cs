@@ -128,6 +128,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GoodsAndLorriesEachNeedTheirOwnTrackToReachTheLine()
+        {
+            TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.RollingRoadRamp));
+            t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = 400f, HasRamp = true });
+            t.GateLanes = 1;
+            var all = new[] { t };
+            ulong both = TerminalModel.TracksMark(all);
+            t.RampConnected = false;
+            Assert.That((t.Missing == null, t.RollingRoadOpen), Is.EqualTo((true, false)), "the ramp's track is not joined");
+            Assert.That(TerminalModel.TracksMark(all), Is.Not.EqualTo(both));
+            t.LegacyAccess = true;
+            Assert.That(t.RollingRoadOpen, Is.False, "the old yard's way in does not lead to a ramp");
+            t.LegacyAccess = false;
+            (t.Connected, t.RampConnected) = (false, true);
+            Assert.That((t.Missing == null, t.RollingRoadOpen), Is.EqualTo((false, true)), "the goods track is not joined");
+        }
+
+        [Test]
         public void TheTrainFillsTheLoadingTracksAndIsCutOverThem()
         {
             TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad));

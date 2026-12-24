@@ -173,11 +173,15 @@ namespace OpenSquare.Core.Freight
 
             if (length < rule.MinLength - 0.01f) plan.SayAll(new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooShort, length, rule.MinLength));
             plan.SayAll(Width(rule, r.Width));
-            if (r.Kind == LoadingPlaceKind.RollingRoadRamp && !((track.StartDeadEnd && from <= EndReach) || (track.EndDeadEnd && to >= track.Length - EndReach)))
+            if (r.Kind == LoadingPlaceKind.RollingRoadRamp && !AtDeadEnd(track, from, to))
                 plan.SayAll(new Judgement(LimitVerdict.Refuse, NeedsEnd, 0f, 0f));
             if (rail.Electrification == Electrification.Overhead && LoadingPlaceKinds.LiftsOver(r.Kind)) plan.SayAll(new Judgement(LimitVerdict.Warn, UnderWires, 0f, 0f));
             return plan;
         }
+
+        /// <summary>Whether a stretch reaches an end of its track where nothing goes on: the only place for a lorry ramp.</summary>
+        public static bool AtDeadEnd(PlatformTrack track, float from, float to) =>
+            (track.StartDeadEnd && from <= EndReach) || (track.EndDeadEnd && to >= track.Length - EndReach);
 
         static Judgement Width(PlaceRule rule, float width) => width > rule.WidestWidth + 0.01f
             ? new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooWide, width, rule.WidestWidth)
@@ -261,13 +265,13 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: why a loading place cannot be drawn beside this track: the player has marked the track for something else, such as sorting wagons.
         public static readonly string OtherUse = Translations.Mark("This track is for something else");
         // TRANSLATORS: why a loading place cannot be drawn on a firm's own land: this kind is only for public goods terminals.
-        static readonly string NotAtFirms = Translations.Mark("This kind of place is only for goods terminals, not for a firm's siding");
+        public static readonly string NotAtFirms = Translations.Mark("This kind of place is only for goods terminals, not for a firm's siding");
         // TRANSLATORS: why a loading place cannot be drawn: it runs past the end of the track.
         static readonly string OffTrack = Translations.Mark("It runs off the track");
         // TRANSLATORS: why a loading place cannot be drawn: it lies over railway points (where tracks part).
         static readonly string OverPoints = Translations.Mark("Too close to points");
         // TRANSLATORS: why the ramp for lorries cannot be drawn: it must stand where the track ends.
-        static readonly string NeedsEnd = Translations.Mark("The ramp must stand at the end of a track");
+        public static readonly string NeedsEnd = Translations.Mark("The ramp must stand at the end of a track");
         // TRANSLATORS: warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
         static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
         // TRANSLATORS: why lorry docks cannot be drawn: no road runs along their front.

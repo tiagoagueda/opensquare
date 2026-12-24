@@ -101,15 +101,18 @@ namespace OpenSquare.Core.Freight
         public bool HasStop;
         public float StopX, StopZ;
 
-        /// <summary>Where the rolling road's train stops, on the track of its first lorry ramp; without one, where the others do.</summary>
+        /// <summary>Where the rolling road's train stops, on the track of its first lorry ramp that reaches the line; false without one.</summary>
         public bool HasRampStop;
         public float RampX, RampZ;
 
         /// <summary>Trains still come in where the old yard's did.</summary>
         public bool LegacyAccess;
 
-        /// <summary>Its loading tracks reach a running line.</summary>
+        /// <summary>A track its goods or parcel trains are worked at reaches a running line.</summary>
         public bool Connected;
+
+        /// <summary>A track with a lorry ramp does: the rolling road's own way, for the ramp may stand on another track.</summary>
+        public bool RampConnected;
 
         /// <summary>Nobody has paid for the points to the line yet (a ready-made terminal's).</summary>
         public bool NeedsConnection;
@@ -434,7 +437,8 @@ namespace OpenSquare.Core.Freight
             return Firm != 0 && FirmGone ? NoFirm
                 : !any ? rolling ? NoRamp : Parcels && PlatformClosed != null ? PlatformClosed : NoPlace
                 : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
-                : LegacyAccess ? null : !Connected ? NotConnected : NeedsConnection ? NoConnection : null;
+                // The old yard's way in is for its goods trains; a ramp needs track of its own to the line, but no points are sold there.
+                : LegacyAccess && !rolling ? null : !(rolling ? RampConnected : Connected) ? NotConnected : NeedsConnection && !LegacyAccess ? NoConnection : null;
         }
 
         /// <summary>What it still needs before goods or parcel trains call, English, translated when shown; null when it is open (as <see cref="TerminalFigures.Missing"/>).</summary>
@@ -455,7 +459,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalModel t in terminals)
             {
                 Add(t.Key);
-                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0));
+                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0));
                 AddMetres(t.StopX);
                 AddMetres(t.StopZ);
                 if (t.HasRampStop)

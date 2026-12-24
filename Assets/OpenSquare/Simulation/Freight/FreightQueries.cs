@@ -424,19 +424,25 @@ namespace OpenSquare.Simulation.Freight
 
             foreach (Entity e in All<FreightTrack>(em)) segments[(long)PersistentIds.Of(em, e)] = e;
             YardTracks tracks = TracksFrom(em);
-            Dictionary<int, List<long>> own = tracks.TracksOf(beside);
+            var sidings = new HashSet<int>();
+            foreach ((Entity _, TerminalModel m) in models)
+            {
+                if (m.Firm != 0) sidings.Add(m.Number);
+            }
+
+            Dictionary<int, List<long>> own = tracks.TracksOf(beside, sidings);
             var ends = new List<long>();
             foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = tracks.Reached(ends);
             PutParcels(em, parcels, reached);
-            // Trains stop at the first place whose track they can reach, at a ramp only without another; on the track itself, for
+            // Trains stop at the first place whose track they can reach, at a ramp only where there is no place for goods; on the track itself, for
             // the middle of the pad may be as near to the next one. The places are in id order.
             for (int pass = 0; pass < 4; pass++)
             {
                 bool joined = pass < 2, atRamp = pass % 2 == 1;
                 foreach ((TerminalModel model, Entity segment, long id, bool ramp, float middle) in stops)
                 {
-                    if (model.HasStop || ramp != atRamp || reached.Contains(id) != joined) continue;
+                    if (model.HasStop || ramp != atRamp || reached.Contains(id) != joined || (ramp && model.HasGoodsPlaces)) continue;
                     PlatformTrack track = StationQueries.Track(em, segment);
                     if (track != null) PutStop(model, track.Curve.Position(track.Arc.TAt(middle)).xz);
                 }
@@ -455,7 +461,8 @@ namespace OpenSquare.Simulation.Freight
                         Segment = id, Role = arc.Role, Length = em.GetComponentData<RoadSegment>(segment).Length, HasPlace = placed.Contains((id, m.Number)), HasRamp = ramps.Contains((id, m.Number)),
                     };
                     m.Tracks.Add(track);
-                    m.Connected |= (track.HasPlace || track.HasRamp) && reached.Contains(id);
+                    m.Connected |= track.HasPlace && reached.Contains(id);
+                    m.RampConnected |= track.HasRamp && reached.Contains(id);
                 }
 
                 // A ready-made terminal's price has no connection in it: it opens when one is bought.

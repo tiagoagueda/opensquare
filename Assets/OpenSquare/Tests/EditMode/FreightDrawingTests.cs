@@ -75,6 +75,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFirmsSidingTakesNoTracksOfAPublicYard()
+        {
+            const FreightTrackRole L = FreightTrackRole.Loading, A = FreightTrackRole.Arrival, S = FreightTrackRole.Siding;
+            var siding = new HashSet<int> { 1 };
+            YardArc[] arcs = { Arc(1, 1, 2, L), Arc(2, 2, 3, A), Arc(3, 3, 4) };
+            Dictionary<int, List<long>> of = new YardTracks(arcs).TracksOf(new[] { (1L, 1), (1L, 2) }, siding);
+            Assert.That(of[1], Is.EqualTo(new long[] { 1 }), "though its number is the lower");
+            Assert.That(of[2], Is.EqualTo(new long[] { 1, 2, 3 }));
+
+            // The pad, then the firm's track, then the yard beyond it.
+            arcs = new[] { Arc(1, 1, 2, L), Arc(2, 2, 3, L), Arc(3, 3, 4, A), Arc(4, 4, 5) };
+            of = new YardTracks(arcs).TracksOf(new[] { (1L, 2), (2L, 1) }, siding);
+            Assert.That(of[1], Is.EqualTo(new long[] { 2 }));
+            Assert.That(of[2], Is.EqualTo(new long[] { 1, 3, 4 }), "the way there is the firm's, the yard is not");
+
+            arcs = new[] { Arc(1, 1, 2, L), Arc(2, 2, 3, S), Arc(3, 3, 4), Arc(4, 1, 5, L) };
+            of = new YardTracks(arcs).TracksOf(new[] { (1L, 1) }, siding);
+            Assert.That(of[1], Is.EqualTo(new long[] { 1, 2, 4 }), "with no public terminal there, still no sorting tracks");
+        }
+
+        [Test]
         public void ATrackIsConnectedWhenFreightTrainsReachItFromTheEdge()
         {
             YardArc[] arcs = { Arc(1, 1, 2, FreightTrackRole.None), Arc(2, 2, 3, FreightTrackRole.Loading), Arc(3, 2, 4, FreightTrackRole.None, freight: false), Arc(4, 4, 5, FreightTrackRole.Loading) };

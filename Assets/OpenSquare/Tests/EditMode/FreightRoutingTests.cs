@@ -120,7 +120,7 @@ namespace OpenSquare.Tests
             TerminalModel Closed(TerminalModel t, bool gate)
             {
                 if (gate) t.GateLanes = 0;
-                else t.Connected = false;
+                else t.Connected = t.RampConnected = false;
                 return t;
             }
 

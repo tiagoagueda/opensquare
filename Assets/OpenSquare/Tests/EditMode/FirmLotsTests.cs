@@ -166,6 +166,10 @@ namespace OpenSquare.Tests
             Assert.That(not, Is.EqualTo(new[] { "Coal" }));
             FirmLots.GoodsOf(Siding(LoadingPlaceKind.ContainerPad), Hairdresser(), goods, taken, not);
             Assert.That(taken.Concat(not), Is.Empty, "a service is not a good");
+            TerminalModel noWagon = Siding(LoadingPlaceKind.BulkPit);
+            noWagon.Wagons &= ~(1u << (int)StockClass.Bulk);
+            FirmLots.GoodsOf(noWagon, Works(), goods, taken, not);
+            Assert.That(taken, Is.Empty, "no wagon carries it");
         }
 
         [Test]
