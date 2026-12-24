@@ -1385,6 +1385,70 @@
   },
   "manager/transport.lines.panel": {
    "models": {}
+  },
+  "tool/transport.heli.part.charger": {
+   "models": {
+    "core.europe-airports/heli-charger": "a41b4b35c8856d1ba084bbb79b3b22c08ba06a59e5362d3eadc4cba7331d5c6c"
+   }
+  },
+  "tool/transport.heli.part.fire": {
+   "models": {
+    "core.europe-airports/heli-fire-station": "afa9c547fe1404a4be36f5a42948826a1010cb5596f9fb31e77b492b292aada8"
+   }
+  },
+  "tool/transport.heli.part.pad": {
+   "models": {
+    "core.europe-airports/heli-pad": "efbf2ccaa277f5ca94870b182c55bbf7183c54b6ea84f74f99af4640c6afbcd4"
+   }
+  },
+  "tool/transport.heli.part.path": {
+   "models": {
+    "core.europe-airports/heli-pad": "efbf2ccaa277f5ca94870b182c55bbf7183c54b6ea84f74f99af4640c6afbcd4",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "tool/transport.heli.part.stand": {
+   "models": {
+    "core.europe-airports/heli-stand": "7f33233e4768a606a1bb61f6bdb0a396ed49ca1217b1092fb124ab4d5daef16c",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "tool/transport.heli.port.heliport-ground": {
+   "models": {
+    "core.europe-airports/heli-pad": "efbf2ccaa277f5ca94870b182c55bbf7183c54b6ea84f74f99af4640c6afbcd4",
+    "core.europe-airports/heli-stand": "7f33233e4768a606a1bb61f6bdb0a396ed49ca1217b1092fb124ab4d5daef16c",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "tool/transport.heli.port.heliport-roof": {
+   "models": {
+    "core.europe-airports/heli-deck": "d9ba7e52d4314c7eacfc72b0bc053939dea89d514318cb4f37c7326256245737",
+    "core.europe-airports/heli-pad": "efbf2ccaa277f5ca94870b182c55bbf7183c54b6ea84f74f99af4640c6afbcd4",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "tool/transport.heli.port.heliport-twin": {
+   "models": {
+    "core.europe-airports/heli-fire-station": "afa9c547fe1404a4be36f5a42948826a1010cb5596f9fb31e77b492b292aada8",
+    "core.europe-airports/heli-pad": "efbf2ccaa277f5ca94870b182c55bbf7183c54b6ea84f74f99af4640c6afbcd4",
+    "core.europe-airports/heli-stand": "7f33233e4768a606a1bb61f6bdb0a396ed49ca1217b1092fb124ab4d5daef16c",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "tool/transport.heli.port.vertiport": {
+   "models": {
+    "core.europe-airports/heli-charger": "a41b4b35c8856d1ba084bbb79b3b22c08ba06a59e5362d3eadc4cba7331d5c6c",
+    "core.europe-airports/heli-stand": "7f33233e4768a606a1bb61f6bdb0a396ed49ca1217b1092fb124ab4d5daef16c",
+    "core.europe-airports/vertipad": "f48bb52cdb5efda0ceaa9f76f9208cd6622815c37265cd53182cb3f982d46b1c",
+    "core.europe-vehicles/evtol-air-taxi": "e1c670fe77f735961cfe7fe58bf2498c785e66f82f8ff9e2ec3da1c8f9712b52"
+   }
+  },
+  "tool/transport.heli.port.vertiport-roof": {
+   "models": {
+    "core.europe-airports/heli-deck": "d9ba7e52d4314c7eacfc72b0bc053939dea89d514318cb4f37c7326256245737",
+    "core.europe-airports/vertipad": "f48bb52cdb5efda0ceaa9f76f9208cd6622815c37265cd53182cb3f982d46b1c",
+    "core.europe-vehicles/evtol-air-taxi": "e1c670fe77f735961cfe7fe58bf2498c785e66f82f8ff9e2ec3da1c8f9712b52"
+   }
   }
  },
  "version": 1
