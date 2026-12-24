@@ -47,6 +47,11 @@ namespace OpenSquare.I18n
                     yield return text;
                 }
 
+                foreach (FoundText text in LandmarkBlueprintTexts(root, package))
+                {
+                    yield return text;
+                }
+
                 foreach (FoundText text in CalendarTexts(root, package))
                 {
                     yield return text;
@@ -89,6 +94,48 @@ namespace OpenSquare.I18n
                         yield return description;
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// The name of each landmark a package ships as one blueprint of
+        /// several units (issue #1623): the game shows it on the card of
+        /// the placed landmark and in the tourism panel. Other blueprints'
+        /// names (copies, station presets) are not shown translated.
+        /// </summary>
+        public static IEnumerable<FoundText> LandmarkBlueprintTexts(string root, string package)
+        {
+            if (!File.Exists(Path.Combine(package, ModManifest.FileName)))
+            {
+                yield break;
+            }
+
+            var found = new List<FoundText>();
+            try
+            {
+                using ModPackage opened = ModPackage.Open(package);
+                var errors = new List<string>();
+                foreach (Core.Blueprints.BlueprintEntry e in Core.Blueprints.BlueprintCatalog.Load(new[] { opened }, errors).Entries.OrderBy(e => e.Key, StringComparer.Ordinal))
+                {
+                    if (e.Blueprint?.Landmark == null || e.Blueprint.Units.Count == 0 || string.IsNullOrWhiteSpace(e.Blueprint.Name))
+                    {
+                        continue;
+                    }
+
+                    string rel = Path.GetRelativePath(root, Path.Combine(package, e.Path)).Replace('\\', '/');
+                    var name = new FoundText { Id = e.Blueprint.Name, File = rel, Line = 1 };
+                    name.Comments.Add($"name of the landmark {e.Key}, which stands as one in several pieces.");
+                    found.Add(name);
+                }
+            }
+            catch (ModException)
+            {
+                // the package tests report unreadable packages
+            }
+
+            foreach (FoundText text in found)
+            {
+                yield return text;
             }
         }
 

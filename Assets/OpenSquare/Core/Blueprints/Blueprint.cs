@@ -23,7 +23,8 @@ namespace OpenSquare.Core.Blueprints
     ///
     /// Format 3 (#1590) adds station presets (#1381, <c>BlueprintStations.cs</c>: transport facilities, stations,
     /// platforms, station parts and pre-modelled units, and how the preset meets track), the <c>landmark</c> block
-    /// (<c>BlueprintLandmark.cs</c>), and <c>requires</c>: features a file cannot do without, so a game that lacks one
+    /// (<c>BlueprintLandmark.cs</c>), a landmark's <c>units</c> with the datum of its heights (#1587,
+    /// <c>BlueprintUnits.cs</c>), and <c>requires</c>: features a file cannot do without, so a game that lacks one
     /// refuses the file instead of leaving its content out unsaid. Formats 1 and 2 (the station content before the
     /// landmark block, never released) still load; a blueprint with neither is written as format 1, so older games read it.
     /// </summary>
@@ -32,8 +33,8 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>The newest format this game reads (and writes, for a blueprint that holds a station or is a landmark: <see cref="Format"/>).</summary>
         public const int CurrentFormat = 3;
 
-        /// <summary>The format the file of this blueprint is written in: 3 when it holds station content (#1381), a landmark block or former ids (#1590), else 1.</summary>
-        public int Format => HasStation || Landmark != null || FormerIds.Count > 0 ? 3 : 1;
+        /// <summary>The format the file of this blueprint is written in: 3 when it holds station content (#1381), a landmark block, former ids, units, a datum or a real-map rule (#1590), else 1.</summary>
+        public int Format => HasStation || Landmark != null || FormerIds.Count > 0 || HasUnitContent ? 3 : 1;
 
         /// <summary>The largest file read, characters.</summary>
         public const int MaxChars = 4 * 1024 * 1024;
@@ -138,8 +139,8 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Roads, lines, facilities and service buildings held.</summary>
         public int PieceCount => Roads.Count + Lines.Count + Facilities.Count + Services.Count;
 
-        /// <summary>Whether it holds nothing at all (no station content either, #1381).</summary>
-        public bool IsEmpty => Props.Count == 0 && PieceCount == 0 && !HasStationPieces;
+        /// <summary>Whether it holds nothing at all (no station content, #1381, and no units, #1587, either).</summary>
+        public bool IsEmpty => Props.Count == 0 && PieceCount == 0 && !HasStationPieces && Units.Count == 0;
 
         // ---------- From and to a copy ----------
 
@@ -256,6 +257,7 @@ namespace OpenSquare.Core.Blueprints
             foreach (Prop p in Props) AddPackage(used, p.AssetId);
             foreach (Service s in Services) AddPackage(used, s.Id);
             foreach (Part p in Parts) AddPackage(used, p.Asset); // pre-modelled units (#1381)
+            foreach (Unit u in Units) AddPackage(used, u.Asset); // a landmark's units (#1587)
             return used;
         }
 
@@ -292,7 +294,8 @@ namespace OpenSquare.Core.Blueprints
             var o = new StringBuilder();
             o.Append("{\n");
             Field(o, "format", Format.ToString(CultureInfo.InvariantCulture));
-            if (Landmark != null) Field(o, "requires", "[" + Quote(LandmarkFeature) + "]");
+            List<string> requires = Requires();
+            if (requires.Count > 0) Field(o, "requires", Texts(requires));
             Field(o, "name", Quote(Name));
             if (Author.Length > 0) Field(o, "author", Quote(Author));
             if (Description.Length > 0) Field(o, "description", Quote(Description));
@@ -311,6 +314,7 @@ namespace OpenSquare.Core.Blueprints
             Field(o, "packages", packages.Append('}').ToString());
             if (FormerIds.Count > 0) Field(o, "former_ids", Texts(FormerIds));
             if (Landmark != null) Field(o, "landmark", WriteLandmark(Landmark));
+            WriteUnits(o); // the datum, the real-map rule and the units (#1587)
             List(o, "props", Props, p => "{\"asset\": " + Quote(p.AssetId) + ", \"x\": " + Num(p.X) + ", \"z\": " + Num(p.Z) + ", \"yaw\": " + Num(p.Yaw) +
                 (Math.Abs(p.Size - 1f) > 1e-4f ? ", \"size\": " + Num(p.Size) : string.Empty) + "}");
             List(o, "roads", Roads, r =>
@@ -380,7 +384,14 @@ namespace OpenSquare.Core.Blueprints
         /// <paramref name="problems"/>, when the file cannot be read at all: not JSON, too
         /// big, a newer format, nothing in it. A piece it cannot read is left out and said.
         /// </summary>
-        public static Blueprint Parse(string text, List<string> problems)
+        public static Blueprint Parse(string text, List<string> problems) => Parse(text, problems, fromPackage: false);
+
+        /// <summary>
+        /// As <see cref="Parse(string, List{string})"/>, saying where the text comes from: a package's file
+        /// (<paramref name="fromPackage"/>, the player's own included) may hold units and reach further (#1590, section 12);
+        /// pasted text keeps a copy's limits.
+        /// </summary>
+        public static Blueprint Parse(string text, List<string> problems, bool fromPackage)
         {
             if (problems == null) throw new ArgumentNullException(nameof(problems));
             if (string.IsNullOrWhiteSpace(text))
@@ -531,8 +542,10 @@ namespace OpenSquare.Core.Blueprints
                 return null;
             });
 
+            var takenIds = new HashSet<string>(StringComparer.Ordinal); // an id is one piece's in the whole file
             if (format >= 3) b.ReadLandmark(top, problems); // before the preset, whose old landmark flag gives way to it
-            if (format >= 2) b.ReadStation(top, problems); // station presets (#1381)
+            if (format >= 3) b.ReadUnits(top, fromPackage, takenIds, problems); // after the landmark, whose location a unit's latitude and longitude need
+            if (format >= 2) b.ReadStation(top, takenIds, problems); // station presets (#1381)
 
             if (b.IsEmpty)
             {

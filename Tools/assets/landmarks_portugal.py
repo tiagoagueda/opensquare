@@ -225,7 +225,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
-from europe_starter import REPO, num, quote  # noqa: E402
+from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
@@ -242,6 +242,12 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
+
+# Blueprints the pack ships beside its assets (docs/design/BLUEPRINTS.md, format 3): file name without its extension ->
+# the file's text. A landmark in several pieces is one blueprint whose units are those pieces (#1587, #1623); its
+# module adds it in register(g), from the same numbers its assets are written from.
+BLUEPRINTS = {}
+BLUEPRINT_FOLDER = "blueprints"
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, visitors=0,
@@ -2520,8 +2526,33 @@ def main():
     manifest = os.path.join(out, "manifest.toml")
     with open(manifest, encoding="utf-8") as f:
         text = f.read().replace("europe_city.py", "landmarks_portugal.py")
+    if BLUEPRINTS:
+        text += f'blueprints = ["{BLUEPRINT_FOLDER}"]\n'
     with open(manifest, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+    write_blueprints(out)
+    write_metas(out)   # again: write_pack wrote them before the blueprints were there
+
+
+def write_blueprints(out):
+    """The pack's blueprint files, and none that is no longer one of them."""
+    folder = os.path.join(out, BLUEPRINT_FOLDER)
+    wanted = {name + ".json" for name in BLUEPRINTS}
+    if os.path.isdir(folder):
+        for entry in sorted(os.listdir(folder)):
+            base = entry[:-5] if entry.endswith(".meta") else entry
+            if base not in wanted:
+                os.remove(os.path.join(folder, entry))
+        if not wanted:
+            os.rmdir(folder)
+            if os.path.exists(folder + ".meta"):
+                os.remove(folder + ".meta")
+    if not wanted:
+        return
+    os.makedirs(folder, exist_ok=True)
+    for name in sorted(BLUEPRINTS):
+        with open(os.path.join(folder, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(BLUEPRINTS[name])
 
 
 if __name__ == "__main__":

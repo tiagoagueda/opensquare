@@ -1267,8 +1267,20 @@ msgstr ""
 msgid "There is nothing of it left to replace."
 msgstr ""
 
+#. Why the removal tool left a piece of a landmark standing (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is removed as a whole."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
+msgstr ""
+
+#. Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is not moved alone."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExtractionPermitCommands.cs Assets/OpenSquare/Commands/HeightLimitCommands.cs Assets/OpenSquare/Commands/OilPipelineCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -2426,6 +2438,60 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} already stands in this city."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} does not stand in this year."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not put down: its piece {1} already stands in this city."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "It stands only at its real place, on a map made from it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Its real place is not on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Part of it would be off the map."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "A piece of it is not in the loaded packages: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint has no real place to stand at."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "It cannot be put down: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "There is no landmark with that number."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
@@ -36631,7 +36697,7 @@ msgid "Deleted: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
+msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
@@ -36683,8 +36749,38 @@ msgstr ""
 msgid "'{0}' is not one of your blueprints."
 msgstr ""
 
+#. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+msgid "No blueprint is placed in this city."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint place <key>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the blueprint's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "{0} has no real place: put it down with blueprint paste."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint remove <number>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "No placed blueprint has that number. Type blueprint placed for the list."
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "Removing {0} queued."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
@@ -51747,6 +51843,16 @@ msgstr ""
 #. A heading in the placed asset inspector, beside the notable icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Placed asset"
+msgstr ""
+
+#. A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+#, csharp-format
+msgid "{0}, one of its {1} pieces"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+msgid "Its pieces stand as one: none is moved or removed alone."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
@@ -69384,6 +69490,11 @@ msgstr ""
 #. description of the asset core.landmarks-oceania/sky-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
 msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
+msgid "Vasco da Gama Bridge"
 msgstr ""
 
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.

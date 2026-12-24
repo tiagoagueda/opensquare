@@ -254,6 +254,12 @@ namespace OpenSquare.UI
                 if (english != null) landmarks[p.Id] = Translations.T(english);
             }
 
+            // A landmark placed as one blueprint goes by the name of the whole (#1623).
+            foreach (PlacedBlueprints.Record whole in PlacedBlueprints.All(em))
+            {
+                foreach ((string _, int id) in whole.Units) landmarks[id] = Translations.T(whole.Name);
+            }
+
             List<AttractionRow> rows = TourismReport.Attractions(attractions, log);
             foreach (AttractionRow row in rows.Take(AttractionsListed))
             {

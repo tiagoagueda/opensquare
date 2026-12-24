@@ -711,6 +711,16 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The player acts as the state (<c>state.grid</c>); the commands check it again for the issuer (issue #818).</summary>
         static bool ActsAsState => OpenSquare.Core.Politics.GovernanceSession.LocalMay(OpenSquare.Core.Politics.Permissions.StateGrid);
 
+        /// <summary>The number of the placed blueprint the removal would take as a whole: a unit of it is under the cursor and nothing else is; null otherwise (#1623).</summary>
+        int? WholeUnderRemoval()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (!HasHover || world == null || !world.IsCreated) return null;
+            Unity.Mathematics.float2 at = PlacedAssets.Snap(Hover);
+            if (RemovePlacedAssetsCommand.IdsNear(world.EntityManager, at, RemoveRadius).Count > 0) return null;
+            return RemovePlacedAssetsCommand.WholeNear(world.EntityManager, at, RemoveRadius)?.Id;
+        }
+
         /// <summary>Why a structure under the cursor may not be removed, for another level's line under its decks (issue #818), translated; null otherwise.</summary>
         string RemovalRefusal()
         {
@@ -941,7 +951,9 @@ namespace OpenSquare.Presentation.Tools
 
                     break;
                 case Mode.Remove:
-                    CommandQueue.Enqueue(new RemovePlacedAssetsCommand(Hover, RemoveRadius) { AsState = ActsAsState });
+                    // On a piece of a landmark placed as one, with nothing else to take there, the whole goes (#1623).
+                    if (WholeUnderRemoval() is int whole) CommandQueue.Enqueue(new RemoveBlueprintCommand(whole) { AsState = ActsAsState });
+                    else CommandQueue.Enqueue(new RemovePlacedAssetsCommand(Hover, RemoveRadius) { AsState = ActsAsState });
                     break;
                 case Mode.Copy:
                     if (Held != null) PutCopyDown(Hover);
