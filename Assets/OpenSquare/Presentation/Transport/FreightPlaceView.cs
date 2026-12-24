@@ -235,7 +235,7 @@ namespace OpenSquare.Presentation.Transport
                     // Belts, lifts and cages stand on the deck of the platform, where the place is now; a closed one shows nothing.
                     ParcelStretch on = FreightQueries.ParcelsOn(em, p);
                     if (on.Closed != null) return;
-                    raised = FreightQueries.DeckHeight(em, on);
+                    raised = PlatformView.Top(em.GetComponentData<Platform>(on.Platform), StationQueries.Track(em, on.Segment)?.Section);
                     p = FreightQueries.Now(em, p);
                 }
 
