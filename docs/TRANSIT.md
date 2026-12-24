@@ -541,7 +541,10 @@ how many of each; its own type runs the rest of its vehicles
 the line runs is cut in order, and the line's own type may then run none).
 
 - **Which types.** Another type must fit the line's own
-  (`TransportEditor.MixFits`): the same mode, track gauge, wires and ends,
+  (`TransportEditor.MixFits`): the same mode, track gauge, wires and ends
+  (gauges compared as the line tool compares a tram with its track, #1344: a
+  tram that names none is standard gauge, 1435 and 1445 mm share a line,
+  1435 and 1450 mm do not; `Core/Transit/FleetFits.cs`),
   so every vehicle keeps to the line's route and depot; and the platforms
   must be long enough for each. A type joining the mix, or more of one,
   must be on sale today. Changing the line's own type drops the mix's types
@@ -670,7 +673,7 @@ service and acts only through commands:
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
 | Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
-| Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead (`UI/Hud/LinesPanel.Fleet.cs`, `Core/Transit/FleetSummary.cs`) |
+| Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead, with the builds for the gauges of the lines you have (a 1,450 mm low-floor tram where a line has that track, marked with its gauge, #1344) (`UI/Hud/LinesPanel.Fleet.cs`, `UI/Hud/LinesPanel.Builds.cs`, `Core/Transit/FleetSummary.cs`) |
 | Vehicle | A card per vehicle of the line's mode: length, electric, places, fleet needed, yearly cost, CO₂ (tonnes a year), and a battery figure when the range needs more vehicles. The chosen one is lit |
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
 | Timetable | Presets; weekday, Saturday and Sunday; the day as 24 hours shaded by frequency; per period: earlier or later, more or less often, split, join; same as weekdays; no service |
@@ -1156,7 +1159,19 @@ variable-gauge trains) stays 0 for none. Before #1307, 0 was standard gauge and
 
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
 track it can climb (or brake down). The hill tram is the one for old-town
-streets steeper than 8 %.
+streets steeper than 8 %. A line refused for a street too steep is told so
+(#1339): the refusal names the slope and what the line's trams climb, and a
+vehicle on sale that climbs it (of another track gauge only when none of the
+line's own does, and it says which), and the stretch is red on the map for
+45 seconds. A running line that a rebuilt street or a changed vehicle type
+cuts says the same on its card, which goes to the street and offers a vehicle
+that gets through; its stretch stays red while the card or the lines overlay
+is open. After loading a city, the lines that cannot climb their way any more
+are named in one notice. How it is found: the leg is routed again with slopes
+ignored, and what the type does not climb on that way is the reason
+(`Core/Transit/SteepStreets.cs`, `Simulation/Transport/SteepWays.cs`,
+`BusService.BlockingGrade`). Track that came with a mapped city is always
+climbed (#1319).
 
 **Trams and their side.** Trams keep to the tram side of the game's
 traffic sides (right by default). Where it differs from the road side, each
@@ -1175,7 +1190,14 @@ the depot (`TractionPower`). It draws at least 20 kW, plus each vehicle out
 at its wire energy per km times 18 km/h (63 kW a low-floor tram, 32 kW a
 trolleybus), and in a shortage it is shed after homes and shops. While a
 depot has no power its trams stand where they are and its trolleybuses run
-on their batteries.
+on their batteries. A line whose vehicles stand (trams, and trolleybuses
+without a battery) says so on its chip and its card, with the cause
+(not connected, too little electricity, tripped) on mouse-over and buttons
+to the depot and to the tools for a medium-voltage line or cable. Once it has
+stood for three checks (about 15 seconds) one notice names every line found so,
+with a way to the power lines; it comes again only after the line has had power
+for about five minutes (`Core/Transit/LineFeeds.cs`, #1338). What was told is not saved, so a
+loaded city whose lines stand tells it once more.
 
 **Third rail on the grid** (#1373). A metro or train on a third rail loads the
 city's grid like a wire: its depot draws its energy per km times 18 km/h for
@@ -4930,7 +4952,9 @@ stations (`rail.commuter` in the ruleset's networks):
   each gauge of the rules' main and commuter lines (`FreightTrains.YardGauges`),
   then no wires (diesels only), overhead wires or a third rail. A gauge is a
   drawn piece of track whose rails are as far apart as the gauge, from 600 mm
-  to 1668 mm (glyphs `os-gauge-<mm>`, `GlyphNames.Gauge` picks the nearest);
+  to 1676 mm (glyphs `os-gauge-<mm>`, `GlyphNames.Gauge` picks the nearest;
+  1600, 1668 and 1676 mm look alike at this size, so they carry their last
+  two figures between the rails, #1488);
   the millimetres show only on mouse-over. A click sends
   `SetFreightYardTrackCommand` (the yard's point, and the gauge and power, or
   back to the nearest track); a gauge the rules do not have is refused. The

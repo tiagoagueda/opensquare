@@ -13,6 +13,7 @@ height_m = 1.42
 storeys = 1
 available = "1900"
 icon = "droplets"
+props_menu = true
 regions = ["south-asia"]
 
 [capacity]

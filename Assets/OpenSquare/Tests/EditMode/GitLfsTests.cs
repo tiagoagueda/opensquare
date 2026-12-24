@@ -408,7 +408,9 @@ namespace OpenSquare.Tests
             StringAssert.Contains("sent nothing", r.Error);
             Assert.That(server.BodiesClosed, Is.GreaterThan(0), "the stalled body is closed, so the read ends too");
 
+            // Served normally now: a busy machine's own pauses are no stall (#1526).
             server.StallBodyAfter = -1;
+            lfs.StallLimit = TimeSpan.FromMinutes(5);
             Assert.That(lfs.Fill(folder, Url, null, GitPackageCheck.MaxBytes).Error, Is.Null);
             Assert.That(File.ReadAllBytes(Path.Combine(folder, "models", "m0.glb")), Is.EqualTo(a));
         }

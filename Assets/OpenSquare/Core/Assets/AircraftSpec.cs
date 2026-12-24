@@ -39,6 +39,7 @@ namespace OpenSquare.Core.Assets
     /// tod50_water_m = 490.0      # take-off distance over water to 50 ft
     /// min_depth_m = 1.2
     /// max_wave_m = 0.3
+    /// max_current_kt = 6         # left out: the ruleset's limit (issue #1439)
     /// amphibian = false
     /// </code>
     /// Plain data, no Unity.
@@ -53,7 +54,7 @@ namespace OpenSquare.Core.Assets
             "code_letter", "omgws_m", "omgws_band", "tail_height_m", "approach_speed_kt", "wake_category", "length_m", "fuselage_width_m",
             "boarding_doors", "holds", "fuel_l_per_km", "refuel_l_per_min", "field_length_m", "freighter",
             "d_m", "rd_m", "ucw_m", "perf_class_capable", "perf_class", "rtod_m",
-            "tod50_water_m", "min_depth_m", "max_wave_m", "amphibian",
+            "tod50_water_m", "min_depth_m", "max_wave_m", "max_current_kt", "amphibian",
         };
 
         /// <summary>Empty when not given.</summary>
@@ -69,7 +70,7 @@ namespace OpenSquare.Core.Assets
         public bool PerfClassCapable;
         public int PerfClass;
 
-        public double Tod50WaterM, MinDepthM, MaxWaveM;
+        public double Tod50WaterM, MinDepthM, MaxWaveM, MaxCurrentKt;
         public bool Amphibian;
 
         /// <summary>Reads an asset's <c>[vehicle_aircraft]</c> table; null when it has none. Throws <see cref="ModException"/> when it is wrong.</summary>
@@ -111,6 +112,7 @@ namespace OpenSquare.Core.Assets
                     case "tod50_water_m": s.Tod50WaterM = Num(id, kv, 0, 10_000); break;
                     case "min_depth_m": s.MinDepthM = Num(id, kv, 0, 50); break;
                     case "max_wave_m": s.MaxWaveM = Num(id, kv, 0, 10); break;
+                    case "max_current_kt": s.MaxCurrentKt = Num(id, kv, 0, 30); break;
                     case "amphibian": s.Amphibian = Flag(id, kv); break;
                     default: throw new ModException($"{id}: [{Table}] has no key '{kv.Key}' ({string.Join(", ", Keys)})");
                 }
@@ -164,6 +166,7 @@ namespace OpenSquare.Core.Assets
             if (Tod50WaterM > 0) w.Set("tod50_water_m", Tod50WaterM);
             if (MinDepthM > 0) w.Set("min_depth_m", MinDepthM);
             if (MaxWaveM > 0) w.Set("max_wave_m", MaxWaveM);
+            if (MaxCurrentKt > 0) w.Set("max_current_kt", MaxCurrentKt);
             if (Amphibian) w.Set("amphibian", true);
         }
     }

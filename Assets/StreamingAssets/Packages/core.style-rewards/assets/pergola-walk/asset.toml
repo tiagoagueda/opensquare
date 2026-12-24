@@ -12,6 +12,7 @@ depth_m = 10.09
 height_m = 3.19
 storeys = 1
 icon = "footprints"
+props_menu = true
 
 [capacity]
 households = 0

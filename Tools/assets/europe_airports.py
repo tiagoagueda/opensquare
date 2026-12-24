@@ -23,6 +23,13 @@ terminal-pier-wide (code E, 80 m gates), airport-fire-station-small, gse-chocks-
 gse-tail-stand (drawn-only stand props). The ground vehicles are core.vehicles-airport
 (Tools/assets/airport_vehicles.py).
 
+Heliport and vertiport parts (#1443), laid out by HeliportPieces (Core/Air): heli-pad and
+vertipad (made for a 13 m helicopter, scaled to the pad's), heli-stand, heli-charger,
+heli-fire-station, heli-fire-post (a foam monitor), and for a pad on a roof heli-deck,
+heli-column and heli-core, stretched to its size and height. gbas-station is the
+satellite landing system's ground station. The game negates glTF X, so the ones whose
+two sides differ are built as they stand in the game and mirrored last (mirror_x).
+
 Conventions
 -----------
 - A terminal's airside faces +Z, its forecourt -Z. The large terminal's
@@ -66,14 +73,15 @@ lowpoly.MATERIALS.update({
     "sock_orange": (0.95, 0.40, 0.08, 0.0, 0.8),
     "cladding_silver": (0.72, 0.74, 0.76, 0.5, 0.45),
     "fire_red": (0.78, 0.10, 0.08, 0.3, 0.5),
+    "vertiport_blue": (0.10, 0.28, 0.62, 0.0, 0.7),
 })
 
 AIRPORTS = Pack(
     "core.europe-airports",
     "European airport infrastructure",
-    "A regional and a large passenger terminal and two piers, a hangar, control towers and the lower air traffic tiers, airport fire stations, a jet bridge, a windsock, navigation aids and radars, a fuel farm with its hydrant pit and bowser bay, a cargo shed, a balloon crew hut, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
-    "Airports: terminals, piers, hangar, control towers, tower tiers, fire stations, jet bridge, windsock, navigation aids, radars, fuel parts, cargo shed, balloon crew hut, airship mast and hangar, stand, taxiway and runway pieces.",
-    "1.3.0", "Tools/assets/europe_airports.py")
+    "A regional and a large passenger terminal and two piers, a hangar, control towers and the lower air traffic tiers, airport fire stations, a jet bridge, a windsock, navigation aids and radars, a fuel farm with its hydrant pit and bowser bay, a cargo shed, heliport and vertiport parts, a balloon crew hut, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
+    "Airports: terminals, piers, hangar, control towers, tower tiers, fire stations, jet bridge, windsock, navigation aids, radars, fuel parts, cargo shed, heliport and vertiport parts, balloon crew hut, airship mast and hangar, stand, taxiway and runway pieces.",
+    "1.4.0", "Tools/assets/europe_airports.py")
 asset = AIRPORTS.asset
 
 GATE_SPACING = 40.0     # code C stand width (36 m span) and clearances
@@ -874,6 +882,238 @@ def gse_tail_stand(m):
         m.beam("yellow_paint", (sx * 0.45, 0.1, 0.0), (sx * 0.1, 2.9, 0.0), 0.1)
     m.box("yellow_paint", -0.4, 0.4, 1.2, 1.28, -0.08, 0.08)
     m.box("rubber", -0.35, 0.35, 2.8, 3.0, -0.25, 0.25)                                          # the pad under the tail
+
+
+# ---------------------------------------------------------------- heliport and vertiport parts (#1443)
+
+def mirror_x(m):
+    """Mirrors a finished model across X, windings and all: the game negates glTF X, so a model
+    built as it stands in the game is right again there."""
+    for pos, nor, idx in m.parts.values():
+        pos[:] = [(-x if x else 0.0, y, z) for x, y, z in pos]
+        nor[:] = [(-x if x else 0.0, y, z) for x, y, z in nor]
+        for i in range(0, len(idx), 3):
+            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
+    m.children[:] = [(name, (-o[0] if o[0] else 0.0, o[1], o[2]), c) for name, o, c in m.children]
+    for _, _, c in m.children:
+        mirror_x(c)
+
+
+# The design helicopter the pads are made for: D 13 m, so a 19.5 m take-off area, a 10.79 m touchdown circle and a 26 m site
+# (HeliportDesign.Size); the game scales them to the pad's own.
+HELI_D, HELI_FATO, HELI_TLOF, HELI_SITE = 13.0, 19.5, 10.79, 26.0
+
+
+def ring(m, mat, r0, r1, y, seg=36, t=0.005):
+    """A painted circle line between radii r0 and r1, lying at y."""
+    for i in range(seg):
+        a, b = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        c = [(r * math.cos(k), r * math.sin(k)) for r, k in ((r0, a), (r1, a), (r1, b), (r0, b))]
+        p = [(x, y, z) for x, z in c] + [(x, y + t, z) for x, z in c]
+        m.solid(mat, p, [(4, 5, 6, 7), (1, 2, 6, 5), (3, 0, 4, 7)])
+
+
+def pad_base(m, touchdown):
+    """The safety area, the take-off area with its edge marks and white lights, the touchdown circle with its green lights."""
+    s, f, t = HELI_SITE / 2, HELI_FATO / 2, HELI_TLOF / 2
+    slab(m, "concrete_light", -s, s, -s, s, t=0.05)
+    m.box("asphalt", -f, f, 0.05, 0.08, -f, f)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x0, x1 = sorted((sx * f, sx * (f - 3.0)))
+            z0, z1 = sorted((sz * f, sz * (f - 0.4)))
+            paint(m, "marking_white", x0, x1, z0, z1, y=0.08)
+            x0, x1 = sorted((sx * f, sx * (f - 0.4)))
+            z0, z1 = sorted((sz * (f - 0.4), sz * (f - 3.0)))
+            paint(m, "marking_white", x0, x1, z0, z1, y=0.08)
+    for k in (-1, 1):                                                                            # the dashes between the corners
+        a, b = sorted((k * f, k * (f - 0.4)))
+        paint(m, "marking_white", -1.5, 1.5, a, b, y=0.08)
+        paint(m, "marking_white", a, b, -1.5, 1.5, y=0.08)
+    m.frustum(touchdown, 0.0, 0.0, t, t, 0.08, 0.1, seg=36)
+    ring(m, "marking_white", t - 0.35, t, 0.1)
+    for i in range(12):
+        a = 2 * math.pi * (i + 0.5) / 12
+        m.frustum("light_green", (t + 0.25) * math.cos(a), (t + 0.25) * math.sin(a), 0.1, 0.07, 0.08, 0.16, seg=6)
+    e = f + 0.3
+    for k in range(4):
+        u = -e + k * e / 2
+        for x, z in ((u, -e), (e, u), (-u, e), (-e, -u)):
+            m.frustum("light_white", x, z, 0.1, 0.07, 0.05, 0.13, seg=6)
+
+
+@asset("heli-pad", "Helicopter pad", "A helicopter pad of a heliport: a touchdown circle with its white H and green lights in the middle of a 19.5 m square take-off area, with a clear safety area round it. The game sizes it for the longest helicopter the pad is built for.",
+       "prop", depth_m=0.6, icon="plane-landing")
+def heli_pad(m):
+    pad_base(m, "concrete_dark")
+    paint(m, "marking_white", -1.6, -0.95, -2.2, 2.2, y=0.1)                                      # the H, upright to the first approach
+    paint(m, "marking_white", 0.95, 1.6, -2.2, 2.2, y=0.1)
+    paint(m, "marking_white", -0.95, 0.95, -0.33, 0.33, y=0.1)
+
+
+@asset("vertipad", "Vertiport pad", "A vertiport pad for electric aircraft that take off straight up: a white V on a blue touchdown circle with green lights, in the middle of a 19.5 m square take-off area, with a clear safety area round it.",
+       "prop", depth_m=0.6, icon="plane-landing")
+def vertipad(m):
+    pad_base(m, "vertiport_blue")
+    for sx in (-1, 1):                                                                           # the V, upright to the first approach
+        c = [(sx * 2.0, 2.4), (sx * 1.2, 2.4), (0.0, -1.0), (0.0, -2.6)]
+        p = [(x, 0.1, z) for x, z in c] + [(x, 0.105, z) for x, z in c]
+        m.solid("marking_white", p, [(4, 5, 6, 7), (0, 1, 5, 4), (3, 0, 4, 7)])
+
+
+@asset("heli-stand", "Helicopter stand", "A stand where a helicopter or an electric aircraft parks, clear of the pad: a yellow circle 1.2 times as wide as the aircraft is long, with its lead-in line and the line its nose stops at.",
+       "prop", depth_m=0.5, icon="plane-landing")
+def heli_stand(m):
+    r = HELI_D * 1.2 / 2
+    m.frustum("apron_concrete", 0.0, 0.0, r, r, 0.0, 0.06, seg=36)
+    ring(m, "marking_yellow", r - 0.45, r - 0.2, 0.06)
+    paint(m, "marking_yellow", -0.1, 0.1, -r + 0.45, r * 0.4, y=0.06)                              # the lead-in line
+    paint(m, "marking_yellow", -1.2, 1.2, r * 0.4, r * 0.4 + 0.25, y=0.06)
+    ring(m, "marking_yellow", 1.4, 1.6, 0.06, seg=20)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.frustum("light_blue", (r - 0.6) * math.cos(a), (r - 0.6) * math.sin(a), 0.08, 0.06, 0.06, 0.13, seg=6)
+
+
+@asset("heli-charger", "Aircraft charger", "A fast charger for the electric aircraft of a vertiport: a power cabinet with its screen, a cooling unit beside it, and the thick cable with its plug on a post.",
+       "prop", depth_m=0.6, icon="plug-zap")
+def heli_charger(m):
+    m.box("concrete", -1.0, 1.0, 0.0, 0.1, -0.75, 0.75)
+    m.box("paint_white", -0.95, 0.15, 0.1, 1.8, -0.55, 0.35)                                       # the power cabinet
+    m.box("vertiport_blue", -0.97, 0.17, 1.8, 2.05, -0.57, 0.37)
+    m.box("window", -0.65, -0.15, 1.15, 1.5, 0.35, 0.37)                                           # its screen
+    for k in range(4):
+        m.box("paint_grey", -0.8, 0.0, 0.3 + k * 0.15, 0.36 + k * 0.15, 0.35, 0.37)                # louvres
+    m.box("paint_grey", 0.22, 0.92, 0.1, 1.1, -0.55, 0.05)                                         # the cooling unit
+    m.frustum("paint_black", 0.57, -0.25, 0.26, 0.26, 1.1, 1.14, seg=12)
+    m.frustum("steel", 0.72, 0.45, 0.06, 0.06, 0.1, 1.5, seg=8)                                    # the plug's post
+    m.box("yellow_paint", 0.6, 0.84, 1.2, 1.5, 0.45, 0.62)
+    m.beam("tyre", (0.15, 0.7, 0.2), (0.45, 0.2, 0.5), 0.08)
+    m.beam("tyre", (0.45, 0.2, 0.5), (0.72, 1.2, 0.55), 0.08)
+    mirror_x(m)
+
+
+@asset("heli-fire-station", "Heliport fire station", "The rescue and fire station of a heliport: one bay with a small fire engine behind a red door, a crew room beside it, a foam tank, and the windsock pilots land by.",
+       "service", storeys=1, jobs=6, depth_m=1.2, icon="flame")
+def heli_fire_station(m):
+    slab(m, "concrete_light", -7.0, 7.0, -5.0, 5.0, t=0.06)
+    m.box("render_grey", -6.5, -0.5, 0.06, 4.4, -4.0, 2.0)                                         # the engine bay
+    m.box("fire_red", -5.6, -1.4, 0.06, 3.6, 2.0, 2.06)
+    m.box("glass", -5.2, -1.8, 2.2, 2.8, 2.06, 2.08)
+    m.box("fire_red", -6.6, -0.4, 4.4, 4.7, -4.1, 2.1)
+    m.box("render_grey", -0.5, 4.0, 0.06, 3.0, -4.0, 1.0)                                          # the crew room
+    m.box("paint_white", -0.4, 4.2, 3.0, 3.2, -4.2, 1.2)
+    m.box("glass", 1.2, 3.6, 1.0, 2.3, 1.0, 1.05)
+    m.box("door", -0.1, 0.8, 0.06, 2.1, 1.0, 1.05)
+    m.tube("fire_red", (5.6, 0.95, -3.6), (5.6, 0.95, -0.4), 0.7, 0.7, seg=12)                     # the foam tank
+    for z in (-3.0, -1.0):
+        m.box("steel", 5.1, 6.1, 0.06, 0.45, z - 0.12, z + 0.12)
+    m.frustum("paint_white", 5.9, 3.9, 0.07, 0.05, 0.06, 5.6, seg=8)                               # the windsock
+    for k in range(3):
+        mat = ("sock_orange", "paint_white", "sock_orange")[k]
+        m.tube(mat, (5.9, 5.45 - k * 0.12, 3.95 - k * 0.6), (5.9, 5.33 - k * 0.12, 3.35 - k * 0.6), 0.32 - k * 0.06, 0.26 - k * 0.06, seg=8)
+    mirror_x(m)
+
+
+@asset("heli-fire-post", "Foam monitor", "A foam monitor at the edge of a helicopter pad: a remote-controlled red nozzle on a stand with its valve cabinet and extinguishers, the fire cover of a pad on a roof or of a small one on the ground.",
+       "prop", depth_m=0.4, icon="flame")
+def heli_fire_post(m):
+    m.box("concrete", -0.9, 0.9, 0.0, 0.08, -0.6, 0.9)
+    m.box("fire_red", -0.85, -0.05, 0.08, 1.0, -0.4, 0.1)                                          # the valve cabinet
+    m.box("marking_white", -0.7, -0.2, 0.5, 0.8, 0.1, 0.11)
+    m.frustum("fire_red", 0.4, 0.0, 0.12, 0.1, 0.08, 0.75, seg=8)                                  # the monitor on its stand
+    m.box("steel", 0.22, 0.58, 0.72, 0.92, -0.16, 0.16)
+    m.tube("fire_red", (0.4, 0.88, 0.05), (0.4, 1.15, 0.85), 0.09, 0.06, seg=8)
+    for x in (-0.65, -0.35):
+        m.frustum("fire_red", x, 0.38, 0.1, 0.1, 0.08, 0.62, seg=8)                                # extinguishers
+        m.frustum("paint_black", x, 0.38, 0.05, 0.03, 0.62, 0.74, seg=6)
+    mirror_x(m)
+
+
+@asset("heli-deck", "Pad deck", "The deck of a helicopter pad on a roof: a 26 m square of steel and concrete 0.6 m thick with a safety net all round its edge. The game stretches it to carry the pad and its stands.",
+       "prop", depth_m=0.4, icon="plane-landing")
+def heli_deck(m):
+    s = HELI_SITE / 2
+    m.box("concrete_light", -s, s, 0.35, 0.6, -s, s)
+    for k in range(5):
+        x = -s + 0.3 + k * (2 * s - 0.6) / 4
+        m.box("steel", x - 0.15, x + 0.15, 0.0, 0.35, -s, s)
+        m.box("steel", -s, s, 0.1, 0.35, x - 0.12, x + 0.12)
+    for k in (-1, 1):                                                                            # the net, a little below the deck
+        a, b = sorted((k * s, k * (s + 1.2)))
+        m.box("paint_grey", a, b, 0.42, 0.46, -s - 1.2, s + 1.2)
+        m.box("paint_grey", -s, s, 0.42, 0.46, a, b)
+        e = k * (s + 1.14)
+        m.box("yellow_paint", e - 0.06, e + 0.06, 0.4, 0.55, -s - 1.2, s + 1.2)
+        m.box("yellow_paint", -s - 1.08, s + 1.08, 0.4, 0.55, e - 0.06, e + 0.06)
+
+
+@asset("heli-column", "Pad column", "A 10 m steel column with its foot, one of those that carry a helicopter pad's deck over a roof or the ground. The game stretches it to the deck's height.",
+       "prop", depth_m=1.0, icon="plane-landing")
+def heli_column(m):
+    m.box("concrete", -0.6, 0.6, 0.0, 0.3, -0.6, 0.6)
+    m.frustum("steel", 0.0, 0.0, 0.25, 0.25, 0.3, 9.7, seg=10)
+    m.box("steel", -0.45, 0.45, 9.7, 10.0, -0.45, 0.45)
+
+
+@asset("heli-core", "Pad lift and stair", "The lift and stair that bring passengers up to a helicopter pad on a roof: a 10 m glazed shaft beside the deck, level with it, so nothing stands above the pad. The game stretches it to the pad's height.",
+       "prop", storeys=3, depth_m=1.5, icon="plane-landing")
+def heli_core(m):
+    m.box("concrete_light", -2.6, 0.2, 0.0, 9.8, -2.2, 2.2)                                        # the lift shaft
+    m.box("glass", 0.2, 2.5, 0.0, 9.8, -2.0, 2.0)                                                 # the stair behind glass
+    for k in range(4):
+        y = k * 3.15
+        m.box("paint_grey", 0.2, 2.6, y, y + 0.2, -2.1, 2.1)
+    for z in (-2.05, 2.05):
+        m.beam("steel", (0.3, 0.2, z), (2.5, 3.2, z), 0.12)
+        m.beam("steel", (2.5, 3.4, z), (0.3, 6.3, z), 0.12)
+        m.beam("steel", (0.3, 6.5, z), (2.5, 9.5, z), 0.12)
+    m.box("door", -1.9, -0.5, 0.0, 2.2, 2.2, 2.25)
+    m.box("paint_white", -2.7, 2.7, 9.8, 10.0, -2.3, 2.3)
+    mirror_x(m)
+
+
+@asset("gbas-station", "GBAS station", "The ground station of a satellite landing system (GBAS), which serves every runway end of an airport: four reference antennas on posts at the corners of a fenced plot, the equipment cabin with its cooling unit, and the short mast that sends the corrections to aircraft.",
+       "prop", depth_m=0.5, icon="satellite-dish")
+def gbas_station(m):
+    s = 9.95
+    slab(m, "gravel", -s, s, -s, s, t=0.05)
+    for sx in (-1, 1):
+        for sz in (-1, 1):                                                                       # the reference receivers' antennas
+            x, z = sx * 7.6, sz * 7.6
+            m.box("concrete", x - 0.5, x + 0.5, 0.05, 0.2, z - 0.5, z + 0.5)
+            m.frustum("paint_grey", x, z, 0.09, 0.07, 0.2, 1.9, seg=8)
+            m.frustum("paint_grey", x, z, 0.45, 0.45, 1.9, 1.96, seg=14)                             # the ground plane
+            m.frustum("paint_white", x, z, 0.22, 0.14, 1.96, 2.25, seg=12)
+            m.frustum("paint_white", x, z, 0.14, 0.0, 2.25, 2.4, seg=12)
+    m.box("concrete", -3.6, 1.6, 0.05, 0.25, -2.2, 1.2)                                            # the equipment cabin
+    m.box("paint_white", -3.4, 0.4, 0.25, 2.7, -2.0, 1.0)
+    m.box("paint_grey", -3.5, 0.5, 2.7, 2.82, -2.1, 1.1)
+    m.box("door", -2.9, -1.9, 0.25, 2.3, 1.0, 1.05)
+    m.box("paint_grey", 0.6, 1.4, 0.25, 1.3, -1.6, -0.4)                                           # its cooling unit
+    m.box("paint_black", 0.7, 1.3, 0.5, 1.1, -0.4, -0.37)
+    m.box("concrete", 3.6, 4.8, 0.05, 0.25, -1.1, 0.1)                                             # the data link's mast
+    m.frustum("marking_red", 4.2, -0.5, 0.08, 0.07, 0.25, 1.1, seg=8)
+    m.frustum("paint_white", 4.2, -0.5, 0.07, 0.06, 1.1, 1.8, seg=8)
+    m.frustum("marking_red", 4.2, -0.5, 0.06, 0.05, 1.8, 2.3, seg=8)
+    m.box("paint_white", 3.85, 4.55, 2.3, 2.36, -0.53, -0.47)
+    for x in (3.85, 4.55):
+        m.box("paint_white", x - 0.03, x + 0.03, 2.0, 2.7, -0.53, -0.47)
+    m.frustum("beacon_red", 4.2, -0.5, 0.07, 0.05, 2.36, 2.95, seg=6)
+    for k in range(9):                                                                          # the fence, with its gate at the front
+        u = -s + 0.05 + k * (2 * s - 0.1) / 8
+        for sz in (-1, 1):
+            m.box("steel", u - 0.04, u + 0.04, 0.05, 1.5, sz * (s - 0.05) - 0.04, sz * (s - 0.05) + 0.04)
+            m.box("steel", sz * (s - 0.05) - 0.04, sz * (s - 0.05) + 0.04, 0.05, 1.5, u - 0.04, u + 0.04)
+    for y in (0.4, 0.95, 1.45):
+        m.box("steel", -s, s, y - 0.025, y + 0.025, -s, -s + 0.05)
+        m.box("steel", -s, -4.0, y - 0.025, y + 0.025, s - 0.05, s)
+        m.box("steel", -1.5, s, y - 0.025, y + 0.025, s - 0.05, s)
+        for sx in (-1, 1):
+            a, b = sorted((sx * s, sx * (s - 0.05)))
+            m.box("steel", a, b, y - 0.025, y + 0.025, -s, s)
+    m.box("concrete_light", -3.8, -1.6, 0.05, 0.09, 1.2, s)                                        # the path to the cabin door
+    mirror_x(m)
 
 
 if __name__ == "__main__":

@@ -118,6 +118,21 @@ namespace OpenSquare.Core.Air
             return i < 0 ? m_Points[0] : FlightPoint.Lerp(m_Points[i], m_Points[i + 1], t);
         }
 
+        /// <summary>The stretch from <paramref name="from"/> to <paramref name="to"/> metres along it (clamped, in that order), as a path of its own (issue #1427).</summary>
+        public FlightPath Part(double from, double to)
+        {
+            from = Math.Max(0, Math.Min(Length, from));
+            to = Math.Max(from, Math.Min(Length, to));
+            var points = new List<FlightPoint> { PointAt(from) };
+            for (int i = 0; i < m_Points.Length; i++)
+            {
+                if (m_At[i] > from + 1e-6 && m_At[i] < to - 1e-6) points.Add(m_Points[i]);
+            }
+
+            points.Add(PointAt(to));
+            return new FlightPath(points);
+        }
+
         /// <summary>Where and which way along the path at <paramref name="distance"/> metres from the start (clamped).</summary>
         public FlightPose Sample(double distance)
         {

@@ -77,6 +77,9 @@ namespace OpenSquare.Commands
             new StreetStopUndo(), // the street stop tool's stops (#1401)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
+            new SeaplaneUndo(UndoKind.SeaplaneBase),
+            new SeaplaneUndo(UndoKind.SeaplanePart),
+            new SeaplaneUndo(UndoKind.SeaplaneLine),
             new SurfaceUndo(), // painted ground and plazas (#701, #702)
             new TransitLineUndo(),
         };

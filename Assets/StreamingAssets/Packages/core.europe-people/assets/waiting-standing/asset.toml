@@ -11,6 +11,7 @@ width_m = 0.49
 depth_m = 0.29
 height_m = 1.71
 storeys = 1
+props_menu = true
 
 [capacity]
 households = 0

@@ -42,7 +42,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Its name as the player gave it (empty: by its kind).</summary>
         public string Name = string.Empty;
 
-        /// <summary>Its colours on the vehicles, 0xRRGGBB (the liveries themselves are #1432).</summary>
+        /// <summary>Its colour on its vehicles, 0xRRGGBB (<see cref="AirportHandling.LiveryOf"/>, #1432; 0: the airport company's).</summary>
         public uint Colour;
 
         public AirportHandler Clone() => (AirportHandler)MemberwiseClone();

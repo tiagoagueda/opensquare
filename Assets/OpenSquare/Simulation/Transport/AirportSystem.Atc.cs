@@ -115,6 +115,9 @@ namespace OpenSquare.Simulation.Transport
             return Math.Round(share / StaffingStep) * StaffingStep;
         }
 
+        /// <summary>The city's buildings and wind turbines as the survey sees them, for the tool that places a tower or a navigation aid (issues #1428, #1448).</summary>
+        public static IAtcObstacles CityObstacles(EntityManager em) => Obstacles(em);
+
         /// <summary>The city's buildings and wind turbines, for the survey.</summary>
         static AtcObstacleList Obstacles(EntityManager em)
         {
@@ -144,11 +147,11 @@ namespace OpenSquare.Simulation.Transport
             return list;
         }
 
-        /// <summary>Every airport as a site for the airspace checks and the overlay (its first runway).</summary>
+        /// <summary>Every runway of the airports, and the water aerodromes (#1438), as sites for the airspace checks and the overlay.</summary>
         public List<AtcAirspace.Site> AirspaceSites()
         {
-            var sites = new List<AtcAirspace.Site>();
-            foreach (Airport a in Book.All) sites.Add(new AtcAirspace.Site(a.Number, a.Runway));
+            List<AtcAirspace.Site> sites = AtcAirspace.SitesOf(Book.All);
+            SeaplaneSystem.AddAirspaceSites(World, sites);
             return sites;
         }
 
@@ -181,6 +184,8 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (a != self) others.Add(new AtcAirspace.Site(a.Number, a.Runway));
             }
+
+            SeaplaneSystem.AddAirspaceSites(em.World, others, self); // water aerodromes (#1438)
 
             AtcAirspace.Check(new AtcAirspace.Site(self?.Number ?? 0, layout.Runway), others, system.Restricted, found);
             return found;

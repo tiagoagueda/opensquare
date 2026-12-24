@@ -30,12 +30,17 @@ namespace OpenSquare.Core.Air
     /// "Heliports and vertiports"): standalone ones, with no runway, beside the airports
     /// (whose plans may hold pads too, <see cref="PadsOf"/>) and the helipads on placed
     /// buildings (#425). Their pads are what helicopter shuttle lines join
-    /// (<see cref="Pads"/>). Saved by <see cref="Write"/> in its own section (version 1).
+    /// (<see cref="Pads"/>). It also remembers which pads, of any kind, stand in a congested
+    /// area, asked of the town once a day (<see cref="RefreshCongested"/>, issue #1444). Saved
+    /// by <see cref="Write"/> in its own section.
     /// </summary>
     public sealed class HeliportBook
     {
-        /// <summary>Format of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>. 2: the congested pads and the day they were asked for (issue #1444); an older save asks on its first day.</summary>
+        public const int SaveVersion = 2;
+
+        /// <summary>Most congested pads a save may hold (every rooftop helipad of a very large city).</summary>
+        public const int MaxCongested = 1_000_000;
 
         /// <summary>Pad ids of heliports start here, above any placed asset's and below none of the airports' (which are negative).</summary>
         public const long PadIdBase = 1L << 40;
@@ -45,7 +50,34 @@ namespace OpenSquare.Core.Air
 
         readonly SortedDictionary<int, Heliport> m_Heliports = new SortedDictionary<int, Heliport>();
 
+        readonly SortedSet<long> m_Congested = new SortedSet<long>();
+
         public int NextNumber { get; private set; } = 1;
+
+        /// <summary>The calendar day the congested pads were last asked for (<see cref="long.MinValue"/>: never).</summary>
+        public long CongestedDay { get; private set; } = long.MinValue;
+
+        /// <summary>The pads in a congested area, by id, in order.</summary>
+        public IEnumerable<long> Congested => m_Congested;
+
+        public bool IsCongested(long padId) => m_Congested.Contains(padId);
+
+        /// <summary>
+        /// Asks once a calendar day which pads stand in a congested area (issue #1444): the town grows round
+        /// a pad, or is cleared from it, after its lines opened. Whether it asked: false on a day already done.
+        /// </summary>
+        public bool RefreshCongested(long day, IEnumerable<HeliPad> pads, Func<HeliPad, bool> congested)
+        {
+            if (day == long.MinValue || day == CongestedDay || pads == null || congested == null) return false;
+            m_Congested.Clear();
+            foreach (HeliPad p in pads)
+            {
+                if (m_Congested.Count < MaxCongested && congested(p)) m_Congested.Add(p.Id);
+            }
+
+            CongestedDay = day;
+            return true;
+        }
 
         /// <summary>Changes whenever a heliport is added, removed, changed or read.</summary>
         public uint Revision { get; private set; }
@@ -80,6 +112,8 @@ namespace OpenSquare.Core.Air
         public void Clear()
         {
             m_Heliports.Clear();
+            m_Congested.Clear();
+            CongestedDay = long.MinValue;
             NextNumber = 1;
             Revision++;
         }
@@ -153,6 +187,10 @@ namespace OpenSquare.Core.Air
                 w.Write(h.OpensDay);
                 h.Plan.Write(w);
             }
+
+            w.Write(CongestedDay);
+            w.Write(m_Congested.Count);
+            foreach (long id in m_Congested) w.Write(id);
         }
 
         public void Read(BinaryReader r, int version = SaveVersion)
@@ -168,6 +206,12 @@ namespace OpenSquare.Core.Air
                 m_Heliports[h.Number] = h;
                 NextNumber = Math.Max(NextNumber, h.Number + 1);
             }
+
+            if (version < 2) return;
+            CongestedDay = r.ReadInt64();
+            int congested = r.ReadInt32();
+            if (congested < 0 || congested > MaxCongested) throw new InvalidDataException($"Heliports: {congested} congested pads is not a count a save holds.");
+            for (int i = 0; i < congested; i++) m_Congested.Add(r.ReadInt64());
         }
     }
 }

@@ -49,8 +49,8 @@ namespace OpenSquare.Core.Air
             return plan;
         }
 
-        /// <summary>Lays out a preset's terminal (see the class) with its airside face at <paramref name="face"/> metres across from the runway's centre line, facing <paramref name="facing"/>.</summary>
-        static void LayOutTerminal(AirportPreset preset, TerminalPlan hall, List<(float along, AirportPart stand)> stands, float face, float facing,
+        /// <summary>Lays out a preset's terminal (see the class) with its airside face at <paramref name="face"/> metres across from the runway's centre line, facing <paramref name="facing"/>; its car park clear of the vehicle yards beside it, which reach <paramref name="yardsReach"/> metres along.</summary>
+        static void LayOutTerminal(AirportPreset preset, TerminalPlan hall, List<(float along, AirportPart stand)> stands, float face, float facing, float yardsReach,
             Func<float, float, (float x, float z)> at, Func<AirportPart, AirportPart> add)
         {
             AerodromeRules r = AerodromeRules.Current;
@@ -123,7 +123,7 @@ namespace OpenSquare.Core.Air
 
             int levels = spaces > 1_000 ? 5 : 1;
             (float cw, float cd) = AirportTerminals.CarParkSize(spaces, levels);
-            float side = Math.Max(hall.Width, kerb) * 0.5f + 30f + cw * 0.5f;
+            float side = Math.Max(Math.Max(hall.Width, kerb) * 0.5f + 30f, yardsReach > 0f ? yardsReach + YardGapM : 0f) + cw * 0.5f;
             Part(AirportPartKind.CarPark, side, face + 2f + cd * 0.5f, c =>
             {
                 c.Count = spaces;

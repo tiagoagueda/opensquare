@@ -12,6 +12,7 @@ depth_m = 10.0
 height_m = 0.08
 storeys = 1
 icon = "layout-grid"
+props_menu = true
 
 [capacity]
 households = 0

@@ -582,6 +582,38 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
+  aerodrome_rules = {
+    regions = {
+      -- The United States: the FAA's AC 150/5300-13B (Change 1, 2024) unless another source is named. Parallel runways keep
+      -- ICAO's spacing here too (decision AC11).
+      us = {
+        countries = { "US" },
+        resa_preferred_m = 245,                 -- the runway safety area reaches 1 000 ft past the end (Tables G-9 to G-12): 305 m less the 60 m strip
+        crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
+        taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
+        stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
+        fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
+        fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
+        heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns
+        atc = { control_zone_m = 7800, control_zone_top_m = 762 },   -- Class D: about 4.2 NM, to 2 500 ft (FAA JO 7400.2, chapter 17 section 2)
+      },
+    },
+    noise = {
+      regions = {
+        -- 14 CFR 150, Appendix A: DNL (nights from 22:00 to 07:00 weigh 10 dB, no evening); homes are compatible below 65 dB, so no warning.
+        us = { countries = { "US" }, metric_dnl = true, evening_penalty_db = 0, evening_from_h = 22, night_from_h = 22, zone_warn_db = 0 },
+      },
+    },
+    seaplane = {
+      regions = {
+        us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
+      },
+    },
+  },
 
   -- Public holidays: the eleven of the United States' federal government (5 U.S.C. 6103), each kept on the
   -- nearest working day when it falls on a weekend. States and firms keep fewer or others.

@@ -6,7 +6,8 @@ namespace OpenSquare.Core.Air
     /// <summary>
     /// What else keeps a runway (issue #955): planes crossing it on the
     /// ground, or anything the airport's ground movement blocks it for. The
-    /// air traffic asks it when a landing plane nears touchdown
+    /// air traffic asks it when a landing plane nears touchdown, before one
+    /// lines up or taxies across, and before it turns a runway round
     /// (<see cref="AirTraffic.RunwayOccupancy"/>); the planes rolling on the
     /// runway themselves are counted by the air traffic.
     /// </summary>
@@ -19,6 +20,12 @@ namespace OpenSquare.Core.Air
         /// <see cref="double.PositiveInfinity"/> when not known.
         /// </summary>
         double ClearAt(long airfieldId, int runway, double clock);
+
+        /// <summary>Whether a plane may start to taxi across the runway: it is clear and nothing is about to land on it.</summary>
+        bool MayCross(long airfieldId, int runway, double clock);
+
+        /// <summary>Whether anything still uses the runway the way it is used now, on it, on its way to it or in the air: it is not turned round then.</summary>
+        bool InUse(long airfieldId, int runway);
     }
 
     /// <summary>
@@ -73,7 +80,7 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.LineUp:
                 {
                     if (double.IsNaN(left)) left = FlightPlans.LineUpM + FlightPlans.LineUpRunM + FlightPlans.HoldingOffsetM;
-                    return left / (FlightPlans.TaxiSpeed * 0.5) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
+                    return left / FlightPlans.LineUpSpeed(b.Path) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
                 }
                 case FlightPhase.TakeOffRoll:
                     return Math.Max(0, t.RotationSpeed - b.Agent.Speed) / Math.Max(0.5, t.Acceleration);
@@ -91,9 +98,10 @@ namespace OpenSquare.Core.Air
         /// along its air route to its holding stack, joining it at the start of
         /// the outbound leg at the stack's lowest level.
         /// </summary>
-        public static FlightPath MissedApproach(Airfield f, in Runway r, bool fromA, double bearing, FlightBounds bounds, double missed)
+        public static FlightPath MissedApproach(Airfield f, in Runway r, bool fromA, double bearing, FlightBounds bounds, double missed,
+            ApproachProcedure procedure = ApproachProcedure.Instrument)
         {
-            FlightPath approach = FlightPlans.Approach(f, r, fromA, bearing, bounds);
+            FlightPath approach = ApproachPaths.Path(f, r, fromA, bearing, bounds, procedure);
             FlightPoint from = approach.PointAt(missed);
             r.Direction(fromA, out double ux, out double uz);
             double top = Holding.BaseHeight(r);

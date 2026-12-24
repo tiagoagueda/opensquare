@@ -54,7 +54,10 @@ namespace OpenSquare.UI
                         // TRANSLATORS: Console output in the heli console commands. {0} is a value; {1} is a value; {2} is a value; {3} is the airport; {4} is the passengers
                         sb.Append(Translations.T("Pad {0} at {1}, {2}{3}{4}", p.Id, ((int)p.X).ToString(CultureInfo.InvariantCulture), ((int)p.Z).ToString(CultureInfo.InvariantCulture),
                             // TRANSLATORS: Console output in the heli console commands. Short text: keep the translation short too
-                            p.Airport ? Translations.T(" (the airport)") : string.Empty, p.Passengers ? string.Empty : Translations.T(" (emergency services only)"))).Append('\n');
+                            p.Airport ? Translations.T(" (the airport)") : string.Empty, p.Passengers ? string.Empty : Translations.T(" (emergency services only)")));
+                        // TRANSLATORS: Console output in the heli console commands, after a pad: it is in a dense part of the town, where only helicopters with two engines may fly. Short text: keep the translation short too
+                        if (p.Congested) sb.Append(Translations.T(" (congested area)"));
+                        sb.Append('\n');
                     }
 
                     return sb.ToString().TrimEnd();
@@ -157,6 +160,7 @@ namespace OpenSquare.UI
                 {
                     if (system.Lines.Count == 0) return Translations.T("No helicopter shuttle lines. Use: heli line <from pad> <to pad>.");
                     var sb = new StringBuilder();
+                    Dictionary<long, HeliPad> pads = system.Pads(world.EntityManager, out _);
                     foreach (HeliLine l in system.Lines.Lines)
                     {
                         HelicopterServiceType t = TransportContent.Current.Helicopters.Find(l.TypeId);
@@ -166,6 +170,9 @@ namespace OpenSquare.UI
                             // TRANSLATORS: Console output in the heli console commands. Short text: keep the translation short too
                             l.Number, t != null ? Translations.T(t.Name) : l.TypeId, l.FromPad, l.ToPad, l.Flying ? string.Empty : Translations.T(" (not flying)"),
                             d.Departures, d.Passengers, d.AirportPassengers, MunicipalBudget.Money(d.FareCents), MunicipalBudget.Money(d.CostCents)));
+                        // The town has closed in on one of its pads (#1444).
+                        if (!l.Flying && HeliLineSet.GroundedReason(l, id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id)) is string grounded)
+                            sb.Append(" · ").Append(Translations.T(grounded));
                         // Its way over the town (#425).
                         HeliRoute r = l.Route;
                         if (r != null && r.Ok && r.ViaCorridor) sb.Append(Translations.T(" · round the dense town by a corridor"));

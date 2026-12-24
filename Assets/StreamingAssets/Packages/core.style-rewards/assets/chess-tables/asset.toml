@@ -12,6 +12,7 @@ depth_m = 6.0
 height_m = 0.75
 storeys = 1
 icon = "users"
+props_menu = true
 available = "1950"
 
 [capacity]

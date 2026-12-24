@@ -209,7 +209,8 @@ neither. God mode's disasters (`TriggerDisasterCommand`,
 `EndDisasterCommand`, issue #343) are among them: the
 `GodModeDisasters` cheat chosen at the start is their permission. So is a
 tunnel fire set off from the console or a scenario (`StartTunnelFireCommand`,
-issue #235), an event like a flood. So are a player dropping out of a live
+issue #235), an event like a flood, and an airport's fuel supply taken down
+(`DisruptAirportFuelCommand`, issue #1440). So are a player dropping out of a live
 game and returning (`PlayerDroppedCommand`, `PlayerReturnedCommand`,
 issue #376, "AI cover" below): the rules' only, and a copy a player issues is
 refused by the command itself. Looking is never restricted.
@@ -228,7 +229,8 @@ refused by the command itself. Looking is never restricted.
   notifications and asset date overrides;
 - the scenario editor's brushes: geology, territory, protected areas,
   contamination, census and building imports;
-- events: outbreaks, epidemics, high water, tunnel fires, the surge climate
+- events: outbreaks, epidemics, high water, tunnel fires, strikes and
+  breaks of an airport's fuel supply, the surge climate
   and god mode's disasters;
 - governing a neighbour;
 - filling buildings with households and workers at once (issue #879,

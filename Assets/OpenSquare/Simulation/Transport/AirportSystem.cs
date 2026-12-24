@@ -70,8 +70,8 @@ namespace OpenSquare.Simulation.Transport
             return CheckSite(em, layout, editor, null);
         }
 
-        /// <summary>The ground along a runway of <paramref name="length"/> metres every survey step, and the runway graded on it; null and a reason (untranslated) when the profile does not allow it.</summary>
-        static string Survey(int minM, int maxM, float2 centre, float headingDeg, int length, float widthM, out AirportRunway runway)
+        /// <summary>The ground along a runway of <paramref name="length"/> metres every survey step, and the runway graded on it (<paramref name="level"/>: on the grade the ground is levelled to, issue #1429); null and a reason (untranslated) when the profile does not allow it.</summary>
+        static string Survey(int minM, int maxM, float2 centre, float headingDeg, int length, float widthM, out AirportRunway runway, bool level = false)
         {
             var flat = new AirportRunway(centre.x, centre.y, headingDeg, length, widthM, 0f, 0f);
             var ground = new List<float>();
@@ -83,9 +83,9 @@ namespace OpenSquare.Simulation.Transport
             }
 
             runway = flat;
-            string profile = Airports.CheckProfile(minM, maxM, length, ground);
+            string profile = Airports.CheckProfile(minM, maxM, length, level ? null : ground);
             if (profile != null) return profile;
-            (float ea, float eb) = Airports.Grade(ground);
+            (float ea, float eb) = level ? AirportGrading.RunwayEnds(length, ground, true) : Airports.Grade(ground);
             runway = new AirportRunway(centre.x, centre.y, headingDeg, length, widthM, ea, eb);
             return null;
         }
@@ -101,19 +101,26 @@ namespace OpenSquare.Simulation.Transport
         public static string CheckPreset(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool editor, out AirportLayout layout)
         {
             layout = null;
+            if (preset != null && Airports.Type(preset.TypeId) != null && Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Airport, editor) is string locked)
+            {
+                return locked;
+            }
+
+            return LayOutPreset(preset, centre, headingDeg, lengthM, side, false, out layout) ?? CheckSite(em, layout, editor, null);
+        }
+
+        /// <summary>The ready-made airport's layout and what its own parts refuse, on the ground as it is or (<paramref name="level"/>) on its runway's levelled grade (issue #1429).</summary>
+        static string LayOutPreset(AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool level, out AirportLayout layout)
+        {
+            layout = null;
             AirportType type = preset != null ? Airports.Type(preset.TypeId) : null;
             if (type == null)
             {
                 return Translations.Mark("Unknown airport type.");
             }
 
-            if (Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Airport, editor) is string locked)
-            {
-                return locked;
-            }
-
             int length = AirportPresets.ClampRunway(preset, lengthM);
-            if (Survey(preset.MinRunwayM, preset.MaxRunwayM, centre, headingDeg, length, AerodromeCode.RunwayWidth(AerodromeCode.NumberOfLength(length), AerodromeCode.OmgwsBand(AerodromeCode.DefaultOmgws(preset.Letter))), out AirportRunway runway) is string profile)
+            if (Survey(preset.MinRunwayM, preset.MaxRunwayM, centre, headingDeg, length, AerodromeCode.RunwayWidth(AerodromeCode.NumberOfLength(length), AerodromeCode.OmgwsBand(AerodromeCode.DefaultOmgws(preset.Letter))), out AirportRunway runway, level) is string profile)
             {
                 return profile;
             }
@@ -125,13 +132,14 @@ namespace OpenSquare.Simulation.Transport
                 return refusal;
             }
 
-            return CheckSite(em, layout, editor, null);
+            // The other parts' gradients on the ground (issue #1429).
+            return !level && AirportReview.Refuses(GradientFindings(layout), out string steep) ? steep : null;
         }
 
         /// <summary>
         /// The checks every airport's ground takes (laid out as <paramref name="layout"/>):
         /// inside the map, no water or protected land, clear of other airports
-        /// (but <paramref name="self"/>), roads, buildings, utilities and transport
+        /// (but <paramref name="self"/>), heliports, seaplane bases' shores, roads, buildings, utilities and transport
         /// facilities, under the height limits, and a road at the terminal's forecourt.
         /// </summary>
         public static string CheckSite(EntityManager em, AirportLayout layout, bool editor, Airport self)
@@ -179,6 +187,8 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("Another airport is in the way.");
                 }
             }
+
+            if (MeetsAerodrome(em, layout, self)) return Translations.Mark("Something else stands here.");
 
             // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
             if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
@@ -317,17 +327,26 @@ namespace OpenSquare.Simulation.Transport
                 : today + OpenSquare.Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(part), OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
         }
 
-        /// <summary>What a ready-made airport would cost there, cents (the sum of its parts), or 0 when it cannot be built there.</summary>
-        public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side) =>
-            CheckPreset(em, preset, centre, headingDeg, lengthM, side, true, out AirportLayout layout) == null ? layout.Plan.CostCents : 0;
+        /// <summary>What a ready-made airport would cost there, cents (the sum of its parts, and with <paramref name="level"/> the earthworks it needs), or 0 when it cannot be built there.</summary>
+        public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool level = false)
+        {
+            if (LayOutPreset(preset, centre, headingDeg, lengthM, side, false, out AirportLayout layout) is string reason)
+            {
+                if (!level || !AirportGradients.LevellingHelps(reason) || !MapSession.HasMap) return 0;
+                if (LayOutPreset(preset, centre, headingDeg, lengthM, side, true, out layout) != null) return 0;
+                return Measure(AirportGrading.ForAirport(layout, Margin), false, out Levelling levelling) == null ? layout.Plan.CostCents + levelling.Cents : 0;
+            }
+
+            return layout.Plan.CostCents;
+        }
 
         /// <summary>
         /// Builds a ready-made airport of parts (issue #1415): each part built in its
         /// own time, the airport open when the last of them is (the scenario
         /// editor's at once and free). Null and a reason (untranslated) when it
-        /// cannot go there.
+        /// cannot go there. With <paramref name="level"/> ground too steep for it is levelled first (issue #1429).
         /// </summary>
-        public static Airport PlacePreset(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, ulong tick, bool editor, out string reason, out long costCents)
+        public static Airport PlacePreset(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, ulong tick, bool editor, out string reason, out long costCents, bool level = false)
         {
             costCents = 0;
             AirportSystem system = AirportSystem.Of(em.World);
@@ -337,11 +356,13 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
-            reason = CheckPreset(em, preset, centre, headingDeg, lengthM, side, editor, out AirportLayout layout);
+            reason = CheckPreset(em, preset, centre, headingDeg, lengthM, side, editor, level, out AirportLayout layout, out Levelling levelling);
             if (reason != null)
             {
                 return null;
             }
+
+            Level(levelling, editor);
 
             AirportPlan plan = layout.Plan;
             long today = Today(em);
@@ -398,9 +419,10 @@ namespace OpenSquare.Simulation.Transport
         /// Adds a part to an airport of parts (issue #1415): refused when the parts'
         /// checks refuse it or the ground is taken; built in its own time and paid
         /// for (a hydrant pit put under an open stand at the retrofit price). The new
-        /// part's id, or 0 and a reason (untranslated).
+        /// part's id, or 0 and a reason (untranslated). With <paramref name="level"/> ground too steep for it is levelled
+        /// first (issue #1429), when <paramref name="affords"/> says yes to the cents of part and earthworks.
         /// </summary>
-        public static int AddPart(EntityManager em, int number, AirportPart part, bool editor, out string reason, out long costCents)
+        public static int AddPart(EntityManager em, int number, AirportPart part, bool editor, out string reason, out long costCents, bool level = false, Func<long, bool> affords = null)
         {
             costCents = 0;
             AirportBook book = Book(em);
@@ -425,11 +447,14 @@ namespace OpenSquare.Simulation.Transport
 
             part = part.Clone();
             AirportTerminals.Snap(part);   // a hall or satellite on whole bays (decision AC15)
-            reason = CheckPart(em, a, part, editor);
+            reason = CheckPart(em, a, part, editor, level, out Levelling levelling);
+            if (reason == null && levelling != null && affords != null && !affords(AirportPartCatalog.PriceCents(part) + levelling.Cents)) reason = Translations.Mark("The city cannot afford it.");
             if (reason != null)
             {
                 return 0;
             }
+
+            Level(levelling, editor);
 
             AirportPart real = a.Plan.Add(part.Clone());
             real.CostCents = editor ? 0 : AirportPartCatalog.PriceCents(real);
@@ -455,6 +480,12 @@ namespace OpenSquare.Simulation.Transport
 
             // Another runway (issue #1419): its ground surveyed along it, its ends' heights kept.
             if (part.Kind == AirportPartKind.Runway && SurveyRunwayPart(part) is string ground) return ground;
+            return CheckAdded(em, a, part, editor, true);
+        }
+
+        /// <summary>The checks of a part in its airport once its runway's heights are set; <paramref name="gradients"/>: its gradient on the ground as it is too (issue #1429).</summary>
+        static string CheckAdded(EntityManager em, Airport a, AirportPart part, bool editor, bool gradients)
+        {
             AirportPlan trial = a.Plan.Clone();
             AirportPart added = trial.Add(part.Clone());
             AirportTerminals.Snap(added);
@@ -464,6 +495,8 @@ namespace OpenSquare.Simulation.Transport
                 if (f.Level == FindingLevel.Refuse && f.PartId == added.Id) return f.English;
             }
 
+            if (HeliportParts.OverRefusal(trial, added) is string pad) return pad;
+            if (gradients && AirportReview.Refuses(GradientFindings(layout, added.Id), out string steep)) return steep;
             return CheckSite(em, layout, editor, a);
         }
 
@@ -475,10 +508,21 @@ namespace OpenSquare.Simulation.Transport
         static string SurveyRunwayPart(AirportPart part)
         {
             if (part.Points.Count < 2) return null;
+            List<float> ground = RunwayGround(part, out int length);
+            string profile = Airports.CheckProfile(0, int.MaxValue, length, ground);
+            if (profile != null) return profile;
+            (float ea, float eb) = Airports.Grade(ground);
+            part.SetRunwayHeights(ea, eb);
+            return null;
+        }
+
+        /// <summary>The ground along a runway part every survey step, and its length.</summary>
+        static List<float> RunwayGround(AirportPart part, out int length)
+        {
             (float ax, float az) = part.Points[0];
             (float bx, float bz) = part.Points[1];
             float dx = bx - ax, dz = bz - az;
-            int length = (int)Math.Round(Math.Sqrt(dx * dx + dz * dz));
+            length = (int)Math.Round(Math.Sqrt(dx * dx + dz * dz));
             var ground = new List<float>();
             int steps = Math.Max(1, (int)Math.Ceiling(length / Airports.SurveyStepM));
             for (int i = 0; i <= steps; i++)
@@ -487,11 +531,7 @@ namespace OpenSquare.Simulation.Transport
                 ground.Add(MapSession.HasMap ? MapSession.GroundHeight(ax + dx * t, az + dz * t) : 0f);
             }
 
-            string profile = Airports.CheckProfile(0, int.MaxValue, length, ground);
-            if (profile != null) return profile;
-            (float ea, float eb) = Airports.Grade(ground);
-            part.SetRunwayHeights(ea, eb);
-            return null;
+            return ground;
         }
 
         /// <summary>
@@ -508,7 +548,43 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
-        /// <summary>Takes a part away from an airport of parts (not its runway). Whether it was there.</summary>
+        /// <summary>
+        /// Whether an airport's ground holds a heliport standing alone (its whole area, as a heliport keeps off it), or its parts are on the shore
+        /// buildings of a seaplane base (which may lie inside its area). What was so before a change to <paramref name="self"/> does not count.
+        /// </summary>
+        static bool MeetsAerodrome(EntityManager em, AirportLayout layout, Airport self)
+        {
+            AirportLayout before = self?.WholeLayout;
+            HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+            if (helicopters != null)
+            {
+                foreach (Heliport h in helicopters.Heliports.All)
+                {
+                    foreach (AirportPart p in h.Plan.Parts)
+                    {
+                        if (p.Kind != AirportPartKind.HeliApproach && layout.Area.Contains(p.At.x, p.At.z) && !(before != null && before.Area.Contains(p.At.x, p.At.z))) return true;
+                    }
+                }
+            }
+
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            if (seaplanes == null || seaplanes.Book.Count == 0) return false;
+            AirportPlan plan = PlanOf(layout), old = before == null ? null : PlanOf(before);
+            foreach (SeaplaneBase b in seaplanes.Book.Bases)
+            {
+                foreach (AirportPart p in b.Plan.Parts)
+                {
+                    if (SeaplaneParts.OnField(plan, p) && !SeaplaneParts.OnField(old, p)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>An airport's parts; an old fixed layout's as it would be converted.</summary>
+        internal static AirportPlan PlanOf(AirportLayout layout) => layout.Plan ?? AirportPresets.FromLegacy(layout);
+
+        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>). Whether it was there.</summary>
         public static bool RemovePart(EntityManager em, int number, int partId, out string reason)
         {
             AirportBook book = Book(em);
@@ -519,6 +595,8 @@ namespace OpenSquare.Simulation.Transport
                 reason = Translations.Mark("There is no such part.");
                 return false;
             }
+
+            if (HeliportCatalog.IsHeliKind(part.Kind)) return HeliportEditor.RemovePart(em, 0, number, partId, out reason);
 
             if (part.Kind == AirportPartKind.Runway && a.Plan.Count(AirportPartKind.Runway) == 1)
             {

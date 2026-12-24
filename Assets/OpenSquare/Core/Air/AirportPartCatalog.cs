@@ -36,7 +36,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Hangar => Pack + "hangar",
             AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
             // The apron roads and yards (#1417 follow-up) are drawn as slabs (SlabOf) until they have models.
-            // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) none of their own yet: the view draws a plain slab or skips them.
+            // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) are laid out by HeliportPieces and drawn by HeliportView (#1444).
             _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : string.Empty,
         };
 

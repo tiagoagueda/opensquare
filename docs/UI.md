@@ -613,8 +613,8 @@ dock (above) reads it.
   maglev and vacuum tube), Metro and light rail (metro, light rail,
   monorails and people movers), Trams and trolleybuses, Buses (buses, bus
   rapid transit, coaches), Taxis and individual vehicles (parking, car and
-  bike sharing, taxis and robotaxis), Air (airports, helicopters, balloons
-  and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
+  bike sharing, taxis and robotaxis), Air (airports, airport buildings,
+  navigation and airspace, helicopters, seaplanes, balloons and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
   Funiculars and lifts (funiculars, public lifts, rack railways). A section
   with nothing in it is not shown. The track tools are in Rail and also in
   Metro and Trams; the line tool, the lines panel and the stop remover are

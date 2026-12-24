@@ -279,6 +279,9 @@ DATES = {
     "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
     "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
     "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
+    "flying-boat": ("1994", None),              # turboprop amphibian flying boats (#1439)
+    "light-aircraft": ("1956", None),           # all-metal four-seat tourers on a nosewheel (#1430)
+    "light-trainer": ("1969", None),            # two-seat low-wing school aircraft (#1430)
     "helicopter": ("1970", None),
     "hot-air-balloon": ("1960", None),
     "biarticulated-bus": ("1990", None),        # double-articulated buses on busways (#421)
@@ -437,6 +440,16 @@ DATES = {
     "terminal-pier-wide": ("1970", None),       # wide-body piers, from the first jumbo jets
     "gse-chocks-cones": ("1930", None),
     "gse-tail-stand": ("1990", None),
+    "heli-pad": ("1946", None),                 # heliport and vertiport parts, and the GBAS station (#1443)
+    "vertipad": ("2024", None),
+    "heli-stand": ("1946", None),
+    "heli-charger": ("2024", None),
+    "heli-fire-station": ("1950", None),
+    "heli-fire-post": ("1960", None),
+    "heli-deck": ("1950", None),
+    "heli-column": ("1950", None),
+    "heli-core": ("1950", None),
+    "gbas-station": ("2012", None),             # the first in service with airlines (Bremen, 2012)
     "aircraft-stand": ("1960", None),
     "airport-fire-station": ("1960", None),
     "control-tower": ("1960", None),

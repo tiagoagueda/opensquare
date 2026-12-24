@@ -19,88 +19,25 @@ namespace OpenSquare.Tests
     /// wire presenter composes from the family and the part (<c>CatenaryFamilies.ModelId</c>, #967), or when the game's
     /// code (tests left out), a package's content (.toml, .lua, .json) or
     /// another asset names it by its full or short id in quotes. What is left
-    /// must be on <see cref="MenuOnly"/> (props meant for the props menu);
+    /// must say <c>props_menu = true</c> (props meant for the props menu) or be in <see cref="FoundByPrefix"/>;
     /// <see cref="NotPlacedYet"/>, for a known gap, is kept empty.
     /// </summary>
     public class CoreAssetUseTests
     {
-        /// <summary>Street furniture, trees, signs and other props meant only for the props menu, by package.</summary>
-        static readonly Dictionary<string, string[]> MenuOnly = new Dictionary<string, string[]>
+        /// <summary>
+        /// Models the code finds by a prefix and a number instead of naming them, by package. A model meant only for the
+        /// props menu says <c>props_menu = true</c> in its own asset.toml (#1476), so a new pack needs no line here.
+        /// </summary>
+        static readonly Dictionary<string, string[]> FoundByPrefix = new Dictionary<string, string[]>
         {
-            ["core.europe-city"] = new[] { "statue", "tree-oak", "tree-poplar" },
-            // Oceania (#974): street furniture and trees for the props menu.
-            ["core.region-oceania"] = new[]
-            {
-                "bin-pair", "bus-shelter-oc", "hydrant-marker", "rainwater-tank", "sign-wildlife-diamond", "southern-windmill",
-                "tree-jacaranda", "tree-pohutukawa", "vendor-stall",
-            },
-            ["core.region-south-asia"] = new[] { "in-bus-shelter", "in-chai-stall", "in-dustbin", "in-hand-pump", "in-roadside-shrine", "in-stone-bench" },
-            ["core.europe-parks"] = new[]
-            {
-                "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
-                "skate-park", "tree-cypress-row", "tree-date-palm", "tree-fan-palm", "tree-umbrella-pine-old",
-            },
-            // What the playing-style achievements unlock (#659); its landmarks are in the landmarks menu.
-            ["core.style-rewards"] = new[]
-            {
-                "chess-tables", "compass-paving", "flower-clock", "insect-hotel", "pergola-walk", "platform-clock", "rain-garden", "tram-monument",
-                "wheelset-sculpture",
-            },
-            ["core.region-latin-america"] = new[] { "lat-banca", "lat-basurero", "lat-glorieta", "lat-hydrant", "lat-parada", "lat-puesto" },
-            ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
-            ["core.region-europe-extra"] = new[] { "bike-shelter", "concrete-bus-shelter", "concrete-lamp-post", "courtyard-play-frame", "glazed-wind-shelter", "wayside-cross" },
-            ["core.europe-ports"] = new[] { "container-block", "container-row", "marina-pontoon", "mooring-bollard", "quay-section" },
-            ["core.europe-signs"] = new[]
-            {
-                "ahead-only", "cycle-path", "dead-end", "end-of-priority-road", "footpath", "give-way", "keep-left", "keep-right", "no-entry",
-                "no-left-turn", "no-parking", "no-right-turn", "no-stopping", "pedestrian-crossing", "priority-road", "road-closed", "roundabout-lh",
-                "speed-limit-20", "speed-limit-30", "speed-limit-40", "speed-limit-50", "speed-limit-60", "speed-limit-70", "speed-limit-80",
-                "speed-limit-90", "speed-limit-100", "speed-limit-120", "speed-limit-10", "speed-limit-110", "speed-limit-130",
-                "speed-limit-mph-5", "speed-limit-mph-10", "speed-limit-mph-15", "speed-limit-mph-20", "speed-limit-mph-25", "speed-limit-mph-30",
-                "speed-limit-mph-35", "speed-limit-mph-40", "speed-limit-mph-45", "speed-limit-mph-50", "speed-limit-mph-55", "speed-limit-mph-60",
-                "speed-limit-mph-65", "speed-limit-mph-70", "speed-limit-mph-75", "speed-limit-mph-80", "zone-20", "zone-30", "zone-40", "zone-50",
-                "turn-left-ahead", "turn-right-ahead", "warning-bend-right", "warning-danger",
-                "warning-pedestrian-crossing", "warning-roundabout", "warning-roundabout-lh", "warning-traffic-signals",
-            }
             // Rail speed boards (#1002): found by their style's prefix and the speed, as the road limit signs are.
-            .Concat(Enumerable.Range(1, 20).Select(i => "rail-speed-" + i * 10))
-            .Concat(Enumerable.Range(1, 25).Select(i => "rail-speed-mph-" + i * 5)).ToArray(),
-            ["core.europe-starter"] = new[]
+            ["core.europe-signs"] = Enumerable.Range(1, 20).Select(i => "rail-speed-" + i * 10)
+                .Concat(Enumerable.Range(1, 25).Select(i => "rail-speed-mph-" + i * 5)).ToArray(),
+            ["core.region-north-america"] = new string[]
             {
-                "advertising-column", "bollard", "cycle-stands", "pillar-box", "recycling-bins", "tree-cypress", "tree-spruce", "tree-stone-pine",
-            },
-            ["core.europe-underground"] = new[]
-            {
-                "cable-joint-bay", "fibre-duct", "fire-hydrant-pillar", "gas-main-dn125", "gas-valve-pit", "hydrant-underground", "power-duct-bank",
-                "road-gully", "sewer-dn300", "sewer-dn600", "sewer-manhole", "storm-dn400", "storm-inspection-chamber", "telecom-chamber",
-                "water-main-dn150", "water-valve-chamber", "water-valve-cover",
-            },
-            ["core.europe-waste"] = new[]
-            {
-                "clothes-bank", "communal-bin", "hooklift-container", "litter-bin-dual", "recycling-point", "underground-containers", "wheelie-bin",
-            },
-            ["core.region-north-america"] = new[]
-            {
-                "na-bus-bench", "na-bus-stop-sign", "na-crossbuck-signal", "na-fire-hydrant", "na-h-frame-pole",
-                "na-hot-dog-cart", "na-mailbox", "na-mast-arm-signal", "na-newspaper-boxes", "na-transformer-pole",
-                "na-trash-can",
-                "na-sign-accessible-parking", "na-sign-all-way", "na-sign-bicycle-crossing", "na-sign-bike-lane",
-                "na-sign-bike-route", "na-sign-crossbuck", "na-sign-crossroad", "na-sign-curve-right", "na-sign-dead-end",
-                "na-sign-deer-crossing", "na-sign-divided-highway", "na-sign-do-not-enter", "na-sign-do-not-pass",
-                "na-sign-hill", "na-sign-hospital", "na-sign-keep-right", "na-sign-lane-ends", "na-sign-merge",
-                "na-sign-no-left-turn", "na-sign-no-parking", "na-sign-no-parking-any-time", "na-sign-no-right-turn",
-                "na-sign-no-u-turn", "na-sign-one-way-left", "na-sign-one-way-right", "na-sign-pedestrian-crossing",
-                "na-sign-railroad-advance", "na-sign-school-zone", "na-sign-side-road", "na-sign-signal-ahead",
-                "na-sign-slippery-road", "na-sign-stop-ahead", "na-sign-street-name", "na-sign-t-junction", "na-sign-turn-right",
-                "na-sign-winding-road", "na-sign-wrong-way", "na-sign-yield-ahead",
             }
             // Canada's km/h plates (#965): the Canada kit's [signs] finds them by their prefix (#962).
             .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
-            // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
-            ["core.region-south-east-asia"] = new[]
-            {
-                "sea-bench", "sea-bus-stop", "sea-coconut-palm", "sea-food-cart", "sea-rain-tree", "sea-shrine", "sea-waste-bin",
-            },
         };
 
         /// <summary>
@@ -241,13 +178,13 @@ namespace OpenSquare.Tests
             var unused = new List<string>();
             foreach (Shipped a in assets)
             {
-                if (ChosenByData(a) || Named(a, text) || Listed(MenuOnly, a) || Listed(NotPlacedYet, a)) continue;
+                if (ChosenByData(a) || Named(a, text) || Listed(FoundByPrefix, a) || Listed(NotPlacedYet, a)) continue;
                 // Named by another asset (a seasonal look, a part of a set).
                 if (assets.Any(o => o != a && (o.Toml.Contains("\"" + a.FullId + "\"") || o.Toml.Contains("\"" + a.Id + "\"")))) continue;
                 unused.Add(a.FullId + " (" + a.Type + ")");
             }
 
-            Assert.IsEmpty(unused, "core assets nothing uses: place them, or list a props-menu-only prop in MenuOnly:\n" + string.Join("\n", unused));
+            Assert.IsEmpty(unused, "core assets nothing uses: place them, or give a props-menu-only prop props_menu = true in its generator:\n" + string.Join("\n", unused));
         }
 
         [Test]
@@ -257,7 +194,7 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(root, "the repository's Assets folder");
             var shipped = new HashSet<string>(CoreAssets(Path.Combine(root, "Assets", "StreamingAssets", "Packages")).Select(a => a.FullId));
             var stale = new List<string>();
-            foreach (var list in new[] { MenuOnly, NotPlacedYet })
+            foreach (var list in new[] { FoundByPrefix, NotPlacedYet })
             {
                 foreach (var pair in list)
                 {

@@ -96,6 +96,7 @@ namespace OpenSquare.UI
                 if (type != null) head.Add(new Icon(ModeIcon(type)).Classes("os-lead-sm"));
                 head.Add(Ui.Raw(name, "os-grow"));
                 if (type != null) Hud.MarkCustomVehicle(head, type.Id); // M13 w3 B4
+                if (type != null && BuildMark(type) is VisualElement mark) head.Add(mark); // #1344
                 head.Add(Ui.Raw(s.Owned.ToString(Translations.Culture), "os-stat-value"));
                 // TRANSLATORS: A tooltip in the lines panel. {0} is a name; {1} is the in service; {2} is the spare; {3} is the idle; {4} is the held; {5} is a number; {6} is the average condition bp; {7} is the count; {8} is an amount of money
                 head.tooltip = Translations.T("{0}: {1} in service, {2} spare, {3} idle, {4} in the workshop or charging; {5} years old on average, condition {6} %, {7} past their service life; worth {8}",
@@ -138,13 +139,14 @@ namespace OpenSquare.UI
             }
 
             m_Detail.Add(SectionTitle(IconKind.Plus, "Other vehicles on sale: bought ahead, they wait idle for a line of their type"));
-            foreach (TransitVehicleType type in TransitVehicleCatalog.Types)
+            foreach (TransitVehicleType type in BuyAhead())
             {
                 if (owned.Contains(type.Id) || TransitSystems.Of(type.Mode).Freight || !OnSale(type, today)) continue;
                 var row = Ui.Box("os-row", "os-lines-section");
                 row.Add(new Icon(ModeIcon(type)).Classes("os-lead-sm"));
                 row.Add(Ui.Raw(Translations.T(type.Name), "os-grow"));
                 Hud.MarkCustomVehicle(row, type.Id); // M13 w3 B4
+                if (BuildMark(type) is VisualElement built) row.Add(built); // #1344
                 row.Add(BuyButton(type));
                 m_Detail.Add(row);
             }

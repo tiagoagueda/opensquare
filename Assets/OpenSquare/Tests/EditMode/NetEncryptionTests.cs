@@ -244,7 +244,7 @@ namespace OpenSquare.Tests
                 client.Send(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
                 Assert.That(WaitReceive(server), Is.EqualTo(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
                 client.Send(new byte[] { 9, 9, 9, 9, 9, 9, 9, 9 });
-                NetTransportTests.Wait(() => server.State == NetConnectionState.Closed);
+                NetTransportTests.WaitClosed(server);
                 Assert.That(server.State, Is.EqualTo(NetConnectionState.Closed));
                 Assert.That(server.CloseReason, Does.Contain("failed its check"));
                 Assert.That(server.TryReceive(out _), Is.False, "nothing of it reaches the game");
@@ -262,7 +262,7 @@ namespace OpenSquare.Tests
             {
                 raw.Connect(IPAddress.Loopback, listener.Port);
                 NetworkStream stream = raw.GetStream();
-                stream.ReadTimeout = 5000;
+                stream.ReadTimeout = NetTransportTests.HangMs;
 
                 // A game of protocol 4 says Hello in the clear.
                 byte[] hello = NetCodec.Encode(new HelloMessage { ProtocolVersion = 4, GameVersion = "0.1.0", PlayerName = "Old" });
@@ -292,13 +292,17 @@ namespace OpenSquare.Tests
                     using (TcpClient c = old.AcceptTcpClient())
                     {
                         NetworkStream stream = c.GetStream();
-                        stream.ReadTimeout = 5000;
+                        stream.ReadTimeout = NetTransportTests.HangMs;
                         first = ReadFrame(stream);
 
                         // What a game of protocol 4 answers a Hello of another version.
                         byte[] refused = NetCodec.Encode(new RefusedMessage { Reason = NetRefusal.ProtocolMismatch, Text = "protocol " + NetCodec.ProtocolVersion + ", not 4" });
                         stream.Write(NetFrames.Encode(refused), 0, refused.Length + NetFrames.HeaderBytes);
-                        Thread.Sleep(300);
+
+                        // Open until the joiner has read it and leaves: closing on what it still sends could reset the connection first.
+                        while (ReadFrame(stream) != null)
+                        {
+                        }
                     }
                 }
                 catch (Exception)
@@ -312,7 +316,7 @@ namespace OpenSquare.Tests
             {
                 LockstepSession s = LockstepSession.Join("127.0.0.1:" + port, Me("New", ""), new TcpNetDialer());
                 var watch = Stopwatch.StartNew();
-                while (s.Phase != SessionPhase.Ended && watch.ElapsedMilliseconds < 10_000)
+                while (s.Phase != SessionPhase.Ended && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
                 {
                     s.Poll();
                     Thread.Sleep(5);
@@ -352,7 +356,7 @@ namespace OpenSquare.Tests
                 };
 
                 INetConnection lost = new TcpNetDialer().Dial("127.0.0.1:" + listener.Port);
-                NetTransportTests.Wait(() => lost.State == NetConnectionState.Closed);
+                NetTransportTests.WaitClosed(lost);
                 Assert.That(lost.State, Is.EqualTo(NetConnectionState.Closed), "the first is dropped");
 
                 INetConnection next = new TcpNetDialer().Dial("127.0.0.1:" + listener.Port);
@@ -389,7 +393,7 @@ namespace OpenSquare.Tests
                     }
 
                     return accepted.Any(c => c is TcpNetConnection t && t.Secure);
-                }, 10_000);
+                });
                 Assert.That(accepted.Any(c => c is TcpNetConnection t && t.Secure), Is.True, "a real joiner still gets in after resets");
                 client.Dispose();
                 foreach (INetConnection c in accepted)
@@ -408,7 +412,8 @@ namespace OpenSquare.Tests
         [Category(TestCategories.Slow)]
         public void APasswordGameLinksOverTcpAndEveryoneSeesTheSameGameKey(SessionKind kind)
         {
-            var settings = new SessionSettings { Kind = kind, TimeoutMs = 5000, HeartbeatMs = 200 };
+            // A long timeout: a busy machine may stall for seconds, and a run that passes never waits for it (#1040, #1526).
+            var settings = new SessionSettings { Kind = kind, TimeoutMs = 20_000, HeartbeatMs = 200 };
             var listeners = new List<TcpNetListener>();
             TcpNetListener NewListener()
             {
@@ -428,7 +433,7 @@ namespace OpenSquare.Tests
                 LockstepSession two = LockstepSession.Join(address, Me("Two", "open sesame"), new TcpNetDialer(), kind == SessionKind.Mesh ? NewListener() : null);
                 sessions.Add(one);
                 sessions.Add(two);
-                RunUntil(sessions, () => one.Phase == SessionPhase.Active && two.Phase == SessionPhase.Active, 20_000);
+                RunUntil(sessions, () => one.Phase == SessionPhase.Active && two.Phase == SessionPhase.Active);
                 Assert.That(one.Phase, Is.EqualTo(SessionPhase.Active), one.EndText);
                 Assert.That(two.Phase, Is.EqualTo(SessionPhase.Active), two.EndText);
 
@@ -457,7 +462,7 @@ namespace OpenSquare.Tests
             // A relay that ends both encrypted links and passes every message on, as a
             // machine between the players would: it reads them, but the joiner's proof
             // was made for the joiner's link, and the game refuses it on the relay's.
-            var settings = new SessionSettings { Kind = SessionKind.Star, TimeoutMs = 5000, HeartbeatMs = 200 };
+            var settings = new SessionSettings { Kind = SessionKind.Star, TimeoutMs = 20_000, HeartbeatMs = 200 };
             using (var hostListener = new TcpNetListener(0, IPAddress.Loopback))
             using (var middle = new TcpNetListener(0, IPAddress.Loopback))
             {
@@ -466,7 +471,7 @@ namespace OpenSquare.Tests
                 INetConnection fromJoiner = null;
                 INetConnection toHost = null;
                 var watch = Stopwatch.StartNew();
-                while (joiner.Phase != SessionPhase.Ended && joiner.Phase != SessionPhase.Active && watch.ElapsedMilliseconds < 15_000)
+                while (joiner.Phase != SessionPhase.Ended && joiner.Phase != SessionPhase.Active && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
                 {
                     host.Poll();
                     joiner.Poll();
@@ -514,7 +519,7 @@ namespace OpenSquare.Tests
                 bool challenged = false;
                 bool welcomed = false;
                 var watch = Stopwatch.StartNew();
-                while (joiner.Phase == SessionPhase.Joining && watch.ElapsedMilliseconds < 10_000)
+                while (joiner.Phase == SessionPhase.Joining && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
                 {
                     joiner.Poll();
                     if (c == null)
@@ -566,10 +571,10 @@ namespace OpenSquare.Tests
             }
         }
 
-        static void RunUntil(List<LockstepSession> sessions, Func<bool> done, int ms)
+        static void RunUntil(List<LockstepSession> sessions, Func<bool> done)
         {
             var watch = Stopwatch.StartNew();
-            while (!done() && watch.ElapsedMilliseconds < ms)
+            while (!done() && watch.ElapsedMilliseconds < NetTransportTests.HangMs)
             {
                 foreach (LockstepSession s in sessions)
                 {

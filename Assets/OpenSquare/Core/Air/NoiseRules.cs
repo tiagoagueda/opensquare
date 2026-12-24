@@ -59,19 +59,13 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether integrator night waves (#1421) are let through a curfew (Leipzig, Louisville: some airports are built for them).</summary>
         public bool NightWavesExempt;
 
+        /// <summary>How much of the daily traffic profile (<see cref="DailyTraffic"/>, issue #1436) the flights and the contours follow, basis points: 0 for the same traffic round the clock.</summary>
+        public int DailyProfileBp = 10_000;
+
         // ---------------------------------------------------------------- the table
 
-        /// <summary>The defaults: Lden, and the US's DNL where the country is the United States.</summary>
-        public static NoiseRules Default { get; } = Built();
-
-        static NoiseRules Built()
-        {
-            var rules = new NoiseRules();
-            rules.Regions.Add(new AerodromeRegion("us", new[] { "US" })
-                .Set("metric_dnl", "true").Set("evening_penalty_db", "0").Set("evening_from_h", "22").Set("night_from_h", "22")
-                .Set("zone_warn_db", "0"));
-            return rules;
-        }
+        /// <summary>The defaults: Lden. The US's DNL is a region of the shipped rulesets (<c>aerodrome_rules.noise.regions.us</c>, issue #1445).</summary>
+        public static NoiseRules Default { get; } = new NoiseRules();
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
         public readonly List<AerodromeRegion> Regions = new List<AerodromeRegion>();
@@ -102,6 +96,7 @@ namespace OpenSquare.Core.Air
             "insulation_cents_per_home", "insulation_years", "insulation_relief_bp",
             "ban_from_h", "ban_to_h", "shoulder_ban_from_h", "shoulder_ban_to_h", "shoulder_hours", "shoulder_share_bp",
             "long_ban_from_h", "long_ban_to_h", "cap_min_per_hour", "cap_max_per_hour", "cap_default_per_hour", "night_waves_exempt",
+            "daily_profile_bp",
         };
 
         /// <summary>Sets one field by its ruleset name from its text; throws <see cref="FormatException"/> for an unknown name or a value out of its range.</summary>
@@ -134,6 +129,7 @@ namespace OpenSquare.Core.Air
                 case "cap_min_per_hour": CapMinPerHour = (int)Num(key, value, 1, 1_000); break;
                 case "cap_max_per_hour": CapMaxPerHour = (int)Num(key, value, 1, 1_000); break;
                 case "cap_default_per_hour": CapDefaultPerHour = (int)Num(key, value, 0, 1_000); break;
+                case "daily_profile_bp": DailyProfileBp = (int)Num(key, value, 0, 10_000); break;
                 case "night_waves_exempt": NightWavesExempt = Bool(key, value); break;
                 default: throw new FormatException($"aerodrome_rules.noise has no field '{key}' (one of: {string.Join(", ", Keys)})");
             }
@@ -142,7 +138,7 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// Reads the table from its fields as text (the ruleset hands them over from
         /// Lua): the base fields, then each region's. A country in two regions is
-        /// refused, and so is a region's field that is wrong. A table with no regions keeps the built-in ones.
+        /// refused, and so is a region's field that is wrong.
         /// </summary>
         public static NoiseRules Read(IEnumerable<KeyValuePair<string, string>> fields, IEnumerable<AerodromeRegion> regions)
         {
@@ -153,12 +149,10 @@ namespace OpenSquare.Core.Air
             }
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            bool any = false;
             if (regions != null)
             {
                 foreach (AerodromeRegion r in regions)
                 {
-                    any = true;
                     foreach (string c in r.Countries)
                     {
                         if (!seen.Add(c)) throw new FormatException($"aerodrome_rules.noise: country '{c}' is in two regions");
@@ -170,7 +164,6 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            if (!any) rules.Regions.AddRange(Default.Regions);
             rules.Check();
             return rules;
         }

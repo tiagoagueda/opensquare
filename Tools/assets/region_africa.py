@@ -78,13 +78,6 @@ MATERIALS.update({
     "maize": (0.78, 0.68, 0.30, 0.0, 1.0),
 })
 
-# The two high-rise zones of the default ruleset (core.rules default.lua, #962), which europe_workplaces' table
-# does not hold yet: mirrored here, for this generator's fit check only.
-ew.ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                    uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
-ew.ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                    uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
-
 ASSETS = []   # buildings, props and trees: dicts as europe_workplaces' work() makes them
 DATES = {}    # id -> (available, discontinued)
 COUNTRIES_OF = {}  # id -> ISO countries the model is truly national to (optional)

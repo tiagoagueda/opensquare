@@ -62,6 +62,7 @@ namespace OpenSquare.Core.Air
         {
             if ((p.Flags & ~FlagsOf(p.Kind)) != 0) return $"Flags {p.Flags} are not a {p.Kind}'s";
             if (p.WidthM != 0f && !(p.WidthM >= MinWidthM && p.WidthM <= MaxWidthM)) return $"Width {p.WidthM} is not from {MinWidthM} to {MaxWidthM}";
+            if (HeliportCatalog.IsHeliKind(p.Kind)) return HeliportParts.Problem(p);   // whichever command brings it (issue #1444)
             string Value(int max) => p.Value >= 0 && p.Value <= max ? null : $"Value {p.Value} of a {p.Kind} is not from 0 to {max}";
             switch (p.Kind)
             {

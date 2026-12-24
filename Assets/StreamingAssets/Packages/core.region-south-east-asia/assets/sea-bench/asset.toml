@@ -12,6 +12,7 @@ depth_m = 0.58
 height_m = 0.9
 storeys = 1
 icon = "armchair"
+props_menu = true
 regions = ["south-east-asia"]
 available = "1900"
 

@@ -1298,7 +1298,7 @@ def wood_pole(m):
 
 @na("na-transformer-pole", "Transformer pole",
     "A 12 m timber pole with a grey pole-top transformer can stepping the primary down to the houses' 120/240 V, beside its fuse cutout.",
-    "utility", years=("1910", None), basement_levels=0, depth_m=1.8, footing=(0.6, 0.6), centred=True, recentre=False)
+    "utility", years=("1910", None), basement_levels=0, depth_m=1.8, footing=(0.6, 0.6), centred=True, recentre=False, props_menu=True)
 def transformer_pole(m):
     wood_pole(m)
     m.frustum("paint_grey", 0, 0.45, 0.32, 0.32, 7.9, 9.0, seg=10)  # the can, hung on the street side
@@ -1310,7 +1310,7 @@ def transformer_pole(m):
 
 @na("na-h-frame-pole", "H-frame transmission structure",
     "A two-pole timber H-frame for a 69 to 138 kV subtransmission line, its crossarm braced in an X, three strings of insulators hanging from it.",
-    "utility", years=("1920", None), basement_levels=0, depth_m=2.5, footing=(6.0, 1.0), centred=True, recentre=False)
+    "utility", years=("1920", None), basement_levels=0, depth_m=2.5, footing=(6.0, 1.0), centred=True, recentre=False, props_menu=True)
 def h_frame_pole(m):
     for x in (-2.5, 2.5):
         m.frustum("na_pole_wood", x, 0, 0.2, 0.15, 0.0, 18.0, seg=7)
@@ -1325,7 +1325,7 @@ def h_frame_pole(m):
 
 @na("na-fire-hydrant", "Fire hydrant",
     "A dry-barrel fire hydrant in red with a yellow bonnet, two hose outlets and a pumper nozzle.",
-    "prop", years=("1870", None), basement_levels=0, depth_m=1.5, footing=(0.5, 0.5), centred=True, recentre=False, icon="flame")
+    "prop", years=("1870", None), basement_levels=0, depth_m=1.5, footing=(0.5, 0.5), centred=True, recentre=False, icon="flame", props_menu=True)
 def fire_hydrant(m):
     m.frustum("na_hydrant_red", 0, 0, 0.2, 0.2, 0.0, 0.12, seg=8)
     m.frustum("na_hydrant_red", 0, 0, 0.13, 0.12, 0.12, 0.72, seg=8)
@@ -1338,7 +1338,7 @@ def fire_hydrant(m):
 
 @na("na-mailbox", "Street mailbox",
     "A blue steel collection box on four legs, with a rounded top and a pull-down chute.",
-    "prop", years=("1900", None), basement_levels=0, depth_m=0.5, footing=(0.6, 0.6), centred=True, recentre=False, icon="mail")
+    "prop", years=("1900", None), basement_levels=0, depth_m=0.5, footing=(0.6, 0.6), centred=True, recentre=False, icon="mail", props_menu=True)
 def mailbox(m):
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -1351,7 +1351,7 @@ def mailbox(m):
 
 @na("na-trash-can", "Litter bin",
     "A green steel litter bin with a domed lid on a short post.",
-    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(0.6, 0.6), centred=True, recentre=False, icon="trash-2")
+    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(0.6, 0.6), centred=True, recentre=False, icon="trash-2", props_menu=True)
 def trash_can(m):
     m.frustum("green_paint", 0, 0, 0.3, 0.3, 0.05, 0.95, seg=10)
     m.frustum("green_paint", 0, 0, 0.32, 0.2, 0.95, 1.1, seg=10)
@@ -1360,7 +1360,7 @@ def trash_can(m):
 
 @na("na-bus-stop-sign", "Bus stop sign",
     "A bus-stop flag on a steel pole with a timetable holder, a blue and white plate with a bus pictogram and no operator's name.",
-    "prop", years=("1930", None), basement_levels=0, depth_m=0.8, footing=(0.3, 0.3), centred=True, recentre=False, icon="bus")
+    "prop", years=("1930", None), basement_levels=0, depth_m=0.8, footing=(0.3, 0.3), centred=True, recentre=False, icon="bus", props_menu=True)
 def bus_stop_sign(m):
     m.frustum("steel", 0, 0, 0.04, 0.035, 0.0, 3.2, seg=6)
     m.box("na_sign_blue", 0.04, 0.5, 2.3, 3.1, -0.01, 0.01)
@@ -1371,7 +1371,7 @@ def bus_stop_sign(m):
 
 @na("na-bus-bench", "Bus bench",
     "A concrete-legged bench at a bus stop, its tall back a blank advertising board.",
-    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(2.0, 0.6), centred=True, recentre=False, icon="armchair")
+    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(2.0, 0.6), centred=True, recentre=False, icon="armchair", props_menu=True)
 def bus_bench(m):
     for x in (-0.85, 0.85):
         m.box("concrete_light", x - 0.1, x + 0.1, 0.0, 0.45, -0.25, 0.25)
@@ -1383,7 +1383,7 @@ def bus_bench(m):
 
 @na("na-mast-arm-signal", "Mast-arm traffic signal",
     "A steel signal pole with a 10 m mast arm reaching over the lanes, three yellow three-lamp heads hung from it and a street-name blade.",
-    "prop", years=("1960", None), basement_levels=0, depth_m=2.0, footing=(0.8, 0.8), centred=True, recentre=False, icon="traffic-cone")
+    "prop", years=("1960", None), basement_levels=0, depth_m=2.0, footing=(0.8, 0.8), centred=True, recentre=False, icon="traffic-cone", props_menu=True)
 def mast_arm_signal(m):
     m.frustum("concrete_light", 0, 0, 0.4, 0.38, 0.0, 0.4, seg=8)
     m.frustum("paint_silver", 0, 0, 0.18, 0.14, 0.4, 7.2, seg=8)
@@ -1400,7 +1400,7 @@ def mast_arm_signal(m):
 
 @na("na-hot-dog-cart", "Hot dog cart",
     "A street vendor's steel cart on two wheels under a striped umbrella.",
-    "prop", years=("1900", None), basement_levels=0, depth_m=0.3, footing=(2.0, 1.0), centred=True, recentre=False, icon="utensils")
+    "prop", years=("1900", None), basement_levels=0, depth_m=0.3, footing=(2.0, 1.0), centred=True, recentre=False, icon="utensils", props_menu=True)
 def hot_dog_cart(m):
     m.box("livery_stainless", -0.9, 0.9, 0.5, 1.0, -0.4, 0.4)
     m.box("paint_silver", -0.9, 0.9, 1.0, 1.05, -0.4, 0.4)
@@ -1413,7 +1413,7 @@ def hot_dog_cart(m):
 
 @na("na-newspaper-boxes", "Newspaper boxes",
     "A row of four coin-operated newspaper boxes in plain colours.",
-    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(2.2, 0.6), centred=True, recentre=False, icon="newspaper")
+    "prop", years=("1950", None), basement_levels=0, depth_m=0.3, footing=(2.2, 0.6), centred=True, recentre=False, icon="newspaper", props_menu=True)
 def newspaper_boxes(m):
     for i, mat in enumerate(("blue_paint", "paint_white", "red_paint", "yellow_paint")):
         x = -0.825 + i * 0.55
@@ -1453,7 +1453,7 @@ def signal_tower(m):
 
 @na("na-crossbuck-signal", "Railroad crossing signal",
     "A railroad crossbuck on a mast with two pairs of red flashing lights, a bell and a striped gate arm across the road.",
-    "prop", years=("1935", None), basement_levels=0, depth_m=1.5, footing=(0.8, 0.8), centred=True, recentre=False, icon="train-front")
+    "prop", years=("1935", None), basement_levels=0, depth_m=1.5, footing=(0.8, 0.8), centred=True, recentre=False, icon="train-front", props_menu=True)
 def crossbuck_signal(m):
     m.box("concrete_light", -0.4, 0.4, 0.0, 0.3, -0.4, 0.4)
     m.frustum("paint_silver", 0, 0, 0.1, 0.09, 0.3, 4.4, seg=8)
