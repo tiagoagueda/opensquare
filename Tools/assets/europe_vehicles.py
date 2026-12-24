@@ -26,7 +26,7 @@ from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: 
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 
 PACKAGE_ID = "core.europe-vehicles"
-PACKAGE_VERSION = "1.5.0"
+PACKAGE_VERSION = "1.6.0"
 DEFAULT_OUT = os.path.join(REPO, "Assets", "StreamingAssets", "Packages", PACKAGE_ID)
 
 VEHICLES = []
@@ -1474,6 +1474,34 @@ def floatplane(m):
     fin(m, "awning_blue", -hl + 2.2, 1.6, 0.9, 1.5, 0.8, yc + 0.4, 0.15)
 
 
+@vehicle("flying-boat", "Flying boat", "A twin-turboprop amphibian flying boat for 30 passengers: it lands on open water and climbs ashore on a ramp.", "air", 290, passengers=30, cargo=3.0)
+def flying_boat(m):
+    # Issue #1439: a hull that floats, a high wing on it with two engines, floats under the wings, wheels for the ramp.
+    L, span, w = 19.8, 28.6, 2.6
+    hl = L / 2
+    m.taper("paint_navy", 0.5, w, 0.0, 0.9, -1.0, hl - 2.6, -1.6, hl - 0.9)            # the planing bottom, to the step
+    m.taper("paint_navy", 0.4, w, 0.35, 0.9, -hl + 4.8, -1.0, -hl + 4.2, -1.0)         # behind the step
+    m.box("paint_white", -w / 2, w / 2, 0.9, 2.9, -3.4, hl - 3.6)                      # the cabin
+    m.taper("paint_white", w, w * 0.8, 0.9, 2.2, hl - 3.6, hl - 0.9, hl - 3.6, hl - 1.6)   # the nose
+    m.taper("paint_white", w, 1.9, 2.2, 3.4, hl - 5.4, hl - 3.0, hl - 5.2, hl - 4.0)       # the flight deck
+    m.taper("glass", w * 0.82, 1.7, 2.55, 3.2, hl - 4.4, hl - 3.2, hl - 4.4, hl - 3.75)    # its windows
+    m.tube("paint_white", (0, 1.9, -3.4), (0, 2.6, -hl), 1.25, 0.45, seg=10)               # the tail cone
+    for sx in (-1, 1):
+        m.box("window", sx * w / 2 - 0.03, sx * w / 2 + 0.03, 1.9, 2.35, -2.6, hl - 6.0)
+        m.box("awning_blue", sx * w / 2 - 0.02, sx * w / 2 + 0.02, 1.35, 1.6, -3.4, hl - 3.6)
+        swept_wing(m, "paint_white", 2.4, 3.6, 3.4, span / 2, 0.1, 3.4, 3.4, 0.45, sx)
+        ex = sx * 3.6
+        m.tube("paint_grey", (ex, 4.1, -1.2), (ex, 4.1, 3.6), 0.35, 0.6, seg=10)           # engine over the wing
+        propeller(m, ex, 4.1, 3.7, 1.95)
+        fx = sx * 11.6
+        m.box("paint_grey", fx - 0.08, fx + 0.08, 1.5, 3.5, 0.2, 1.4)                      # wing float and its strut
+        m.tube("paint_white", (fx, 1.25, -1.2), (fx, 1.25, 1.8), 0.3, 0.4, seg=8)
+        m.tube("paint_white", (fx, 1.25, 1.8), (fx, 1.35, 2.8), 0.4, 0.08, seg=8)
+        m.box("tyre", sx * 1.32 - 0.14, sx * 1.32 + 0.14, 0.95, 1.85, -0.9, 0.0)           # main wheel, folded against the hull
+        swept_wing(m, "paint_white", -hl + 2.2, 2.0, 1.4, 5.4, 0.5, 5.4, 5.4, 0.25, sx)    # tailplane, half way up the fin
+    fin(m, "awning_blue", -hl + 4.0, 3.8, 2.0, 5.6, 1.9, 2.5, 0.35)
+
+
 @vehicle("helicopter", "Helicopter", "A light twin-engine helicopter for air ambulance or police work.", "air", 280, passengers=6)
 def helicopter(m):
     helicopter_body(m, "red_paint")
@@ -1688,6 +1716,7 @@ CAPACITY = {
     "wide-body-airliner":   (350, 0, 0, 14, 160.0, "general", 3, 5, False, 90, 1),
     "air-freighter":        (0, 0, 0, 3, 650.0, "general", 0, 0, False, 90, 1),
     "floatplane":           (6, 0, 0, 1, 1.0, "general", 1, 8, False, 15, 1),
+    "flying-boat":          (30, 0, 0, 3, 8.0, "general", 1, 8, False, 20, 1),
     "helicopter":           (6, 0, 0, 1, 0, "", 2, 8, False, 0, 1),
     "evtol-air-taxi":       (4, 0, 0, 1, 0.3, "", 2, 8, False, 0, 1),
     "hot-air-balloon":      (4, 0, 0, 1, 0, "", 1, 20, False, 0, 1),
@@ -1759,6 +1788,7 @@ PERFORMANCE = {
     "wide-body-airliner":   (1.8, 1.8, 3.5, 55000, 167.0, 351.0, 0, 40.0, 0),
     "air-freighter":        (1.7, 1.8, 3.5, 55000, 144.0, 347.0, 0, 38.0, 0),
     "floatplane":           (1.2, 1.0, 2.0, 340, 1.0, 2.4, 0, 0, 0),
+    "flying-boat":          (1.3, 1.2, 2.0, 3500, 12.9, 19.7, 0, 0, 0),
     "helicopter":           (2.0, 2.0, 3.0, 940, 1.9, 3.0, 0, 0, 0),
     "evtol-air-taxi":       (2.0, 2.0, 3.0, 600, 1.6, 2.2, 0, 0, 0),
     "hot-air-balloon":      (0.2, 0.2, 0.5, 0, 0.4, 0.85, 0, 0, 0),
@@ -1832,6 +1862,7 @@ ENERGY = {
     "wide-body-airliner":   ("kerosene", 10.3, 14000, None, 0, 0, "single", 26000, 110, 220, 128),
     "air-freighter":        ("kerosene", 9.8, 9000, None, 0, 0, "single", 24800, 105, 210, 128),
     "floatplane":           ("avgas", 0.55, 700, None, 0, 0, "single", 1400, 8, 40, 95),
+    "flying-boat":          ("kerosene", 3.2, 2000, None, 0, 0, "single", 8100, 26, 90, 104),
     "helicopter":           ("kerosene", 1.1, 650, None, 0, 0, "single", 2800, 8, 40, 105),
     "evtol-air-taxi":       ("battery", 1.2, 150, None, 0, 0, "single", 0, 0, 0, 70),
     "hot-air-balloon":      ("lpg", 2.7, 30, None, 0, 0, "single", 8100, 5, 0, 85),
@@ -1905,6 +1936,7 @@ COSTS = {
     "wide-body-airliner":   (330_000_000, 25, 90_000_000, "straight_line", 10, 6.0, 1_800_000, 3, 120_000, 0.4),
     "air-freighter":        (160_000_000, 30, 90_000_000, "straight_line", 10, 5.5, 1_500_000, 3, 120_000, 0.4),
     "floatplane":           (2_200_000, 30, 6_000_000, "straight_line", 10, 0.6, 40_000, 3, 30_000, 0.4),
+    "flying-boat":          (35_000_000, 35, 10_000_000, "straight_line", 10, 3.0, 450_000, 3, 40_000, 0.4),
     "helicopter":           (7_000_000, 25, 3_000_000, "straight_line", 15, 8.0, 150_000, 4, 20_000, 0.4),
     "evtol-air-taxi":       (4_500_000, 15, 2_000_000, "straight_line", 10, 3.0, 120_000, 4, 15_000, 0.4),
     "hot-air-balloon":      (50_000, 10, 5_000, "straight_line", 5, 2.0, 3000, 5, 1_000, 0.5),
@@ -2053,6 +2085,7 @@ def spec_toml(v):
 #   rtod_m           rejected take-off distance, metres
 # Seaplanes:
 #   tod50_water_m    take-off distance to 50 ft on water, metres; min_depth_m least water depth; max_wave_m highest wave
+#   max_current_kt   strongest current, knots; the ruleset's limit when left out
 #   amphibian        can also use a runway
 AIRCRAFT = {
     "narrow-body-airliner": dict(code_letter="C", omgws_m=8.7, omgws_band=3, tail_height_m=11.8, approach_speed_kt=135, wake_category="M",
@@ -2072,6 +2105,9 @@ AIRCRAFT = {
     "floatplane": dict(code_letter="A", omgws_m=2.8, omgws_band=1, tail_height_m=2.7, approach_speed_kt=60, wake_category="L",
                        length_m=10.3, fuselage_width_m=1.2, boarding_doors=1, holds=1, fuel_l_per_km=0.55,
                        tod50_water_m=490.0, min_depth_m=1.2, max_wave_m=0.3, amphibian=False),
+    "flying-boat": dict(code_letter="C", omgws_m=5.3, omgws_band=2, tail_height_m=8.1, approach_speed_kt=90, wake_category="M",
+                        length_m=19.8, fuselage_width_m=2.6, boarding_doors=1, holds=1, fuel_l_per_km=3.2,
+                        tod50_water_m=815.0, min_depth_m=1.8, max_wave_m=1.2, amphibian=True),
     "hot-air-balloon": dict(length_m=25.0, fuselage_width_m=16.7, boarding_doors=1),
     "airship": dict(code_letter="B", length_m=76.7, fuselage_width_m=21.8, tail_height_m=17.5, wake_category="L", boarding_doors=1),
 }
@@ -2108,7 +2144,7 @@ ROLES = {
     "tram": "tram", "heritage-tram": "tram", "hill-tram": "tram", "heritage-streetcar": "tram", "metro-car": "metro", "commuter-train-car": "train", "high-speed-power-car": "train",
     "high-speed-coach": "train", "electric-locomotive": "locomotive", "container-wagon": "wagon",
     "tank-wagon": "wagon", "hopper-wagon": "wagon", "ro-pax-ferry": "ship", "container-feeder": "ship",
-    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft",
+    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",

@@ -82,7 +82,7 @@ cargo (`AircraftDesign.Derive`, all [E]):
 | `field_length_m` | take-off field length at sea level, ISA, full (the same) | the nearest planning class's take-off run |
 | `freighter` | true for a freighter (the same) | no seats and some cargo |
 | `d_m`, `rd_m`, `ucw_m`, `perf_class_capable`, `perf_class`, `rtod_m` | a helicopter's D-value, rotor diameter, undercarriage width, whether it can fly performance class 1, its class, rejected take-off distance (for #1423) | — |
-| `tod50_water_m`, `min_depth_m`, `max_wave_m`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth and the waves it takes, whether it also lands on land (for #1424) | — |
+| `tod50_water_m`, `min_depth_m`, `max_wave_m`, `max_current_kt`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth, the waves and the current it takes, whether it also lands on land (for #1424) | — |
 
 Checks: an ATR 72 comes out 3C, medium wake, fire category 5; an A320 4C,
 medium, 6; a 777-300ER 4E, heavy, 9.
@@ -724,7 +724,7 @@ The planning classes (core.transport's `aircraft.toml`):
 
 Models and data for what is to come (#1425): `core.europe-vehicles` also has a code E
 `wide-body-airliner` (350 seats, 64.8 m span, 18.5 m tail) and `air-freighter` (the same airframe, about
-100 t), and a `floatplane`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
+100 t), a `floatplane` and a `flying-boat`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
 letter, main gear span band, tail height, approach speed, wake category, length and width, doors, holds, fuel
 per km; helicopters `d_m`, `rd_m` and the performance class; seaplanes `tod50_water_m`, `min_depth_m` and
 `amphibian`), with the key names and units in [ASSETS.md](ASSETS.md) "Aircraft data". The apron's vehicles are
@@ -1292,12 +1292,34 @@ The table has its own `regions` (countries and the fields that differ).
 **The waterlane length rule** is the research's table C2 (1.3 times
 preferred, 1.0 the limit); the 1.15 of its B2 is not used. Ship channels are
 the water network's canals and fairways (refused) and natural rivers boats
-use (a warning only: `ShipChannel.WarnOnly`). Currents, waves and water level
-come later.
+use (a warning only: `ShipChannel.WarnOnly`).
+
+**Water level, waves and currents (issue #1439; `SeaplaneWater`).** The depth is
+checked at low water: the lowest tide of the map on tidal water, or a lake
+`lake_fall_m` lower. There is no sea state in the game, so both are worked out:
+the waves from the wind, the open water upwind of the longest lane (its fetch,
+to `open_fetch_m` off the map) and its depth (the shallow-water SMB formula);
+the current from the river's flow through its bed, or from how fast the tide
+rises or falls. Building checks the year (the climate's mean wave and windiest
+month, the yearly river flow, the spring tide); each hour of the day is then
+checked as it comes, with the tide, the weather and the visibility the base's
+control tier flies in, and the hours a base is shut are cut from its lines'
+day (`SeaplaneLine.OpenShare` and why, `SeaplaneShut`). An aircraft's own
+`max_wave_m`, `max_current_kt` and `min_depth_m` come before the rules':
+
+| Key | Default | What |
+| --- | --- | --- |
+| `current_preferred_kt`, `current_limit_kt` | 3, 6 | a current over the first warns, over the second refuses |
+| `wave_limit_m` | 0.6 | the waves that stop a seaplane whose asset names none |
+| `tide_current_share` | 0.3 | how much of the tide's fall runs past the base as current |
+| `open_fetch_m` | 20 000 | the open water assumed beyond the map's edge |
+| `lake_fall_m` | 0.3 | how far a lake or river falls in a dry season |
+| `tidal_ops` | false | true: a base too shallow at low tide only warns, and shuts for those hours |
 
 **Who may fly a base** (`SeaplaneReview.Refusal`): a water aircraft (from its
 asset's `[vehicle_aircraft]`: `tod50_water_m`, `min_depth_m`, `amphibian`;
-the floatplane); an open waterlane at least `length_factor_limit` times its
+the `floatplane`, and the 30-seat amphibian `flying-boat` of 28.6 m span, 815 m run and
+1.8 m of water); an open waterlane at least `length_factor_limit` times its
 take-off run, wide and deep enough; an open berth that takes its span, or, for
 an amphibian, an open ramp.
 
@@ -1316,7 +1338,7 @@ row's ends, then the terminal, hangar and windsock.
 
 **Lines (AW2)** work like helicopter lines: `SeaplaneLineSet`
 (`Core/Transit/SeaplaneLines.cs`) between two bases, on a `seaplane-services`
-type (`seaplane-services.toml`: `sea.shuttle`, `sea.charter`), flown every
+type (`seaplane-services.toml`: `sea.shuttle`, `sea.charter`, `sea.flying-boat`), flown every
 calendar day with `HeliShuttles.Day`'s economics; the water decides which
 types may fly a line, and a water-taxi leg at each end (the taxi to the
 lane's far end at 20 km/h) lengthens a flight. Flights run by day only (the
@@ -1324,14 +1346,32 @@ rules' day hours) unless both bases have `NightOps`. Fares and costs go to
 the budget as `fee:seaplane_fares` and `transport:seaplanes`; upkeep
 `transport:seaplane_bases`. Console: `sea` (see [COMMANDS.md](COMMANDS.md)).
 
-**Saved** in its own section `transport.seaplanes` (version 1, Order 570):
-the book (next number; each base's number, name, preset, design aircraft,
-night flag, passengers flag, plan) and the lines (their own format 1).
+**Tools (issue #1437; `PathToolsHud.Seaplanes.cs`).** Transport, Air, Seaplanes:
+a ready-made base by its waterlane's two ends, each water part by hand, a
+windsock, AFIS unit or small tower, a line between two bases, and picking a
+part, a base or its night flag. A part joins the base within 600 m
+(`SeaplaneParts.BaseFor`); a waterlane near none begins a new base. A base works
+once a waterlane and a berth or ramp are open. `SeaplaneView` draws the buoys,
+docks and ramps on the water at the tide's level, and the craft at their berths
+and in the air. The lines panel lists the lines and the bases; a base's chip, or
+a click on it, opens its card (`SeaplaneBaseInspector`). Undo takes back a base,
+a part and a line (undo kinds 80 to 82).
 
-Not yet: a HUD tool and drawing of the bases (the console places them), a
-base inside an airport boundary feeding its flights, seaplane noise
-contours (#1422), air-traffic control of water aerodromes (#1418), currents,
-waves and water level (AW1 later), flying boats of code E.
+**Beside the airports (issue #1438; `SeaplaneAirspace`).** A base with a berth, dock
+or building inside an airport's boundary takes that airport's passengers, as a
+helicopter pad there does. Its lines' movements are sources of the airports' noise
+contours. Its windsock, AFIS unit or tower gives its control tier, with that
+tier's cap on movements and weather; its longest lane is a site of the airspace
+checks (against the runways refused where an airport's would be, between two
+bases only a warning), and its lines fly round prohibited and restricted areas.
+
+**Saved** in its own section `transport.seaplanes` (version 2, Order 570; version 1 still loads):
+the book (next number; each base's number, name, preset, design aircraft,
+night flag, passengers flag, plan; from version 2 what was built last, for undo) and the lines
+(their own format 2: the airport passengers and the hours the water shut).
+
+Not yet: an amphibian landing on an airport's runway, the craft's taxi and run on
+the water as drawn (it lifts off from the lane's middle), flying boats of code E.
 
 ## Flights (issue #220)
 

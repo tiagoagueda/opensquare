@@ -279,6 +279,7 @@ DATES = {
     "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
     "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
     "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
+    "flying-boat": ("1994", None),              # turboprop amphibian flying boats (#1439)
     "helicopter": ("1970", None),
     "hot-air-balloon": ("1960", None),
     "biarticulated-bus": ("1990", None),        # double-articulated buses on busways (#421)
