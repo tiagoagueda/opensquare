@@ -201,7 +201,7 @@ pull it down.
 
 **A row of them** (#704): Shift and drag puts up the building at regular
 spacing (its width and a gap of 4 m, `[` and `]` for 2 m less or more, at
-most 50). A drag started on or beside a road runs along its kerb, on the
+most 32, as many builds as undo keeps). A drag started on or beside a road runs along its kerb, on the
 cursor's side, 1.5 m clear of the road's edge, through junctions, each facing
 the road; elsewhere it runs straight. Each spot is checked and paid for on its
 own (`ServiceTool.Row.cs`): the ones that will not do are outlined red and

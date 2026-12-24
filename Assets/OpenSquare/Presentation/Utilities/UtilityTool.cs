@@ -469,7 +469,7 @@ namespace OpenSquare.Presentation.Utilities
                         m_HasFall = true;
                     }
 
-                    m_EndJoins = UtilityEditor.LineEndJoins(em, type, m_Hover, out m_EndOnStreet);
+                    m_EndJoins = UtilityEditor.LineEndJoins(em, type, Following ? m_Joints[m_Joints.Count - 1] : m_Hover, out m_EndOnStreet);
                     // Asked of the state, it is checked as the state will build it (issue #608).
                     m_Reason = Following ? m_FollowReason
                         : m_HasStart ? UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks) : null;
@@ -806,7 +806,8 @@ namespace OpenSquare.Presentation.Utilities
                     m_Pending = null;
                     break;
                 case BuildParallelCommand followed when followed.LineSpans > 0 || followed.Reason != null:
-                    LastMessage = followed.Reason;   // translated already
+                    LastMessage = followed.Reason   // translated already
+                        ?? (followed.LinesPaidCents > 0 ? DisplayUnits.Money(followed.LinesPaidCents / 100.0) : null);
                     m_Pending = null;
                     break;
                 case FillAreaMainsCommand fill when fill.Laid > 0 || fill.Reason != null:

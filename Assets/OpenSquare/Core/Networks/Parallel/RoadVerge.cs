@@ -83,6 +83,41 @@ namespace OpenSquare.Core.Networks.Parallel
 
             corners.Add(total);
 
+            // The path as sampled points with their distance along it: the fit of a span is tried many times over, every frame.
+            const int samples = 32;
+            var along = new double[path.Count * samples + 1];
+            var points = new PlanarPoint[along.Length];
+            points[0] = path[0].A;
+            double before = 0.0;
+            for (int i = 0; i < path.Count; i++)
+            {
+                double chords = 0.0;
+                int first = i * samples;
+                PlanarPoint last = path[i].A;
+                for (int k = 1; k <= samples; k++)
+                {
+                    PlanarPoint p = path[i].Position(k / (double)samples);
+                    chords += PlanarPoint.Distance(last, p);
+                    along[first + k] = chords;
+                    points[first + k] = last = p;
+                }
+
+                double scale = chords > 1e-9 ? lengths[i] / chords : 0.0;
+                for (int k = 1; k <= samples; k++) along[first + k] = before + along[first + k] * scale;
+                before += lengths[i];
+            }
+
+            PlanarPoint Sampled(double s)
+            {
+                int i = Array.BinarySearch(along, s);
+                if (i >= 0) return points[i];
+                i = ~i;
+                if (i <= 0) return points[0];
+                if (i >= along.Length) return points[points.Length - 1];
+                double gap = along[i] - along[i - 1];
+                return PlanarPoint.Lerp(points[i - 1], points[i], gap > 1e-12 ? (s - along[i - 1]) / gap : 1.0);
+            }
+
             PlanarPoint At(double s)
             {
                 for (int i = 0; i < path.Count; i++)
@@ -96,10 +131,10 @@ namespace OpenSquare.Core.Networks.Parallel
 
             bool Fits(double from, double to)
             {
-                PlanarPoint a = At(from), b = At(to);
+                PlanarPoint a = Sampled(from), b = Sampled(to);
                 for (int k = 1; k < 16; k++)
                 {
-                    if (PlanarPath.DistanceToSegment(At(from + (to - from) * k / 16.0), a, b) > sagitta) return false;
+                    if (PlanarPath.DistanceToSegment(Sampled(from + (to - from) * k / 16.0), a, b) > sagitta) return false;
                 }
 
                 return true;

@@ -806,6 +806,18 @@ namespace OpenSquare.Simulation.Utilities
             return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
         }
 
+        /// <summary>
+        /// Where the end of a strand of line at p joins what is within <paramref name="radius"/>: a point of its network,
+        /// or a road junction for a buried line; a pole stays where it is rather than stand in the junction (issue #696).
+        /// </summary>
+        public static float3 JoinedEnd(EntityManager em, LineType type, float3 p, float radius)
+        {
+            Entity existing = FindPoint(em, p, type.Kind, type.Rating, radius);
+            if (existing != Entity.Null) return em.GetComponentData<UtilityPoint>(existing).Position;
+            Entity node = type.Overhead ? Entity.Null : RoadNetworkEditor.FindNode(em, p, radius);
+            return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
+        }
+
         static readonly string NotInService = Translations.Mark("Not in service this year: its technology has not come yet, or has been switched off.");
 
         /// <summary>The calendar year of the game, or null without a clock.</summary>

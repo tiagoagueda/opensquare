@@ -25,8 +25,8 @@ namespace OpenSquare.Presentation.Tools
     /// </summary>
     public sealed partial class ServiceTool
     {
-        /// <summary>Most buildings one drag puts up.</summary>
-        const int MaxRow = 50;
+        /// <summary>Most buildings one drag puts up: as many as undo keeps, so that Ctrl+Z can take the whole row back.</summary>
+        const int MaxRow = OpenSquare.Core.Undo.UndoHistory<PlaceServiceBuildingCommand>.DefaultCapacity;
 
         /// <summary>Between a kerb row's footprints and the road's edge, metres.</summary>
         const float KerbGap = 1.5f;

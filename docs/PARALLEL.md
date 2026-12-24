@@ -152,7 +152,8 @@ footway, and 1.5 m outside the edge otherwise; a buried line 1 m outside the
 edge. Poles stand at most 49.5 m apart, closer on bends so that no span cuts a
 curve by more than 25 cm. It is one `BuildParallelCommand` with a single line
 strand on the path already set off from the road, so it is checked span by span
-and built all or nothing. The state's lines, and lines asked of the state, do
+and built all or nothing, and Ctrl+Z takes the whole of it back. Only its two
+ends join what is near; the poles between never join another line's. The state's lines, and lines asked of the state, do
 not follow. (#696)
 
 Rows of props and of service buildings use the same pieces (`RoadChain`,
@@ -176,8 +177,8 @@ let a build use a smaller snap radius at its ends.
 
 ## Not yet
 
-- A followed line is not undone by Ctrl+Z, as no drawn utility line is, and
-  one along a utility gallery is priced as if dug. (#696)
+- The price shown for a followed line along a utility gallery is that of
+  digging it; what is paid is the gallery's lower price. (#696)
 - Building rail strands (waits for the rail network and its tool).
 - Bridges and tunnels for a whole template at once: strands follow the road
   tool's slope mode, each graded on its own, so parallel strands on a

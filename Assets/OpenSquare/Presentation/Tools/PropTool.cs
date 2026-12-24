@@ -495,10 +495,10 @@ namespace OpenSquare.Presentation.Tools
                         : Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
                     if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
-                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     string shape = m_KerbPath != null ? "\n" + Translations.T("Following the road: move along it, on the side you want, and click.")
                         : Curve && LineStart.HasValue && !m_Bend.HasValue ? "\n" + Translations.T("Click the bend point.")
                         : string.Empty;
+                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
                            $"\n{row}, {heading}, {grid}" + shape;
                 case Mode.Move:
@@ -898,6 +898,7 @@ namespace OpenSquare.Presentation.Tools
                     else if (Curve && !Pathed && math.distance(LineStart.Value, Hover) > 1f)
                     {
                         m_Bend = Hover;   // the next click ends the curve
+                        m_Kerb.Clear();   // bent by hand: it no longer follows the road it started beside
                     }
                     else if (asset != null)
                     {
@@ -905,7 +906,15 @@ namespace OpenSquare.Presentation.Tools
                         m_PrevRow = Hover - LineStart.Value;
                         m_HasPrevRow = math.lengthsq(m_PrevRow) > 1e-4f;
                         // The next row carries on from where this one ended, at the spacing; a fence or hedge from the end of the line (#703).
-                        StartLine(rowWorld.EntityManager, m_Points.Count > 0 && RunPiece(asset) == null ? m_Points[m_Points.Count - 1] : Hover, hit.xz);
+                        float2 end = Hover;
+                        if (m_Points.Count > 0 && RunPiece(asset) == null) end = m_Points[m_Points.Count - 1];
+                        else if (m_KerbPath != null)
+                        {
+                            PlanarPoint edge = m_KerbPath[m_KerbPath.Count - 1].D;
+                            end = new float2((float)edge.X, (float)edge.Z);
+                        }
+
+                        StartLine(rowWorld.EntityManager, end, end);
                     }
 
                     break;

@@ -2223,7 +2223,8 @@ is paused: a minute is a minute. What undo covers:
   only it held, and a utility building (a plant, substation, pump or
   connection), with what the city paid for each (nothing when the state or
   a concessionaire paid). A utility building stays while a line drawn since
-  joins it: undo or remove the line first;
+  joins it: undo or remove the line first. A line that follows a road (#696)
+  goes as a whole, as does a parallel build of nothing but lines;
 - a stop, depot or car park, with its price. It stays while a line opened
   since runs from it or stops at it: remove the line first.
 
@@ -2240,7 +2241,7 @@ What it does not cover, and why:
   "Clearing an area");
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
-- road upgrades, junction choices, lanes, the parallel tool, terraforming,
+- road upgrades, junction choices, lanes, the parallel tool (but for lines alone), terraforming,
   lines and anything politics decides: nothing is paid back for them, or
   there is no single thing to take back. The changes made from a network
   piece's card are the exception (#435): another type or voltage for a

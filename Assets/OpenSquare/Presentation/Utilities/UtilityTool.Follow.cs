@@ -76,6 +76,7 @@ namespace OpenSquare.Presentation.Utilities
                 m_FollowReason = Translations.Mark("The road bends too tightly here to run a line beside it.");
                 m_Joints.Add(m_Start);
                 m_Joints.Add(m_Hover);
+                ForgetCheck();
                 return;
             }
 
@@ -90,6 +91,7 @@ namespace OpenSquare.Presentation.Utilities
             if (m_Joints.Count - 1 > ParallelLayout.MaxGuidePieces)
             {
                 m_FollowReason = Translations.Mark("Too long to lay in one go.");
+                ForgetCheck();
                 return;
             }
 
@@ -119,6 +121,13 @@ namespace OpenSquare.Presentation.Utilities
         }
 
         string m_FollowLast;
+
+        /// <summary>A line refused before its spans were checked has no price, and the next one is checked afresh.</summary>
+        void ForgetCheck()
+        {
+            m_FollowCost = 0;
+            m_FollowCheckedAt = float.MinValue;
+        }
 
         static float3 Grounded(float3 p) => new float3(p.x, MapSession.HasMap ? MapSession.GroundHeight(p.x, p.z) : 0f, p.z);
 

@@ -134,6 +134,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SpansOnABendStayNearItAndKeepTheirLength()
+        {
+            var bend = new List<PlanarCubic> { PlanarCubic.Arc(P(0, 0), P(0, 1), 60, System.Math.PI / 2), PlanarCubic.Line(P(60, 60), P(200, 60)) };
+            List<PlanarPoint> joints = RoadVerge.Spans(bend);
+            Assert.That(PlanarPoint.Distance(joints[0], P(0, 0)), Is.LessThan(1e-9));
+            Assert.That(PlanarPoint.Distance(joints[joints.Count - 1], P(200, 60)), Is.LessThan(1e-9));
+            for (int i = 1; i < joints.Count; i++)
+            {
+                double span = PlanarPoint.Distance(joints[i - 1], joints[i]);
+                Assert.That(span, Is.LessThanOrEqualTo(RoadVerge.MaxSpan + 1e-6));
+                Assert.That(span, Is.GreaterThan(RoadVerge.MinSpan - 0.5));
+                double off = PlanarPath.DistanceTo(bend, PlanarPoint.Lerp(joints[i - 1], joints[i], 0.5));
+                Assert.That(off, Is.LessThan(ParallelLayout.SpanSagitta + 0.03), "span " + i);
+            }
+        }
+
+        [Test]
         public void SpansAreNeitherTooLongNorTooShort()
         {
             var path = new List<PlanarCubic>
