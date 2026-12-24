@@ -71,6 +71,15 @@ namespace OpenSquare.Simulation.Traffic
         const float ShortLaneMetres = 30f;
         const float ShortLaneChangePenalty = 8f;
 
+        /// <summary>
+        /// Seconds more for a bus to change off an island's track before the crossing at its end where the track beyond has
+        /// room to leave it (#1567, <see cref="Lane.BusesLeaveBeyond"/>): it drives on over the crossing rather than across
+        /// the island's end, unless its way on turns off before it can.
+        /// </summary>
+        const float LeaveTrackTooSoonPenalty = 10f;
+
+        static float LeavesTooSoon(Lane from, Lane to) => from.BusesLeaveBeyond && !to.TakesBuses ? LeaveTrackTooSoonPenalty : 0f;
+
         readonly TrafficNetwork m_Network;
         readonly float[] m_Cost;
         readonly int[] m_Parent;
@@ -434,7 +443,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                float cost = entryCost + LaneChangePenalty + (lane.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f)
+                float cost = entryCost + LaneChangePenalty + (lane.Length < ShortLaneMetres ? ShortLaneChangePenalty : 0f) + LeavesTooSoon(lane, nl)
                     + LorryBans.EntryPenalty((lane.AccessOnlyFor & m_Class) != 0, (nl.AccessOnlyFor & m_Class) != 0);
                 int next = nextLane * 2 + (startSegment ? 1 : 0);
                 if (m_Stamp[next] != m_Search)

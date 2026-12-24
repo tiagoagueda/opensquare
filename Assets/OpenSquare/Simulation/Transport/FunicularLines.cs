@@ -448,6 +448,7 @@ namespace OpenSquare.Simulation.Transport
                 for (int i = 0; i < track.Count; i++) points.Add(new FunicularTrackPoint { Point = new float2(track.X[i], track.Z[i]) });
             }
 
+            MoverFares.SetDefault(em, e, TransitMode.Funicular); // #1554
             Version++;
             return e;
         }
@@ -582,13 +583,15 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
+                // The validators on its two cars, by the hour of service as its upkeep is (#1554).
+                long validators = MoverFares.YearlyCents(em, e, TransitMode.Funicular, 2) / (365L * (Funiculars.LastHour - Funiculars.FirstHour));
                 for (long h = from + 1; h <= to; h++)
                 {
                     int finished = (int)(((h - 1) % 24 + 24) % 24);
                     if (Funiculars.InService(finished))
                     {
                         long built = f.CostCents > 0 ? f.CostCents : Funiculars.BuildCostCents(type, new FunicularProfile { LengthM = f.LengthM, RiseM = f.RiseM });
-                        long cost = Funiculars.HourCostCents(type, f.LengthM, built);
+                        long cost = Funiculars.HourCostCents(type, f.LengthM, built) + validators;
                         f.CostToday += cost;
                         budget?.Pay(BusService.OperatingCostLine, cost);
                     }
@@ -688,6 +691,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
+            cents = MoverFares.Collected(EntityManager, e, cents); // some ride without paying (#1554)
             Funicular f = EntityManager.GetComponentData<Funicular>(e);
             f.FaresToday += cents;
             EntityManager.SetComponentData(e, f);

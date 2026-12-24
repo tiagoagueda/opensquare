@@ -137,11 +137,17 @@ namespace OpenSquare.Simulation.Freight
         /// <see cref="FreightQueries.SiteRefusal"/> has it for a part drawn beside a road there. One on a bridge or in a tunnel
         /// passes where it keeps <see cref="HazardZones.PassClearance"/> from the ground there; a road may end at a gate.
         /// </summary>
-        public static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, CrossSection section)
+        public static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, CrossSection section) =>
+            !FreightQueries.Any(em) ? null
+            : CrossingRefusal(em, curve, startY, endY, mayPassOverOrUnder, section.Network == TrackNetwork.Road, FreightQueries.RoomOf(section, section.HalfWidth), section.HalfWidth, null);
+
+        /// <summary>The same for one laid again by an undo (#1646): what stood by it before, <paramref name="stood"/>, does not count against it.</summary>
+        /// <param name="takes">The metres it takes to each side (<see cref="FreightQueries.RoomOf"/>).</param>
+        internal static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, bool road, float takes, float halfWidth, FreightStood stood)
         {
             if (!FreightQueries.Any(em)) return null;
             // A hand's breadth of grace: what was drawn right at its edge.
-            float room = math.max(0f, FreightQueries.RoomOf(section, section.HalfWidth) - 0.1f);
+            float room = math.max(0f, takes - 0.1f);
             List<Entity> parts = FreightQueries.All<LoadingPlace>(em);
             parts.AddRange(FreightQueries.All<FreightStorage>(em));
             parts.AddRange(FreightQueries.All<TerminalPart>(em));
@@ -153,6 +159,8 @@ namespace OpenSquare.Simulation.Freight
                 if (!FreightQueries.MayReach(em, e, reach, room)) continue;
                 // A parcel place lies on a platform, which keeps track and roads off by itself.
                 if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Host == LoadingHost.Platform) continue;
+                FreightStood.Part was = stood?.Of(em, e) ?? FreightStood.Part.New;
+                if (was == FreightStood.Part.Stood) continue;
                 ground.Clear();
                 FreightQueries.Footprint(em, e, ground);
                 float keeps = room, inset = 0f;
@@ -163,9 +171,16 @@ namespace OpenSquare.Simulation.Freight
                 }
                 else if (em.HasComponent<TerminalPart>(e))
                 {
-                    if (section.Network == TrackNetwork.Road && ground.Count > 0 && EndsAt(ground[0], curve, section.HalfWidth)) continue;
+                    if (road && ground.Count > 0 && EndsAt(ground[0], curve, halfWidth)) continue;
                     // A converted yard's gate stands on its old edge, where the road comes in.
                     if (em.GetComponentData<FreightTerminal>(em.GetComponentData<TerminalPart>(e).Terminal).Facility != Entity.Null) keeps = 0f;
+                }
+
+                if (was == FreightStood.Part.Back)
+                {
+                    // It was put back before the track: a gantry may span it, the rest stands beside it.
+                    if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Kind == LoadingPlaceKind.ContainerGantry) continue;
+                    (keeps, inset) = (0f, 0.5f);
                 }
 
                 foreach (Rect2 piece in ground)

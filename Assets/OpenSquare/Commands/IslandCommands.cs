@@ -342,7 +342,8 @@ namespace OpenSquare.Commands
                 {
                     var both = new List<Entity>(b.NearChain);
                     both.AddRange(b.FarChain);
-                    Entity twin = IslandBuilds.Restore(em, both, b.NearTrack.Curve, b.NearTrack.Section, b.NearMode, Context, ref grading, ref structures, out why);
+                    var was = new List<TakenTrack>();
+                    Entity twin = IslandBuilds.Restore(em, both, b.NearTrack.Curve, b.NearTrack.Section, b.NearMode, Context, ref grading, ref structures, out why, was);
                     laid = twin != Entity.Null;
                     if (laid)
                     {
@@ -352,6 +353,7 @@ namespace OpenSquare.Commands
                         if (laid)
                         {
                             Add(ref grading, ref structures, m);
+                            TakenTrack.SignAgain(em, was, Laid(m));   // #1545
                             nearFace = IslandBuilds.FaceOn(em, m.Alongs[0], plan.NearSpread.Pieces[1], -1);
                             farFace = IslandBuilds.FaceOn(em, m.Alongs[1], plan.FarSpread.Pieces[1], 1);
                             nearMade = farMade = IslandFaces.Moved | IslandFaces.Split;
@@ -407,9 +409,10 @@ namespace OpenSquare.Commands
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, ref string why)
         {
             Entity track = segment;
+            var was = new List<TakenTrack>();
             if (chain.Count > 0)
             {
-                track = IslandBuilds.Restore(em, chain, before.Curve, before.Section, mode, Context, ref grading, ref structures, out why);
+                track = IslandBuilds.Restore(em, chain, before.Curve, before.Section, mode, Context, ref grading, ref structures, out why, was);
                 if (track == Entity.Null) return false;
             }
 
@@ -428,10 +431,14 @@ namespace OpenSquare.Commands
             }
 
             Add(ref grading, ref structures, m);
+            TakenTrack.SignAgain(em, was, Laid(m));   // #1545
             face = IslandBuilds.FaceOn(em, m.Along, spread.Pieces[1], side);
             made = IslandFaces.Moved;
             return true;
         }
+
+        /// <summary>The track once it is laid again: what is left of it before and after the island, and the new pieces.</summary>
+        static List<Entity> Laid(in IslandBuilds.Moved m) => new List<Entity>(m.Segments) { m.Before, m.After };
 
         static void Add(ref TerraformResult grading, ref RoadGrading.StructureResult structures, in IslandBuilds.Moved m)
         {

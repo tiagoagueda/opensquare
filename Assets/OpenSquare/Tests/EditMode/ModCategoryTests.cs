@@ -180,6 +180,8 @@ namespace OpenSquare.Tests
                 ["core.landmarks-central-asia"] = ModCategory.Buildings,
                 ["core.landmarks-caucasus"] = ModCategory.Buildings,
                 ["core.landmarks-ma"] = ModCategory.Buildings,
+                ["core.landmarks-dz"] = ModCategory.Buildings,
+                ["core.landmarks-tn"] = ModCategory.Buildings,
                 ["core.region-south-asia"] = ModCategory.Buildings,
             };
 

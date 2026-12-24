@@ -14,6 +14,15 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Half its street's width, pavements included, metres.</summary>
         public float StreetHalfWidth;
+
+        /// <summary>A bus stop drawn on a median (#1401): it faces the lane beside it, and the stop for the other way stands behind it on the same median.</summary>
+        public bool Median;
+
+        /// <summary>Half the median's width, metres (<see cref="Median"/>).</summary>
+        public float MedianHalfWidth;
+
+        /// <summary>Unit vector of the way vehicles run past a stop on a median; zero when they run both ways or it is not known.</summary>
+        public float RunsX, RunsZ;
     }
 
     /// <summary>
@@ -21,7 +30,8 @@ namespace OpenSquare.Core.Transit
     /// Two stops are a pair when they stand at about one height on either side of one street (or of
     /// the two roadways of a divided one) and face each other, no further apart along it than the
     /// rules allow (<see cref="TransitRules.WayBackStopMetres"/>). Whether the line's vehicles run the
-    /// other way past it, and get there, is for the lanes to say (the transport service). Free of Unity.
+    /// other way past it, and get there, is for the lanes to say (the transport service). Two bus stops on one median, a
+    /// side each, are a pair too, though they stand back to back (#1579). Free of Unity.
     /// </summary>
     public static class OppositeStops
     {
@@ -37,6 +47,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>How nearly they must face each other: the cosine of 45 degrees off it, for a street that bends between them.</summary>
         const float FacesBack = -0.7f;
 
+        /// <summary>How far apart the middles of two stops on one median may lie beyond their half widths, metres: the street is seldom drawn quite straight.</summary>
+        const float MedianSlackMetres = 1f;
+
         /// <summary>
         /// Whether <paramref name="other"/> is across the street from <paramref name="stop"/>, at most
         /// <paramref name="alongMax"/> metres further along it either way; <paramref name="along"/> is how far.
@@ -48,10 +61,18 @@ namespace OpenSquare.Core.Transit
             float dx = other.X - stop.X, dz = other.Z - stop.Z;
             float across = dx * stop.FacingX + dz * stop.FacingZ;
             along = Math.Abs(dx * stop.FacingZ - dz * stop.FacingX);
-            if (across <= 0f || along > alongMax || Math.Abs(other.Y - stop.Y) > LevelMetres) return false;
+            if (along > alongMax || Math.Abs(other.Y - stop.Y) > LevelMetres) return false;
+            if (stop.Median && other.Median) return OnOneMedian(stop, other, Math.Abs(across));
+            if (across <= 0f) return false;
             if (stop.FacingX * other.FacingX + stop.FacingZ * other.FacingZ > FacesBack) return false;
             return across <= stop.StreetHalfWidth + other.StreetHalfWidth + 2f * KerbSetbackMetres + WidestMedianMetres;
         }
+
+        /// <summary>Two stops back to back on one median, for buses running opposite ways (#1579).</summary>
+        static bool OnOneMedian(in FacingStop stop, in FacingStop other, float across) =>
+            across <= stop.MedianHalfWidth + other.MedianHalfWidth + MedianSlackMetres &&
+            stop.FacingX * other.FacingX + stop.FacingZ * other.FacingZ <= FacesBack &&
+            (stop.RunsX == 0f && stop.RunsZ == 0f || other.RunsX == 0f && other.RunsZ == 0f || stop.RunsX * other.RunsX + stop.RunsZ * other.RunsZ <= FacesBack);
 
         /// <summary>
         /// For each of a line's <paramref name="stops"/>, the place in <paramref name="others"/> of the stop across the

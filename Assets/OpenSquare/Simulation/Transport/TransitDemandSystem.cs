@@ -134,6 +134,7 @@ namespace OpenSquare.Simulation.Transport
             BeginParkAndRide(graph, day);
             m_Keep.Clear();
             float stepFreeShare = PlatformRules.Current.StepFree.Share;
+            float luggageShare = PlatformRules.Current.StepFree.LuggageShare; // #1520
             for (int i = 0; i < outbox.Length; i++)
             {
                 TripRequest t = outbox[i];
@@ -166,8 +167,10 @@ namespace OpenSquare.Simulation.Transport
                     ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0;
                 // A share of travellers need step-free access and take only step-free ways (#1391, B2).
                 bool stepFree = StepFreeBoarding.Needs(t.HouseholdId, t.PersonId, stepFreeShare);
+                // Of the others, some have luggage or a pram: slower on stairs and escalators (#1520).
+                bool luggage = !stepFree && StepFreeBoarding.HasLuggage(t.HouseholdId, t.PersonId, luggageShare);
                 // Bikes are owned by household, ridden by those of cycling age (issue #177).
-                TripQuote quote = Quote(t, age, student, BikeOwnership.HasOwnBike(t.HouseholdId, age, rules.ModeChoice), electricPermille, now, stepFree);
+                TripQuote quote = Quote(t, age, student, BikeOwnership.HasOwnBike(t.HouseholdId, age, rules.ModeChoice), electricPermille, now, stepFree, luggage);
                 TripOptions options = quote.Options;
                 Journey journey = options.Transit;
                 long fare = options.FareCents;

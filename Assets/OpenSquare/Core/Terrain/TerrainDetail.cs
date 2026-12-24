@@ -142,6 +142,29 @@ namespace OpenSquare.Core.Terrain
             m_RangeKnown = false;
         }
 
+        /// <summary>Resamples the block to a coarser spacing where that moves the surface by less than <paramref name="within"/> m; false where it would move more.</summary>
+        internal bool Coarsen(int spacing, float within)
+        {
+            if (spacing <= Spacing) return true;
+            int n = SamplesFor(Size, spacing), step = spacing / Spacing;
+            var coarser = new float[n * n];
+            for (int z = 0; z < n; z++)
+            for (int x = 0; x < n; x++) coarser[z * n + x] = this[x * step, z * step];
+            var block = new DetailBlock(X, Z, Size, spacing, coarser);
+            int m = SamplesPerSide;
+            float metres = Spacing * 0.5f;
+            for (int z = 0; z < m; z++)
+            for (int x = 0; x < m; x++)
+            {
+                if (Math.Abs(this[x, z] - block.Sample(x * metres, z * metres)) > within) return false;
+            }
+
+            Spacing = spacing;
+            Residuals = coarser;
+            m_RangeKnown = false;
+            return true;
+        }
+
         /// <summary>The four quarters of the block at its own spacing (exact copies), in the order (0,0), (1,0), (0,1), (1,1).</summary>
         internal DetailBlock[] Split()
         {
@@ -1033,6 +1056,41 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
+        /// <summary>
+        /// Gives one cell (<see cref="CellHalves"/>; its corner in half-metres from the map's) a spacing of its own, finer or
+        /// coarser, splitting its block down to it; the surface does not move, so a cell stays finer where it must.
+        /// Follow with <c>TerrainMap.CommitDeltas</c>.
+        /// </summary>
+        internal void SetCellSpacing(int hx, int hz, int spacing)
+        {
+            if (!IsSpacing(spacing)) throw new ArgumentOutOfRangeException(nameof(spacing));
+            int tx = hx / TileHalves, tz = hz / TileHalves;
+            if (hx < 0 || hz < 0 || tx >= TilesX || tz >= TilesZ) return;
+            long key = Key(tx, tz);
+            if (!m_Tiles.TryGetValue(key, out DetailTile tile))
+            {
+                tile = new DetailTile(tx, tz);
+                m_Tiles.Add(key, tile);
+            }
+
+            m_Touched.Add(key);
+            tile.Changed();
+            DetailTile.Node node = tile.Root;
+            while (node.Leaf == null || node.Size > CellHalves)
+            {
+                if (node.Leaf != null)
+                {
+                    if (node.Leaf.Spacing == spacing) return;
+                    node.Split();
+                }
+
+                node = node.Child(hx + CellHalves * 0.5f, hz + CellHalves * 0.5f);
+            }
+
+            if (node.Leaf.Spacing > spacing) node.Leaf.Refine(spacing);
+            else node.Leaf.Coarsen(spacing, 1e-4f);
+        }
+
         /// <summary>Refines the whole tile at a tile coordinate to a spacing (half-metres), making it (flat) if it is missing.</summary>
         internal DetailTile Refine(int tx, int tz, int spacing)
         {
@@ -1098,6 +1156,13 @@ namespace OpenSquare.Core.Terrain
             m_Tiles.Clear();
             m_Touched.Clear();
             Revision++;
+        }
+
+        /// <summary>Puts a whole tile in the place of the one there (<see cref="GroundKept"/>); follow with <see cref="TerrainMap.CommitDeltas"/>.</summary>
+        internal void PutTile(DetailTile tile)
+        {
+            m_Tiles[Key(tile.X, tile.Z)] = tile;
+            m_Touched.Add(Key(tile.X, tile.Z));
         }
 
         // ------------------------------------------------------------------ saving

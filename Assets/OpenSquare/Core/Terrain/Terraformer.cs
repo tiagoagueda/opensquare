@@ -630,8 +630,11 @@ namespace OpenSquare.Core.Terrain
             }
 
             long writeClock = ImportPhases.Start();
+            GroundRecord record = map.Recording;   // #1536: what a platform's cutting changed, for its undo
+            if (record != null) map.LookBefore(record, new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell));
             foreach ((int i, int j, float delta) in changes)
             {
+                record?.NoteCoarse(i, j, map.Delta(i, j), delta);
                 map.SetDelta(i, j, delta);
             }
 
@@ -642,6 +645,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             map.CommitDeltas(area);
+            record?.NoteCells(map);
             ImportPhases.Stop("grading: ground written and committed", writeClock);
             result.Applied = true;
             return result;

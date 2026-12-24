@@ -22,7 +22,8 @@ namespace OpenSquare.Presentation.Assets
     /// ring). A turbine's rotor and nacelle and a windmill's sails and cap turn
     /// into the wind about the model's vertical axis through its origin (the
     /// tower stands there); a vane, a windsock and a flag turn about their
-    /// own origin.</para>
+    /// own origin. A string of flags (<c>bunting</c>) hangs any way: its node is
+    /// turned so that X runs from one end to the other and Y up.</para>
     ///
     /// <para>The wind is <see cref="WindField.Now"/>; its direction eases over
     /// a few seconds of the movement clock and the strength is the pose's
@@ -51,6 +52,9 @@ namespace OpenSquare.Presentation.Assets
             /// <summary><c>awning</c>: rippling up and down about its hinge (X).</summary>
             Awning,
 
+            /// <summary><c>bunting</c>: a string of flags hung between two points along its X, swinging about the line between them.</summary>
+            Bunting,
+
             /// <summary><c>sail</c>: a boat's or a shade sail, luffing about its mast (Y).</summary>
             Sail,
 
@@ -69,7 +73,7 @@ namespace OpenSquare.Presentation.Assets
             ("weathervane", Kind.Vane), ("vane", Kind.Vane),
             ("windsock", Kind.Windsock),
             ("flag", Kind.Flag), ("banner", Kind.Flag), ("pennant", Kind.Flag),
-            ("awning", Kind.Awning), ("sail", Kind.Sail),
+            ("awning", Kind.Awning), ("bunting", Kind.Bunting), ("sail", Kind.Sail),
             ("rotor", Kind.Turbine), ("blades", Kind.Turbine),
             ("sails", Kind.MillSails),
             ("nacelle", Kind.Head), ("cap", Kind.Head),
@@ -141,6 +145,15 @@ namespace OpenSquare.Presentation.Assets
                 case Kind.Awning:
                     move = Matrix4x4.Rotate(Quaternion.Euler(0.25f * flutter, 0f, 0f));
                     return true;
+                case Kind.Bunting:
+                {
+                    // The strings of one model hang every way: each takes the wind across it, at a phase of its own.
+                    Matrix4x4 frame = world * part.Local;
+                    Vector3 z = frame.GetColumn(2).normalized;
+                    double phase = s_FlutterTurns + offset + Fraction(part.Local.m00 * 7.31f + part.Local.m20 * 3.17f + part.Local.m03 * 0.37f + part.Local.m23 * 0.59f);
+                    move = Matrix4x4.Rotate(Quaternion.Euler(WindField.BuntingDegrees(Vector3.Dot(z, upwind), phase, strength), 0f, 0f));
+                    return true;
+                }
                 case Kind.Sail:
                     move = Matrix4x4.Rotate(Quaternion.Euler(0f, 0.3f * flutter, 0f));
                     return true;
@@ -179,9 +192,10 @@ namespace OpenSquare.Presentation.Assets
         /// <summary>A fixed phase per instance from where it stands, 0 to 1, so a wind farm's rotors do not turn in step.</summary>
         static float Offset(in Matrix4x4 world)
         {
-            float h = Mathf.Sin(world.m03 * 12.9898f + world.m23 * 78.233f) * 43758.547f;
-            return h - Mathf.Floor(h);
+            return Fraction(Mathf.Sin(world.m03 * 12.9898f + world.m23 * 78.233f) * 43758.547f);
         }
+
+        static float Fraction(float h) => h - Mathf.Floor(h);
 
         /// <summary>Moves the shared wind state on to the movement clock's <paramref name="seconds"/>, once a frame.</summary>
         static void Advance(double seconds, float strength)

@@ -12,6 +12,9 @@ namespace OpenSquare.Core.Blueprints
 
         public string PackageId = string.Empty;
 
+        /// <summary>The version of the package it was read from (<c>1.0.0</c>); empty when not known. A placed blueprint remembers it (#1623).</summary>
+        public string PackageVersion = string.Empty;
+
         /// <summary>The file inside the package (<c>blueprints/corner-cafe.json</c>).</summary>
         public string Path = string.Empty;
 
@@ -136,7 +139,7 @@ namespace OpenSquare.Core.Blueprints
                     return null;
                 }
 
-                blueprint = Blueprint.Parse(package.ReadText(path), problems);
+                blueprint = Blueprint.Parse(package.ReadText(path), problems, fromPackage: true);
             }
             catch (ModException e)
             {
@@ -146,7 +149,9 @@ namespace OpenSquare.Core.Blueprints
 
             foreach (string p in problems) errors?.Add($"{where}: {p}");
             if (blueprint == null) return null;
-            return Entry(package.Id, path, blueprint, ReadPicture(package, path, blueprint, errors));
+            BlueprintEntry entry = Entry(package.Id, path, blueprint, ReadPicture(package, path, blueprint, errors));
+            entry.PackageVersion = package.Manifest.Version.ToString();
+            return entry;
         }
 
         /// <summary>An entry for a blueprint of <paramref name="packageId"/> at <paramref name="path"/>.</summary>
