@@ -32,6 +32,7 @@ namespace OpenSquare.UI
         SeaplaneSea m_Sea;
         SeaplaneShut m_Shut;
         AtcStatus m_Control;
+        bool m_Open;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install() => InspectPanel.Register(Instance);
@@ -79,7 +80,7 @@ namespace OpenSquare.UI
                 m_Revision = system.Book.Revision;
                 m_At = Time.unscaledTime;
                 m_Found = SeaplaneSystem.Findings(em, b);
-                m_Shut = SeaplaneSystem.WaterNow(em, b, out m_Sea, out m_Control);
+                m_Shut = SeaplaneSystem.WaterNow(em, b, out m_Sea, out m_Control, out m_Open);
             }
 
             // TRANSLATORS: The line under a seaplane base's name in its card. Short text: keep the translation short too
@@ -87,7 +88,8 @@ namespace OpenSquare.UI
             (float x, float z) = b.Middle;
             view.GoTo(new float3(x, MapSession.GroundHeight(x, z), z));
 
-            string why = SeaplaneWater.Describe(m_Shut);
+            // TRANSLATORS: In a seaplane base's card: it has no finished waterlane with a berth or ramp for its seaplane. Short text: keep the translation short too
+            string why = m_Open ? SeaplaneWater.Describe(m_Shut) : Translations.Mark("Not open");
             // TRANSLATORS: In a seaplane base's card: its water and weather let seaplanes fly now. Short text: keep the translation short too
             view.Row(why == null ? IconKind.Check : IconKind.Warning, why == null ? Translations.T("Open now") : Translations.T(why),
                 // TRANSLATORS: Mouse-over in a seaplane base's card, over "Open now" or what stops the flights.

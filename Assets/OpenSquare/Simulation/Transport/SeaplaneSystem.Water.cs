@@ -136,8 +136,8 @@ namespace OpenSquare.Simulation.Transport
             };
         }
 
-        /// <summary>What stops a base's design seaplane there now, with the waves and current and its air traffic control, for the base's card.</summary>
-        public static SeaplaneShut WaterNow(EntityManager em, SeaplaneBase b, out SeaplaneSea sea, out AtcStatus control)
+        /// <summary>What stops a base's design seaplane there now, with the waves and current, its air traffic control and whether it is built (<paramref name="open"/>), for the base's card. A base for no seaplane in particular is asked the rules' own limits.</summary>
+        public static SeaplaneShut WaterNow(EntityManager em, SeaplaneBase b, out SeaplaneSea sea, out AtcStatus control, out bool open)
         {
             long today = Today(em, out long ms);
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<WeatherNow>());
@@ -145,7 +145,11 @@ namespace OpenSquare.Simulation.Transport
             sea = SeaAt(b, weather, Math.Max(0, ms));
             control = SeaplaneAirspace.Control(b, today);
             bool flyable = weather.Visibility <= 0f || SeaplaneAirspace.Flyable(control, AtcWeather.From(weather));
-            return SeaplaneWater.Now(b, NeedsOfAsset(b.DesignAircraft), today, DepthNow(Math.Max(0, ms)), sea, flyable);
+            SeaplaneNeeds needs = NeedsOfAsset(b.DesignAircraft);
+            if (!needs.IsWaterAircraft) needs = new SeaplaneNeeds(1, 0, 0, true);
+            // What refuses it over any depth is not the water: no lane or berth for it is finished.
+            open = b.IsOpenOn(today) && SeaplaneReview.Refusal(b, needs, today, (x, z) => 1_000f) == null;
+            return SeaplaneWater.Now(b, needs, today, DepthNow(Math.Max(0, ms)), sea, flyable);
         }
 
         // ---------------------------------------------------------------- airports and airspace
