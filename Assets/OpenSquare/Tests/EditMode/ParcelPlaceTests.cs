@@ -258,6 +258,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ItHasNoPointsToPayFor()
+        {
+            Deck(Track());
+            Entity terminal = P(Drawn()).Terminal;
+            Assert.That(FreightQueries.IsParcels(Em, terminal), Is.True);
+            SetTerminalConnectionCommand points = Do(new SetTerminalConnectionCommand(Em.GetComponentData<FreightTerminal>(terminal).Number, YardConnection.Signalled));
+            Assert.That(points.Reason, Is.EqualTo(SetTerminalConnectionCommand.NoPoints));
+            Assert.That(points.CostCents, Is.Zero);
+            Assert.That(Em.GetComponentData<FreightTerminal>(terminal).Connection, Is.EqualTo(YardConnection.None));
+        }
+
+        [Test]
         public void ItsTrainsCallOnThePlatformsOwnTrack()
         {
             Entity segment = Track();
@@ -280,7 +292,7 @@ namespace OpenSquare.Tests
         {
             Entity segment = Track();
             Deck(segment);
-            var pad = new DrawLoadingPlaceCommand(new float3(375f, 0f, 0f), 330f, 410f, 1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None);
+            var pad = new DrawLoadingPlaceCommand(new float3(375f, 0f, 0f), 330f, 450f, 1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None);
             Assert.That(Do(pad).Reason, Is.Null);
             Assert.That(Do(Parcels()).Reason, Is.Null);
             Assert.That(FreightQueries.All<FreightTerminal>(Em).Count, Is.EqualTo(2));

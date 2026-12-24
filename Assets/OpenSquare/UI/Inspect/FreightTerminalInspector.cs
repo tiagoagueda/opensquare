@@ -128,7 +128,7 @@ namespace OpenSquare.UI
 
             string missing = RollingRoadLines.GoodsMissing(m_Model);
             if (missing != null) view.Row(IconKind.Warning, Translations.T(missing), null, FactTone.Warning);
-            FirmSidingCard.Fill(em, terminal, m_Model, view);
+            FirmSidingCard.Fill(em, terminal, work, view);
             if (m_Model.Parcels) FillParcels(em, terminal, view);
             FillUses(em, work, view);
             if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
@@ -246,9 +246,13 @@ namespace OpenSquare.UI
                 row.Add(Shown(null, IconKind.Split, Translations.N(cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time"), false));
             }
 
-            int docks = work.LorryDocks;
-            // TRANSLATORS: On a railway goods terminal's card. {0} is the number of lorries that are loaded or unloaded at the same time.
-            row.Add(Shown(FreightGlyphs.Of(LoadingPlaceKind.GoodsDockRoad), IconKind.Freight, Translations.N(docks, "{0} lorry served at once", "{0} lorries served at once"), false));
+            // No lorry comes to a firm's own siding.
+            if (work.Firm == 0)
+            {
+                // TRANSLATORS: On a railway goods terminal's card. {0} is the number of lorries that are loaded or unloaded at the same time.
+                row.Add(Shown(FreightGlyphs.Of(LoadingPlaceKind.GoodsDockRoad), IconKind.Freight, Translations.N(work.LorryDocks, "{0} lorry served at once", "{0} lorries served at once"), false));
+            }
+
             if (figures.WagonsSortedPerDay > 0)
             {
                 // TRANSLATORS: On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
@@ -272,7 +276,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card, under its number of workers: short of staff it loads and unloads more slowly. {0} is a share, such as 60%.
             if (staff.Staffing < 1f) text += "\n" + Translations.T("Works at {0} of its speed", DisplayUnits.Permille((int)Math.Round(Math.Max(0.25f, staff.Staffing) * 100f) * 10));
             row.Add(Shown(null, IconKind.Work, text, staff.Workers >= 0 && staff.Workers < staff.Jobs));
-            // TRANSLATORS: On a railway goods terminal's card. {0} is the money its places, stores and gates cost the city each year, without wages.
+            // TRANSLATORS: On a railway goods terminal's card. {0} is the money its places, stores and gates cost each year, without wages. The city pays it, or the firm at a firm's own siding, so do not say who pays.
             row.Add(Shown(null, IconKind.Money, Translations.T("Upkeep a year: {0}", MunicipalBudget.Money(staff.UpkeepCentsPerYear)), false));
             view.Add(row);
         }

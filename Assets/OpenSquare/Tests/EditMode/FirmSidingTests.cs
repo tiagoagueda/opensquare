@@ -15,6 +15,7 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Transport;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Zoning;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -237,6 +238,20 @@ namespace OpenSquare.Tests
             b.Footprint = new Rect2(new float2(375f, 40f), new float2(0f, 1f), new float2(80f, 30f));
             Em.SetComponentData(factory, b);
             Assert.That(FreightQueries.Check(Em, segment, Pad().Request).Allowed, Is.False, "over the building");
+        }
+
+        [Test]
+        public void NoParcelPlaceOnAPlatformOnTheLot()
+        {
+            Entity factory = Factory(), segment = Track();
+            MoveIn(factory, m_Works);
+            // The lot begins 5 m from the track: a platform wide enough to lie mostly on it.
+            Assert.That(StationEditor.CreatePlatform(Em, segment, 300f, 450f, -1, 12f, PlatformKind.Heavy, default), Is.Not.EqualTo(Entity.Null));
+            DrawLoadingPlaceCommand Parcels() => new DrawLoadingPlaceCommand(OnTrack, 330f, 410f, -1, 12f, LoadingPlaceKind.ParcelPlatform, PlaceFlags.None, TankProduct.None);
+            Assert.That(Do(Parcels()).Reason, Is.EqualTo(LoadingPlaceChecks.NotAtFirms));
+            Assert.That(FreightQueries.Any(Em), Is.False);
+            PullDown(factory);
+            Assert.That(Do(Parcels()).Reason, Is.Null, "nobody's land");
         }
 
         [Test]

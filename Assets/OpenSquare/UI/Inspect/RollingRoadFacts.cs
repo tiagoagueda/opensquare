@@ -48,8 +48,8 @@ namespace OpenSquare.UI
             string text = Translations.N(figures.Lorries, "A train carries {0} lorry", "A train carries {0} lorries") + ", " + DisplayUnits.Length(figures.TrainMetres);
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is a number of minutes.
             text += "\n" + Translations.N(figures.StandSeconds / 60, "It stands {0} minute while they drive off and on", "It stands {0} minutes while they drive off and on");
-            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many ramps it has, each at the end of a track.
-            text += "\n" + Translations.N(figures.LoadingLanes, "over {0} ramp", "over {0} ramps");
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many ramps it has, over which the lorries drive on and off.
+            text += "\n" + Translations.N(figures.LoadingLanes, "{0} ramp at the end of a track", "{0} ramps, each at the end of a track");
             // TRANSLATORS: On a railway goods terminal's card: its train is longer than one loading track, so it is taken apart and stands on several. {0} is how many times it is divided.
             return figures.Cuts > 0 ? text + "\n" + Translations.N(figures.Cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time") : text;
         }

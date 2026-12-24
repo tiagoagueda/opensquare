@@ -451,6 +451,12 @@ namespace OpenSquare.Commands
 
             FreightTerminal t = entityManager.GetComponentData<FreightTerminal>(terminal);
             if (t.Connection == Connection) return;
+            if (FreightQueries.IsParcels(entityManager, terminal))
+            {
+                Reason = NoPoints;
+                return;
+            }
+
             long cost = FreightPartChecks.ConnectionChangeCents(t.Connection, Connection);
             Reason = FreightCharges.Refusal(cost, Editor);
             if (Reason != null) return;
@@ -461,6 +467,8 @@ namespace OpenSquare.Commands
 
         // TRANSLATORS: why a goods terminal's settings were not changed: it was removed in the meantime.
         internal static readonly string NoTerminal = Translations.Mark("That goods terminal is gone.");
+        // TRANSLATORS: why a terminal for parcels was given no points (where a track leaves the line): its trains stop at a station platform, on the line itself.
+        public static readonly string NoPoints = Translations.Mark("Parcel trains stop on the line itself: there are no points to work");
     }
 
     /// <summary>

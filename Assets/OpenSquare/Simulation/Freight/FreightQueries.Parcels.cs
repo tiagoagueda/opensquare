@@ -179,9 +179,14 @@ namespace OpenSquare.Simulation.Freight
             LoadingPlacePlan plan = LoadingPlaceChecks.OnPlatform(r, p.From, p.To, p.Width, RailSections.RailOf(track.Section)?.Kind ?? RailKind.LightRail, p.Legacy,
                 PlatformBuilds.LevelOf(em, segment, r.From, r.To) == StationLevel.Surface, LinePlatforms.LinesAt(em, platform).Count > 0, null, null);
             if (!plan.Allowed) return plan;
-            string reason = ParcelsAt(em, platform, r.From, r.To, self) ? PlaceThere : terminal == Entity.Null && NoNumberLeft(em) ? TooMany : null;
+            string reason = self == Entity.Null && LotUnder(em, ground, out _) != Entity.Null ? LoadingPlaceChecks.NotAtFirms
+                : ParcelsAt(em, platform, r.From, r.To, self) ? PlaceThere : terminal == Entity.Null && NoNumberLeft(em) ? TooMany : null;
             return reason == null ? plan : plan.Refuse(reason);
         }
+
+        /// <summary>Whether a terminal is for parcels: its trains stand on the running line, so it has no points of its own.</summary>
+        public static bool IsParcels(EntityManager em, Entity terminal) =>
+            terminal != Entity.Null && Of<LoadingPlace>(em, terminal).Exists(e => em.GetComponentData<LoadingPlace>(e).Kind == LoadingPlaceKind.ParcelPlatform);
 
         // A plan refused before it is judged, all of it in the refusal's colour.
         static LoadingPlacePlan Refused(in LoadingPlaceRequest r, string reason)
