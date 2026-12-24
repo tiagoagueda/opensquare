@@ -365,6 +365,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryStreetStartsOnARoadOrAStreetOfItsTown()
+        {
+            foreach ((string street, bool atEnd, string road) in new[] { ("fr-station", false, "fr-approach"), ("fr-town", true, "fr-approach") })
+            {
+                TunnelRoute s = Plan.Route(street), r = Plan.Route(road);
+                TunnelRoutePoint p = s.Points[atEnd ? s.Pieces : 0];
+                float off = Enumerable.Range(0, r.Pieces).Min(i => r.Curve(i).DistanceXZ(new float3(p.X, 0f, p.Z)));
+                Assert.That(off, Is.LessThan(3f), street + ": near enough to join it");
+            }
+
+            foreach ((string street, int town) in new[] { ("uk-station", 0), ("fr-town", 1) })
+            {
+                // From a crossing on the grid's edge.
+                TunnelTown t = Plan.Towns[town];
+                TunnelRoutePoint p = Plan.Route(street).Points[0];
+                float column = (p.X - (t.X - t.Grid.Width / 2)) / t.Town.BlockSize;
+                Assert.That(math.abs(column - math.round(column)), Is.LessThan(0.01f), street);
+                Assert.That(math.abs(math.abs(p.Z - t.Z) - t.Grid.Depth / 2), Is.LessThan(0.5f), street);
+            }
+        }
+
+        [Test]
         public void NothingCrossesButTheFrenchMotorwayHighOverTheTunnel()
         {
             var crossings = new List<string>();
