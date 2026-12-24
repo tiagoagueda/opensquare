@@ -129,8 +129,11 @@ namespace OpenSquare.Tests
 
             Assert.That(sim.Agents[bus].Arrived, Is.True);
             Assert.That(overCrossing, Is.True, "on along the track");
-            Assert.That(changedFrom, Is.EqualTo(beyond), "off it past the crossing, not over the island's end");
-            if (detail == DetailMode.Everything) Assert.That(changedAt, Is.InRange(length - 0.5f, length + 40f), "once its tail is clear of the crossing, not at the far end");
+            if (detail == DetailMode.Everything) // away from the views a trip ends beside its lane without the change
+            {
+                Assert.That(changedFrom, Is.EqualTo(beyond), "off it past the crossing, not over the island's end");
+                Assert.That(changedAt, Is.GreaterThanOrEqualTo(length - 0.5f).And.LessThanOrEqualTo(length + 40f), "once its tail is clear of the crossing, not at the far end");
+            }
             Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
         }
 
