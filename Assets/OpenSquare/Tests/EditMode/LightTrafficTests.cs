@@ -182,7 +182,11 @@ namespace OpenSquare.Tests
                 Assert.That(sky.Light.Aircraft.Select(a => a.StandId).Distinct().Count(), Is.EqualTo(sky.Light.Aircraft.Count), "a stand each");
                 most = Math.Max(most, sky.Light.Aircraft.Count(a => a.Phase == LightPhase.Circuit || a.Phase == LightPhase.Join));
             }, 0.25);
-            foreach (LightPhase p in Enum.GetValues(typeof(LightPhase))) Assert.That(seen, Does.Contain(p));
+            foreach (LightPhase p in Enum.GetValues(typeof(LightPhase)))
+            {
+                if (p != LightPhase.TaxiBack) Assert.That(seen, Does.Contain(p)); // only when it gets dark: see below
+            }
+
             Assert.That(visitor, Is.True);
             Assert.That(most, Is.LessThanOrEqualTo(4));
             Assert.That(sky.Light.Aircraft.Count(a => a.Based), Is.EqualTo(4), "80% of six stands");
@@ -239,6 +243,86 @@ namespace OpenSquare.Tests
             sky.Air.Shut = null;
             sky.Run(3600);
             Assert.That(sky.Light.TakeOffs, Is.GreaterThan(after));
+        }
+
+        /// <summary>Flies on until <paramref name="ready"/> holds (at most six hours).</summary>
+        static void Until(Sky sky, Func<bool> ready, string what)
+        {
+            for (int i = 0; i < 6 * 7200 && !ready(); i++) sky.Run(0.5);
+            Assert.That(ready(), Is.True, what);
+        }
+
+        [Test]
+        public void AtDuskTheNextLandingOfATrainingFlightIsItsLast()
+        {
+            var sky = new Sky(Field());
+            Until(sky, () => sky.Light.Aircraft.Any(a => a.Phase == LightPhase.Circuit && a.LandingsLeft >= 3) && !sky.Light.Aircraft.Any(a => a.OnRunway), "one in training");
+            sky.Open = false;
+            long before = sky.Light.TakeOffs;
+            sky.Run(1800);
+            Assert.That(sky.Light.TakeOffs, Is.EqualTo(before), "no touch-and-go in the dark");
+            Assert.That(sky.Light.Aircraft.Any(a => a.Airborne || a.OnRunway), Is.False);
+        }
+
+        [Test]
+        public void OneAtTheHoldingPointWhenItGetsDarkTaxiesBackToItsStand()
+        {
+            var sky = new Sky(Field());
+            Until(sky, () => sky.Light.Aircraft.Any(a => a.Phase == LightPhase.TaxiOut), "one taxiing out");
+            LightAircraft held = sky.Light.Aircraft.First(a => a.Phase == LightPhase.TaxiOut);
+            sky.Open = false;
+            var seen = new List<LightPhase>();
+            FlightPose was = default;
+            sky.Run(1800, () =>
+            {
+                Assert.That(LightTraffic.TryPose(held, out FlightPose p), Is.True);
+                if (seen.Count > 0) Assert.That(Math.Sqrt(Math.Pow(p.X - was.X, 2) + Math.Pow(p.Z - was.Z, 2)), Is.LessThan(5), "moves smoothly: " + held.Phase);
+                was = p;
+                if (seen.Count == 0 || seen[seen.Count - 1] != held.Phase) seen.Add(held.Phase);
+            });
+            CollectionAssert.AreEqual(new[] { LightPhase.TaxiOut, LightPhase.Holding, LightPhase.TaxiBack, LightPhase.Parked }, seen);
+            sky.Open = true;
+            Until(sky, () => held.Airborne, "it flies the next day");
+        }
+
+        [Test]
+        public void WhereFewMayFlyEachGetsItsTurn()
+        {
+            var sky = new Sky(Field(15));
+            sky.Rules.LightVisitorMin = 0;
+            sky.Rules.LightMovementsPerHour = 12;
+            var flown = new HashSet<int>();
+            sky.Run(10 * 3600, () =>
+            {
+                foreach (LightAircraft a in sky.Light.Aircraft)
+                {
+                    if (a.Airborne) flown.Add(a.Id);
+                }
+            });
+            Assert.That(sky.Light.Aircraft.Count, Is.EqualTo(12));
+            Assert.That(flown.Count, Is.EqualTo(12), "not the lowest numbers again and again");
+        }
+
+        [Test]
+        public void AfterANightAtTheStandTheyStillLetAnAirlinerTaxiFirst()
+        {
+            var sky = new Sky(Field(6, 2_000, 4, 14)) { Airliners = new[] { Turboprop() } };
+            bool Taxies() => sky.Air.Aircraft.Any(a => a.Phase == FlightPhase.Pushback || a.Phase == FlightPhase.TaxiOut || a.Phase == FlightPhase.TaxiIn);
+            int Out() => sky.Light.Aircraft.Count(a => a.Phase == LightPhase.Pushback);
+            sky.Open = false;
+            sky.Run(2 * 3600);
+            Until(sky, () => !Taxies(), "a quiet moment");
+            Until(sky, Taxies, "an airliner taxiing");
+            sky.Open = true;
+            int seconds = 0;
+            for (; seconds < LightTraffic.TaxiPatienceS - 1 && Taxies(); seconds++)
+            {
+                sky.Run(1);
+                if (Taxies()) Assert.That(Out(), Is.Zero, $"after {seconds} s");
+            }
+
+            Assert.That(seconds, Is.GreaterThan(5), "the airliner taxied for a while");
+            Until(sky, () => Out() > 0, "then one goes");
         }
 
         [Test]

@@ -1357,7 +1357,10 @@ take **visitors**, which land, park and leave for good. The circuit runs
 **Rules of the air.** They take off by day, from `light.from_hour` to
 `light.to_hour`, in weather to fly by sight and a crosswind they can take, and
 not while the airport is shut or closed by a curfew or the movement cap (their
-own movements do not count towards that cap); those in the air come down. Airliners
+own movements do not count towards that cap); those in the air come down, a
+training flight at its next landing, and one at the holding point goes back to its
+stand after five minutes (after half an hour at a runway that is never free). Of
+those ready to go the one that has waited longest leaves first. Airliners
 come first: a light aircraft does not line up, and goes around, when an airliner
 is on the runway, 90 s from landing, or took off or landed less than 120 s ago,
 and an airliner never lines up or lands on one. After five go-arounds in a

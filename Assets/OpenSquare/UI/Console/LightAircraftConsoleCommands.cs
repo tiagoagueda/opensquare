@@ -80,7 +80,8 @@ namespace OpenSquare.UI
                 // TRANSLATORS: what an aircraft is doing, in a console list: turning off the runway after landing.
                 case LightPhase.Exit: return Translations.T("leaving the runway");
                 // TRANSLATORS: what an aircraft is doing, in a console list. Short text: keep the translation short too.
-                case LightPhase.TaxiIn: return Translations.T("taxiing in");
+                case LightPhase.TaxiIn:
+                case LightPhase.TaxiBack: return Translations.T("taxiing in");
                 // TRANSLATORS: what a light aircraft is doing, in a console list: flying away over the edge of the map on a private flight.
                 case LightPhase.Leave: return Translations.T("flying out");
                 // TRANSLATORS: what a light aircraft is doing, in a console list: it is beyond the edge of the map on a private flight and will come back.

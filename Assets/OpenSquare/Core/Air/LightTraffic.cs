@@ -51,6 +51,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>In from the map's edge to join the circuit and land.</summary>
         Join,
+
+        /// <summary>From the holding point back to its stand: it was too late to take off, or never got the runway.</summary>
+        TaxiBack,
     }
 
     /// <summary>One light aircraft (issue #1430). Its path is derived from what is saved (<see cref="LightTraffic.PathOf"/>).</summary>
@@ -71,7 +74,7 @@ namespace OpenSquare.Core.Air
         public LightPhase Phase;
         public FlyingAgent Agent;
 
-        /// <summary>Seconds left parked or away; seconds waited so far at the exit.</summary>
+        /// <summary>Seconds left parked or away (below 0: ready for that long); seconds waited so far at the exit or the holding point.</summary>
         public double Wait;
 
         /// <summary>Landings left of the flight it is on; 0 on the way out of a private flight.</summary>
@@ -166,6 +169,9 @@ namespace OpenSquare.Core.Air
         /// <summary>They wait this long for airliners on the taxiways, seconds, then go.</summary>
         public const double TaxiPatienceS = 180;
 
+        /// <summary>At the holding point they turn back to the stand after this long once the field is dark or shut, and after this long at a runway that is never free, seconds.</summary>
+        public const double HoldShutS = 300, HoldBusyS = 1800;
+
         /// <summary>Closer than this behind another they slow down, metres.</summary>
         public const double FollowM = 700;
 
@@ -191,6 +197,9 @@ namespace OpenSquare.Core.Air
 
             /// <summary>When the next visitor comes, and from when the next flight may leave (the movements an hour), seconds of the airliners' clock.</summary>
             public double NextVisitor, NextFlight;
+
+            /// <summary>Seconds the next flight has been kept at its stand by airliners on the taxiways (<see cref="TaxiPatienceS"/>).</summary>
+            public double Delayed;
         }
 
         readonly List<LightAircraft> m_Aircraft = new List<LightAircraft>();
@@ -199,6 +208,7 @@ namespace OpenSquare.Core.Air
         readonly Dictionary<uint, LightAircraftType> m_Types = new Dictionary<uint, LightAircraftType>();
         readonly List<LightAircraftType> m_Candidates = new List<LightAircraftType>();
         readonly List<long> m_Gone = new List<long>();
+        readonly List<LightAircraft> m_Ready = new List<LightAircraft>();
         readonly Dictionary<long, StandList> m_Stands = new Dictionary<long, StandList>();
         IReadOnlyList<LightAircraftType> m_TypeList;
         IReadOnlyList<AircraftType> m_Airliners;
@@ -314,7 +324,12 @@ namespace OpenSquare.Core.Air
             m_Rules = rules ?? new AerodromeRules();
             m_Airliners = airliners;
             Sync(fields, types);
-            foreach (FieldState s in m_States.Values) Populate(s, m_Fields[s.Id]);
+            foreach (FieldState s in m_States.Values)
+            {
+                Populate(s, m_Fields[s.Id]);
+                Depart(s, m_Fields[s.Id], seconds);
+            }
+
             for (int i = 0; i < m_Aircraft.Count; i++)
             {
                 if (Advance(m_Aircraft[i], seconds)) continue;
@@ -550,7 +565,8 @@ namespace OpenSquare.Core.Air
             foreach (LightAircraft b in m_Aircraft)
             {
                 if (b == a || b.AirfieldId != a.AirfieldId || b.RunwayId != id || b.FromA == fromA) continue;
-                if (b.Phase != LightPhase.Parked && b.Phase != LightPhase.Away && b.Phase != LightPhase.TaxiIn && b.Phase != LightPhase.Leave) return false;
+                if (b.Phase != LightPhase.Parked && b.Phase != LightPhase.Away && b.Phase != LightPhase.TaxiIn && b.Phase != LightPhase.TaxiBack &&
+                    b.Phase != LightPhase.Leave) return false;
             }
 
             a.Runway = r;
@@ -559,25 +575,33 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
-        /// <summary>Whether a taxiing aircraft may start now: no other light one is moving on the ground, and no airliner is on the taxiways (unless it has waited long).</summary>
-        bool GroundClear(LightAircraft a, bool leaving, double waited)
+        /// <summary>Whether an aircraft off the runway may taxi to its stand now: no other light one is moving on the ground, and no airliner is on the taxiways (unless it has waited long).</summary>
+        bool GroundClear(LightAircraft a, double waited) =>
+            LightGroundClear(a.AirfieldId, a, false) && (waited >= TaxiPatienceS || !AirlinerTaxies(a.AirfieldId));
+
+        /// <summary>Whether no light aircraft but <paramref name="a"/> moves on an airfield's ground, nor waits for the runway or comes off it when the one asking is <paramref name="leaving"/> its stand.</summary>
+        bool LightGroundClear(long airfieldId, LightAircraft a, bool leaving)
         {
             foreach (LightAircraft b in m_Aircraft)
             {
-                if (b == a || b.AirfieldId != a.AirfieldId) continue;
-                if (b.Phase == LightPhase.Pushback || b.Phase == LightPhase.TaxiOut || b.Phase == LightPhase.TaxiIn) return false;
+                if (b == a || b.AirfieldId != airfieldId) continue;
+                if (b.Phase == LightPhase.Pushback || b.Phase == LightPhase.TaxiOut || b.Phase == LightPhase.TaxiIn || b.Phase == LightPhase.TaxiBack) return false;
                 // Only one waits at the holding point, and landed ones go first.
                 if (leaving && (b.Phase == LightPhase.Holding || b.Phase == LightPhase.LineUp || b.Phase == LightPhase.Landing ||
                                 b.Phase == LightPhase.Vacate || b.Phase == LightPhase.Exit)) return false;
             }
 
-            if (waited >= TaxiPatienceS) return true;
+            return true;
+        }
+
+        bool AirlinerTaxies(long airfieldId)
+        {
             foreach (Aircraft b in Air.Aircraft)
             {
-                if (b.AirfieldId == a.AirfieldId && (b.Phase == FlightPhase.Pushback || b.Phase == FlightPhase.TaxiOut || b.Phase == FlightPhase.TaxiIn)) return false;
+                if (b.AirfieldId == airfieldId && (b.Phase == FlightPhase.Pushback || b.Phase == FlightPhase.TaxiOut || b.Phase == FlightPhase.TaxiIn)) return true;
             }
 
-            return true;
+            return false;
         }
 
         static bool Shares(Airfield f, int runway, int other, bool fromA) =>
@@ -644,6 +668,7 @@ namespace OpenSquare.Core.Air
                 case LightPhase.Vacate:
                 case LightPhase.Exit: return LightPlans.Vacate(f, r, a.FromA, a.Type, a.Runway);
                 case LightPhase.TaxiIn: return LightPlans.TaxiIn(f, r, a.FromA, a.Type, stand, a.Runway);
+                case LightPhase.TaxiBack: return LightPlans.TaxiBack(f, r, a.FromA, a.Type, stand, a.Runway);
                 case LightPhase.Leave: return LightPlans.Leave(r, a.FromA, a.From, a.Bearing, m_Now.Bounds, m_Rules.LightCircuitHeightM);
                 case LightPhase.Join: return LightPlans.Join(r, a.FromA, a.Bearing, m_Now.Bounds, m_Rules.LightCircuitHeightM);
                 default: return null;
@@ -699,8 +724,7 @@ namespace OpenSquare.Core.Air
             switch (a.Phase)
             {
                 case LightPhase.Parked:
-                    a.Wait -= seconds;
-                    if (a.Wait <= 0) TryLeave(a, f, s);
+                    a.Wait -= seconds; // ready at 0: Depart sends it
                     return true;
                 case LightPhase.Pushback:
                     if (a.Agent.Step(a.Path, seconds, LightPlans.PushbackSpeed, 0, 0.3, 0.5)) Enter(a, LightPhase.TaxiOut, 0);
@@ -709,7 +733,11 @@ namespace OpenSquare.Core.Air
                     if (a.Agent.Step(a.Path, seconds, LightPlans.TaxiSpeed, 0, TaxiAccel, TaxiDecel)) a.Phase = LightPhase.Holding;
                     return true;
                 case LightPhase.Holding:
-                    if (MayCome(a.AirfieldId) && RunwayFree(a, f)) Enter(a, LightPhase.LineUp, 0);
+                    a.Wait += seconds;
+                    bool may = MayCome(a.AirfieldId);
+                    double limit = may ? HoldBusyS : HoldShutS;
+                    if (may && RunwayFree(a, f)) Enter(a, LightPhase.LineUp, 0);
+                    else if (a.Wait >= limit && GroundClear(a, a.Wait - limit)) Enter(a, LightPhase.TaxiBack, 0);
                     return true;
                 case LightPhase.LineUp:
                     if (a.Agent.Step(a.Path, seconds, LightPlans.TaxiSpeed, 0, TaxiAccel, TaxiDecel)) Enter(a, LightPhase.TakeOff, 0);
@@ -738,9 +766,10 @@ namespace OpenSquare.Core.Air
                     return true;
                 case LightPhase.Exit:
                     a.Wait += seconds;
-                    if (GroundClear(a, false, a.Wait)) Enter(a, LightPhase.TaxiIn, 0);
+                    if (GroundClear(a, a.Wait)) Enter(a, LightPhase.TaxiIn, 0);
                     return true;
                 case LightPhase.TaxiIn:
+                case LightPhase.TaxiBack:
                     if (!a.Agent.Step(a.Path, seconds, LightPlans.TaxiSpeed, 0, TaxiAccel, TaxiDecel)) return true;
                     if (a.Burnt > 0)
                     {
@@ -770,10 +799,43 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>Leaves the stand on its next flight when it may: a visitor goes home, one based here trains or flies out.</summary>
-        void TryLeave(LightAircraft a, Airfield f, FieldState s)
+        /// <summary>The longest ready first, then by id: a total order, so every machine sends the same one.</summary>
+        static readonly Comparison<LightAircraft> s_LongestReady = (a, b) => a.Wait != b.Wait ? a.Wait.CompareTo(b.Wait) : a.Id.CompareTo(b.Id);
+
+        /// <summary>
+        /// Sends an airfield's next flight when one may go: of the aircraft ready at their stands the one that has waited
+        /// longest and can take the wind, so none is left standing where the movements an hour are fewer than they would fly.
+        /// </summary>
+        void Depart(FieldState s, Airfield f, double seconds)
         {
-            if (Clock < s.NextFlight || !MayCome(a.AirfieldId) || !GroundClear(a, true, -a.Wait) || !TryUse(a, f)) return;
+            if (Clock < s.NextFlight || !MayCome(s.Id)) return;
+            m_Ready.Clear();
+            foreach (LightAircraft a in m_Aircraft)
+            {
+                if (a.AirfieldId == s.Id && a.Phase == LightPhase.Parked && a.Wait <= 0) m_Ready.Add(a);
+            }
+
+            if (m_Ready.Count == 0 || !LightGroundClear(s.Id, null, true)) return;
+            // Airliners first, for as long as they are patient: counted from when it could go, not from when it was ready.
+            if (s.Delayed < TaxiPatienceS && AirlinerTaxies(s.Id))
+            {
+                s.Delayed += seconds;
+                return;
+            }
+
+            m_Ready.Sort(s_LongestReady);
+            foreach (LightAircraft a in m_Ready)
+            {
+                if (!TryUse(a, f)) continue;
+                SendOff(a, s);
+                return;
+            }
+        }
+
+        /// <summary>Leaves the stand on its next flight: a visitor goes home, one based here trains or flies out.</summary>
+        void SendOff(LightAircraft a, FieldState s)
+        {
+            s.Delayed = 0;
             // The draw is made once the flight can go, so waiting draws nothing.
             bool train = a.Based && Draw(s) * 100 < m_Rules.LightTrainingPct;
             if (train && !HasRoom(a.AirfieldId)) train = false;
@@ -811,7 +873,8 @@ namespace OpenSquare.Core.Air
             if (!down) return;
             Landings++;
             a.Missed = 0;
-            a.LandingsLeft--;
+            // Too late, or shut, to take off again: this landing is the last.
+            a.LandingsLeft = MayCome(a.AirfieldId) ? a.LandingsLeft - 1 : 0;
             bool touch = a.LandingsLeft > 0;
             Landed?.Invoke(a, touch);
             Enter(a, touch ? LightPhase.Touch : LightPhase.Landing, a.Agent.Speed);
@@ -854,6 +917,7 @@ namespace OpenSquare.Core.Air
                 w.Write(s.Draws);
                 w.Write(s.NextVisitor);
                 w.Write(s.NextFlight);
+                w.Write(s.Delayed);
             }
 
             w.Write(m_Aircraft.Count);
@@ -892,7 +956,7 @@ namespace OpenSquare.Core.Air
             int fields = r.ReadInt32();
             for (int i = 0; i < fields; i++)
             {
-                var s = new FieldState { Id = r.ReadInt64(), Draws = r.ReadUInt64(), NextVisitor = r.ReadDouble(), NextFlight = r.ReadDouble() };
+                var s = new FieldState { Id = r.ReadInt64(), Draws = r.ReadUInt64(), NextVisitor = r.ReadDouble(), NextFlight = r.ReadDouble(), Delayed = r.ReadDouble() };
                 m_States[s.Id] = s;
             }
 

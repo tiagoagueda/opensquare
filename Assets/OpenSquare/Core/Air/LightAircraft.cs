@@ -282,9 +282,15 @@ namespace OpenSquare.Core.Air
             new FlightPath(new[] { Stop(r, fromA, t), ExitPoint(f, r, fromA, t, runway) });
 
         /// <summary>From the exit point along the taxiway to the stand, lined up with it.</summary>
-        public static FlightPath TaxiIn(Airfield f, in Runway r, bool fromA, LightAircraftType t, int stand, int runway)
+        public static FlightPath TaxiIn(Airfield f, in Runway r, bool fromA, LightAircraftType t, int stand, int runway) =>
+            ToStand(f, t, stand, runway, ExitPoint(f, r, fromA, t, runway));
+
+        /// <summary>From the holding point back along the taxiway to the stand.</summary>
+        public static FlightPath TaxiBack(Airfield f, in Runway r, bool fromA, LightAircraftType t, int stand, int runway) =>
+            ToStand(f, t, stand, runway, HoldingPoint(f, r, fromA, runway));
+
+        static FlightPath ToStand(Airfield f, LightAircraftType t, int stand, int runway, FlightPoint from)
         {
-            FlightPoint from = ExitPoint(f, r, fromA, t, runway);
             Stand s = f.Stands[stand];
             FlightPoint at = s.ParkedAt(t.Airframe), lead = at.Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -t.Airframe.Length * 1.5);
             var corners = new List<FlightPoint> { from };
