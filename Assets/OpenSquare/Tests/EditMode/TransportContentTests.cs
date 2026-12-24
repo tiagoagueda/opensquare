@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
             "bus.charger", "bus.brt", "tram.depot.small", "tram.depot", "rail.station", "rail.station.main", "rail.station.highspeed", "rail.station.underground",
             "coach.terminal", "rail.depot", "metro.depot.small", "metro.depot", "metro.depot.large", "metro.depot.underground", "lightrail.depot",
             "metro.lightrail.depot", "metro.tram.depot",
-            "maglev.depot", "tube.depot", "tube.station", "rail.shuttle.terminal", "rail.freight.sidings", "rail.goods.shed",
+            "maglev.depot", "tube.depot", "tube.station", "rail.shuttle.terminal", "rail.shuttle.depot", "rail.freight.sidings", "rail.goods.shed",
         };
 
         static TransportContent Base()
@@ -88,6 +88,9 @@ namespace OpenSquare.Tests
                 Is.EqualTo((TransportFacilityKind.RailStation, 800f, 6, 2500, 2, "shuttle_terminal")));
             Assert.That(shuttle.IsShuttleTerminal, Is.True);
             Assert.That(hs.IsShuttleTerminal, Is.False, "an ordinary station");
+            TransportFacilityType yard = c.Facilities.Find("rail.shuttle.depot");
+            Assert.That(DepotYards.Fits(yard, TransitMode.HeavyRail, 775f, 6), Is.True, "six shuttle trains (#1414)");
+            Assert.That(DepotYards.Fits(c.Facilities.Find("rail.depot"), TransitMode.HeavyRail, 775f, 2), Is.False, "the train depot holds one");
 
             TransportFacilityType shed = c.Facilities.Find("rail.goods.shed");
             Assert.That((shed.Kind, shed.Sidings, shed.SidingMetres, shed.LorryGates, shed.SecondsPerWagon, shed.Width, shed.Depth),

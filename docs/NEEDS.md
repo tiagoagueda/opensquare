@@ -161,6 +161,7 @@ lists are under Lines ([TRANSIT.md](TRANSIT.md)).
 | Vacuum tube depot, 12 pods (`tube.depot`) | Electricity: a power line of 15 kV or below near it, with power on it; Two rail stations to run between; A line running from it |
 | Vacuum tube station, 4 airlocks (`tube.station`) | A train depot to run its lines; A line calling here; Electricity: a power line of 15 kV or below near it, with power on it |
 | Car-shuttle terminal, 800 m platform (`rail.shuttle.terminal`) | A train depot to run its lines; A line calling here |
+| Car-shuttle depot, 6 trains of 800 m (`rail.shuttle.depot`) | Two rail stations to run between; A line running from it |
 
 ## Lines
 

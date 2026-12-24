@@ -200,6 +200,8 @@ namespace OpenSquare.Core.Transport
             r.SetCost("rail_station_highspeed", new TransportCost { FixedCents = 950_000_000, UpkeepFixedCents = 14_000_000 });
             // A car-shuttle terminal (#1197): the 800 m platform, ramps, marshalling lanes, check-in and the road links to them.
             r.SetCost("shuttle_terminal", new TransportCost { FixedCents = 6_000_000_000, UpkeepFixedCents = 150_000_000 });
+            // Its trains' depot (#1414): four times the train depot's a bay, for bays four times as long.
+            r.SetCost("shuttle_depot", new TransportCost { PerBayCents = 1_600_000_000, UpkeepPerBayCents = 24_000_000 });
             // Underground: the fit-out (platforms, systems, signalling); the box and its stair heads come on top (UndergroundStations.BuildCostCents).
             // Upkeep has no staff share (#1377, X11): about a third of what it was, the station's staff are paid wages on top.
             r.SetCost("rail_station_underground", new TransportCost { FixedCents = 2_500_000_000, UpkeepFixedCents = 45_000_000 });

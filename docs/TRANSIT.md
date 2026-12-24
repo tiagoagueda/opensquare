@@ -339,6 +339,7 @@ The base game's (`core.transport/transport/facilities.toml`):
 | Depot | Id | Yards | Trains | Footprint | Power, noise |
 | --- | --- | --- | --- | --- | --- |
 | Train depot | `rail.depot` | commuter, intercity, high-speed, rack | 6 | 136 x 18 m shed | (the railway's) |
+| Car-shuttle depot (#1414) | `rail.shuttle.depot` | intercity (the car shuttles) | 6, of up to 800 m | the train depot's shed | (the railway's) |
 | Metro depot, small | `metro.depot.small` | metro | 12 | 260 x 50 m yard | 400 kW, 100 dB(A) |
 | Metro depot | `metro.depot` | metro | 24 | 260 x 80 m | 800 kW, 103 dB(A) |
 | Metro depot, large | `metro.depot.large` | metro | 48 | 380 x 100 m (3.8 ha) | 1.5 MW, 106 dB(A) |

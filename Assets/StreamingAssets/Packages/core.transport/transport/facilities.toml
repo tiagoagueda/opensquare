@@ -476,6 +476,22 @@ shuttle_lane_metres = 2500
 shuttle_loading_lanes = 2
 jobs = 60
 
+# Where car-shuttle trains are kept (#1414): their 775 m take four of the train depot's 200 m bays, one train a depot.
+["rail.shuttle.depot"]
+name = "Car-shuttle depot, 6 trains of 800 m"
+first_year = 1930
+group = "rail"
+kind = "rail-depot"
+needs = ["stops", "line"]
+asset_id = "core.europe-railways/train-depot"
+cost_key = "shuttle_depot"
+width = 136.0
+depth = 18.0
+train_bays = 6
+bay_length = 800.0
+yards = ["intercity"]
+jobs = 80
+
 # Freight yards (issue #208): the sidings hold a whole freight train off the running line, worked by reach stackers.
 ["rail.freight.sidings"]
 name = "Freight sidings, 4 roads of 120 m"
