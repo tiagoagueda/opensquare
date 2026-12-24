@@ -333,6 +333,7 @@
     <Compile Include="$(OsDir)Core\Rules\ScenarioLength.cs" />
     <Compile Include="$(OsDir)Core\Rules\BridgeLock.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
+    <Compile Include="$(OsDir)Core\Setup\TunnelTownsPlan.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />

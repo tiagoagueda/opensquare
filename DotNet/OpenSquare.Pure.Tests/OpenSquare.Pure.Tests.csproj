@@ -944,6 +944,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\UpdateCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelTownsPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TubeProfileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />
