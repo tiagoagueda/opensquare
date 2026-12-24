@@ -26,6 +26,8 @@ namespace OpenSquare.Core.Economy
         public IPipelines Pipelines;
         /// <summary>Null: rail links take every good without limit (#1363; the simulation sets the city's freight terminals).</summary>
         public Freight.IFreightTerminals Terminals;
+        /// <summary>Null: no firm has a railway siding of its own to pay for (#1363).</summary>
+        public Freight.IFirmSidings Sidings;
     }
 
     /// <summary>Something the player should hear about, turned into a notification by the simulation layer.</summary>
@@ -1850,6 +1852,7 @@ namespace OpenSquare.Core.Economy
             List<TaxRate> propertyTaxes = Budget.TaxesOn(TaxBase.Property);
             List<TaxRate> profitTaxes = Budget.TaxesOn(TaxBase.BusinessProfit);
 
+            Services.Sidings?.CloseMonth(this); // who pays for each siding, before anyone does (#1363)
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;
@@ -1900,6 +1903,11 @@ namespace OpenSquare.Core.Economy
                     f.ThisMonth.Inputs += bill.TotalCents;
                     ReceiveTariffs(bill);
                 }
+
+                // Its own siding's upkeep and wages (#1363) count with its freight; PayPublicStaff hands the wages to the staff.
+                long siding = Services.Sidings?.MonthlyCents(f.SiteId) ?? 0;
+                f.Cash -= siding;
+                f.ThisMonth.Freight += siding;
 
                 long profit = f.ThisMonth.Profit;
                 if (profit > 0)

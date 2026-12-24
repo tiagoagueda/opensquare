@@ -321,7 +321,7 @@ namespace OpenSquare.Core.Freight
             double usable = 0;
             foreach (TerminalTrack t in Tracks)
             {
-                if (FreightTrackRoles.HoldsTrains(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
+                if (Stands(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
             }
 
             return (int)Math.Floor(usable / trainMetres);
@@ -352,7 +352,7 @@ namespace OpenSquare.Core.Freight
                     longest = Math.Max(longest, metres);
                 }
 
-                if (FreightTrackRoles.HoldsTrains(t.Role) || (Firm != 0 && t.Role == FreightTrackRole.Siding)) standing += metres;
+                if (Stands(t.Role)) standing += metres;
                 if (t.Role == FreightTrackRole.Arrival) arrivals++;
                 if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
                 if (t.Role == FreightTrackRole.Bowl) bowls++;
@@ -406,6 +406,9 @@ namespace OpenSquare.Core.Freight
             while (parts < longestFirst.Count && (parts == 0 || stood + 0.01f < trainMetres)) stood += longestFirst[parts++];
             return Math.Max(0, parts - 1);
         }
+
+        // Whether its trains stand on a track of a role: a firm's own on its siding too.
+        bool Stands(FreightTrackRole role) => FreightTrackRoles.HoldsTrains(role) || (Firm != 0 && role == FreightTrackRole.Siding);
 
         // Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.
         bool WorkedAt(in TerminalTrack t, bool rolling) =>

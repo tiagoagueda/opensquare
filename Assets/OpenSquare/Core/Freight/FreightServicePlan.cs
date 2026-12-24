@@ -28,7 +28,8 @@ namespace OpenSquare.Core.Freight
     /// that reaches it, by the terminal's own number. Each railway end has a line to the nearest old yard or open terminal its
     /// trains reach, else to a station standing in for one: the terminal's own where that comes from this end, else one by the
     /// end's number. So a terminal's own line depends on nothing but the terminal and the track, and drawing or removing
-    /// another never changes it. Whole numbers in fixed orders.
+    /// another never changes it. A firm's open siding has one likewise, with one train an hour, and is never an end's.
+    /// Whole numbers in fixed orders.
     /// </summary>
     public static class FreightServicePlan
     {
@@ -47,8 +48,10 @@ namespace OpenSquare.Core.Freight
             var open = new List<FreightPlace>();
             var points = new List<(long key, MapPoint at)>();
             var terminals = new List<TerminalModel>();
+            var sidings = new List<TerminalModel>();
             foreach (FreightPlace y in yards)
             {
+                if (y.Work != null && y.Work.Firm != 0) sidings.Add(y.Work);
                 if (y.Work != null && !OpenForGoods(y.Work)) continue;
                 open.Add(y);
                 points.Add((y.Key, y.At));
@@ -63,7 +66,10 @@ namespace OpenSquare.Core.Freight
             }
 
             // A rolling road's line is phase 2's (#1363).
-            List<TerminalService> services = FreightRouting.Services(terminals, null, ends, Reaches);
+            // A firm's siding has a line of its own and is never an end's.
+            var served = new List<TerminalModel>(terminals);
+            served.AddRange(sidings);
+            List<TerminalService> services = FreightRouting.Services(served, null, ends, Reaches);
             services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
             foreach ((long id, MapPoint at) in ends)
             {

@@ -750,6 +750,8 @@ namespace OpenSquare.Simulation.Traffic
             return result;
         }
 
+        Core.Freight.FirmSidingBook m_Sidings; // who pays for the firms' own sidings (#1363)
+
         // The economy forgets its services on every new game, so check each tick (three reference compares).
         void PlugIntoEconomy()
         {
@@ -762,6 +764,13 @@ namespace OpenSquare.Simulation.Traffic
             if (services.Terminals != Freight.Rooms)
             {
                 services.Terminals = Freight.Rooms; // #1363
+                Freight.Rooms.Sites = into => OpenSquare.Simulation.Freight.FirmSidingCosts.Buildings(EntityManager, into);
+            }
+
+            m_Sidings ??= new Core.Freight.FirmSidingBook(economy => OpenSquare.Simulation.Freight.FirmSidingCosts.Bills(EntityManager, economy));
+            if (services.Sidings != m_Sidings)
+            {
+                services.Sidings = m_Sidings;
             }
 
             if (services.Travel != TravelTimes)

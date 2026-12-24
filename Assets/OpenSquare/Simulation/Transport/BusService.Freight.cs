@@ -251,6 +251,7 @@ namespace OpenSquare.Simulation.Transport
                     Trains = line.Runs.Count,
                     LorryGates = isYard ? info.LorryGates : 0,
                     Work = isYard ? info.Work : null,
+                    Service = line.Service,
                 });
             }
 
