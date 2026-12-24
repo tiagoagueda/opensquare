@@ -1428,10 +1428,22 @@ msgstr "Das ist zu diesem Zeitpunkt nicht erhältlich."
 msgid "There is nothing of it left to replace."
 msgstr "Davon ist nichts mehr da, was ersetzt werden könnte."
 
+#. Why the removal tool left a piece of a landmark standing (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is removed as a whole."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
 msgstr "Mit dieser Nummer ist nichts platziert."
+
+#. Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is not moved alone."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -2747,6 +2759,60 @@ msgstr "Hier gibt es keine leeren Wohnungen oder offenen Stellen."
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
 msgstr "Jede Straße hat bereits die Standardbeleuchtung ihres Typs."
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} already stands in this city."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} does not stand in this year."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not put down: its piece {1} already stands in this city."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "It stands only at its real place, on a map made from it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Its real place is not on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Part of it would be off the map."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "A piece of it is not in the loaded packages: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint has no real place to stand at."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "It cannot be put down: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "There is no landmark with that number."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -38096,8 +38162,8 @@ msgid "Deleted: {0}"
 msgstr "Gelöscht: {0}"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
-msgstr "Listet die Vorlagen der geladenen Pakete auf; speichert, was im Umkreis eines Kartenpunkts liegt, als Vorlage deiner Inhalte; setzt eine Vorlage mit ihrer Mitte an einem Kartenpunkt ab, gedreht und gespiegelt; löscht eine deiner Vorlagen."
+msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprints in the loaded packages."
@@ -38148,9 +38214,39 @@ msgstr "Verwendung: blueprint delete <key>"
 msgid "'{0}' is not one of your blueprints."
 msgstr "„{0}“ ist keine deiner Vorlagen."
 
+#. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
-msgstr "Verwendung: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+msgid "No blueprint is placed in this city."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint place <key>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the blueprint's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "{0} has no real place: put it down with blueprint paste."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint remove <number>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "No placed blueprint has that number. Type blueprint placed for the list."
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "Removing {0} queued."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Name for the blueprint"
@@ -53490,6 +53586,16 @@ msgstr "Bar"
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Placed asset"
 msgstr "Platziertes Asset"
+
+#. A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+#, csharp-format
+msgid "{0}, one of its {1} pieces"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+msgid "Its pieces stand as one: none is moved or removed alone."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Networks it carries"
@@ -71331,6 +71437,11 @@ msgstr "Sky Tower"
 msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr "Aucklands Aussichts- und Fernmeldeturm, eröffnet 1997, 328 m bis zur Mastspitze: ein Betonschaft von 12 m Durchmesser auf acht Beinen trägt eine Kanzel mit Aussichtsebenen, Bars und Restaurants von 159 m bis 198 m, mit einem offenen Rundgang auf 194 m und einem Skydeck auf 220 m; der Mast darüber trägt die Antennen von 22 UKW-Sendern und fünf digitalen Fernseh-Multiplexen. Für Besucher geöffnet. Das Modell ist ein stilisierter Baukörper nach den veröffentlichten Gesamtmaßen, keine Nachbildung."
 
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
+msgid "Vasco da Gama Bridge"
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
 msgid "Águas Livres Aqueduct"
@@ -89088,6 +89199,12 @@ msgstr "Taschenwagen für Doppelstock-Container"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Ein 40 ft langer Taschenwagen für zwei übereinandergestapelte Container, der obere bis 45 ft lang: Nur das große nordamerikanische Lichtraumprofil lässt das zu."
+
+#~ msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
+#~ msgstr "Listet die Vorlagen der geladenen Pakete auf; speichert, was im Umkreis eines Kartenpunkts liegt, als Vorlage deiner Inhalte; setzt eine Vorlage mit ihrer Mitte an einem Kartenpunkt ab, gedreht und gespiegelt; löscht eine deiner Vorlagen."
+
+#~ msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+#~ msgstr "Verwendung: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
 
 #~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there."
 #~ msgstr "Listet die Flughäfen auf, baut einen mit der Mitte seiner Start- und Landebahn dort, wohin die Kamera schaut (eine Richtung in Grad, eine Länge in Metern, das Terminal links oder rechts der Richtung), baut einen fertigen Flughafen aus Teilen, listet die Vorlagen auf, listet oder prüft die Teile des dortigen Flughafens, wandelt einen alten Flughafen dort in Teile um, legt fest, wer ihn betreibt, entfernt einen Teil, listet seine Bodenabfertiger und Fahrzeughöfe auf, lässt einen Abfertiger zu, entzieht ihm die Zulassung oder legt seine Farbe fest, legt Abfertiger, Elektroanteil und Flotte eines Fahrzeughofs fest oder schließt den dortigen."

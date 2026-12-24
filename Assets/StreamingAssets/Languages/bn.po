@@ -1428,10 +1428,22 @@ msgstr "এই তারিখে ওটি পাওয়া যায় ন�
 msgid "There is nothing of it left to replace."
 msgstr "প্রতিস্থাপন করার মতো এর আর কিছু বাকি নেই।"
 
+#. Why the removal tool left a piece of a landmark standing (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is removed as a whole."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
 msgstr "এই নম্বরে কিছুই বসানো নেই।"
+
+#. Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is not moved alone."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -2747,6 +2759,60 @@ msgstr "এখানে কোনো খালি বাড়ি বা খা�
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
 msgstr "প্রতিটি সড়কে তার ধরনের ডিফল্ট বাতি আগে থেকেই আছে।"
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} already stands in this city."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} does not stand in this year."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not put down: its piece {1} already stands in this city."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "It stands only at its real place, on a map made from it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Its real place is not on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Part of it would be off the map."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "A piece of it is not in the loaded packages: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint has no real place to stand at."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "It cannot be put down: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "There is no landmark with that number."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -38096,8 +38162,8 @@ msgid "Deleted: {0}"
 msgstr "মুছে ফেলা হয়েছে: {0}"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
-msgstr "লোড করা প্যাকেজগুলোর নকশার তালিকা দেখায়; মানচিত্রের একটি বিন্দুর চারপাশে একটি ব্যাসার্ধের মধ্যে যা আছে তা আপনার কনটেন্টের নকশা হিসেবে সংরক্ষণ করে; মানচিত্রের একটি বিন্দুতে মাঝখান রেখে, ঘুরিয়ে ও প্রতিফলিত করে একটি নকশা বসায়; আপনার একটি নকশা মুছে ফেলে।"
+msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprints in the loaded packages."
@@ -38148,9 +38214,39 @@ msgstr "ব্যবহার: blueprint delete <key>"
 msgid "'{0}' is not one of your blueprints."
 msgstr "‘{0}’ আপনার কোনো নকশা নয়।"
 
+#. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
-msgstr "ব্যবহার: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+msgid "No blueprint is placed in this city."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint place <key>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the blueprint's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "{0} has no real place: put it down with blueprint paste."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint remove <number>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "No placed blueprint has that number. Type blueprint placed for the list."
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "Removing {0} queued."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Name for the blueprint"
@@ -53490,6 +53586,16 @@ msgstr "বার"
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Placed asset"
 msgstr "বসানো অ্যাসেট"
+
+#. A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+#, csharp-format
+msgid "{0}, one of its {1} pieces"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+msgid "Its pieces stand as one: none is moved or removed alone."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Networks it carries"
@@ -71331,6 +71437,11 @@ msgstr "স্কাই টাওয়ার"
 msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr "অকল্যান্ডের পর্যবেক্ষণ ও যোগাযোগ টাওয়ার, 1997 সালে চালু, মাস্তুলের চূড়া পর্যন্ত 328 m: আটটি পায়ের উপর 12 m ব্যাসের একটি কংক্রিটের স্তম্ভ 159 m থেকে 198 m পর্যন্ত পর্যবেক্ষণ তলা, বার ও রেস্তোরাঁর একটি অংশ বহন করে, যার চারপাশে 194 m-এ একটি খোলা হাঁটার বলয় এবং 220 m-এ একটি স্কাইডেক; উপরের মাস্তুল 22টি FM স্টেশন ও পাঁচটি ডিজিটাল টিভি মাল্টিপ্লেক্সের অ্যান্টেনা বহন করে। দর্শনার্থীদের জন্য খোলা। মডেলটি প্রকাশিত সামগ্রিক মাপ থেকে তৈরি একটি সরলীকৃত কাঠামো, হুবহু প্রতিরূপ নয়।"
 
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
+msgid "Vasco da Gama Bridge"
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
 msgid "Águas Livres Aqueduct"
@@ -89088,6 +89199,12 @@ msgstr "ডাবল-স্ট্যাক ওয়েল ওয়াগন"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "একটির উপর আরেকটি করে দুটি কনটেইনার বহনকারী 40 ft ওয়েল ওয়াগন, উপরেরটি সর্বোচ্চ 45 ft: কেবল উত্তর আমেরিকার বড় লোডিং গেজেই এটি আঁটে।"
+
+#~ msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
+#~ msgstr "লোড করা প্যাকেজগুলোর নকশার তালিকা দেখায়; মানচিত্রের একটি বিন্দুর চারপাশে একটি ব্যাসার্ধের মধ্যে যা আছে তা আপনার কনটেন্টের নকশা হিসেবে সংরক্ষণ করে; মানচিত্রের একটি বিন্দুতে মাঝখান রেখে, ঘুরিয়ে ও প্রতিফলিত করে একটি নকশা বসায়; আপনার একটি নকশা মুছে ফেলে।"
+
+#~ msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+#~ msgstr "ব্যবহার: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
 
 #~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there."
 #~ msgstr "বিমানবন্দরের তালিকা দেখায়, ক্যামেরা যেখানে তাকিয়ে আছে সেখানে রানওয়ের মাঝখান রেখে একটি নির্মাণ করে (ডিগ্রিতে হেডিং, মিটারে দৈর্ঘ্য, হেডিংয়ের বামে বা ডানে টার্মিনাল), অংশ দিয়ে তৈরি একটি প্রস্তুত বিমানবন্দর নির্মাণ করে, প্রিসেটগুলোর তালিকা দেখায়, সেখানের বিমানবন্দরের অংশগুলোর তালিকা দেখায় বা যাচাই করে, সেখানের পুরোনো বিমানবন্দরকে অংশে রূপান্তর করে, কে এটি চালায় তা ঠিক করে, একটি অংশ সরিয়ে নেয়, এর গ্রাউন্ড হ্যান্ডলার ও যানবাহন ইয়ার্ডের তালিকা দেখায়, একটি হ্যান্ডলারকে লাইসেন্স দেয় বা প্রত্যাহার করে অথবা এর রং ঠিক করে, একটি ইয়ার্ডের হ্যান্ডলার, বৈদ্যুতিক অংশ ও বহর ঠিক করে, অথবা সেখানেরটি বন্ধ করে।"

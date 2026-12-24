@@ -1428,10 +1428,22 @@ msgstr "이 날짜에는 구할 수 없습니다."
 msgid "There is nothing of it left to replace."
 msgstr "교체할 것이 남아 있지 않습니다."
 
+#. Why the removal tool left a piece of a landmark standing (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is removed as a whole."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
 msgstr "그 번호로 배치된 것이 없습니다."
+
+#. Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "Part of {0}: it is not moved alone."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -2746,6 +2758,60 @@ msgstr "이곳에는 빈 주택이나 빈 일자리가 없습니다."
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
 msgstr "모든 도로의 가로등이 이미 해당 종류의 기본값입니다."
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} already stands in this city."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} does not stand in this year."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not put down: its piece {1} already stands in this city."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "It stands only at its real place, on a map made from it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Its real place is not on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "Part of it would be off the map."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "A piece of it is not in the loaded packages: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint has no real place to stand at."
+msgstr ""
+
+#. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "It cannot be put down: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "There is no landmark with that number."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -37977,8 +38043,8 @@ msgid "Deleted: {0}"
 msgstr "삭제됨: {0}"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
-msgstr "불러온 패키지의 청사진을 나열합니다. 지도 지점 주변 반경 안에 있는 것을 내 콘텐츠의 청사진으로 저장합니다. 청사진의 중심을 지도 지점에 맞춰 회전·반전하여 배치합니다. 내 청사진 하나를 삭제합니다."
+msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprints in the loaded packages."
@@ -38029,9 +38095,39 @@ msgstr "사용법: blueprint delete <key>"
 msgid "'{0}' is not one of your blueprints."
 msgstr "“{0}”은(는) 내 청사진이 아닙니다."
 
+#. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
-msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
-msgstr "사용법: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+msgid "No blueprint is placed in this city."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint place <key>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the blueprint's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "{0} has no real place: put it down with blueprint paste."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint remove <number>"
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "No placed blueprint has that number. Type blueprint placed for the list."
+msgstr ""
+
+#. A reply of the blueprint console command (#1623). {0} is the landmark's name
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+#, csharp-format
+msgid "Removing {0} queued."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
+msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Name for the blueprint"
@@ -53309,6 +53405,16 @@ msgstr "바"
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Placed asset"
 msgstr "배치된 에셋"
+
+#. A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+#, csharp-format
+msgid "{0}, one of its {1} pieces"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+msgid "Its pieces stand as one: none is moved or removed alone."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Networks it carries"
@@ -71124,6 +71230,11 @@ msgstr "스카이 타워"
 msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr "1997년에 개장한 오클랜드의 전망·통신탑으로, 철탑 꼭대기까지 328 m입니다. 다리 여덟 개 위에 선 지름 12 m의 콘크리트 탑신이 159 m부터 198 m까지 전망층, 바, 레스토랑이 있는 포드를 받치며, 194 m 높이에 바깥을 두르는 개방형 산책로, 220 m 높이에 스카이덱이 있습니다. 위쪽 철탑에는 FM 방송국 22곳과 디지털 TV 멀티플렉스 5개의 안테나가 달려 있습니다. 일반에 공개되어 있습니다. 공개된 전체 치수를 바탕으로 단순화한 형태이며, 복제품이 아닙니다."
 
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
+msgid "Vasco da Gama Bridge"
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
 msgid "Águas Livres Aqueduct"
@@ -88881,6 +88992,12 @@ msgstr "2단 적재 웰 화차"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "컨테이너 2개를 위아래로 싣는 40피트 웰 화차로, 위 컨테이너는 최대 45피트까지 가능합니다. 북미의 큰 차량한계에서만 통과할 수 있습니다."
+
+#~ msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours."
+#~ msgstr "불러온 패키지의 청사진을 나열합니다. 지도 지점 주변 반경 안에 있는 것을 내 콘텐츠의 청사진으로 저장합니다. 청사진의 중심을 지도 지점에 맞춰 회전·반전하여 배치합니다. 내 청사진 하나를 삭제합니다."
+
+#~ msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
+#~ msgstr "사용법: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>]"
 
 #~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there."
 #~ msgstr "공항을 나열하거나, 카메라가 보는 곳에 활주로 중앙을 두고 공항을 건설하거나(방향은 각도, 길이는 미터, 터미널은 방향의 왼쪽 또는 오른쪽), 부분 단위로 된 기성 공항을 건설하거나, 프리셋을 나열하거나, 그곳 공항의 부분을 나열·점검하거나, 그곳의 예전 공항을 부분 단위로 변환하거나, 운영 주체를 정하거나, 부분을 제거하거나, 지상조업사와 장비 차고지를 나열하거나, 조업사를 허가·철회하거나 색을 정하거나, 차고지의 조업사, 전기 비율, 장비 규모를 정하거나, 그곳의 공항을 폐쇄합니다."
