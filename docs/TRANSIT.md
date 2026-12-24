@@ -2053,8 +2053,13 @@ coupling button for each other model whose coupler matches the last unit's
 unit and the articulated unit, both Scharfenberg type 10, run as one train;
 a Pendolino coupler takes neither. `TransitVehicleCatalog.Formation(units)`
 makes the train, front to back, refused (`MixRefusal`) unless the units are
-trains of one mode, gauge and power, every coupler matches the next, and
-there are no more units than any of their models runs in. Seats, places,
+trains of one mode, gauge and power, every coupler matches the next,
+there are no more units than any of their models runs in, and the units
+have a power system in common. The train runs only on the power systems
+all its units share (`SharedPowerSystems`, #1573): a 25 kV unit coupled
+with a 3 kV and 25 kV one keeps to 25 kV lines. With none in common the
+coupling button is greyed and says so; a line saved with such a train
+before that was checked keeps it, on the front unit's systems. Seats, places,
 mass, power, price, maintenance and energy are the units' sums; the top
 speed is the slowest unit's; the crew's hourly cost and the name are the
 front unit's. Two ids rarely fit a line's save, so a formation's id is `+`
@@ -2946,8 +2951,12 @@ tool, the station base and the presets all call it:
   (ETCS) and `CbtcCents` price per metre;
 - the markups of S6 (`WithMarkups`; inside `SignallingCosts.ItemCents`): 20 %
   design always, 30 % more where the work is on a line with timetabled
-  service. The track editor does not know the line's service, so a branch
-  off track pays design only;
+  service. The track editor applies the second by itself (#1532,
+  `RoadNetworkEditor.TrackInService`) when the track a branch is built on,
+  or track joined to it, has a line that calls at a drawn platform there or
+  runs over it; beside idle track a branch pays design only. The price in
+  the preview has it in. The turnout's point end and overhead line are the
+  signalling items the track editor charges, so those are what it raises;
 - a station preset never includes the throat (X4): `IsThroatItem` names the
   items a preset must leave to be drawn and paid separately.
 
@@ -3000,8 +3009,8 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
 - **Buses** (C7) stop in the lane under the pointer (the kerb lane when the pointer is on the pavement), only in a lane
   buses drive in, and only the kerb lane on its side (parking, a cycle lane or a buffer may lie between it and the kerb)
   or a lane beside a median they board from (layout Median). A one-way street has a kerb lane on both sides, so its left
-  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; regions
-  override; Tiago, 23 Dec 2026, #1403) from the stop line of a junction (three or more streets) at either end of its
+  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; core.rules' regions
+  set 3 to 50 m, #1563; Tiago, 23 Dec 2026, #1403) from the stop line of a junction (three or more streets) at either end of its
   street, beside being kept off the junction itself; a bend or a dead end needs no distance.
 - **Trams** take the form under the pointer as the old stop tool did (#1262): at the kerb, a boarding cape, an island
   beside the track or a platform between the tracks (layouts Kerbside, Cape, Island, Median). A street without tram track
@@ -3094,7 +3103,7 @@ plain kerb**:
   boarding is drawn back. Priced as `boarding_kerb` per metre at the kerb (a cape's platform is its own part) and two
   `ramp`s. The stop is then step-free (`StreetStopFlags.StepFreeBoarding`, `StreetStop.HeightMm`), judged by
   `StepFreeBoarding.At` at that height.
-- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m) a footway of
+- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m; core.rules' regions from 0.915 to 2 m, #1563) a footway of
   `clear_footway` (1.5 m) stays clear, so the pavement needs both. Narrower: refused with the reason, or, with a parking
   lane between the kerb and the lane or track, the card offers to **take the parking lane** (the pavement brought out over
   it along the boarding and its ramps, priced as `raised_road` per m²), built on release. No car parks there
@@ -4264,7 +4273,9 @@ every day 06:00 to 24:00; `StateLinePlan`). Shift with `[` and `]` asks for
 trains more often at the weekday rush hours, 07:00 to 09:30 and 16:30 to
 19:00 (the game's rush hours, as in `Casualties.OutdoorsShare`): none, or
 any offered headway shorter than the rest of the day's. The fleet is sized
-for it.
+for it, and shrinks to what the depot has room for, counting the bays each
+train takes (a 400 m set takes two 200 m bays; `StateLinePlan.TrainsThatFit`,
+#1426); the line is refused only when not one train fits.
 
 - **The request** is a lobbying request of kind `Line`
   (`AskStateLineCommand`, `Core/Politics/Lobbying.cs`), checked when sent:

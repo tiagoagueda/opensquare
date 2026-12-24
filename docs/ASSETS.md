@@ -4205,6 +4205,10 @@ track, turned along the chord between them (`CarPlacement`), so the cars
 of an articulated unit meet end to end on curves over the bogies they
 share; any other car is drawn as before, turned the way the track points
 at its front.
+A coach that no train names as its `middle_car` or in its `formation` would
+be offered as a train without a locomotive, so every shipped coach is named
+by one (#1574; `ShippedCouplersTests`): the Middle East's sleeper coaches
+run three at the back of `me-intercity-loco`'s train, behind six day coaches.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
@@ -4222,7 +4226,8 @@ one takes that one's whole name. The names several shipped units share are
 articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
 CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
 intercity locomotives). A matching name is not enough: units of
-different kinds of train, gauges or energy never couple
+different kinds of train, gauges or energy never couple, nor units
+with no power system in common
 (`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
 their railway's plain type; the cars inside a unit name none, and neither
 does a vehicle whose coupler was not found, which couples with its own

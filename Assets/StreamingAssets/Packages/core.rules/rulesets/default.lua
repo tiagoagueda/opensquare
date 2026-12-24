@@ -593,6 +593,7 @@ return {
     street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, pedestrian_min_green = 7, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3,
                      -- #1403: a stop keeps 15 m from a junction's stop line (C7); a kerbside ramp 1.5 m wide, the clear footway beside it (C9).
+                     -- Regions set their own where a source gives one (#1563; docs/RULESETS.md lists them); these two are estimates.
                      stop_line_distance = 15, ramp_width = 1.5,
                      -- #1562: km/h over the road raised to a kerbside tram stop's platform, as over a speed table (estimate).
                      raised_road_speed = 30 },
@@ -625,12 +626,15 @@ return {
       },
       spain = { countries = { "ES" }, inherits = "eu",
         commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.8 },               -- Orden TMA/851/2021 (#1563)
         fares = { commuter = "gates" } },                  -- Cercanias stations have gates
       portugal = { countries = { "PT" }, inherits = "eu",
         commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.2 },               -- Decreto-Lei 163/2006 (#1563)
         fares = { commuter = "gates" } },                  -- Lisbon's suburban lines have gates; Metro do Porto is light rail
       france = { countries = { "FR" }, inherits = "eu",
         commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } },
+        street_stops = { ramp_width = 1.4 },               -- the clear path of the arrete of 15 January 2007 (#1563)
         fares = { commuter = "gates" } },                  -- RER and Transilien; Paris buses and trams validate on board
       -- EBO and DB Ril 813: 2.75 m side platforms, 2.5 per mille where trains stand; Karlsruhe's 6 % for bus stops.
       germany = { countries = { "DE" }, inherits = "eu",
@@ -638,6 +642,7 @@ return {
         heavy = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 760, 550 } },
         high_speed = { heights = { 760 } }, metro = { heights = { 960 } }, light_rail = { heights = { 300, 900 } },
         bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 },
+        street_stops = { ramp_width = 1.2 },               -- DIN 18040 (#1563)
         fares = { metro = "validators" } },                -- U-Bahn and S-Bahn are open systems
       netherlands = { countries = { "NL" }, inherits = "eu",
         commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } },
@@ -676,6 +681,7 @@ return {
         metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
         bus = { heights = { 140, 125 } },
         foot_crossing = { max_speed = 165 },
+        street_stops = { stop_line_distance = 20, ramp_width = 2.0 },   -- 20 m clear before traffic signals (TfL); Inclusive Mobility (#1563)
         fares = { commuter = "gates", main_line = "gates", high_speed = "gates", tram = "validators" },   -- gate lines; tram stops have readers
       },
       -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
@@ -694,7 +700,7 @@ return {
         bus = { heights = { 150 } },
         step_free = { vertical = 30, horizontal = 70 },
         foot_crossing = { preferred_warning = 30 },
-        street_stops = { clearance_walk_speed = 1.0 },
+        street_stops = { clearance_walk_speed = 1.0, stop_line_distance = 5 },   -- MLIT's bus stop safety review: 5 m off a junction or crossing (#1563)
         fares = { tram = "on_board_front" },              -- trams and buses: pay by the driver
       },
       -- GB 50157 (metro) and TB 10621 (high speed).
@@ -702,14 +708,17 @@ return {
         metro = { preferred_min_radius = 800, min_radius = 600, max_cant = 15, min_width_side = 2.5, min_width_island = 8.0, clear_large = 2.5,
                   heights = { 1080, 1050 } },
         high_speed = { straight = "preferred", min_radius = 600, max_grade = 0.001, heights = { 1250 } },
-        commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } } },
+        commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } },
+        street_stops = { stop_line_distance = 50 } },      -- DB11/T 715-2010, Beijing's (#1563)
       india = { countries = { "IN" },
         metro = { min_radius = 1000, preferred_max_grade = 0.0025, heights = { 1100 } },
         commuter = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 900 } },
         heavy = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 800, 455 } },
-        high_speed = { heights = { 760 } } },
+        high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.2 } },             -- Harmonised Guidelines 2021 (#1563)
       korea = { countries = { "KR" },
-        commuter = { heights = { 1135, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } }, metro = { heights = { 1135 } } },
+        commuter = { heights = { 1135, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } }, metro = { heights = { 1135 } },
+        street_stops = { ramp_width = 1.2 } },             -- the accessibility act's rules, annex 1 (#1563)
       taiwan = { countries = { "TW" },
         commuter = { heights = { 1150 } }, heavy = { heights = { 1150 } }, high_speed = { heights = { 1250 } } },
       cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" },
@@ -726,7 +735,7 @@ return {
         tram = { max_grade = 0.0208, follow_street = true, heights = { 356 } },
         bus = { follow_street = true, heights = { 152 } },
         step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
-        street_stops = { clearance_walk_speed = 1.07 },
+        street_stops = { clearance_walk_speed = 1.07, stop_line_distance = 3, ramp_width = 0.915 },   -- NACTO: 10 ft clear; ADA 405.5: 36 in (#1563)
         fares = { commuter = "validators", main_line = "validators" },   -- conductors and proof of payment
       },
       -- Metrolinx and Winnipeg; heights and level boarding as the US.
@@ -735,14 +744,17 @@ return {
                        min_width_island = 5.0, preferred_width_island = 5.5, heights = { 329, 890 } },
         tram = { max_grade = 0.08, follow_street = false },
         brt = { max_grade = 0.02, min_width_island = 3.0, preferred_width_island = 5.0 },
-        commuter = { heights = { 1219, 610 } }, metro = { heights = { 1105 } } },
+        commuter = { heights = { 1219, 610 } }, metro = { heights = { 1105 } },
+        street_stops = { ramp_width = 1.5 } },             -- CAN-ASC-2.3 (#1563)
       -- Yarra Trams and Queensland: tram stops level, 2.5 % at most unless the street is steeper.
       australia = { countries = { "AU" },
         tram = { preferred_max_grade = 0, max_grade = 0.025, follow_street = true, min_width_side = 3.1, min_width_island = 4.8 },
         bus = { preferred_max_grade = 0.025 }, articulated_bus = { preferred_max_grade = 0.025 },
-        commuter = { heights = { 1080 } }, heavy = { heights = { 1080 } } },
+        commuter = { heights = { 1080 } }, heavy = { heights = { 1080 } },
+        street_stops = { stop_line_distance = 20, ramp_width = 1.2 } },   -- Queensland's PTIM, at signals; councils' drawings (#1563)
       latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
-        commuter = { heights = { 1100 } }, heavy = { heights = { 200, 1100 } }, brt = { heights = { 900, 350 } } },
+        commuter = { heights = { 1100 } }, heavy = { heights = { 200, 1100 } }, brt = { heights = { 900, 350 } },
+        street_stops = { stop_line_distance = 5, ramp_width = 1.2 } },   -- Sao Paulo's CET manual; NBR 9050 (#1563)
     },
   },
 
