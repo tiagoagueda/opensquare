@@ -150,7 +150,7 @@ namespace OpenSquare.Tests
             }
         }
 
-        [TestCase(23f, true, TestName = "AShortLinkIntoARoundabout_OneCarFitsEitherWay_KeepsItsLine")]
+        [TestCase(20f, false, TestName = "AShortLinkIntoARoundabout_OneCarFitsEitherWay_HasNone")]
         [TestCase(25f, false, TestName = "AShortLinkIntoARoundabout_TwoCarsFitButNotBeforeTheLine_HasNone")]
         [TestCase(28f, false, TestName = "AShortLinkIntoARoundabout_TwoCarsNearlyFitBeforeTheLine_HasNone")]
         [TestCase(30f, true, TestName = "AShortLinkIntoARoundabout_TwoCarsFitBeforeTheLine_KeepsIt")]

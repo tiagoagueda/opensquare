@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>From the lane's end back to where a vehicle's front stops, metres: the edge of the paint that faces it. 0 without a line.</summary>
         public readonly float StopBack;
 
-        /// <summary>Whether it has no line only because its road is a short link between two roundabouts (<see cref="Traffic.Lane.LeavesRingRoom"/>).</summary>
+        /// <summary>Whether it has no line because its road is a short link between two roundabouts (<see cref="Traffic.Lane.LeavesRingRoom"/>).</summary>
         public readonly bool ShortLink;
 
         public ApproachLaneLine(int lane, ApproachLine line, float back, float stopBack, bool shortLink = false)
@@ -125,8 +125,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>
         /// Whether the road into a roundabout is so short a link from another roundabout that it goes without a line
-        /// (#1625): one of its traffic lanes has room for two cars, but not before the line. With one place fewer the
-        /// queue reaches back onto the ring behind, and small roundabouts close together lock each other. All lanes
+        /// (#1625): one of its traffic lanes has no room for two cars before the line. The queue then reaches back onto the
+        /// ring behind, by a car more or for longer, and small roundabouts close together lock each other. All lanes
         /// of the road go without then, cycle lanes too, so the paint is the same across it. From any other junction the
         /// line stays: the link back to it has one, and a ring that fills faster than it empties locks sooner, not later.
         /// </summary>
@@ -140,13 +140,11 @@ namespace OpenSquare.Core.Roads.Lanes
                     net.Junctions[lane.FromJunction].ArmCount < 3) continue; // no ring behind it to block
                 float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
                 float before = length - BehindCrossings(style, segment, lane, rules) - JunctionMarkingRules.NearEdge(style, line);
-                if (HoldsTwoCars(length) && !HoldsTwoCars(before)) return true;
+                if (before + 0.01f < 2f * CarSpace) return true;
             }
 
             return false;
         }
-
-        static bool HoldsTwoCars(float metres) => metres + 0.01f >= 2f * CarSpace;
 
         /// <summary>
         /// Whether a road of the lane network is track of its own (#1141): railway or tram track with no lane

@@ -3723,10 +3723,10 @@ trains keep their own places.
   past the line until its tail is off the junction behind.
 - **A full lane** holds what stands before its line, not before its end.
 - **A short link between two roundabouts** (three arms or more at each end)
-  has no line, neither paint nor stopping place, when the lane has room for two
-  cars (13 m) but not before the line: with the usual crossing, lanes of 13 to
-  about 16.8 m. Its front car waits at the lane's end, on the crossing if there is
-  one. With one place fewer, small roundabouts close together lock each other. All
+  has no line, neither paint nor stopping place, when a lane has no room for two
+  cars (13 m) before the line: with the usual crossing, lanes of up to about
+  16.8 m. Its front car waits at the lane's end, on the crossing if there is
+  one. With the line, small roundabouts close together lock each other sooner. All
   lanes of that road go without, and a line the player moved back stays. A link
   between a roundabout and a signal or another junction keeps its lines.
 - **A stretch kept clear up to the line:** the vehicle stops, asks for its turn
