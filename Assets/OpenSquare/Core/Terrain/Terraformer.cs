@@ -631,6 +631,7 @@ namespace OpenSquare.Core.Terrain
 
             long writeClock = ImportPhases.Start();
             GroundRecord record = map.Recording;   // #1536: what a platform's cutting changed, for its undo
+            if (record != null) map.LookBefore(record, new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell));
             foreach ((int i, int j, float delta) in changes)
             {
                 record?.NoteCoarse(i, j, map.Delta(i, j), delta);
@@ -640,11 +641,11 @@ namespace OpenSquare.Core.Terrain
             float4 area = new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell);
             if (fine != null)
             {
-                area = Union(area, ApplyDetail(map, fine, record));
+                area = Union(area, ApplyDetail(map, fine));
             }
 
             map.CommitDeltas(area);
-            record?.NoteSpacings(map);
+            record?.NoteCells(map);
             ImportPhases.Stop("grading: ground written and committed", writeClock);
             result.Applied = true;
             return result;
@@ -893,7 +894,7 @@ namespace OpenSquare.Core.Terrain
         /// that move, and those whose coarse ground moved under them (pinned
         /// back to where they were). Returns the area written (min.xy, max.xy).
         /// </summary>
-        static float4 ApplyDetail(TerrainMap map, List<DetailTarget> targets, GroundRecord record = null)
+        static float4 ApplyDetail(TerrainMap map, List<DetailTarget> targets)
         {
             var area = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
 
@@ -915,9 +916,7 @@ namespace OpenSquare.Core.Terrain
             {
                 float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
                 if (!(math.abs(t.Target - t.Before) >= 0.001f) && map.CoarseHeightAt(p) == t.CoarseBefore) continue;
-                float height = math.abs(t.Target - t.Before) >= 0.001f ? t.Target : t.Before;
-                record?.NoteFine(t.Grid, t.Sx, t.Sz, t.Before, height);
-                map.SetDetailHeight(t.Grid, t.Sx, t.Sz, height);
+                map.SetDetailHeight(t.Grid, t.Sx, t.Sz, math.abs(t.Target - t.Before) >= 0.001f ? t.Target : t.Before);
                 area = Union(area, new float4(p, p));
             }
 

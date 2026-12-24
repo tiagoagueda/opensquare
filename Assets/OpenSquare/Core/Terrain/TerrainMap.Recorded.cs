@@ -39,18 +39,41 @@ namespace OpenSquare.Core.Terrain
 
         void IRecordedGround.SetFine(int grid, int sx, int sz, float height) => SetDetailHeight(grid, sx, sz, height);
 
-        int IRecordedGround.SpacingAt(int grid, int sx, int sz)
+        bool IRecordedGround.Follows(int grid, int sx, int sz)
         {
             float2 p = DetailSamplePosition(grid, sx, sz);
             const float beside = TerrainDetail.FinestSpacing * 0.25f;
-            int coarsest = 0;
             for (int n = 0; n < 4; n++)
             {
-                int spacing = Detail.SpacingAt(p.x + ((n & 1) == 0 ? -beside : beside), p.y + ((n & 2) == 0 ? -beside : beside));
-                coarsest = math.max(coarsest, spacing == 0 ? TerrainDetail.CoarsestSpacing : spacing);
+                // No detail there (0): nothing to follow.
+                if (Detail.SpacingAt(p.x + ((n & 1) == 0 ? -beside : beside), p.y + ((n & 2) == 0 ? -beside : beside)) > grid) return true;
             }
 
-            return coarsest;
+            return false;
+        }
+
+        int IRecordedGround.CellSpacing(int hx, int hz)
+        {
+            const float middle = TerrainDetail.CellHalves * 0.25f;
+            int spacing = Detail.SpacingAt(Detail.MinX + hx * 0.5f + middle, Detail.MinZ + hz * 0.5f + middle);
+            return spacing == 0 ? TerrainDetail.CoarsestSpacing : spacing;
+        }
+
+        void IRecordedGround.RefineCell(int hx, int hz, int spacing)
+        {
+            const float middle = TerrainDetail.CellHalves * 0.25f;
+            Detail.RefineAt(Detail.MinX + hx * 0.5f + middle, Detail.MinZ + hz * 0.5f + middle, spacing);
+        }
+
+        /// <summary>Has the record look at the ground over an area (min.xy, max.xy) and a little beyond, before a grading writes there.</summary>
+        internal void LookBefore(GroundRecord record, float4 area)
+        {
+            const int cell = TerrainDetail.CellHalves;
+            int lastX = Detail.SamplesX(TerrainDetail.HalfMetre) - 1, lastZ = Detail.SamplesZ(TerrainDetail.HalfMetre) - 1;
+            float beyond = 3f * Definition.CellSize;   // the detail is written a little past the map's own samples
+            int From(float at, float min) => math.max(0, (int)math.floor((at - beyond - min) * 2f / cell) * cell);
+            int To(float at, float min, int last) => math.min(last, (int)math.ceil((at + beyond - min) * 2f / cell) * cell);
+            record.Look(this, From(area.x, Detail.MinX), From(area.y, Detail.MinZ), To(area.z, Detail.MinX, lastX), To(area.w, Detail.MinZ, lastZ));
         }
 
         List<(int grid, int sx, int sz)> IRecordedGround.FineOver(IReadOnlyList<GroundSample> samples)

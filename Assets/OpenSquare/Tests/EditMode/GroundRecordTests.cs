@@ -40,19 +40,25 @@ namespace OpenSquare.Tests
                 Detail.SetResidual(grid, sx, sz, height - Coarse(x, z));
             }
 
-            public int SpacingAt(int grid, int sx, int sz)
+            public bool Follows(int grid, int sx, int sz)
             {
                 Detail.SamplePosition(grid, sx, sz, out float x, out float z);
-                int coarsest = 0;
                 foreach (float dx in new[] { -0.1f, 0.1f })
                 foreach (float dz in new[] { -0.1f, 0.1f })
                 {
-                    int s = Detail.SpacingAt(x + dx, z + dz);
-                    coarsest = Math.Max(coarsest, s == 0 ? TerrainDetail.CoarsestSpacing : s);
+                    if (Detail.SpacingAt(x + dx, z + dz) > grid) return true;
                 }
 
-                return coarsest;
+                return false;
             }
+
+            public int CellSpacing(int hx, int hz)
+            {
+                int s = Detail.SpacingAt(hx * 0.5f + 4f, hz * 0.5f + 4f);
+                return s == 0 ? TerrainDetail.CoarsestSpacing : s;
+            }
+
+            public void RefineCell(int hx, int hz, int spacing) => Detail.RefineAt(hx * 0.5f + 4f, hz * 0.5f + 4f, spacing);
 
             public List<(int grid, int sx, int sz)> FineOver(IReadOnlyList<GroundSample> samples)
             {
@@ -66,6 +72,7 @@ namespace OpenSquare.Tests
             public GroundRecord Dig(float depth)
             {
                 var record = new GroundRecord();
+                record.Look(this, 0, 0, 128, 128);
                 var fine = new List<(int grid, int sx, int sz, float before, float after)>();
                 Detail.Plan(0f, 0f, 64f, 64f, TerrainDetail.OneMetre, p =>
                 {
@@ -82,12 +89,11 @@ namespace OpenSquare.Tests
 
                 foreach ((int grid, int sx, int sz, float before, float after) in fine)
                 {
-                    record.NoteFine(grid, sx, sz, before, after);
                     SetFine(grid, sx, sz, after);
                 }
 
                 Detail.Commit();
-                record.NoteSpacings(this);
+                record.NoteCells(this);
                 return record;
             }
 
@@ -118,6 +124,60 @@ namespace OpenSquare.Tests
             Assert.That(record.PutBack(ground), Is.True);
             Same(ground.Heights(), before);
             Assert.That(ground.CoarseAt(2, 2), Is.EqualTo(0f), "exactly: the map's own ground is not marked as changed");
+        }
+
+        [Test]
+        public void GroundDugFlatBesideFinerWorkGoesBackBetweenItsSamplesToo()
+        {
+            // As behind a track (#1536): half-metre detail in some cells, coarser beside it, all of it dug level.
+            var ground = new Ground();
+            for (int z = 0; z <= 128; z++)
+            for (int x = 48; x <= 64; x++) ground.SetFine(TerrainDetail.HalfMetre, x, z, 0.3f * ((x + z) % 3) + x * 0.05f);
+            for (int z = 0; z <= 32; z++)
+            for (int x = 17; x <= 32; x++) ground.SetFine(TerrainDetail.TwoMetres, x, z, 3f + z % 2);
+            ground.Detail.Commit();
+            float[] before = Fine(ground);
+
+            var record = new GroundRecord();
+            record.Look(ground, 0, 0, 128, 128);
+            for (int z = 0; z <= 128; z++)
+            for (int x = 40; x <= 96; x++) ground.SetFine(TerrainDetail.HalfMetre, x, z, 0f);
+            ground.Detail.Commit();
+            record.NoteCells(ground);
+            Assert.That(ground.CellSpacing(48, 48), Is.EqualTo(TerrainDetail.CoarsestSpacing), "dug level: merged");
+
+            Assert.That(record.PutBack(ground), Is.True);
+            ground.Detail.Commit();
+            float[] after = Fine(ground);
+            for (int i = 0; i < before.Length; i++) Assert.That(after[i], Is.EqualTo(before[i]).Within(1e-3f), $"at {i % 257 * 0.25f}, {i / 257 * 0.25f}");
+
+            static float[] Fine(Ground g)
+            {
+                var all = new float[257 * 257];
+                for (int i = 0; i < all.Length; i++) all[i] = g.Height(i % 257 * 0.25f, i / 257 * 0.25f);
+                return all;
+            }
+        }
+
+        [Test]
+        public void ADigUndoneOnTopLeavesTheFirstOneToGoBack()
+        {
+            // The newer dig works a cell finer; its undo puts the ground back but leaves the cell as fine, which is nobody's work.
+            var ground = new Ground();
+            ground.SetCoarse(3, 1, 4f);
+            float[] before = ground.Heights();
+            GroundRecord first = ground.Dig(4f);
+            float[] between = ground.Heights();
+            var second = new GroundRecord();
+            second.Look(ground, 0, 0, 128, 128);
+            for (int x = 49; x < 64; x++) ground.SetFine(TerrainDetail.HalfMetre, x, 57, -9f);
+            ground.Detail.Commit();
+            second.NoteCells(ground);
+            second.PutBack(ground);
+            Same(ground.Heights(), between);
+            Assert.That(ground.CellSpacing(48, 48), Is.EqualTo(TerrainDetail.HalfMetre));
+            first.PutBack(ground);
+            Same(ground.Heights(), before);
         }
 
         [Test]

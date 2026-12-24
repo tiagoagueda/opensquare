@@ -117,7 +117,7 @@ namespace OpenSquare.Simulation.Stations
     /// written only while a build of it can still be undone, so a player who joins within the minute undoes the same as
     /// everyone else. Version 1: when it was drawn and what was paid (<see cref="NetworkBuilt"/>), its resizes (<see cref="PlatformResize"/>: calendar ms, cents, from, to, width, end
     /// width, number, then what carried it), then the ground its cuttings changed (<see cref="PlatformCutSample"/>:
-    /// build number, grid, spacing, sample x and z, height before and after).
+    /// build number, grid, sample x and z, height before and after).
     /// </summary>
     [StationSaveBlock]
     public sealed class PlatformUndoBlock : StationSaveBlock
@@ -158,7 +158,6 @@ namespace OpenSquare.Simulation.Stations
                 PlatformCutSample s = em.GetBuffer<PlatformCutSample>(entity, true)[i];
                 w.Out.Write(s.Step);
                 w.Out.Write((byte)s.Ground.Grid);
-                w.Out.Write((byte)s.Ground.Spacing);
                 w.Out.Write(s.Ground.X);
                 w.Out.Write(s.Ground.Z);
                 w.Out.Write(s.Ground.Before);
@@ -195,7 +194,7 @@ namespace OpenSquare.Simulation.Stations
                 });
             }
 
-            int samples = r.ReadCount(4 + 1 + 1 + 4 * 4, 1 << 24, "a cutting's ground");
+            int samples = r.ReadCount(4 + 1 + 4 * 4, 1 << 24, "a cutting's ground");
             if (samples <= 0) return;
             DynamicBuffer<PlatformCutSample> kept = em.HasBuffer<PlatformCutSample>(entity) ? em.GetBuffer<PlatformCutSample>(entity) : em.AddBuffer<PlatformCutSample>(entity);
             kept.Clear();
@@ -207,7 +206,6 @@ namespace OpenSquare.Simulation.Stations
                     Ground = new GroundSample
                     {
                         Grid = r.In.ReadByte(),
-                        Spacing = r.In.ReadByte(),
                         X = r.In.ReadInt32(),
                         Z = r.In.ReadInt32(),
                         Before = r.In.ReadSingle(),
