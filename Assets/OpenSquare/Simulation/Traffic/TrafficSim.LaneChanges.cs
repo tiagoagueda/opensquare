@@ -407,7 +407,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float reserved = m_Reserved[lane];
-            return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
+            return reserved <= 0f || RoomOf(lane) - reserved >= agent.Profile.Footprint;
         }
 
         /// <summary>IDM acceleration of <paramref name="who"/> on <paramref name="lane"/> at speed <paramref name="v"/> behind a gap.</summary>

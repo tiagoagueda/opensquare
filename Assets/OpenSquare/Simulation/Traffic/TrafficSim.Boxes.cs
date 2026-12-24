@@ -158,9 +158,16 @@ namespace OpenSquare.Simulation.Traffic
         {
             if (m_OnTurns != null) return;
             m_OnTurns = new SortedSet<int>();
+            // One with an event to come only catches up with the car that went on (WakeFront): its event puts it here.
+            var catchingUp = new HashSet<int>();
+            foreach (var item in m_Events.Items)
+            {
+                if (m_Agents[item.value.agent].EventGeneration == item.value.generation) catchingUp.Add(item.value.agent);
+            }
+
             foreach (int id in m_Active)
             {
-                if (IsOnTurn(m_Agents[id])) m_OnTurns.Add(id);
+                if (!catchingUp.Contains(id) && IsOnTurn(m_Agents[id])) m_OnTurns.Add(id);
             }
         }
 

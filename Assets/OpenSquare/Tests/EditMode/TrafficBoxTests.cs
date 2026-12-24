@@ -118,6 +118,42 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void OneCatchingUpOnATurnGoesOnAlikeWhenSaved()
+        {
+            // A bike and a car behind it on one long turn: when the bike is off it, the car takes a while to catch up,
+            // and does not stand there for want of room.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(300, 0, 0));
+            int first = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-60, 0, 0)), 13.9f);
+            int last = b.AddLane(LaneKind.Driving, centre, east, new Polyline(new float3(60, 0, 0), new float3(290, 0, 0)), 13.9f);
+            int turn = b.AddTurn(first, last);
+            var sim = new TrafficSim(b.Build());
+            sim.SetDetail(DetailMode.Nothing, default);
+            int bike = sim.AddTrip(TravelMode.Bike, first, 45f, last, 200f, 0);
+            int car = sim.AddTrip(TravelMode.Car, first, 10f, last, 200f, 0);
+
+            var copies = new List<(ulong Tick, TrafficSim Sim)>();
+            int caughtUp = 0;
+            ulong tick = 0;
+            for (int i = 0; i < 90 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(++tick);
+                foreach ((ulong Tick, TrafficSim Sim) copy in copies) copy.Sim.Step(tick);
+                TrafficAgent behind = sim.Agents[car];
+                bool alone = behind.Spawned && !behind.Finished && behind.Queued && sim.Network.TurnTraversable(turn) == behind.CurrentStep.Traversable && sim.UsersOf(turn) == 1;
+                if (!alone) continue;
+                caughtUp++;
+                using var read = new System.IO.BinaryReader(new System.IO.MemoryStream(Bytes(sim)));
+                copies.Add((tick, TrafficSim.ReadState(read, sim.Network)));
+            }
+
+            Assert.That(caughtUp, Is.GreaterThan(1), "the car was behind the bike on the turn");
+            Assert.That(sim.Agents[bike].Arrived && sim.Agents[car].Arrived, Is.True);
+            byte[] end = Bytes(sim);
+            foreach ((ulong Tick, TrafficSim Sim) copy in copies) Assert.That(Bytes(copy.Sim), Is.EqualTo(end), $"saved at tick {copy.Tick}");
+        }
+
         static byte[] Bytes(TrafficSim sim)
         {
             using var stream = new System.IO.MemoryStream();
