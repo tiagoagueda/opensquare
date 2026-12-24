@@ -250,6 +250,33 @@ price_scale = 160
         }
 
         [Test]
+        public void TheRegionPicksTheMarkingsNotThePlayersUnits()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKit inForce = RegionKitCatalog.InForce;
+            UnitSystem units = DisplayUnits.System;
+            try
+            {
+                var catalog = new RegionKitCatalog();
+                catalog.Add(Us());
+                RegionKitCatalog.Use(catalog);
+                RegionKitCatalog.ChooseNone();
+                DisplayUnits.System = UnitSystem.Imperial;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(RoadMarkingStyles.Vienna), "miles do not repaint a city without a kit (#1406)");
+                RegionKitCatalog.Choose("US", null);
+                DisplayUnits.System = UnitSystem.Metric;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(catalog.Get("us").Markings));
+            }
+            finally
+            {
+                DisplayUnits.System = units;
+                RegionKitCatalog.Use(before);
+                if (inForce != null && inForce.Countries.Count > 0) RegionKitCatalog.Choose(inForce.Countries[0], null);
+                else RegionKitCatalog.ChooseNone();
+            }
+        }
+
+        [Test]
         public void UsingACatalogRegistersItsStylesAndTheNextCatalogTakesThemAway()
         {
             RegionKitCatalog before = RegionKitCatalog.Current;

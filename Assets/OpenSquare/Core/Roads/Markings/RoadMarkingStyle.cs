@@ -172,11 +172,11 @@ namespace OpenSquare.Core.Roads.Markings
         public static void Unregister(RoadMarkingStyle style) => s_Styles.Remove(style);
 
         /// <summary>
-        /// The style of the city being played (#1406): its region kit's, else the one named after the signs in force.
+        /// The style of the city being played (#1406): its region kit's, else the one named after its signs, else the Vienna one.
         /// The map's region decides, not the units the player reads distances in.
         /// </summary>
         public static RoadMarkingStyle Active =>
-            Regions.RegionKitCatalog.InForce?.Markings ?? For((Regions.RegionKitCatalog.InForce?.Signs ?? SpeedSignStyles.For(Setup.DisplayUnits.System)).Id);
+            Regions.RegionKitCatalog.InForce?.Markings ?? For(Regions.RegionKitCatalog.InForce?.Signs?.Id);
 
         /// <summary>The style with this id (the speed sign style's id of the region), the Vienna one when none has.</summary>
         public static RoadMarkingStyle For(string id)
