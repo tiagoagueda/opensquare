@@ -18,6 +18,7 @@ namespace OpenSquare.Tests
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteGroups(o);
+            w.WriteLegacy(o); // version 17 (#656), written after the groups
             o.Flush();
             return (int)bytes.Length;
         }

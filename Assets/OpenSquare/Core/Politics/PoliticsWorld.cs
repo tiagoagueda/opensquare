@@ -358,6 +358,7 @@ namespace OpenSquare.Core.Politics
             if (dom == 1 || m_TopicPolls.Count == 0)
             {
                 RecordTopicPoll();
+                SampleTerm(); // the mayor's term (issue #656)
             }
 
             CheckPromises(false);
@@ -429,6 +430,7 @@ namespace OpenSquare.Core.Politics
             }
 
             MayorPartyId = PlayerPartyId;
+            StartTerm(Day); // the first term on record (issue #656)
             m_Coalition.Clear();
             m_Coalition.Add(PlayerPartyId);
             // TRANSLATORS: A text in the politics world. {0} is a value
@@ -945,6 +947,7 @@ namespace OpenSquare.Core.Politics
             }
 
             p.Petition = NewPetition(true);
+            if (!PlayerIsMayor) m_TermPetitions++; // the way back (issue #764)
             // The party's own supporters sign at once.
             p.Petition.Signatures = m_Poll[PlayerPartyId] / 10;
             // TRANSLATORS: A heading in the politics world. {0} is a value; {1} is a value
@@ -1607,6 +1610,7 @@ namespace OpenSquare.Core.Politics
             Party next = m_Parties.Where(x => record.ByParty[x.Id] == Vote.For)
                 .OrderByDescending(x => SeatsIn(m_Rules.MayorFrom).ElementAtOrDefault(x.Id)).ThenBy(x => x.Id).First();
             bool playerWasMayor = PlayerIsMayor;
+            CloseTerm(TermEnd.NoConfidence);
             MayorPartyId = next.Id;
             MayorTerms = 1;
             m_Coalition.Clear();
@@ -1740,6 +1744,7 @@ namespace OpenSquare.Core.Politics
                 winner = PlayerPartyId;
             }
 
+            CloseTerm(TermEnd.Election); // the outgoing mandate (issue #656), before the office changes hands
             bool newMayor = winner != MayorPartyId;
             MayorTerms = winner == MayorPartyId && !freshCandidate ? MayorTerms + 1 : 1;
             MayorPartyId = winner;
