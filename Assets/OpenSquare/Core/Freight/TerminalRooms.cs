@@ -143,7 +143,7 @@ namespace OpenSquare.Core.Freight
         {
             if (!Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken)) return long.MaxValue;
             long whole = WholeRoomKg(c, taken, good);
-            return whole == long.MaxValue || IsOwn(c, taken, building) ? whole : whole + ParcelPartKg(linkId, good, firm, wantedKg, 0, out _);
+            return whole == long.MaxValue || IsOwn(c, taken) ? whole : whole + ParcelPartKg(linkId, good, firm, wantedKg, 0, out _);
         }
 
         public void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into)

@@ -41,7 +41,8 @@ namespace OpenSquare.Core.Freight
             return i >= 0;
         }
 
-        static bool IsOwn(in RouteCandidate c, bool taken, long building) => taken && c.Work != null && c.Work.Firm != 0 && c.Work.Firm == building;
+        // Whether what was chosen for a firm is a siding: the choice gives a firm no siding but its own.
+        static bool IsOwn(in RouteCandidate c, bool taken) => taken && c.Work != null && c.Work.Firm != 0;
 
         // Room for the goods whole at what was chosen for them: none when nothing takes them, no end at an old yard.
         long WholeRoomKg(in RouteCandidate c, bool taken, GoodDef good) =>
@@ -60,7 +61,7 @@ namespace OpenSquare.Core.Freight
         {
             parcelsKg = 0;
             if (kg <= 0 || ParcelTraffic.ShareBp(good) <= 0) return false;
-            if (!Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) || IsOwn(c, taken, building)) return false;
+            if (!Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) || IsOwn(c, taken)) return false;
             long whole = WholeRoomKg(c, taken, good);
             parcelsKg = Math.Min(kg, ParcelPartKg(linkId, good, firm, kg, whole == long.MaxValue ? 0 : kg - whole, out RouteCandidate at));
             if (parcelsKg <= 0) return false;
