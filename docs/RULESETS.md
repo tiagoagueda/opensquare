@@ -1979,6 +1979,30 @@ it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
 `Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
 their `.meta` files.
 
+The Channel Tunnel scenario's city (`-osscenariotown channel-tunnel`, issue
+#1414) is laid by the same builder on a real map, from the plan in
+`Core/Setup/TunnelTownsPlan.cs`: two towns, Folkestone and Hythe (about
+8 000 residents) and Coquelles (about 3 000), a shuttle terminal by each,
+one motorway and one railway a side from the map's edge, and the tunnel.
+All of it is laid by the script; the map gives only the ground, the sea bed
+and the municipalities.
+
+- The builder reads the map folder `Channel Tunnel depths`
+  (`-osscenariotownmap` names another) and refuses one of another size. It
+  does not copy the map: put it into the package as `maps/channel-tunnel`.
+- The tunnel is 49.3 km long, in twin bores, cut into 124 pieces of about
+  400 m, because one piece of track is one signal block. It is no steeper
+  than 1.21 %, and has at least 20 m of ground over the rails under the sea.
+  It runs under the low coast rather than the hills behind it: a new
+  track's end may be at most 120 m below the ground.
+- The terminals, the tunnel and the two shuttle lines belong to the operator
+  `shuttle`. The builder adds it for its own run; the scenario's `rules` must
+  define an operator and a company with that id.
+- Whatever the game refuses to build is logged with its place and reason, and
+  the run fails before the towns are filled.
+- The plan's tests (`TunnelTownsPlanTests`) hold heights sampled from the map,
+  so they run without it. Sample them again if the map or a route changes.
+
 Mill town (issue #1170) plans 8 000 residents again: on 16 December 2026
 its valley held 4 968, for its steep plots stayed empty; homes now take
 hillsides up to 60 %, split-level, with their lower-ground floors lived in,

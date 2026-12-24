@@ -87,6 +87,9 @@ namespace OpenSquare.Core.Setup
     /// <summary>One town of the plan: its grid and residents as any starting town's, at a fixed place, with its own connections.</summary>
     public sealed class TunnelTown
     {
+        /// <summary>The place's name, as its country writes it.</summary>
+        public string Name;
+
         /// <summary>The town's streets, zones and residents. Its blocks and zones are the game's ruleset's on both sides.</summary>
         public ScenarioTownPlan Town;
 
@@ -239,7 +242,7 @@ namespace OpenSquare.Core.Setup
                         Id = ChannelTunnelId, MapName = "Channel Tunnel", RulesetId = "core.rules-uk/district", Seed = 1_414_101,
                         Residents = 8000, Columns = 11, Rows = 10, DenseShare = 0.9, MoneyCents = 400_000_000,
                     },
-                    X = -23250f, Z = 8200f, Municipality = 1,
+                    Name = "Folkestone and Hythe", X = -23250f, Z = 8200f, Municipality = 1,
                     TransformerAt = new float2(-23868f, 8739f), PowerAt = new float2(-23897f, 8739f), WaterAt = new float2(-22632f, 8761f),
                 },
                 // On the flat land north-west of the terminal, by Coquelles.
@@ -250,7 +253,7 @@ namespace OpenSquare.Core.Setup
                         Id = "coquelles", MapName = "Coquelles", RulesetId = "core.rules-uk/district", Seed = 1_414_102,
                         Residents = 3000, Columns = 8, Rows = 5, DenseShare = 0.9,
                     },
-                    X = 22420f, Z = -8720f, Municipality = 16,
+                    Name = "Coquelles", X = 22420f, Z = -8720f, Municipality = 16,
                     TransformerAt = new float2(21967f, -9006f), PowerAt = new float2(21938f, -9006f), WaterAt = new float2(22873f, -9006f),
                 },
             },

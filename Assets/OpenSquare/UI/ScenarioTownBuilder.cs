@@ -48,9 +48,10 @@ namespace OpenSquare.UI
     /// out at the scenarios' pace (<see cref="FrameTickBudget.FlatOutSeconds"/>,
     /// <see cref="ScenarioTowns.Pace"/>), never paused by an alert, and a town
     /// that takes longer than <c>-osscenariotownminutes</c> (90 by default),
-    /// or whose calendar stops, fails.
+    /// or whose calendar stops, fails. <c>channel-tunnel</c> (#1414) is laid on a
+    /// real map instead (<see cref="BuildTunnelTowns"/>).
     /// </summary>
-    public sealed class ScenarioTownBuilder : MonoBehaviour
+    public sealed partial class ScenarioTownBuilder : MonoBehaviour
     {
         public const string Flag = "-osscenariotown", OutFlag = "-osscenariotownout", QuitFlag = "-osscenariotownquit", MinutesFlag = "-osscenariotownminutes";
         const string LogPrefix = "OpenSquare: scenario town: ";
@@ -83,10 +84,11 @@ namespace OpenSquare.UI
         {
             string id = DevCommandLine.Value(Flag);
             if (id == null || FindAnyObjectByType<ScenarioTownBuilder>() != null) return;
-            ScenarioTownPlan plan = ScenarioTowns.Find(id);
+            TunnelTownsPlan tunnel = TunnelTownsPlan.Find(id); // the one on a real map (#1414)
+            ScenarioTownPlan plan = tunnel?.Main ?? ScenarioTowns.Find(id);
             if (plan == null)
             {
-                Debug.LogError(LogPrefix + $"no town '{id}'; the towns are {string.Join(", ", ScenarioTowns.All.Select(p => p.Id))}");
+                Debug.LogError(LogPrefix + $"no town '{id}'; the towns are {string.Join(", ", ScenarioTowns.All.Select(p => p.Id))}, {TunnelTownsPlan.ChannelTunnelId}");
                 if (DevCommandLine.Has(QuitFlag)) GameFlow.Quit(2);
                 return;
             }
@@ -97,6 +99,7 @@ namespace OpenSquare.UI
             DontDestroyOnLoad(go);
             ScenarioTownBuilder builder = go.AddComponent<ScenarioTownBuilder>();
             builder.m_Plan = plan;
+            builder.m_Tunnel = tunnel;
             builder.m_Out = Path.GetFullPath(folder);
             Debug.Log(LogPrefix + $"building '{plan.Id}' into {builder.m_Out}");
         }
@@ -108,7 +111,7 @@ namespace OpenSquare.UI
 
             // The steps, nested ones run here rather than by Unity, so that the time limit is checked every frame whatever runs.
             var steps = new Stack<IEnumerator>();
-            steps.Push(Build());
+            steps.Push(m_Tunnel != null ? BuildTunnelTowns() : Build());
             while (steps.Count > 0 && !m_Failed)
             {
                 if (m_Watch.OverTime(Time.realtimeSinceStartupAsDouble))
@@ -653,7 +656,8 @@ namespace OpenSquare.UI
             /// <summary>What each block of the main grid and the second is for (<see cref="ScenarioTowns.Blocks"/>).</summary>
             readonly TownBlock[,] m_MainBlocks, m_SecondBlocks;
 
-            public TownLayout(ScenarioTownPlan plan, TerrainMap map, float3 anchor)
+            /// <summary>With <paramref name="fixedPlace"/> the grid stays round <paramref name="anchor"/>: a plan for a real map has chosen dry ground for it.</summary>
+            public TownLayout(ScenarioTownPlan plan, TerrainMap map, float3 anchor, bool fixedPlace = false)
             {
                 m_Plan = plan;
                 m_Map = map;
@@ -684,7 +688,7 @@ namespace OpenSquare.UI
                     SecondCentre = anchor + new float3(halfMain + halfWorks + 60f, 0f, 0f);
                 }
 
-                if (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks)
+                if (!fixedPlace && (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks))
                 {
                     // A grid on the outside road's end may reach into a bend of the river, and a street
                     // over water is refused whole (#1170): move the grids clear of it, the road led on to them.
