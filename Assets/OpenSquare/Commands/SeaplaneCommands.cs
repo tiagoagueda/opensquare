@@ -116,7 +116,7 @@ namespace OpenSquare.Commands
     /// base or the type is unknown or not open, the hop is not one a shuttle flies, or the water
     /// at a base does not take the craft (<see cref="SeaplaneReview.Refusal"/>).
     /// </summary>
-    public sealed class AddSeaplaneLineCommand : ISimCommand
+    public sealed class AddSeaplaneLineCommand : ISimCommand, IValidatedCommand
     {
         public readonly string Type;
         public readonly int FromBase;
@@ -136,6 +136,8 @@ namespace OpenSquare.Commands
             FromBase = fromBase;
             ToBase = toBase;
         }
+
+        public string Validate() => AirCommandLimits.Name("Type", Type);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -166,7 +168,7 @@ namespace OpenSquare.Commands
             Reason = reason;
             if (Number == 0) return;
             UndoPoints = new[] { Middle(from), Middle(to) };
-            SeaplaneSystem.NoteBuilt(entityManager, SeaplaneBuildKind.Line, Number, 0);
+            SeaplaneSystem.NoteBuilt(entityManager, SeaplaneBuildKind.Line, Number, 0, from.Middle, to.Middle);
         }
     }
 

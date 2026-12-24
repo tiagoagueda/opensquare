@@ -6,11 +6,13 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
+using Rect2 = OpenSquare.Core.Zoning.Rect2;
 
 namespace OpenSquare.Simulation.Transport
 {
@@ -173,6 +175,7 @@ namespace OpenSquare.Simulation.Transport
         public static SeaplaneStop StopOf(World world, SeaplaneBase b, long today)
         {
             Airport airport = AirportOf(world, b);
+            if (airport != null && !airport.IsOpenOn(today)) airport = null;   // still being built: no flights to change to
             int passengers = airport == null ? 0 : airport.Capacity.PassengersPerDay;
             if (airport != null && passengers <= 0) passengers = HeliShuttleSystem.DefaultAirportPassengersPerDay;
             return new SeaplaneStop(b, passengers, SeaplaneAirspace.Control(b, today).TierCap);
@@ -231,6 +234,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Why a line of a type may not open between two bases on the map as it is (untranslated), or null: beyond <see cref="SeaplaneLineSet.Refusal"/>, the year's waves and current against the type's limits, and the way through the airspace.</summary>
         public static string LineRefusal(EntityManager em, SeaplaneBase from, SeaplaneBase to, SeaplaneServiceType type, long today)
         {
+            if (Of(em.World)?.Lines.TakenRefusal(type.Id, from.Id, to.Id) is string taken) return taken;
             SeaplaneNeeds needs = NeedsOf(type);
             SeaplaneStop a = StopOf(em.World, from, today), b = StopOf(em.World, to, today);
             string why = SeaplaneLineSet.Refusal(a, b, type, needs, today, DepthAt);
@@ -300,6 +304,17 @@ namespace OpenSquare.Simulation.Transport
             return any ? clock.DayNumber : long.MinValue;
         }
 
+        /// <summary>Why a building of a base may not stand on its ground (untranslated), or null: protected land, a road, a building or a utility is there, as for an airport's. The parts on the water take none.</summary>
+        static string ShoreRefusal(EntityManager em, AirportPart part, bool editor)
+        {
+            if (SeaplanePartCatalog.IsWaterPart(part.Kind) || part.Points.Count == 0) return null;
+            if (ProtectedAreas.BuildingRefusal(MapSession.Current, new float2(part.At.x, part.At.z), ProtectedBuilding.Transport, editor) is string kept) return kept;
+            Rect2 footprint = AirportEditor.FootprintOf(part);
+            if (AirportEditor.OverlapsSurfaceRoad(em, footprint)) return Translations.Mark("A road or railway runs through it.");
+            if (TransportEditor.OverlapsBuilding(em, footprint)) return Translations.Mark("Buildings are in the way.");
+            return TransportEditor.OverlapsUtility(em, footprint) ? Translations.Mark("Something else stands here.") : null;
+        }
+
         /// <summary>
         /// Why a part may not be built there (untranslated), or null; <paramref name="owner"/> is the base it
         /// joins: <paramref name="number"/>'s, or the one near it (0), or, for a waterlane near none, a new
@@ -324,9 +339,11 @@ namespace OpenSquare.Simulation.Transport
             {
                 // TRANSLATORS: Refusal of the seaplane base tools: a berth, a ramp or another part was drawn far from any base.
                 if (part.Kind != AirportPartKind.Waterlane) return Translations.Mark("Draw a waterlane first: this part is near no seaplane base.");
+                if (system.Book.FullRefusal is string full) return full;
                 owner = new SeaplaneBase { DesignAircraft = design ?? string.Empty, NightOps = SeaplaneRules.Current.NightOps };
             }
 
+            if (ShoreRefusal(em, part, editor) is string taken) return taken;
             return SeaplaneParts.Refusal(owner, part, b => Findings(em, b), out finding);
         }
 
@@ -356,7 +373,7 @@ namespace OpenSquare.Simulation.Transport
             costCents = editor ? 0 : SeaplanePartCatalog.PriceCents(part);
             part.CostCents = costCents;
             partId = b.Plan.Add(part).Id;
-            if (ms >= 0) system.Book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, b.Id, partId, ms, costCents));
+            if (ms >= 0) system.Book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, b.Id, partId, ms, costCents, part.At.x, part.At.z));
             system.Book.Touch();
             return b;
         }
@@ -381,11 +398,11 @@ namespace OpenSquare.Simulation.Transport
             return true;
         }
 
-        /// <summary>Notes a base or a line built now, for undo.</summary>
-        public static void NoteBuilt(EntityManager em, SeaplaneBuildKind kind, int number, long paidCents)
+        /// <summary>Notes a base or a line built now, for undo, with where it stands (a line's two bases).</summary>
+        public static void NoteBuilt(EntityManager em, SeaplaneBuildKind kind, int number, long paidCents, (float x, float z) at, (float x, float z) to = default)
         {
             Today(em, out long ms);
-            if (ms >= 0) Of(em.World)?.Book.Note(new SeaplaneBuild(kind, number, 0, ms, paidCents));
+            if (ms >= 0) Of(em.World)?.Book.Note(new SeaplaneBuild(kind, number, 0, ms, paidCents, at.x, at.z, to.x, to.z));
         }
     }
 }

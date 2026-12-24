@@ -153,6 +153,8 @@ namespace OpenSquare.Core.Air
             return best;
         }
 
+        static bool StandsAtAPoint(AirportPartKind kind) => Points(kind).most == 1 && kind != AirportPartKind.TurningBasin;
+
         /// <summary>
         /// Why a part may not join a base (untranslated), or null: the base is full, or a check of
         /// the base with it (<paramref name="check"/>, <see cref="SeaplaneReview.CheckAll"/> with the
@@ -164,6 +166,12 @@ namespace OpenSquare.Core.Air
             finding = default;
             // TRANSLATORS: Refusal of the seaplane base tools: the base has as many parts as it may.
             if (b.Plan.Parts.Count >= MaxParts) return Translations.Mark("This seaplane base has as many parts as it can have.");
+            foreach (AirportPart other in b.Plan.Parts)
+            {
+                // One on top of another (a second click): what stands at a point keeps its place.
+                if (StandsAtAPoint(p.Kind) && StandsAtAPoint(other.Kind) && Distance(other, p.Points) < Math.Min(Reach(p), Reach(other))) return Translations.Mark("Something else stands here.");
+            }
+
             SeaplaneBase with = b.Clone();
             AirportPart added = with.Plan.Add(p.Clone());
             foreach (AirportFinding f in check(with))

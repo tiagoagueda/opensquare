@@ -202,7 +202,8 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Undo of a ready-made seaplane base, of a part drawn at one and of a line (issue #1437): the
     /// one built then (<see cref="SeaplaneBook.Builds"/>) where it stands, its price given back in
-    /// full. A base some line flies from, or the waterlane of one, is refused: remove the line first.
+    /// full. A base some line flies from, or the waterlane of one, is refused: remove the line first;
+    /// so is a ready-made base with parts drawn at it since, which their own undo pays back.
     /// </summary>
     sealed class SeaplaneUndo : IUndoKind
     {
@@ -241,35 +242,10 @@ namespace OpenSquare.Commands
         bool Find(SeaplaneSystem system, UndoBuildCommand undo, out SeaplaneBuild built)
         {
             built = default;
-            bool any = false;
-            if (system == null || undo.Points == null || undo.Points.Length != (Kind == UndoKind.SeaplaneLine ? 2 : 1)) return false;
-            foreach (SeaplaneBuild s in system.Book.Builds)
-            {
-                if (s.Kind != Built || !BuildRecords.Undoable(s.CalendarMs, undo.BuiltMs)) continue;
-                if (Kind == UndoKind.SeaplaneLine)
-                {
-                    SeaplaneLine line = system.Lines.Line(s.Number);
-                    SeaplaneBase a = line == null ? null : system.Book.Find(line.FromBase), b = line == null ? null : system.Book.Find(line.ToBase);
-                    if (a == null || b == null) continue;
-                    // Several lines may open in one paused moment: the one between these bases, or, as a base's middle moves when berths are added, the last.
-                    float3 from = AddSeaplaneLineCommand.Middle(a), to = AddSeaplaneLineCommand.Middle(b);
-                    built = s;
-                    any = true;
-                    if (BuildRecords.SameEnds(from.x, from.z, to.x, to.z, undo.Points[0].x, undo.Points[0].z, undo.Points[1].x, undo.Points[1].z)) return true;
-                    continue;
-                }
-                else
-                {
-                    SeaplaneBase b = system.Book.Find(s.Number);
-                    AirportPart part = Kind == UndoKind.SeaplanePart ? b?.Plan.Find(s.PartId) : null;
-                    if (b == null || (Kind == UndoKind.SeaplanePart && (part == null || !BuildRecords.Near(part.At.x, part.At.z, undo.Points[0].x, undo.Points[0].z)))) continue;
-                }
-
-                built = s;
-                return true;
-            }
-
-            return any;
+            if (system == null || undo.Points == null || undo.Points.Length > 2) return false;
+            var at = new (float x, float z)[undo.Points.Length];
+            for (int i = 0; i < at.Length; i++) at[i] = (undo.Points[i].x, undo.Points[i].z);
+            return system.Book.FindBuild(Built, undo.BuiltMs, at, system.Lines, out built);
         }
 
         static bool LinesUse(SeaplaneSystem system, int number)
@@ -302,6 +278,8 @@ namespace OpenSquare.Commands
                 SeaplaneBase b = system.Book.Find(built.Number);
                 bool needed = Kind == UndoKind.SeaplaneBase || b.Plan.Find(built.PartId).Kind == AirportPartKind.Waterlane;
                 if (needed && LinesUse(system, built.Number)) return UndoOutcome.Refused(Translations.Mark("A line uses it now: remove the line first."));
+                // TRANSLATORS: Undo was refused: another player has since drawn a berth or another part at the ready-made seaplane base.
+                if (Kind == UndoKind.SeaplaneBase && system.Book.HasLaterParts(built.Number)) return UndoOutcome.Refused(Translations.Mark("Something was added to this seaplane base since: take that out first."));
                 if (Kind == UndoKind.SeaplaneBase) SeaplaneSystem.RemoveBase(em.World, built.Number);
                 else SeaplaneSystem.RemovePart(em.World, built.Number, built.PartId);
             }

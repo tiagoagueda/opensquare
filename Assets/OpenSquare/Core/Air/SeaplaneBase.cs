@@ -183,13 +183,20 @@ namespace OpenSquare.Core.Air
 
         public readonly long CalendarMs, PaidCents;
 
-        public SeaplaneBuild(SeaplaneBuildKind kind, int number, int partId, long calendarMs, long paidCents)
+        /// <summary>Where it stood when built, metres: a base's middle, a part's first point, a line's two bases' middles (which move as berths are added).</summary>
+        public readonly float X, Z, ToX, ToZ;
+
+        public SeaplaneBuild(SeaplaneBuildKind kind, int number, int partId, long calendarMs, long paidCents, float x, float z, float toX = 0f, float toZ = 0f)
         {
             Kind = kind;
             Number = number;
             PartId = partId;
             CalendarMs = calendarMs;
             PaidCents = paidCents;
+            X = x;
+            Z = z;
+            ToX = toX;
+            ToZ = toZ;
         }
     }
 
@@ -220,6 +227,52 @@ namespace OpenSquare.Core.Air
         /// <summary>Forgets a build (undone).</summary>
         public void Forget(in SeaplaneBuild build) => m_Builds.Remove(build);
 
+        /// <summary>
+        /// The build an undo names, by when and where it was built (<paramref name="at"/>: its place, a line's two),
+        /// if what it built still stands: the last one there, as several may be built in one paused moment.
+        /// </summary>
+        public bool FindBuild(SeaplaneBuildKind kind, long builtMs, IReadOnlyList<(float x, float z)> at, Transit.SeaplaneLineSet lines, out SeaplaneBuild built)
+        {
+            built = default;
+            if (at == null || at.Count != (kind == SeaplaneBuildKind.Line ? 2 : 1)) return false;
+            for (int i = m_Builds.Count - 1; i >= 0; i--)
+            {
+                SeaplaneBuild s = m_Builds[i];
+                if (s.Kind != kind || !Undo.BuildRecords.Undoable(s.CalendarMs, builtMs) || !Stands(s, lines)) continue;
+                if (kind == SeaplaneBuildKind.Line
+                    ? !Undo.BuildRecords.SameEnds(s.X, s.Z, s.ToX, s.ToZ, at[0].x, at[0].z, at[1].x, at[1].z)
+                    : !Undo.BuildRecords.Near(s.X, s.Z, at[0].x, at[0].z)) continue;
+                built = s;
+                return true;
+            }
+
+            return false;
+        }
+
+        bool Stands(in SeaplaneBuild s, Transit.SeaplaneLineSet lines)
+        {
+            switch (s.Kind)
+            {
+                case SeaplaneBuildKind.Base: return Find(s.Number) != null;
+                case SeaplaneBuildKind.Part: return Find(s.Number)?.Plan.Find(s.PartId) != null;
+                default: return lines?.Line(s.Number) != null;
+            }
+        }
+
+        /// <summary>Whether a part drawn by hand lately stands at a base: undoing the base would take that part too, unpaid.</summary>
+        public bool HasLaterParts(int number)
+        {
+            foreach (SeaplaneBuild s in m_Builds)
+            {
+                if (s.Kind == SeaplaneBuildKind.Part && s.Number == number && Stands(s, null)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Why the city may have no more bases (marked for translation), or null.</summary>
+        public string FullRefusal => m_Bases.Count >= MaxBases ? Localization.Translations.Mark("The city has as many seaplane bases as it can run.") : null;
+
         /// <summary>Most bases a city may have (and a save may hold).</summary>
         public const int MaxBases = 64;
 
@@ -237,13 +290,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Adds a base, giving it the next number; null (and <paramref name="reason"/>) when the city has as many as it may.</summary>
         public SeaplaneBase Add(SeaplaneBase b, out string reason)
         {
-            reason = null;
             if (b == null) throw new ArgumentNullException(nameof(b));
-            if (m_Bases.Count >= MaxBases)
-            {
-                reason = Localization.Translations.Mark("The city has as many seaplane bases as it can run.");
-                return null;
-            }
+            reason = FullRefusal;
+            if (reason != null) return null;
 
             b.Id = m_NextId++;
             m_Bases[b.Id] = b;
@@ -314,6 +363,10 @@ namespace OpenSquare.Core.Air
                 w.Write(s.PartId);
                 w.Write(s.CalendarMs);
                 w.Write(s.PaidCents);
+                w.Write(s.X);
+                w.Write(s.Z);
+                w.Write(s.ToX);
+                w.Write(s.ToZ);
             }
         }
 
@@ -346,7 +399,8 @@ namespace OpenSquare.Core.Air
             if (builds < 0 || builds > MaxBuilds) throw new InvalidDataException($"Seaplane bases: {builds} builds is not a count a save holds.");
             for (int i = 0; i < builds; i++)
             {
-                m_Builds.Add(new SeaplaneBuild((SeaplaneBuildKind)r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt64(), r.ReadInt64()));
+                m_Builds.Add(new SeaplaneBuild((SeaplaneBuildKind)r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt64(), r.ReadInt64(),
+                    r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
             }
         }
     }
@@ -415,11 +469,15 @@ namespace OpenSquare.Core.Air
             return sum;
         }
 
-        /// <summary>The base's yearly upkeep, cents.</summary>
-        public static long UpkeepCentsPerYear(SeaplaneBase b)
+        /// <summary>The base's yearly upkeep, cents: of the parts finished by <paramref name="day"/> (left out: of all).</summary>
+        public static long UpkeepCentsPerYear(SeaplaneBase b, long day = long.MaxValue)
         {
             long sum = 0;
-            foreach (AirportPart p in b.Plan.Parts) sum += UpkeepCentsPerYear(p);
+            foreach (AirportPart p in b.Plan.Parts)
+            {
+                if (p.IsOpenOn(day)) sum += UpkeepCentsPerYear(p);
+            }
+
             return sum;
         }
     }

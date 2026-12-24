@@ -46,7 +46,12 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            if (Book.Count == 0 && Lines.Count == 0) return;
+            if (Book.Count == 0 && Lines.Count == 0)
+            {
+                if (Book.Revision != m_NoiseRevision) FollowNoise();   // the last base's noise goes with it
+                return;
+            }
+
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             int residents = SystemAPI.TryGetSingleton(out Core.People.PopulationStats pop) ? pop.Residents : 0;
             long today = clock.DayNumber;
@@ -84,7 +89,7 @@ namespace OpenSquare.Simulation.Transport
                 long upkeep = 0;
                 foreach (SeaplaneBase b in Book.Bases)
                 {
-                    if (b.IsOpenOn(today)) upkeep += SeaplanePartCatalog.UpkeepCentsPerYear(b) / 365 * days;
+                    if (b.IsOpenOn(today)) upkeep += SeaplanePartCatalog.UpkeepCentsPerYear(b, today) / 365 * days;
                 }
 
                 if (upkeep > 0) budget?.Pay(UpkeepLine, upkeep);
@@ -143,6 +148,12 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            foreach (AirportPart p in b.Plan.Parts)
+            {
+                if (ShoreRefusal(em, p, editor) is string taken) return taken;
+            }
+
+            if (Of(em.World)?.Book.FullRefusal is string full) return full;
             List<AirportFinding> found = Findings(em, b);
             return AirportReview.Refuses(found, out string refusal) ? refusal : null;
         }
@@ -180,7 +191,7 @@ namespace OpenSquare.Simulation.Transport
 
             costCents = editor ? 0 : SeaplanePartCatalog.PlanPriceCents(b);   // it counts a part of no price at its full one
             SeaplaneBase placed = system.Book.Add(b, out reason);
-            if (placed != null) NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents);
+            if (placed != null) NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
             return placed;
         }
 
