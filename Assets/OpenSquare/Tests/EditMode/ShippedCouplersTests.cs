@@ -141,6 +141,7 @@ namespace OpenSquare.Tests
             Assert.That(train.Cars, Is.EqualTo(10), "the locomotive, six day coaches and three sleepers");
             Assert.That(train.Seats, Is.EqualTo(6 * 72 + 3 * 20));
             Assert.That(TransitVehicleCatalog.Type("me-sleeper-coach"), Is.SameAs(train), "a line saved with the coach alone runs the whole train");
+            Assert.That(TransitVehicleCatalog.Type("me-sleeper-coach*3"), Is.SameAs(train), "and so does one saved with several coupled");
         }
 
         [Test]

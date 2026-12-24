@@ -366,8 +366,8 @@ namespace OpenSquare.Core.Transit
                 if (t.Id == id) return t;
             }
 
-            // A coach once offered as a train of its own: a line saved with it runs the train it is now part of (#1574).
-            if (id != null && s_NowInTrain.TryGetValue(id, out string train)) return Type(train);
+            // A coach once offered as a train of its own: a line saved with it, alone or several coupled, runs the train it is now part of (#1574).
+            if (id != null && s_NowInTrain.TryGetValue(id.IndexOf(UnitsMark) is int coupledAt && coupledAt > 0 ? id.Substring(0, coupledAt) : id, out string train)) return Type(train);
             // The freight train (#207) runs only the freight services, so lines are never offered it.
             if (id == RailFreight.TypeId) return RailFreight.Train;
             // A freight yard's own train (#919), made when its service was built.
