@@ -35,6 +35,9 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>What turning back where the line goes on is held to cost, seconds: only where there is no other way.</summary>
         const float TurnBackSeconds = 60f;
 
+        /// <summary>Rounds this near each other in time, seconds, are as quick: then the vehicles call at a place before they turn round past it, not after.</summary>
+        const float AsQuickSeconds = 1f;
+
         /// <summary>
         /// The quickest way for <paramref name="vehicleType"/> from the first of <paramref name="places"/> through the rest in order
         /// and back, of the lanes beside each. With a <paramref name="depot"/> gate, its vehicles must get from there to the
@@ -89,7 +92,13 @@ namespace OpenSquare.Simulation.Transport
                 float[] before = cost[step];
                 var next = new float[ends.Count];
                 var steps = new (int from, Route route)[ends.Count];
-                for (int q = 0; q < ends.Count; q++) next[q] = float.PositiveInfinity;
+                var ways = new List<(float total, int from, Route route)>[ends.Count];
+                for (int q = 0; q < ends.Count; q++)
+                {
+                    next[q] = float.PositiveInfinity;
+                    ways[q] = new List<(float total, int from, Route route)>();
+                }
+
                 float best = float.PositiveInfinity;
                 int bestAt = 0;
                 for (int c = 0; c < before.Length; c++)
@@ -118,11 +127,28 @@ namespace OpenSquare.Simulation.Transport
                     for (int q = 0; q < ends.Count; q++)
                     {
                         Route route = WizardRoute(sim, line, starts[c], ends[q]);
-                        if (route == null || at + route.Seconds >= next[q]) continue;
-                        next[q] = at + route.Seconds;
-                        steps[q] = (arrived, route);
+                        if (route == null) continue;
+                        ways[q].Add((at + route.Seconds, arrived, route));
+                        next[q] = math.min(next[q], at + route.Seconds);
                         any = true;
                     }
+                }
+
+                // Of the ways as quick as the quickest, the one that calls at the place soonest.
+                for (int q = 0; q < ends.Count; q++)
+                {
+                    float limit = next[q] + AsQuickSeconds;
+                    int chosen = -1;
+                    for (int w = 0; w < ways[q].Count; w++)
+                    {
+                        if (ways[q][w].total > limit) continue;
+                        float sooner = chosen < 0 ? -1f : before[ways[q][w].from] - before[ways[q][chosen].from];
+                        if (sooner < 0f || (sooner == 0f && ways[q][w].total < ways[q][chosen].total)) chosen = w;
+                    }
+
+                    if (chosen < 0) continue;
+                    next[q] = ways[q][chosen].total;
+                    steps[q] = (ways[q][chosen].from, ways[q][chosen].route);
                 }
 
                 if (!any)

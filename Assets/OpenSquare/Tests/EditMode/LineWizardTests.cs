@@ -123,6 +123,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void VehiclesThatTurnRoundPastTheLastStopStartBackAcrossTheStreet()
+        {
+            // The way back starts where the way out ends, goes on 100 m to turn round, and comes by on the other side.
+            var back = new List<float3> { new float3(800, 0, -2), new float3(900, 0, -2), new float3(900, 0, 2), new float3(0, 0, 2) };
+            LineProposal On(LineWizard.StandsAt stands, WizardEdits edits = null, params WizardPlace[] places) =>
+                LineWizard.Propose(East(800f), back, places, Spacing, false, false, stands, edits);
+
+            LineProposal p = On(Kerb());
+            Assert.That(p.Out.All(s => s.At.z < 0f), Is.True);
+            Assert.That(Xs(p.Back), Is.EqualTo(new[] { 800f, 400f, 0f }));
+            Assert.That(p.Back.All(s => s.At.z > 0f), Is.True);
+            Assert.That(p.NewStops, Is.EqualTo(6));
+
+            // The stops that stand are used again, each on its own side.
+            LineProposal again = On(Kerb(), null, Stop(1, 0, -10), Stop(2, 400, -10), Stop(3, 800, -10), Stop(4, 800, 10), Stop(5, 400, 10), Stop(6, 0, 10));
+            Assert.That(again.Out.Select(s => s.Key), Is.EqualTo(new long[] { 1, 2, 3 }));
+            Assert.That(again.Back.Select(s => s.Key), Is.EqualTo(new long[] { 4, 5, 6 }));
+
+            // One in the middle of the street serves both ways.
+            Assert.That(On(Kerb(), null, Stop(3, 800, -4, true)).Back[0].Key, Is.EqualTo(3));
+
+            // No room across the street: the one stop serves both ways, unless the player took it away.
+            LineWizard.StandsAt southOnly = (float3 at, float2 d, out float3 stop, out float3 cursor) => Kerb()(at, d, out stop, out cursor) && (d.x > 0f || at.x < 600f);
+            p = On(southOnly);
+            Assert.That(LineWizard.Same(p.Back[0], p.Out[2]), Is.True);
+            Assert.That(p.NewStops, Is.EqualTo(5));
+            var edits = new WizardEdits();
+            edits.DroppedBack.Add(new float2(800, 10));
+            Assert.That(Xs(On(southOnly, edits).Back), Is.EqualTo(new[] { 400f, 0f }));
+
+            // Where they turn round close by, neither a new stop nor one that stands is taken on the kerb of the way out.
+            back = new List<float3> { new float3(800, 0, -2), new float3(830, 0, -2), new float3(830, 0, 2), new float3(0, 0, 2) };
+            Assert.That(LineWizard.Same(On(southOnly).Back[0], On(southOnly).Out[2]), Is.True);
+            p = On(Kerb(), null, Stop(1, 820, -10), Stop(2, 800, -10));
+            Assert.That(p.Out[2].IsNew, Is.False);
+            Assert.That(p.Back[0].IsNew && p.Back[0].At.z > 0f, Is.True);
+        }
+
+        [Test]
         public void TheSameInputGivesTheSameStops()
         {
             WizardPlace[] places = { Stop(3, 830, 8), Stop(1, 30, -8), Stop(2, 850, -8) };

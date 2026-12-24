@@ -108,6 +108,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>No stop is proposed this near one the player dropped.</summary>
         public const float DropMetres = 60f;
 
+        /// <summary>Two directions whose dot product is above this go the same way; below minus this, opposite ways.</summary>
+        const float OneWay = 0.7f;
+
         /// <summary>Stops a proposed line has at most, each way.</summary>
         public const int MaxStops = 60;
 
@@ -217,22 +220,48 @@ namespace OpenSquare.Core.Transit
             }
 
             on.Sort(ByAlong);
+            var bothWays = new HashSet<long>();
+            foreach (WizardPlace place in places) if (place.EitherSide) bothWays.Add(place.Key);
             var none = new List<(WizardStop stop, float away)>();
             for (int i = row.Count - 1; i >= 0 && result.Count < MaxStops; i--)
             {
                 WizardStop pair = row[i];
-                float along = back.Project(pair.At.xz, out float away, out _);
+                float along = back.Project(pair.At.xz, out float away, out _), beside = along;
+                // Vehicles that go on past the last stop to turn round start back along its own kerb: its pair is across the street, where they come by again.
+                float2 outwards = path.Direction(pair.Along);
+                bool turned = !bothWays.Contains(pair.Key) && math.dot(back.Direction(along), outwards) > OneWay &&
+                              back.ProjectAgainst(pair.At.xz, outwards, OnWayMetres, out along);
+                // Then only where they come back by, not on the stretch before they turn round.
+                bool ComesBy(float2 direction) => math.dot(direction, outwards) < 0f;
+                bool Across(float3 onWay, float2 direction, out float3 at, out float3 cursor)
+                {
+                    at = cursor = onWay;
+                    return ComesBy(direction) && stands(onWay, direction, out at, out cursor);
+                }
+
                 if (away > OnWayMetres * 2f || result.Exists(s => math.abs(s.Along - along) < closest)) continue;
-                int own = on.FindIndex(s => s.Key == pair.Key && pair.Key > 0);
+                int own = turned ? -1 : on.FindIndex(s => s.Key == pair.Key && pair.Key > 0);
                 int best = own;
                 for (int k = 0; k < on.Count && own < 0; k++)
                 {
+                    if (turned && !ComesBy(back.Direction(on[k].Along))) continue;
                     float metres = math.abs(on[k].Along - along);
                     if (metres <= PairMetres && !Has(result, on[k]) && (best < 0 || metres < math.abs(on[best].Along - along))) best = k;
                 }
 
                 if (best >= 0) Offer(result, on[best], closest * 0.5f);
-                else Fill(result, back, along, none, spacing, stands, edits?.DroppedBack);
+                else
+                {
+                    int had = result.Count;
+                    Fill(result, back, along, none, spacing, turned && stands != null ? Across : stands, edits?.DroppedBack);
+                    // No room across the street: the one stop serves both ways, unless the player took the way back's away.
+                    if (turned && result.Count == had && !(edits?.DroppedBack.Exists(d => math.distance(d, back.At(along).xz) < spacing * 0.5f) ?? false))
+                    {
+                        pair.Along = beside;
+                        pair.Pinned = false;
+                        Offer(result, pair, closest * 0.5f);
+                    }
+                }
             }
 
             // Where the way back is longer (one-way streets), stops of its own.
@@ -412,6 +441,30 @@ namespace OpenSquare.Core.Transit
             }
 
             return along;
+        }
+
+        /// <summary>
+        /// As <see cref="Project"/>, of the parts travelled against <paramref name="heading"/> (x, z) only: false, and
+        /// <paramref name="along"/> the nearest place of any, when none is within <paramref name="reach"/> metres.
+        /// </summary>
+        public bool ProjectAgainst(float2 p, float2 heading, float reach, out float along)
+        {
+            along = Project(p, out _, out _);
+            bool found = false;
+            for (int i = 0; i + 1 < m_Points.Count; i++)
+            {
+                float2 a = m_Points[i].xz, d = m_Points[i + 1].xz - a;
+                float square = math.lengthsq(d);
+                if (square <= 0f || math.dot(math.normalizesafe(d), heading) >= -0.7f) continue;
+                float t = math.saturate(math.dot(p - a, d) / square);
+                float metres = math.distance(p, a + d * t);
+                if (metres > reach) continue;
+                reach = metres;
+                along = m_Along[i] + t * (m_Along[i + 1] - m_Along[i]);
+                found = true;
+            }
+
+            return found;
         }
     }
 

@@ -81,8 +81,8 @@ namespace OpenSquare.Tests
             Assert.That(plan.Reason, Is.Null);
             Assert.That(plan.Stops.Out.Count, Is.GreaterThanOrEqualTo(3), "a kilometre at 400 m");
             Assert.That(plan.Stops.Back.Count, Is.GreaterThanOrEqualTo(3));
-            Assert.That(plan.Stops.Out.All(s => s.At.z < 0f), Is.True, "east on the south side");
-            Assert.That(plan.Stops.Back.All(s => s.At.z > 0f), Is.True, "west on the north side");
+            Assert.That(plan.Stops.Out.All(s => s.At.z < 0f), Is.True, "east on the south side: " + string.Join(" ", plan.Stops.Out.Select(s => s.At)));
+            Assert.That(plan.Stops.Back.All(s => s.At.z > 0f), Is.True, "west on the north side: " + string.Join(" ", plan.Stops.Back.Select(s => s.At)));
             Assert.That(plan.Figures.RoundKm, Is.GreaterThan(1.9).And.LessThan(3.0));
             Assert.That(plan.Figures.Vehicles, Is.GreaterThan(0));
 
@@ -230,7 +230,8 @@ namespace OpenSquare.Tests
                 ("opposition_office", "mayor")), "test"), "test");
             try
             {
-                GovernanceSession.Start(region, VacancyPolicy.Ai).TakeOffice(1, "president");
+                GovernanceSession.Start(region, VacancyPolicy.Ai);
+                Assert.That(GovernanceSession.Region.Take(1, "president"), Is.True); // the region has a government of its own (#1409)
                 Assert.That(RegionalNetworks.Played, Is.True);
 
                 var ends = new[] { new float3(-200, 0, -8), new float3(200, 0, -8) };
