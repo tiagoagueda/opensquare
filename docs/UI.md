@@ -579,6 +579,8 @@ older city stays.
 - The preview is green where it can be built, amber where it is warned about
   and red where it is refused, stretch by stretch. The card at the cursor has
   the size and the price, or the reason alone when it is refused.
+- A lorry ramp goes to the nearer dead end of the track under the pointer. A
+  lorry waiting area says how many lorries it holds.
 - `FreightToolDraft` holds the settings and the drag, without mouse or screen.
   It asks the checks the commands ask (`FreightQueries`) and keeps the command
   it asked about, so what is sent is what was shown.
@@ -792,6 +794,12 @@ picked. Everything is a picture, its name and figures on mouse-over:
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, the wagons its sorting tracks could sort (shown only: no trains of single
   wagons run yet), its staff and its upkeep;
+- with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
+  `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
+  its lanes (amber when full), what a train takes and how long it stands, each
+  train with how full it is and which way its lorries go, and what was carried; or
+  why no train runs, in amber. Where only lorries board, the rows of the goods
+  train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
   chosen, the price on mouse-over), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
