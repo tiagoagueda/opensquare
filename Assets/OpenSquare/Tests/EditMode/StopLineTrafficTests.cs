@@ -6,6 +6,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Simulation.Traffic;
 using Unity.Mathematics;
+using Lanes = OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Tests
 {
@@ -344,6 +345,31 @@ namespace OpenSquare.Tests
             }
 
             return sim;
+        }
+
+        [Test]
+        public void SmallRoundaboutsCloseTogetherDoNotLock()
+        {
+            // Nine rings with 13 m between them: with lines there each link holds one car, not two, and the queues lock the rings behind.
+            Assert.That(Lanes.ApproachLines.CarSpace, Is.EqualTo(AgentProfile.Car.Footprint), "the rule counts cars as the traffic does");
+            TrafficNetwork network = Lanes.TrafficNetworkAdapter.Build(
+                Lanes.LaneNetworkBuilder.Build(RingGrid.Build(3, 3, 25f)), PriorityRule.FirstCome, roundaboutEntriesGiveWay: true).Network;
+            List<Lane> outer = network.Lanes.Where(l => l.Kind == LaneKind.Driving && l.Length > 60f).ToList();
+            foreach (ulong seed in new ulong[] { 1, 2 })
+            {
+                var sim = new TrafficSim(network);
+                sim.SetDetail(DetailMode.Everything, default);
+                var random = new Benchmark.Seeded(seed);
+                for (int i = 0; i < 630; i++)
+                {
+                    Lane from = outer[random.Range(outer.Count)], to = outer[random.Range(outer.Count)];
+                    sim.AddTrip(i % 20 == 0 ? TravelMode.Bus : TravelMode.Car, from.Id, 10f, to.Id, to.Length - 10f, (ulong)random.Range(1, 1800 * SimConstants.TicksPerSecond));
+                }
+
+                Run(sim, 0, 45 * 60);
+                Assert.That(sim.Stats.StuckRemovals, Is.Zero, $"seed {seed}");
+                Assert.That(sim.Agents.All(a => a.Arrived), Is.True, $"seed {seed}");
+            }
         }
 
         [Test]

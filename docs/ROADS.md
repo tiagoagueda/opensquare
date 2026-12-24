@@ -3722,6 +3722,12 @@ trains keep their own places.
 - **A short lane:** a vehicle longer than the lane has before its line goes on
   past the line until its tail is off the junction behind.
 - **A full lane** holds what stands before its line, not before its end.
+- **A short link into a roundabout** from another junction (three arms or more)
+  has no line, neither paint nor stopping place, when the lane has room for two
+  cars (13 m) but not before the line: with the usual crossing, lanes of 13 to
+  about 16.8 m. Its front car waits at the lane's end, on the crossing if there is
+  one. With one place fewer, small roundabouts close together lock each other. All
+  lanes of that road go without, and a line the player moved back stays.
 - **A stretch kept clear up to the line:** the vehicle stops, asks for its turn
   and serves its stop sign before the stretch, then crosses stretch and line at
   once. One vehicle at a time crosses, so a long stretch there lets fewer

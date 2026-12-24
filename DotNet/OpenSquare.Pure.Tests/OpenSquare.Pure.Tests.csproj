@@ -32,6 +32,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TurningLaneEditsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CentreLineChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ApproachLinesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RingGrid.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CrossingRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaitHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />

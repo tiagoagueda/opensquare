@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The lane, in <see cref="LaneNetwork.Lanes"/>.</summary>
         public readonly int Lane;
 
-        /// <summary>The line painted, <see cref="ApproachLine.None"/> where the lane has none or is too short for it.</summary>
+        /// <summary>The line painted, <see cref="ApproachLine.None"/> where the lane has none or is too short for it, or its road is a short link into a roundabout.</summary>
         public readonly ApproachLine Line;
 
         /// <summary>From the lane's end back to the middle of the paint, metres. The lane's arrow is laid from here too, so it is set without a line as well.</summary>
@@ -100,6 +100,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
                 if (!CrossingRules.StopBarAllowed(arm.Class, junction.InLine, control)) line = ApproachLine.None; // #1199: none on motorways and trunk roads, nor in line
                 float rules = JunctionMarkingRules.LineBack(HasCrossing(net, junction, arm.Segment), levelCrossing);
+                if (control == MarkingControl.Roundabout && !levelCrossing && arm.StopBack <= 0f && IsShortLink(net, junctionIndex, arm.Segment, rules, line, style)) line = ApproachLine.None;
                 for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)
                 {
                     NetLane lane = net.Lanes[i];
@@ -112,6 +113,32 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
             }
         }
+
+        /// <summary>What a car takes of a queue, metres: its length and the gap before it, as the traffic counts it (<c>AgentProfile.Car.Footprint</c>).</summary>
+        public const float CarSpace = 6.5f;
+
+        /// <summary>
+        /// Whether the road into a roundabout is so short a link from another junction that it goes without a line
+        /// (#1625): one of its traffic lanes has room for two cars, but not before the line. With one place fewer the
+        /// queue reaches back into the junction behind, and small roundabouts close together lock each other. All lanes
+        /// of the road go without then, cycle lanes too, so the paint is the same across it.
+        /// </summary>
+        bool IsShortLink(LaneNetwork net, int junctionIndex, int segment, float rules, ApproachLine line, RoadMarkingStyle style)
+        {
+            for (int i = net.SegmentLaneStart[segment]; i < net.SegmentLaneStart[segment + 1]; i++)
+            {
+                NetLane lane = net.Lanes[i];
+                if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both || !JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
+                if (lane.FromJunction < 0 || net.Junctions[lane.FromJunction].ArmCount < 3) continue; // nothing behind it to block
+                float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
+                float before = length - BehindCrossings(style, segment, lane, rules) - JunctionMarkingRules.NearEdge(style, line);
+                if (HoldsTwoCars(length) && !HoldsTwoCars(before)) return true;
+            }
+
+            return false;
+        }
+
+        static bool HoldsTwoCars(float metres) => metres + 0.01f >= 2f * CarSpace;
 
         /// <summary>
         /// Whether a road of the lane network is track of its own (#1141): railway or tram track with no lane
