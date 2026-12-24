@@ -42644,29 +42644,11 @@ msgid "Remove a road marking"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
-msgid "paint-colour"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
-msgid "paint-words"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Word to paint"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Type another word"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
-msgid "paint-pictures"
-msgstr ""
-
-#. A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too
-#. A button that makes a word or picture painted on a road larger (#1406); the key is in brackets. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
-msgid "paint-size"
 msgstr ""
 
 #. A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too

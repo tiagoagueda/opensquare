@@ -92,7 +92,7 @@ namespace OpenSquare.UI
             {
                 string key = paint;
                 SurfaceMaterial material = SurfaceMaterials.Of(key);
-                Option("paint.lane." + key, "paint-colour", order++, material.Name, key == RoadPaints.None ? "circle-off" : material.Icon, () => tool.Is(TintId), () => s_Tint == key,
+                PaintOption("paint.lane." + key, "paint-colour", order++, material.Name, key == RoadPaints.None ? "circle-off" : material.Icon, () => tool.Is(TintId), () => s_Tint == key,
                     () => s_Tint = key, null, key == RoadPaints.None ? null : material.Name);
             }
 
@@ -101,29 +101,29 @@ namespace OpenSquare.UI
             {
                 int at = i;
                 string There() => at < Style.Words.Length ? Style.Words[at] : null;
-                Option("paint.text.word" + at, "paint-words", 220 + at, "Word to paint", "pen-line", () => tool.Is(TextId) && There() != null, () => Word == There(), () => s_Word = There(), There);
+                PaintOption("paint.text.word" + at, "paint-words", 220 + at, "Word to paint", "pen-line", () => tool.Is(TextId) && There() != null, () => Word == There(), () => s_Word = There(), There);
             }
 
-            Option("paint.text.other", "paint-words", 230, "Type another word", "ellipsis-vertical", () => tool.Is(TextId), () => !Style.Words.Contains(Word), TypeWord,
+            PaintOption("paint.text.other", "paint-words", 230, "Type another word", "ellipsis-vertical", () => tool.Is(TextId), () => !Style.Words.Contains(Word), TypeWord,
                 () => Style.Words.Contains(Word) ? null : Word);
 
             order = 240;
             foreach (RoadSymbol symbol in RoadSymbols.All)
             {
                 string key = symbol.Key;
-                Option("paint.symbol." + key, "paint-pictures", order++, symbol.Name, symbol.Icon, () => tool.Is(SymbolId), () => s_Symbol == key, () => s_Symbol = key);
+                PaintOption("paint.symbol." + key, "paint-pictures", order++, symbol.Name, symbol.Icon, () => tool.Is(SymbolId), () => s_Symbol == key, () => s_Symbol = key);
             }
 
             Func<bool> marking = () => tool.Is(TextId) || tool.Is(SymbolId);
             // TRANSLATORS: A button that makes a word or picture painted on a road smaller (#1406); the key is in brackets. Short text: keep the translation short too
-            Option("paint.smaller", "paint-size", 260, "Smaller ([)", "minus", marking, null, () => Resize(-1));
-            Option("paint.size", "paint-size", 261, "Size of the marking", "ruler", marking, null, null, () => DisplayUnits.Number(s_Scale * 100.0) + "%");
+            PaintOption("paint.smaller", "paint-size", 260, "Smaller ([)", "minus", marking, null, () => Resize(-1));
+            PaintOption("paint.size", "paint-size", 261, "Size of the marking", "ruler", marking, null, null, () => DisplayUnits.Number(s_Scale * 100.0) + "%");
             // TRANSLATORS: A button that makes a word or picture painted on a road larger (#1406); the key is in brackets. Short text: keep the translation short too
-            Option("paint.larger", "paint-size", 262, "Larger (])", "plus", marking, null, () => Resize(1));
-            Option("paint.turn", "paint-size", 263, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", marking, null, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
+            PaintOption("paint.larger", "paint-size", 262, "Larger (])", "plus", marking, null, () => Resize(1));
+            PaintOption("paint.turn", "paint-size", 263, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", marking, null, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
         }
 
-        static void Option(string id, string row, int order, [Localised] string name, string icon, Func<bool> shown, Func<bool> selected, Action select, Func<string> value = null,
+        static void PaintOption(string id, string row, int order, [Localised] string name, string icon, Func<bool> shown, Func<bool> selected, Action select, Func<string> value = null,
             string label = null) =>
             HudRegistry.Register(new HudMenuOption
             {
