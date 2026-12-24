@@ -636,6 +636,12 @@ the tourism log, so a loaded game books as the one never saved. An
 attraction in a district with a tourism focus counts for a quarter more
 (issue #751; [POLITICS.md](POLITICS.md), "District focus").
 
+(#789) While a rare surprise lasts (a balloon festival, a film crew; see
+[PEOPLE.md](PEOPLE.md) "News of the city's people") 10 to 60 thousandths are
+added to that figure in a town of 200 residents or more
+(`RareSurprises.BumpPermille`). It is worked out from the world seed, the day,
+the map and the residents, so it is not in the tourism log or the save.
+
 **A day in town** (`Tourism.PlanDays`, called by `OutsideVisitorSystem`
 each new day, see [PEOPLE.md](PEOPLE.md) "People from outside"):
 

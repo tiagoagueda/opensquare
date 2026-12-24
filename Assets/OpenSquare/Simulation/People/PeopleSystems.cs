@@ -197,6 +197,10 @@ namespace OpenSquare.Simulation.People
                     case LifeEventKind.Retired:
                         if (e.JobId >= 0) CityMarkets.Jobs.Release(e.JobId, e.PersonId);
                         break;
+                    case LifeEventKind.FinishedSchool:
+                    case LifeEventKind.Graduated:
+                        CityNewsFeed.Graduated(World, e, clock.DayNumber, clock.WorldSeed); // the news (issue #759)
+                        break;
                 }
             }
 

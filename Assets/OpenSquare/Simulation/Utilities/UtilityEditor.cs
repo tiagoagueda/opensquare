@@ -519,6 +519,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Whether the map has any water to sail or build by (a game with no map: true); the ferry tools grey without it (#829).</summary>
         public static bool MapHasWater() => !MapSession.HasMap || MapOffers(MapSession.Current, SiteRequirement.AnyWater);
 
+        /// <summary>Whether the map has the sea (tall ships visit, issue #789); false with no map.</summary>
+        public static bool MapHasSea() => MapSession.HasMap && MapOffers(MapSession.Current, SiteRequirement.Sea);
+
         static bool MapOffers(TerrainMap map, SiteRequirement site)
         {
             if (site == SiteRequirement.Anywhere)
