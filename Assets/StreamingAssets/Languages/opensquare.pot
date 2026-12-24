@@ -3831,6 +3831,11 @@ msgstr ""
 msgid "Less than {0} days of fuel in stock."
 msgstr ""
 
+#. A check of the airport tool: a fuel pipeline ends in the open, so no fuel comes through it.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This pipeline ends at no refinery, tank farm, oil products pipeline or map edge: it brings no fuel."
+msgstr ""
+
 #. A check of the airport tool: a fuel pipeline ends in the open, so only a little fuel comes from a supplier outside the map.
 #: Assets/OpenSquare/Core/Air/AirportFuel.cs
 msgid "This pipeline ends at no refinery, tank farm, oil products pipeline or map edge: a distant supplier sends little."
@@ -27910,6 +27915,11 @@ msgstr ""
 #. A text in the multiplayer players hud (element os-badge--missing). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/LightAircraftConsoleCommands.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "away"
+msgstr ""
+
+#. what a light aircraft is doing, in a console list: flying a circle beside the airfield until an airliner has landed.
+#: Assets/OpenSquare/UI/Console/LightAircraftConsoleCommands.cs
+msgid "circling while an airliner lands"
 msgstr ""
 
 #. what a light aircraft is doing, in a console list: flying in from the edge of the map to land.
