@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "BT Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "BT Tower", "unique": true, "location": {"latitude": 51.5214424, "longitude": -0.1388044, "osm": "way/5022282"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-17.89, -17.89], [17.89, -17.89], [17.89, 17.89], [-17.89, 17.89]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/bt-tower", "at": {"latitude": 51.5214424, "longitude": -0.1388044, "heading_deg": 0.0}}
+  ]
+}

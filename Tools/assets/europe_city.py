@@ -33,6 +33,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
+import landmark_blueprints  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas, sills, door  # noqa: E402
 
 PACKS = {
@@ -1252,6 +1253,7 @@ def write_pack(pack_id, pack, out, listing):
                 share = growth(a, hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0, lo[1]))
                 grows = "  grows in " + (" ".join(f"{z}:{v:.0%}" for z, v in share.items() if v > 0) or "nothing")
             print(f"{a['id']:28} {hi[0]-lo[0]:6.2f} x {hi[2]-lo[2]:6.2f} x {hi[1]-max(0, lo[1]):6.2f} m  {m.triangles():6d} tris{grows}")
+    landmark_blueprints.write(out, pack.get("own_blueprints"))
     write_metas(out)
     print(f"{len(pack['assets'])} assets written to {os.path.relpath(out, REPO)}")
 

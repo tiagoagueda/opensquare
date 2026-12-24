@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Tokyo Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Tokyo Tower", "unique": true, "location": {"latitude": 35.658594, "longitude": 139.7454607, "osm": "relation/4247312"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-75.56, -15.22], [14.99, -75.61], [75.56, 15.22], [-14.99, 75.61]], "blend_m": 9.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-jp/tokyo-tower", "at": {"latitude": 35.658594, "longitude": 139.7454607, "heading_deg": 33.7}}
+  ]
+}

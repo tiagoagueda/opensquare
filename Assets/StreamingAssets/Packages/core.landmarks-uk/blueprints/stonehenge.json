@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Stonehenge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Stonehenge", "unique": true, "location": {"latitude": 51.1790267, "longitude": -1.825846, "osm": "way/37118074"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-75.59, 1.83], [-12.88, -74.51], [75.59, -1.83], [12.88, 74.51]], "blend_m": 8.2}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/stonehenge", "at": {"latitude": 51.1790267, "longitude": -1.825846, "heading_deg": 50.6}}
+  ]
+}

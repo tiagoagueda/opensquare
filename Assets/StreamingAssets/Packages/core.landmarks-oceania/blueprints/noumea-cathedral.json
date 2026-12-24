@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Noumea Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Noumea Cathedral", "unique": true, "location": {"latitude": -22.2727668, "longitude": 166.4446288, "osm": "way/37794199"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[49.45, 0.71], [22.01, 44.29], [-49.45, -0.71], [-22.01, -44.29]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-oceania/noumea-cathedral", "at": {"latitude": -22.2727668, "longitude": 166.4446288, "heading_deg": 237.8}}
+  ]
+}

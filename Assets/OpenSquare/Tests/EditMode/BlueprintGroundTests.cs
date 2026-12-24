@@ -64,6 +64,37 @@ namespace OpenSquare.Tests
             Assert.That(Read(json).ToJson(), Is.EqualTo(json), "a second round trip changes nothing");
         }
 
+        [Test]
+        public void AHillAtOneHeightNeedsNoGrid()
+        {
+            const string Hill = @"{""id"": ""hill"", ""mode"": ""shape"", ""datum"": ""sea"", ""absolute"": true, ""height_m"": 704, ""outline"": [[-60, -50], [60, -50], [60, 50], [-60, 50]], ""blend_m"": 20}";
+            Blueprint b = Read(File(Hill));
+            Assert.That(b.Ground[0].Flat, Is.EqualTo(704));
+            Assert.That(b.TiedToItsPlace, Is.True);
+            string json = b.ToJson();
+            StringAssert.Contains("\"height_m\": 704", json);
+            Assert.That(Read(json).ToJson(), Is.EqualTo(json));
+
+            var field = new GroundField(b.Ground[0], new GroundFrame(0, 0, 1, 0, 0, 1), (x, z) => 600);
+            Assert.That(field.At(0, 0, 600), Is.EqualTo(704).Within(1e-6), "at its own height");
+            Assert.That(field.At(39, 0, 600), Is.EqualTo(704).Within(1e-6), "as far as the band");
+            Assert.That(field.At(50, 0, 600), Is.EqualTo(652).Within(1e-6), "half way down it");
+            Assert.That(field.At(61, 0, 600), Is.EqualTo(600), "and the ground beyond");
+        }
+
+        [Test]
+        public void ABlueprintNotOfferedSaysSo()
+        {
+            Blueprint b = Read(File(Pad));
+            Assert.That(b.Offered, Is.True);
+            b.Offered = false;
+            Assert.That(Read(b.ToJson()).Offered, Is.False);
+        }
+
+        [TestCase(@"{""mode"": ""shape"", ""datum"": ""sea"", ""height_m"": 9, ""heights"": """", ""outline"": [[0, 0], [9, 0], [9, 9]]}", "one of a file, heights or height_m")]
+        [TestCase(@"{""mode"": ""shape"", ""datum"": ""sea"", ""height_m"": 99999, ""outline"": [[0, 0], [9, 0], [9, 9]]}", "not a height within")]
+        [TestCase(@"{""mode"": ""shape"", ""datum"": ""sea"", ""height_m"": 9}", "no outline")]
+        [TestCase(@"{""mode"": ""level"", ""height_m"": 9, ""outline"": [[0, 0], [9, 0], [9, 9]]}", "has no height_m")]
         [TestCase(@"{""mode"": ""flat"", ""outline"": [[0, 0], [9, 0], [9, 9]]}", "not level, shape or offset")]
         [TestCase(@"{""mode"": ""level""}", "no outline")]
         [TestCase(@"{""mode"": ""level"", ""outline"": [[0, 0], [9, 0]]}", "3 to 512 corners")]

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Wat Arun",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Wat Arun", "unique": true, "location": {"latitude": 13.7436944, "longitude": 100.4889019, "osm": "way/1020893594"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-56.99, 28.17], [-28.17, -56.99], [56.99, -28.17], [28.17, 56.99]], "blend_m": 7.5}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/wat-arun", "at": {"latitude": 13.7436944, "longitude": 100.4889019, "heading_deg": 71.3}}
+  ]
+}

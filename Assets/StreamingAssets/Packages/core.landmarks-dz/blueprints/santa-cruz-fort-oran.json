@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Santa Cruz Fort",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Santa Cruz Fort", "unique": true, "location": {"latitude": 35.709241, "longitude": -0.6650773, "osm": "node/12433045874"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 354.9, "outline": [[49.67, 69.05], [-85.05, 0.41], [-49.67, -69.05], [85.05, -0.41]], "blend_m": 15.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-dz/santa-cruz-fort-oran", "at": {"latitude": 35.709241, "longitude": -0.6650773, "heading_deg": 153.0}}
+  ]
+}

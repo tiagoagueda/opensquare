@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Royal Exhibition Building",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Royal Exhibition Building", "unique": true, "location": {"latitude": -37.804636, "longitude": 144.9715175, "osm": "way/4817059"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[101.34, 44.94], [-85.52, 70.53], [-101.34, -44.94], [85.52, -70.53]], "blend_m": 9.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/royal-exhibition-building", "at": {"latitude": -37.804636, "longitude": 144.9715175, "heading_deg": 187.8}}
+  ]
+}

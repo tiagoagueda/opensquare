@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Mausoleum of Khoja Ahmed Yasawi",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Mausoleum of Khoja Ahmed Yasawi", "unique": true, "location": {"latitude": 43.2977123, "longitude": 68.2709422, "osm": "way/117854803"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-15.0, 47.6], [-49.87, -2.18], [15.0, -47.6], [49.87, 2.18]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum", "at": {"latitude": 43.2977123, "longitude": 68.2709422, "heading_deg": 125.0}}
+  ]
+}

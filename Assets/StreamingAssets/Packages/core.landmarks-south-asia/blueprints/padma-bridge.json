@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Padma Bridge",
+  "author": "OpenSquare",
+  "description": "The road and rail bridge over the Padma as one landmark, in its three stretches.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Padma Bridge", "unique": true, "location": {"latitude": 23.4435368, "longitude": 90.2612278, "osm": "way/821981466"}},
+  "units": [
+    {"id": "south", "asset": "core.landmarks-south-asia/padma-bridge-south", "at": {"latitude": 23.4258589, "longitude": 90.2605843, "heading_deg": 4.22}},
+    {"id": "main", "asset": "core.landmarks-south-asia/padma-bridge", "at": {"latitude": 23.4435368, "longitude": 90.2612278, "heading_deg": 1.92}},
+    {"id": "north", "asset": "core.landmarks-south-asia/padma-bridge-north", "at": {"latitude": 23.4611577, "longitude": 90.2628612, "heading_deg": 8.1}}
+  ]
+}

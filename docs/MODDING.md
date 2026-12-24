@@ -1284,10 +1284,13 @@ ground it stands on. The ground is made first, then the units stand on it.
   south-west corner (`x`, `z`), in a file beside the blueprint whose name
   ends in `.ground.bin`, or as base64 under `heights` (4,096 at most in one
   blueprint). NaN leaves the ground alone. `spacing_m` is 0.5, 1, 2 or 4.
+- One height for the whole patch is `"height_m": 226.6` in place of the
+  heights and their grid: a hill to stand on. It needs an `outline`.
 - A pad leaves the ground under water, roads, tracks and buildings as it
   is and fades to it over `blend_m`. It is not made on a site so steep that
   it would rise or fall more than 2 m per metre of `blend_m`. Shaped ground
-  refuses the whole blueprint where it meets water or anything that stands.
+  refuses the whole blueprint where it meets water or anything that stands;
+  in a new game the landmark then stands on the ground as it lies.
   `"reclaim": true` lets a patch fill water.
 - The ground a new game makes at a landmark's real place is free. Put down
   later it is priced as terraforming. Removing the landmark leaves it.
@@ -1295,6 +1298,8 @@ ground it stands on. The ground is made first, then the units stand on it.
   ground: the player puts it down and moves it as any asset, and the ground
   is levelled there. With a `shape` it stands only at its real place, and
   goes there wherever the player points.
+- `"offered": false` keeps a blueprint out of the menu: the asset's own tile
+  puts it down.
 - Ground comes only in a file a package ships, not in pasted text.
 - A check for package authors: no unit may stand partly on the flat of a
   pad and partly off it (`Blueprint.GroundProblems`).

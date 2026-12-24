@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sydney Opera House",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sydney Opera House", "unique": true, "location": {"latitude": -33.8571033, "longitude": 151.2151204, "osm": "relation/9596872"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[88.84, 78.06], [-44.49, 109.57], [-88.84, -78.06], [44.49, -109.57]], "blend_m": 11.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/sydney-opera-house", "at": {"latitude": -33.8571033, "longitude": 151.2151204, "heading_deg": 193.3}}
+  ]
+}

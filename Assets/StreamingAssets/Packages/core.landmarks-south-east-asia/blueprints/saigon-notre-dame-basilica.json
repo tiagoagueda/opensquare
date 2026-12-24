@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Saigon Notre-Dame Basilica",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Notre-Dame Cathedral Basilica of Saigon", "unique": true, "location": {"latitude": 10.7797691, "longitude": 106.6990212, "osm": "way/801950766"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-20.43, 52.4], [-53.08, 18.59], [20.43, -52.4], [53.08, -18.59]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/saigon-notre-dame-basilica", "at": {"latitude": 10.7797691, "longitude": 106.6990212, "heading_deg": 134.0}}
+  ]
+}

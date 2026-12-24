@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from europe_city import asset_toml  # noqa: E402
+import landmark_blueprints  # noqa: E402
 from asset_pictures import with_picture  # noqa: E402
 
 
@@ -116,6 +117,7 @@ category = {self.category}
                 print(f"{a['id']:28} {hi[0]-lo[0]:7.2f} x {hi[2]-lo[2]:7.2f} x {hi[1]-max(0, lo[1]):6.2f} m  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
                 for node, what in a["motion"].items():
                     print(f"{'':30}{node}: {what}")
+        landmark_blueprints.write(out)
         write_metas(out)
         print(f"{len(self.assets)} assets written to {os.path.relpath(out, REPO)}")
 

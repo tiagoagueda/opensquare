@@ -110,9 +110,18 @@ namespace OpenSquare.Tests
                     File.WriteAllText(Path.Combine(assets, id, "asset.toml"), Plain + flag);
                 }
 
+                string blueprints = Path.Combine(pack, "blueprints");
+                Directory.CreateDirectory(blueprints);
+                foreach (string id in new[] { "kept", "held-a" })
+                {
+                    File.WriteAllText(Path.Combine(blueprints, id + ".json"), "{\"format\": 3, \"name\": \"X\", \"units\": [{\"id\": \"whole\", \"asset\": \"core.x/" + id + "\", \"x\": 0, \"z\": 0}]}");
+                }
+
                 List<string> removed = ReleaseHold.RemoveHeld(pack);
 
                 Assert.That(removed, Is.EqualTo(new[] { "held-a", "held-b" }));
+                Assert.That(File.Exists(Path.Combine(blueprints, "kept.json")), Is.True);
+                Assert.That(File.Exists(Path.Combine(blueprints, "held-a.json")), Is.False, "a blueprint of a held asset goes with it");
                 Assert.That(Directory.Exists(Path.Combine(assets, "kept")), Is.True);
                 Assert.That(Directory.Exists(Path.Combine(assets, "held-a")), Is.False);
                 Assert.That(Directory.Exists(Path.Combine(assets, "held-b")), Is.False);

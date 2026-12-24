@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hillbrow Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hillbrow Tower", "unique": true, "location": {"latitude": -26.1870139, "longitude": 28.0492798, "osm": "node/764557028"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.58, -19.95], [19.58, -19.95], [19.58, 19.95], [-19.58, 19.95]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/hillbrow-tower", "at": {"latitude": -26.1870139, "longitude": 28.0492798, "heading_deg": 0.0}}
+  ]
+}

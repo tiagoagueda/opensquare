@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Tiananmen",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Tiananmen", "unique": true, "location": {"latitude": 39.9073384, "longitude": 116.3912652, "osm": "relation/8847697"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[64.16, 27.09], [-65.49, 23.69], [-64.16, -27.09], [65.49, -23.69]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/tiananmen", "at": {"latitude": 39.9073384, "longitude": 116.3912652, "heading_deg": 178.5}}
+  ]
+}

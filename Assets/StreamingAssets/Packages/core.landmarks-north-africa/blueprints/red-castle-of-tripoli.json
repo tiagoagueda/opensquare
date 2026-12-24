@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Red Castle of Tripoli",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Red Castle of Tripoli", "unique": true, "location": {"latitude": 32.896097, "longitude": 13.1803462, "osm": "way/100827834"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-17.99, 133.59], [-132.93, -22.32], [17.99, -133.59], [132.93, 22.32]], "blend_m": 15.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-africa/red-castle-of-tripoli", "at": {"latitude": 32.896097, "longitude": 13.1803462, "heading_deg": 126.4}}
+  ]
+}

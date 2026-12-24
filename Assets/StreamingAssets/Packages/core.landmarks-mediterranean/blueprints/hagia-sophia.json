@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hagia Sophia",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ayasofya", "unique": true, "location": {"latitude": 41.0086873, "longitude": 28.9801633, "osm": "way/109862851"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[20.95, -72.27], [74.86, 7.65], [-20.95, 72.27], [-74.86, -7.65]], "blend_m": 8.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/hagia-sophia", "at": {"latitude": 41.0086873, "longitude": 28.9801633, "heading_deg": 304.0}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Town hall with belfry",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-32.0, -30.15], [32.0, -30.15], [32.0, 30.15], [-32.0, 30.15]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/town-hall-belfry", "x": 0, "z": 0}
+  ]
+}

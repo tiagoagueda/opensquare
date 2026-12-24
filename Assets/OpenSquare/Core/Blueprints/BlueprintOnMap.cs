@@ -224,7 +224,8 @@ namespace OpenSquare.Core.Blueprints
         /// <c>stands_in_for</c>, assets and blueprints alike: their keys go into <paramref name="stoodIn"/> (assets) and
         /// the blueprints named are not placed. It does so whether or not it fits this map, so a file that asks for all
         /// or nothing is not replaced by loose pieces at the edge of a map. Two blueprints that stand in for the same
-        /// thing: the first in the catalogue's order is placed, as for assets (#977).</para>
+        /// thing: the first in the catalogue's order is placed, as for assets (#977). A blueprint one of whose units another
+        /// package's asset stands in for is not placed: that asset is, and the rest of the units by themselves.</para>
         /// What was left out and why goes to <paramref name="said"/>; a landmark that is simply elsewhere is not said.
         /// </summary>
         public static List<Standing> On(BlueprintCatalog blueprints, AssetCatalog assets, double centreLatitude, double centreLongitude,
@@ -265,6 +266,11 @@ namespace OpenSquare.Core.Blueprints
                     left.Add(e.Key); // another blueprint stands in for this one
                     continue;
                 }
+
+                // An asset of another package stands in for one of its units (#977): that asset is placed, not this.
+                bool replaced = false;
+                foreach (Blueprint.Unit u in e.Blueprint.Units) replaced |= assets.StoodIn(assets.Find(u.Asset));
+                if (replaced) continue;
 
                 foreach (string target in Targets(e.Blueprint))
                 {

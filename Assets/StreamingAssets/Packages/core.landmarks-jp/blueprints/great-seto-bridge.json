@@ -1,0 +1,22 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Great Seto Bridge",
+  "author": "OpenSquare",
+  "description": "The bridges and viaducts between Honshu and Shikoku as one landmark, with their motorway on the upper deck and their railway on the lower one.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Great Seto Bridge", "unique": true, "location": {"latitude": 34.3946715, "longitude": 133.8121068, "osm": "relation/11161390"}},
+  "units": [
+    {"id": "shimotsui-seto", "asset": "core.landmarks-jp/great-seto-bridge-shimotsui-seto", "at": {"latitude": 34.4309516, "longitude": 133.8059833, "heading_deg": 192.05}},
+    {"id": "hitsuishijima-viaduct", "asset": "core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct", "at": {"latitude": 34.4186403, "longitude": 133.8047266, "heading_deg": 172.0}},
+    {"id": "hitsuishijima", "asset": "core.landmarks-jp/great-seto-bridge-hitsuishijima", "at": {"latitude": 34.4094808, "longitude": 133.8071637, "heading_deg": 167.93}},
+    {"id": "iwakurojima-viaduct", "asset": "core.landmarks-jp/great-seto-bridge-iwakurojima-viaduct", "at": {"latitude": 34.4056205, "longitude": 133.8081652, "heading_deg": 167.84}},
+    {"id": "iwakurojima", "asset": "core.landmarks-jp/great-seto-bridge-iwakurojima", "at": {"latitude": 34.4016133, "longitude": 133.8091918, "heading_deg": 168.07}},
+    {"id": "yoshima", "asset": "core.landmarks-jp/great-seto-bridge-yoshima", "at": {"latitude": 34.3946715, "longitude": 133.8121068, "heading_deg": 149.96}},
+    {"id": "yoshima-viaduct", "asset": "core.landmarks-jp/great-seto-bridge-yoshima-viaduct", "at": {"latitude": 34.3887065, "longitude": 133.8166552, "heading_deg": 153.86}},
+    {"id": "kita-bisan-seto", "asset": "core.landmarks-jp/great-seto-bridge-kita-bisan-seto", "at": {"latitude": 34.3786664, "longitude": 133.8205014, "heading_deg": 164.57}},
+    {"id": "minami-bisan-seto", "asset": "core.landmarks-jp/great-seto-bridge-minami-bisan-seto", "at": {"latitude": 34.3642236, "longitude": 133.8253157, "heading_deg": 164.67}}
+  ]
+}

@@ -333,9 +333,15 @@ longitude = {Lon + 0.01}
             tower.Unique = false;
             try
             {
-                PlaceBlueprintCommand place = PlaceTower();
+                PlaceBlueprintCommand place = PlaceTower(TerraformContext.Game);
                 Assert.That(place.Placed, Is.Zero);
                 Assert.That(place.Reason, Is.Not.Null);
+                Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(20f).Within(0.02f), "nothing moved");
+
+                // A new game's own landmark is never missing because of its ground: it stands on it as it lies.
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("its ground is left as it is"));
+                place = PlaceTower();
+                Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
                 Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(20f).Within(0.02f), "nothing moved");
             }
             finally

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Registan",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Registan", "unique": true, "location": {"latitude": 39.655183, "longitude": 66.9755606, "osm": "relation/17141748"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[105.93, 115.25], [-141.39, 67.18], [-105.93, -115.25], [141.39, -67.18]], "blend_m": 15.5}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-asia/registan", "at": {"latitude": 39.655183, "longitude": 66.9755606, "heading_deg": 169.0}}
+  ]
+}

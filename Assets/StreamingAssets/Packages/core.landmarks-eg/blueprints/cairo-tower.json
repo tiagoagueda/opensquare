@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Cairo Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cairo Tower", "unique": true, "location": {"latitude": 30.04603, "longitude": 31.2243127, "osm": "way/767933342"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-18.2, -18.7], [18.2, -18.7], [18.2, 18.7], [-18.2, 18.7]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-eg/cairo-tower", "at": {"latitude": 30.04603, "longitude": 31.2243127, "heading_deg": 0.0}}
+  ]
+}

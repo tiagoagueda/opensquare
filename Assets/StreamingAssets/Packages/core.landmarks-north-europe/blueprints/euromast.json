@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Euromast",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Euromast", "unique": true, "location": {"latitude": 51.9054049, "longitude": 4.4666141, "osm": "way/238220164"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-18.99, -18.99], [18.99, -18.99], [18.99, 18.99], [-18.99, 18.99]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/euromast", "at": {"latitude": 51.9054049, "longitude": 4.4666141, "heading_deg": 0.0}}
+  ]
+}

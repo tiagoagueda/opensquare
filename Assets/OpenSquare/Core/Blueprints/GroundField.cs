@@ -187,6 +187,7 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>The grid's height at a point of the map, between its samples; NaN off the grid or beside a sample that says nothing.</summary>
         double Grid(double mapX, double mapZ)
         {
+            if (m_Patch.Flat is double flat) return flat;
             if (m_Patch.Heights == null) return double.NaN;
             (double x, double z) = m_Frame.ToLocal(mapX, mapZ);
             (double sin, double cos) = Blueprint.SinCos(m_Patch.Yaw);

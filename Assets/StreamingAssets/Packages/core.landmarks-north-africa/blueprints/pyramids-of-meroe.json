@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Pyramids of Meroë",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Pyramids of Meroë", "unique": true, "location": {"latitude": 16.9382727, "longitude": 33.7499073, "osm": "way/313649889"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-171.45, -151.05], [171.45, -151.05], [171.45, 151.05], [-171.45, 151.05]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-africa/pyramids-of-meroe", "at": {"latitude": 16.9382727, "longitude": 33.7499073, "heading_deg": 0.0}}
+  ]
+}

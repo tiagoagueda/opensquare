@@ -156,8 +156,16 @@ namespace OpenSquare.Commands
 
             MapDefinition d = MapSession.Current.Definition;
             var ground = new BlueprintEarth(entityManager, blueprint, patch => blueprint.FrameOnMap(patch, d.CentreLatitude, d.CentreLongitude));
-            if ((Reason = ground.Refusal(Context)) != null) return;
-            Earth = ground.Move(Context);
+            string refused = ground.Refusal(Context);
+            if (refused != null && Context == TerraformContext.Game)
+            {
+                Reason = refused;
+                return;
+            }
+
+            // A new game's own landmark is never missing because of its ground: it then stands on the ground as it lies.
+            if (refused != null) UnityEngine.Debug.LogWarning($"OpenSquare: {blueprint.Name}: its ground is left as it is: {refused}");
+            else Earth = ground.Move(Context);
 
             var record = new List<(string, int)>(units.Count);
             foreach (UnitPlace u in units)

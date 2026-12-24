@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Interchange hall",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-26.0, -40.5], [26.0, -40.5], [26.0, 40.5], [-26.0, 40.5]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.style-rewards/interchange-hall", "x": 0, "z": 0}
+  ]
+}

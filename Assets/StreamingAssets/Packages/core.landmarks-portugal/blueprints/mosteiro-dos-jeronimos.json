@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Jerónimos Monastery",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Mosteiro dos Jerónimos", "unique": true, "location": {"latitude": 38.6978358, "longitude": -9.2066452, "osm": "relation/3258300"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[129.62, 122.89], [-177.1, 23.23], [-129.62, -122.89], [177.1, -23.23]], "blend_m": 12.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/mosteiro-dos-jeronimos", "at": {"latitude": 38.6978358, "longitude": -9.2066452, "heading_deg": 162.0}}
+  ]
+}

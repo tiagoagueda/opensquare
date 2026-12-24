@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Emley Moor transmitting station",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Emley Moor transmitting station", "unique": true, "location": {"latitude": 53.6120648, "longitude": -1.6644672, "osm": "way/476925020"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-17.89, -17.89], [17.89, -17.89], [17.89, 17.89], [-17.89, 17.89]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/emley-moor-transmitter", "at": {"latitude": 53.6120648, "longitude": -1.6644672, "heading_deg": 0.0}}
+  ]
+}

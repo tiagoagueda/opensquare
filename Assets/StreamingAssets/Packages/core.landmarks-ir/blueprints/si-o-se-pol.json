@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Si-o-se-pol",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Si-o-se-pol", "unique": true, "location": {"latitude": 32.644587, "longitude": 51.6675143, "osm": "way/757378380"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ir/si-o-se-pol", "at": {"latitude": 32.644587, "longitude": 51.6675143, "heading_deg": 6.5}}
+  ]
+}

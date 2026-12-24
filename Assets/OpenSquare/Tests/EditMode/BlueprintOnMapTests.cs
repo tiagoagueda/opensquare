@@ -159,14 +159,13 @@ namespace OpenSquare.Tests
             var said = new List<string>();
             List<LocatedBlueprints.Standing> standing = LocatedBlueprints.On(blueprints, assets, Lat, Lon, Wide, Wide, stoodIn, said);
             Assert.That(said, Is.Empty);
-            Assert.That(standing.Select(s => s.Entry.Key), Is.EqualTo(new[] { Key }));
-            Assert.That(standing[0].Units.Count, Is.EqualTo(8));
+            Assert.That(standing.Single(s => s.Entry.Key == Key).Units.Count, Is.EqualTo(8));
 
-            // What is left for the map to place by itself: every located asset on it but the bridge's eight.
+            // The tower beside it is no part of the bridge: it stands by its own blueprint (#1656), and nothing is left for the map to place by itself.
             var alone = assets.LocatedOn(Lat, Lon, Wide, Wide).Where(a => !stoodIn.Contains(a.Asset.Key)).Select(a => a.Asset.Definition.Id).ToList();
-            Assert.That(alone, Has.None.StartsWith("ponte-vasco-da-gama-"));
-            Assert.That(alone, Does.Contain("torre-vasco-da-gama"), "the tower is no part of the bridge");
-            Assert.That(assets.LocatedOn(Lat, Lon, Wide, Wide).Count - alone.Count, Is.EqualTo(8));
+            Assert.That(alone, Is.Empty);
+            Assert.That(standing.Select(s => s.Entry.Key), Does.Contain(Pack + "/blueprints/torre-vasco-da-gama"));
+            Assert.That(standing.Sum(s => s.Units.Count), Is.EqualTo(assets.LocatedOn(Lat, Lon, Wide, Wide).Count), "each located asset stands once");
         }
 
         [Test]
@@ -175,7 +174,7 @@ namespace OpenSquare.Tests
             (AssetCatalog assets, BlueprintCatalog blueprints) = Shipped();
             var said = new List<string>();
             // Porto, 270 km north.
-            Assert.That(LocatedBlueprints.On(blueprints, assets, 41.15, -8.61, 20_000, 20_000, new HashSet<uint>(), said), Is.Empty);
+            Assert.That(LocatedBlueprints.On(blueprints, assets, 41.15, -8.61, 20_000, 20_000, new HashSet<uint>(), said).Select(s => s.Entry.Key), Has.None.EqualTo(Key));
             Assert.That(said, Is.Empty, "a landmark that is simply elsewhere is no problem");
             Assert.That(blueprints.Find(Key).Blueprint.UnitsOnMap(assets, 41.15, -8.61, 20_000, 20_000, out BlueprintRefusal refusal, out _), Is.Null);
             Assert.That(refusal, Is.EqualTo(BlueprintRefusal.NotOnThisMap));

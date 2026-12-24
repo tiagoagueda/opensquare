@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Cologne Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Kölner Dom", "unique": true, "location": {"latitude": 50.9413042, "longitude": 6.9581153, "osm": "way/4532022"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[83.12, -49.29], [79.47, 54.97], [-83.12, 49.29], [-79.47, -54.97]], "blend_m": 8.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/koelner-dom", "at": {"latitude": 50.9413042, "longitude": 6.9581153, "heading_deg": 268.0}}
+  ]
+}

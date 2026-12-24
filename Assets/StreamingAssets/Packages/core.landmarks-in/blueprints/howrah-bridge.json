@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Howrah Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Howrah Bridge", "unique": true, "location": {"latitude": 22.5851031, "longitude": 88.3468033, "osm": "way/325369042"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-in/howrah-bridge", "at": {"latitude": 22.5851031, "longitude": 88.3468033, "heading_deg": 284.87}}
+  ]
+}

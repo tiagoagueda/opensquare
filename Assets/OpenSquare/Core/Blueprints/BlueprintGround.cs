@@ -56,7 +56,10 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Whether it may move ground that lies under water.</summary>
         public bool Reclaim;
 
-        public bool HasGrid => Mode != GroundMode.Level;
+        /// <summary>One height for the whole patch (<c>height_m</c>), in place of a grid of them; null for none.</summary>
+        public double? Flat;
+
+        public bool HasGrid => Mode != GroundMode.Level && Flat == null;
 
         /// <summary>
         /// Heights from the bytes of a file: 32-bit floats, little-endian. Null, with the reason, when the size is not
@@ -146,6 +149,7 @@ namespace OpenSquare.Core.Blueprints
                 if (g.Id.Length > 0) s.Append("\"id\": ").Append(Quote(g.Id)).Append(", ");
                 s.Append("\"mode\": ").Append(Quote(g.Mode == GroundMode.Level ? "level" : g.Mode == GroundMode.Shape ? "shape" : "offset"));
                 if (g.Mode == GroundMode.Shape) s.Append(", \"datum\": ").Append(Quote(DatumName(g.Datum)));
+                if (g.Flat is double flat) s.Append(", \"height_m\": ").Append(Num((float)flat));
                 if (g.HasGrid)
                 {
                     if (g.File.Length > 0) s.Append(", \"file\": ").Append(Quote(g.File));
@@ -202,7 +206,7 @@ namespace OpenSquare.Core.Blueprints
                 if (g.Mode == GroundMode.Level)
                 {
                     if (blend < 1) return "a level patch needs a blend_m of 1 or more";
-                    foreach (string key in new[] { "datum", "file", "heights", "absolute" })
+                    foreach (string key in new[] { "datum", "file", "heights", "height_m", "absolute" })
                     {
                         if (o.ContainsKey(key)) return $"a level patch takes its height from the ground around it and has no {key}";
                     }
@@ -265,6 +269,15 @@ namespace OpenSquare.Core.Blueprints
             {
                 if (datum.Length > 0) return "an offset is added to the ground and has no datum";
                 if (g.Absolute) return "an offset is added to the ground and cannot be absolute";
+            }
+
+            if (o.ContainsKey("height_m"))
+            {
+                if (o.ContainsKey("file") || o.ContainsKey("heights")) return "it needs one of a file, heights or height_m";
+                double? flat = JsonLite.Num(o, "height_m");
+                if (!(flat is double h && Finite(h) && Math.Abs(h) <= HeightLimit(g))) return $"its height_m is not a height within {HeightLimit(g):0} m";
+                g.Flat = h;
+                return null;
             }
 
             double? x = JsonLite.Num(o, "x"), z = JsonLite.Num(o, "z"), spacing = JsonLite.Num(o, "spacing_m"), columns = JsonLite.Num(o, "columns"), rows = JsonLite.Num(o, "rows");

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gur-e-Amir",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Gur-e-Amir", "unique": true, "location": {"latitude": 39.6486352, "longitude": 66.9691482, "osm": "relation/17849587"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-16.62, -47.32], [39.82, -30.49], [16.62, 47.32], [-39.82, 30.49]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-asia/gur-e-amir", "at": {"latitude": 39.6486352, "longitude": 66.9691482, "heading_deg": 343.4}}
+  ]
+}

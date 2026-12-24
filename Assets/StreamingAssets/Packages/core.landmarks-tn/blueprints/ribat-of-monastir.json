@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Ribat of Monastir",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ribat of Monastir", "unique": true, "location": {"latitude": 35.7761662, "longitude": 10.8329567, "osm": "way/29152256"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[69.37, -8.14], [6.46, 69.55], [-69.37, 8.14], [-6.46, -69.55]], "blend_m": 8.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-tn/ribat-of-monastir", "at": {"latitude": 35.7761662, "longitude": 10.8329567, "heading_deg": 231.0}}
+  ]
+}

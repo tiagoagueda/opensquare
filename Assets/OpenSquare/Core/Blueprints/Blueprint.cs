@@ -121,6 +121,9 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Its picture's file, beside this one in the package (<c>corner-cafe.png</c>), or empty for none.</summary>
         public string Picture = string.Empty;
 
+        /// <summary>Whether it gets a tile of its own in the menu; not when it is only a part of others, or stands behind the tile of the landmark it holds (#1656).</summary>
+        public bool Offered = true;
+
         /// <summary>The side road traffic kept to where it was made: "right" or "left". Roads are laid out for the city they are put down in.</summary>
         public string Traffic = "right";
 
@@ -301,6 +304,7 @@ namespace OpenSquare.Core.Blueprints
             if (Description.Length > 0) Field(o, "description", Quote(Description));
             if (Created.Length > 0) Field(o, "created", Quote(Created));
             if (Picture.Length > 0) Field(o, "picture", Quote(Picture));
+            if (!Offered) Field(o, "offered", "false");
             Field(o, "traffic", Quote(Traffic == "left" ? "left" : "right"));
             Field(o, "size", "[" + Num(Width) + ", " + Num(Depth) + "]");
             var packages = new StringBuilder("{");
@@ -451,6 +455,7 @@ namespace OpenSquare.Core.Blueprints
                 Description = Text(top, "description"),
                 Created = Text(top, "created"),
                 Picture = Text(top, "picture"),
+                Offered = !(top.TryGetValue("offered", out object offered) && offered is bool shown && !shown),
                 Traffic = Text(top, "traffic") == "left" ? "left" : "right",
             };
             if (b.Picture.Length > 0 && !SafeFileName(b.Picture))

@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Las Lajas Sanctuary",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Las Lajas Sanctuary", "unique": true, "location": {"latitude": 0.8054524, "longitude": -77.5861914, "osm": "way/531600820"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-america/santuario-de-las-lajas", "at": {"latitude": 0.8054524, "longitude": -77.5861914, "heading_deg": 220.3}}
+  ]
+}

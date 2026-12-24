@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Donauturm",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Donauturm", "unique": true, "location": {"latitude": 48.2402478, "longitude": 16.4100567, "osm": "way/46965660"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.73, -19.73], [19.73, -19.73], [19.73, 19.73], [-19.73, 19.73]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/donauturm", "at": {"latitude": 48.2402478, "longitude": 16.4100567, "heading_deg": 0.0}}
+  ]
+}
