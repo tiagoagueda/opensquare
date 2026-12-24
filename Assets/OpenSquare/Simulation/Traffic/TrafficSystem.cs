@@ -29,6 +29,7 @@ namespace OpenSquare.Simulation.Traffic
     {
         LaneNetwork m_Lanes;
         TrafficPriorityRules m_Rules;
+        Core.Roads.Markings.RoadMarkingStyle m_Style; // the paint the stop lines were read from (#1625)
         uint m_LiftVersion = uint.MaxValue;
 
         /// <summary>The street lifts the running network was built with (their walkways are part of it).</summary>
@@ -518,13 +519,14 @@ namespace OpenSquare.Simulation.Traffic
         {
             LaneNetwork lanes = LaneNetworkSystem.Get(EntityManager)?.Network;
             TrafficPriorityRules rules = TrafficPriorityRules.Current;
-            if (lanes == m_Lanes && rules.Equals(m_Rules) && !LiftsChanged() && m_PlazaVersion == PlazaVersion())
+            if (lanes == m_Lanes && rules.Equals(m_Rules) && m_Style == Core.Roads.Markings.RoadMarkingStyles.Active && !LiftsChanged() && m_PlazaVersion == PlazaVersion())
             {
                 return;
             }
 
             m_Lanes = lanes;
             m_Rules = rules;
+            m_Style = Core.Roads.Markings.RoadMarkingStyles.Active;
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_PlazaVersion = PlazaVersion();
             if (lanes == null)
@@ -554,7 +556,8 @@ namespace OpenSquare.Simulation.Traffic
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
                 rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap(),
-                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable()); // #701
+                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable(), // #701
+                m_Style = Core.Roads.Markings.RoadMarkingStyles.Active); // who waits where, by the region's own lines (#1625)
             m_PlazaVersion = PlazaVersion();
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;

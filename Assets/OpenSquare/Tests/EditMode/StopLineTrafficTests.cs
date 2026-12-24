@@ -1,0 +1,249 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.Traffic;
+using OpenSquare.Simulation.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>Vehicles wait at the painted line, not where their lane ends, and never on a stretch kept clear before it (issue #1625).</summary>
+    public class StopLineTrafficTests
+    {
+        const float Back = 8f;
+
+        /// <summary>A crossroads of two one-way streets: eastwards <c>In</c> (its line <see cref="Back"/> metres before its end) to <c>Out</c>, and northwards.</summary>
+        sealed class Crossing
+        {
+            public TrafficSim Sim;
+            public int Junction, In, Out, NorthIn, NorthOut, Turn, NorthTurn;
+            public float Length => Sim.Network.Lanes[In].Length;
+        }
+
+        public enum Rule { Fixed, Actuated, OnRed, StopSign, GiveWay }
+
+        static Crossing Make(Rule rule, DetailMode detail, float length = 100f, float back = Back, int greenTicks = 200)
+        {
+            var b = new TrafficNetworkBuilder { TurnOnRed = rule == Rule.OnRed ? TurnOnRedRule.NearSideAfterStop : TurnOnRedRule.Never, NearSideTurn = TurnKind.Straight };
+            int west = b.AddIntersection(new float3(-10 - length, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(210, 0, 0));
+            int south = b.AddIntersection(new float3(0, 0, -110)), north = b.AddIntersection(new float3(0, 0, 210));
+            var c = new Crossing { Junction = centre };
+            c.In = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-8 - length, 0, 0), new float3(-8, 0, 0)), 13.9f);
+            c.Out = b.AddLane(LaneKind.Driving, centre, east, new Polyline(new float3(8, 0, 0), new float3(208, 0, 0)), 13.9f);
+            c.NorthIn = b.AddLane(LaneKind.Driving, south, centre, new Polyline(new float3(0, 0, -108), new float3(0, 0, -8)), 13.9f);
+            c.NorthOut = b.AddLane(LaneKind.Driving, centre, north, new Polyline(new float3(0, 0, 8), new float3(0, 0, 208)), 13.9f);
+            c.Turn = b.AddTurn(c.In, c.Out);
+            c.NorthTurn = b.AddTurn(c.NorthIn, c.NorthOut);
+            b.SetStopBack(c.In, back);
+            TrafficNetwork network = b.Build();
+            if (rule == Rule.StopSign)
+            {
+                network.SetStopSigns(centre, new[] { c.In });
+            }
+            else if (rule == Rule.GiveWay)
+            {
+                network.SetPriority(centre, new int[0], new[] { c.In });
+            }
+            else
+            {
+                var plan = new SignalPlan { Mode = rule == Rule.Actuated ? SignalMode.Actuated : SignalMode.FixedTime };
+                foreach (int turn in new[] { c.NorthTurn, c.Turn })
+                {
+                    var stage = new SignalStage { GreenTicks = greenTicks };
+                    stage.Protected.Add(turn);
+                    plan.Stages.Add(stage);
+                }
+
+                network.SetSignals(centre, plan);
+            }
+
+            c.Sim = new TrafficSim(network);
+            c.Sim.SetDetail(detail, default);
+            return c;
+        }
+
+        static ulong Run(TrafficSim sim, ulong tick, int seconds, System.Action each = null)
+        {
+            for (int i = 0; i < seconds * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(++tick);
+                each?.Invoke();
+            }
+
+            return tick;
+        }
+
+        static byte[] Bytes(TrafficSim sim)
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream)) sim.WriteState(w);
+            return stream.ToArray();
+        }
+
+        static float At(Crossing c, int id) => c.Sim.CurrentDistance(c.Sim.Agents[id]);
+
+        [Test]
+        public void TheFirstVehicleStopsAtTheLine([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail,
+            [Values(TravelMode.Car, TravelMode.Bus, TravelMode.Bike)] TravelMode mode, [Values(0f, 0.85f, 8f)] float back)
+        {
+            Crossing c = Make(Rule.Fixed, detail, back: back, greenTicks: 1800);
+            int id = c.Sim.AddTrip(mode, c.In, 10f, c.Out, 150f, 0);
+            Run(c.Sim, 0, 40); // the first stage, 60 s, is the other street's
+            TrafficAgent a = c.Sim.Agents[id];
+            Assert.That(a.CurrentStep.Traversable, Is.EqualTo(c.In));
+            Assert.That(At(c, id), Is.InRange(100f - back - 1f, 100f - back + 0.01f), "at the line");
+            Assert.That(a.Waiting, Is.EqualTo(WaitReason.Signal));
+            Run(c.Sim, 40 * SimConstants.TicksPerSecond, 100);
+            Assert.That(a.Arrived, Is.True, "and it goes on at green");
+        }
+
+        [Test]
+        public void OnALaneTooShortForItAVehicleStandsPastTheLineWithItsTailOffTheJunctionBehind([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            // 14 m with the line at 6 m: a car (under 6 m) stops at it, a bus (over 6 m, under 14 m) where its own length ends.
+            foreach (TravelMode mode in new[] { TravelMode.Car, TravelMode.Bus })
+            {
+                Crossing c = Make(Rule.Fixed, detail, length: 14f, greenTicks: 1800);
+                int id = c.Sim.AddTrip(mode, c.In, 1f, c.Out, 150f, 0);
+                float length = c.Sim.Agents[id].Profile.Length, place = math.clamp(length, 6f, 14f);
+                Run(c.Sim, 0, 30);
+                Assert.That(At(c, id), Is.InRange(place - 1f, place + 0.01f), $"{mode}, {length} m long");
+                Run(c.Sim, 30 * SimConstants.TicksPerSecond, 100);
+                Assert.That(c.Sim.Agents[id].Arrived, Is.True);
+            }
+        }
+
+        [Test]
+        public void AStretchKeptClearUpToTheLineIsEmptyWhileVehiclesWaitAndAllGetThrough([Values] Rule rule,
+            [Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values(10f, 60f)] float stretch)
+        {
+            Crossing c = Make(rule, detail, greenTicks: rule == Rule.OnRed ? 900 : 200);
+            float to = c.Length - Back, from = to - stretch;
+            c.Sim.SetClearStretches(new[] { (c.In, from, to) });
+            for (int i = 0; i < 6; i++) c.Sim.AddTrip(i == 2 ? TravelMode.Bus : TravelMode.Car, c.In, 1f, c.Out, 190f, (ulong)(i * 3 * SimConstants.TicksPerSecond));
+            for (int i = 0; i < 6; i++) c.Sim.AddTrip(TravelMode.Car, c.NorthIn, 40f, c.NorthOut, 190f, (ulong)(i * 4 * SimConstants.TicksPerSecond));
+            Run(c.Sim, 0, 6 * 60, () =>
+            {
+                foreach (TrafficAgent a in c.Sim.Agents.Where(a => a.Spawned && !a.Finished && !a.Granted && a.CurrentStep.Traversable == c.In && a.CurrentSpeed < 0.05f))
+                {
+                    Assert.That(c.Sim.CurrentDistance(a), Is.LessThanOrEqualTo(from + 0.51f), $"tick {c.Sim.Tick}: agent {a.Id} stands on the stretch");
+                }
+            });
+            Assert.That(c.Sim.Agents.All(a => a.Arrived), Is.True, "nobody waits for ever");
+            Assert.That(c.Sim.Stats.StuckRemovals, Is.Zero);
+        }
+
+        [Test]
+        public void AVehiclePastTheLineStaysThereAndGoesOnWhenItMay([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            // As an older save has it: waiting where the lane ends.
+            Crossing old = Make(Rule.Fixed, detail, back: 0f, greenTicks: 1800);
+            int id = old.Sim.AddTrip(TravelMode.Car, old.In, 10f, old.Out, 150f, 0);
+            ulong tick = Run(old.Sim, 0, 40);
+            float stood = At(old, id);
+            Assert.That(stood, Is.GreaterThan(98f));
+
+            Crossing now = Make(Rule.Fixed, detail, greenTicks: 1800);
+            using var read = new BinaryReader(new MemoryStream(Bytes(old.Sim)));
+            now.Sim = TrafficSim.ReadState(read, now.Sim.Network);
+            Assert.That(now.Sim.LoadedExactly, Is.True, "the lines are no part of the roads a save is checked against");
+            tick = Run(now.Sim, tick, 10);
+            Assert.That(At(now, id), Is.EqualTo(stood).Within(0.05f));
+            Run(now.Sim, tick, 90);
+            Assert.That(now.Sim.Agents[id].Arrived, Is.True);
+        }
+
+        [Test]
+        public void ASaveMadeWhileTheyWaitGoesOnAlike([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values] bool stretch)
+        {
+            Crossing c = Make(Rule.Fixed, detail);
+            void Paint(TrafficSim sim) { if (stretch) sim.SetClearStretches(new[] { (c.In, 70f, 92f) }); }
+            Paint(c.Sim);
+            for (int i = 0; i < 8; i++) c.Sim.AddTrip(TravelMode.Car, c.In, 5f, c.Out, 190f, (ulong)(i * 2 * SimConstants.TicksPerSecond));
+            for (ulong tick = 0; tick < 40 * SimConstants.TicksPerSecond;)
+            {
+                // At every whole second, so some save falls between a vehicle's turn and the end of its lane.
+                tick = Run(c.Sim, tick, 1);
+                using var read = new BinaryReader(new MemoryStream(Bytes(c.Sim)));
+                TrafficSim back = TrafficSim.ReadState(read, c.Sim.Network), on;
+                using var again = new BinaryReader(new MemoryStream(Bytes(c.Sim)));
+                on = TrafficSim.ReadState(again, c.Sim.Network);
+                Paint(back);
+                Paint(on);
+                Run(back, tick, 5);
+                Run(on, tick, 3);
+                using var third = new BinaryReader(new MemoryStream(Bytes(on)));
+                on = TrafficSim.ReadState(third, c.Sim.Network);
+                Paint(on);
+                Run(on, tick + 3 * (ulong)SimConstants.TicksPerSecond, 2);
+                Assert.That(Bytes(on), Is.EqualTo(Bytes(back)), $"saved at tick {tick}");
+            }
+        }
+
+        [Test]
+        public void TheCarTableJobGivesTheManagedStepsPlaces([Values] bool halfCoarse)
+        {
+            TrafficSim managed = Grid(false, halfCoarse), job = Grid(true, halfCoarse);
+            job.RunCarJobAsManaged = true;
+            job.CompareBurstWithManaged = true;
+            ulong tick = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                Run(managed, tick, 1);
+                tick = Run(job, tick, 1);
+                Assert.That(job.BurstMismatch, Is.Null);
+                Assert.That(Bytes(job), Is.EqualTo(Bytes(managed)), $"tick {tick}");
+            }
+
+            Assert.That(job.CarsFromJob, Is.GreaterThan(10_000));
+        }
+
+        /// <summary>A signalled grid whose lanes have lines at many distances, some further back than a short lane or a long vehicle leaves room for.</summary>
+        static TrafficSim Grid(bool burst, bool halfCoarse)
+        {
+            TrafficNetwork network = GridNetwork.Build(new GridNetwork.Options { Columns = 5, Rows = 5, BlockSize = 60f });
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind == LaneKind.Driving) lane.StopBack = lane.Id % 5 * 2.3f;
+            }
+
+            var sim = new TrafficSim(network) { BurstMovement = burst };
+            if (halfCoarse) sim.SetDetail(DetailMode.Area, new float4(-1000f, -1000f, 120f, 120f));
+            List<int> lanes = network.Lanes.Where(l => l.Kind == LaneKind.Driving).Select(l => l.Id).ToList();
+            var random = new Benchmark.Seeded(1625);
+            for (int i = 0; i < 500; i++)
+            {
+                int from = lanes[random.Range(lanes.Count)], to = lanes[random.Range(lanes.Count)];
+                sim.AddTrip(i % 6 == 0 ? TravelMode.Bus : TravelMode.Car, from, network.Lanes[from].Length * 0.4f, to, network.Lanes[to].Length * 0.6f, (ulong)random.Range(1, 1800));
+            }
+
+            return sim;
+        }
+
+        [Test]
+        public void ALaneHoldsOnlyWhatStandsBeforeItsLine()
+        {
+            // 30 m with the line at 22 m: the third car, 7 m each with its gap, waits before the junction rather than stand in it.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-120, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(50, 0, 0)), far = b.AddIntersection(new float3(160, 0, 0));
+            int first = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-8, 0, 0)), 13.9f);
+            int middle = b.AddLane(LaneKind.Driving, centre, east, new Polyline(new float3(8, 0, 0), new float3(38, 0, 0)), 13.9f);
+            int last = b.AddLane(LaneKind.Driving, east, far, new Polyline(new float3(54, 0, 0), new float3(154, 0, 0)), 13.9f);
+            b.AddTurn(first, middle);
+            b.AddTurn(middle, last);
+            b.SetStopBack(middle, Back);
+            var sim = new TrafficSim(b.Build());
+            sim.SetLaneBarred(last, true);
+            for (int i = 0; i < 6; i++) sim.AddTrip(TravelMode.Car, first, 90f - 12f * i, last, 90f, 0);
+            ulong tick = Run(sim, 0, 60);
+            float footprint = sim.Agents[0].Profile.Footprint;
+            int holds = (int)(22f / footprint);
+            Assert.That(sim.Agents.Count(a => a.CurrentStep.Traversable == middle), Is.EqualTo(holds));
+            sim.SetLaneBarred(last, false);
+            Run(sim, tick, 120);
+            Assert.That(sim.Agents.All(a => a.Arrived), Is.True);
+        }
+    }
+}

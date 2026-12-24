@@ -134,7 +134,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                float left = (agent.OnLastStep ? agent.Route.EndOffset : LengthOf(lane)) - agent.Distance;
+                float left = (agent.OnLastStep ? agent.Route.EndOffset : WaitPlace(agent, lane, agent.Distance)) - agent.Distance;
                 int target = LaneChangeTarget(agent);
                 if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead)
                 {
@@ -543,7 +543,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     int target = LaneChangeTarget(other);
-                    float left = (other.OnLastStep ? other.Route.EndOffset : LengthOf(beside)) - other.Distance;
+                    float left = (other.OnLastStep ? other.Route.EndOffset : WaitPlace(other, beside, other.Distance)) - other.Distance;
                     if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
                         !(agent.Granted && LeavesBusTrack(other, beside, lane))) // one with its turn already goes on past the bus
                     {

@@ -375,10 +375,12 @@ namespace OpenSquare.Simulation.Traffic
             // Lengths, limits and time gaps in flat arrays, read many times an agent each tick (#565, round 4: TrafficSim.Flat.cs).
             m_LaneCount = network.Lanes.Count;
             m_Lengths = new float[traversables];
+            m_Lines = new float[traversables];
             m_SpeedLimits = new float[traversables];
             m_HeavyLimits = new float[m_LaneCount];
             m_HeadwayFactors = new float[m_LaneCount];
             Flatten(network, m_Lengths, m_SpeedLimits, m_HeavyLimits, m_HeadwayFactors);
+            FlattenLines(network, m_Lengths, m_Lines); // where they wait at a lane's end (#1625): TrafficSim.StopLines.cs
 
             m_Reserved = new float[network.Lanes.Count];
             m_Detailed = new bool[traversables];
@@ -389,7 +391,7 @@ namespace OpenSquare.Simulation.Traffic
                 m_Waiting[i] = new List<int>();
             }
 
-            FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindSharedStretches(); FindClearOfShared(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);
@@ -1188,8 +1190,7 @@ namespace OpenSquare.Simulation.Traffic
             else if (agent.IsVehicle)
             {
                 float footprint = agent.Profile.Footprint;
-                float length = LengthOf(trav);
-                if (m_Reserved[trav] > 0f && (m_ClearStretches == null ? length : RoomOf(trav)) - m_Reserved[trav] < footprint)
+                if (m_Reserved[trav] > 0f && RoomOf(trav) - m_Reserved[trav] < footprint)
                 {
                     return false;
                 }
@@ -1590,8 +1591,15 @@ namespace OpenSquare.Simulation.Traffic
             return math.lerp(agent.EnterDistance, target, t);
         }
 
-        float Target(TrafficAgent agent) =>
-            agent.OnLastStep ? agent.Route.EndOffset : LengthOf(agent.CurrentStep.Traversable);
+        // Where the step ends for it: its destination, the line it waits at (#1625: TrafficSim.StopLines.cs), or, with its turn, the end of the lane or turn.
+        float Target(TrafficAgent agent)
+        {
+            if (agent.OnLastStep) return agent.Route.EndOffset;
+            int trav = agent.CurrentStep.Traversable;
+            if (IsTurn(trav) || agent.Granted || !agent.IsVehicle) return LengthOf(trav);
+            float place = WaitPlace(agent, trav, agent.Distance);
+            return place < agent.Distance ? math.min(agent.Distance, LengthOf(trav)) : place; // one past its line stays where it is
+        }
 
         // A train keeps to its braking for lower speeds ahead (#1002): TrafficSim.TrainBraking.cs.
         float FreeSpeed(TrafficAgent agent, int trav) => BrakeAhead(agent, trav, FreeSpeedHere(agent, trav));
@@ -1742,7 +1750,8 @@ namespace OpenSquare.Simulation.Traffic
                 agent.LastProgressTick = Tick;
             }
 
-            float length = LengthOf(trav);
+            // Where it waits: the line, or before a stretch kept clear (StopLimit); with its turn, or its destination on this lane, the lane's end.
+            float length = agent.OnLastStep || float.IsPositiveInfinity(stop) ? LengthOf(trav) : stop;
             bool atLine = length - agent.Distance < 1.5f;
             if (agent.Speed < 0.1f && atLine)
             {
@@ -1806,7 +1815,7 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!IsTurn(trav) && !agent.Granted)
             {
-                return LengthOf(trav);
+                return agent.IsVehicle ? WaitPlace(agent, trav, agent.Distance) : LengthOf(trav); // TrafficSim.StopLines.cs
             }
 
             return float.PositiveInfinity;
@@ -1876,6 +1885,7 @@ namespace OpenSquare.Simulation.Traffic
             // A stop line counts as a stopped vehicle at the line, less the stopping gap.
             if (!IsTurn(trav) && !agent.Granted)
             {
+                ahead = IdmMath.Minus(WaitPlace(agent, trav, agent.Distance), agent.Distance); // its line, not the lane's end (#1625)
                 return (IdmMath.Plus(ahead, agent.Profile.MinGap), 0f, false);
             }
 
@@ -1889,9 +1899,9 @@ namespace OpenSquare.Simulation.Traffic
                     return (IdmMath.Minus(IdmMath.Plus(ahead, CurrentDistance(last)), last.Profile.Length), LeaderSpeed(last), true);
                 }
 
-                ahead = IdmMath.Plus(ahead, LengthOf(next));
-                bool isLane = !IsTurn(next);
-                if (isLane && step + 1 < agent.Route.Steps.Count)
+                bool isLane = !IsTurn(next), waits = isLane && step + 1 < agent.Route.Steps.Count;
+                ahead = IdmMath.Plus(ahead, waits ? WaitPlace(agent, next, 0f) : LengthOf(next));
+                if (waits)
                 {
                     return (IdmMath.Plus(ahead, agent.Profile.MinGap), 0f, false); // next junction's line; we haven't asked for it yet
                 }
@@ -1917,7 +1927,7 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            float remaining = LengthOf(trav) - agent.Distance;
+            float remaining = (agent.IsVehicle ? WaitPlace(agent, trav, agent.Distance) : LengthOf(trav)) - agent.Distance; // to its line (#1625)
             if (agent.IsVehicle)
             {
                 if (m_Queues[trav][0] != agent.Id)
@@ -2129,6 +2139,8 @@ namespace OpenSquare.Simulation.Traffic
         void Grant(TrafficAgent agent)
         {
             Turn turn = m_Network.Turns[agent.RequestedTurn];
+            bool standsAtLine = !agent.Ticked && agent.Queued && agent.IsVehicle && m_Queues[turn.FromLane][0] == agent.Id;
+            float from = standsAtLine ? CurrentDistance(agent) : 0f; // before it has its turn: after that it runs to the lane's end
             agent.Granted = true;
             agent.Waiting = WaitReason.None;
             agent.BlockedLane = -1;
@@ -2147,7 +2159,12 @@ namespace OpenSquare.Simulation.Traffic
                 m_Reserved[turn.ToLane] += agent.Profile.Footprint;
             }
 
-            if (!agent.Ticked && agent.Queued)
+            if (standsAtLine && LengthOf(turn.FromLane) - from > 0.01f)
+            {
+                agent.Distance = from;
+                StartFreeRun(agent, from); // from its line to the end of the lane first (#1625), then onto the turn (OnFreeRunEnd)
+            }
+            else if (!agent.Ticked && agent.Queued)
             {
                 Advance(agent, 0f);
             }
@@ -2326,7 +2343,7 @@ namespace OpenSquare.Simulation.Traffic
             if (!walking)
             {
                 float footprint = agent.Profile.Footprint;
-                float length = m_ClearStretches == null ? m_Network.Lanes[turn.ToLane].Length : RoomOf(turn.ToLane);
+                float length = RoomOf(turn.ToLane); // up to its line, less what is kept clear: TrafficSim.Boxes.cs
                 float reserved = m_Reserved[turn.ToLane];
                 if (reserved > 0f && length - reserved < footprint && !MayStandOnTurn(agent, node, turn)) // #1406: TrafficSim.Boxes.cs
                 {
@@ -2338,6 +2355,12 @@ namespace OpenSquare.Simulation.Traffic
                     !MayTakeRoomOnTheRing(agent, turn.ToLane))
                 {
                     agent.BlockedLane = -1; // waiting for the ring, not part of a cycle of full lanes
+                    return WaitReason.NoRoom;
+                }
+
+                if (WouldFillTheRing(agent, node, turn)) // from behind a line it comes on too slowly to leave that to its gap (#1625): TrafficSim.StopLines.cs
+                {
+                    agent.BlockedLane = -1;
                     return WaitReason.NoRoom;
                 }
             }
@@ -2372,7 +2395,7 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int at = ring[i];
                 float taken = m_Reserved[at] + (at == lane ? agent.Profile.Footprint : 0f);
-                roomLeft |= m_Network.Lanes[at].Length - taken >= spare;
+                roomLeft |= RoomOf(at) - taken >= spare || taken < 0.01f && LengthOf(at) >= spare; // an empty one has room for one whatever lies before its line (#1625)
 
                 int end = m_Network.Lanes[at].To;
                 foreach (int id in m_Waiting[end])

@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Traffic
+{
+    /// <summary>
+    /// Where vehicles wait for a junction (issue #1625): at the stop or give-way line painted across their lane
+    /// (<see cref="Lane.StopBack"/>, from the function the paint is laid by), not at the lane's end. Everything that asks
+    /// how far a vehicle has to go before it must wait asks here: the car following and its Burst job, the requests, the
+    /// stop signs, the detectors, the lane changes and the vehicles moved by events.
+    /// <para>Lanes without a line keep their end, to the bit. So do trams, trains and people on foot: they have stopping places of their own.</para>
+    /// <para>A vehicle longer than a short lane has before its line goes on past the line until its tail is out of the
+    /// junction behind it, and no further than the lane.</para>
+    /// <para>A stretch kept clear that reaches the line, or lies less than a vehicle before it, is waited for as well:
+    /// the first vehicle stands before the stretch, asks for its turn from there, and crosses stretch and line once it may go.</para>
+    /// </summary>
+    public sealed partial class TrafficSim
+    {
+        /// <summary>By traversable, where its line lies: <see cref="m_Lengths"/> less the lane's <see cref="Lane.StopBack"/>, the very same number without one.</summary>
+        readonly float[] m_Lines;
+
+        /// <summary>By traversable, where the last stretch it shares past a tram stop is behind a vehicle's tail (#1286); null without any.</summary>
+        float[] m_ClearOfShared;
+
+        static void FlattenLines(TrafficNetwork network, float[] lengths, float[] lines)
+        {
+            for (int t = 0; t < lines.Length; t++)
+            {
+                float back = t < network.Lanes.Count ? network.Lanes[t].StopBack : 0f;
+                lines[t] = back > 0f ? math.max(0f, lengths[t] - back) : lengths[t];
+            }
+        }
+
+        /// <summary>A vehicle waiting at a line with its tail on a stretch two lanes share would keep the other lane from going: it waits clear of it (from <see cref="FindSharedStretches"/>).</summary>
+        void FindClearOfShared()
+        {
+            m_ClearOfShared = null;
+            foreach (SharedStretch s in m_Network.SharedStretches)
+            {
+                m_ClearOfShared ??= new float[m_Lengths.Length];
+                for (int k = 0; k < s.Lanes.Length; k++)
+                {
+                    m_ClearOfShared[s.Lanes[k]] = math.max(m_ClearOfShared[s.Lanes[k]], s.To[k] + JoinSpare);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where a vehicle waits at the end of a lane, metres along it: at the line, or past it with its tail just clear
+        /// of what lies <paramref name="behind"/> on a lane too short for it. The Burst job works it out by this too.
+        /// </summary>
+        static float LineFor(float line, float length, float vehicle, float behind)
+        {
+            float needs = (float)(behind + vehicle);
+            return line >= needs ? line : needs < length ? needs : length;
+        }
+
+        /// <summary>Where this agent waits at the end of a lane, stretches kept clear left aside.</summary>
+        float LineOf(TrafficAgent agent, int lane)
+        {
+            float length = m_Lengths[lane], line = m_Lines[lane];
+            if (line == length || !IsRoadVehicle(agent.Mode)) return length;
+            return LineFor(line, length, agent.Profile.Length, m_ClearOfShared == null ? 0f : m_ClearOfShared[lane]);
+        }
+
+        /// <summary>
+        /// Where an agent <paramref name="distance"/> metres along a lane waits until it may go on: its line, or before
+        /// a stretch kept clear it would stand on there. It may be past that place already (an older save, a line
+        /// moved back): then it stays where it is, and counts as waiting there.
+        /// </summary>
+        float WaitPlace(TrafficAgent agent, int lane, float distance)
+        {
+            float line = LineOf(agent, lane);
+            return m_ClearStretches != null && IsRoadVehicle(agent.Mode) && m_ClearStretches.TryGetValue(lane, out List<float2> clear)
+                ? ClearOf(agent, lane, clear, distance, line, forTurn: true)
+                : line;
+        }
+
+        /// <summary>Metres an agent on a lane has to go to where it waits, or to the lane's end once it has its turn; below 0 past it.</summary>
+        float ToWaitPlace(TrafficAgent agent, int lane, float distance) =>
+            (agent.Granted ? LengthOf(lane) : WaitPlace(agent, lane, distance)) - distance;
+
+        /// <summary>
+        /// The furthest a vehicle that would stand at <paramref name="place"/> may stand without being on a stretch kept clear.
+        /// One it is on already does not count. Waiting for its turn (<paramref name="forTurn"/>), neither does one with
+        /// no room for the vehicle before it (it would stand in the junction behind for a whole red), nor one before the
+        /// place where it can change into the lane of its turn (it could never ask for it).
+        /// </summary>
+        float ClearOf(TrafficAgent agent, int lane, List<float2> clear, float distance, float place, bool forTurn)
+        {
+            float length = agent.Profile.Length;
+            for (int i = clear.Count - 1; i >= 0; i--)
+            {
+                float2 s = clear[i];
+                if (distance > s.x + 0.5f) break; // on it, or past it
+                if (place <= s.x || place - length >= s.y) continue; // stands short of it, or clear beyond it
+                if (forTurn && (s.x < length || ChangesLaneAfter(agent, lane, s.x))) continue;
+                place = s.x;
+            }
+
+            return place;
+        }
+
+        /// <summary>
+        /// Whether a vehicle entering a roundabout from its line would take the last room on the ring: then nobody on it
+        /// could move up, and it would lock solid. Entries that start from the edge of the ring need no such rule: the
+        /// gap they wait for leaves room enough (where the ring gives way, <see cref="MayTakeRoomOnTheRing"/> sees to it).
+        /// </summary>
+        bool WouldFillTheRing(TrafficAgent agent, Intersection node, Turn turn)
+        {
+            if (node.Control != IntersectionControl.Roundabout || node.RingGivesWay || m_Lines[turn.FromLane] == m_Lengths[turn.FromLane] ||
+                !IsRoadVehicle(agent.Mode) || !node.MustYield(turn.FromLane) || !IsOnRing(turn.ToLane))
+            {
+                return false;
+            }
+
+            float spare = AgentProfile.Car.Footprint;
+            bool empty = true;
+            List<int> ring = m_RingScratch;
+            ring.Clear();
+            ring.Add(turn.ToLane);
+            for (int i = 0; i < ring.Count; i++)
+            {
+                int at = ring[i];
+                float taken = m_Reserved[at];
+                empty &= taken < 0.01f;
+                if (at == turn.ToLane) taken += agent.Profile.Footprint;
+                if (RoomOf(at) - taken >= spare || taken < 0.01f) return false; // an empty lane takes one, however short
+                foreach (int id in m_Network.Intersections[m_Network.Lanes[at].To].Turns)
+                {
+                    Turn onward = m_Network.Turns[id];
+                    if (onward.FromLane == at && !onward.IsWalking && !ring.Contains(onward.ToLane) && IsOnRing(onward.ToLane)) ring.Add(onward.ToLane);
+                }
+            }
+
+            return !empty; // one with room for nobody else still takes the first
+        }
+
+        /// <summary>Whether a lane is part of a roundabout's ring: it reaches a node of one with priority.</summary>
+        bool IsOnRing(int lane)
+        {
+            Intersection end = m_Network.Intersections[m_Network.Lanes[lane].To];
+            return end.Control == IntersectionControl.Roundabout && !end.MustYield(lane);
+        }
+
+        /// <summary>Whether the agent has to change lanes on this lane and cannot yet, <paramref name="distance"/> metres along it (a turn pocket opens further on, #563).</summary>
+        bool ChangesLaneAfter(TrafficAgent agent, int lane, float distance)
+        {
+            if (!agent.Spawned || agent.CurrentStep.Traversable != lane) return false;
+            int target = LaneChangeTarget(agent);
+            if (target < 0) return false;
+            int next = m_Network.ChangeToward(lane, target, agent.Mode, agent.Profile.ClassFor(agent.Mode));
+            return next >= 0 && !m_Network.ChangeOpenAt(lane, next, distance);
+        }
+    }
+}
