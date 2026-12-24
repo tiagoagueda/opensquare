@@ -63,7 +63,11 @@ namespace OpenSquare.Tests
             public List<(int grid, int sx, int sz)> FineOver(IReadOnlyList<GroundSample> samples)
             {
                 var found = new List<(int grid, int sx, int sz)>();
-                Detail.Plan(0f, 0f, 64f, 64f, TerrainDetail.CoarsestSpacing, p => found.Add((p.Grid, p.Sx, p.Sz)));
+                Detail.Plan(0f, 0f, 64f, 64f, TerrainDetail.CoarsestSpacing, p =>
+                {
+                    Detail.SamplePosition(p.Grid, p.Sx, p.Sz, out float x, out float z);
+                    if (Detail.SpacingAt(x, z) != 0) found.Add((p.Grid, p.Sx, p.Sz));   // as the map: none where there is no detail
+                });
                 found.Sort((a, b) => a.grid != b.grid ? b.grid.CompareTo(a.grid) : a.sz != b.sz ? a.sz.CompareTo(b.sz) : a.sx.CompareTo(b.sx));
                 return found;
             }
@@ -157,6 +161,25 @@ namespace OpenSquare.Tests
                 for (int i = 0; i < all.Length; i++) all[i] = g.Height(i % 257 * 0.25f, i / 257 * 0.25f);
                 return all;
             }
+        }
+
+        [Test]
+        public void AMoundDugExactlyLevelComesBackThoughItsDetailWasDropped()
+        {
+            var ground = new Ground();
+            for (int z = 4; z <= 12; z++)
+            for (int x = 4; x <= 12; x++) ground.SetFine(TerrainDetail.FourMetres, x, z, 5f);
+            ground.Detail.Commit();
+            float[] before = ground.Heights();
+            var record = new GroundRecord();
+            record.Look(ground, 0, 0, 128, 128);
+            for (int z = 4; z <= 12; z++)
+            for (int x = 4; x <= 12; x++) ground.SetFine(TerrainDetail.FourMetres, x, z, 0f);
+            ground.Detail.Commit();
+            Assert.That(ground.Detail.TileCount, Is.EqualTo(0), "level: no detail left");
+            record.NoteCells(ground);
+            Assert.That(record.PutBack(ground), Is.True);
+            Same(ground.Heights(), before);
         }
 
         [Test]

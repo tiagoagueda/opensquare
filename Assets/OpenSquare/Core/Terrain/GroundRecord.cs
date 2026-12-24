@@ -174,7 +174,8 @@ namespace OpenSquare.Core.Terrain
             // The cells as fine as they were noted again, while the ground still stands: writing a sample then never makes new ones.
             foreach (KeyValuePair<(int z, int x), int> cell in cells)
             {
-                if (ground.CellSpacing(cell.Key.x, cell.Key.z) > cell.Value) ground.SetCellSpacing(cell.Key.x, cell.Key.z, cell.Value);
+                // As coarse as can be is what no detail at all reads as too: dug exactly level, its tile was dropped and is made again.
+                if (ground.CellSpacing(cell.Key.x, cell.Key.z) >= cell.Value) ground.SetCellSpacing(cell.Key.x, cell.Key.z, cell.Value);
             }
 
             // What every detail sample there is to stand at, read before anything moves.
