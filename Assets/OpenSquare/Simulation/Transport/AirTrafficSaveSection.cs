@@ -9,7 +9,9 @@ namespace OpenSquare.Simulation.Transport
     /// arrival, the noise of its take-offs and landings and what the noise
     /// layer last heard of it); and every plane with its type, airport,
     /// runway, stand, air route, phase, place and speed on the phase's path
-    /// and time left parked (<see cref="AirTraffic.Write"/>). The paths are
+    /// and time left parked; since version 5 the diversions, how each plane
+    /// flies its approach and the runways' movement logs
+    /// (<see cref="AirTraffic.Write"/>). The paths are
     /// derived. A save without the section opens with no planes; airports
     /// then fill their stands as a new one does.
     /// </summary>
