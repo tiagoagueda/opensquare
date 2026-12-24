@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Over a network: the taxiways and stands it needs from where it waits, all taken at once (not the runways it crosses).</summary>
         public readonly List<int> WayBlocks = new List<int>();
 
+        /// <summary>Leaving, over a network: the blocks it stands on at the holding position.</summary>
+        internal readonly List<int> HoldBlocks = new List<int>();
+
         /// <summary>Over a network: the runways it crosses, in the order reached (issue #1446).</summary>
         public readonly List<RunwayCrossing> Crossings = new List<RunwayCrossing>();
 
@@ -149,6 +152,76 @@ namespace OpenSquare.Core.Air
             return Math.Sqrt(cx * cx + cz * cz);
         }
 
+        /// <summary>The taxiway and stand blocks are looked up by squares this large; one lists those within <see cref="CellReachM"/> of it, metres.</summary>
+        const double CellM = 100, CellReachM = 100;
+
+        Dictionary<(int x, int z), List<int>> m_Cells;
+        static readonly List<int> s_None = new List<int>();
+
+        /// <summary>The taxiway and stand blocks that may be within <see cref="CellReachM"/> of a point.</summary>
+        List<int> BlocksNear(FlightPoint p)
+        {
+            if (m_Cells == null)
+            {
+                m_Cells = new Dictionary<(int, int), List<int>>();
+                for (int b = 0; b < TaxiwayBlocks + Airfield.Stands.Count; b++)
+                {
+                    double[] s = b < TaxiwayBlocks ? m_Pieces : m_Lanes;
+                    int k = (b < TaxiwayBlocks ? b : b - TaxiwayBlocks) * 4;
+                    int x0 = Cell(Math.Min(s[k], s[k + 2]) - CellReachM), x1 = Cell(Math.Max(s[k], s[k + 2]) + CellReachM);
+                    int z0 = Cell(Math.Min(s[k + 1], s[k + 3]) - CellReachM), z1 = Cell(Math.Max(s[k + 1], s[k + 3]) + CellReachM);
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        for (int z = z0; z <= z1; z++)
+                        {
+                            if (!m_Cells.TryGetValue((x, z), out List<int> cell)) m_Cells[(x, z)] = cell = new List<int>();
+                            cell.Add(b);
+                        }
+                    }
+                }
+            }
+
+            return m_Cells.TryGetValue((Cell(p.X), Cell(p.Z)), out List<int> near) ? near : s_None;
+        }
+
+        static int Cell(double metres) => (int)Math.Floor(metres / CellM);
+
+        // ---------------------------------------------------------------- after an edit
+
+        /// <summary>The planes the airport takes on each runway, as when the blocks were made.</summary>
+        List<AircraftType>[] m_Taken;
+
+        List<AircraftType>[] TakenBy()
+        {
+            var taken = new List<AircraftType>[Airfield.Runways.Count];
+            for (int r = 0; r < taken.Length; r++) taken[r] = new List<AircraftType>(TypesOf(r));
+            return taken;
+        }
+
+        /// <summary>
+        /// Takes over the airport as read again when nothing its blocks follow from
+        /// has changed (another airport was edited): the same ways
+        /// (<see cref="Air.Airfield.KeepWaysOf"/>) and the same planes on each
+        /// runway. False when the blocks have to be made again.
+        /// </summary>
+        public bool Adopt(Airfield airfield, IReadOnlyList<AircraftType> types)
+        {
+            if (m_Net == null || airfield == null || !ReferenceEquals(types, Types) || !ReferenceEquals(airfield.Router, m_Net)) return false;
+            Airfield was = Airfield;
+            Airfield = airfield;
+            List<AircraftType>[] now = TakenBy();
+            for (int r = 0; r < now.Length; r++)
+            {
+                bool same = now[r].Count == m_Taken[r].Count;
+                for (int i = 0; same && i < now[r].Count; i++) same = ReferenceEquals(now[r][i], m_Taken[r][i]);
+                if (same) continue;
+                Airfield = was;
+                return false;
+            }
+
+            return true;
+        }
+
         // ---------------------------------------------------------------- routes
 
         TaxiRoute NetworkRoute(Aircraft a)
@@ -213,7 +286,9 @@ namespace OpenSquare.Core.Air
             SplitRunways(route, way.TaxiOut, 0);
             foreach (TaxiClaim c in route.Claims)
             {
-                if (!IsRunway(c.Block)) route.WayBlocks.Add(c.Block);
+                if (IsRunway(c.Block)) continue;
+                route.WayBlocks.Add(c.Block);
+                if (c.To >= route.OutLength - 1e-6) route.HoldBlocks.Add(c.Block);
             }
 
             route.Queue = QueueOf(route.Runway, route.FromA);
@@ -223,16 +298,17 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
-        bool MakeArrival(TaxiRoute route, int stand)
+        /// <summary>A landed plane's route; with <paramref name="exitOnly"/> only the blocks of its exit are worked out.</summary>
+        bool MakeArrival(TaxiRoute route, int stand, bool exitOnly = false)
         {
             ArrivalTaxi way = m_Net.Arrival(route.Runway, route.FromA, route.Type, stand);
             if (way == null) return false;
-            ClaimNetwork(way.TaxiIn, route.Type, route.Runway, way.ExitEdges, route.Claims, out double clear, out double junction);
+            ClaimNetwork(way.TaxiIn, route.Type, route.Runway, way.ExitEdges, route.Claims, out double clear, out double junction, exitOnly ? way.PastHolding + 2 * SampleM : double.PositiveInfinity);
             route.ClearAt = clear;
             route.ExitSpeed = way.ExitSpeed;
             // Clear of the runway, past its holding position where that leaves the taxiway beyond free.
             route.ExitStop = Math.Max(Math.Min(1, way.TaxiIn.Length), Math.Max(clear, Math.Min(way.PastHolding, junction - SampleM)));
-            SplitRunways(route, way.TaxiIn, route.ExitStop);
+            if (!exitOnly) SplitRunways(route, way.TaxiIn, route.ExitStop);
             foreach (TaxiClaim c in route.Claims)
             {
                 if (IsRunway(c.Block)) continue;
@@ -279,8 +355,10 @@ namespace OpenSquare.Core.Air
         /// until it is clear of it (the runway keeps the others away);
         /// <paramref name="junction"/> is where, clear of the runway, it first
         /// comes near another than those of its exit (<paramref name="exit"/>).
+        /// Clear of it, only the way up to <paramref name="until"/> is looked at.
         /// </summary>
-        void ClaimNetwork(FlightPath path, AircraftType type, int ownRunway, HashSet<int> exit, List<TaxiClaim> into, out double clear, out double junction)
+        void ClaimNetwork(FlightPath path, AircraftType type, int ownRunway, HashSet<int> exit, List<TaxiClaim> into, out double clear, out double junction,
+            double until = double.PositiveInfinity)
         {
             clear = 0;
             junction = path.Length;
@@ -300,14 +378,24 @@ namespace OpenSquare.Core.Air
                     clear = d;
                 }
 
+                if (!onOwn && d > until) break;
                 m_Near.Clear();
                 for (int r = 0; r < Airfield.Runways.Count; r++)
                 {
                     if (!(onOwn && r == ownRunway) && OnRunway(Airfield.Runways[r], p, reach)) m_Near.Add(RunwayBlockIndex(r));
                 }
 
-                for (int b = 0; b < TaxiwayBlocks; b++)
+                List<int> around = reach <= CellReachM ? BlocksNear(p) : null;
+                int blocks = around != null ? around.Count : TaxiwayBlocks + Airfield.Stands.Count;
+                for (int i0 = 0; i0 < blocks; i0++)
                 {
+                    int b = around != null ? around[i0] : i0;
+                    if (b >= TaxiwayBlocks)
+                    {
+                        if (!onOwn && LaneDistance(b - TaxiwayBlocks, p) <= reach) m_Near.Add(b);
+                        continue;
+                    }
+
                     if (SegmentDistance(m_Pieces, b, p) > reach) continue;
                     bool ofExit = exit != null && exit.Contains(m_PieceEdge[b]);
                     if (onOwn && !ofExit) continue;
@@ -315,14 +403,6 @@ namespace OpenSquare.Core.Air
                     if (exit == null || onOwn || ofExit || seenJunction) continue;
                     seenJunction = true;
                     junction = d;
-                }
-
-                if (!onOwn)
-                {
-                    for (int k = 0; k < Airfield.Stands.Count; k++)
-                    {
-                        if (LaneDistance(k, p) <= reach) m_Near.Add(StandBlock(k));
-                    }
                 }
 
                 foreach (int b in m_Near)
@@ -357,7 +437,7 @@ namespace OpenSquare.Core.Air
             m_Queues[index] = queue;
             AircraftType longest = null;
             double reach = 0;
-            foreach (AircraftType t in TypesOf(r))
+            foreach (AircraftType t in m_Taken[r])
             {
                 if (longest == null || t.Length > longest.Length) longest = t;
                 reach = Math.Max(reach, Reach(t));
@@ -376,14 +456,17 @@ namespace OpenSquare.Core.Air
             FlightPath line = ways[0];
             // Room for two planes to pass, wherever they are in their places.
             double room = 2 * reach - ClearanceM;
-            HashSet<int> exits = ExitPieces(r, fromA);
             int places = 0;
             while (places < MaxBayPlaces && Common(ways, (places + 1) * queue.Spacing + longest.Length * 0.5)) places++;
+            // A plane in line on a block of an exit would send the next to land around.
+            List<InboundWays> inbound = places > 0 ? InboundBeside(r, fromA) : new List<InboundWays>();
+            var exits = new HashSet<int>();
+            foreach (InboundWays o in inbound) exits.UnionWith(o.ExitPieces);
             for (int place = 1; place <= places; place++)
             {
                 double back = place * queue.Spacing;
                 FlightPoint at = line.PointAt(line.Length - back);
-                if (PlaceClear(at, back, room, r, fromA, longest, ways) && !NearAny(exits, at, reach) && !NearAny(exits, line.PointAt(line.Length - back - reach), reach)) continue;
+                if (PlaceClear(at, back, room, r, fromA, longest, ways, inbound) && !NearAny(exits, at, reach) && !NearAny(exits, line.PointAt(line.Length - back - reach), reach)) continue;
                 places = place - 1;
             }
 
@@ -391,39 +474,54 @@ namespace OpenSquare.Core.Air
             return queue;
         }
 
-        /// <summary>The taxiway blocks landed planes stand on at the exits of the runways used the way this one is: a plane in line on one would send the next to land around.</summary>
-        HashSet<int> ExitPieces(int r, bool fromA)
+        /// <summary>Where landed planes go from one end of a runway: the stretches of taxiway (<see cref="TaxiRouter.Inbound"/>) and the taxiway blocks they stand on at its exits.</summary>
+        sealed class InboundWays
         {
-            var pieces = new HashSet<int>();
-            var seen = new HashSet<(int, bool, double, AircraftType, long, long)>();
-            Airfield.Runways[r].Direction(fromA, out double ux, out double uz);
-            for (int o = 0; o < Airfield.Runways.Count; o++)
+            public double[] Stretches;
+            public readonly HashSet<int> ExitPieces = new HashSet<int>();
+        }
+
+        readonly Dictionary<(int runway, bool fromA), InboundWays> m_Inbound = new Dictionary<(int, bool), InboundWays>();
+
+        InboundWays InboundOf(int o, bool from)
+        {
+            if (m_Inbound.TryGetValue((o, from), out InboundWays ways)) return ways;
+            ways = new InboundWays();
+            var stretches = new List<double>();
+            var exits = new List<(AircraftType type, int stand)>();
+            m_Net.Inbound(o, from, m_Taken[o], stretches, exits);
+            ways.Stretches = stretches.ToArray();
+            foreach ((AircraftType type, int stand) in exits)
             {
-                foreach (bool from in new[] { true, false })
+                TaxiRoute route = NewRoute(false, o, from, Airfield.StandId(stand), type);
+                if (!MakeArrival(route, stand, true)) continue;
+                foreach (int b in route.ExitBlocks)
                 {
-                    Airfield.Runways[o].Direction(from, out double ox, out double oz);
-                    if ((o == r || RunwayLayout.AreParallel(Airfield.Runways[r], Airfield.Runways[o])) && ux * ox + uz * oz < 0) continue;
-                    foreach (AircraftType t in TypesOf(o))
-                    {
-                        for (int k = 0; k < Airfield.Stands.Count; k++)
-                        {
-                            ArrivalTaxi way = m_Net.Arrival(o, from, t, k);
-                            if (way == null) continue;
-                            // The same exit and the same way on from it: the same blocks.
-                            FlightPoint on = way.TaxiIn.PointAt(way.PastHolding + 100);
-                            if (!seen.Add((o, from, way.ExitAlong, t, (long)Math.Round(on.X), (long)Math.Round(on.Z)))) continue;
-                            TaxiRoute route = NewRoute(false, o, from, Airfield.StandId(k), t);
-                            if (!MakeArrival(route, k)) continue;
-                            foreach (int b in route.ExitBlocks)
-                            {
-                                if (b < TaxiwayBlocks) pieces.Add(b);
-                            }
-                        }
-                    }
+                    if (b < TaxiwayBlocks) ways.ExitPieces.Add(b);
                 }
             }
 
-            return pieces;
+            m_Inbound[(o, from)] = ways;
+            return ways;
+        }
+
+        /// <summary>The landed planes' ways of every runway end used the way this one is: parallels the same way round, one at an angle either way.</summary>
+        List<InboundWays> InboundBeside(int r, bool fromA)
+        {
+            var all = new List<InboundWays>();
+            Runway own = Airfield.Runways[r];
+            own.Direction(fromA, out double ux, out double uz);
+            for (int o = 0; o < Airfield.Runways.Count; o++)
+            {
+                for (int end = 0; end < 2; end++)
+                {
+                    Airfield.Runways[o].Direction(end == 0, out double ox, out double oz);
+                    if ((o == r || RunwayLayout.AreParallel(own, Airfield.Runways[o])) && ux * ox + uz * oz < 0) continue;
+                    all.Add(InboundOf(o, end == 0));
+                }
+            }
+
+            return all;
         }
 
         bool NearAny(HashSet<int> pieces, FlightPoint p, double metres)
@@ -462,7 +560,7 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Whether a plane waiting in line at <paramref name="p"/>, <paramref name="back"/> metres behind the first, is clear of the runways, of the planes pushed back and on their way to the line, and of the landed ones.</summary>
-        bool PlaceClear(FlightPoint p, double back, double room, int r, bool fromA, AircraftType longest, List<FlightPath> ways)
+        bool PlaceClear(FlightPoint p, double back, double room, int r, bool fromA, AircraftType longest, List<FlightPath> ways, List<InboundWays> inbound)
         {
             for (int o = 0; o < Airfield.Runways.Count; o++)
             {
@@ -484,24 +582,11 @@ namespace OpenSquare.Core.Air
                 if (push != null && Near(push, p, room)) return false;
             }
 
-            Runway own = Airfield.Runways[r];
-            own.Direction(fromA, out double ux, out double uz);
-            for (int o = 0; o < Airfield.Runways.Count; o++)
+            foreach (InboundWays landed in inbound)
             {
-                Runway other = Airfield.Runways[o];
-                foreach (bool from in new[] { true, false })
+                for (int k = 0; k < landed.Stretches.Length / 4; k++)
                 {
-                    // Parallels are used the same way round; one at an angle may be used either way.
-                    other.Direction(from, out double ox, out double oz);
-                    if ((o == r || RunwayLayout.AreParallel(own, other)) && ux * ox + uz * oz < 0) continue;
-                    foreach (AircraftType t in TypesOf(o))
-                    {
-                        for (int k = 0; k < Airfield.Stands.Count; k++)
-                        {
-                            FlightPath way = m_Net.Arrival(o, from, t, k)?.TaxiIn;
-                            if (way != null && Near(way, p, room)) return false;
-                        }
-                    }
+                    if (SegmentDistance(landed.Stretches, k, p) < room) return false;
                 }
             }
 
@@ -621,7 +706,7 @@ namespace OpenSquare.Core.Air
                 if (!Ready(a, shut)) continue;
                 TaxiRoute route = NetworkRoute(a);
                 if (route == null) continue;
-                if (!HasPlace(route)) continue;
+                if (!HasPlace(route) || LandingFirst(route, a)) continue;
                 if (ExitInWay(a, route)) m_Blocked.Add(a.Id);
                 foreach (int b in route.PushBlocks) Wait(b, a);
                 foreach (int b in route.WayBlocks) Wait(b, a);
@@ -731,7 +816,7 @@ namespace OpenSquare.Core.Air
         {
             TaxiRoute route = NetworkRoute(a);
             if (route == null) return true;
-            return HasPlace(route) && CanFollow(route) && TryTake(route, a, route.PushBlocks, route.WayBlocks);
+            return HasPlace(route) && !LandingFirst(route, a) && CanFollow(route) && TryTake(route, a, route.PushBlocks, route.WayBlocks);
         }
 
         /// <summary>A departure for a line that has left its stand: its way, and how far its middle is from the holding position, metres (negative once it is lining up). Read live.</summary>
@@ -899,6 +984,61 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public bool ExitReady(Aircraft a) => m_Net == null || m_ExitKept.Contains(a.Id);
 
+        /// <summary>
+        /// Whether a plane may not start its approach yet because it would turn off
+        /// by the very taxiway a departure holds on, or is on its way to (an airport
+        /// with one way onto its runway): the two would send it around, again and
+        /// again. It lets those that have left their stands go first, and those that
+        /// have been ready for longer than <see cref="LandedFirstS"/>.
+        /// </summary>
+        public bool ExitIsAnEntryInUse(Aircraft a)
+        {
+            TaxiRoute exit = m_Net == null ? null : NetworkRoute(a);
+            if (exit == null) return false;
+            foreach (Aircraft o in m_Planes)
+            {
+                bool leaving = o.Phase == FlightPhase.Pushback || o.Phase == FlightPhase.TaxiOut || o.Phase == FlightPhase.Holding;
+                if (!leaving && !(o.Phase == FlightPhase.AtStand && o.Wait < -LandedFirstS)) continue;
+                TaxiRoute route = NetworkRoute(o);
+                if (route != null && Meet(route.HoldBlocks, exit.ExitBlocks)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a departure stays at its stand for a plane on its way down, or
+        /// landed and not yet past its exit: one that turns off where the departure
+        /// would hold, or that touches down before the departure, which takes its
+        /// whole way as it pushes back, has passed its exit. Once it has waited for
+        /// <see cref="LandedFirstS"/> it lets only the first kind go before it.
+        /// </summary>
+        bool LandingFirst(TaxiRoute route, Aircraft a)
+        {
+            foreach (Aircraft o in m_Planes)
+            {
+                if (o.Phase != FlightPhase.Approach && o.Phase != FlightPhase.Landing && o.Phase != FlightPhase.TaxiIn) continue;
+                TaxiRoute exit = NetworkRoute(o);
+                if (exit == null || (o.Phase == FlightPhase.TaxiIn && o.Agent.Distance > exit.ExitStop + PassedM)) continue;
+                if (Meet(route.HoldBlocks, exit.ExitBlocks)) return true;
+                if (o.Phase != FlightPhase.Approach || a.Wait < -LandedFirstS) continue;
+                double left = GoAround.SecondsToTouchdown(o), past = double.NegativeInfinity;
+                if (left > MostTaxiS) continue;
+                foreach (int b in exit.ExitBlocks)
+                {
+                    if (route.PushBlocks.Contains(b)) past = Math.Max(past, 0);
+                    if (route.ClaimOf(b, out TaxiClaim c)) past = Math.Max(past, c.To + route.Release);
+                }
+
+                if (past >= 0 && left < route.PushPath.Length / FlightPlans.PushbackSpeed + past / FlightPlans.TaxiSpeed + 20) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>An arrival further off than this is not waited for at the stand, seconds.</summary>
+        const double MostTaxiS = 600;
+
         /// <summary>Whether a plane landed on a runway has stood at its exit for longer than <see cref="HeldUpS"/>, always false at an airport of the old layout.</summary>
         public bool ExitHeldUp(int runway)
         {
@@ -951,6 +1091,15 @@ namespace OpenSquare.Core.Air
             }
 
             return false;
+        }
+
+        /// <summary>Seconds a plane still on the approach will keep the runway from its touchdown, over the network.</summary>
+        public double SecondsToLand(Aircraft a)
+        {
+            TaxiRoute route = NetworkRoute(a);
+            if (route == null || a.Type == null) return 0;
+            FlightPath landing = m_Net.Arrival(a.Runway, a.FromA, a.Type, Airfield.StandIndex(a.Stand))?.Landing;
+            return TaxiRouter.LandingSeconds(landing?.Length ?? 0, a.Type.ApproachSpeed, route.ExitSpeed, a.Type.Braking) + route.ClearAt / (FlightPlans.TaxiSpeed * 0.8) + 1;
         }
 
         /// <summary>

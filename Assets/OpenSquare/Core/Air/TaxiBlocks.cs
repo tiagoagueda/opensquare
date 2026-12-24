@@ -173,7 +173,7 @@ namespace OpenSquare.Core.Air
         readonly List<int> m_Near = new List<int>();
 
         /// <summary>The airport the blocks are of (rebuilt when it changes).</summary>
-        public Airfield Airfield { get; }
+        public Airfield Airfield { get; private set; }
 
         /// <summary>How many blocks the taxiway is cut into (0 without a taxiway).</summary>
         public int TaxiwayBlocks { get; }
@@ -233,7 +233,12 @@ namespace OpenSquare.Core.Air
             m_Holder = new int[Count];
             m_Shared = new int[Count];
             m_In = new bool[Count];
-            if (m_Net != null) m_Queues = new TaxiQueue[runways * 2];
+            if (m_Net != null)
+            {
+                m_Queues = new TaxiQueue[runways * 2];
+                m_Taken = TakenBy();
+            }
+
             m_Pending = new long[Count];
             m_PendingId = new int[Count];
             m_Runways = new RunwayBlock[airfield.Runways.Count];
@@ -530,11 +535,7 @@ namespace OpenSquare.Core.Air
         public void Begin(IReadOnlyList<Aircraft> planes, bool shut)
         {
             Clear();
-            m_Planes.Clear();
-            foreach (Aircraft a in planes)
-            {
-                if (a.AirfieldId == Airfield.Id) m_Planes.Add(a);
-            }
+            See(planes);
 
             if (m_Net != null)
             {
@@ -595,6 +596,16 @@ namespace OpenSquare.Core.Air
 
                         break;
                 }
+            }
+        }
+
+        /// <summary>The planes the blocks are asked about: those of this airport, as they are now.</summary>
+        public void See(IReadOnlyList<Aircraft> planes)
+        {
+            m_Planes.Clear();
+            foreach (Aircraft a in planes)
+            {
+                if (a.AirfieldId == Airfield.Id) m_Planes.Add(a);
             }
         }
 

@@ -670,63 +670,163 @@ namespace OpenSquare.Core.Air
             return 2 * metres / Math.Max(1, v + exit);
         }
 
+        /// <summary>One place a landed plane may leave a runway by on its way to a stand: the same for every type.</summary>
+        sealed class ExitWay
+        {
+            public Tree Tree;
+            public List<int> Nodes;
+
+            /// <summary>From the landing threshold to the exit, how far it turns the plane (degrees), how long it is up to the holding distance and what the way from it to the stand costs.</summary>
+            public double Along, Turn, Clear, Cost;
+        }
+
+        readonly Dictionary<(int runway, bool fromA, int stand), List<ExitWay>> m_Exits = new Dictionary<(int, bool, int), List<ExitWay>>();
+
+        List<ExitWay> ExitsOf(int r, bool fromA, int stand)
+        {
+            if (m_Exits.TryGetValue((r, fromA, stand), out List<ExitWay> exits)) return exits;
+            exits = new List<ExitWay>();
+            Runway rw = m_Field.Runways[r];
+            rw.Direction(fromA, out double ux, out double uz);
+            foreach (Join join in m_Joins[r])
+            {
+                Tree tree = TreeOf(stand, m_Part[join.Node], true);
+                if (double.IsInfinity(tree.Cost[join.Node])) continue;
+                List<int> nodes = NodesTo(tree, join.Node);
+                nodes.Reverse();
+                double turn = ExitTurn(r, nodes, tree, stand, ux, uz, HoldingOf(r), out double clear);
+                exits.Add(new ExitWay { Tree = tree, Nodes = nodes, Along = fromA ? join.Along : rw.Length - join.Along, Turn = turn, Clear = clear, Cost = tree.Cost[join.Node] });
+            }
+
+            m_Exits[(r, fromA, stand)] = exits;
+            return exits;
+        }
+
+        /// <summary>The exit that suits a landed plane's speed, the speed it turns off at and whether it has to taxi back to it; null when none leads to the stand.</summary>
+        ExitWay ChooseExit(int r, bool fromA, AircraftType type, int stand, out double exitSpeed, out bool isRapid, out bool goesBack)
+        {
+            Runway rw = m_Field.Runways[r];
+            double v = type.ApproachSpeed, braking = Math.Max(1, type.Braking);
+            // Where it has braked to taxiing speed, from the threshold.
+            double stopped = rw.Start(fromA).GroundDistanceTo(FlightPlans.RollOut(rw, fromA, type));
+            ExitWay best = null;
+            double bestCost = double.PositiveInfinity;
+            exitSpeed = FlightPlans.TaxiSpeed;
+            isRapid = goesBack = false;
+            foreach (ExitWay e in ExitsOf(r, fromA, stand))
+            {
+                bool rapid = e.Turn <= AerodromeCode.RapidExitMaxDeg + 0.5;
+                // On a short exit no faster than it can stop from before the taxiway it leads to.
+                double speed = rapid
+                    ? Math.Max(FlightPlans.TaxiSpeed, Math.Min(RapidExitSpeed(rw.Length), Math.Sqrt(2 * ExitDecel * Math.Max(1, e.Clear))))
+                    : FlightPlans.TaxiSpeed;
+                double avail = e.Along - FlightPlans.AimPointM, need = Math.Max(0, v * v - speed * speed) / (2 * braking);
+                double seconds;
+                bool back = false;
+                if (avail > 0 && need <= avail + 1e-6) seconds = LandingSeconds(avail, v, speed, braking) + (e.Turn > SharpTurnDeg ? SharpTurnS : 0);
+                else
+                {
+                    back = true;
+                    speed = FlightPlans.TaxiSpeed;
+                    seconds = LandingSeconds(stopped - FlightPlans.AimPointM, v, speed, braking) + TurnRoundS + Math.Abs(stopped - e.Along) / FlightPlans.TaxiSpeed;
+                }
+
+                double cost = 2 * seconds + e.Cost / FlightPlans.TaxiSpeed + (back ? BackS : 0);
+                if (cost >= bestCost - 1e-6) continue;
+                best = e;
+                bestCost = cost;
+                exitSpeed = speed;
+                isRapid = rapid && !back;
+                goesBack = back;
+            }
+
+            return best;
+        }
+
+        /// <summary>Where a parked plane's taxiing in is lined up with its stand, before it.</summary>
+        FlightPoint LeadOf(int stand, AircraftType type)
+        {
+            Stand s = m_Field.Stands[stand];
+            return s.ParkedAt(type).Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -FlightPlans.StandLeadM);
+        }
+
+        /// <summary>
+        /// Where landed planes of some types go from one end of a runway: the
+        /// stretches of taxiway from the exits they choose to the stands, each
+        /// once (x, z, to x, z), and, for each exit with each way on from it, a
+        /// type and a stand that use it. Far cheaper than every plane's path.
+        /// </summary>
+        public void Inbound(int r, bool fromA, IEnumerable<AircraftType> types, List<double> stretches, List<(AircraftType type, int stand)> exits)
+        {
+            if (r < 0 || r >= m_Joins.Length || m_Joins[r].Count == 0) return;
+            var edges = new HashSet<int>();
+            var ends = new HashSet<(int stand, int edge, int from)>();
+            var seen = new HashSet<(double along, bool back, AircraftType type, long x, long z)>();
+            foreach (AircraftType type in types)
+            {
+                for (int k = 0; k < m_Field.Stands.Count; k++)
+                {
+                    ExitWay e = ChooseExit(r, fromA, type, k, out double _, out bool _, out bool back);
+                    if (e == null) continue;
+                    for (int i = 0; i + 1 < e.Nodes.Count; i++)
+                    {
+                        int edge = EdgeBetween(e.Nodes[i], e.Nodes[i + 1]);
+                        if (edges.Add(edge)) AddStretch(stretches, NodePoint(e.Nodes[i]), NodePoint(e.Nodes[i + 1]));
+                    }
+
+                    FlightPoint lead = LeadOf(k, type), off = OnEdge(e.Tree.Edge, lead, out double _);
+                    int last = e.Nodes[e.Nodes.Count - 1];
+                    if (ends.Add((k, e.Tree.Edge, last)))
+                    {
+                        AddStretch(stretches, NodePoint(last), off);
+                        AddStretch(stretches, off, m_Field.Stands[k].Point);
+                    }
+
+                    // The same exit and the same way on from it.
+                    FlightPoint on = Onward(e, off, lead, e.Clear + type.Length * 0.5 + 100);
+                    if (seen.Add((e.Along, back, type, (long)Math.Round(on.X), (long)Math.Round(on.Z)))) exits.Add((type, k));
+                }
+            }
+        }
+
+        static void AddStretch(List<double> into, FlightPoint a, FlightPoint b)
+        {
+            into.Add(a.X);
+            into.Add(a.Z);
+            into.Add(b.X);
+            into.Add(b.Z);
+        }
+
+        /// <summary>The point <paramref name="metres"/> along the way from an exit over its nodes to the stand's taxiway and lead-in.</summary>
+        FlightPoint Onward(ExitWay e, FlightPoint off, FlightPoint lead, double metres)
+        {
+            FlightPoint at = NodePoint(e.Nodes[0]);
+            for (int i = 1; i <= e.Nodes.Count + 1; i++)
+            {
+                FlightPoint next = i < e.Nodes.Count ? NodePoint(e.Nodes[i]) : i == e.Nodes.Count ? off : lead;
+                double leg = at.GroundDistanceTo(next);
+                if (leg >= metres) return leg > 1e-9 ? FlightPoint.Lerp(at, next, metres / leg) : next;
+                metres -= leg;
+                at = next;
+            }
+
+            return at;
+        }
+
         /// <summary>A landed plane's way to stand <paramref name="stand"/> (its place), by the exit that suits its speed; null for a stand or runway the airport has not.</summary>
         public ArrivalTaxi Arrival(int r, bool fromA, AircraftType type, int stand)
         {
             if (type == null || stand < 0 || stand >= m_Field.Stands.Count || r < 0 || r >= m_Joins.Length || m_Joins[r].Count == 0) return null;
             if (m_In.TryGetValue((r, fromA, stand, type), out ArrivalTaxi way)) return way;
+            ExitWay best = ChooseExit(r, fromA, type, stand, out double bestSpeed, out bool bestRapid, out bool bestBack);
+            if (best == null) return null;
             Runway rw = m_Field.Runways[r];
             rw.Direction(fromA, out double ux, out double uz);
             FlightPoint start = rw.Start(fromA);
-            double v = type.ApproachSpeed, braking = Math.Max(1, type.Braking), hold = HoldingOf(r);
-            // Where it has braked to taxiing speed, from the threshold.
-            double stopped = start.GroundDistanceTo(FlightPlans.RollOut(rw, fromA, type));
-
-            int best = -1;
-            double bestCost = double.PositiveInfinity, bestSpeed = 0;
-            bool bestRapid = false, bestBack = false;
-            List<int> bestNodes = null;
-            Tree bestTree = null;
-            for (int j = 0; j < m_Joins[r].Count; j++)
-            {
-                Join join = m_Joins[r][j];
-                Tree tree = TreeOf(stand, m_Part[join.Node], true);
-                if (double.IsInfinity(tree.Cost[join.Node])) continue;
-                List<int> nodes = NodesTo(tree, join.Node);
-                nodes.Reverse();
-                double along = fromA ? join.Along : rw.Length - join.Along;
-                double turn = ExitTurn(r, nodes, tree, stand, ux, uz, hold, out double clear);
-                bool rapid = turn <= AerodromeCode.RapidExitMaxDeg + 0.5;
-                // On a short exit no faster than it can stop from before the taxiway it leads to.
-                double speed = rapid
-                    ? Math.Max(FlightPlans.TaxiSpeed, Math.Min(RapidExitSpeed(rw.Length), Math.Sqrt(2 * ExitDecel * Math.Max(1, clear))))
-                    : FlightPlans.TaxiSpeed;
-                double avail = along - FlightPlans.AimPointM, need = Math.Max(0, v * v - speed * speed) / (2 * braking);
-                double seconds;
-                bool back = false;
-                if (avail > 0 && need <= avail + 1e-6) seconds = LandingSeconds(avail, v, speed, braking) + (turn > SharpTurnDeg ? SharpTurnS : 0);
-                else
-                {
-                    back = true;
-                    speed = FlightPlans.TaxiSpeed;
-                    seconds = LandingSeconds(stopped - FlightPlans.AimPointM, v, speed, braking) + TurnRoundS + Math.Abs(stopped - along) / FlightPlans.TaxiSpeed;
-                }
-
-                double cost = 2 * seconds + tree.Cost[join.Node] / FlightPlans.TaxiSpeed + (back ? BackS : 0);
-                if (cost < bestCost - 1e-6)
-                {
-                    best = j;
-                    bestCost = cost;
-                    bestSpeed = speed;
-                    bestRapid = rapid && !back;
-                    bestBack = back;
-                    bestNodes = nodes;
-                    bestTree = tree;
-                }
-            }
-
-            if (best < 0) return null;
-            double exit = fromA ? m_Joins[r][best].Along : rw.Length - m_Joins[r][best].Along;
+            double hold = HoldingOf(r), stopped = start.GroundDistanceTo(FlightPlans.RollOut(rw, fromA, type));
+            List<int> bestNodes = best.Nodes;
+            Tree bestTree = best.Tree;
+            double exit = best.Along;
             way = new ArrivalTaxi { Rapid = bestRapid, Backtracks = bestBack, ExitSpeed = bestSpeed, ExitAlong = exit };
             FlightPoint On(double along, double left) => start.Moved(ux, uz, along).Moved(-uz, ux, left);
             var corners = new List<FlightPoint>();
@@ -743,7 +843,7 @@ namespace OpenSquare.Core.Air
             corners.Add(On(exit, 0));
             for (int i = 1; i < bestNodes.Count; i++) corners.Add(NodePoint(bestNodes[i]));
             Stand s = m_Field.Stands[stand];
-            FlightPoint at = s.ParkedAt(type), lead = at.Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -FlightPlans.StandLeadM);
+            FlightPoint at = s.ParkedAt(type), lead = LeadOf(stand, type);
             corners.Add(OnEdge(bestTree.Edge, lead, out double _));
             corners.Add(lead);
             corners.Add(at);

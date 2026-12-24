@@ -515,6 +515,162 @@ namespace OpenSquare.Tests
             Assert.That(traffic.Landings, Is.GreaterThan(before + 10), "it goes on over the taxiways left");
         }
 
+        // ---------------------------------------------------------------- one way in, large airports, edits, loads
+
+        /// <summary>A runway with one link in its middle: every plane goes on and off by it.</summary>
+        static Airfield OneLink(double movements)
+        {
+            var rw = new AirportRunway(0, 0, 90, 2_800, 45, 10, 10);
+            var lines = new List<(IReadOnlyList<(float x, float z)>, CodeLetter)>
+            {
+                (new List<(float, float)> { (0f, 0f), (0f, 250f) }, CodeLetter.E),
+                (new List<(float, float)> { (-400f, 250f), (400f, 250f) }, CodeLetter.E),
+            };
+            var f = new Airfield(3) { Network = new TaxiNetwork(rw, lines, 90f), MovementsPerHour = movements };
+            f.Runways.Add(rw.ToFlightRunway());
+            f.HoldingM.Add(90);
+            for (int k = 0; k < 5; k++) f.Stands.Add(new Stand(-300 + 150 * k, 10, 400, 0));
+            return f;
+        }
+
+        /// <summary>Up to three parallel runways, one above the other, and a row of stands: the most ways a drawn airport asks for.</summary>
+        static Airfield Large(int stands, int runways)
+        {
+            var first = new AirportRunway(0, 0, 90, 3_600, 45, 10, 10);
+            (IReadOnlyList<(float x, float z)>, CodeLetter) T(params (float x, float z)[] p) => (p.ToList(), CodeLetter.F);
+            var lines = new List<(IReadOnlyList<(float x, float z)>, CodeLetter)>
+            {
+                T((-1_770f, 190f), (1_770f, 190f)), T((-1_770f, 290f), (1_770f, 290f)), T((-1_770f, 0f), (-1_770f, 290f)), T((1_770f, 0f), (1_770f, 290f)),
+                T((0f, 190f), (0f, 290f)), T((900f, 190f), (900f, 290f)), T((-900f, 190f), (-900f, 290f)),
+                (TaxiNetwork.RapidExit(first, (200f, 0f), (900f, 190f)), CodeLetter.F), (TaxiNetwork.RapidExit(first, (-200f, 0f), (-900f, 190f)), CodeLetter.F),
+            };
+            var others = new List<(AirportRunway, float)>();
+            var all = new List<AirportRunway> { first };
+            for (int r = 1; r < runways; r++)
+            {
+                float z = -1_200f * r;
+                var rw = new AirportRunway(0, z, 90, 3_600, 45, 10, 10);
+                all.Add(rw);
+                others.Add((rw, 90f));
+                lines.Add(T((-1_200f, z + 1_390f), (-1_200f, z + 200f)));
+                lines.Add(T((1_200f, z + 1_390f), (1_200f, z + 200f)));
+                lines.Add(T((-1_770f, z + 200f), (1_770f, z + 200f)));
+                lines.Add(T((-1_770f, z + 200f), (-1_770f, z)));
+                lines.Add(T((1_770f, z + 200f), (1_770f, z)));
+            }
+
+            var f = new Airfield(9) { MovementsPerHour = 28 * runways, Network = new TaxiNetwork(first, lines, 90f, others) };
+            int id = 11;
+            foreach (AirportRunway rw in all)
+            {
+                Runway a = rw.ToFlightRunway();
+                a.Id = id++;
+                f.Runways.Add(a);
+                f.HoldingM.Add(90);
+            }
+
+            for (int k = 0; k < stands; k++) f.Stands.Add(new Stand(-1_700 + 3_400.0 * k / stands, 10, 460, 0) { Id = 100 + k });
+            return f;
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void WithOneWayOntoTheRunwayPlanesTakeTurns()
+        {
+            foreach (uint seed in new uint[] { 1, 2, 3 })
+            {
+                AirTraffic traffic = Busy(OneLink(10), new[] { Jet(), Turboprop(), Heavy() }, 8, "one link", seed);
+                Assert.That(traffic.Landings, Is.GreaterThan(8 * 2));
+                Assert.That(traffic.GoArounds, Is.LessThanOrEqualTo(traffic.Landings / 5), "landings and departures do not send each other round");
+            }
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ALargeAirportNeverStopsTheGameForSeconds()
+        {
+            Airfield f = Large(100, 3);
+            var types = new[] { Jet(), Turboprop(), Heavy() };
+            var traffic = new AirTraffic { Seed = 3 };
+            var watch = Stopwatch.StartNew();
+            double worst = 0;
+            for (double t = 0; t < 3_600; t += 0.5)
+            {
+                double at = watch.Elapsed.TotalMilliseconds;
+                traffic.Step(0.5, new[] { f }, types, Bounds);
+                worst = Math.Max(worst, watch.Elapsed.TotalMilliseconds - at);
+            }
+
+            TestContext.WriteLine($"100 stands, 3 runways: worst step {worst:0} ms, {traffic.Landings} landings");
+            Assert.That(worst, Is.LessThan(1_500));
+            Assert.That(traffic.Landings, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AnEditElsewhereKeepsAnAirportsWays()
+        {
+            var types = new[] { Jet(), Turboprop() };
+            Airfield before = Field(10, true, false, 30);
+            // Read anew after an edit to another airport: another object over the same network.
+            Airfield Again(int stands)
+            {
+                Airfield g = Field(stands, true, false, 30);
+                g.Network = before.Network;
+                return g;
+            }
+
+            var a = new AirTraffic { Seed = 6 };
+            var b = new AirTraffic { Seed = 6 };
+            for (int i = 0; i < 3_600; i++)
+            {
+                a.Step(0.5, new[] { before }, types, Bounds);
+                b.Step(0.5, new[] { before }, types, Bounds);
+            }
+
+            TaxiRouter ways = before.Router;
+            Airfield same = Again(10);
+            for (int i = 0; i < 3_600; i++)
+            {
+                a.Step(0.5, new[] { before }, types, Bounds);
+                b.Step(0.5, new[] { same }, types, Bounds);
+            }
+
+            Assert.That(same.Router, Is.SameAs(ways));
+            Assert.That(Bytes(b), Is.EqualTo(Bytes(a)), "and nothing in the traffic changes for it");
+            Airfield other = Again(9);
+            b.Step(0.5, new[] { other }, types, Bounds);
+            Assert.That(other.Router, Is.Not.SameAs(ways), "a stand taken away makes the ways anew");
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ATrafficLoadedAtAnyMomentStepsAsTheRunningOne()
+        {
+            var types = new[] { Jet(), Turboprop(), Heavy() };
+            foreach (Func<Airfield> make in new Func<Airfield>[] { () => Field(10, true, true, 40), () => OneLink(10), () => Preset("hub-starter").Item2 })
+            {
+                var a = new AirTraffic { Seed = 21 };
+                Airfield here = make(), there = make();
+                for (int i = 0; i < 2 * 3_600 * 2; i++)
+                {
+                    AirTraffic b = null;
+                    if (i % 41 == 40)
+                    {
+                        b = new AirTraffic();
+                        using var r = new BinaryReader(new MemoryStream(Bytes(a)));
+                        b.Read(r, AirTraffic.FormatVersion);
+                    }
+
+                    a.Step(0.5, new[] { here }, types, Bounds);
+                    if (b == null) continue;
+                    b.Step(0.5, new[] { there }, types, Bounds);
+                    Assert.That(Bytes(b), Is.EqualTo(Bytes(a)), $"step {i}");
+                }
+
+                Assert.That(a.Landings, Is.GreaterThan(0));
+            }
+        }
+
         [Test]
         public void TheCostOfSeveralBusyAirportsOverNetworks()
         {
