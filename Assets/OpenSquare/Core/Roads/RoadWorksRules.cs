@@ -277,17 +277,18 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
-            // Never every running lane at once.
+            // Never every running lane at once: where one phase would close them all (the other then closes none).
             var running = new List<int>();
-            bool open = false;
+            bool open = false, shut = false;
             for (int i = 0; i < n; i++)
             {
                 if (!RunningLane(types[i])) continue;
                 running.Add(i);
                 open |= !closed[i];
+                shut |= closed[i];
             }
 
-            if (!open)
+            if (!open || !shut)
             {
                 for (int j = 0; j < running.Count; j++) closed[running[j]] = running.Count > 1 && (j < (running.Count + 1) / 2) == first;
             }

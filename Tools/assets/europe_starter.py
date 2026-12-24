@@ -119,7 +119,7 @@ def bollard(m):
 
 @asset("traffic-cone", "Traffic cone",
        "An orange cone with two reflective white bands on a black rubber foot, 75 cm tall: a row of them marks off a lane.",
-       "prop", basement_levels=0, depth_m=0.1, footing=(0.4, 0.4))
+       "prop", basement_levels=0, depth_m=0.3, footing=(0.4, 0.4))
 def traffic_cone(m):
     m.box("rubber", -0.2, 0.2, 0.0, 0.05, -0.2, 0.2)
     m.frustum("paint_orange", 0, 0, 0.145, 0.03, 0.05, 0.75, seg=10)
@@ -131,7 +131,7 @@ def traffic_cone(m):
 
 @asset("works-barrier", "Works barrier",
        "A red and white barrier board on rubber feet with a yellow lamp at each end, 2 m wide: it stands across a closed lane or road.",
-       "prop", basement_levels=0, depth_m=0.1, footing=(2.0, 0.6))
+       "prop", basement_levels=0, depth_m=0.3, footing=(2.0, 0.6))
 def works_barrier(m):
     for x in (-0.8, 0.8):
         m.box("rubber", x - 0.1, x + 0.1, 0.0, 0.1, -0.3, 0.3)
@@ -145,7 +145,7 @@ def works_barrier(m):
 
 @asset("pedestrian-barrier", "Pedestrian barrier",
        "A 2 m plastic barrier with a handrail and a low board a cane can feel: it keeps people out of a trench and leads them round it.",
-       "prop", basement_levels=0, depth_m=0.1, footing=(2.0, 0.5))
+       "prop", basement_levels=0, depth_m=0.3, footing=(2.0, 0.5))
 def pedestrian_barrier(m):
     for x in (-0.85, 0.85):
         m.box("rubber", x - 0.05, x + 0.05, 0.0, 0.06, -0.25, 0.25)
@@ -1104,6 +1104,7 @@ ICONS = {
     "pillar-box": "mail", "cycle-stands": "bike", "recycling-bins": "recycle", "bus-stop-pole": "signpost",
     "tree-plane": "trees", "tree-cypress": "tree-pine", "tree-stone-pine": "trees", "tree-birch": "trees",
     "tree-spruce": "tree-pine",
+    "traffic-cone": "traffic-cone", "works-barrier": "construction", "pedestrian-barrier": "fence",
 }
 
 
