@@ -414,7 +414,7 @@ namespace OpenSquare.UI
             Rule("undo-2", Translations.Mark("Motorcycles park where they usually do in this region"), Core.Traffic.MotorcycleParking.Region);
             Rule("motorbike", Translations.Mark("Motorcycles park in motorcycle bays only"), Core.Traffic.MotorcycleParking.BaysOnly);
             Rule("square-parking", Translations.Mark("Motorcycles also park in car bays, several to a bay"), Core.Traffic.MotorcycleParking.CarBays);
-            Rule("footprints", Translations.Mark("Motorcycles also park on pavements at least 3 metres wide"), Core.Traffic.MotorcycleParking.Pavements);
+            Rule("footprints", Translations.Mark("Motorcycles also park on wide pavements"), Core.Traffic.MotorcycleParking.Pavements);
             row.Add(Ui.Box("os-lane-gap"));
             row.Add(LaneEditorHud.LaneButton("coins", Translations.Mark("Motorcycles pay their share of a bay's charge"), !r.MotorcyclesFree, true,
                 () => Enqueue(selected, r.WithMotorcycles(r.Motorcycles, !r.MotorcyclesFree))));
