@@ -197,12 +197,12 @@
   },
   "asset/core.vehicles-airport/gse-ambulift": {
    "models": {
-    "core.vehicles-airport/gse-ambulift": "dac107bdf81af82e339cd34de4bf2bb1cd3792d52f141d250d7e785c2b501c60"
+    "core.vehicles-airport/gse-ambulift": "24d3ee578a50c6118667bdc2985e0445f95323348041b5046b94e576f7bfde33"
    }
   },
   "asset/core.vehicles-airport/gse-ambulift-e": {
    "models": {
-    "core.vehicles-airport/gse-ambulift-e": "8e58874fafecce0c2e6528bbeaab46f9d46e31941fd83f29048416b7915b9724"
+    "core.vehicles-airport/gse-ambulift-e": "0c1e98a7f375007af0d4be235db1a42afa15c7901c830ed63d9231bb7bcadc03"
    }
   },
   "asset/core.vehicles-airport/gse-apron-bus": {

@@ -385,7 +385,7 @@ def ambulift(m, e):
     c = m.child("lift", (0.0, 1.9, 0.0))
     c.box("paint_white", -1.2, 1.2, 0.0, 1.9, -hl + 0.3, hl - 3.0)                    # the cabin
     c.box("glass", -1.22, 1.22, 0.8, 1.6, -hl + 0.6, hl - 3.3)
-    c.box("blue_paint", -1.23, 1.23, 1.7, 1.9, -hl + 0.3, hl - 3.0)                  # the PRM stripe
+    c.box("blue_paint", -1.23, 1.23, 1.68, 1.88, -hl + 0.28, hl - 3.02)              # the PRM stripe, just under the roof
     c.box("rubber", -1.2, 1.2, 0.0, 1.9, hl - 3.0, hl - 2.8)
     beacon(m, 0.0, 2.5, hl - 1.4)
     drive_mark(m, e, R * 1.1, 0.5, -hl + 3.0)
