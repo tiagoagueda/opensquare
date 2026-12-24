@@ -159,15 +159,43 @@ namespace OpenSquare.Tests
             Assert.AreEqual(stock, a.Plan.Fuel.StockL);
             Assert.AreEqual(0, supply.TakeNotices().Count);
             supply.StepTo(a, 12, Seed, null, 0, MsPerTick, Calm);
+            Assert.AreEqual(stock, a.Plan.Fuel.StockL, "day 10's fuel had come before it broke: two more days are missed");
+            Assert.AreEqual(0, supply.TakeNotices().Count);
+            supply.StepTo(a, 13, Seed, null, 0, MsPerTick, Calm);
             Assert.Greater(a.Plan.Fuel.StockL, stock);
             Assert.AreEqual(FuelNoticeKind.PipelineBack, supply.TakeNotices().Single().Kind);
 
-            supply.Disrupt(a, FuelReceiptMode.Pipeline, 12, 30);
-            supply.Disrupt(a, FuelReceiptMode.Pipeline, 12, 0);
-            Assert.IsFalse(AirportFuel.IsDown(a.Plan, FuelReceiptMode.Pipeline, 13));
+            supply.Disrupt(a, FuelReceiptMode.Pipeline, 13, 1);
+            a.Plan.Fuel.StockL = 0;
+            supply.StepTo(a, 14, Seed, null, 0, MsPerTick, Calm);
+            Assert.AreEqual(0, a.Plan.Fuel.StockL, "a break of one day is felt");
+            supply.StepTo(a, 15, Seed, null, 0, MsPerTick, Calm);
+            Assert.Greater(a.Plan.Fuel.StockL, 0);
+            supply.TakeNotices();
+
+            supply.Disrupt(a, FuelReceiptMode.Pipeline, 15, 30);
+            supply.Disrupt(a, FuelReceiptMode.Pipeline, 15, 0);
+            Assert.IsFalse(AirportFuel.IsDown(a.Plan, FuelReceiptMode.Pipeline, 16));
             CollectionAssert.AreEqual(new[] { FuelNoticeKind.PipelineBreak, FuelNoticeKind.PipelineBack }, supply.TakeNotices().Select(n => n.Kind));
-            supply.Disrupt(a, FuelReceiptMode.Pipeline, 12, 0);
+            supply.Disrupt(a, FuelReceiptMode.Pipeline, 15, 0);
             Assert.AreEqual(0, supply.TakeNotices().Count, "nothing to end");
+        }
+
+        [Test]
+        public void AnAirportStillBeingBuiltHasNoStrikesAndNoTankers()
+        {
+            AerodromeRules r = Rules(("strikes_per_year", "365"), ("pipeline_breaks_per_year", "0"));
+            (_, Airport a, AirportPart farm) = Farm();
+            Rack(a, farm);
+            a.OpensDay = 20;
+            var supply = new AirportFuelSupply();
+            supply.StepTo(a, 10, Seed, null, 0, MsPerTick, r);
+            a.Plan.Fuel.StockL = 0;
+            supply.StepTo(a, 19, Seed, null, 0, MsPerTick, r);
+            Assert.AreEqual(0, supply.TakeNotices().Count);
+            Assert.AreEqual(0, supply.Tankers.Trips.Count);
+            supply.StepTo(a, 20, Seed, null, 0, MsPerTick, r);
+            Assert.AreEqual(FuelNoticeKind.Strike, supply.TakeNotices().Single().Kind);
         }
 
         // ---------------------------------------------------------------- the low-stock notice
@@ -288,6 +316,45 @@ namespace OpenSquare.Tests
             Assert.AreEqual(1_000_000, LinkOf(map, b, third, 10, r).LitresPerDay, "the other airport gets the rest of the day's fuel");
         }
 
+        [Test]
+        public void ARefineryReachedStraightAndOverTheNetworkGivesItsFuelOnce()
+        {
+            (_, Airport a, AirportPart farm) = Farm(m3: 30_000);
+            AirportPart straight = Pipe(a, farm), over = Pipe(a, farm);
+            over.Points[1] = (over.Points[1].x, over.Points[1].z + 5_000f);
+            var map = new FuelMap { Pipes = new OilPipelines() };
+            Assert.IsNotNull(map.Pipes.Build("oil.products_250", End(straight, -200), End(over, 50), 1, out string reason), reason);
+            // At the straight one's end, and within reach of the network, whose room is 6 250 m³ a day.
+            var refinery = new FuelSource { Kind = FuelSourceKind.Refinery, At = End(straight), LitresPerDay = 3_000_000 };
+            map.Sources.Add(refinery);
+            AerodromeRules r = Rules(("assumed_supplier_pct", "0"), ("pipeline_breaks_per_year", "0"));
+            map.Link(a.Plan, 10, r);
+            Assert.AreEqual(FuelSourceKind.PipeNetwork, a.Plan.Fuel.Links[over.Id].Kind);
+            Assert.AreEqual(3_000_000, a.Plan.Fuel.Links[straight.Id].LitresPerDay);
+            Assert.AreEqual(0, a.Plan.Fuel.Links[over.Id].LitresPerDay, "it has given all it makes to the first");
+        }
+
+        [Test]
+        public void APipelineAtNoFarmTakesNothingFromTheOthersSource()
+        {
+            (_, Airport a, AirportPart farm) = Farm(m3: 30_000);
+            var stray = new AirportPart { Kind = AirportPartKind.FuelPipeline };
+            stray.Points.Add((farm.At.x - 3_000f, farm.At.z - 2_000f));
+            stray.Points.Add((farm.At.x - 3_000f, farm.At.z));
+            stray = a.Plan.Add(stray);
+            AirportPart pipe = Pipe(a, farm);
+            var map = new FuelMap();
+            var refinery = new FuelSource { Kind = FuelSourceKind.Refinery, At = End(pipe), LitresPerDay = 3_000_000 };
+            map.Sources.Add(refinery);
+            AerodromeRules r = Rules(("assumed_supplier_pct", "0"), ("pipeline_breaks_per_year", "0"));
+            var supply = new AirportFuelSupply();
+            supply.StepTo(a, 9, Seed, map, 0, MsPerTick, r);
+            a.Plan.Fuel.StockL = 0;
+            supply.StepTo(a, 10, Seed, map, 0, MsPerTick, r);
+            Assert.AreEqual(3_000_000, a.Plan.Fuel.DeliveredPipelineL);
+            Assert.AreEqual(0, refinery.LeftL(10));
+        }
+
         // ---------------------------------------------------------------- road tankers
 
         sealed class Roads : IFuelRoads
@@ -366,6 +433,48 @@ namespace OpenSquare.Tests
             for (long d = 12; d < 30; d++) book.Advance(d);
             Assert.LessOrEqual(supply.Tankers.OnTheWayL(a.Number), AirportFuel.CapacityL(a.Plan, 29, Calm));
             Assert.Greater(supply.Tankers.OnTheWayL(a.Number), AirportFuel.CapacityL(a.Plan, 29, Calm) - 36_000);
+        }
+
+        [Test]
+        public void ASmallFarmFarFromItsSourceIsKeptSupplied()
+        {
+            // 333 m³ usable, 100 m³ a day, and a drive of 8 km takes six days of the fast calendar.
+            (AirportBook book, Airport a, AirportPart farm) = Farm(m3: 500);
+            AirportPart rack = Rack(a, farm, tankers: 8, bays: 2);
+            var map = new FuelMap();
+            map.Sources.Add(new FuelSource { Kind = FuelSourceKind.Depot, At = new MapPoint((int)rack.At.x, (int)rack.At.z + 8_000) });
+            var supply = new AirportFuelSupply();
+            const ulong day = 3_600;
+            book.FuelDay = (x, d) => supply.StepTo(x, d, Seed, map, (ulong)d * day, MsPerTick, Calm);
+            long ownFuel = 0;
+            for (long d = 0; d < 150; d++)
+            {
+                if (d == 50) ownFuel = a.Plan.Fuel.OwnFuelLandings;
+                book.Advance(d);
+                for (ulong t = 0; t < day; t += 30)
+                {
+                    if (t % 360 == 0) AirportFuel.Draw(a.Plan, d, 10_000, Calm);
+                    supply.Tankers.Update((ulong)d * day + t, MsPerTick, book, null, Calm);
+                }
+            }
+
+            Assert.AreEqual(ownFuel, a.Plan.Fuel.OwnFuelLandings, "no plane went without once the tankers had caught up");
+            Assert.Greater(a.Plan.Fuel.StockL, 0);
+        }
+
+        [Test]
+        public void ATankerAtFullTanksWaitsWithItsFuel()
+        {
+            (AirportBook book, Airport a, _, AirportFuelSupply supply, _) = Sent();
+            long capacity = AirportFuel.CapacityL(a.Plan, 11, Calm);
+            a.Plan.Fuel.StockL = capacity - 10_000;
+            for (ulong t = 0; t < 20_000; t++) supply.Tankers.Update(t, MsPerTick, book, null, Calm);
+            Assert.AreEqual(capacity, a.Plan.Fuel.StockL);
+            Assert.AreEqual(566_000, supply.Tankers.OnTheWayL(a.Number), "nothing is lost");
+            a.Plan.Fuel.StockL = 0;
+            for (ulong t = 20_000; t < 21_000; t++) supply.Tankers.Update(t, MsPerTick, book, null, Calm);
+            Assert.AreEqual(566_000, a.Plan.Fuel.StockL);
+            Assert.AreEqual(0, supply.Tankers.Trips.Count);
         }
 
         [Test]

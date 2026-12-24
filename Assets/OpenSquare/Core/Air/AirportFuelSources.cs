@@ -105,17 +105,18 @@ namespace OpenSquare.Core.Air
             AerodromeRules r = rules ?? AerodromeRules.Current;
             var links = new Dictionary<int, FuelLink>();
             var netTaken = new Dictionary<int, long>();
-            var sourceTaken = new long[Sources.Count];
+            var sourceTaken = new long[Sources.Count];   // by the plan's pipelines before, straight or over a network
             foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
             {
                 if (p.Points.Count < 2) continue;
                 FuelLink link = LinkOf(FarEnd(plan, p, r), AirportFuel.PipelineLitresPerDay(p, r), day, r, netTaken, sourceTaken);
                 links[p.Id] = link;
-                if (!p.IsOpenOn(day)) continue;
+                if (!AirportFuel.Brings(plan, p, day, r)) continue;
                 if (link.Network >= 0)
                 {
                     netTaken.TryGetValue(link.Network, out long taken);
                     netTaken[link.Network] = taken + link.FromSourceL;
+                    if (FedL(link.Network, day, null) != long.MaxValue) TakeFrom(link.Network, link.FromSourceL, day, sourceTaken);
                 }
 
                 if (link.Source >= 0) sourceTaken[link.Source] += link.FromSourceL;
@@ -139,9 +140,9 @@ namespace OpenSquare.Core.Air
             if (net >= 0)
             {
                 netTaken.TryGetValue(net, out long taken);
-                long fed = FedL(net, day);
+                long fed = FedL(net, day, sourceTaken);
                 dry = fed < 0;
-                if (!dry) Offer(FuelSourceKind.PipeNetwork, net, -1, Math.Min(Litres(Pipes.RoomKg(net, day)), fed) - taken);
+                if (!dry) Offer(FuelSourceKind.PipeNetwork, net, -1, Math.Min(Litres(Pipes.RoomKg(net, day)) - taken, fed));
             }
 
             if (Pipes != null && Pipes.AtEdge(at)) Offer(FuelSourceKind.MapEdge, -1, -1, flow);
@@ -160,8 +161,8 @@ namespace OpenSquare.Core.Air
             return best;
         }
 
-        /// <summary>What is put into a network a day, litres: no limit with a depot or the map's edge on it, else what its refineries have left; -1 when nothing is on it.</summary>
-        long FedL(int network, long day)
+        /// <summary>What is put into a network a day, litres: no limit with a depot or the map's edge on it, else what its refineries have left after <paramref name="taken"/> of each (null: nothing); -1 when nothing is on it.</summary>
+        long FedL(int network, long day, long[] taken)
         {
             foreach (PipelineNetwork n in Pipes.Networks)
             {
@@ -173,32 +174,46 @@ namespace OpenSquare.Core.Air
             }
 
             long sum = -1;
-            foreach (FuelSource s in Sources)
+            for (int i = 0; i < Sources.Count; i++)
             {
+                FuelSource s = Sources[i];
                 if (Pipes.NetworkFor(s.At, TankFarmPipelines.FuelOil) != network) continue;
                 long left = s.LeftL(day);
                 if (left == long.MaxValue) return left;
-                sum = Math.Max(0, sum) + left;
+                sum = Math.Max(0, sum) + Math.Max(0, left - (taken != null ? taken[i] : 0));
             }
 
             return sum;
         }
 
+        /// <summary>Adds what a network's refineries put into it for <paramref name="litres"/> to <paramref name="taken"/>, one refinery after the other, as <see cref="Carry"/> books it.</summary>
+        void TakeFrom(int network, long litres, long day, long[] taken)
+        {
+            for (int i = 0; i < Sources.Count && litres > 0; i++)
+            {
+                if (Pipes.NetworkFor(Sources[i].At, TankFarmPipelines.FuelOil) != network) continue;
+                long gives = Math.Max(0, Math.Min(litres, Sources[i].LeftL(day) - taken[i]));
+                taken[i] += gives;
+                litres -= gives;
+            }
+        }
+
         /// <summary>Books the litres a plan's pipelines brought on <paramref name="day"/> on their networks and refineries, pipeline by pipeline.</summary>
-        public void Carry(AirportPlan plan, long litres, long day)
+        public void Carry(AirportPlan plan, long litres, long day, AerodromeRules rules = null)
         {
             if (plan?.Fuel.Links == null) return;
+            AerodromeRules r = rules ?? AerodromeRules.Current;
             foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
             {
                 if (litres <= 0) return;
-                if (!p.IsOpenOn(day) || !plan.Fuel.Links.TryGetValue(p.Id, out FuelLink link)) continue;
+                if (!AirportFuel.Brings(plan, p, day, r) || !plan.Fuel.Links.TryGetValue(p.Id, out FuelLink link)) continue;
                 long part = Math.Min(litres, link.LitresPerDay);
                 litres -= part;
                 part = Math.Min(part, link.FromSourceL);
                 if (part <= 0) continue;
                 if (link.Source >= 0) Sources[link.Source].Give(part, day);
                 if (link.Network < 0) continue;
-                bool unlimited = FedL(link.Network, day) == long.MaxValue;
+                bool unlimited = FedL(link.Network, day, null) == long.MaxValue;
                 Pipes.Carry(link.Network, Kg(part), day);
                 if (unlimited) continue;
                 foreach (FuelSource s in Sources)

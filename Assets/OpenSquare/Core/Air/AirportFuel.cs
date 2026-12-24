@@ -241,6 +241,10 @@ namespace OpenSquare.Core.Air
         public static long PipelineLitresPerDay(AirportPart pipeline, AerodromeRules rules) =>
             (long)Math.Round((pipeline.Value > 0 ? pipeline.Value : rules.FuelPipelineM3PerHour) * 24.0 * LitresPerM3);
 
+        /// <summary>Whether a pipeline is open on <paramref name="day"/> with an end at an open farm.</summary>
+        public static bool Brings(AirportPlan plan, AirportPart pipeline, long day, AerodromeRules rules) =>
+            pipeline.IsOpenOn(day) && pipeline.Points.Count >= 2 && (Joins(plan, pipeline.Points[0], day, rules) || Joins(plan, pipeline.Points[pipeline.Points.Count - 1], day, rules));
+
         /// <summary>What a pipeline can bring a day, litres: its flow, and no more than its source gives (<see cref="FuelLink.LitresPerDay"/>, once looked up).</summary>
         static long PipelineReceipt(AirportPlan plan, AirportPart pipeline, AerodromeRules rules)
         {
@@ -271,7 +275,7 @@ namespace OpenSquare.Core.Air
                 case FuelReceiptMode.Pipeline:
                     foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
                     {
-                        if (p.IsOpenOn(day) && p.Points.Count >= 2 && (Joins(plan, p.Points[0], day, r) || Joins(plan, p.Points[p.Points.Count - 1], day, r))) sum += PipelineReceipt(plan, p, r);
+                        if (Brings(plan, p, day, r)) sum += PipelineReceipt(plan, p, r);
                     }
 
                     break;

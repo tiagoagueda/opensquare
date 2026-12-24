@@ -194,10 +194,18 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public static string Disrupt(EntityManager em, int number, FuelReceiptMode mode, int days)
         {
-            AirportFuelSystem system = Of(em.World);
+            if (DisruptRefusal(em, number, mode) is string refusal) return refusal;
+            AirportBook book = AirportEditor.Book(em);
+            Of(em.World).Supply.Disrupt(book.Find(number), mode, book.Day, days);
+            return null;
+        }
+
+        /// <summary>Why an airport's supply by road or pipeline cannot be taken down (untranslated), or null: also what the console says before it sends the command.</summary>
+        public static string DisruptRefusal(EntityManager em, int number, FuelReceiptMode mode)
+        {
             AirportBook book = AirportEditor.Book(em);
             Airport a = book.Find(number);
-            if (system == null || a == null) return Core.Localization.Translations.Mark("There is no such airport.");
+            if (Of(em.World) == null || a == null) return Core.Localization.Translations.Mark("There is no such airport.");
             if (a.Plan == null) return Core.Localization.Translations.Mark("Convert the airport to parts first.");
             AirportPartKind kind = mode == FuelReceiptMode.Road ? AirportPartKind.FuelRack : AirportPartKind.FuelPipeline;
             if (!AirportFuelSupply.HasOpen(a.Plan, kind, book.Day))
@@ -209,7 +217,6 @@ namespace OpenSquare.Simulation.Transport
                     : Core.Localization.Translations.Mark("This airport has no fuel pipeline open.");
             }
 
-            system.Supply.Disrupt(a, mode, book.Day, days);
             return null;
         }
 
@@ -453,7 +460,9 @@ namespace OpenSquare.Simulation.Transport
             w.Out.Write(system != null);
             if (system == null) return;
             TrafficSim current = ServiceDispatchSystem.TrafficOf(world);
-            w.Out.Write(current != null && system.Roads.Bound == current);
+            // Bound one road edit behind (saved before the next tick): its tankers go over to the traffic saved, as they do in the game that goes on.
+            TrafficSim bound = system.Roads.Bound;
+            w.Out.Write(current != null && bound != null && (bound == current || current.Predecessor == bound));
             system.Supply.Write(w.Out);
         }
 

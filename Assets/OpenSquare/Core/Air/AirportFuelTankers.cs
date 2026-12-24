@@ -52,11 +52,13 @@ namespace OpenSquare.Core.Air
     /// <summary>
     /// The road tankers that bring fuel to the airports' racks (issue #1442,
     /// docs/AVIATION.md "Fuel"). Each day a rack sends for whole loads, as many as
-    /// the tanks have room for beside what is on its way, up to what it unloads
-    /// and its tankers haul a day; each drives from the refinery, depot or road
+    /// the tanks have room for beside what is on its way and with what the planes
+    /// will have used by the time they come, up to what it unloads and its tankers
+    /// haul a day; each drives from the refinery, depot or road
     /// into the map nearest to it, unloads and drives back empty. The fuel is in
     /// the tanks only once it is unloaded, so a jam delays it. A tanker the
-    /// traffic loses has arrived: fuel never vanishes. The calendar may run far
+    /// traffic loses has arrived, and one that finds the tanks full waits at the
+    /// rack: fuel never vanishes. The calendar may run far
     /// faster than traffic moves: a day's loads then go in as many drives as the
     /// tankers can make that day, each bringing several. Saved by <see cref="Write"/>.
     /// </summary>
@@ -67,6 +69,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The least time a tanker stands at the rack, seconds of movement.</summary>
         const int MinUnloadSeconds = 10;
+
+        /// <summary>How often a tanker at full tanks tries again, seconds of movement.</summary>
+        const int FullRetrySeconds = 10;
 
         readonly List<FuelTrip> m_Trips = new List<FuelTrip>();
 
@@ -104,17 +109,29 @@ namespace OpenSquare.Core.Air
             if (capacity <= 0) return;
             long stock = AirportFuel.StockL(plan, day, rules), way = OnTheWayL(airport.Number);
             long room = capacity - stock - way;
+            // On a fast calendar the drive takes days: what the planes use until then beyond the pipelines' share is sent for too,
+            // or a small farm far from its source could never be kept supplied.
+            long piped = AirportFuel.IsDown(plan, FuelReceiptMode.Pipeline, day) ? 0 : AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode.Pipeline, day, rules);
+            long usePerDay = Math.Max(0, plan.Fuel.DemandAvgL - piped), ahead = 0;
             long full = Math.Max(1, (long)Math.Round(rules.FuelTankerM3 * AirportFuel.LitresPerM3));
             foreach (AirportPart rack in plan.Of(AirportPartKind.FuelRack))
             {
-                if (room <= 0) return;
                 int fleet = Math.Max(0, rack.Value);
                 if (fleet == 0 || !rack.IsOpenOn(day) || !AirportFuel.Joins(plan, rack.At, day, rules)) continue;
+                FuelTrip pattern = Pattern(rack, map);
+                long used = (long)Math.Round(usePerDay * ((EstimateTicks(pattern) + UnloadTicks(1, msPerTick, rules)) / (double)TicksPerDay(msPerTick)));
+                if (used > ahead)
+                {
+                    room += used - ahead;   // the racks share the planes' use: the furthest one's days count once
+                    ahead = used;
+                }
+
+                if (room <= 0) continue;
                 // Whole loads only; a tank too small for one takes what there is room for once it is half empty.
                 long load = full;
                 if (room < full)
                 {
-                    if ((stock + way) * 2 > capacity) return;
+                    if ((stock + way) * 2 > capacity) continue;
                     load = room;
                 }
 
@@ -124,11 +141,14 @@ namespace OpenSquare.Core.Air
                 if (loads <= 0) continue;
                 room -= loads * load;
                 way += loads * load;
-                SendLoads(airport.Number, rack, fleet, loads, load, map, tick, msPerTick, rules);
+                SendLoads(airport.Number, rack, pattern, fleet, loads, load, tick, msPerTick, rules);
             }
         }
 
-        void SendLoads(int airport, AirportPart rack, int fleet, int loads, long load, FuelMap map, ulong tick, long msPerTick, AerodromeRules rules)
+        static long TicksPerDay(long msPerTick) => Math.Max(1, 86_400_000L / Math.Max(1, msPerTick));
+
+        /// <summary>A drive to a rack: where from and where to.</summary>
+        static FuelTrip Pattern(AirportPart rack, FuelMap map)
         {
             (float x, float z) = rack.At;
             var pattern = new FuelTrip { ToX = x, ToZ = z, FromX = x, FromZ = z };
@@ -138,7 +158,12 @@ namespace OpenSquare.Core.Air
                 pattern.FromZ = from.Z;
             }
 
-            long ticksPerDay = Math.Max(1, 86_400_000L / Math.Max(1, msPerTick));
+            return pattern;
+        }
+
+        void SendLoads(int airport, AirportPart rack, FuelTrip pattern, int fleet, int loads, long load, ulong tick, long msPerTick, AerodromeRules rules)
+        {
+            long ticksPerDay = TicksPerDay(msPerTick);
             int vehicles = Math.Min(loads, fleet);
             long round = (long)(2 * EstimateTicks(pattern) + UnloadTicks(1, msPerTick, rules));
             int drives = (int)Math.Min(loads, vehicles * Math.Max(1, ticksPerDay / round));
@@ -150,7 +175,7 @@ namespace OpenSquare.Core.Air
                 {
                     Airport = airport, Rack = rack.Id, Loads = n, Litres = n * load, Phase = FuelTripPhase.Waiting,
                     At = tick + (ulong)(i / vehicles * round + i % vehicles * gap),
-                    FromX = pattern.FromX, FromZ = pattern.FromZ, ToX = x, ToZ = z,
+                    FromX = pattern.FromX, FromZ = pattern.FromZ, ToX = pattern.ToX, ToZ = pattern.ToZ,
                 });
             }
         }
@@ -182,9 +207,14 @@ namespace OpenSquare.Core.Air
                         t.At = tick + UnloadTicks(t.Loads, msPerTick, r);
                         break;
                     default:
-                        Unload(book.Find(t.Airport)?.Plan, book.Day, t.Litres, r);
+                        t.Litres -= Unload(book.Find(t.Airport)?.Plan, book.Day, t.Litres, r);
+                        if (t.Litres > 0)
+                        {
+                            t.At = tick + FullRetrySeconds * SimConstants.TicksPerSecond;   // the tanks are full: it waits with the rest
+                            break;
+                        }
+
                         if (t.Drove) roads?.Drive(t.ToX, t.ToZ, t.FromX, t.FromZ, tick);   // empty, not followed: the traffic keeps it as any other
-                        t.Litres = 0;
                         done = true;
                         break;
                 }
@@ -205,14 +235,16 @@ namespace OpenSquare.Core.Air
             return n;
         }
 
-        static void Unload(AirportPlan plan, long day, long litres, AerodromeRules r)
+        /// <summary>Puts a tanker's litres into the tanks; how many it is rid of (all of them when the airport or its farm is gone).</summary>
+        static long Unload(AirportPlan plan, long day, long litres, AerodromeRules r)
         {
-            if (plan == null || !AirportFuel.HasFarm(plan, day)) return;   // the airport or its farm is gone
+            if (plan == null || !AirportFuel.HasFarm(plan, day)) return litres;
             long stock = AirportFuel.StockL(plan, day, r);
             long add = Math.Max(0, Math.Min(litres, AirportFuel.CapacityL(plan, day, r) - stock));
             plan.Fuel.StockL = stock + add;
             plan.Fuel.DeliveredRoadL += add;
             if (plan.Fuel.StockL > 0) plan.Fuel.DryDays = 0;
+            return add;
         }
 
         /// <summary>Whether a traffic agent is a tanker on its way to a rack.</summary>

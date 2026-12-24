@@ -656,7 +656,8 @@ worked out again each day and when something changes, not saved.
 
 **Road tankers** (issue #1442, `Core/Air/AirportFuelTankers.cs`). Each day a rack
 sends for whole loads, as many as the tanks have room for beside what is on the
-way. The tankers drive on the city's roads as traffic (tank lorries with
+way and with what the planes will use, beyond the pipelines' share, while the
+tankers drive; one that finds the tanks full waits at the rack. The tankers drive on the city's roads as traffic (tank lorries with
 dangerous goods, so they keep out of tunnels closed to those) from the nearest
 refinery or depot, or from where the nearest road comes into the map; they unload
 at the rack (45 calendar minutes a load, at least ten seconds of play) and drive
@@ -672,7 +673,8 @@ ten years, 2 to 7 days), and an airport's pipeline breaks (once in twenty years,
 airport, so it is the same on every machine and after a load. Tankers already on
 the road still arrive. `airport fuel disrupt pipeline|road <days>` on the console
 or a scenario sets one off (`DisruptAirportFuelCommand`, with the god-mode
-disasters cheat in a game); 0 days ends it.
+disasters cheat in a game); 0 days ends it. A pipeline brings a day's fuel as the
+day begins, so one broken by hand misses that many days from the next.
 
 **Notices** on the timeline, source `airport_fuel` (a plugin hears them as the
 `notification` event): a strike or a break and its days, the supply back, and
