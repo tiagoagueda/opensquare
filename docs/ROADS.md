@@ -1469,7 +1469,7 @@ rectangle, then the tool.
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
-| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
+| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them); the loading places, stores and lorry gates of freight terminals with their middle inside (#1363; their tracks are under Roads) | `RemoveTransportFacilityCommand`, `RemoveLoadingPlaceCommand`, `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand` |
 | Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
 | Natural woodland | The woods that grow on natural land (the forest stands, 64 m each), with their centre inside: one item for the rectangle, lit stand by stand. Only with a state permit, below; woods on protected land are never taken (M13 wave 2) | `ClearWoodlandCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
@@ -1526,7 +1526,10 @@ stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 nothing: undo is free within the minute, like every undo. Taking them down gave
 no money back, so building them again for nothing leaves the city's money as it
 was before the bulldoze (the commands' `Free` flag; never sent); what hung on them does not come back (a stop's lines, a wall's
-gates, a canal's locks and gates). Each of the four is its own undo entry, so
+gates, a canal's locks and gates). The parts of freight terminals (kind 36,
+`RestoreAreaFreightCommand`, #1363) go back as they stood, in the same terminal
+with its number, name, hours and train; not a loading place whose track was taken
+too, nor one where something else stands now. Each of the five is its own undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed
 road or line is paid and refunded as a demolition. After the minute nothing

@@ -322,7 +322,7 @@ namespace OpenSquare.Commands
                     }
 
                     // A platform drawn beside it since (#1388): remove the platform first.
-                    if (Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) is string platform)
+                    if ((Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Simulation.Freight.FreightGuard.RemovalRefusal(em, segment)) is string platform)
                     {
                         Reason ??= platform;
                         break;
@@ -419,9 +419,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(em, ids) is string platform)
+            if ((Simulation.Stations.PlatformGuard.DeckRemovalRefusal(em, ids) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(em, ids)) is string platform)
             {
-                Reason = platform;   // #1388: a platform drawn beside a structure's track
+                Reason = platform;   // #1388, #1363: a platform or a loading place beside a structure's track
                 return;
             }
 

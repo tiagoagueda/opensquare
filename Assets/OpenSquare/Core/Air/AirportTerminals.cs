@@ -1186,7 +1186,7 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public interface ICargoLoadingPlaces
     {
-        /// <summary>The loading places of an airport's part (map metres and how many lorries or wagons each takes at once).</summary>
-        void LoadingPlaces(Airport airport, AirportPart part, List<(float x, float z, int bays)> into);
+        /// <summary>The loading places of an airport's part, in the freight terminals' own terms (#1363): kind, map metres and how many lorries or wagons each takes at once.</summary>
+        void LoadingPlaces(Airport airport, AirportPart part, List<Freight.TerminalPlace> into);
     }
 }

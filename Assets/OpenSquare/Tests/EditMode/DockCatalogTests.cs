@@ -148,6 +148,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFreightToolsShareARow()
+        {
+            DockCatalog dock = Dock();
+            foreach (string id in new[] { "transport.rail.freight.yard", "transport.rail.freight.preset", "transport.remove.freight" })
+            {
+                Assert.That(dock.Resolve(id, "Tracks"), Is.EqualTo(new DockPlace("transport", "rail", "freight")), id);
+            }
+        }
+
+        [Test]
         public void AnEntrysOwnPlaceWins()
         {
             DockCatalog dock = Dock();

@@ -431,7 +431,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>The section version whose layout <see cref="WriteState"/> writes (see <see cref="TrafficSaveSection"/>).</summary>
-        public const int StateVersion = 14;
+        public const int StateVersion = 15;
 
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;

@@ -556,6 +556,38 @@ the right row. A tile is greyed for its date, an unlocked feature or a map
 with no water, with the reason on mouse-over, as before. `TransportRowsTests`
 fails when a type of any transport catalogue is in no row of its tab.
 
+### The freight tools
+
+The Rail tab's Freight row builds goods terminals from parts (#1363;
+`FreightHud`, `FreightTool`). The former tiles of `rail.freight.sidings` and
+`rail.goods.shed` are gone: both are ready-made terminals now, and one in an
+older city stays.
+
+| Tool | Click or drag | Options |
+|---|---|---|
+| Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
+| What tracks are for | Click a track, or paint along several | The roles and ordinary track |
+| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
+| Lorry gate | Click by a street | Lanes |
+| Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
+| Remove | Click a place, a store or a gate | none |
+
+- **R** turns what is in hand by 15 degrees (with Shift the other way); for a
+  yard it puts the other tracks on the other side of the first. **Ctrl and the
+  wheel** change the tracks, the width, the size or the lanes.
+- The preview is green where it can be built, amber where it is warned about
+  and red where it is refused, stretch by stretch. The card at the cursor has
+  the size and the price, or the reason alone when it is refused.
+- `FreightToolDraft` holds the settings and the drag, without mouse or screen.
+  It asks the checks the commands ask (`FreightQueries`) and keeps the command
+  it asked about, so what is sent is what was shown.
+- While a freight tool is in hand, every track with a role shows the role's
+  colour (`FreightRoleOverlay`).
+- Once a terminal was pointed at, the loading place and ready-made tools also
+  offer how its points to the line are worked: by hand or with signals.
+- A kind that the rules do not enable (`FreightPlaceRules`) has no button.
+
 ### Entries as data
 
 Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
@@ -747,6 +779,33 @@ frame.Open();
 
 Used by the selected card, the dam and river cards and every panel
 listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
+
+### The freight terminal's card
+
+`FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of
+parts") opens on a click on any loading place, store or gate; the part clicked is
+picked. Everything is a picture, its name and figures on mouse-over:
+
+- what the terminal still needs, in amber;
+- a bar for each kind of goods, how full its room is, amber when more lies there
+  than there is room for, and the kinds its places work that no wagon carries;
+- its trains, the wagons of one, how often it is divided, the lorries served at
+  once, the wagons its sorting tracks could sort (shown only: no trains of single
+  wagons run yet), its staff and its upkeep;
+- its hours (three choices), its points to the line (both amber until one is
+  chosen, the price on mouse-over), and the train it sends, in the same rows as an
+  old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
+- a tile for each part, amber where something is said against it as it stands
+  (`FreightQueries.WarningOf`, the drawing checks without what stands around it).
+  A click picks one, and the bulldozer below takes that one away.
+
+An old yard's card (`FreightYardInspector`) ends with what it would be as a
+terminal of parts: the goods it would no longer take, its room for the others,
+trains, people and upkeep before and after (`YardConversion.Preview`, kept for ten
+seconds at most), and the button that rebuilds it, off with the reason where it
+cannot be. Once it is rebuilt, by whichever player, the terminal's card opens in
+its place (`ISucceededInspector`). The texts of both are in `FreightTerminalFacts` (Unity-free,
+`FreightHudTests`). Not covered: naming a terminal, and hours other than the three.
 
 ### Inspecting
 
@@ -2328,8 +2387,8 @@ that makes its undo from the build command and carries it out, with an
 `UndoKind` and its words in `UndoText`. The utility and transport kinds
 are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
 the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
-of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
-trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
+of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16 and 36: props and
+trees, stops, walls, canals, parts of freight terminals; see [ROADS.md](ROADS.md), "Clearing an area").
 Replacing in an area (#692) is taken back in one go: its roads as a network
 piece edit, its trees, props and woodland by `AreaReplaceUndo` (kind 25; see
 ROADS.md, "Replacing in an area").

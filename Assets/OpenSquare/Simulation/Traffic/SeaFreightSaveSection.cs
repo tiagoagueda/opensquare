@@ -13,13 +13,15 @@ namespace OpenSquare.Simulation.Traffic
     /// ship at sea: the services start from the next sea shipment. From
     /// version 2 (issue #955) each ship's boat on the water and its berth or
     /// place at anchor (the fleet's layout 2); an older save's ships are put
-    /// on the water where their phase has them.
+    /// on the water where their phase has them. From version 3 (issue #1363)
+    /// each consignment's good and class (the fleet's layout 3); an older
+    /// save's have the class their cargo says.
     /// </summary>
     [SaveSection]
     public sealed class SeaFreightSaveSection : SaveSection
     {
         public override string Id => "freight.sea";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the traffic and the lines in motion.</summary>
         public override int Order => 531;

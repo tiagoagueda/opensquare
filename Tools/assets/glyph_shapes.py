@@ -2580,3 +2580,495 @@ def g_pipette(c):
     c.poly(rotated(rounded_rect(-2.8, 4.6, 2.8, 11.4, 2.6), -45))
     c.poly(rotated(rounded_rect(-4.6, 2.6, 4.6, 5.4, 0.8), -45))
     c.poly(rotated([(-1.8, 2.8), (1.8, 2.8), (1.8, -6.4), (0, -10.6), (-1.8, -6.4)], -45))
+
+
+# Freight terminals (#1363): what is drawn beside a track (os-freight-<kind>), what its goods wait in
+# (os-freight-store-<kind>) and what a yard's track is for (os-freight-role-<role>). FreightGlyphs.cs names them.
+
+def drops(c, x, y):
+    """Loose goods falling."""
+    for dx, dy in ((-1.6, 0.0), (1.4, -1.0), (-0.4, -2.8)):
+        c.disc(x + dx, y + dy, 0.95)
+
+
+@glyph("os-freight-container-gantry")
+def g_freight_gantry(c):
+    # A gantry crane over a wagon, a box on its spreader, its girder past the leg.
+    c.stroke([(-6.4, -10.4), (-6.4, 9.0)], 2.4)
+    c.stroke([(9.4, -10.4), (9.4, 9.0)], 2.4)
+    c.stroke([(-11.2, 9.0), (11.2, 9.0)], 2.8)
+    c.stroke([(1.6, 8.0), (1.6, 4.0)], 1.4)
+    c.rect(-3.6, -0.8, 6.8, 4.2)
+    c.rect(-3.6, -7.6, 6.8, -2.6)
+    c.stroke([(-11.2, -10.4), (11.2, -10.4)], 1.4)
+
+
+@glyph("os-freight-container-pad")
+def g_freight_pad(c):
+    # A reach stacker holding a box up at the end of its boom.
+    c.poly([(-11.0, -7.4), (-11.0, -1.8), (-7.0, -1.8), (-5.8, 1.4), (-2.0, 1.4), (-1.4, -3.4), (2.6, -3.4), (2.6, -7.4)])
+    c.poly([(-4.8, -1.6), (-4.6, 0.0), (-3.2, 0.0), (-3.0, -1.6)], RIM)
+    c.stroke([(-9.0, -1.4), (6.0, 9.8)], 2.6)
+    c.stroke([(6.0, 9.8), (6.0, 6.0)], 1.8)
+    c.rect(1.4, 0.8, 11.2, 6.0)
+    c.disc(-7.8, -7.8, 2.8)
+    c.disc(0.0, -7.8, 2.8)
+
+
+@glyph("os-freight-container-platform")
+def g_freight_platform(c):
+    # A box on a raised platform beside a boxed wagon.
+    c.poly([(-11.2, -10.4), (-11.2, -4.6), (0.4, -4.6), (0.4, -10.4)])
+    c.rect(-10.4, -3.4, -1.0, 3.0)
+    c.stroke([(-9.0, 5.6), (7.4, 5.6)], 1.8)
+    arrow_head(c, (10.4, 5.6), 0, 4.6)
+    c.rect(2.6, -3.4, 11.2, 3.0)
+    c.rect(2.4, -7.2, 11.4, -4.8)
+    c.disc(4.8, -8.8, 1.7)
+    c.disc(9.2, -8.8, 1.7)
+
+
+@glyph("os-freight-trailer-transfer")
+def g_freight_trailer(c):
+    # A trailer turned across the track, seen from above, with the way it swings.
+    for x in (-2.6, 2.6):
+        c.stroke([(x, -11.0), (x, 11.0)], 1.5)
+    c.poly(rotated(rounded_rect(-10.6, -3.2, 10.6, 3.2, 0.8), 28), RIM)
+    c.poly(rotated(rounded_rect(-9.6, -2.4, 9.6, 2.4, 0.6), 28))
+    c.arc(0.0, 0.0, 9.0, 50, 72, 1.8)
+    arrow_head(c, (1.4, 9.0), 172, 3.2)
+    c.arc(0.0, 0.0, 9.0, 230, 252, 1.8)
+    arrow_head(c, (-1.4, -9.0), -8, 3.2)
+
+
+@glyph("os-freight-rolling-road-ramp")
+def g_freight_rolling(c):
+    # A whole lorry on a low wagon at the top of a ramp.
+    c.stroke([(-11.2, -10.4), (-5.4, -6.4), (11.2, -6.4)], 2.2)
+    c.rect(-6.6, -2.6, 3.8, 7.4)
+    c.poly([(4.8, -2.6), (4.8, 4.4), (8.2, 4.4), (10.8, 0.6), (10.8, -2.6)])
+    c.poly([(6.2, 0.6), (6.2, 3.0), (7.6, 3.0), (9.2, 0.6)], RIM)
+    for x in (-4.0, 0.0, 7.6):
+        c.disc(x, -3.2, 2.2)
+    for x in (-1.0, 3.2, 7.4):
+        c.disc(x, -9.2, 1.3)
+
+
+@glyph("os-freight-goods-dock-rail")
+def g_freight_dock_rail(c):
+    # A shed's roof over a dock with a pallet, a covered wagon at its edge.
+    c.stroke([(-11.2, 4.4), (-4.6, 8.8), (3.2, 5.6)], 2.6)
+    c.stroke([(-9.8, 4.4), (-9.8, -5.0)], 2.2)
+    c.rect(-11.2, -10.4, 0.4, -5.6)
+    c.rect(-6.8, -4.4, -1.0, 1.0)
+    c.rect(2.6, -6.4, 11.2, 2.6)
+    c.stroke([(6.9, -5.2), (6.9, 1.4)], 1.0, RIM)
+    c.disc(4.8, -8.6, 1.8)
+    c.disc(9.2, -8.6, 1.8)
+
+
+@glyph("os-freight-goods-dock-road")
+def g_freight_dock_road(c):
+    # Two dock doors in a wall, a lorry backed up to one.
+    c.poly([(-11.2, -10.4), (-11.2, 8.8), (11.2, 8.8), (11.2, -10.4), (9.4, -10.4), (9.4, 5.6), (1.2, 5.6), (1.2, -10.4), (-1.2, -10.4), (-1.2, 5.6), (-9.4, 5.6), (-9.4, -10.4)])
+    for y in (3.6, 0.8, -2.0):
+        c.stroke([(-8.0, y), (-2.6, y)], 1.4)
+    c.rect(2.6, -7.6, 8.0, 3.8)
+    c.stroke([(5.3, -6.2), (5.3, 2.4)], 0.9, RIM)
+    c.disc(3.7, -9.2, 1.4)
+    c.disc(6.9, -9.2, 1.4)
+
+
+@glyph("os-freight-vehicle-ramp")
+def g_freight_vehicle_ramp(c):
+    # A car driving down off a wagon's deck.
+    c.stroke([(-11.2, -10.0), (1.0, -4.0), (11.2, -4.0)], 2.2)
+    c.disc(4.6, -8.2, 1.8)
+    c.disc(9.4, -8.2, 1.8)
+    body = [(-8.0, -0.6), (-8.0, 2.4), (-5.2, 3.2), (-3.0, 6.6), (2.6, 6.6), (4.6, 3.2), (6.2, 2.6), (6.2, -0.6)]
+    c.poly(moved(rotated(body, 26), -1.2, 0.8))
+    c.poly(moved(rotated([(-3.6, 3.2), (-2.2, 5.2), (1.8, 5.2), (3.0, 3.2)], 26), -1.2, 0.8), RIM)
+    for x in (-5.0, 3.4):
+        p = moved(rotated([(x, -0.6)], 26), -1.2, 0.8)[0]
+        c.disc(p[0], p[1], 2.4, RIM)
+        c.disc(p[0], p[1], 1.8)
+
+
+@glyph("os-freight-bulk-loader")
+def g_freight_bulk_loader(c):
+    # A silo pouring into an open wagon.
+    c.poly([(-6.6, 11.0), (6.6, 11.0), (6.6, 4.4), (1.8, 0.4), (-1.8, 0.4), (-6.6, 4.4)])
+    drops(c, 0.0, -1.4)
+    c.poly([(-9.6, -1.6), (-8.0, -7.4), (8.0, -7.4), (9.6, -1.6), (7.0, -1.6), (6.0, -5.0), (-6.0, -5.0), (-7.0, -1.6)])
+    c.disc(-5.4, -9.4, 1.8)
+    c.disc(5.4, -9.4, 1.8)
+
+
+@glyph("os-freight-bulk-pit")
+def g_freight_bulk_pit(c):
+    # A hopper wagon emptying down into a pit below the rail.
+    c.poly([(-9.4, 10.4), (9.4, 10.4), (9.4, 6.6), (3.0, 2.0), (-3.0, 2.0), (-9.4, 6.6)])
+    c.disc(-7.0, 2.2, 2.0)
+    c.disc(7.0, 2.2, 2.0)
+    c.stroke([(-11.2, -1.2), (-5.0, -1.2), (-3.2, -9.8), (3.2, -9.8), (5.0, -1.2), (11.2, -1.2)], 2.2)
+    drops(c, 0.0, -1.0)
+    c.poly([(-2.4, -8.6), (0.0, -5.6), (2.4, -8.6)])
+
+
+@glyph("os-freight-rotary-dumper")
+def g_freight_dumper(c):
+    # A wagon held in a ring and turned over, its load falling out.
+    c.ring(0.0, 1.4, 8.8, 2.4)
+    body = [(-4.4, -3.4), (4.4, -3.4), (4.4, 3.4), (2.4, 3.4), (2.4, -1.4), (-2.4, -1.4), (-2.4, 3.4), (-4.4, 3.4)]
+    c.poly(moved(rotated(body, 128), 0.6, 2.4))
+    c.rect(-6.6, -12.0, 6.6, -9.2)
+    for x, y in ((-3.4, -1.4), (-1.0, -3.0), (-3.6, -4.0)):
+        c.disc(x, y, 1.0)
+    arrow_head(c, (8.4, 3.4), 290, 5.0)
+
+
+@glyph("os-freight-bulk-grab")
+def g_freight_grab(c):
+    # A grab, its jaws open over a heap.
+    c.stroke([(-1.6, 11.2), (-1.6, 6.4)], 1.3)
+    c.stroke([(1.6, 11.2), (1.6, 6.4)], 1.3)
+    c.rect(-3.4, 4.0, 3.4, 7.0, radius=0.6)
+    for s in (-1, 1):
+        c.poly([(s * 1.0, 4.4), (s * 7.4, 2.4), (s * 8.4, -2.6), (s * 3.6, -5.0), (s * 4.4, -0.6), (s * 1.0, 1.0)])
+    c.poly([(-11.0, -10.8), (-4.0, -7.0), (0.0, -5.4), (4.0, -7.0), (11.0, -10.8)])
+
+
+def tank_wagon_side(c):
+    c.rect(-10.4, -5.8, 10.4, 1.0, radius=3.2)
+    c.rect(-1.8, 0.6, 1.8, 2.6)
+    c.stroke([(-9.4, -7.0), (9.4, -7.0)], 1.6)
+    c.disc(-6.0, -9.2, 1.9)
+    c.disc(6.0, -9.2, 1.9)
+
+
+@glyph("os-freight-tank-rack")
+def g_freight_tank_rack(c):
+    # A tank wagon under a loading arm, a drop on its side.
+    tank_wagon_side(c)
+    c.stroke([(-10.4, 3.6), (-10.4, 9.4), (0.0, 9.4), (0.0, 4.6)], 2.2)
+    c.poly(drop_points(0.0, -2.8, 1.7), RIM)
+
+
+@glyph("os-freight-gas-rack")
+def g_freight_gas_rack(c):
+    # A tank wagon under a loading arm, a flame on its side.
+    tank_wagon_side(c)
+    c.stroke([(-10.4, 3.6), (-10.4, 9.4), (0.0, 9.4), (0.0, 4.6)], 2.2)
+    c.poly([(0.2, 0.2), (2.2, -2.2), (1.8, -4.4), (0.0, -5.2), (-1.8, -4.4), (-2.0, -2.6), (-1.0, -1.8)], RIM)
+
+
+def logs(c, y, r=2.9):
+    """Three logs stacked, their cut ends towards us, the lowest on y."""
+    for x, dy in ((-r - 0.2, 0.0), (r + 0.2, 0.0), (0.0, 1.76 * r)):
+        c.disc(x, y + r + dy, r)
+        c.ring(x, y + r + dy, r * 0.42, 0.9, RIM)
+
+
+@glyph("os-freight-timber-yard")
+def g_freight_timber(c):
+    # A grapple over a stack of logs.
+    c.stroke([(0.0, 11.2), (0.0, 8.0)], 2.2)
+    for s in (-1, 1):
+        c.stroke([(0.0, 8.0), (s * 6.6, 6.6), (s * 7.8, 2.2), (s * 5.2, -0.4)], 2.0)
+    logs(c, -9.4)
+    c.stroke([(-9.6, -10.6), (9.6, -10.6)], 1.6)
+
+
+@glyph("os-freight-steel-hall")
+def g_freight_steel(c):
+    # A hall's roof, a crane in it holding a coil.
+    c.stroke([(-11.2, 5.6), (0.0, 10.4), (11.2, 5.6)], 2.6)
+    c.stroke([(-9.8, 5.0), (-9.8, -10.4)], 2.2)
+    c.stroke([(9.8, 5.0), (9.8, -10.4)], 2.2)
+    c.stroke([(-9.8, 3.8), (9.8, 3.8)], 1.8)
+    c.stroke([(0.0, 3.8), (0.0, 0.4)], 1.4)
+    c.disc(0.0, -4.4, 5.0)
+    c.disc(0.0, -4.4, 1.8, RIM)
+    c.ring(0.0, -4.4, 3.4, 0.7, RIM)
+
+
+def roll_cage(c, x0, x1, y0, y1):
+    c.stroke([(x0, y0), (x0, y1)], 1.6)
+    c.stroke([(x1, y0), (x1, y1)], 1.6)
+    c.stroke([(x0, y0), (x1, y0)], 1.8)
+    c.rect(x0 + 1.6, y0 + 1.4, x1 - 1.6, y0 + (y1 - y0) * 0.45)
+    c.rect(x0 + 1.6, y0 + (y1 - y0) * 0.45 + 0.9, x0 + (x1 - x0) * 0.62, y0 + (y1 - y0) * 0.78)
+    c.disc(x0 + 0.8, y0 - 1.8, 1.4)
+    c.disc(x1 - 0.8, y0 - 1.8, 1.4)
+
+
+@glyph("os-freight-parcel-platform")
+def g_freight_parcel(c):
+    # A roll cage of parcels on a platform's edge, going aboard.
+    c.poly([(-11.2, -11.2), (-11.2, -8.4), (3.6, -8.4), (3.6, -11.2)])
+    roll_cage(c, -9.2, 0.6, -4.4, 8.8)
+    arrow(c, (3.0, 2.2), (11.2, 2.2), 2.4, 5.4)
+
+
+# --- what goods wait in ---
+
+@glyph("os-freight-store-container-stack")
+def g_store_boxes(c):
+    # Containers three high.
+    for x, y in ((-10.8, -10.0), (0.6, -10.0), (-10.8, -3.2), (0.6, -3.2), (-5.1, 3.6)):
+        c.rect(x, y, x + 10.2, y + 5.8)
+        for k in (2.55, 5.1, 7.65):
+            c.stroke([(x + k, y + 1.4), (x + k, y + 4.4)], 0.8, RIM)
+
+
+@glyph("os-freight-store-stockpile")
+def g_store_pile(c):
+    # A heap at the foot of a belt.
+    c.poly([(-11.2, -9.8), (-2.0, 1.4), (1.6, 1.4), (11.2, -9.8)])
+    c.stroke([(-11.0, 1.6), (-3.2, 8.4), (-0.4, 8.4)], 2.2)
+    drops(c, 1.0, 6.4)
+    for x, y in ((-3.4, -4.4), (1.2, -2.0), (3.8, -6.6), (-1.4, -7.2)):
+        c.disc(x, y, 0.8, RIM)
+
+
+@glyph("os-freight-store-silo")
+def g_store_silo(c):
+    # Two round silos with pointed roofs.
+    for x in (-9.6, 0.8):
+        c.poly([(x, -5.6), (x, 6.0), (x + 4.4, 10.4), (x + 8.8, 6.0), (x + 8.8, -5.6), (x + 5.8, -8.4), (x + 3.0, -8.4)])
+        c.stroke([(x + 0.8, 4.8), (x + 8.0, 4.8)], 0.9, RIM)
+        c.stroke([(x + 0.8, -10.8), (x + 0.8, -5.6)], 1.4)
+        c.stroke([(x + 8.0, -10.8), (x + 8.0, -5.6)], 1.4)
+
+
+@glyph("os-freight-store-tank")
+def g_store_tank(c):
+    # A round storage tank with a drop on it.
+    c.rect(-9.4, -10.0, 9.4, 4.6, radius=0.8)
+    c.poly([(-9.4, 5.6), (0.0, 9.4), (9.4, 5.6)])
+    c.poly(drop_points(0.0, -3.4, 3.2), RIM)
+
+
+@glyph("os-freight-store-gas-tank")
+def g_store_gas(c):
+    # A round gas tank on legs with a flame on it.
+    c.disc(0.0, 2.0, 8.6)
+    for x in (-5.8, 0.0, 5.8):
+        c.stroke([(x, -2.0), (x, -10.6)], 1.8)
+    c.stroke([(-8.6, -10.8), (8.6, -10.8)], 1.6)
+    c.poly([(0.6, 7.4), (4.0, 2.6), (3.4, -1.2), (0.0, -2.8), (-3.4, -1.2), (-3.8, 2.0), (-2.0, 3.8), (-1.2, 2.4)], RIM)
+
+
+@glyph("os-freight-store-shed")
+def g_store_shed(c):
+    # A wide shed with a sliding door and pallets inside.
+    c.poly([(-11.2, -10.4), (-11.2, 4.0), (0.0, 9.4), (11.2, 4.0), (11.2, -10.4), (6.8, -10.4), (6.8, 1.4), (-6.8, 1.4), (-6.8, -10.4)])
+    c.rect(-5.2, -10.4, -0.5, -5.6)
+    c.rect(0.5, -10.4, 5.2, -5.6)
+    c.rect(-2.35, -4.6, 2.35, -0.2)
+
+
+@glyph("os-freight-store-car-park")
+def g_store_cars(c):
+    # New cars in rows, seen from above.
+    for x in (-10.8, -3.2, 4.4):
+        for y in (-10.6, 0.8):
+            c.rect(x, y, x + 6.4, y + 9.8, radius=1.8)
+            c.rect(x + 1.2, y + 5.6, x + 5.2, y + 7.4, RIM)
+            c.rect(x + 1.2, y + 1.6, x + 5.2, y + 3.0, RIM)
+
+
+@glyph("os-freight-store-log-deck")
+def g_store_logs(c):
+    # A stack of logs between posts.
+    r = 2.6
+    for row, n in enumerate((3, 2, 1)):
+        for i in range(n):
+            x, y = (i - (n - 1) / 2) * 2 * (r + 0.2), -7.6 + row * 1.8 * r
+            c.disc(x, y, r)
+            c.ring(x, y, r * 0.42, 0.8, RIM)
+    for x in (-10.0, 10.0):
+        c.stroke([(x, -10.2), (x, 6.0)], 2.0)
+    c.stroke([(-10.0, -11.0), (10.0, -11.0)], 1.6)
+
+
+def trailer_side(c, y=0.0):
+    c.rect(-11.0, y - 1.6, 11.0, y + 8.0)
+    c.stroke([(-9.6, y - 3.0), (9.6, y - 3.0)], 1.6)
+    c.disc(-7.6, y - 5.2, 2.0)
+    c.disc(-2.8, y - 5.2, 2.0)
+    c.stroke([(6.6, y - 3.0), (6.6, y - 7.0)], 1.8)
+
+
+@glyph("os-freight-store-trailer-park")
+def g_store_trailers(c):
+    # A trailer standing on its legs without a tractor.
+    trailer_side(c, 0.6)
+    for x in (-5.5, 0.0, 5.5):
+        c.stroke([(x, 0.4), (x, 7.2)], 0.9, RIM)
+    c.stroke([(-11.2, -9.0), (11.2, -9.0)], 1.6)
+
+
+@glyph("os-freight-store-lorry-park")
+def g_store_lorries(c):
+    # A lorry in a marked bay, seen from above.
+    c.stroke([(-9.6, -11.0), (-9.6, 11.0)], 2.0)
+    c.stroke([(9.6, -11.0), (9.6, 11.0)], 2.0)
+    c.rect(-4.8, -10.6, 4.8, 4.0, radius=0.6)
+    c.rect(-4.4, 5.2, 4.4, 10.8, radius=1.4)
+    c.rect(-3.0, 7.6, 3.0, 9.2, RIM)
+
+
+@glyph("os-freight-gate")
+def g_freight_gate(c):
+    # A gatehouse and its barrier, half raised.
+    c.rect(-11.0, -10.4, -4.0, 3.4)
+    c.poly([(-12.0, 3.4), (-12.0, 6.0), (-3.0, 6.0), (-3.0, 3.4)])
+    c.rect(-9.4, -2.6, -5.6, 1.4, RIM)
+    c.stroke([(-1.2, -10.4), (-1.2, -2.4)], 2.6)
+    c.stroke([(-1.2, -2.8), (10.6, 4.4)], 2.6)
+    for t in (0.35, 0.68):
+        x, y = -1.2 + 11.8 * t, -2.8 + 7.2 * t
+        c.stroke([(x - 0.8, y + 1.3), (x + 0.8, y - 1.3)], 1.2, RIM)
+
+
+# --- what a place or a store may also take ---
+
+@glyph("os-freight-reefer")
+def g_freight_reefer(c):
+    # A snowflake.
+    for a in (90, 30, 150):
+        t = math.radians(a)
+        c.stroke([(-10.4 * math.cos(t), -10.4 * math.sin(t)), (10.4 * math.cos(t), 10.4 * math.sin(t))], 2.2)
+    for k in range(6):
+        for s in (-1, 1):
+            c.stroke(rotated([(6.0, 0.0), (9.2, s * 3.2)], 90 + 60 * k), 1.8)
+
+
+@glyph("os-freight-dangerous")
+def g_freight_dangerous(c):
+    # The diamond placard of dangerous goods, a flame in it.
+    c.poly([(0.0, 11.8), (11.8, 0.0), (0.0, -11.8), (-11.8, 0.0)])
+    c.stroke([(0.0, 9.0), (9.0, 0.0), (0.0, -9.0), (-9.0, 0.0)], 0.9, RIM, closed=True)
+    c.poly([(0.6, 6.8), (4.2, 1.8), (3.8, -2.6), (0.0, -4.6), (-3.8, -2.6), (-4.2, 1.0), (-2.2, 3.0), (-1.4, 1.4)], RIM)
+
+
+@glyph("os-freight-food")
+def g_freight_food(c):
+    # A milk churn.
+    c.poly([(-6.4, -10.6), (-6.4, 2.0), (-3.4, 5.6), (-3.4, 8.0), (3.4, 8.0), (3.4, 5.6), (6.4, 2.0), (6.4, -10.6)])
+    c.rect(-4.8, 8.8, 4.8, 11.2, radius=0.8)
+    for s in (-1, 1):
+        c.stroke([(s * 5.4, 4.8), (s * 9.2, 3.2), (s * 8.4, -1.2)], 1.8)
+    c.poly(drop_points(0.0, -4.4, 2.8), RIM)
+
+
+# --- what a yard's track is for: tracks from above, a train on them where one stands ---
+
+def track_line(c, y, x0=-11.2, x1=11.2, width=2.0):
+    c.stroke([(x0, y), (x1, y)], width)
+
+
+def train_bar(c, x0, x1, y, cars=2):
+    """A train from above: a bar of cars."""
+    w = (x1 - x0 + 0.8) / cars
+    for i in range(cars):
+        c.rect(x0 + i * w, y - 2.5, x0 + (i + 1) * w - 0.8, y + 2.5, radius=0.9)
+
+
+@glyph("os-freight-role-none")
+def g_role_none(c):
+    # Ordinary track: two rails on sleepers.
+    for x in (-8.4, -2.8, 2.8, 8.4):
+        c.stroke([(x, -6.4), (x, 6.4)], 2.2)
+    for y in (-3.4, 3.4):
+        c.stroke([(-11.2, y), (11.2, y)], 3.2, RIM)
+        track_line(c, y, width=1.9)
+
+
+@glyph("os-freight-role-arrival")
+def g_role_arrival(c):
+    # Into the yard.
+    c.stroke([(10.4, 9.6), (10.4, -9.6)], 2.6)
+    arrow(c, (-11.0, 3.6), (7.0, 3.6), 3.0, 7.0)
+    track_line(c, -6.6, -11.2, 8.0)
+
+
+@glyph("os-freight-role-departure")
+def g_role_departure(c):
+    # Out of the yard.
+    c.stroke([(-10.4, 9.6), (-10.4, -9.6)], 2.6)
+    arrow(c, (-6.6, 3.6), (11.4, 3.6), 3.0, 7.0)
+    track_line(c, -6.6, -8.0, 11.2)
+
+
+@glyph("os-freight-role-loading")
+def g_role_loading(c):
+    # A box let down onto a wagon.
+    c.rect(-5.4, 5.2, 5.4, 11.2, radius=0.6)
+    arrow(c, (0.0, 4.4), (0.0, -3.0), 2.4, 5.0)
+    c.rect(-10.4, -6.6, 10.4, -4.0)
+    c.disc(-6.2, -8.2, 1.7)
+    c.disc(6.2, -8.2, 1.7)
+    track_line(c, -10.8, width=1.4)
+
+
+@glyph("os-freight-role-holding")
+def g_role_holding(c):
+    # Trains waiting side by side.
+    track_line(c, 0.0, width=1.4)
+    for y in (7.4, 0.0, -7.4):
+        track_line(c, y, width=1.4)
+    train_bar(c, -8.8, 8.8, 7.4, 3)
+    train_bar(c, -8.8, 2.6, 0.0, 2)
+    train_bar(c, -8.8, 8.8, -7.4, 3)
+
+
+@glyph("os-freight-role-siding")
+def g_role_siding(c):
+    # A track that leaves the line for a factory.
+    c.poly([(-1.0, 1.0), (-1.0, 8.2), (3.0, 5.4), (3.0, 8.2), (7.0, 5.4), (7.0, 10.8), (10.6, 10.8), (10.6, 1.0)])
+    track_line(c, -9.0, width=2.4)
+    c.stroke([(-9.6, -9.0), (-3.4, -3.0), (10.6, -3.0)], 2.4)
+
+
+@glyph("os-freight-role-loop")
+def g_role_loop(c):
+    # A balloon loop.
+    c.arc(3.0, 2.0, 7.4, -118, 208, 2.6)
+    c.stroke([(-0.5, -4.5), (-4.4, -8.4), (-11.0, -8.4)], 2.6)
+    c.stroke([(-3.5, -1.5), (-5.6, -6.4)], 2.6)
+    arrow_head(c, (4.9, 9.2), 150, 4.6)
+
+
+@glyph("os-freight-role-bowl")
+def g_role_bowl(c):
+    # Tracks that fan out, wagons on them.
+    for y in (8.4, 2.8, -2.8, -8.4):
+        c.stroke([(-11.2, 0.0), (-8.0, 0.0), (-1.6, y), (11.2, y)], 1.9)
+    c.rect(4.6, 6.2, 11.0, 10.6, radius=0.9)
+    c.rect(1.8, 0.6, 11.0, 5.0, radius=0.9)
+    c.rect(6.6, -5.0, 11.0, -0.6, radius=0.9)
+    c.rect(3.4, -10.6, 11.0, -6.2, radius=0.9)
+
+
+@glyph("os-freight-role-hump")
+def g_role_hump(c):
+    # A wagon rolling down off a hump.
+    c.poly([(-11.2, -9.8), (-11.2, -7.6)] + arc_points(-1.0, -7.6, 7.4, 8.0, 180, 0, 16) + [(11.2, -9.0), (11.2, -9.8)])
+    c.poly(moved(rotated(rounded_rect(-3.6, 1.2, 3.6, 6.4, 0.6), -38), 3.4, -0.6))
+    for x in (-2.0, 2.0):
+        p = moved(rotated([(x, 0.6)], -38), 3.4, -0.6)[0]
+        c.disc(p[0], p[1], 1.6)
+    arrow(c, (-8.6, 7.6), (-1.4, 7.6), 2.0, 4.6)
+
+
+@glyph("os-freight-role-depot")
+def g_role_depot(c):
+    # A shed over a locomotive.
+    c.stroke([(-10.4, -10.4), (-10.4, 4.6), (0.0, 9.8), (10.4, 4.6), (10.4, -10.4)], 2.6)
+    c.rect(-5.8, -7.6, 5.8, 3.0, radius=1.6)
+    c.rect(-3.8, -1.8, 3.8, 1.2, RIM)
+    c.disc(-3.4, -5.0, 1.0, RIM)
+    c.disc(3.4, -5.0, 1.0, RIM)
+    c.stroke([(-7.0, -10.4), (7.0, -10.4)], 1.8)

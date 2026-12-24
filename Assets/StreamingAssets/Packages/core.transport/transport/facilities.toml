@@ -500,6 +500,62 @@ hoppers = 1
 pumps = 3
 forklifts = 4
 ramps = 1
+# What it becomes when converted (#1363): tracks, places, stores and the gate, squeezed into its
+# ground (x along the tracks, +z to the railway, metres from the middle), as docs/MODDING.md
+# "Freight yard parts" says. Its counts are the handling positions above; stores hold two trains (new cars: of 484 t, 22 car carriers).
+parts = [
+    { kind = "track", role = "loading", x = 0, z = 7.2, length = 120 },
+    { kind = "track", role = "loading", x = 0, z = 3.2, length = 120 },
+    { kind = "track", role = "loading", x = 0, z = -0.8, length = 120 },
+    { kind = "track", role = "loading", x = 0, z = -4.8, length = 120 },
+    { kind = "tank_rack", product = "oil", x = -40, z = 5.2, length = 18.5, width = 0.6, track = 1, count = 1 },
+    { kind = "tank_rack", product = "chemicals", x = 0, z = 5.2, length = 18.5, width = 0.6, track = 1, count = 1 },
+    { kind = "tank_rack", product = "food", x = 40, z = 5.2, length = 18.5, width = 0.6, track = 1, count = 1 },
+    { kind = "bulk_pit", x = 0, z = 1.2, length = 25, width = 0.6, track = 2, count = 1 },
+    { kind = "bulk_grab", x = 0, z = -2.8, length = 50, width = 0.6, track = 3, count = 1 },
+    { kind = "container_pad", x = -29, z = -7.85, length = 30, width = 2.4, track = 4, count = 2 },
+    { kind = "goods_dock_rail", x = 2, z = -7.85, length = 16, width = 2.4, track = 4, count = 4 },
+    { kind = "vehicle_ramp", x = 29, z = -7.85, length = 6, width = 2.4, track = 4, count = 1 },
+    { kind = "timber_yard", x = 46, z = -7.85, length = 12, width = 2.4, track = 4, count = 1 },
+    { kind = "goods_dock_road", x = 21, z = -7.85, length = 10, width = 2.4, count = 4 },
+    { kind = "tank", product = "oil", x = -58.8, z = -7.85, length = 2.4, width = 2.4, size = 1000 },
+    { kind = "tank", product = "chemicals", x = -56.2, z = -7.85, length = 2.4, width = 2.4, size = 1000 },
+    { kind = "tank", product = "food", x = -53.6, z = -7.85, length = 2.4, width = 2.4, size = 1000 },
+    { kind = "stockpile", x = -48, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
+    { kind = "container_stack", x = -10, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
+    { kind = "shed", x = 13, z = -7.85, length = 6, width = 2.4, cap_tonnes = 1920 },
+    { kind = "car_park", x = 36, z = -7.85, length = 8, width = 2.4, cap_tonnes = 968 },
+    { kind = "log_deck", x = 56, z = -7.85, length = 8, width = 2.4, cap_tonnes = 1920 },
+    { kind = "gate", x = 0, z = -9, count = 1 },
+    { kind = "signalled" },
+]
+# The same yard at its true size, a ready-made terminal checked like any drawing.
+preset = [
+    { kind = "track", role = "loading", x = 0, z = 60, length = 330 },
+    { kind = "track", role = "loading", x = 0, z = 48, length = 330 },
+    { kind = "track", role = "loading", x = 0, z = 24.6, length = 330 },
+    { kind = "track", role = "loading", x = 0, z = 20.1, length = 330 },
+    { kind = "tank_rack", product = "oil", x = -110.75, z = 66.7, length = 18.5, width = 10, track = 1 },
+    { kind = "tank", product = "oil", x = -110.75, z = 80, length = 14, width = 14, size = 1000 },
+    { kind = "tank_rack", product = "chemicals", x = -77.25, z = 66.7, length = 18.5, width = 10, track = 1 },
+    { kind = "tank", product = "chemicals", x = -77.25, z = 80, length = 14, width = 14, size = 1000 },
+    { kind = "tank_rack", product = "food", x = -43.75, z = 66.7, length = 18.5, width = 10, track = 1 },
+    { kind = "tank", product = "food", x = -43.75, z = 80, length = 14, width = 14, size = 1000 },
+    { kind = "bulk_pit", x = 12.5, z = 66.7, length = 25, width = 10, track = 1 },
+    { kind = "bulk_grab", x = 55, z = 69.2, length = 50, width = 15, track = 1 },
+    { kind = "stockpile", x = 12.5, z = 78, length = 25, width = 11 },
+    { kind = "container_pad", x = -65, z = 36.3, length = 200, width = 20, track = 2 },
+    { kind = "timber_yard", x = 100, z = 36.3, length = 100, width = 20, track = 3 },
+    { kind = "goods_dock_rail", x = 40, z = 8.4, length = 80, width = 20, track = 4 },
+    { kind = "vehicle_ramp", x = 105, z = 13.4, length = 10, width = 10, track = 4 },
+    { kind = "container_stack", x = -85, z = 7, length = 160, width = 20 },
+    { kind = "shed", x = 40, z = -19, length = 60, width = 32 },
+    { kind = "car_park", x = 135.5, z = -7, length = 35, width = 50 },
+    { kind = "log_deck", x = 107, z = -46, length = 64, width = 20 },
+    { kind = "goods_dock_road", x = 18, z = -57.5, length = 16, width = 45 },
+    { kind = "gate", x = 0, z = -80, count = 1 },
+    { kind = "signalled" },
+]
 
 # A goods shed: one short siding at its platform, so a long train stands on the line while forklifts work it through the doors.
 ["rail.goods.shed"]
@@ -521,3 +577,29 @@ cranes = 1
 forklifts = 3
 ramps = 1
 jobs = 15
+# What it becomes when converted (#1363), as above; stores hold a train (new cars: 484 t).
+parts = [
+    { kind = "track", role = "loading", x = 0, z = 8.5, length = 60 },
+    { kind = "container_pad", x = -20, z = 2.8, length = 20, width = 8, track = 1, count = 1 },
+    { kind = "goods_dock_rail", x = 2, z = 2.8, length = 24, width = 8, track = 1, count = 3 },
+    { kind = "vehicle_ramp", x = 18, z = 2.8, length = 8, width = 8, track = 1, count = 1 },
+    { kind = "goods_dock_road", x = -4, z = -8.8, length = 12, width = 4, count = 3 },
+    { kind = "container_stack", x = -20, z = -6.2, length = 20, width = 9, cap_tonnes = 960 },
+    { kind = "shed", x = -1, z = -4, length = 18, width = 5, cap_tonnes = 960 },
+    { kind = "car_park", x = 22, z = -6.2, length = 16, width = 9, cap_tonnes = 484 },
+    { kind = "gate", x = 10, z = -11, count = 1 },
+    { kind = "ground_frame" },
+]
+# The same yard at its true size, a ready-made terminal checked like any drawing.
+preset = [
+    { kind = "track", role = "loading", x = 0, z = 40, length = 130 },
+    { kind = "container_pad", x = -15, z = 51.7, length = 100, width = 20, track = 1 },
+    { kind = "goods_dock_rail", x = -10, z = 28.3, length = 60, width = 20, track = 1 },
+    { kind = "vehicle_ramp", x = 30, z = 33.3, length = 10, width = 10, track = 1 },
+    { kind = "container_stack", x = -15, z = 70, length = 100, width = 16 },
+    { kind = "shed", x = -10, z = 10, length = 60, width = 16 },
+    { kind = "car_park", x = 55, z = 8, length = 50, width = 38 },
+    { kind = "goods_dock_road", x = -10, z = -21, length = 12, width = 45 },
+    { kind = "gate", x = 0, z = -43.5, count = 1 },
+    { kind = "ground_frame" },
+]

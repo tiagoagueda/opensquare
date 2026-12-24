@@ -234,6 +234,8 @@ namespace OpenSquare.Simulation.Transport
                     Position = new MapPoint((int)math.round(l.X), (int)math.round(l.Z)),
                     CargoBerths = (l.Handles & cargo) != 0 ? usable : 0,
                     PassengerBerths = (l.Handles & passengers) != 0 ? usable : 0,
+                    Handles = l.Handles,
+                    FoodGrade = (l.Handles & PortCargo.Liquid) != 0 && TankerTerminals.TankerAt(ports, l, PortCargo.Liquid, TankerTerminals.Types, true, out _) != null,
                 };
                 if (site.CargoBerths > 0 || site.PassengerBerths > 0) into.Add(site);
             }
@@ -330,6 +332,7 @@ namespace OpenSquare.Simulation.Transport
                 p.CranesPerBerth = cranes > 0 ? math.max(1, cranes / berths) : 1;
                 p.SecondsPerMove = cranes > 0 ? SeaFreight.SecondsPerMove : SeaFreight.SecondsPerMove * 3;
                 p.DepthMetres = depth;
+                p.ContainersOnly = SeaCargo.ContainersOnly(l.Handles);
                 s_CargoPorts.Add(p);
             }
 

@@ -138,6 +138,8 @@ namespace OpenSquare.Tests
         {
             // Added, but nothing is built: a contract, money, test trips and homes, an area on the map, a kept view.
             "AddAirportHandlerCommand", "AddMoneyCommand", "AddRandomTripsCommand", "AddRestrictedAreaCommand", "AddStubHomesAndJobsCommand", "AddViewpointCommand",
+            // A freight track's role and a terminal's train and name (#1363) build nothing.
+            "SetTrackRoleCommand", "SetTerminalTrainCommand", "RenameTerminalCommand",
             "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand",
         };
 

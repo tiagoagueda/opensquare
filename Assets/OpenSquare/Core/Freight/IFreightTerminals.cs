@@ -1,0 +1,44 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Economy;
+
+namespace OpenSquare.Core.Freight
+{
+    /// <summary>Which way goods go by rail, as the city sees it.</summary>
+    public enum FreightDirection : byte
+    {
+        Export = 0,
+        Import = 1,
+    }
+
+    /// <summary>Goods booked at a terminal: what they travel as, and how much. Terminal 0: no terminal, the carrier picks the yard.</summary>
+    public struct TerminalBooking
+    {
+        public long Terminal;
+        public StockClass Stock;
+        public long Kg;
+    }
+
+    /// <summary>
+    /// The city's freight terminals as the economy asks them (#1363): whether a rail link takes a good for a firm and how
+    /// much more, before any money moves. Every answer comes from one choice of terminal, so what is quoted is what is
+    /// booked. Null in <see cref="EconomyServices"/>: every link takes everything. A link an implementation does not know
+    /// answers true and <see cref="long.MaxValue"/>.
+    /// </summary>
+    public interface IFreightTerminals
+    {
+        /// <param name="building">The firm's building, whose own siding comes first; 0 for none.</param>
+        bool Carries(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
+
+        /// <summary>Kilograms the chosen terminal still takes. <paramref name="wantedKg"/>: what the firm would move, of which a parcel share is a part.</summary>
+        long RoomKg(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long wantedKg);
+
+        /// <summary>
+        /// Books <paramref name="kg"/> and adds one booking to <paramref name="into"/>, or two with a parcel share first; their
+        /// kilograms add up to it. The economy sends a shipment for each; a part that rounds to no quantity joins the other.
+        /// </summary>
+        void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into);
+
+        /// <summary>Handling saved, cents a tonne: above 0 only while the firm's own siding is what would take the good.</summary>
+        int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
+    }
+}
