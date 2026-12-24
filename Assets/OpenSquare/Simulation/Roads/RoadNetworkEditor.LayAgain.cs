@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The track cannot be laid again: a road or track was built where it lay (#1580).</summary>
         public static readonly string BuiltInTheWay = Translations.Mark("Something was built where the track lay.");
 
-        /// <summary>A piece of road or track taken up: what of it no save section keeps apart (its ends, its name, its walls).</summary>
+        /// <summary>A piece of road or track taken up: what of it no save section keeps apart (its ends, its name, its walls, its freight role).</summary>
         public struct TakenSegment
         {
             public ulong Id, Start, End;
@@ -34,6 +34,7 @@ namespace OpenSquare.Simulation.Roads
             public string Name;
             public uint Street;
             public bool Walled;
+            public Core.Freight.FreightTrackRole Role;
         }
 
         static readonly SaveSection[] s_LayAgain =
@@ -61,6 +62,7 @@ namespace OpenSquare.Simulation.Roads
                 to.Write(StreetNameEditor.Get(em, e) ?? string.Empty);
                 to.Write(StreetEditor.StreetOf(em, e));
                 to.Write(IsWalled(em, e));
+                to.Write((byte)Freight.FreightQueries.RoleOf(em, e));   // #1363; the terminals' own section numbers them too
             }
 
             // The decks these carry too: they name their structure's segment again.
@@ -116,6 +118,7 @@ namespace OpenSquare.Simulation.Roads
                     Name = from.ReadString(),
                     Street = from.ReadUInt32(),
                     Walled = from.ReadBoolean(),
+                    Role = (Core.Freight.FreightTrackRole)from.ReadByte(),
                 });
             }
 
@@ -208,6 +211,9 @@ namespace OpenSquare.Simulation.Roads
                 if (Indexed(em)) IndexSegment(segment, s.Curve);
                 StreetNameEditor.Carry(em, t.Name.Length > 0 ? t.Name : null, t.Street, segment);
                 if (t.Walled) WallsAgain(em, segment);
+                if (t.Role == Core.Freight.FreightTrackRole.None) continue;
+                Freight.FreightEditor.PutRole(em, segment, t.Role);
+                Freight.FreightQueries.Changed();
             }
 
             Commit(em, touched);

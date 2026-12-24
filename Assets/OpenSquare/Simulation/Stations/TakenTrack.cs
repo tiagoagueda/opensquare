@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
@@ -12,7 +13,7 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// A segment of track taken up to be laid again (#1545, #1553): what it carried besides its cross-section, as a split
     /// keeps it (<see cref="RoadNetworkEditor"/>): the speed restriction, its name and street, what is stopped at its ends,
-    /// its lane controls, when it was built and what was paid for it, and the drawn platforms and street stops on it. An island's track moved
+    /// its lane controls, when it was built and what was paid for it, the drawn platforms and street stops on it, and its freight role and loading places (#1363). An island's track moved
     /// apart, and the pieces of an earlier move joined into one segment again, are given it back
     /// (<see cref="GiveTo"/>).
     /// </summary>
@@ -34,6 +35,7 @@ namespace OpenSquare.Simulation.Stations
         long m_BuiltMs = -1L;   // calendar ms; -1 when not known
         List<StationEditor.Taken> m_Platforms;
         List<TransportEditor.TakenStreetStop> m_Stops;
+        Freight.FreightTaken m_Freight;   // null when it had neither a role nor a loading place
 
         /// <summary>Takes note of <paramref name="segment"/> and takes it up, its platforms and stops kept off it meanwhile.</summary>
         public static TakenTrack TakeUp(EntityManager em, Entity segment)
@@ -54,6 +56,7 @@ namespace OpenSquare.Simulation.Stations
                 m_BuiltMs = em.HasComponent<RoadBuilt>(segment) ? em.GetComponentData<RoadBuilt>(segment).CalendarMs : -1L,
                 m_Platforms = StationEditor.TakeFrom(em, segment),
                 m_Stops = TransportEditor.TakeStreetStops(em, segment),
+                m_Freight = Freight.FreightEditor.TakeFrom(em, segment),
             };
             RoadNetworkEditor.Bulldoze(em, segment);
             return taken;
@@ -107,6 +110,7 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 StreetNameEditor.Carry(em, name, street, e);
+                nearest.GiveRole(em, e);
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool same = math.dot(s.Curve.Direction(0.5f).xz, nearest.Curve.Direction(nearest.Curve.ClosestT(s.Curve.Position(0.5f))).xz) >= 0f;
                 if (nearest.m_Controls != null && nearest.m_Controls.Count > 0 && same && section?.Lanes.Count == nearest.Section?.Lanes.Count)
@@ -136,7 +140,8 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Signs each of <paramref name="segments"/> as the piece of <paramref name="taken"/> it now stands nearest was: the
-        /// track laid back in one segment was signed all along at its lowest restriction, then cut again for the island.
+        /// track laid back in one segment was signed all along at its lowest restriction, then cut again for the island. Its
+        /// freight role comes back the same way.
         /// </summary>
         public static void SignAgain(EntityManager em, IReadOnlyList<TakenTrack> taken, IReadOnlyList<Entity> segments)
         {
@@ -145,7 +150,9 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity e in segments)
             {
                 if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
-                float kmh = NearestTo(taken, em.GetComponentData<RoadSegment>(e).Curve.Position(0.5f)).m_RestrictedKmh;
+                TakenTrack nearest = NearestTo(taken, em.GetComponentData<RoadSegment>(e).Curve.Position(0.5f));
+                nearest.GiveRole(em, e);
+                float kmh = nearest.m_RestrictedKmh;
                 if (!TrackRestrictions.Same(kmh, TrackRestrictions.OfKmh(SegmentCrossSection.Read(em, e)))) signs.Add((e, kmh));
             }
 
@@ -156,6 +163,16 @@ namespace OpenSquare.Simulation.Stations
         {
             StationEditor.CarryOverTo(em, m_Platforms, Curve, laid);
             TransportEditor.CarryOverStreetStops(em, m_Stops, Curve, Section, laid);
+            Freight.FreightEditor.CarryOverTo(em, m_Freight, Curve, laid);
+        }
+
+        /// <summary>Gives a segment this piece's freight role, or none, unless a loading place beside it needs the one it has.</summary>
+        void GiveRole(EntityManager em, Entity segment)
+        {
+            FreightTrackRole role = m_Freight?.Role ?? FreightTrackRole.None;
+            if (role == Freight.FreightQueries.RoleOf(em, segment) || Freight.FreightQueries.PlacesNeed(em, segment, role) != null) return;
+            Freight.FreightEditor.PutRole(em, segment, role, m_Freight?.RoleFrom ?? 0);
+            Freight.FreightQueries.Changed();
         }
 
         /// <summary>Whether a piece's middle lies along the new track, not beyond its ends.</summary>

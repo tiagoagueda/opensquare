@@ -4,6 +4,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
@@ -14,6 +15,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Undo;
 using OpenSquare.Scripting;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
@@ -120,6 +122,8 @@ namespace OpenSquare.Tests
 
             return list;
         }
+
+        Platform P(Entity e) => Em.GetComponentData<Platform>(e);
 
         int Count<T>()
         {
@@ -313,6 +317,68 @@ namespace OpenSquare.Tests
             undo.Apply(Em, Tick);
             Assert.That(undo.Reason, Is.EqualTo(ClearedPlatforms.TrackChanged));
             Assert.That(Count<Station>() + Count<Platform>(), Is.EqualTo(0));
+        }
+
+        /// <summary>A container pad beside a track, put there as it is.</summary>
+        Entity Pad(Entity track, float from, float to, sbyte side)
+        {
+            FreightFixtures.ResetRules();
+            return FreightEditor.PutPlace(Em, new LoadingPlace
+            {
+                Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, Segment = track, From = from, To = to, Side = side, Width = 20f, Terminal = FreightEditor.NewTerminal(Em, 0),
+            });
+        }
+
+        ClearPlatformsCommand Cleared(Entity platform, params float3[] tracks)
+        {
+            var clear = new ClearPlatformsCommand(new[] { PlatformBuilds.DeckMiddle(Em, platform) }, tracks);
+            clear.Apply(Em, Tick);
+            return clear;
+        }
+
+        [Test]
+        public void TheTrackComesBackWithItsFreightRole()
+        {
+            Entity platform = Draw(0f, Left);
+            Assert.That(FreightEditor.RestoreRole(Em, P(platform).Segment, FreightTrackRole.Holding, out string reason), Is.True, reason);
+            ClearPlatformsCommand clear = Cleared(platform, new float3(100f, 0f, 0f));
+            Assert.That(clear.TracksRemoved, Is.EqualTo(1), clear.Reason);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.Null);
+            Assert.That(FreightQueries.RoleOf(Em, P(StationQueries.Platforms(Em)[0]).Segment), Is.EqualTo(FreightTrackRole.Holding));
+        }
+
+        [Test]
+        public void ATrackWithALoadingPlaceStaysAndIsNotLaidAgain()
+        {
+            Entity platform = Draw(0f, Left);
+            Entity track = P(platform).Segment, pad = Pad(track, From, To, Right);
+            ClearPlatformsCommand clear = Cleared(platform, new float3(100f, 0f, 0f));
+            Assert.That(clear.PlatformsRemoved, Is.EqualTo(1));
+            Assert.That(clear.TracksRemoved, Is.EqualTo(0));
+            Assert.That(clear.Reason, Is.EqualTo(FreightGuard.PlaceOnTrack));
+            Assert.That(Em.Exists(track) && Em.Exists(pad), Is.True);
+
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            FreightEditor.Remove(Em, pad);
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, track), Is.True);
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(ClearedPlatforms.TrackChanged), "it is not the clearing's to bring back");
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ALoadingPlaceBuiltWhereThePlatformStoodRefusesTheUndo()
+        {
+            Entity platform = Draw(0f, Left);
+            Entity track = P(platform).Segment;
+            ClearPlatformsCommand clear = Cleared(platform);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Pad(track, From + 50f, To + 50f, Left);
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(FreightGuard.PlaceThere));
+            Assert.That(StationQueries.Any(Em), Is.False);
         }
 
         [Test]

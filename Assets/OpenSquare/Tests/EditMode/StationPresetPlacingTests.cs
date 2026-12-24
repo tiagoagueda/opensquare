@@ -3,6 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
@@ -10,6 +11,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
@@ -195,6 +197,27 @@ namespace OpenSquare.Tests
             Assert.That(StationQueries.Any(Em), Is.False);
             Assert.That(All<StationPart>(), Is.Empty);
             Assert.That(place.CostCents, Is.EqualTo(0));
+        }
+
+        /// <summary>A container pad beside a track, put there as it is.</summary>
+        Entity Pad(Entity track, float from, float to, sbyte side)
+        {
+            FreightFixtures.ResetRules();
+            return FreightEditor.PutPlace(Em, new LoadingPlace
+            {
+                Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, Segment = track, From = from, To = to, Side = side, Width = 20f, Terminal = FreightEditor.NewTerminal(Em, 0),
+            });
+        }
+
+        [Test]
+        public void ALoadingPlaceWhereThePlatformGoesIsTheReasonGiven()
+        {
+            Track();
+            Pad(RoadNetworkEditor.FindSegment(Em, new float3(300f, 0f, 0f), 1f, out _), 200f, 400f, -1);
+            PlacePresetCommand place = Command(StationPresetIds.Ordinary, new float2(300f, 6f));
+            place.Apply(Em, Tick);
+            Assert.That(place.Reason, Is.EqualTo(FreightGuard.PlaceThere));
+            Assert.That(All<Platform>(), Is.Empty);
         }
 
         [Test]

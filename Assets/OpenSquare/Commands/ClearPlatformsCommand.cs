@@ -132,6 +132,12 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                if (Simulation.Freight.FreightGuard.RemovalRefusal(entityManager, track) is string goods)
+                {
+                    Reason ??= goods;   // #1363: it stays too
+                    continue;
+                }
+
                 tracks.Add(track);
                 points.Add(point);
             }

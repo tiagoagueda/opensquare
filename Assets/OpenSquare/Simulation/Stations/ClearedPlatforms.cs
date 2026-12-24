@@ -61,17 +61,25 @@ namespace OpenSquare.Simulation.Stations
             using var to = new BinaryWriter(stream);
 
             // The track that stays: without it a platform has nothing to stand beside.
-            var stays = new List<ulong>();
+            var stays = new List<(ulong track, Platform platform)>();
             foreach (Entity p in platforms)
             {
-                Entity beside = em.GetComponentData<Platform>(p).Segment;
+                Platform platform = em.GetComponentData<Platform>(p);
+                Entity beside = platform.Segment;
                 bool goes = false;
                 for (int i = 0; i < track.Count && !goes; i++) goes = track[i] == beside;
-                if (!goes) stays.Add(PersistentIds.Of(em, beside));
+                if (!goes) stays.Add((PersistentIds.Of(em, beside), platform));
             }
 
             to.Write(stays.Count);
-            foreach (ulong id in stays) to.Write(id);
+            foreach ((ulong id, Platform platform) in stays)
+            {
+                to.Write(id);
+                to.Write(platform.Side);
+                to.Write(platform.From);
+                to.Write(platform.To);
+            }
+
             RoadNetworkEditor.WriteTaken(em, track, to);
             Put(to, em, s_Stations, stations);
             Put(to, em, s_Platforms, platforms);
@@ -101,7 +109,11 @@ namespace OpenSquare.Simulation.Stations
             int stays = from.ReadInt32();
             for (int i = 0; i < stays; i++)
             {
-                if (!standing.ContainsKey(from.ReadUInt64())) return TrackChanged;
+                ulong id = from.ReadUInt64();
+                int side = from.ReadSByte();
+                float start = from.ReadSingle(), end = from.ReadSingle();
+                if (!standing.TryGetValue(id, out Entity beside)) return TrackChanged;
+                if (Freight.FreightGuard.PlatformRefusal(em, beside, side, start, end) is string goods) return goods;   // #1363: built there since
             }
 
             string refusal = RoadNetworkEditor.LayAgain(em, from, track);

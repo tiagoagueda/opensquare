@@ -254,6 +254,21 @@ namespace OpenSquare.Simulation.Stations
                         return;
                     }
                 }
+
+                // Nor a loading place (#1363): it stays where it is, beside the track it loads.
+                var places = new List<Entity>();
+                Freight.FreightQueries.PlacesOn(em, e, places);
+                foreach (Entity p in places)
+                {
+                    Freight.LoadingPlace data = em.GetComponentData<Freight.LoadingPlace>(p);
+                    float along = arc.DistanceAt(site.Base.ClosestT(curve.Position(own.TAt((data.From + data.To) * 0.5f))));
+                    float half = (data.To - data.From) * 0.5f;
+                    if (along + half > spread.MoveFrom && along - half < spread.MoveTo)
+                    {
+                        spread.Refuse(Freight.FreightGuard.PlaceOnTrack);
+                        return;
+                    }
+                }
             }
 
             spread.CheckObstacles(Obstacles(em, site, spread));

@@ -305,7 +305,7 @@ namespace OpenSquare.Simulation.Stations
                 if (!converting && (PlatformBuilds.Overlapping(em, segment, check.Side, check.From, check.To) != Entity.Null
                     || plan.Platforms.Exists(p => p.Segment == segment && p.Plan.Side == check.Side && p.Plan.From < check.To - 0.01f && p.Plan.To > check.From + 0.01f)))
                 {
-                    plan.Reason = PlatformBuilds.Overlaps;
+                    plan.Reason = Freight.FreightGuard.PlatformRefusal(em, segment, check.Side, check.From, check.To) ?? PlatformBuilds.Overlaps;
                     return plan;
                 }
 
