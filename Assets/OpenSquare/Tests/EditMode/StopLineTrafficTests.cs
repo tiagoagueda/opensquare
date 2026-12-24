@@ -156,6 +156,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NobodyLetGoFromBeforeAStretchComesToTheLineOnRed([Values(Rule.Fixed, Rule.Actuated)] Rule rule)
+        {
+            Crossing c = Make(rule, DetailMode.Everything, greenTicks: 450);
+            c.Sim.SetClearStretches(new[] { (c.In, 32f, 92f) });
+            for (int i = 0; i < 15; i++) c.Sim.AddTrip(TravelMode.Car, c.In, 1f, c.Out, 190f, (ulong)(i * 3 * SimConstants.TicksPerSecond));
+            for (int i = 0; i < 40; i++) c.Sim.AddTrip(TravelMode.Car, c.NorthIn, 40f, c.NorthOut, 190f, (ulong)(i * 4 * SimConstants.TicksPerSecond));
+            var along = new Dictionary<int, float>();
+            Run(c.Sim, 0, 12 * 60, () =>
+            {
+                (int stage, SignalPhase phase, _) = c.Sim.SignalState(c.Junction);
+                foreach (TrafficAgent a in c.Sim.Agents.Where(a => a.Spawned && !a.Finished && a.CurrentStep.Traversable == c.In))
+                {
+                    float at = c.Sim.CurrentDistance(a);
+                    if (along.TryGetValue(a.Id, out float was) && was <= 92f && at > 92f)
+                    {
+                        Assert.That(stage == 1 && phase != SignalPhase.AllRed, Is.True, $"tick {c.Sim.Tick}: agent {a.Id} over the line at {phase} of stage {stage}");
+                    }
+
+                    along[a.Id] = at;
+                }
+            });
+            Assert.That(c.Sim.Agents.All(a => a.Arrived), Is.True);
+        }
+
+        [Test]
         public void OneThatHasItsTurnDoesNotStopForAVehicleThatCannotJoinAheadOfIt()
         {
             // Two lanes, the way on only from the first. One car waits there before a long stretch; another stands at the line of the lane beside, needing the first.

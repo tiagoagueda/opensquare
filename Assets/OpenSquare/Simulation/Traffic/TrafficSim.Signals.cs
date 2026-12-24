@@ -168,7 +168,8 @@ namespace OpenSquare.Simulation.Traffic
                         continue;
                     }
 
-                    if (ToWaitPlace(q, trav, CurrentDistance(q)) > reach) // to where it waits (#1625): TrafficSim.StopLines.cs
+                    // To where it waits (#1625, TrafficSim.StopLines.cs). One let go from before a stretch kept clear is on its way over it: the green stays for it.
+                    if (ToWaitPlace(q, trav, CurrentDistance(q)) > reach && !(q.Granted && HasClearStretch(trav)))
                     {
                         break; // the ones behind are further away
                     }

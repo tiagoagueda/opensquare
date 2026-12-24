@@ -106,6 +106,29 @@ namespace OpenSquare.Simulation.Traffic
             (agent.Granted ? LengthOf(lane) : WaitPlace(agent, lane, distance)) - distance;
 
         /// <summary>
+        /// Whether a vehicle waiting before a stretch kept clear would come to the line only after its green and amber, and
+        /// so drive on red: it waits for the next green. In the first half of a green it goes whatever the way, and after
+        /// three cycles at any time, so nobody waits for ever. Detectors hold a green for one on its way
+        /// (<see cref="Detect"/>), up to the longest the stage may last.
+        /// </summary>
+        bool ComesToTheLineOnRed(TrafficAgent agent, Turn turn, Intersection node, int stage, int ticksLeft)
+        {
+            SignalPlan plan = node.Signals;
+            if (!HasClearStretch(turn.FromLane) || !IsRoadVehicle(agent.Mode) || IsEmergencyNow(agent.Id)) return false;
+            float distance = CurrentDistance(agent), line = LineOf(agent, turn.FromLane);
+            if (WaitPlace(agent, turn.FromLane, distance) >= line || Tick - agent.RequestTick > 3ul * (ulong)plan.CycleTicks) return false;
+
+            // From its speed to its free speed, then on at that.
+            float left = line - distance, v = agent.Ticked ? agent.Speed : 0f, v0 = math.max(FreeSpeed(agent, turn.FromLane), MinGapSpeed), a = agent.Profile.Accel;
+            float rise = math.max(0f, (v0 * v0 - v * v) / (2f * a));
+            float seconds = left >= rise ? math.max(0f, v0 - v) / a + (left - rise) / v0 : (math.sqrt(v * v + 2f * a * left) - v) / a;
+            int needs = (int)(seconds / Dt) - plan.AmberTicks;
+            SignalStage now = plan.Stages[stage];
+            if (plan.Mode != SignalMode.Actuated) return ticksLeft < math.min(needs, (plan.Mode == SignalMode.FixedTime ? now.GreenTicks : now.MinGreen) / 2);
+            return math.max(ticksLeft, m_SignalControl.GreenLeftAtMost(node.Id, Tick, now.MaxGreen)) < math.min(needs, now.MinGreen); // resting on green it has the shortest green left at least
+        }
+
+        /// <summary>
         /// The furthest a vehicle that would stand at <paramref name="place"/> may stand without being on a stretch kept clear.
         /// One it is on already does not count. Waiting for its turn (<paramref name="forTurn"/>), neither does one with
         /// no room for the vehicle before it (it would stand in the junction behind for a whole red), nor one before the

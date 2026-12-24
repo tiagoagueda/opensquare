@@ -3709,6 +3709,10 @@ trains keep their own places.
   through at each green. A stretch with less than the vehicle's length before
   it in its lane, or before the place where it can change into its turn's lane,
   does not hold it.
+- **At signals** nobody sets off from before such a stretch who would come to the
+  line only after amber: it waits for the next green. In the first half of a
+  green it goes whatever the way, and after three cycles at any time. A green
+  with detectors stays on for one on its way over, up to its longest time.
 - **A bus still to change onto a tram track** goes past the line where the track
   lets it on only beyond that (the track's last metres).
 - **A vehicle that has its turn** goes on, and lets nobody in from the lane beside:

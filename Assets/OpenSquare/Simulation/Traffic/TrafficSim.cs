@@ -2261,6 +2261,11 @@ namespace OpenSquare.Simulation.Traffic
                         return WaitReason.Signal; // don't start crossing on a flashing man
                     }
 
+                    if (!walking && ComesToTheLineOnRed(agent, turn, node, stage, ticksLeft)) // from before a stretch kept clear (#1625): TrafficSim.StopLines.cs
+                    {
+                        return WaitReason.Signal;
+                    }
+
                     if (!isProtected && YieldsTo(agent, turn, waiting, Precedence.ProtectedGreen, node, stage))
                     {
                         return WaitReason.GiveWay;
