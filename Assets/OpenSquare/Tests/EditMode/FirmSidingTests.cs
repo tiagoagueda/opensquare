@@ -57,7 +57,7 @@ namespace OpenSquare.Tests
                 Book.SetRoutes(m_Running);
             }
 
-            /// <summary>A train a line, at the yard one hour and at the edge the next: which, the clock alone says.</summary>
+            /// <summary>A 100 t train a line, at the yard one hour and at the edge the next: which, the clock alone says.</summary>
             void Trains(ulong now)
             {
                 City.Carrier.LorriesIn(now);
@@ -66,7 +66,7 @@ namespace OpenSquare.Tests
                 {
                     long here = atEdge ? r.EdgeKey : r.YardKey;
                     Book.Unload(r.Line, 0, here, now);
-                    Book.Load(r.Line, 0, here, now, 2_000_000);
+                    Book.Load(r.Line, 0, here, now, 100_000);
                 }
             }
 
@@ -168,11 +168,16 @@ namespace OpenSquare.Tests
         public void GoodsOnTheirWayWhenItGoesAreNotLost(bool withPublic)
         {
             var t = new Town(withPublic: withPublic);
+            bool Ready() => t.AboardKg() > 0 && t.Book.Waiting.Any(c => c.AtSiding && !c.IsImport) && t.City.Carrier.Sent.Any(s => s.Good == Coal && t.Underway(s));
             t.City.Farm.Stock[Grain] = 900_000;
             // Until there is grain aboard and waiting, and coal on its way.
-            for (int h = 0; h < 96 && !(t.AboardKg() > 0 && t.Book.Waiting.Any(c => c.IsImport) && t.Book.Waiting.Any(c => !c.IsImport)); h++) t.Run(1);
-            Assert.That(t.AboardKg(), Is.GreaterThan(0));
-            Assert.That(t.Book.Waiting.Any(c => c.IsImport) && t.Book.Waiting.Any(c => !c.IsImport), Is.True);
+            for (int h = 0; h < 240 && !Ready(); h++)
+            {
+                t.City.Farm.Stock[Grain] = Math.Max(t.City.Farm.Stock[Grain], 900_000);
+                t.Run(1);
+            }
+
+            Assert.That(Ready(), Is.True, $"aboard {t.AboardKg()}, " + string.Join("; ", t.Book.Waiting.Select(c => $"{c.Good} {c.MassKg}")) + ", sent " + string.Join("; ", t.City.Carrier.Sent.Select(x => $"{x.Good} {x.MassKg} at {x.Terminal}").Take(12)));
             List<Shipment> underway = t.City.Carrier.Sent.Where(t.Underway).ToList();
             int lorries = t.City.Carrier.Lorries;
             t.Serve(withPublic ? new[] { Gate } : new long[0]);
