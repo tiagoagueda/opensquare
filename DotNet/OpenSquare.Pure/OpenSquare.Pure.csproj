@@ -278,6 +278,8 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapSourceChoice.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportResume.cs" />
+    <!-- What the land-use import asks for and what the tags mean (#1628); reading the areas is not Unity-free. -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\LandUseFeatures.Tags.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
