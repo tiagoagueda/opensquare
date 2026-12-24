@@ -74,6 +74,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
         SurfacePaint = 26,
+
+        /// <summary>A transit line opened, with the stops it brought (issue #715).</summary>
+        TransitLine = 24,
     }
 
     /// <summary>
@@ -252,6 +255,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
                 case UndoKind.SurfacePaint: return Translations.T("the painted ground");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
+                case UndoKind.TransitLine: return Translations.T("the line");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -284,6 +289,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.SurfacePaint: return "paintbrush";
+                case UndoKind.TransitLine: return "waypoints";
                 default: return "undo-2";
             }
         }

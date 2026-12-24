@@ -32,7 +32,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "bus",
-                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | platforms <line> | pin <line> <stop #> <platform #>|off [back] | operator <line> <operator> | close <line> | outside <line> <x> <z> [km]|off | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
+                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>] | suggest [open <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | platforms <line> | pin <line> <stop #> <platform #>|off [back] | operator <line> <operator> | close <line> | outside <line> <x> <z> [km]|off | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
                 Help = "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus platforms lists the drawn platform a train line stands at at each stop and the longest train it takes, bus pin chooses another (or off: the game's choice again); bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms.",
                 Run = Bus,
             });
@@ -103,6 +103,10 @@ namespace OpenSquare.UI
                 }
                 case "line":
                     return NewLine(args);
+                case "wizard":
+                    return LineWizardConsole.Wizard(World, args); // #715
+                case "suggest":
+                    return LineWizardConsole.Suggest(World, args); // #716
                 case "buses":
                 {
                     if (args.Length < 3 || !int.TryParse(args[1], out int line) || !int.TryParse(args[2], out int buses))

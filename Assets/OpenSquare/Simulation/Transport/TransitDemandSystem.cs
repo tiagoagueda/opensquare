@@ -164,9 +164,9 @@ namespace OpenSquare.Simulation.Transport
                 (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
                 int electricPermille = t.CarAvailable != 0 && carOwners.TryGetComponent(t.Household, out Household carOwner)
                     ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0;
-                // Bikes are owned by household, ridden by those of cycling age (issue #177).
                 // A share of travellers need step-free access and take only step-free ways (#1391, B2).
                 bool stepFree = StepFreeBoarding.Needs(t.HouseholdId, t.PersonId, stepFreeShare);
+                // Bikes are owned by household, ridden by those of cycling age (issue #177).
                 TripQuote quote = Quote(t, age, student, BikeOwnership.HasOwnBike(t.HouseholdId, age, rules.ModeChoice), electricPermille, now, stepFree);
                 TripOptions options = quote.Options;
                 Journey journey = options.Transit;

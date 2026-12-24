@@ -242,8 +242,8 @@ namespace OpenSquare.Commands
             return Entity.Null;
         }
 
-        /// <summary>Whether a line starts from it (a depot) or stops at it.</summary>
-        static bool LinesUse(EntityManager em, Entity facility)
+        /// <summary>Whether a line starts from it (a depot) or stops at it, either way.</summary>
+        internal static bool LinesUse(EntityManager em, Entity facility)
         {
             foreach ((Entity lineEntity, BusLine line) in TransportEditor.Lines(em))
             {
@@ -253,6 +253,13 @@ namespace OpenSquare.Commands
                 for (int i = 0; i < stops.Length; i++)
                 {
                     if (stops[i].Stop == facility) return true;
+                }
+
+                if (!em.HasBuffer<BusLineReturnStop>(lineEntity)) continue;
+                DynamicBuffer<BusLineReturnStop> back = em.GetBuffer<BusLineReturnStop>(lineEntity, true);
+                for (int i = 0; i < back.Length; i++)
+                {
+                    if (back[i].Stop == facility) return true;
                 }
             }
 
@@ -290,6 +297,58 @@ namespace OpenSquare.Commands
             em.DestroyEntity(facility);
             TransportEditor.Touch(em);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
+        }
+    }
+
+    /// <summary>
+    /// Undo of a transit line (<see cref="AddBusLineCommand"/>, issue #715):
+    /// the line, then the stops it brought that no other line uses by now,
+    /// with their price. Its vehicles stay in the fleet, idle, as when a line
+    /// is closed. The line is known by its number, so the undo needs its
+    /// builder's proof (<see cref="UndoLedger"/>).
+    /// </summary>
+    sealed class TransitLineUndo : IUndoKind
+    {
+        public UndoKind Kind => UndoKind.TransitLine;
+
+        // A line politics approved, or the AI mayor's, is not taken back like this.
+        public UndoEntry<UndoBuildCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
+            command is AddBusLineCommand line && line.Line != Entity.Null && !line.Approved
+                ? new UndoEntry<UndoBuildCommand>(UndoKind.TransitLine, 1, now, line.CostCents,
+                    UndoBuildCommand.ForTransitLine(builtMs, builtTick, line.Number, line.PlacedStops))
+                : null;
+
+        public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
+        {
+            // As the commands that close a line and pull a stop down: the region's on its networks (issue #1408).
+            yield return RegionalNetworks.Route(Permissions.TransportLines, () => undo.Ids != null && undo.Ids.Length > 0 && RegionalNetworks.LineIsRegional(em, undo.Ids[0]));
+            if (undo.Points != null && undo.Points.Length > 0) yield return RegionalNetworks.Route(Permissions.TransportRemove, () => RegionalNetworks.BusesAreRegional);
+        }
+
+        public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
+
+        public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
+        {
+            if (undo.Ids == null || undo.Ids.Length != 1 || !TransportEditor.RemoveLine(em, undo.Ids[0]))
+            {
+                return default;
+            }
+
+            long refund = 0;
+            foreach (float3 p in undo.Points ?? System.Array.Empty<float3>())
+            {
+                foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
+                {
+                    if (!NetworkUndo.BuiltThen(em, e, undo, out NetworkBuilt built) || !BuildRecords.Near(f.Position.x, f.Position.z, p.x, p.z)) continue;
+                    if (TransportFacilityUndo.LinesUse(em, e)) break; // another line calls here since: the stop stays
+                    em.DestroyEntity(e);
+                    TransportEditor.Touch(em);
+                    refund += NetworkUndo.Refund(built, undo.Editor, "refund:transport");
+                    break;
+                }
+            }
+
+            return new UndoOutcome(1, refund);
         }
     }
 }

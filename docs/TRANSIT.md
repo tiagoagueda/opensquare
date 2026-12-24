@@ -261,6 +261,7 @@ read by `TransportContent` like the other transport types; the code is
 | `line_tool`, `automatic_rank`, `aliases` | Whether the line tool offers it, where an automatic line tries it, and the other words the console, scripts and vehicles' `line_kind` take |
 | `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419): `hud_group` is the dock's category (`transport`), `hud_subgroup` its transport tab (`rail`, `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`, `cable-cars`, `funiculars`); `icon` a HUD glyph, an `IconKind` in lower case with '-' (`train`, `tram`, `coach`, `electric`, `freight`, `transport`; an unknown one draws `transport`), on the line tool's kinds and in the lines panel; `line_letter` the short mark beside it ("M", "IC") |
 | `walk_reach_metres`, `min_layover_seconds`, `layover_share_bp`, `timetable` | Walking reach to its stops, layover, and a new line's timetable |
+| `stop_spacing_metres` | How far apart the line wizard puts its stops (#715); left out: four fifths of `walk_reach_metres` |
 | `priority`, `feature`, `first_year` | Its row in the junction priority table (#430), the scenario feature that locks it, its first year |
 | `ruleset_network`, `ruleset_part` | Where the ruleset has its types and prices |
 | `moving_block`, `leaves_map`, `bike_rack_spaces` | Moving-block signalling (metros), lines beyond the map, bike-and-ride spaces |
@@ -407,6 +408,10 @@ chosen kind in its saved payload (`transport.line` layout 2: a trailing
 byte, 0 for automatic, else the mode + 1; layout 1 payloads, saved before
 kinds, load as automatic). The line itself saves nothing new: its vehicle
 and its timetable periods were saved already (`transport.facilities`).
+
+Layout 4 (issue #715) is written only for a line of the wizard's, which runs
+there and back: after layout 3 come the stops of the way back, the type of the
+new stops and where each stands. Other lines are still written as layout 3.
 
 ## Fleet: vehicles bought, ageing, breaking down, sold
 
@@ -796,6 +801,78 @@ commands: `Commands/DiagramCommands.cs`.
 
 Not yet: saving the diagram as a picture, and showing how full the lines are
 on it (the ridership map does, on the city).
+
+## The line wizard (issue #715)
+
+The line tool draws with the wizard: click a depot, where the line starts and
+where it ends, and the whole line is proposed. Its way is the one the kind's
+vehicles would drive from the first end to the second, and back, which in
+one-way streets differ. On each way it calls at the stops that stand near it,
+on the side the doors open, and puts a new stop where the gap between two is
+too long: the system's `stop_spacing_metres`. Trains call only at stations,
+and coaches at terminals and coach stops; the wizard builds none and marks
+where one is missing.
+
+On the map the way out is broad and the way back thin; stops that stand are
+solid and new ones hollow. Drag a stop to move it, click it to leave it out
+(it stays out), Shift-click to add one, and drag the way to take it by another
+street. A stop left out on the way out goes on the way back too, unless the
+player put the one across the street there. The bracket keys change the vehicles. Another depot clicked runs the
+line from there; a depot whose vehicles cannot reach the line, or that is
+full, is refused with the reason. Homes within a walk show as with stops
+clicked one by one.
+
+The card has a picture and a figure for the stops, the length and minutes of a
+round, the vehicles the timetable takes, the price of the new stops and of the
+vehicles that are not idle in the fleet, and the riders a weekday whose fares
+would pay for it. What each is shows on mouse-over. Enter, or the button,
+builds it: one command (`AddBusLineCommand` with its new stops) makes the
+stops and the line, or nothing when any of it fails. It is one proposal where
+politics decide, and one step for Ctrl+Z ([UI.md](UI.md), "Undo"). It needs
+the permission for stops as well as lines when it brings stops.
+
+The other choice beside it draws a line stop by stop, as before; a line asked
+of the state is always drawn so. `bus wizard` does the same in the console.
+
+Code: `Core/Transit/LineWizard.cs` (which stops, and the figures; plain .NET),
+`Simulation/Transport/TransportEditor.Wizard.cs` and `BusService.Wizard.cs`
+(the way, what may stand where, the depot),
+`Presentation/Transport/TransportTool.Wizard.cs` (the pointer and the map),
+`UI/Hud/LineWizardCard.cs`. Nothing new is saved.
+
+## Suggested bus lines (issue #716)
+
+With the line tool open and no line begun, up to five bus lines are suggested
+as broad dashes, each with a number: where many people live and work apart and
+no open line takes them. On mouse-over one says the riders a weekday it would
+have, the homes that would be newly near a line, the share of its costs the
+fares would cover, and its price. A click puts it in the wizard, to change or
+to build with Enter. The lightbulb hides them.
+
+- **Who.** Everyone with a job in the city, from home to work. Both ends are
+  put in squares of 400 m. Trips under 1.5 km are left out, and so are people
+  who work out of town, who leave by coaches and trains, and trips to school
+  and the shops.
+- **Unserved.** A pair of squares counts when no one open line has a stop
+  within a walk of both.
+- **Corridors.** The heaviest pair is taken, with those whose ends lie within
+  800 m of it and that run within 30 degrees of it, then the next. Under 40
+  commuters is no corridor.
+- **The line.** The wizard proposes it from the nearest depot that is
+  connected and has room; the player can click another. Where no depot can
+  run it, there is no suggestion.
+- **Riders.** The corridor's commuters within a walk of a stop at both ends,
+  by the share who would ride rather than walk, cycle or drive, as in the mode
+  choice above, both ways.
+
+The city is read over several frames when the tool opens, and again on another
+game day; a line or stop built looks for the corridors again. It changes
+nothing in the city and nothing is saved. `bus suggest` lists them in the
+console. Code: `Core/Transit/LineSuggestions.cs`,
+`Presentation/Transport/TransportTool.Suggestions.cs`.
+
+Not yet: suggestions of other kinds of line than buses, and of stops added to
+a line that runs already.
 
 ## Catchments while drawing a line (issue #724)
 
@@ -3909,7 +3986,7 @@ weekday: the riders it needs for fares to cover its year (running and fleet
 costs over the days of a year) at the fare in force, in the riders tile's
 scaled units; nothing while fares are free.
 
-Not yet: the figure in the planner before a line is built.
+The line wizard's card shows the same figure before the line is built (#715).
 
 ### Departures from a terminus (#1332)
 

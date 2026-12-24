@@ -78,6 +78,7 @@ namespace OpenSquare.Commands
             new TelecomMastUndo(),
             new TelecomCableUndo(),
             new SurfaceUndo(), // painted ground and plazas (#701, #702)
+            new TransitLineUndo(),
         };
 
         /// <summary>The registered kind, or null.</summary>

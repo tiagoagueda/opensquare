@@ -2207,6 +2207,16 @@ Right click takes the last point back; so does Esc, which then puts the tool
 down. For scripts its rows are named `journey.row.walk`, `journey.row.car` and
 so on, and the traveller's buttons `journey.car` and `journey.bike`.
 
+**Line wizard** (#715) and **suggested lines** (#716), in the line tool
+(`Presentation/Transport/TransportTool.Wizard.cs` and `.Suggestions.cs`, card
+`UI/Hud/LineWizardCard.cs`; [TRANSIT.md](TRANSIT.md), "The line wizard"). The
+row above the kinds of line chooses how a line is drawn: for scripts
+`transport.bus.line.mode.wizard`, `.stops` (a script that clicks each stop
+needs it, as the wizard comes first) and `.suggest`. The card's figures are
+named `line-wizard.stops`, `.length`, `.round`, `.vehicles`, `.price`,
+`.riders` and `.depot`, its button `line-wizard.build`, and the numbers on the
+map `line-suggestion.1` and so on. Right click and Esc go back a step.
+
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
 Click point after point; the card by the cursor gives, with the point under the cursor,
@@ -2246,7 +2256,10 @@ is paused: a minute is a minute. What undo covers:
   a concessionaire paid). A utility building stays while a line drawn since
   joins it: undo or remove the line first;
 - a stop, depot or car park, with its price. It stays while a line opened
-  since runs from it or stops at it: remove the line first.
+  since runs from it or stops at it: remove the line first;
+- a transit line, with the stops the line wizard built with it and their price
+  (#715). A stop another line calls at since stays. The vehicles bought stay
+  in the fleet, idle. A line that politics approved is not undone.
 
 Each utility line and building, stop, depot and car park keeps the day it
 was built and what the city paid (`NetworkBuilt`, saved with them; issue
@@ -2261,8 +2274,8 @@ What it does not cover, and why:
   "Clearing an area");
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
-- road upgrades, junction choices, lanes, the parallel tool, terraforming,
-  lines and anything politics decides: nothing is paid back for them, or
+- road upgrades, junction choices, lanes, the parallel tool, terraforming
+  and anything politics decides: nothing is paid back for them, or
   there is no single thing to take back. The changes made from a network
   piece's card are the exception (#435): another type or voltage for a
   line, a railway's electrification, noise walls and lines under a road
@@ -2286,7 +2299,7 @@ There is no redo.
 
 The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
 (the pictogram of what it would undo: road, grid, zoning, props, building,
-utility line, utility building, stop)
+utility line, utility building, stop, transit line)
 and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
 the player's currency, with the time left), calls `BuildUndo.Undo()`, and
 listens to `BuildUndo.Changed`, raised when a build is added, undone or

@@ -298,6 +298,7 @@ namespace OpenSquare.Core.Transit
             if (s.AutomaticRank > 0 && !s.LineTool) problems.Add("'automatic_rank' needs 'line_tool'");
             if (s.LineTool && string.IsNullOrEmpty(s.Name)) problems.Add("a kind of line needs a 'name'");
             if (!(s.WalkReachMetres > 0f)) problems.Add("'walk_reach_metres' must be above 0");
+            if (!(s.StopSpacingMetres >= 0f)) problems.Add("'stop_spacing_metres' must be 0 or more");
             if (s.LayoverShareBp > 10_000) problems.Add("'layover_share_bp' is at most 10000");
             if (s.Timetable != null && !((IList<string>)Timetables).Contains(s.Timetable))
                 problems.Add($"'timetable' must be one of {string.Join(", ", Timetables)}");
@@ -396,7 +397,7 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "bus", Mode = TransitMode.Bus, Name = Translations.Mark("Bus line"), Guideway = Guideway.Road,
                 Power = new[] { "diesel", "battery", "cng", "hydrogen" }, Depots = new[] { "bus-depot" }, DefaultAt = new[] { "bus-depot" }, LineTool = true,
-                HudGroup = "transport", HudSubgroup = "buses", Icon = "transport", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "transport", WalkReachMetres = 500f, StopSpacingMetres = 400f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
                 VehicleRole = "bus", LineGroup = "bus",
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
@@ -408,7 +409,7 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "trolleybus", Mode = TransitMode.Trolleybus, Name = Translations.Mark("Trolleybus line"), Guideway = Guideway.Road,
                 Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "bus-depot" }, LineTool = true, Aliases = new[] { "trolley" },
-                HudGroup = "transport", HudSubgroup = "trams", Icon = "electric", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "electric", WalkReachMetres = 500f, StopSpacingMetres = 400f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
                 VehicleRole = "trolleybus", LineGroup = "bus",
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
@@ -432,7 +433,7 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "tram", Mode = TransitMode.Tram, Name = Translations.Mark("Tram line"), Guideway = Guideway.Rail,
                 Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "tram-depot" }, DefaultAt = new[] { "tram-depot" }, Yard = true, LineTool = true,
-                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram", WalkReachMetres = 500f, StopSpacingMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
                 Priority = "tram", Feature = "transport.tram", RulesetNetwork = "rail", RulesetPart = "tram", BikeRackSpaces = 20,
                 VehicleRole = "tram", LineGroup = "tram",
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
@@ -445,7 +446,7 @@ namespace OpenSquare.Core.Transit
                 Id = "light_rail", Mode = TransitMode.LightRail, Name = Translations.Mark("Light rail line"), Guideway = Guideway.Rail, TrackKind = "light_rail",
                 Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 5, Aliases = new[] { "lightrail", "lrt" },
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
-                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "tram", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "tram", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, StopSpacingMetres = 700f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "light_rail", BikeRackSpaces = 20,
                 VehicleRole = "tram", LineGroup = "tram",
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
@@ -458,7 +459,7 @@ namespace OpenSquare.Core.Transit
                 Id = "metro", Mode = TransitMode.Metro, Name = Translations.Mark("Metro line"), Guideway = Guideway.Rail, TrackKind = "metro",
                 Power = new[] { "third-rail", "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 2, Aliases = new[] { "subway", "underground" },
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
-                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, StopSpacingMetres = 900f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Timetable = "frequent", Feature = "transport.metro", RulesetNetwork = "rail", RulesetPart = "metro", MovingBlock = true, BikeRackSpaces = 40,
                 VehicleRole = "metro", LineGroup = "metro",
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
@@ -472,7 +473,7 @@ namespace OpenSquare.Core.Transit
                 Power = new[] { "overhead-wire", "third-rail", "diesel", "battery" }, Depots = new[] { "rail-depot" }, DefaultAt = new[] { "rail-depot" }, Yard = true, LineTool = true,
                 AutomaticRank = 1, Aliases = new[] { "commuter_rail", "suburban", "regional" },
                 // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, StopSpacingMetres = 2000f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "commuter", LeavesMap = true, BikeRackSpaces = 80,
                 VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 60, OutsideLayoverSeconds = 10 * 60, OutsideDistanceKm = 30,
                 OutsideMaxDistanceKm = 150, OutsideFareBaseCents = 150, OutsideFareCentsPerKm = 8, OutsidePeakPermille = 850, OutsideCounterPeakPermille = 250,

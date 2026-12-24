@@ -967,3 +967,11 @@
 .os-score-year-bar { background-color: var(--os-info); border-top-left-radius: 2px; border-top-right-radius: 2px; }
 .os-root .unity-button.os-icon-button.os-modifier { width: 44px; height: 44px; margin: 3px; }
 .os-root .unity-button.os-icon-button.os-modifier > .os-icon { width: 28px; height: 28px; }
+/* Wave 13: the line wizard's card (#715) and the numbers on suggested lines (#716). */
+.os-line-wizard-reason { white-space: normal; margin-bottom: 6px; color: var(--os-warn); }
+.os-line-wizard-tile { align-items: center; margin: 0 12px 6px 0; }
+.os-line-wizard-tile > .os-icon { width: 18px; height: 18px; margin-right: 4px; }
+.os-line-wizard-end { align-items: center; justify-content: space-between; }
+.os-line-wizard-end > .unity-button { margin-left: auto; }
+.os-suggestion { border-bottom-width: 0; border-radius: 12px; min-width: 24px; -unity-text-align: middle-center; }
+.os-suggestion:hover { background-color: var(--os-accent); }

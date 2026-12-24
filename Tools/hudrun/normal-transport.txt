@@ -60,6 +60,7 @@ expect-count bus.stop 2
 note In a normal game the street takes days to build, closed to traffic until done: wait for it
 wait-roads 600
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @bus.depot
 click 400 862
 click 900 862
@@ -143,6 +144,7 @@ note The state runs its commuter rail, not the town (#893): on its depot the lin
 note a line instead. Its two stations in order, a train every half hour (the tool's first choice); the train by the hint asks it
 camera -200 1500 1000 0
 tool transport.bus.line
+option transport.bus.line.mode.stops
 click @rail.depot
 click -225 1450
 click -225 1700

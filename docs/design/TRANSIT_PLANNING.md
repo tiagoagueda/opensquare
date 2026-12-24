@@ -111,6 +111,11 @@ territory has a country (`MapStorage`, `territory.json`).
 
 ## #715 Line wizard
 
+**Built** (wave 13; [TRANSIT.md](../TRANSIT.md), "The line wizard"). Two things
+differ from the plan below: the player clicks the depot first, and only a
+suggested line starts from the nearest one; and there is no new command, as
+`AddBusLineCommand` carries the way back and the new stops itself.
+
 **What the player does.** In the line tool, with a kind chosen, the player
 clicks a start and an end anywhere on streets (or track, for rail kinds).
 The game draws the route the kind's vehicles would take. It puts a stop disc
@@ -160,6 +165,9 @@ today.
 a millisecond on a big map. Effort **M**.
 
 ## #716 Suggested lines
+
+**Built** (wave 13; [TRANSIT.md](../TRANSIT.md), "Suggested bus lines"), with the
+nearest connected depot chosen beforehand and changeable by a click.
 
 **What the player sees.** When the line tool is open and the player has
 clicked nothing yet, the three to five best suggestions show on the map as
