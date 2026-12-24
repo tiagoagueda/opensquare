@@ -68,6 +68,7 @@ namespace OpenSquare.Commands
             TrafficSystem traffic = em.World?.GetExistingSystemManaged<TrafficSystem>();
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             if (traffic == null || !traffic.FollowsRoads || traffic.DemoActive || lanes?.Nodes == null || lanes.Network == null) return null;
+            if (lanes.Network.RoadVersion != RoadNetworkEditor.GetVersion(em)) return null; // the roads changed and the lanes not yet: some of its roads may be gone
             int j = Array.IndexOf(lanes.Nodes, node);
             LaneNetwork net = lanes.Network;
             if (j < 0 || j >= net.Junctions.Length || j >= traffic.Sim.Network.Intersections.Count || JunctionArms.OnRing(em, node)) return null;

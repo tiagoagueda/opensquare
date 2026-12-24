@@ -70,6 +70,10 @@ namespace OpenSquare.UI
         JunctionChange m_Advised;
         int m_AdvisedRoundabout = -1;
 
+        /// <summary>The suggestion drawn on the page, and the box it is drawn in.</summary>
+        JunctionAdvisor.Suggestion m_AdviceShown;
+        VisualElement m_AdviceBox;
+
         /// <summary>Why the last roundabout was refused, in English; null when none was.</summary>
         string m_RoundaboutRefusal;
 
@@ -264,6 +268,10 @@ namespace OpenSquare.UI
             {
                 Redraw(em);
             }
+            else if (m_AdviceBox != null && m_Node != Entity.Null && em.Exists(m_Node) && JunctionAdviceRow.For(em, m_Node) != m_AdviceShown)
+            {
+                FillAdvice(em, m_Node); // the waits counted since, or enough traffic at last
+            }
         }
 
         void Redraw(EntityManager em)
@@ -293,6 +301,7 @@ namespace OpenSquare.UI
         {
             m_Body.Clear();
             m_Header = null;
+            m_AdviceBox = null;
             Entity node = m_Node != Entity.Null && em.Exists(m_Node) && em.HasComponent<RoadNode>(m_Node) && em.HasBuffer<NodeSegment>(m_Node)
                 ? m_Node
                 : Entity.Null;
@@ -321,10 +330,9 @@ namespace OpenSquare.UI
             ReadAdvice(em, node); // #728
             PresetRow(em, node, at, settings, arms, effective);
             WaitRow(em, node);
-            if (arms >= 3 && JunctionAdviceRow.Build(em, node, s => ApplyAdvice(em, node, s)) is VisualElement advice)
-            {
-                m_Body.Add(advice);
-            }
+            m_AdviceBox = Ui.Box("os-col");
+            FillAdvice(em, node);
+            m_Body.Add(m_AdviceBox);
 
             // Who goes first.
             var controls = Ui.Box("os-row", "os-junction-row");
@@ -489,6 +497,14 @@ namespace OpenSquare.UI
             Core.Traffic.JunctionAdvice advice = JunctionAdviceRow.For(em, node)?.Advice;
             m_Advised = advice?.Change ?? JunctionChange.None;
             m_AdvisedRoundabout = m_Advised == JunctionChange.Roundabout ? (int)advice.Roundabout : -1;
+        }
+
+        /// <summary>Draws the suggestion's row in its box; nothing where there is none to give.</summary>
+        void FillAdvice(EntityManager em, Entity node)
+        {
+            m_AdviceBox.Clear();
+            m_AdviceShown = JunctionAdviceRow.For(em, node);
+            if (JunctionArms.VehicleArms(em, node) >= 3 && JunctionAdviceRow.Build(em, node, s => ApplyAdvice(em, node, s)) is VisualElement row) m_AdviceBox.Add(row);
         }
 
         /// <summary>Whether something else is suggested than what the page shows, as the traffic is counted.</summary>
