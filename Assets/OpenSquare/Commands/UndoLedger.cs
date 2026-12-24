@@ -15,6 +15,16 @@ namespace OpenSquare.Commands
         public int Issuer;
         public ulong Tick;
         public ulong HashA, HashB;
+
+        /// <summary>How many bytes are kept with it (<see cref="UndoKeptByte"/>), 0 for most.</summary>
+        public int Kept;
+    }
+
+    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
+    [InternalBufferCapacity(0)]
+    public struct UndoKeptByte : IBufferElementData
+    {
+        public byte Value;
     }
 
     /// <summary>
@@ -58,7 +68,7 @@ namespace OpenSquare.Commands
             switch (command)
             {
                 case RemoveTransportFacilityCommand stop:
-                    if (stop.Remake != null) Keep(em, issuer, clock.Tick, stop.Remake);
+                    if (stop.Remake != null) Keep(em, issuer, clock.Tick, stop.Remake, stop.Drawing);
                     return;
                 case RemoveWallCommand wall:
                     if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake);
@@ -85,34 +95,45 @@ namespace OpenSquare.Commands
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
+            || undo is RestorePlatformsCommand // cleared platforms (#1580): what they were is only in the undo
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
                 || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3); // an old stop drawn again (#1401): where it stood is only in the undo
 
-        /// <summary>Keeps a proof that <paramref name="issuer"/> may send <paramref name="undo"/> (or build it again, for a removal's remake), from <paramref name="tick"/>.</summary>
-        public static void Keep(EntityManager em, int issuer, ulong tick, ISimCommand undo)
+        /// <summary>
+        /// Keeps a proof that <paramref name="issuer"/> may send <paramref name="undo"/> (or build it again, for a removal's
+        /// remake), from <paramref name="tick"/>, with what the undo will need besides (<paramref name="kept"/>, #1552; null for nothing).
+        /// </summary>
+        public static void Keep(EntityManager em, int issuer, ulong tick, ISimCommand undo, byte[] kept = null)
         {
             if (!Fingerprint(undo, out ulong a, out ulong b)) return;
             DynamicBuffer<UndoProof> proofs = Proofs(em);
-            Expire(proofs, tick);
-            if (proofs.Length >= MaxProofs) proofs.RemoveAt(0);
-            proofs.Add(new UndoProof { Issuer = issuer, Tick = tick, HashA = a, HashB = b });
+            Expire(em, tick);
+            if (proofs.Length >= MaxProofs) RemoveAt(em, 0);
+            proofs.Add(new UndoProof { Issuer = issuer, Tick = tick, HashA = a, HashB = b, Kept = kept?.Length ?? 0 });
+            if (kept == null) return;
+            DynamicBuffer<UndoKeptByte> bytes = KeptBytes(em);
+            foreach (byte value in kept) bytes.Add(new UndoKeptByte { Value = value });
         }
 
         /// <summary>
         /// Whether <paramref name="issuer"/> holds a proof for <paramref name="undo"/>
         /// at <paramref name="tick"/>; if so it is used up. False for any other.
         /// </summary>
-        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo)
+        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo) => Take(em, issuer, tick, undo, out _);
+
+        /// <summary>As above; <paramref name="kept"/> is what was kept with the proof (<see cref="Keep"/>), or null.</summary>
+        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo, out byte[] kept)
         {
+            kept = null;
             if (!Fingerprint(undo, out ulong a, out ulong b)) return false;
             DynamicBuffer<UndoProof> proofs = Proofs(em);
-            Expire(proofs, tick);
+            Expire(em, tick);
             for (int i = 0; i < proofs.Length; i++)
             {
                 UndoProof p = proofs[i];
                 if (p.Issuer != issuer || p.HashA != a || p.HashB != b || tick < p.Tick) continue;
-                proofs.RemoveAt(i);
+                kept = RemoveAt(em, i);
                 return true;
             }
 
@@ -128,20 +149,48 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Forgets every proof (a load with none).</summary>
-        public static void Clear(EntityManager em) => Proofs(em).Clear();
-
-        static void Expire(DynamicBuffer<UndoProof> proofs, ulong tick)
+        public static void Clear(EntityManager em)
         {
-            int old = 0;
-            while (old < proofs.Length && tick > proofs[old].Tick && tick - proofs[old].Tick > UndoBuildCommand.MaxTicks) old++;
+            Proofs(em).Clear();
+            KeptBytes(em).Clear();
+        }
+
+        static void Expire(EntityManager em, ulong tick)
+        {
+            DynamicBuffer<UndoProof> proofs = Proofs(em);
+            int old = 0, bytes = 0;
+            while (old < proofs.Length && tick > proofs[old].Tick && tick - proofs[old].Tick > UndoBuildCommand.MaxTicks) bytes += proofs[old++].Kept;
             if (old > 0) proofs.RemoveRange(0, old);
+            if (bytes > 0) KeptBytes(em).RemoveRange(0, bytes);
+        }
+
+        // Drops one proof and gives back what was kept with it, or null.
+        static byte[] RemoveAt(EntityManager em, int index)
+        {
+            DynamicBuffer<UndoProof> proofs = Proofs(em);
+            int start = 0, length = proofs[index].Kept;
+            for (int i = 0; i < index; i++) start += proofs[i].Kept;
+            proofs.RemoveAt(index);
+            if (length == 0) return null;
+            DynamicBuffer<UndoKeptByte> bytes = KeptBytes(em);
+            var kept = new byte[length];
+            for (int i = 0; i < length; i++) kept[i] = bytes[start + i].Value;
+            bytes.RemoveRange(start, length);
+            return kept;
         }
 
         internal static DynamicBuffer<UndoProof> Proofs(EntityManager em)
         {
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<UndoProof>());
-            Entity e = q.IsEmpty ? em.CreateEntity(typeof(UndoProof)) : q.GetSingletonEntity();
+            Entity e = q.IsEmpty ? em.CreateEntity(typeof(UndoProof), typeof(UndoKeptByte)) : q.GetSingletonEntity();
             return em.GetBuffer<UndoProof>(e);
+        }
+
+        internal static DynamicBuffer<UndoKeptByte> KeptBytes(EntityManager em)
+        {
+            Proofs(em);   // on the same entity
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<UndoKeptByte>());
+            return em.GetBuffer<UndoKeptByte>(q.GetSingletonEntity());
         }
 
         static bool TryClock(EntityManager em, out SimClock clock)
@@ -176,14 +225,16 @@ namespace OpenSquare.Commands
 
     /// <summary>
     /// Saves the undo proofs (issue #1070, <see cref="UndoLedger"/>): their
-    /// count, then each one's issuer, tick and fingerprint. A save without it
+    /// count, then each one's issuer, tick and fingerprint. Version 2 (#1552)
+    /// then writes how many bytes are kept with each, and the bytes (a removed
+    /// street stop's drawing); version 1 had none. A save without it
     /// (before #1070) opens with none: an undo sent across it is refused.
     /// </summary>
     [SaveSection]
     public sealed class UndoLedgerSaveSection : SaveSection
     {
         public override string Id => "commands.undo-proofs";
-        public override int Version => 1;
+        public override int Version => 2;
 
         public override void Write(SaveWriter w)
         {
@@ -196,16 +247,35 @@ namespace OpenSquare.Commands
                 w.Out.Write(p.HashA);
                 w.Out.Write(p.HashB);
             }
+
+            // Version 2 (#1552).
+            foreach (UndoProof p in proofs) w.Out.Write(p.Kept);
+            foreach (UndoKeptByte b in UndoLedger.KeptBytes(w.EntityManager)) w.Out.Write(b.Value);
         }
 
         public override void Read(SaveReader r)
         {
+            UndoLedger.Clear(r.EntityManager);
             DynamicBuffer<UndoProof> proofs = UndoLedger.Proofs(r.EntityManager);
-            proofs.Clear();
             int n = r.ReadCount(4 + 8 + 8 + 8, UndoLedger.MaxProofs, "undo proofs");
             for (int i = 0; i < n; i++)
             {
                 proofs.Add(new UndoProof { Issuer = r.In.ReadInt32(), Tick = r.In.ReadUInt64(), HashA = r.In.ReadUInt64(), HashB = r.In.ReadUInt64() });
+            }
+
+            if (r.Version < 2) return;
+            DynamicBuffer<UndoKeptByte> bytes = UndoLedger.KeptBytes(r.EntityManager);
+            for (int i = 0; i < n; i++)
+            {
+                UndoProof p = proofs[i];
+                p.Kept = r.ReadCount(0, 1 << 20, "an undo's bytes");
+                proofs[i] = p;
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                r.CheckCount(proofs[i].Kept, 1, what: "an undo's bytes");
+                for (int k = 0; k < proofs[i].Kept; k++) bytes.Add(new UndoKeptByte { Value = r.In.ReadByte() });
             }
         }
 

@@ -170,11 +170,15 @@ namespace OpenSquare.Simulation.Roads
         {
             EntityManager em = r.EntityManager;
             uint version = r.In.ReadUInt32();
-            // A save made during a city import does not resume it (#1023): nothing is held, nothing of its index kept (#1100).
-            RoadImport.Release(em);
-            RoadNetworkEditor.ForgetSpatialIndex();
-            Entity network = RoadNetworkEditor.GetOrCreateNetwork(em);
-            em.SetComponentData(network, new RoadNetwork { Version = version });
+            Entity network = Entity.Null;
+            if (!r.Piece)   // a few segments laid again (#1580) join the network that runs
+            {
+                // A save made during a city import does not resume it (#1023): nothing is held, nothing of its index kept (#1100).
+                RoadImport.Release(em);
+                RoadNetworkEditor.ForgetSpatialIndex();
+                network = RoadNetworkEditor.GetOrCreateNetwork(em);
+                em.SetComponentData(network, new RoadNetwork { Version = version });
+            }
 
             int nodeCount = r.In.ReadInt32();
             for (int i = 0; i < nodeCount; i++)
@@ -329,7 +333,7 @@ namespace OpenSquare.Simulation.Roads
             // Version 6: a city saved without a road network loads without one, exactly as it ran
             // (an empty one would start an empty traffic and lane network the saved city did not have).
             // Older saves always had one made here, as before.
-            if (r.Version >= 6 && !r.In.ReadBoolean())
+            if (r.Version >= 6 && !r.In.ReadBoolean() && !r.Piece)
             {
                 em.DestroyEntity(network);
             }

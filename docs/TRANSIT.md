@@ -2243,6 +2243,8 @@ platforms it links; its jobs, upkeep and noise come from its kind
   crossing over the platform itself, road or rail) is refused: "This would
   cross a platform on the level". A bridge or tunnel passes when it clears
   the platform's track by 4.5 m (`PlatformGuard.CrossingRefusal`).
+- The area bulldozer takes a station's platforms and their track in one go, and
+  its undo brings them back whole (#1580; [ROADS.md](ROADS.md), "Clearing an area").
 - Bulldozing track beside a platform is refused until the platform is
   removed, and so is every other edit that would take the track away: a
   roundabout laid over it, undoing the build of track a platform was drawn
@@ -2266,8 +2268,16 @@ reshaping are priced and undone as the station tool's (below). Saved in
 
 Not yet: converting old stations,
 presets (the rest of #1346's
-phase 2); a platform along more than one segment; joining two segments into
-one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+phase 2); a platform along more than one segment.
+
+**Joins** (#1553). The game joins segments in one place: resizing an island
+lays the pieces of its earlier move back as one segment (`IslandBuilds.Restore`).
+Removing a road does not merge the node it leaves, and neither the import nor any
+tool joins two segments already built. The join keeps the other drawn platforms,
+the parts along them and the drawn street stops on the pieces where they stand
+(`TakenTrack`, `StationEditor.CarryOverTo`, `TransportEditor.CarryOverStreetStops`),
+their stretch and side seen from the new segment (`PlatformSpans.Onto`). An
+editor that joins segments one day calls the same. Tested by `TrackJoinTests`.
 
 ## Station staff (#1377, #1394)
 
@@ -2446,8 +2456,11 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   the viaduct's deck is widened under it (`viaduct_widening` per mÂ² of the
   platform; curves are allowed, the platform's own radius limit decides),
   refused on an arch, cable-stayed, suspension or movable bridge (only
-  viaducts and girder bridges widen) and on a deck shared with another road
-  or railway; the built platform then stands on a slab as deep as the
+  viaducts and girder bridges widen), on a deck shared with another road
+  or railway, and where the widened deck would run into another deck carried on
+  the structure (#1539, `PlatformOffers.MeetsDeck`; a deck over or under it is
+  not in the way, and no deck is added beside a track on the side a platform
+  stands); the built platform then stands on a slab as deep as the
   viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
   rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
   the ground anywhere along it, and a **mined cavern** deeper (a
@@ -2472,7 +2485,14 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   to it); a reshape goes back to the shape before, with what it cost. The
   undo finds the platform by its deck's middle and the calendar millisecond it
   was built or reshaped (`NetworkBuilt` and a `PlatformResize` buffer on the
-  platform, not saved: undo lasts a minute and is forgotten on load).
+  platform). A platform drawn or reshaped in a cutting puts the ground back
+  too (#1536), so the price refunded is what drawing it again costs: what its
+  cutting changed is kept on it, sample by sample (`GroundRecord`,
+  `PlatformCuttings`), for as long as the build can be undone, and ground that
+  something else has moved or worked finer since stays as it is now. Both are
+  saved while they can be undone (block `platforms.undo`), so a player who
+  joins within the minute undoes the same as the others. Tested by
+  `GroundRecordTests` (.NET) and `PlatformCuttingTests` (Unity).
 - **Drawn as a solid.** New platforms are drawn as a deck swept along the
   edge at their height, with a light coping strip and sides down below the
   rails (`PlatformSweep`, `PlatformView`), instead of the 20 m model sections,
@@ -2542,6 +2562,14 @@ splits it (below).
   (`TrackSplit.TrackDirections`): one way each as before, so running side and
   signalling stay as they were; a two-way double track's tracks stay two-way.
   Laying the double track again for a resize keeps them too.
+- **What the player set on the track stays (#1545, `TakenTrack`).** Track laid
+  again for an island, moved, split or put back for a resize, keeps its speed
+  restriction, its name, what is stopped at its ends, its conductor rail, and when it
+  was built and what was paid for it (for a refund). A split gives each track the noise wall on its
+  own side, and the pipes and cables under the double track to the right-hand
+  track (`TrackSplit.Half`, `TrackSplit.Twin`). Where stretches of different
+  restrictions are laid back as one segment, the lowest holds all along it
+  until the track is cut again, when each stretch gets its own back.
 - **Resizing (#1397).** In island mode the handles reshape an island, both
   faces together: an end drags the length along the track, the middle the
   width (`ResizeIslandCommand`), with the same live preview and price as
@@ -2563,7 +2591,8 @@ splits it (below).
   reaching one reaches the other (`StationWalks`). A part on an island may
   stand across both faces and keeps the clear width from both edges
   (`PartPlatform.Island`); parts and canopy columns go down the middle unless
-  placed elsewhere.
+  placed elsewhere. A part is checked against those on the other face too
+  (#1546, `StationPartChecks.FromOtherFace`), so two never stand on each other.
 - **Removing and undo.** Removing either face removes the island (refused
   while lines call at either face). Each drag is one undo as a platform
   (`UndoKind.Platform`): the island goes with its faces' price back; the
@@ -2930,7 +2959,8 @@ room's width. The stretch follows its road when the road is split (as drawn plat
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with
-its sender's proof, `UndoLedger`).
+its sender's proof, `UndoLedger`). One an area bulldoze took is put back as it was drawn, its own crossing too (#1552,
+`StreetStopDrawings`, tested by `StreetStopRestoreTests`).
 
 **The street changed under a drawn stop** (#1401; `StreetStopPlan.Refit` in `Core/Transit/StreetStops/StreetStopRefit.cs`,
 tested by `StreetStopRefitTests` in .NET; `TransportEditor.StopChanges.cs`). When the street's cross-section changes in
@@ -3324,7 +3354,7 @@ Not yet: walking through the parts (the walk graph is
 doors, airlocks and fares (the lines lane calls the functions above). Mined
 caverns for deep stations came with #1398 (see "What carries it" above); not
 yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope), undoing a platform puts back the ground its cutting dug.
+envelope).
 
 ## Underground stations
 

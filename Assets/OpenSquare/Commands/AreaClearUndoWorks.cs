@@ -113,12 +113,13 @@ namespace OpenSquare.Commands
                 if (Simulation.Transport.TransportEditor.FindFacility(entityManager, Positions[i], 0.5f) != Entity.Null) continue;
                 var place = new PlaceTransportFacilityCommand(Types[i], Positions[i], Yaws[i], Levels[i], GameSession.IsScenarioEditor,
                     (Core.Underground.GroundMitigation)Mitigations[i]) { Free = true };
-                if (!UndoLedger.Take(entityManager, Issuer, tick, place))
+                if (!UndoLedger.Take(entityManager, Issuer, tick, place, out byte[] drawing))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
                 }
 
+                place.Drawing = drawing;   // a drawn street stop comes back as drawn (#1552)
                 place.Apply(entityManager, tick);
                 if (place.Placed != Entity.Null) Undone++;
                 else Reason ??= place.Reason;

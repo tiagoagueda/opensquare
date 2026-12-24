@@ -71,6 +71,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
         TelecomCable = 46,
+
+        /// <summary>Drawn platforms put back, with their track, after an area bulldoze took them (#1580).</summary>
+        AreaClearPlatforms = 52,
     }
 
     /// <summary>
@@ -247,6 +250,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
+                case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -278,6 +283,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.StreetStop: return "bus";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.AreaClearPlatforms: return "rows-3";
                 default: return "undo-2";
             }
         }

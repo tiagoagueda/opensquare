@@ -1019,7 +1019,9 @@ proof (issue #1070). Every undo is proved from state every machine has:
   stamp, so as each build, edit or removal
   applies, every machine notes a proof for its player (`UndoLedger`: the
   player, the tick and a fingerprint of the undo, or of what builds the
-  removed thing again). The undo applies only when it matches a proof of its
+  removed thing again; for a drawn street stop also its drawing, #1552, which
+  the undo itself does not carry). Platforms an area bulldoze cleared (#1580)
+  need one too. The undo applies only when it matches a proof of its
   sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones.
 - a zoning undo, proof or not, puts back only the cells the zoning tools

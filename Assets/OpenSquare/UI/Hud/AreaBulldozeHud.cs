@@ -141,7 +141,8 @@ namespace OpenSquare.UI
             int comeBack = 0;
             foreach (AreaBulldoze.Item item in tool.Chosen)
             {
-                if (item.AssetId != null || item.Remake != null) comeBack++;   // props, trees, stops, walls and canals can be put back
+                // Props, trees, stops, walls, canals and platforms (with their track) can be put back.
+                if (item.AssetId != null || item.Remake != null || item.Command is ClearPlatformsCommand) comeBack++;
             }
 
             var lines = new List<string>
@@ -150,7 +151,7 @@ namespace OpenSquare.UI
                     ? Translations.T("Nothing of what is chosen is inside.")
                     : comeBack > 0
                         // TRANSLATORS: A text in the area bulldoze hud. {0} is the count; {1} is the come back
-                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
+                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
                         // TRANSLATORS: A text in the area bulldoze hud. {0} is the count
                         : Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count),
             };
@@ -158,6 +159,11 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the area bulldoze hud. {0} is the count
             if (tool.Found.ProtectedWoodland > 0) lines.Add(Translations.N(tool.Found.ProtectedWoodland, "{0} stand of woodland on protected land stays.", "{0} stands of woodland on protected land stay.",
                 DisplayUnits.Count(tool.Found.ProtectedWoodland)));
+            if (tool.Found.PlatformsStay > 0) lines.Add(Translations.N(tool.Found.PlatformsStay,
+                // TRANSLATORS: A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
+                "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside.",
+                "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside.",
+                DisplayUnits.Count(tool.Found.PlatformsStay)));
             // TRANSLATORS: A text in the area bulldoze hud. {0} is the left out
             if (tool.LeftOut > 0) lines.Add(Translations.T("{0} more are over the limit of one go: drag again for them.", tool.LeftOut));
             // TRANSLATORS: A text in the area bulldoze hud. {0} is the not allowed

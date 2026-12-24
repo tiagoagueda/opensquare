@@ -332,6 +332,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SiteStagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundRecordTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainStandInsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainLevelFloorTests.cs" />
