@@ -944,8 +944,8 @@ the first ten seconds after loading a city of 2 000 buildings.
   that are not kept, each vehicle's power (1 - (v / v0)⁴, as before, since
   Burst's `pow` gives other floats), and copying the table into a native
   array in one block. One job (`TrafficSim.CarFollowingJob`) then finds the
-  gap ahead, as `GapAhead` does (the car ahead, or the stop line, or the
-  last car of the next two steps), and works out the acceleration with
+  gap ahead, as `GapAhead` does (the car ahead, or the stop line, read
+  from a flat array of its own since #1625, or the last car of the next two steps), and works out the acceleration with
   `IdmMath.Accel`. It leaves two cases to the managed step, which works
   them out as before:
   - a car ahead that is moved by events, whose place walks its queue (on
