@@ -514,9 +514,21 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            long? today = AssetCalendar.TryNow(entityManager, out long calendarMs) && calendarMs > 0 ? calendarMs : (long?)null;
-            Reason = FreightTrains.Refusal(Core.Assets.AssetCatalog.Current, Loco, Wagon, FreightQueries.TrackOf(entityManager, terminal), today);
-            if (Reason != null) return;
+            // The train it has already may stay, though its stock is no longer sold: then only the hours change.
+            bool kept = false;
+            if (!string.IsNullOrEmpty(Loco) && entityManager.HasComponent<FreightTerminalTrain>(terminal))
+            {
+                FreightTerminalTrain has = entityManager.GetComponentData<FreightTerminalTrain>(terminal);
+                kept = has.Automatic == 0 && has.Train.ToString() == Loco + "|" + Wagon;
+            }
+
+            if (!kept)
+            {
+                long? today = AssetCalendar.TryNow(entityManager, out long calendarMs) && calendarMs > 0 ? calendarMs : (long?)null;
+                Reason = FreightTrains.Refusal(Core.Assets.AssetCatalog.Current, Loco, Wagon, FreightQueries.TrackOf(entityManager, terminal), today);
+                if (Reason != null) return;
+            }
+
             FreightEditor.SetTrain(entityManager, terminal, Loco, Wagon);
             FreightEditor.SetHours(entityManager, terminal, new Core.Economy.OpeningHours(OpenMinute, CloseMinute, Days));
         }
