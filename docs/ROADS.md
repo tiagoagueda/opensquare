@@ -3717,8 +3717,9 @@ trains keep their own places.
   itself when it must wait there, so a line far back needs no emergency stop.
 - **A bus still to change onto a tram track** goes past the line where the track
   lets it on only beyond that (the track's last metres).
-- **A vehicle that has its turn** goes on, and lets nobody in from the lane beside:
-  nobody may join ahead of it, so it would stand there holding the junction.
+- **A vehicle let go** from its line, or from before a stretch, lets nobody in from the
+  lane beside: nobody may join ahead of it, so it would stand there holding the
+  junction. On lanes with neither it still slows for them, as before.
 - **A roundabout's entry** leaves room for one car on the ring: from behind a line
   vehicles come on more slowly, and a small ring would fill and lock.
 - **Older saves:** a vehicle already past the line stays where it is, and goes on

@@ -231,6 +231,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WithoutALineOneThatHasItsTurnStillSlowsToLetAnotherIn()
+        {
+            // Lanes without a line or a stretch are as they were: at 5 m/s, 20 m before the end, the braking for one 15 m ahead is a comfortable one.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(210, 0, 0));
+            int lane = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-8, 0, 0)), 5f);
+            int beside = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 3.5f), new float3(-8, 0, 3.5f)), 5f);
+            int on = b.AddLane(LaneKind.Driving, centre, east, new Polyline(new float3(8, 0, 0), new float3(208, 0, 0)), 13.9f);
+            b.AddTurn(lane, on);
+            var sim = new TrafficSim(b.Build());
+            sim.SetDetail(DetailMode.Everything, default);
+            int goes = sim.AddTrip(TravelMode.Car, lane, 10f, on, 190f, 0);
+            ulong tick = 0;
+            while (!sim.Agents[goes].Granted && tick < 60 * SimConstants.TicksPerSecond) sim.Step(++tick);
+            Assert.That(sim.Agents[goes].Granted, Is.True);
+            Assert.That(sim.Agents[goes].Speed, Is.GreaterThan(4f));
+            sim.AddTrip(TravelMode.Car, beside, 99f, on, 190f, tick);
+            Run(sim, tick, 3);
+            Assert.That(sim.Agents[goes].CurrentStep.Traversable, Is.EqualTo(lane));
+            Assert.That(sim.Agents[goes].Speed, Is.LessThan(3f));
+        }
+
+        [Test]
         public void ABusStillToChangeOntoATramTrackGoesPastTheLineToWhereItMay([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
         {
             // The boarding runs to 2 m before the track's end: only there can a bus change onto it, past the line of its own lane.
@@ -279,13 +302,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheCarTableJobGivesTheManagedStepsPlaces([Values] bool halfCoarse)
+        public void TheCarTableJobGivesTheManagedStepsPlaces([Values] bool halfCoarse, [Values] bool inBurst,
+            [Values(IntersectionControl.Signal, IntersectionControl.StopSign, IntersectionControl.Roundabout)] IntersectionControl control)
         {
-            TrafficSim managed = Grid(false, halfCoarse), job = Grid(true, halfCoarse);
-            job.RunCarJobAsManaged = true;
+            TrafficSim managed = Grid(false, halfCoarse, control), job = Grid(true, halfCoarse, control);
+            job.RunCarJobAsManaged = !inBurst; // else the job as it is scheduled: compiled by Burst in Unity
             job.CompareBurstWithManaged = true;
             ulong tick = 0;
-            for (int i = 0; i < 240; i++)
+            for (int i = 0; i < 90; i++)
             {
                 Run(managed, tick, 1);
                 tick = Run(job, tick, 1);
@@ -296,10 +320,13 @@ namespace OpenSquare.Tests
             Assert.That(job.CarsFromJob, Is.GreaterThan(10_000));
         }
 
-        /// <summary>A signalled grid whose lanes have lines at many distances, some further back than a short lane or a long vehicle leaves room for.</summary>
-        static TrafficSim Grid(bool burst, bool halfCoarse)
+        /// <summary>
+        /// A grid with two lanes each way whose lanes have lines at many distances, some further back than a short lane or a
+        /// long vehicle leaves room for, and a few a stretch kept clear before it.
+        /// </summary>
+        static TrafficSim Grid(bool burst, bool halfCoarse, IntersectionControl control)
         {
-            TrafficNetwork network = GridNetwork.Build(new GridNetwork.Options { Columns = 5, Rows = 5, BlockSize = 60f });
+            TrafficNetwork network = GridNetwork.Build(new GridNetwork.Options { Columns = 5, Rows = 5, BlockSize = 60f, TwoLanesEachWay = true, FourWayControl = control });
             foreach (Lane lane in network.Lanes)
             {
                 if (lane.Kind == LaneKind.Driving) lane.StopBack = lane.Id % 5 * 2.3f;
@@ -307,6 +334,7 @@ namespace OpenSquare.Tests
 
             var sim = new TrafficSim(network) { BurstMovement = burst };
             if (halfCoarse) sim.SetDetail(DetailMode.Area, new float4(-1000f, -1000f, 120f, 120f));
+            sim.SetClearStretches(network.Lanes.Where(l => l.Kind == LaneKind.Driving && l.Id % 11 == 0).Select(l => (l.Id, l.Length - l.StopBack - 12f, l.Length - l.StopBack)));
             List<int> lanes = network.Lanes.Where(l => l.Kind == LaneKind.Driving).Select(l => l.Id).ToList();
             var random = new Benchmark.Seeded(1625);
             for (int i = 0; i < 500; i++)

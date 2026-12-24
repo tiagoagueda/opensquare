@@ -500,18 +500,18 @@ namespace OpenSquare.Simulation.Traffic
         /// on a neighbouring lane that has to change into its lane before the end of the street,
         /// treating it as the vehicle ahead, unless that would mean braking harder than
         /// <see cref="LaneChangeRules.ComfortDecel"/>. Positive infinity when there is nobody to let in.
-        /// One that has its turn goes on: nobody may join ahead of it (<see cref="Look"/>), so it would stand there
-        /// for ever, holding the junction (#1625).
+        /// One let go from its line, or from before a stretch kept clear, goes on: nobody may join ahead of it
+        /// (<see cref="Look"/>), so it would stand there holding the junction (#1625). Lanes without either are as they were.
         /// </summary>
         float LetInAccel(TrafficAgent agent)
         {
-            if (!m_Network.HasLaneChanges || !agent.Ticked || agent.Granted || !TrafficNetwork.ChangesLanes(agent.Mode))
+            if (!m_Network.HasLaneChanges || !agent.Ticked || !TrafficNetwork.ChangesLanes(agent.Mode))
             {
                 return float.PositiveInfinity;
             }
 
             int lane = agent.CurrentStep.Traversable;
-            if (IsTurn(lane))
+            if (IsTurn(lane) || agent.Granted && (m_Lines[lane] != m_Lengths[lane] || HasClearStretch(lane)))
             {
                 return float.PositiveInfinity;
             }
@@ -546,7 +546,8 @@ namespace OpenSquare.Simulation.Traffic
 
                     int target = LaneChangeTarget(other);
                     float left = (other.OnLastStep ? other.Route.EndOffset : WaitPlace(other, beside, other.Distance)) - other.Distance;
-                    if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane)
+                    if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
+                        !(agent.Granted && LeavesBusTrack(other, beside, lane))) // one with its turn already goes on past the bus
                     {
                         nearest = other;
                         nearestGap = gap;
