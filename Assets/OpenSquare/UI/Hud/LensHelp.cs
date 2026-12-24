@@ -22,6 +22,7 @@ namespace OpenSquare.UI
         {
             ["accessibility"] = Translations.Mark("To improve: bring workplaces nearer to homes, and link them with public transport and direct paths for walking and cycling."),
             ["accidents"] = Translations.Mark("To improve: where crashes gather, lower the speed limit or change the junction."),
+            // TRANSLATORS: Under the legend of the aircraft noise map mode: what the player can do about the noise. "Cap the flights an hour" is a city rule that allows only so many
             ["airport-noise"] = Translations.Mark("To improve: ban night flights or cap the flights an hour, turn runways away from homes, or pay to insulate them."),
             ["contamination"] = Translations.Mark("To improve: clean up dirty ground, and keep heavy industry, waste plants and fuel stores away from homes and farms."),
             ["crime"] = Translations.Mark("To improve: cover the area with police, bring jobs to those looking for work, and restore or replace abandoned and run-down buildings."),
