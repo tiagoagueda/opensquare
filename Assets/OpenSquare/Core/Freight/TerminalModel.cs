@@ -87,6 +87,13 @@ namespace OpenSquare.Core.Freight
         public long Firm;
         public YardConnection Connection;
 
+        /// <summary>
+        /// Where its trains stop: on the track of its first place whose track reaches the line, or on the old yard's line while
+        /// trains come in as they did (<see cref="LegacyAccess"/>). Without one, at its gate.
+        /// </summary>
+        public bool HasStop;
+        public float StopX, StopZ;
+
         /// <summary>Trains still come in where the old yard's did.</summary>
         public bool LegacyAccess;
 
@@ -414,6 +421,33 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Whether its rolling road can run: a ramp, a gate lane for the lorries (dock doors do not let them in) and a connection.</summary>
         public bool RollingRoadOpen => GateLanes > 0 && MissingOf(true) == null;
+
+        /// <summary>
+        /// A mark of what an edit of the railway changes in terminals, though nobody edited them: whether they are joined to the
+        /// line and paid for, where their trains stop, and their tracks. The same for the same tracks, whatever the machine.
+        /// </summary>
+        public static ulong TracksMark(IReadOnlyList<TerminalModel> terminals)
+        {
+            ulong mark = 14695981039346656037UL;
+            void Add(long value) => mark = unchecked((mark ^ (ulong)value) * 1099511628211UL);
+            void AddMetres(float metres) => Add((long)Math.Round((double)metres * 100.0));
+            foreach (TerminalModel t in terminals)
+            {
+                Add(t.Key);
+                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0));
+                AddMetres(t.StopX);
+                AddMetres(t.StopZ);
+                Add(t.Tracks.Count);
+                foreach (TerminalTrack track in t.Tracks)
+                {
+                    Add(track.Segment);
+                    Add(((int)track.Role << 2) | (track.HasPlace ? 1 : 0) | (track.HasRamp ? 2 : 0));
+                    AddMetres(track.Length);
+                }
+            }
+
+            return mark;
+        }
 
         // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
         static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");

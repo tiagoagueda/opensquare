@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
@@ -169,6 +170,66 @@ namespace OpenSquare.Tests
             Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Not.Null.And.Not.EqualTo(noGate).And.Not.EqualTo(notPaid), "first a line to join");
             t.LegacyAccess = true;
             Assert.That(t.Figures(null, Loco, Wagon).Missing, Is.Null, "a converted yard keeps its old way in");
+        }
+
+        [Test]
+        public void ATerminalNobodyPaidTheConnectionOfIsClosed()
+        {
+            FreightPlaceRules.Set(AllKinds());
+            TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.RollingRoadRamp));
+            t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = 700f, HasRamp = true });
+            t.Key = 1;
+            t.GateLanes = 1;
+            t.Connected = true;
+            var ends = new List<(long, MapPoint)> { (11, new MapPoint(-5_000, 0)) };
+            GoodDef good = Good("textiles");
+            var atEnd = new[] { new RouteCandidate { Line = 5, Key = 1, Work = t } };
+            int Lines() => FreightServicePlan.Lines(new[] { new FreightPlace { Key = 1, Work = t } }, new FreightPlace[0], ends, new HashSet<int>(), (y, e) => true).Count;
+            int open = Lines();
+            Assert.That(open, Is.GreaterThan(0));
+            Assert.That(t.RollingRoadOpen, Is.True);
+            Assert.That(FreightRouting.Choose(atEnd, good, default, 0, FreightDirection.Export, null), Is.Zero);
+
+            t.NeedsConnection = true;
+            Assert.That(Lines(), Is.Zero, "no train of any kind");
+            Assert.That(t.RollingRoadOpen, Is.False);
+            Assert.That(FreightRouting.Choose(atEnd, good, default, 0, FreightDirection.Export, null), Is.EqualTo(-1), "no goods are sent there");
+
+            t.NeedsConnection = false;
+            Assert.That(Lines(), Is.EqualTo(open), "and it opens once it is chosen");
+        }
+
+        [Test]
+        public void TheMarkChangesWithTheTracksAndTheWayToTheLineOnly()
+        {
+            TerminalModel t = Yard(Place(LoadingPlaceKind.ContainerPad));
+            var all = new List<TerminalModel> { t };
+            var seen = new HashSet<ulong> { TerminalModel.TracksMark(new List<TerminalModel>()) };
+            void Changes(string what) => Assert.That(seen.Add(TerminalModel.TracksMark(all)), Is.True, what);
+            Changes("a terminal");
+            t.Staffing = 0.5f;
+            t.Wagons = 1;
+            Assert.That(seen.Contains(TerminalModel.TracksMark(all)), Is.True, "not its staff or its trains");
+            t.Connected = !t.Connected;
+            Changes("connected");
+            t.NeedsConnection = !t.NeedsConnection;
+            Changes("paid for");
+            t.LegacyAccess = true;
+            Changes("the old way in");
+            t.GateLanes = t.GateLanes > 0 ? 0 : 1;
+            t.LegacyAccess = false;
+            Changes("missing something else");
+            t.HasStop = true;
+            t.StopX = 12.5f;
+            Changes("where trains stop");
+            t.Tracks.Add(new TerminalTrack { Segment = 9, Role = FreightTrackRole.Loading, Length = 100f });
+            Changes("a track");
+            t.Tracks[t.Tracks.Count - 1] = new TerminalTrack { Segment = 9, Role = FreightTrackRole.Siding, Length = 100f };
+            Changes("its role");
+            t.Tracks[t.Tracks.Count - 1] = new TerminalTrack { Segment = 9, Role = FreightTrackRole.Siding, Length = 99f };
+            Changes("its length");
+            t.Tracks[t.Tracks.Count - 1] = new TerminalTrack { Segment = 9, Role = FreightTrackRole.Siding, Length = 99f, HasPlace = true };
+            Changes("a place beside it");
         }
 
         [Test]

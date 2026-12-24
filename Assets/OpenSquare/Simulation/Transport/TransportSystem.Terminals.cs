@@ -71,8 +71,10 @@ namespace OpenSquare.Simulation.Transport
                 Entity old = facilities.TryGetValue(t.Key, out Entity e) && em.HasComponent<TransportFacility>(e) ? e : Entity.Null;
                 // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.
                 bool asBefore = old != Entity.Null && t.LegacyAccess && !t.Connected;
-                float2 at = asBefore ? em.GetComponentData<TransportFacility>(old).Position.xz : StopOf(t);
-                YardTrack track = asBefore ? TrackOf(em, old, sim) : sim?.Network == null ? YardTrack.Unwired(Core.Rail.RailRules.Current) : TrackNear(sim.Network, at);
+                float2 at = t.HasStop ? new float2(t.StopX, t.StopZ) : new float2(t.Gate.X, t.Gate.Z);
+                // The gauge and power the player set for the yard, else those of the track the trains stop on.
+                YardTrack track = asBefore && em.HasComponent<FreightYardTrack>(old) ? em.GetComponentData<FreightYardTrack>(old).Track
+                    : sim?.Network == null ? YardTrack.Unwired(Core.Rail.RailRules.Current) : TrackNear(sim.Network, at);
                 choices.TryGetValue(t.Number, out string choice);
                 TerminalTrains sent = TerminalTrains.Of(AssetCatalog.Current, track, t, choice, rules, year);
                 t.Wagons = sent.Classes;
@@ -85,21 +87,6 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return terminals;
-        }
-
-        /// <summary>Where a terminal's trains stop: at its first place beside a track, else at its gate.</summary>
-        static float2 StopOf(TerminalModel t)
-        {
-            var at = new float2(t.Gate.X, t.Gate.Z);
-            long first = long.MaxValue;
-            foreach (TerminalPlace p in t.Places)
-            {
-                if (!LoadingPlaceKinds.WorksTrains(p.Kind) || p.Id >= first) continue;
-                first = p.Id;
-                at = new float2(p.X, p.Z);
-            }
-
-            return at;
         }
 
         /// <summary>The trains the player chose, by the terminal's number.</summary>

@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Freight
     /// </summary>
     public static partial class FreightQueries
     {
-        /// <summary>Changes with every edit of a terminal, its places, stores, parts and tracks.</summary>
+        /// <summary>Changes with every edit of a terminal, its places, stores, parts and tracks, and with one of the railway that changes its tracks or its way to the line.</summary>
         public static int Version { get; private set; }
 
         /// <summary>Notes an edit: whoever kept something worked out from the terminals works it out again.</summary>
@@ -359,6 +359,7 @@ namespace OpenSquare.Simulation.Freight
             var placed = new HashSet<(long, int)>();
             var ramps = new HashSet<(long, int)>();
             var boxes = new List<(TerminalModel model, LoadingPlaceKind kind, float2 at)>();
+            var stops = new List<(TerminalModel model, Entity segment, long id, bool ramp, float middle)>();
             var segments = new Dictionary<long, Entity>();
             foreach (Entity e in All<LoadingPlace>(em))
             {
@@ -377,8 +378,11 @@ namespace OpenSquare.Simulation.Freight
                 long segment = (long)PersistentIds.Of(em, p.Segment);
                 segments[segment] = p.Segment;
                 beside.Add((segment, m.Number));
+                bool ramp = p.Kind == LoadingPlaceKind.RollingRoadRamp;
                 if (LoadingPlaceKinds.WorksTrains(p.Kind)) placed.Add((segment, m.Number));
-                if (p.Kind == LoadingPlaceKind.RollingRoadRamp) ramps.Add((segment, m.Number));
+                else if (ramp) ramps.Add((segment, m.Number));
+                else continue;
+                stops.Add((m, p.Segment, segment, ramp, (p.From + p.To) * 0.5f));
             }
 
             foreach (Entity e in All<FreightStorage>(em))
@@ -416,6 +420,19 @@ namespace OpenSquare.Simulation.Freight
             var ends = new List<long>();
             foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = tracks.Reached(ends);
+            // Trains stop at the first place whose track they can reach, at a ramp only without another; on the track itself, for
+            // the middle of the pad may be as near to the next one. The places are in id order.
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool joined = pass < 2, atRamp = pass % 2 == 1;
+                foreach ((TerminalModel model, Entity segment, long id, bool ramp, float middle) in stops)
+                {
+                    if (model.HasStop || ramp != atRamp || reached.Contains(id) != joined) continue;
+                    PlatformTrack track = StationQueries.Track(em, segment);
+                    if (track != null) PutStop(model, track.Curve.Position(track.Arc.TAt(middle)).xz);
+                }
+            }
+
             foreach ((Entity _, TerminalModel m) in models)
             {
                 if (!own.TryGetValue(m.Number, out List<long> list)) continue;
@@ -434,7 +451,58 @@ namespace OpenSquare.Simulation.Freight
                 m.NeedsConnection = m.Connection == YardConnection.None && !m.Parcels;
             }
 
+            foreach ((Entity e, TerminalModel m) in models)
+            {
+                // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.
+                if (!m.LegacyAccess || m.Connected) continue;
+                Entity facility = em.GetComponentData<FreightTerminal>(e).Facility;
+                if (facility != Entity.Null && em.Exists(facility) && em.HasComponent<TransportFacility>(facility)) PutStop(m, OldStop(em, em.GetComponentData<TransportFacility>(facility).Position.xz, ends));
+            }
+
             return models;
+        }
+
+        static void PutStop(TerminalModel m, float2 at)
+        {
+            m.HasStop = true;
+            m.StopX = FreightSpans.Round(at.x);
+            m.StopZ = FreightSpans.Round(at.y);
+        }
+
+        /// <summary>
+        /// Where the trains of a converted yard stop while they still come in as before: on the line nearest its middle, in the
+        /// reach the yard's stop had, never on yard track, for its own new sidings lie nearer than the line and lead nowhere
+        /// yet. The middle itself when there is no line.
+        /// </summary>
+        static float2 OldStop(EntityManager em, float2 middle, List<long> ends)
+        {
+            var near = new List<(float off, long id, Entity segment, float2 at)>();
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
+            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp))
+            {
+                var box = new float4(middle, middle);
+                foreach (Entity s in all)
+                {
+                    Bezier3 curve = em.GetComponentData<RoadSegment>(s).Curve;
+                    if (PlatformGeometry.Gap(box, curve.BoundsXZ()) > BusService.StopReach || RoleOf(em, s) != FreightTrackRole.None) continue;
+                    CrossSection section = SegmentCrossSection.Read(em, s);
+                    RailCrossSection rail = section.Network == TrackNetwork.Road ? null : RailSections.RailOf(section);
+                    if (rail == null || (rail.Kind != RailKind.Heavy && rail.Kind != RailKind.Commuter)) continue;
+                    float2 at = curve.Position(curve.ClosestT(new float3(middle.x, 0f, middle.y))).xz;
+                    float off = math.distance(at, middle);
+                    if (off <= BusService.StopReach) near.Add((off, (long)PersistentIds.Of(em, s), s, at));
+                }
+            }
+
+            if (near.Count == 0) return middle;
+            near.Sort((a, b) => a.off != b.off ? a.off.CompareTo(b.off) : a.id.CompareTo(b.id));
+            HashSet<long> reached = TracksFrom(em, near.ConvertAll(n => n.segment)).Reached(ends);
+            foreach ((float off, long id, Entity segment, float2 at) in near)
+            {
+                if (reached.Contains(id)) return at;
+            }
+
+            return near[0].at;
         }
 
         /// <summary>Metres of a parcel place still on its platform; under the least, why it is closed.</summary>
@@ -453,16 +521,14 @@ namespace OpenSquare.Simulation.Freight
 
         const float NoiseHeight = 2f;
 
-        /// <summary>The noise of the cranes, the shunting and the loading, for the noise map: a line for each terminal, through its longest place, as loud as its places together.</summary>
+        /// <summary>The noise of the cranes, the shunting and the loading, for the noise map: a line for each terminal, through its longest place, as loud as all of it (<see cref="TerminalBudget.NoiseDb"/>).</summary>
         public static void AddNoise(EntityManager em, List<NoiseLine> into)
         {
             if (!Any(em)) return;
-            FreightPlaceRules rules = FreightPlaceRules.Current;
             FreightPartCosts costs = FreightPartCosts.Current;
             var ground = new List<Rect2>();
-            foreach (Entity terminal in All<FreightTerminal>(em))
+            foreach ((Entity terminal, TerminalModel model) in ModelsOf(em))
             {
-                var levels = new List<float>();
                 float longest = 0f;
                 float2 a = default, b = default;
                 void Along(Entity e)
@@ -482,21 +548,9 @@ namespace OpenSquare.Simulation.Freight
                     b = q;
                 }
 
-                foreach (Entity e in Of<LoadingPlace>(em, terminal))
-                {
-                    LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
-                    float metres = p.Host == LoadingHost.Ground ? p.Size.x : p.To - p.From;
-                    levels.Add(costs.NoiseOf(p.Kind, p.Positions > 0 ? p.Positions : rules.Of(p.Kind)?.Positions(metres) ?? 1));
-                    Along(e);
-                }
-
-                foreach (Entity e in Of<FreightStorage>(em, terminal))
-                {
-                    levels.Add(costs.NoiseOf(em.GetComponentData<FreightStorage>(e).Kind));
-                    Along(e);
-                }
-
-                float power = FreightPartCosts.AddNoise(levels);
+                foreach (Entity e in Of<LoadingPlace>(em, terminal)) Along(e);
+                foreach (Entity e in Of<FreightStorage>(em, terminal)) Along(e);
+                float power = TerminalBudget.NoiseDb(model, costs);
                 if (power <= 0f || longest <= 0f) continue;
                 into.Add(new NoiseLine(a.x, MapSession.GroundHeight(a.x, a.y) + NoiseHeight, a.y, b.x, MapSession.GroundHeight(b.x, b.y) + NoiseHeight, b.y, power - 10f * math.log10(math.max(1f, longest))));
             }

@@ -4865,7 +4865,15 @@ with these differences. Old yards keep everything above.
   shifts no other's. Each railway end's line goes to the nearest old yard or
   open terminal it reaches: the terminal's own when that comes from this end,
   else one more by the end's number. A terminal that still lacks a place, a
-  gate or its track to the line (`TerminalModel.Missing`) gets none.
+  gate, its track to the line or a choice of how its points there are worked
+  (`TerminalModel.Missing`) gets none, and no goods are sent to it.
+- **Where they stop** (`TerminalModel.StopX`): on the track of its first place
+  that trains can reach. A converted yard's stop on the line nearest the old
+  yard, as before, until its own tracks reach one.
+- **After an edit of the railway** (`FreightTerminalSystem`,
+  `TerminalModel.TracksMark`): `FreightQueries.Version` goes up in the same
+  tick when a terminal was joined to the line or cut off, or its tracks
+  changed; an edit elsewhere leaves it.
 - **When its line changes** (`RailFreightBook.SetRoutes`): an old yard made
   into a terminal gets the terminal's line, and its trains run on with their
   goods (`BusService.Renumbered`). When one of two railways no longer goes to
@@ -4931,7 +4939,8 @@ with these differences. Old yards keep everything above.
 - **Cost**: the upkeep of its places, stores and gate by what they are worth,
   of its hump and bowl brakes, and its staff's wages, in the budget line
   `transport.freight-terminals`. A converted yard no longer pays its flat
-  upkeep. The tracks are kept with every other railway. A firm's own siding is
+  upkeep; what its card said it would pay is summed by the same rules
+  (`TerminalLayouts.BuiltUpkeepCents`). The tracks are kept with every other railway. A firm's own siding is
   not in it.
 
 ## Cargo ships

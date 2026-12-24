@@ -232,11 +232,12 @@ namespace OpenSquare.Tests
             Entity drawn = FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.Stockpile, Terminal = terminal, Centre = YardAt.xz + 60f, Size = new float2(20f, 20f) });
             uint roads = uint.MaxValue, transport = uint.MaxValue;
             int terminals = -1;
-            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals);
+            ulong tracks = 0;
+            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals, ref tracks);
             Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.Not.Empty);
 
             TransportEditor.Remove(Em, yard);
-            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals);
+            FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals, ref tracks);
             Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.Empty);
             Assert.That(Only<FreightStorage>(), Is.EqualTo(drawn));
             Assert.That(Em.GetComponentData<FreightTerminal>(terminal).Facility, Is.EqualTo(Entity.Null));
@@ -373,22 +374,37 @@ namespace OpenSquare.Tests
             Assert.That(said.YearlyBillBefore, Is.EqualTo(TransportRules.Current.MonthlyUpkeepCents(TransportCatalog.Type(id), f.Levels) * 12));
             Do(new ConvertYardCommand(YardAt));
 
-            FreightPartCosts costs = FreightPartCosts.Current;
-            double bill = costs.Part(FreightPartKeys.GateLane).UpkeepCentsPerYear(Em.GetComponentData<TerminalPart>(Only<TerminalPart>()).ValueCents);
-            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em))
+            FreightTerminalStaff.Clear();
+            try
             {
-                LoadingPlace p = Em.GetComponentData<LoadingPlace>(e);
-                bool ground = p.Host == LoadingHost.Ground;
-                bill += costs.PlaceUpkeepCents(p.Kind, ground ? p.Size.x : p.To - p.From, ground ? p.Size.y : p.Width, p.Positions);
+                FreightTerminalStaff.Refresh(Em, null);
+                FreightStaffEntry entry = FreightTerminalStaff.Of(Only<FreightTerminal>());
+                Assert.That(entry, Is.Not.Null);
+                // The laid track may be a centimetre off the declared one: a cent a part at most.
+                Assert.That(entry.UpkeepCentsPerYear, Is.EqualTo(said.YearlyBillAfter).Within(TerminalLayouts.Of(TransportCatalog.Type(id)).Count), "what it said is what is charged");
+                Assert.That(entry.UpkeepCentsPerYear, Is.GreaterThan(0));
+                Assert.That(FreightTerminalStaff.ReplacedMonthlyCents(Em) * 12, Is.EqualTo(said.YearlyBillBefore), "in place of the old flat sum");
             }
-
-            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            finally
             {
-                FreightStorage s = Em.GetComponentData<FreightStorage>(e);
-                bill += s.ValueCents * (double)costs.StorageUpkeepCents(s.Kind, 10_000f, 1_000, s.Product) / costs.StorageCents(s.Kind, 10_000f, 1_000, s.Product);
+                FreightTerminalStaff.Clear();
             }
+        }
 
-            Assert.That((double)said.YearlyBillAfter, Is.EqualTo(bill).Within(bill * 0.01));
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void ItsTrainsStopOnTheOldLineUntilItsOwnTracksReachOne(string id)
+        {
+            // A running line along its front, in reach of the yard's middle, where the yard's trains stopped.
+            Yard(id, 0f);
+            float at = YardAt.z + 16f;
+            Assert.That(at - YardAt.z, Is.LessThan(BusService.StopReach));
+            Track(new float3(YardAt.x - 300f, 0f, at), new float3(YardAt.x + 300f, 0f, at));
+            Do(new ConvertYardCommand(YardAt));
+            TerminalModel now = Model();
+            Assert.That(now.HasStop, Is.True);
+            Assert.That(now.StopZ, Is.EqualTo(at).Within(0.02f), "on the line, not on its own new sidings, which are nearer and lead nowhere");
+            Assert.That(now.StopX, Is.EqualTo(YardAt.x).Within(0.5f));
         }
     }
 }

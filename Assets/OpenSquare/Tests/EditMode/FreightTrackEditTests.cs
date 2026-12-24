@@ -102,6 +102,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhoFollowsTheTerminalsHearsOnlyOfTheirOwnTracks()
+        {
+            uint roads = uint.MaxValue, transport = uint.MaxValue;
+            int terminals = -1;
+            ulong tracks = 0;
+            int Follow()
+            {
+                FreightTerminalSystem.Follow(Em, ref roads, ref transport, ref terminals, ref tracks);
+                return FreightQueries.Version;
+            }
+
+            Pad(Track());
+            int seen = Follow();
+            Assert.That(Follow(), Is.EqualTo(seen), "nothing changed");
+            Track(2_000f);
+            Assert.That(Follow(), Is.EqualTo(seen), "a track elsewhere is not its own");
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(60f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null));
+            int cut = Follow();
+            Assert.That(cut, Is.GreaterThan(seen), "its track is in two pieces");
+            Assert.That(Follow(), Is.EqualTo(cut));
+        }
+
+        [Test]
+        public void TrainsStopOnTheTrackOfTheFirstPlace()
+        {
+            Pad(Track());
+            Pad(Track(30f), 100f, 250f);
+            Assert.That(FreightQueries.TryModel(Em, FreightQueries.All<FreightTerminal>(Em)[0], out TerminalModel model), Is.True);
+            Assert.That(model.HasStop, Is.True);
+            Assert.That(model.StopX, Is.EqualTo(375f).Within(0.1f));
+            Assert.That(model.StopZ, Is.EqualTo(0f).Within(0.1f), "on the rails, not in the middle of the pad");
+        }
+
+        [Test]
         public void JoinedTracksCarryThePlacesOfBoth()
         {
             Entity first = Track(0f, 0f, 200f), second = Track(300f, 0f, 400f), joined = Track(600f);
