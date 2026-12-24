@@ -26,7 +26,6 @@ import country_vehicles as cv  # noqa: E402  (its parts and writers)
 import europe_city as ec  # noqa: E402  (its fit test and building writer)
 from europe_starter import REPO, quote, write_metas  # noqa: E402
 from europe_vehicles import check_doors, moving_parts, sections_toml, wheels, car, cab, spin_wheel, split  # noqa: E402
-import europe_workplaces as ewk  # noqa: E402  (the zones the fit test reads)
 
 PACK_ID = "core.region-oceania"
 VERSION = "1.0.0"
