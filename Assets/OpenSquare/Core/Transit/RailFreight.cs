@@ -409,6 +409,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>The drawn terminal its yard is (#1363); null for an old yard or a station, which take every good.</summary>
         public TerminalModel Work;
 
+        /// <summary>What it runs for (#1363): a parcel terminal's trains take parcels alone.</summary>
+        public TerminalServiceKind Service;
+
         /// <summary>Its trains (run indices are below this).</summary>
         public int Trains;
 
@@ -490,7 +493,9 @@ namespace OpenSquare.Core.Transit
         public bool TryRoute(MapPoint link, out FreightRoute route) => TryRoute(link, 0, out route);
 
         /// <summary>The same for the terminal the goods are booked at (#1363; its key), whichever line serves it there; 0: any.</summary>
-        public bool TryRoute(MapPoint link, long terminal, out FreightRoute route)
+        public bool TryRoute(MapPoint link, long terminal, out FreightRoute route) => TryRoute(link, terminal, false, out route);
+
+        bool TryRoute(MapPoint link, long terminal, bool whole, out FreightRoute route)
         {
             route = default;
             bool found = false;
@@ -501,6 +506,7 @@ namespace OpenSquare.Core.Transit
                 long d = dx * dx + dz * dz;
                 if (d > (long)EdgeSnapMetres * EdgeSnapMetres) continue;
                 if (terminal != 0 && r.YardKey != terminal) continue;
+                if (whole && r.Service == TerminalServiceKind.Parcels) continue;
                 if (!found || d < best)
                 {
                     found = true;
@@ -515,13 +521,22 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The service for goods booked at no terminal in particular: of those at the link's railway end the one whose terminal
         /// takes the good (<see cref="FreightRouting.Choose"/>), without asking for room; where none does, any
-        /// (<see cref="TryRoute(MapPoint, out FreightRoute)"/>), since the goods are on their way already.
+        /// but a parcel terminal's, whose trains would leave them behind, since the goods are on their way already.
         /// </summary>
         public bool TryRoute(MapPoint link, GoodDef good, MapPoint firm, FreightDirection direction, out FreightRoute route)
         {
             List<RouteCandidate> at = CandidatesAt(link);
             int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
-            return best < 0 ? TryRoute(link, out route) : TryLine(at[best].Line, out route);
+            return best < 0 ? TryRoute(link, 0, true, out route) : TryLine(at[best].Line, out route);
+        }
+
+        /// <summary>The service for parcels (#1363) whose own terminal has none now: the nearest other parcel terminal's, or false.</summary>
+        public bool TryParcelRoute(MapPoint link, GoodDef good, MapPoint firm, out FreightRoute route)
+        {
+            route = default;
+            List<RouteCandidate> at = CandidatesAt(link);
+            int best = FreightRouting.ChooseParcels(at, good, firm, null);
+            return best >= 0 && TryLine(at[best].Line, out route);
         }
 
         /// <summary>The services at a rail link's railway end, as <see cref="FreightRouting.Choose"/> asks for them, by line number.</summary>
@@ -583,7 +598,8 @@ namespace OpenSquare.Core.Transit
 
         static bool Serves(FreightRoute r, long key) => key == r.YardKey || key == r.EdgeKey;
 
-        bool Carries(in Consignment c) => TryLine(c.Line, out FreightRoute r) && Serves(r, c.BoardKey) && Serves(r, c.AlightKey);
+        // A terminal's number, and so its line's, stays when its last parcel platform goes and goods docks come instead (#1363).
+        bool Carries(in Consignment c) => TryLine(c.Line, out FreightRoute r) && Serves(r, c.BoardKey) && Serves(r, c.AlightKey) && (r.Service == TerminalServiceKind.Parcels) == (c.Stock == StockClass.Parcels && r.Work != null);
 
         /// <summary>
         /// Puts goods whose service no longer carries them on the one that now runs between the same yard and railway end, else
@@ -600,10 +616,12 @@ namespace OpenSquare.Core.Transit
             FreightRoute was = default;
             long yard = c.IsImport ? c.AlightKey : c.BoardKey;
             bool known = before != null && TryLine(before, c.Line, out was) && was.YardKey == yard;
+            // A terminal has a line for each service (#1363): goods never move to one whose trains leave them behind.
+            TerminalServiceKind service = known ? was.Service : c.Stock == StockClass.Parcels ? TerminalServiceKind.Parcels : TerminalServiceKind.Goods;
             bool found = false;
             foreach (FreightRoute r in m_Routes)
             {
-                if (r.YardKey != yard) continue;
+                if (r.YardKey != yard || r.Service != service) continue;
                 bool same = known && r.Edge.X == was.Edge.X && r.Edge.Z == was.Edge.Z;
                 if ((r.Work == null && (!same || was.Work == null)) || (found && !same)) continue;
                 found = true;

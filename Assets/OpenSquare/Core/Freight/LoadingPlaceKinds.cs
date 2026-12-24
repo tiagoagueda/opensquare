@@ -148,13 +148,12 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// Whether it can be drawn in this version of the game. Racks wait for their danger zones (phase 3), the rolling
-        /// road and parcels for their services (phase 2), livestock for #1365; airports report their own kinds.
+        /// road for its service (phase 2), livestock for #1365; airports report their own kinds.
         /// </summary>
         public static bool Enabled(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.None => false,
             LoadingPlaceKind.RollingRoadRamp => false,
-            LoadingPlaceKind.ParcelPlatform => false,
             LoadingPlaceKind.TankRack => false,
             LoadingPlaceKind.GasRack => false,
             LoadingPlaceKind.LivestockRamp => false,

@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Freight
         public long End;
         public int Trains;
         public int HeadwaySeconds;
+
+        /// <summary>What it runs for: a terminal has one line for each.</summary>
+        public TerminalServiceKind Service;
     }
 
     /// <summary>
@@ -47,8 +50,10 @@ namespace OpenSquare.Core.Freight
             var open = new List<FreightPlace>();
             var points = new List<(long key, MapPoint at)>();
             var terminals = new List<TerminalModel>();
+            var parcels = new List<TerminalModel>();
             foreach (FreightPlace y in yards)
             {
+                if (OpenForParcels(y.Work)) parcels.Add(y.Work);
                 if (y.Work != null && !OpenForGoods(y.Work)) continue;
                 open.Add(y);
                 points.Add((y.Key, y.At));
@@ -63,8 +68,10 @@ namespace OpenSquare.Core.Freight
             }
 
             // A rolling road's line is phase 2's (#1363).
-            List<TerminalService> services = FreightRouting.Services(terminals, null, ends, Reaches);
-            services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
+            var served = new List<TerminalModel>(terminals);
+            served.AddRange(parcels);
+            List<TerminalService> services = FreightRouting.Services(served, null, ends, Reaches);
+            services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods && s.Kind != TerminalServiceKind.Parcels);
             foreach ((long id, MapPoint at) in ends)
             {
                 int number = RailFreight.LineNumberFor(id);
@@ -93,7 +100,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalService s in services)
             {
                 if (!used.Add(s.Line)) continue;
-                lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds });
+                lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds, Service = s.Kind });
             }
 
             foreach (TerminalModel t in terminals) ShareTrains(lines, t);
@@ -102,6 +109,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Whether goods trains of the city's own lines call there: a terminal with a place for them, open, and neither a firm's siding nor for parcels.</summary>
         public static bool OpenForGoods(TerminalModel t) => t.Firm == 0 && !t.Parcels && t.HasGoodsPlaces && t.Missing == null;
+
+        /// <summary>Whether parcel trains call there: a city's own parcel terminal, open. It has its own line and no other calls.</summary>
+        public static bool OpenForParcels(TerminalModel t) => t != null && t.Firm == 0 && t.Parcels && t.Missing == null;
 
         // Its trains are the terminal's (2 to 6 by what it holds), also where several ends have their line to it: at least one each, the first lines the rest.
         static void ShareTrains(List<FreightLinePlan> lines, TerminalModel t)

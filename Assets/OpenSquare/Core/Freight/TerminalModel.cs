@@ -126,6 +126,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>A parcel terminal: it takes parcels, nothing whole.</summary>
         public bool Parcels;
 
+        /// <summary>Why no stretch of platform is left for a parcel terminal's trains, English, translated when shown; null while it has one.</summary>
+        public string PlatformClosed;
+
         /// <summary>
         /// The classes a wagon exists for on its gauge, or that the player's chosen wagons carry, as bits
         /// (1 &lt;&lt; class): a good without a wagon is not taken.
@@ -416,7 +419,7 @@ namespace OpenSquare.Core.Freight
             bool any = false;
             foreach (TerminalTrack t in Tracks) any |= WorkedAt(t, rolling);
             return Firm != 0 && FirmGone ? NoFirm
-                : !any ? rolling ? NoRamp : NoPlace
+                : !any ? rolling ? NoRamp : Parcels && PlatformClosed != null ? PlatformClosed : NoPlace
                 : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
                 : LegacyAccess ? null : !Connected ? NotConnected : NeedsConnection ? NoConnection : null;
         }

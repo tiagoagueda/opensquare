@@ -419,7 +419,7 @@ namespace OpenSquare.Core.Economy
             long room = LinkRoomMu(l, good);
             if (room > 0 && ByTerminal(l))
             {
-                long roomKg = Services.Terminals.RoomKg(l.Id, good, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(wanted, good.MassKgPerUnit, EconomyMath.MilliPerUnit));
+                long roomKg = Services.Terminals.RoomKg(l.Id, good, firm.Position, firm.SiteId, direction, m_SharedOut.Contains(l.Id) ? 0 : EconomyMath.MulDiv(wanted, good.MassKgPerUnit, EconomyMath.MilliPerUnit));
                 if (roomKg != long.MaxValue) room = Math.Min(room, EconomyMath.MulDiv(roomKg, EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
             }
 
@@ -507,6 +507,9 @@ namespace OpenSquare.Core.Economy
 
         readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
 
+        // Links that have a parcels share of the trade being made (#1363): the next rounds ask them for the whole goods alone, not for a share of what is left.
+        readonly List<int> m_SharedOut = new List<int>();
+
         /// <summary>
         /// Sends a firm's goods in or out by a link: by rail booked at the terminal that quoted for them (#1363), one shipment
         /// for each booking. A part too small for a quantity goes with the next one.
@@ -519,6 +522,7 @@ namespace OpenSquare.Core.Economy
             m_Bookings.Clear();
             GoodDef g = Catalog.Goods[good];
             if (ByTerminal(l)) Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings);
+            if (m_Bookings.Exists(b => b.Stock == Freight.StockClass.Parcels)) m_SharedOut.Add(l.Id);
             for (int i = 0; i + 1 < m_Bookings.Count; i++)
             {
                 long part = Math.Min(qty, EconomyMath.MulDiv(m_Bookings[i].Kg, EconomyMath.MilliPerUnit, Math.Max(1, g.MassKgPerUnit)));
@@ -999,6 +1003,7 @@ namespace OpenSquare.Core.Economy
         {
             GoodDef g = Catalog.Goods[good];
             bool anyOffer = false;
+            m_SharedOut.Clear();
             for (int round = 0; round < 3 && need > 0; round++)
             {
                 Firm bestFirm = null;
@@ -1171,6 +1176,7 @@ namespace OpenSquare.Core.Economy
 
                 // The best paying link first; what a full link cannot take goes by the next best,
                 // and what none can take today stays in stock for another day.
+                m_SharedOut.Clear();
                 for (int round = 0; round < 3 && surplus > 0; round++)
                 {
                     ExternalLink best = null;

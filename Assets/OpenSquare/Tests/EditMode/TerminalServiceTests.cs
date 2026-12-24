@@ -109,12 +109,12 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void SidingsAndParcelTerminalsWait()
+        public void SidingsWaitAndAParcelTerminalHasOnlyItsParcelTrains()
         {
             TerminalModel siding = Pad(1, 100), parcels = Pad(2, 200);
             siding.Firm = 77;
             parcels.Parcels = true;
-            Assert.That(Lines(new[] { At(siding), At(parcels) }, OneEnd), Is.Empty);
+            Assert.That(Lines(new[] { At(siding), At(parcels) }, OneEnd).Select(l => (l.Yard, l.Service)), Is.EqualTo(new[] { (2L, TerminalServiceKind.Parcels) }));
         }
 
         [TestCase(200f, 2, 1_800)]
