@@ -169,10 +169,16 @@ namespace OpenSquare.Simulation.Stations
         static bool MeetsCarriedDeck(EntityManager em, Entity segment, PlatformPlan plan)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>(), ComponentType.ReadOnly<RoadSegment>());
+            if (plan == null || plan.EdgePoints.Count == 0 || query.IsEmptyIgnoreFilter) return false;
+            var reach = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
+            foreach (float3 p in plan.EdgePoints) reach = new float4(math.min(reach.xy, p.xz), math.max(reach.zw, p.xz));
+            foreach (float3 p in plan.BackPoints) reach = new float4(math.min(reach.xy, p.xz), math.max(reach.zw, p.xz));
             using NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp);
             foreach (Entity deck in decks)
             {
                 if (deck == segment) continue;
+                // Far from it: not looked at along the platform (the station tool's preview asks every frame).
+                if (PlatformGeometry.Gap(reach, em.GetComponentData<RoadSegment>(deck).Curve.BoundsXZ()) > 60f) continue;
                 if (PlatformOffers.MeetsDeck(plan, em.GetComponentData<RoadSegment>(deck).Curve, SegmentCrossSection.Read(em, deck)?.HalfWidth ?? 0f)) return true;
             }
 
