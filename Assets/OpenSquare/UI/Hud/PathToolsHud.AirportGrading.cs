@@ -17,6 +17,7 @@ namespace OpenSquare.UI
         static bool s_LevelGround = true;
 
         static void AirportGradingOption(string group) =>
+            // TRANSLATORS: Tooltip of an option in the airport tool's submenu; the parts are runways, taxiways and stands
             WorksOption(group, "airport", 404, "transport.airport.option.level", "Level ground too steep for an airport's parts, priced as earthworks: click to turn it on or off",
                 IconKind.Mountain, LevelName, () => s_LevelGround = !s_LevelGround);
 

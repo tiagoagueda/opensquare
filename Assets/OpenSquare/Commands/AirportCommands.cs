@@ -127,6 +127,9 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>What levelling the ground took, cents, beside <see cref="CostCents"/>: charged with the other earthworks.</summary>
+        public long EarthworksCents { get; private set; }
+
         public string Permission => Permissions.TransportFacilities;
 
         public PlaceAirportPresetCommand(string preset, float2 centre, float headingDeg, float lengthM, int side)
@@ -167,7 +170,9 @@ namespace OpenSquare.Commands
                 }
             }
 
+            double earthworks = GameSession.TerraformSpent;
             Airport airport = AirportEditor.PlacePreset(entityManager, preset, Centre, HeadingDeg, LengthM, Side, tick, Editor, out string reason, out long cost, Level);
+            EarthworksCents = (long)math.round((GameSession.TerraformSpent - earthworks) * 100.0);
             Reason = reason;
             if (airport == null)
             {
@@ -250,6 +255,9 @@ namespace OpenSquare.Commands
         public int Added { get; private set; }
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
+
+        /// <summary>What levelling the ground took, cents, beside <see cref="CostCents"/>: charged with the other earthworks.</summary>
+        public long EarthworksCents { get; private set; }
 
         public string Permission => Permissions.TransportFacilities;
 
@@ -339,8 +347,10 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            double earthworks = GameSession.TerraformSpent;
             Added = AirportEditor.AddPart(entityManager, Number, part, Editor, out string reason, out long cost, Level,
                 Editor || budget == null ? (System.Func<long, bool>)null : cents => budget.CanAfford(cents + AirportEditor.UnchargedEarthworksCents(entityManager)));
+            EarthworksCents = (long)math.round((GameSession.TerraformSpent - earthworks) * 100.0);
             Reason = reason;
             CostCents = cost;
             if (Added != 0 && cost > 0 && budget != null) budget.Pay("construction:transport", cost);

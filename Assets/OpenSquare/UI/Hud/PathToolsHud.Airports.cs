@@ -113,7 +113,7 @@ namespace OpenSquare.UI
                 return new PlaceAirportPresetCommand(presetId, centre, heading, length, s_AirportSide, Editor, s_LevelGround);
             },
             Result = c => c is PlaceAirportPresetCommand place && (place.Placed != 0 || place.Reason != null)
-                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents)
+                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents + place.EarthworksCents)
                 : null,
         };
 
@@ -165,7 +165,7 @@ namespace OpenSquare.UI
             },
             Result = c => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
                 // TRANSLATORS: "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
-                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents)
+                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents + add.EarthworksCents)
                 : null,
         };
 

@@ -141,7 +141,7 @@ country, Canada among them, keeps ICAO's defaults. [E] marks an estimate.
 | | crosswind 16 kt on long runways | Table G-9, C/D-III (group VI: 20 kt) |
 | | taxiways refused under 0.7 of ICAO's separation | 400 ft for groups III to V; the share [E] |
 | | stands fall at least 0.5 % | 5.9.1 |
-| | runways climb at most 1.5 %, 0.8 % preferred on code 4; small taxiways 2 % preferred | 3.16.1, 4.14.1 |
+| | runways climb at most 1.5 % on code 3, 0.8 % preferred and 1.25 % at most on code 4; small taxiways 2 % preferred | 3.16.1, 4.14.1 |
 | | fire service within 180 s of the farthest runway's middle | 14 CFR 139.319(h) |
 | | fuel farm 30.5 m (100 ft) from the public | a state's fuel-storage rule |
 | | heliport class 1 warns | no performance classes in US rules |
@@ -450,12 +450,16 @@ only. A part is checked when it is placed (a preset: all its parts);
 fixed-layout airports get the runway's check.
 
 **Levelling the ground.** Where the gradients refuse a part or a preset, the
-tools can level the ground first ("Level the ground where it is too steep" in
-the submenu, on at the start; `airport preset ... level` in the console; the
+tools can level the ground first (an option of
+the submenu, on at the start; `level` after `airport preset` and
+`airport addrunway` in the console; the
 commands' `Level` field). `AirportGrading` gives each part a bed within the
 preferred gradients: a runway's graded strip, a taxiway's and stand's width,
 and one common plane under a preset. Beside a bed the ground is cut or filled
 at 1 : 1.5, up to 45 m away, so at most 30 m deep; deeper is refused.
+The ground under the airport's own runways, taxiways, stands and buildings is
+never touched for a part added beside them; a taxiway meets them at their
+height, and one that cannot within its limit is refused.
 `TerrainGrading` works the cubic metres and the price with the terraforming
 tool's rates (`Terraformer.Price`), shown before the click as part of the
 cost and paid with the airport. Where nothing is too steep nothing is
