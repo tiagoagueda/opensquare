@@ -1076,6 +1076,12 @@ def s_helicopters():
     m("vehicles", "helicopter", (0, 0, 0.5), 30)
 
 
+@picture("dock/transport/air/seaplanes")
+def s_seaplanes():
+    ground(WATER, 24, 20, (0, 0, 0))
+    m("vehicles", "floatplane", (0, 0, 0), 30)
+
+
 @picture("dock/transport/air/tours")
 def s_tours():
     ground(GRASS, 30, 30, (0, 0, 0))
