@@ -114,17 +114,26 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// Why the ground may not take the parts <paramref name="added"/> of <paramref name="plan"/> (untranslated),
         /// or null: the map's edge, water, protected land, another heliport or an airport; and for
-        /// what stands on the ground, roads, buildings and other things. What is on a roof with its pad needs no ground.
+        /// what stands on the ground, roads, buildings and other things. What is on a roof with its pad needs no ground;
+        /// a raised pad with no roof under it stands on its own columns, and needs it as a ground pad does.
         /// </summary>
         static string GroundRefusal(EntityManager em, AirportPlan plan, IEnumerable<AirportPart> added, HeliportTarget self, bool editor)
         {
             HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
+            var roofs = new Dictionary<int, bool>();   // pad id: whether a roof carries it
+            bool OnRoof(AirportPart pad)
+            {
+                if (pad == null || !HeliportDesign.IsElevated(pad)) return false;
+                if (!roofs.TryGetValue(pad.Id, out bool roof)) roofs[pad.Id] = roof = RoofAt(em, new float2(pad.At.x, pad.At.z), out _, out _);
+                return roof;
+            }
+
             foreach (AirportPart p in added)
             {
                 if (p.Kind == AirportPartKind.HeliApproach) continue;
                 var at = new float2(p.At.x, p.At.z);
                 AirportPart pad = HeliportParts.PadOf(plan, p);
-                bool up = pad != null && HeliportDesign.IsElevated(pad);
+                bool up = OnRoof(pad);
                 Rect2 ground = GroundOf(p);
                 if (MapSession.HasMap)
                 {
@@ -151,7 +160,13 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                if (up) continue;
+                if (up)
+                {
+                    // The deck reaches out to the stands: not into a taller building beside the pad's.
+                    if (p != pad && p.Kind != AirportPartKind.HeliFireCover && RoofAt(em, at, out float beside, out _) && beside > HeliportDesign.HeightOf(pad)) return Translations.Mark("Buildings are in the way.");
+                    continue;
+                }
+
                 if (TransportEditor.OverlapsRoad(em, ground)) return Translations.Mark("A road or railway runs through it.");
                 if (TransportEditor.OverlapsBuilding(em, ground)) return Translations.Mark("Buildings are in the way.");
                 if (TransportEditor.OverlapsUtility(em, ground)) return Translations.Mark("Something else stands here.");
@@ -178,11 +193,15 @@ namespace OpenSquare.Simulation.Transport
             AirportPlan before = target.Plan;
             trial = before != null ? before.Clone() : new AirportPlan();
             if (HeliportParts.Problem(part) != null) return Translations.Mark("There is no such part.");
+            // TRANSLATORS: Refusal of the heliport tools: an approach path, stand, charger or fire cover was placed with no landing pad near.
             if (before == null && part.Kind != AirportPartKind.HeliPad) return Translations.Mark("Place a pad first: this part belongs to one.");
+            // TRANSLATORS: Refusal of the heliport tools: the city already has the most heliports the game allows.
+            if (before == null && HeliShuttleSystem.Of(em.World)?.Heliports.Count >= HeliportBook.MaxHeliports) return Translations.Mark("There are as many heliports as a city can run.");
+            if (HeliportParts.JoinRefusal(before, part, target.Airport == null) is string apart) return apart;
             if (target.Airport != null && Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Airport, editor) is string locked) return locked;
             added = HeliportParts.Add(trial, part, paths, long.MinValue);
             if (added.Count == 0) return Translations.Mark("Place a pad first: this part belongs to one.");
-            if (target.Airport == null && trial.Parts.Count > HeliportParts.MaxParts) return Translations.Mark("There are as many parts as a heliport can have.");
+            if (HeliportParts.DeckRefusal(trial, added[0]) is string reach) return reach;
             obstacles = Obstacles(em, added[0].At.x, added[0].At.z);
             // An airport's part on no pad yet (a stand before the pad) is checked with the airport's own review alone.
             if (target.Airport == null || trial.Count(AirportPartKind.HeliPad) > 0)
@@ -208,8 +227,9 @@ namespace OpenSquare.Simulation.Transport
         /// Adds a part (and what comes with it) to a heliport or an airport of parts, or starts a heliport with a
         /// pad; built in its own time and priced, free and at once for the scenario editor. The part's id,
         /// or 0 and a reason (untranslated); <paramref name="heliport"/> is the heliport's number (0: an airport's).
+        /// <paramref name="canPay"/> is asked of the price of all that comes with it (null: nobody pays).
         /// </summary>
-        public static int AddPart(EntityManager em, int heliportNumber, int airportNumber, AirportPart part, int paths, bool editor, out int heliport, out string reason, out long costCents)
+        public static int AddPart(EntityManager em, int heliportNumber, int airportNumber, AirportPart part, int paths, bool editor, System.Func<long, bool> canPay, out int heliport, out string reason, out long costCents)
         {
             heliport = 0;
             costCents = 0;
@@ -229,8 +249,17 @@ namespace OpenSquare.Simulation.Transport
             }
 
             if (target.Airport != null) target.Heliport = null;
-            reason = TryPart(em, target, part, paths, editor, out AirportPlan _, out List<AirportPart> _, out _);
+            reason = TryPart(em, target, part, paths, editor, out AirportPlan _, out List<AirportPart> tried, out _);
             if (reason != null) return 0;
+            long price = 0;
+            foreach (AirportPart p in tried) price += p.CostCents;
+            if (!editor && price > 0 && canPay != null && !canPay(price))
+            {
+                // TRANSLATORS: Refusal of a tool that builds: the municipality has not enough money.
+                reason = Translations.Mark("The city cannot afford it.");
+                return 0;
+            }
+
             if (target.Plan == null)
             {
                 target.Heliport = system.Heliports.Add(new Heliport());
@@ -241,7 +270,8 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            List<AirportPart> added = HeliportParts.Add(target.Plan, part, paths, editor ? long.MinValue : Today(em));
+            List<AirportPart> added = HeliportParts.Add(target.Plan, part, paths);
+            Schedule(added, Today(em), editor);
             foreach (AirportPart p in added)
             {
                 if (editor) p.CostCents = 0;
@@ -286,6 +316,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return HeliportParts.Refusal(target.Plan, trial);
+        }
+
+        /// <summary>Each part's opening day from <paramref name="today"/>: its build days at the game's construction speed (the scenario editor's at once), as an airport's.</summary>
+        static void Schedule(IEnumerable<AirportPart> parts, long today, bool editor)
+        {
+            foreach (AirportPart p in parts)
+            {
+                p.OpensDay = editor || today == long.MinValue ? long.MinValue
+                    : today + Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(p), Core.Setup.GameSetup.Current.ConstructionSpeed);
+            }
         }
 
         static void Changed(HeliShuttleSystem system, AirportBook airports, HeliportTarget target)

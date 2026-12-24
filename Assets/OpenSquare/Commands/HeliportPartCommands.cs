@@ -1,7 +1,6 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Economy;
-using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -83,18 +82,7 @@ namespace OpenSquare.Commands
         {
             AirportPart part = Part();
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (!Editor && budget != null)
-            {
-                long estimate = 0;
-                foreach (AirportPart p in HeliportParts.Add(new AirportPlan(), part, Paths)) estimate += p.CostCents;
-                if (estimate > 0 && !budget.CanAfford(estimate))
-                {
-                    Reason = Translations.Mark("The city cannot afford it.");
-                    return;
-                }
-            }
-
-            Added = HeliportEditor.AddPart(entityManager, Heliport, Airport, part, Paths, Editor, out int heliport, out string reason, out long cost);
+            Added = HeliportEditor.AddPart(entityManager, Heliport, Airport, part, Paths, Editor, cents => budget == null || budget.CanAfford(cents), out int heliport, out string reason, out long cost);
             Reason = reason;
             if (Added == 0) return;
             InHeliport = heliport;

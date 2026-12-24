@@ -88,7 +88,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             long today = Today(em);
-            AirportPlan plan = PresetPlan(em, preset, at, headingDeg, editor ? long.MinValue : today);
+            AirportPlan plan = PresetPlan(em, preset, at, headingDeg, long.MinValue);
+            Schedule(plan.Parts, today, editor);
             reason = Check(em, plan, editor);
             if (reason != null) return null;
             if (editor) foreach (AirportPart p in plan.Parts) p.CostCents = 0;
