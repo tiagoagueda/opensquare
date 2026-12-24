@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Saving
         public static void Read(EntityManager em, SaveSection section, byte[] data, IReadOnlyDictionary<ulong, Entity> known)
         {
             using var stream = new MemoryStream(data ?? System.Array.Empty<byte>());
-            section.Read(new SaveReader(em, stream, section.Version, known, new List<string>()));
+            section.Read(new SaveReader(em, stream, section.Version, known, new List<string>()) { Piece = true });
         }
 
         /// <summary>Every entity of the city with a persistent id, by it.</summary>

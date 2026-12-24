@@ -151,6 +151,14 @@ namespace OpenSquare.Tests
             Bezier3 curve = Em.GetComponentData<RoadSegment>(wasB.Segment).Curve;
             ulong idA = PersistentIds.Of(Em, a), idB = PersistentIds.Of(Em, b), idBridge = PersistentIds.Of(Em, bridge), idStation = PersistentIds.Of(Em, station),
                 idTrack = PersistentIds.Of(Em, wasB.Segment);
+            RoadCrossSectionInfo wasTrack = Em.GetComponentData<RoadCrossSectionInfo>(wasB.Segment);
+            Assert.That(wasTrack.Overhead, Is.Not.EqualTo(OverheadWires.None), "track under wires");
+            wasTrack.TrackGaugeMm = 1000;
+            wasTrack.Lamps = LampChoice.Dark;
+            Em.SetComponentData(wasB.Segment, wasTrack);
+            Entity end = Em.GetComponentData<RoadSegment>(wasB.Segment).End;
+            ulong idEnd = PersistentIds.Of(Em, end);
+            Em.AddComponentData(end, new RoadJunctionSettings { Settings = new JunctionSettings { SwitchSize = 1 } });
             int nodes = Count<RoadNode>();
             long before = Money;
 
@@ -172,6 +180,8 @@ namespace OpenSquare.Tests
             Assert.That(Money, Is.EqualTo(before + clear.RefundCents));
 
             RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Entity lanes = Em.CreateEntity();
+            Em.AddComponentData(lanes, new LaneNetworkSingleton());
             undo.Apply(Em, Tick);
             Assert.That(undo.Reason, Is.Null);
             Assert.That(undo.Undone, Is.EqualTo(2));
@@ -190,6 +200,10 @@ namespace OpenSquare.Tests
             Assert.That(PersistentIds.Of(Em, nowB.Segment), Is.EqualTo(idTrack));
             Assert.That(math.distance(Em.GetComponentData<RoadSegment>(nowB.Segment).Curve.D, curve.D), Is.LessThan(1e-3f));
             Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, nowB.Segment)), Is.EqualTo(50), "signed as it was");
+            RoadCrossSectionInfo nowTrack = Em.GetComponentData<RoadCrossSectionInfo>(nowB.Segment);
+            Assert.That((nowTrack.Overhead, nowTrack.TrackGaugeMm, nowTrack.Lamps), Is.EqualTo((wasTrack.Overhead, wasTrack.TrackGaugeMm, wasTrack.Lamps)), "wired and gauged as it was");
+            Assert.That(JunctionEditor.Get(Em, ById(idEnd)).SwitchSize, Is.EqualTo(1), "its end as the player set it");
+            Assert.That(Em.Exists(lanes), "the lanes that run are not dropped by the undo");
             Assert.That(StationEditor.LinksOf(Em, backBridge), Is.EquivalentTo(new[] { backA, backB }));
             Assert.That(RoadNetworkEditor.FindSegment(Em, new float3(100f, 0f, 40f), 1f, out _), Is.EqualTo(nowB.Segment), "found on the map again");
             RoadSegment laid = Em.GetComponentData<RoadSegment>(nowB.Segment);

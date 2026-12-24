@@ -343,7 +343,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Lanes are derived: drop them so they rebuild from what was loaded. The road
-            // version is saved state, so it must stay as core.roads read it.
+            // version is saved state, so it must stay as core.roads read it. A piece read into the running
+            // city (#1552, #1580) changes that version instead, and the lanes follow it.
+            if (r.Piece) return;
             using EntityQuery lanes = em.CreateEntityQuery(typeof(LaneNetworkSingleton));
             em.DestroyEntity(lanes);
         }

@@ -170,6 +170,12 @@ namespace OpenSquare.Core.Saving
         /// <summary>Problems found while loading; the load still goes ahead.</summary>
         public readonly List<string> Warnings;
 
+        /// <summary>
+        /// True when a few entities are read into a city that runs (<see cref="PieceSave"/>), not a whole save into an empty one:
+        /// a section then leaves what the city keeps besides its entities as it is.
+        /// </summary>
+        public bool Piece { get; internal set; }
+
         readonly IReadOnlyDictionary<ulong, Entity> m_Entities;
 
         internal SaveReader(EntityManager em, Stream stream, int version, IReadOnlyDictionary<ulong, Entity> entities, List<string> warnings)

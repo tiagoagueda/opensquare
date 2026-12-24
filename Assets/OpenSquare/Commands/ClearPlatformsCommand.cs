@@ -125,6 +125,13 @@ namespace OpenSquare.Commands
             {
                 Entity track = RoadNetworkEditor.FindSegment(entityManager, point, Reach, out _);
                 if (track == Entity.Null || tracks.Contains(track) || !CanGoWith(entityManager, track, platforms)) continue;
+                if (!AsState && !GameSession.IsScenarioEditor &&
+                    Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(SegmentCrossSection.Read(entityManager, track)) is string states)
+                {
+                    Reason ??= states;   // it stays, so it is not among what the undo lays again
+                    continue;
+                }
+
                 tracks.Add(track);
                 points.Add(point);
             }

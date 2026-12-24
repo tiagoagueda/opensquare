@@ -38,7 +38,7 @@ namespace OpenSquare.Simulation.Roads
 
         static readonly SaveSection[] s_LayAgain =
         {
-            new RoadSaveSection(), new TunnelSaveSection(), new RoadWorksSaveSection(), new ModalFilterSaveSection(), new LaneControlSaveSection(),
+            new RoadSaveSection(), new JunctionSaveSection(), new TunnelSaveSection(), new RoadWorksSaveSection(), new ModalFilterSaveSection(), new LaneControlSaveSection(),
             new SharedStructureSaveSection(),
         };
 
@@ -74,9 +74,20 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            // The nodes only these meet at go with them, and what the player set there (its switches' size).
+            var ends = new HashSet<Entity>(segments);
+            foreach (Entity e in segments)
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                foreach (Entity node in new[] { s.Start, s.End })
+                {
+                    if (node != Entity.Null && em.HasBuffer<NodeSegment>(node) && OnlyOf(em, node, segments)) ends.Add(node);
+                }
+            }
+
             foreach (SaveSection section in s_LayAgain)
             {
-                byte[] data = PieceSave.Write(em, section, section is SharedStructureSaveSection ? (IEnumerable<Entity>)sharing : segments);
+                byte[] data = PieceSave.Write(em, section, section is SharedStructureSaveSection ? sharing : section is JunctionSaveSection ? ends : (IEnumerable<Entity>)segments);
                 to.Write(data.Length);
                 to.Write(data);
             }
@@ -127,8 +138,8 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            uint version = GetVersion(em);
             var touched = new HashSet<Entity>();
+            var fresh = new HashSet<ulong>();   // the nodes made again
             var made = new Dictionary<ulong, Entity>();
             foreach (TakenSegment t in taken)
             {
@@ -140,7 +151,12 @@ namespace OpenSquare.Simulation.Roads
 
                 foreach ((ulong id, float3 at) in new[] { (t.Start, t.StartAt), (t.End, t.EndAt) })
                 {
-                    if (!nodes.ContainsKey(id)) nodes[id] = NodeAgain(em, id, at);
+                    if (!nodes.ContainsKey(id))
+                    {
+                        nodes[id] = NodeAgain(em, id, at);
+                        fresh.Add(id);
+                    }
+
                     known[id] = nodes[id];
                     touched.Add(nodes[id]);
                 }
@@ -159,15 +175,29 @@ namespace OpenSquare.Simulation.Roads
                 known[m.Key] = m.Value;
             }
 
+            // What is written of a segment that still stands, or of a node that does, goes to a stand-in and away with it.
+            Entity standIn = em.CreateEntity();
+            foreach (TakenSegment t in taken)
+            {
+                if (!made.ContainsKey(t.Id)) mine[t.Id] = standIn;
+            }
+
+            var settled = new Dictionary<ulong, Entity>(mine);
+            foreach (TakenSegment t in taken)
+            {
+                if (!fresh.Contains(t.Start)) settled[t.Start] = standIn;
+                if (!fresh.Contains(t.End)) settled[t.End] = standIn;
+            }
+
             for (int k = 0; k < s_LayAgain.Length; k++)
             {
                 // Only what was made now is written on; a deck and its structure's segment may still stand.
                 long[] tunnelBook = s_LayAgain[k] is TunnelSaveSection ? TunnelBook() : null;
-                PieceSave.Read(em, s_LayAgain[k], data[k], s_LayAgain[k] is SharedStructureSaveSection ? known : mine);
+                PieceSave.Read(em, s_LayAgain[k], data[k], s_LayAgain[k] is SharedStructureSaveSection ? known : s_LayAgain[k] is JunctionSaveSection ? settled : mine);
                 if (tunnelBook != null) SetTunnelBook(tunnelBook);
             }
 
-            em.SetComponentData(GetOrCreateNetwork(em), new RoadNetwork { Version = version });
+            em.DestroyEntity(standIn);
             foreach (TakenSegment t in taken)
             {
                 if (!made.TryGetValue(t.Id, out Entity segment)) continue;
@@ -181,6 +211,19 @@ namespace OpenSquare.Simulation.Roads
 
             Commit(em, touched);
             return null;
+        }
+
+        /// <summary>Whether nothing but <paramref name="segments"/> meets at <paramref name="node"/>.</summary>
+        static bool OnlyOf(EntityManager em, Entity node, IReadOnlyList<Entity> segments)
+        {
+            foreach (NodeSegment met in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                bool among = false;
+                for (int i = 0; i < segments.Count && !among; i++) among = segments[i] == met.Segment;
+                if (!among) return false;
+            }
+
+            return true;
         }
 
         /// <summary>The node a segment laid again ends at: the old one, or one standing where it was; null when neither does.</summary>
