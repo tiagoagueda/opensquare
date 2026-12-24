@@ -40,8 +40,16 @@ namespace OpenSquare.Core.Air
             double roll = (t.RotationSpeed - (a.Phase == FlightPhase.TakeOffRoll ? a.Agent.Speed : 0)) / Math.Max(0.5, t.Acceleration);
             if (a.Phase == FlightPhase.TakeOffRoll) return Math.Max(0, roll);
             double lineUp = FlightPlans.LineUpM + FlightPlans.LineUpRunM + FlightPlans.HoldingOffsetM + 30;
-            if (a.Phase == FlightPhase.LineUp && a.Path != null) lineUp = Math.Max(0, a.Path.Length - a.Agent.Distance);
-            return lineUp / (FlightPlans.TaxiSpeed * 0.5) + 5 + roll;
+            FlightPath path = a.Phase == FlightPhase.LineUp ? a.Path : LineUpOf(a);
+            if (path != null) lineUp = Math.Max(0, path.Length - (a.Phase == FlightPhase.LineUp ? a.Agent.Distance : 0));
+            return lineUp / FlightPlans.LineUpSpeed(path) + 5 + roll;
+        }
+
+        /// <summary>The way a plane at the holding position will line up over a taxiway network (issue #1427); null at an airport of the old layout.</summary>
+        FlightPath LineUpOf(Aircraft a)
+        {
+            Airfield f = AirfieldOf(a.AirfieldId);
+            return f?.Router?.PathFor(FlightPhase.LineUp, a.Runway, a.FromA, a.Type, f.StandIndex(a.Stand));
         }
 
         /// <summary>Books a plane's slots at the timed crossings ahead of it: on the approach, about to take off, or climbing.</summary>

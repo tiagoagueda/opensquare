@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.LineUp:
                 {
                     if (double.IsNaN(left)) left = FlightPlans.LineUpM + FlightPlans.LineUpRunM + FlightPlans.HoldingOffsetM;
-                    return left / (FlightPlans.TaxiSpeed * 0.5) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
+                    return left / FlightPlans.LineUpSpeed(b.Path) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
                 }
                 case FlightPhase.TakeOffRoll:
                     return Math.Max(0, t.RotationSpeed - b.Agent.Speed) / Math.Max(0.5, t.Acceleration);

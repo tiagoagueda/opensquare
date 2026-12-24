@@ -181,6 +181,7 @@ namespace OpenSquare.Core.Air
                     }
 
                     f.RunwayTaxiways.Add(line);
+                    f.HoldingM.Add(r.Primary ? layout.HoldingM : AerodromeCode.HoldingPosition(AerodromeCode.NumberOfLength(r.Geometry.LengthM), r.BestApproach));
                 }
             }
 
@@ -194,6 +195,7 @@ namespace OpenSquare.Core.Air
 
             if (Plan != null)
             {
+                f.Network = layout.Network;   // each plane's own way over it (issue #1427)
                 foreach ((float x, float z) q in layout.Spine) f.Taxiway.Add(new FlightPoint(q.x, y, q.z));
                 AirportCapacity capacity = Capacity;
                 f.MovementsPerHour = capacity.MovementsPerHour;

@@ -29,7 +29,7 @@ namespace OpenSquare.Core.Air
     /// path to the holding point. Derived from the plane's airport, runway,
     /// direction, stand and type, so never saved.
     /// </summary>
-    public sealed class TaxiRoute
+    public sealed partial class TaxiRoute
     {
         internal TaxiBlocks Blocks;
         internal bool Outbound, FromA;
@@ -139,8 +139,12 @@ namespace OpenSquare.Core.Air
     /// holds its way only once past its exit stop, so its place says what it
     /// holds. Plain C#.
     /// </para>
+    /// <para>
+    /// An airport of parts has its whole taxiway network as blocks and each
+    /// plane its own way over it (issue #1427): see the other half of the class.
+    /// </para>
     /// </summary>
-    public sealed class TaxiBlocks
+    public sealed partial class TaxiBlocks
     {
         /// <summary>The taxiway is cut into blocks of about this length, metres.</summary>
         public const double BlockM = 100;
@@ -188,18 +192,20 @@ namespace OpenSquare.Core.Air
             Airfield = airfield ?? throw new ArgumentNullException(nameof(airfield));
             Types = types;
             IReadOnlyList<FlightPoint> taxi = airfield.Taxiway;
+            m_Net = airfield.Router;
             m_TaxiAt = new double[Math.Max(0, taxi.Count)];
             for (int i = 1; i < taxi.Count; i++) m_TaxiAt[i] = m_TaxiAt[i - 1] + taxi[i - 1].GroundDistanceTo(taxi[i]);
             double length = taxi.Count >= 2 ? m_TaxiAt[taxi.Count - 1] : 0;
             TaxiwayBlocks = length > 1e-6 ? Math.Max(1, (int)Math.Ceiling(length / BlockM - 1e-9)) : 0;
             m_BlockLength = TaxiwayBlocks > 0 ? length / TaxiwayBlocks : 0;
+            if (m_Net != null) TaxiwayBlocks = CutNetwork();
 
             m_Lanes = new double[airfield.Stands.Count * 4];
             for (int k = 0; k < airfield.Stands.Count; k++)
             {
                 Stand s = airfield.Stands[k];
                 FlightPoint from = s.Point;
-                FlightPoint to = TaxiwayBlocks > 0 ? FlightPlans.Nearest(taxi, from, out _, out _) : from.Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -BlockM);
+                FlightPoint to = m_Net != null ? m_Net.NearestTaxiway(from) : TaxiwayBlocks > 0 ? FlightPlans.Nearest(taxi, from, out _, out _) : from.Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -BlockM);
                 m_Lanes[k * 4] = from.X;
                 m_Lanes[k * 4 + 1] = from.Z;
                 m_Lanes[k * 4 + 2] = to.X;
@@ -214,7 +220,8 @@ namespace OpenSquare.Core.Air
             int next = TaxiwayBlocks + airfield.Stands.Count;
             for (int r = 0; r < runways; r++)
             {
-                SizeBay(r, types);
+                // Over a network departures wait in line on their way instead (issue #1427, QueueOf).
+                if (m_Net == null) SizeBay(r, types);
                 m_Base[r] = next;
                 next += 3 + m_Bay[r];
             }
@@ -224,6 +231,9 @@ namespace OpenSquare.Core.Air
             for (int i = 0; i < Count; i++) m_RunwayOf[i] = -1;
             for (int r = 0; r < runways; r++) m_RunwayOf[m_Base[r]] = r;
             m_Holder = new int[Count];
+            m_Shared = new int[Count];
+            m_In = new bool[Count];
+            if (m_Net != null) m_Queues = new TaxiQueue[runways * 2];
             m_Pending = new long[Count];
             m_PendingId = new int[Count];
             m_Runways = new RunwayBlock[airfield.Runways.Count];
@@ -249,10 +259,12 @@ namespace OpenSquare.Core.Air
         public int PlaceBlock(int runway, int place) => place <= 0 ? HoldBlock(runway) : RunwayBlockIndex(runway) + 2 + Math.Min(place, m_Bay[runway]);
 
         /// <summary>How many departures wait in a runway's holding bay behind the one at the holding point.</summary>
-        public int BayPlaces(int runway) => runway >= 0 && runway < m_Bay.Length ? m_Bay[runway] : 0;
+        public int BayPlaces(int runway) => runway < 0 || runway >= m_Bay.Length ? 0
+            : m_Net != null ? Math.Max(QueueOf(runway, true).Places, QueueOf(runway, false).Places) : m_Bay[runway];
 
         /// <summary>How far apart the bay's places are, metres.</summary>
-        public double BaySpacing(int runway) => runway >= 0 && runway < m_BaySpacing.Length ? m_BaySpacing[runway] : 0;
+        public double BaySpacing(int runway) => runway < 0 || runway >= m_BaySpacing.Length ? 0
+            : m_Net != null ? QueueOf(runway, true).Spacing : m_BaySpacing[runway];
 
         /// <summary>
         /// How long the bay's line is, from the holding point back to where
@@ -338,6 +350,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The plane's taxi route for its phase (cached on it; rebuilt when its airport, stand, runway, direction or type change), or null off the ground.</summary>
         public TaxiRoute RouteOf(Aircraft a)
         {
+            if (m_Net != null) return NetworkRoute(a);
             bool outbound;
             switch (a.Phase)
             {
@@ -496,12 +509,14 @@ namespace OpenSquare.Core.Air
         void Clear()
         {
             Array.Clear(m_Holder, 0, m_Holder.Length);
+            Array.Clear(m_Shared, 0, m_Shared.Length);
+            Array.Clear(m_In, 0, m_In.Length);
             for (int i = 0; i < m_Pending.Length; i++) m_Pending[i] = long.MaxValue;
             Array.Clear(m_PendingId, 0, m_PendingId.Length);
         }
 
-        /// <summary>Who goes first among planes waiting for the same block: landed planes at the exit, then by plane number.</summary>
-        static long Priority(Aircraft a) => ((long)(a.Phase == FlightPhase.TaxiIn ? 0 : 1) << 32) | (uint)a.Id;
+        /// <summary>Who goes first among planes waiting for the same block: landed planes at the exit, then by plane number; over a network by how long they wait (<see cref="Turn"/>).</summary>
+        long Priority(Aircraft a) => m_Net != null ? Turn(a) : ((long)(a.Phase == FlightPhase.TaxiIn ? 0 : 1) << 32) | (uint)a.Id;
 
         static bool Ready(Aircraft a, bool shut) => a.Phase == FlightPhase.AtStand && a.Wait <= 0 && !shut;
 
@@ -519,6 +534,12 @@ namespace OpenSquare.Core.Air
             foreach (Aircraft a in planes)
             {
                 if (a.AirfieldId == Airfield.Id) m_Planes.Add(a);
+            }
+
+            if (m_Net != null)
+            {
+                BeginNetwork(shut);
+                return;
             }
 
             foreach (Aircraft a in m_Planes)
@@ -660,6 +681,7 @@ namespace OpenSquare.Core.Air
         public bool TryPushback(Aircraft a)
         {
             if (a.Runway < 0 || a.Runway >= Airfield.Runways.Count) return true;
+            if (m_Net != null) return TryPushbackNetwork(a);
             if (!Free(PlaceBlock(a.Runway, BayPlaces(a.Runway)), a)) return false; // not first in line, or the bay is full
             TaxiRoute route = RouteOf(a);
             if (route == null) return true;
@@ -676,7 +698,9 @@ namespace OpenSquare.Core.Air
         public double TaxiOutLimit(Aircraft a)
         {
             TaxiRoute route = RouteOf(a);
-            if (route == null || route.BayPlaces == 0) return double.PositiveInfinity;
+            if (route == null) return double.PositiveInfinity;
+            if (m_Net != null) return TaxiOutLimitNetwork(route, a);
+            if (route.BayPlaces == 0) return double.PositiveInfinity;
             double d = a.Agent.Distance;
             // The place it is at or has been given: the nearest at or ahead of it, its reserved last place before it gets there.
             int at = Math.Min(route.BayPlaces, (int)Math.Floor((route.OutLength - d) / route.Spacing + 1e-6));
@@ -694,6 +718,7 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public double TaxiInLimit(Aircraft a)
         {
+            if (m_Net != null) return TaxiInLimitNetwork(a);
             TaxiRoute route = RouteOf(a);
             if (route == null) return double.PositiveInfinity;
             double d = a.Agent.Distance;
@@ -727,7 +752,8 @@ namespace OpenSquare.Core.Air
                 double left = 0;
                 double pathLeft = a.Path != null ? Math.Max(0, a.Path.Length - a.Agent.Distance) : 0;
                 double taxi = FlightPlans.TaxiSpeed * 0.5;
-                if (a.Runway == runway)
+                if (a.Runway == runway && m_Net != null) left = SecondsOnRunway(a);
+                else if (a.Runway == runway)
                 {
                     switch (a.Phase)
                     {
