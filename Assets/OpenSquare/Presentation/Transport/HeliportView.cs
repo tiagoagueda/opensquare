@@ -30,6 +30,7 @@ namespace OpenSquare.Presentation.Transport
         long m_Stamp = long.MinValue;
         int m_Roofs;
         float m_RoofsAt = float.NegativeInfinity;
+        long m_RoofsFor = long.MinValue;
         readonly List<Rect2> m_RoofRects = new List<Rect2>();
         readonly List<float> m_RoofHeights = new List<float>();
 
@@ -39,8 +40,11 @@ namespace OpenSquare.Presentation.Transport
             HeliShuttleSystem system = HeliShuttleSystem.Of(world);
             if (system == null) return;
             AirportBook airports = AirportSystem.Of(world)?.Book;
-            if (Time.unscaledTime - m_RoofsAt > RoofSeconds)
+            // At once when a heliport changes, so a new roof pad's columns never start out through the building.
+            long built = system.Heliports.Revision * 4_294_967_296L + (airports?.Revision ?? 0);
+            if (Time.unscaledTime - m_RoofsAt > RoofSeconds || built != m_RoofsFor)
             {
+                m_RoofsFor = built;
                 m_RoofsAt = Time.unscaledTime;
                 m_Roofs = FindRoofs(world.EntityManager, system.Heliports, airports);
             }
