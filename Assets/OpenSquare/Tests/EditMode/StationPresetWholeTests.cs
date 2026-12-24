@@ -281,5 +281,33 @@ namespace OpenSquare.Tests
             Assert.That(PlatformSites.CarrierOf(Em, StationQueries.Platforms(Em)[0]), Is.EqualTo(PlatformCarrier.Cutting));
             Assert.That(Heights(), Is.Not.EqualTo(before), "the slope beside it is cut back");
         }
+
+        [Test]
+        public void UndoingItPutsBackTheGroundBothItsPlatformsCut()
+        {
+            BudgetOf(100_000_000_00L);
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, 20f, 0f), new float3(300f, 20f, 0f)), TrackSection(), RoadVerticalMode.ConstantSlopeGraded,
+                TerraformContext.ScenarioEditor, out _, out _);
+            Assert.That(built, Is.GreaterThan(0));
+            var a = new float3(-50f, 20f, 0f);
+            var b = new float3(50f, 20f, 0f);
+            var sides = new[] { new PresetPlatformOrder { A = a, B = b, Side = 1 }, new PresetPlatformOrder { A = a, B = b, Side = -1 } };
+            var cut = new PlacePresetCommand(string.Empty, null, null, sides, null, new[] { string.Empty }, exempt: false, editor: false);
+            List<float> before = Heights();
+            cut.Apply(Em, 1);
+            Assert.That(cut.Reason, Is.Null);
+            List<Entity> platforms = StationQueries.Platforms(Em);
+            Assert.That(platforms.Count, Is.EqualTo(2));
+            foreach (Entity e in platforms)
+            {
+                Assert.That(PlatformSites.CarrierOf(Em, e), Is.EqualTo(PlatformCarrier.Cutting));
+                Assert.That(Em.GetBuffer<PlatformCutSample>(e, true).Length, Is.GreaterThan(0), "what each dug is kept, the first one's too");
+            }
+
+            Assert.That(Heights(), Is.Not.EqualTo(before));
+            StationPresets.Remove(Em, cut.Built.Platforms, null); // what the preset's undo calls
+            Assert.That(StationQueries.Platforms(Em), Is.Empty);
+            Assert.That(Heights(), Is.EqualTo(before).Within(1e-3f), "the ground is as it was");
+        }
     }
 }

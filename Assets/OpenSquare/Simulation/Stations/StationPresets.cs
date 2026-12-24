@@ -504,6 +504,7 @@ namespace OpenSquare.Simulation.Stations
                 PlatformPlan p = piece.Plan;
                 var options = new PlatformOptions { Exempt = exempt, EndWidth = p.EndWidth, HeightMm = p.HeightMm };
                 Entity platform = StationEditor.CreatePlatform(em, piece.Segment, p.From, p.To, p.Side, p.Width, p.Kind, options, piece.Cents, station);
+                Core.Networks.NetworkBuilt.Stamp(em, platform, 0); // its build day, so the ground its cutting digs is kept for the undo (#1536); the preset's undo refunds the price
                 PlatformSites.Build(em, platform, p, piece.Offer); // #1537: the deck, the box or cavern, the cutting
                 platforms[i] = platform;
                 stations[piece.Station] = em.GetComponentData<Platform>(platform).Station; // a merge may have kept another
@@ -594,7 +595,10 @@ namespace OpenSquare.Simulation.Stations
             return nearest;
         }
 
-        /// <summary>Takes away what a preset made, by persistent id: its parts, then its platforms (a station left with none goes, with its parts).</summary>
+        /// <summary>
+        /// Takes away what a preset made, by persistent id: its parts, then its platforms (a station left with none goes, with
+        /// its parts). The ground the platforms' cuttings dug goes back first (#1536).
+        /// </summary>
         public static int Remove(EntityManager em, IReadOnlyList<ulong> platforms, IReadOnlyList<ulong> parts)
         {
             int removed = 0;
@@ -608,7 +612,10 @@ namespace OpenSquare.Simulation.Stations
 
             wanted.Clear();
             if (platforms != null) foreach (ulong id in platforms) wanted.Add(id);
-            foreach (Entity e in ById(em, ComponentType.ReadOnly<Platform>(), wanted))
+            List<Entity> gone = ById(em, ComponentType.ReadOnly<Platform>(), wanted);
+            // The newest first: where two cuttings overlap, the older one's ground is right only once the newer one's is back.
+            for (int i = gone.Count - 1; i >= 0; i--) PlatformCuttings.PutBack(em, gone[i], 0);
+            foreach (Entity e in gone)
             {
                 StationEditor.RemovePlatform(em, e);
                 removed++;

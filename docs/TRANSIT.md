@@ -2392,7 +2392,7 @@ counts as gated; a line checking at the stop where a drawn station lacks the
 part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
 lines panel's evasion warns and names those stops on mouse-over
 (`LineFares.UncheckedStops`), and an old station rebuilt from parts and a
-drawn street stop warn on their card too (a drawn station has no card yet).
+drawn street stop warn on their card too, as a drawn station does (`StationFareCard.Fill`).
 Old stations not rebuilt from parts and old street stops have no parts known:
 they count as fitted, as before. A station's own fare mode for a line (B4)
 wins over the line's.
@@ -2526,8 +2526,8 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   refusal turns the preview red with its reason. The carrier is kept on the
   platform (`PlatformStructure`, saved in block `platforms.structure`); a
   resize beside a cutting counts the ground it dug before. Platforms drawn
-  before, old stations' and presets' have none and are carried as before (a
-  box on tunnel track, nothing else). A platform on the ground whose back
+  before, those of old stations not converted and of presets put down before
+  #1537 have none and are carried as before (a box on tunnel track, nothing else). A platform on the ground whose back
   stands over an embankment's slope is walled down to the ground all round
   (#1538, `PlatformSweep.AddFooting`; drawn only: the ground is not raised
   and nothing more is paid). Tested by `PlatformOfferTests`,
@@ -2661,8 +2661,7 @@ the line's choice, parts across an island, the split of a double track) and
 a double track split, resized shorter in place and longer and wider with its
 tracks moved again).
 
-Not yet: faces of two kinds (A13); speed restrictions on the stretch laid
-again are not carried over; a resize is not undone.
+Not yet: faces of two kinds (A13); a resize is not undone.
 
 ## Old stations and imported ones as platforms (#1396)
 
@@ -3296,7 +3295,8 @@ mirrors it, right-click lets it go).
   (so a platform within 50 m of a station joins it, and joining parts
   merge stations), pays for the lot under transport construction, and is
   undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
-  window, refunding what it cost. A preset never has a throat (X4).
+  window, refunding what it cost and putting back the ground its platforms'
+  cuttings dug (#1536). A preset never has a throat (X4).
 - **Whole or not at all** (#1595): a preset that fits onto track is checked
   and priced before any of it is built. One that brings its own track lays
   that first, since its platforms stand beside it; when a platform is then

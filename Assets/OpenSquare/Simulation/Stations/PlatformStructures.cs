@@ -13,8 +13,8 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// What carries a drawn platform as it was built (#1398): the offer's carrier, what the carrier cost (it is in the
     /// platform's <see cref="Platform.CostCents"/> too) and its size. Saved by block <c>platforms.structure</c>
-    /// (<see cref="PlatformStructureBlock"/>). Platforms drawn before #1398, old stations' and presets' have none: they are
-    /// carried as before (a box on tunnel track, nothing else).
+    /// (<see cref="PlatformStructureBlock"/>). Platforms drawn before #1398, those of old stations not
+    /// converted and of presets put down before #1537 have none: they are carried as before (a box on tunnel track, nothing else).
     /// </summary>
     public struct PlatformStructure : IComponentData
     {

@@ -45,7 +45,16 @@ namespace OpenSquare.Presentation.Transport
             m_Scratch.Clear();
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<StreetStop>(), ComponentType.ReadOnly<TransportFacility>());
             using NativeArray<Entity> stops = q.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in stops) TransportEditor.StreetStopValidatorPlaces(em, e, m_Scratch);
+            foreach (Entity e in stops)
+            {
+                int first = m_Scratch.Count;
+                TransportEditor.StreetStopValidatorPlaces(em, e, m_Scratch);
+                if (m_Scratch.Count == first || Simulation.Roads.RoadNetworkEditor.IsLandmarkDeck(em, em.GetComponentData<StreetStop>(e).Segment)) continue;
+                // On the platform drawn raised, as the stop's own model stands (#1561).
+                float lift = StreetStopDrawing.ModelLift(TransportEditor.StopLookOf(em, e), 0f);
+                for (int i = first; i < m_Scratch.Count; i++) m_Scratch[i] = (m_Scratch[i].position + new float3(0f, lift, 0f), m_Scratch[i].yaw);
+            }
+
             foreach ((float3 position, float yaw) in m_Scratch)
             {
                 m_Places.Add(Matrix4x4.TRS((Vector3)position, Quaternion.Euler(0f, math.degrees(yaw), 0f), Vector3.one));
