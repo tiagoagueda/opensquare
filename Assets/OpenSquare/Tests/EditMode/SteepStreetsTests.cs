@@ -127,17 +127,19 @@ namespace OpenSquare.Tests
         public void ATramOfTheLinesGaugeIsOfferedFirstAndOneOfAnotherWithItsTrack()
         {
             TransitVehicleType low = TransitVehicleCatalog.Type("tram.lowfloor");
-            Assert.That(SteepStreets.Climber(low, 85, null, out bool other).Id, Is.EqualTo("tram.heritage"));
+            // The built-in trams only: other tests may have loaded packs, whose guided trams climb 13 %.
+            static bool BuiltIn(TransitVehicleType t) => t.Id.StartsWith("tram.", System.StringComparison.Ordinal);
+            Assert.That(SteepStreets.Climber(low, 85, BuiltIn, out bool other).Id, Is.EqualTo("tram.heritage"));
             Assert.That(other, Is.False);
 
-            Assert.That(SteepStreets.Climber(low, 120, null, out other).Id, Is.EqualTo("tram.hill"), "only the hill tram climbs 12 %, and not on standard gauge");
+            Assert.That(SteepStreets.Climber(low, 120, BuiltIn, out other).Id, Is.EqualTo("tram.hill"), "only the hill tram climbs 12 %, and not on standard gauge");
             Assert.That(other, Is.True);
-            Assert.That(SteepStreets.Offer(low, 120, null), Does.Contain("1,000 mm").Or.Contain("1000 mm"));
+            Assert.That(SteepStreets.Offer(low, 120, BuiltIn), Does.Contain("1,000 mm").Or.Contain("1000 mm"));
 
-            Assert.That(SteepStreets.Climber(low, 140, null, out other), Is.Null, "none climbs 14 %");
+            Assert.That(SteepStreets.Climber(low, 140, BuiltIn, out other), Is.Null, "none climbs 14 %");
             Assert.That(other, Is.False);
-            Assert.That(SteepStreets.Offer(low, 140, null), Is.Null);
-            Assert.That(SteepStreets.Climber(low, 85, t => t.Id != "tram.heritage", out other)?.Id, Is.EqualTo("tram.hill"), "one not on sale is not offered");
+            Assert.That(SteepStreets.Offer(low, 140, BuiltIn), Is.Null);
+            Assert.That(SteepStreets.Climber(low, 85, t => BuiltIn(t) && t.Id != "tram.heritage", out other)?.Id, Is.EqualTo("tram.hill"), "one not on sale is not offered");
             Assert.That(other, Is.True);
         }
 

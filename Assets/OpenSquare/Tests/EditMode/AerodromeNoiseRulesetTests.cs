@@ -40,8 +40,8 @@ namespace OpenSquare.Tests
             Assert.That(quiet.CapDefaultPerHour, Is.EqualTo(80));
             Assert.That(quiet.ZoneRefuseDb, Is.EqualTo(67), "a region keeps the fields it does not name");
 
-            Assert.That(Activate("US", table).MetricDnl, Is.False, "its own regions replace the built-in ones");
-            Assert.That(Activate("US", string.Empty).MetricDnl, Is.True, "an empty table keeps the built-in ones");
+            Assert.That(Activate("US", table).MetricDnl, Is.False, "the table names no region for it");
+            Assert.That(Activate("US", string.Empty).MetricDnl, Is.False, "the US's DNL is in the shipped rulesets (AerodromeRegionTests), not built in (#1445)");
         }
 
         [Test]
