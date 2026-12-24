@@ -146,8 +146,10 @@ namespace OpenSquare.Tests
                 ("industrial", 20, 1.0, 0.6, 10, 5, 5, 30, 60, 40, 80),
                 ("industrial", 45, 0.8, 0.6, 15, 10, 10, 50, 120, 60, 150),
                 ("agricultural", 10, 0.05, 0.05, 10, 10, 10, 40, 100, 80, 200),
+                ("residential", 200, 10.0, 0.5, 6, 8, 10, 40, 80, 40, 80),
+                ("commercial", 350, 15.0, 0.7, 5, 5, 8, 40, 90, 40, 90),
             };
-            // No zone of the default rules takes a mainly office building over 25 m yet.
+            // It grows in the business district, but no mixed zone of the default rules takes a building over 35 m.
             var waiting = new HashSet<string> { "office-tower" };
             var problems = new List<string>();
             foreach (AssetDefinition d in Assets(City).Values.Where(a => AssetDefinition.IsGrowable(a.Type) && !waiting.Contains(a.Id)))

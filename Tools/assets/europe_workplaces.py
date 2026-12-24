@@ -128,6 +128,10 @@ ZONES = {
                              uses=dict(industry=(0.9, 1), offices=(0, 0.1)), park=(0, 0, 0, 1.5, 0.3)),
     "agricultural": dict(group="agricultural", h=10, far=0.05, cov=0.05, set=(10, 10, 10), plot=(40, 100, 80, 200),
                          uses=dict(farming=(0.6, 1), housing=(0, 0.4)), park=(2, 0, 0, 0, 0)),
+    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
+    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
 }
 USE_OF = dict(residential="housing", commercial="shops", office="offices", industrial="industry", agricultural="farming")
 MIN_USE_OF_ALLOWED = 0.25   # PackBuildings.MinUseOfAllowedArea

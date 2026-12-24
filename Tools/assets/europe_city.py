@@ -9,7 +9,7 @@ same on every street. Every growable model must grow on some plot of each
 zone group it lists under the default ruleset: the script runs the game's
 fit test over every plot size (growth(), with europe_workplaces.py's copy
 of PackBuildings.TryFit) and refuses to write one that fits none, except
-those in GROWS_NOWHERE.
+those in NOT_IN_EVERY_GROUP.
 
 core.europe-construction: what stands on a building site or a demolition
 site: site cabins, a toilet, a skip, an excavator, a long-reach demolition
@@ -1162,11 +1162,10 @@ def recentre(m):
         pos[:] = [(round(x - dx, 4), y, round(z - dz, 4)) for x, y, z in pos]
 
 
-# Growables the default ruleset has no zone for yet, and why. Everything else
+# Growables that fit no plot of one of the zone groups they list, and why. Everything else
 # must grow on some plot of every zone group it lists (issue #30).
-GROWS_NOWHERE = {
-    "office-tower": "no zone of the default rules allows a mainly office building over 25 m; "
-                    "it waits for a high-rise business zone",
+NOT_IN_EVERY_GROUP = {
+    "office-tower": "grows in the business district (commercial), but no mixed zone of the default rules allows a building over 35 m",
 }
 
 
@@ -1198,7 +1197,7 @@ def refuse_what_never_grows(pack):
     from europe_workplaces import ZONES
     refused = []
     for a in pack["assets"]:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["id"] in GROWS_NOWHERE:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["id"] in NOT_IN_EVERY_GROUP:
             continue
         m = Mesh()
         a["build"](m)

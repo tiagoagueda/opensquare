@@ -2154,13 +2154,7 @@ def check_loading_gauge(v, m):
 def never_grows():
     """Every growable model must fit some plot of each zone group it lists under the default rules, as the game's
     own fit test says, the towers in the high-rise zones included."""
-    import europe_workplaces
-    ZONES = europe_workplaces.ZONES
-    # The high-rise zones of core.rules' default ruleset (wave 15, #962): not in europe_workplaces' copy yet.
-    ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                                               uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
-    ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                                               uses=dict(shops=(0, 1), offices=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
+    from europe_workplaces import ZONES
     refused = []
     for a in BUILDINGS:
         if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
