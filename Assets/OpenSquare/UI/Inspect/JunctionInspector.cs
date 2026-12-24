@@ -116,6 +116,9 @@ namespace OpenSquare.UI
                     wait >= 60f ? FactTone.Bad : wait >= 30f ? FactTone.Warning : FactTone.Normal);
             }
 
+            // What would shorten those waits most (#728), one click away.
+            if (arms.Count > 2 && JunctionAdviceRow.Build(em, node, s => JunctionHud.ApplyAdvice(em, node, s)) is UnityEngine.UIElements.VisualElement advice) view.Add(advice);
+
             RoadPieceFacts.Accidents(em, view, new[] { (at.x, at.z) }, RoadPieceFacts.JunctionAccidentRadius);
 
             string needs = JunctionArms.NodePermission(em, node);

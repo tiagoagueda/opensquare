@@ -23,14 +23,16 @@ namespace OpenSquare.Commands
     {
         /// <summary>
         /// What the municipality would pay for <paramref name="plan"/> (a valid roundabout plan):
-        /// the ring and, worked out on the ground as it is, its earthworks. 0 in the scenario
+        /// the ring and, worked out on the ground as it is, its earthworks, less what the ring it takes
+        /// the place of gives back (issue #737; never under 0). 0 in the scenario
         /// editor and where the ring is the state's.
         /// </summary>
         public static long RoundaboutCents(RoundaboutPlan plan, TerraformContext context)
         {
             if (plan == null || !plan.Valid || plan.Ring == null || context == TerraformContext.ScenarioEditor) return 0;
             if (RoadCosts.OwnerOf(plan.Ring) != TransportOwner.Municipal) return 0;
-            return plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0);
+            long old = plan.Replaces != null && RoadCosts.OwnerOf(plan.Replaces.Section) == TransportOwner.Municipal ? plan.OldRingCents : 0;
+            return math.max(0L, plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
         }
 
         /// <summary>

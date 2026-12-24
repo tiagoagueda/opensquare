@@ -335,12 +335,12 @@ namespace OpenSquare.Tests
             Assert.That(Segments().Count(s => RoundaboutDesign.IsRing(s.section)), Is.EqualTo(4));
             Assert.That(RoadNetworkEditor.FindNode(Em, float3.zero, 1f), Is.EqualTo(Entity.Null), "the old junction is gone");
 
-            // A node of the ring is already a roundabout.
+            // A node of the ring is already a roundabout of that design (another design rebuilds it, #737: RoundaboutRedesignTests).
             float rc = RoundaboutDesign.Spec(RoundaboutSize.SingleLane).CentreRadius;
             var again = new SetJunctionRoundaboutCommand(new float3(rc, 0, 0), RoundaboutSize.SingleLane, TerraformContext.ScenarioEditor);
             again.Apply(Em, 0);
             Assert.That(again.Built, Is.False);
-            Assert.That(again.Reason, Is.EqualTo("This junction is already on a roundabout."));
+            Assert.That(again.Reason, Is.EqualTo("This roundabout has that design already."));
         }
 
         [Test]
