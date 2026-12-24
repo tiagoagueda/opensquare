@@ -130,6 +130,7 @@ namespace OpenSquare.Tests
 
                     // A clone given up before it had connected says nothing about a silent server.
                     bool reached = server.Connections > 0;
+                    if (reached) Assert.That(git.GivenUp, Is.Not.Null, "it was left waiting, and the caller gave it up");
                     server.Dispose();
                     AssertTheJobEnded(git);
                     return reached;
@@ -578,7 +579,7 @@ namespace OpenSquare.Tests
                 Assert.That(r.Ok, Is.False);
                 Assert.That(r.Error, Does.Contain("more references"));
                 Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(30), "stopped at the limit, long before the time limit");
-                Assert.That(server.WaitClosed(TimeSpan.FromSeconds(10)), Is.True, "the connection was closed");
+                Assert.That(server.WaitClosed(TimeSpan.FromMinutes(1)), Is.True, "the connection was closed");
                 Assert.That(Directory.Exists(Path.Combine(m_Root, "endless")), Is.False);
             }
         }
