@@ -1355,7 +1355,9 @@ once a waterlane and a berth or ramp are open. `SeaplaneView` draws the buoys,
 docks and ramps on the water at the tide's level, and the craft at their berths
 and in the air. The lines panel lists the lines and the bases; a base's chip, or
 a click on it, opens its card (`SeaplaneBaseInspector`). Undo takes back a base,
-a part and a line (undo kinds 80 to 82).
+a part and a line (undo kinds 80 to 82); a ready-made base with parts drawn at
+it since is refused until those are undone. A base's buildings on the shore are refused on protected land,
+a road, a building or a utility, as an airport's are, and a part on top of another.
 
 **Beside the airports (issue #1438; `SeaplaneAirspace`).** A base with a berth, dock
 or building inside an airport's boundary takes that airport's passengers, as a
@@ -1367,7 +1369,7 @@ bases only a warning), and its lines fly round prohibited and restricted areas.
 
 **Saved** in its own section `transport.seaplanes` (version 2, Order 570; version 1 still loads):
 the book (next number; each base's number, name, preset, design aircraft,
-night flag, passengers flag, plan; from version 2 what was built last, for undo) and the lines
+night flag, passengers flag, plan; from version 2 what was built last and where, for undo) and the lines
 (their own format 2: the airport passengers and the hours the water shut).
 
 Not yet: an amphibian landing on an airport's runway, the craft's taxi and run on

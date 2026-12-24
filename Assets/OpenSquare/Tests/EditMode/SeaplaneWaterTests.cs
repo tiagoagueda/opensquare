@@ -210,6 +210,38 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACappedCharterFliesTheSameEveryDay()
+        {
+            // Booked past the cap: what it asks is its bookings, not what the cap left it the day before.
+            SeaplaneServiceType charter = new SeaplaneServiceType
+            {
+                Id = "t.charter", Name = "Charter", Seats = 6, CruiseSpeedMs = 65f, FlagFallCents = 5_000, PerKmCents = 220, HeadwayMinutes = 60,
+                OpenMinute = 420, CloseMinute = 1_140, CostPerFlightHourCents = 90_000, CostPerYearCents = 25_000_000, AvailableYear = 1950, RangeKm = 700f, Charter = true,
+            };
+            int[] Days(int cap)
+            {
+                var set = new SeaplaneLineSet();
+                SeaplaneStop At(int id) => new SeaplaneStop(Base(id, id * 30_000f), 0, cap);
+                for (int i = 0; i < 6; i++) set.Add("t.sea" + i, At(1), At(2), charter, Floatplane, 0, Deep, out _);
+                var flown = new List<int>();
+                for (int day = 0; day <= 4; day++)
+                {
+                    set.Update(Start + day * GameCalendar.MsPerDay, id => At(id), (a, b) => 120f, 600_000, s => charter, s => Floatplane, Deep);
+                    if (day > 0) flown.Add(set.Line(1).Stats.LastDay.Departures);
+                }
+
+                return flown.ToArray();
+            }
+
+            int[] free = Days(0), capped = Days(6);
+            Assert.AreEqual(1, free.Distinct().Count());
+            Assert.AreEqual(1, capped.Distinct().Count(), string.Join(", ", capped));
+            Assert.That(capped[0], Is.GreaterThan(0).And.LessThan(free[0]));
+            // Six lines, a take-off or landing each way a departure pair, over 12 hours.
+            Assert.That(capped[0] * 6 / 12.0, Is.LessThanOrEqualTo(6), "within the cap");
+        }
+
+        [Test]
         public void SeaplanesFlyBySight()
         {
             AtcStatus windsock = SeaplaneAirspace.Control(Base(), long.MinValue);
@@ -316,6 +348,79 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondPartOnTopOfTheFirstIsRefused()
+        {
+            var b = Base();
+            List<AirportFinding> Nothing(SeaplaneBase with) => new List<AirportFinding>();
+            Assert.That(SeaplaneParts.Refusal(b, Part(AirportPartKind.FloatingBerth, 0f, 20, (403f, 141f)), Nothing, out _), Is.EqualTo("Something else stands here."));
+            Assert.IsNull(SeaplaneParts.Refusal(b, Part(AirportPartKind.FloatingBerth, 0f, 20, (435f, 140f)), Nothing, out _));
+            Assert.IsNull(SeaplaneParts.Refusal(b, Part(AirportPartKind.TurningBasin, 0f, 150, (400f, 140f)), Nothing, out _), "open water, not a thing on it");
+            Assert.IsNull(SeaplaneParts.Refusal(b, Part(AirportPartKind.Waterlane, 75f, 0, (400f, 0f), (400f, 700f)), Nothing, out _));
+        }
+
+        [Test]
+        public void UndoTakesTheLastOneBuiltThereNotTheFirstOfThatMoment()
+        {
+            var book = new SeaplaneBook();
+            var lines = new SeaplaneLineSet();
+            SeaplaneBase first = book.Add(Base(0, 0f), out _), second = book.Add(Base(0, 30_000f), out _);
+            // Two bases in one paused moment, then a berth and a line of two kinds at the same places.
+            foreach (SeaplaneBase b in new[] { first, second }) book.Note(new SeaplaneBuild(SeaplaneBuildKind.Base, b.Id, 0, 1_000, 5, b.Middle.x, b.Middle.z));
+            (float x, float z) at = second.Middle, from = first.Middle;
+            Assert.IsTrue(book.FindBuild(SeaplaneBuildKind.Base, 1_000, new[] { at }, lines, out SeaplaneBuild built));
+            Assert.AreEqual(second.Id, built.Number);
+            Assert.IsFalse(book.FindBuild(SeaplaneBuildKind.Base, 1_001, new[] { at }, lines, out _), "another moment");
+            Assert.IsFalse(book.HasLaterParts(second.Id));
+
+            AirportPart berth = second.Plan.Add(Part(AirportPartKind.FloatingBerth, 0f, 20, (30_600f, 140f)));
+            book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, second.Id, berth.Id, 1_000, 5, 30_600f, 140f));
+            Assert.AreNotEqual(at, second.Middle);
+            Assert.IsTrue(book.FindBuild(SeaplaneBuildKind.Base, 1_000, new[] { at }, lines, out built), "found where it stood when built, though its middle moved");
+            Assert.AreEqual(second.Id, built.Number);
+            Assert.IsTrue(book.HasLaterParts(second.Id));
+            second.Plan.Remove(berth.Id);
+            Assert.IsFalse(book.HasLaterParts(second.Id));
+            Assert.IsFalse(book.FindBuild(SeaplaneBuildKind.Part, 1_000, new[] { (30_600f, 140f) }, lines, out _), "taken out since");
+
+            for (int i = 0; i < 2; i++)
+            {
+                int number = lines.Add("t.sea" + i, new SeaplaneStop(first), new SeaplaneStop(second), Type, Floatplane, 0, Deep, out string why);
+                Assert.That(number, Is.GreaterThan(0), why);
+                book.Note(new SeaplaneBuild(SeaplaneBuildKind.Line, number, 0, 1_000, 0, from.x, from.z, at.x, at.z));
+            }
+
+            Assert.IsTrue(book.FindBuild(SeaplaneBuildKind.Line, 1_000, new[] { from, at }, lines, out built));
+            Assert.AreEqual(2, built.Number);
+            lines.Remove(2);
+            Assert.IsTrue(book.FindBuild(SeaplaneBuildKind.Line, 1_000, new[] { from, at }, lines, out built));
+            Assert.AreEqual(1, built.Number);
+
+            book.Remove(second.Id);
+            Assert.IsFalse(book.FindBuild(SeaplaneBuildKind.Base, 1_000, new[] { at }, lines, out _), "never the other one instead");
+        }
+
+        [Test]
+        public void ALineAlreadyThereIsRefusedBeforeItIsAskedFor()
+        {
+            var set = new SeaplaneLineSet();
+            Assert.IsNull(set.TakenRefusal("t.sea", 1, 2));
+            set.Add("t.sea", Stop(1), Stop(2), Type, Floatplane, 0, Deep, out _);
+            Assert.IsNotNull(set.TakenRefusal("t.sea", 2, 1));
+            Assert.IsNull(set.TakenRefusal("t.other", 1, 2));
+        }
+
+        [Test]
+        public void OnlyFinishedPartsCostUpkeep()
+        {
+            SeaplaneBase b = Base();
+            long all = SeaplanePartCatalog.UpkeepCentsPerYear(b, 50);
+            AirportPart dock = b.Plan.Add(new AirportPart { Kind = AirportPartKind.FuelDock, Count = 2, OpensDay = 100 });
+            Assert.AreEqual(all, SeaplanePartCatalog.UpkeepCentsPerYear(b, 50));
+            Assert.AreEqual(all + SeaplanePartCatalog.UpkeepCentsPerYear(dock), SeaplanePartCatalog.UpkeepCentsPerYear(b, 100));
+            Assert.AreEqual(all + SeaplanePartCatalog.UpkeepCentsPerYear(dock), SeaplanePartCatalog.UpkeepCentsPerYear(b));
+        }
+
+        [Test]
         public void ALaterPartDoesNotCloseAnOpenBase()
         {
             SeaplaneBase b = Base();
@@ -411,7 +516,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(("Old dock", true, 3), (book.Find(3).Name, book.Find(3).NightOps, book.Find(3).Plan.Parts.Count));
             Assert.That(book.Builds, Is.Empty);
 
-            for (int i = 0; i < SeaplaneBook.MaxBuilds + 3; i++) book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, 3, i, 1_000 + i, 50));
+            for (int i = 0; i < SeaplaneBook.MaxBuilds + 3; i++) book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, 3, i, 1_000 + i, 50, i, -i, 2 * i, 7f));
             Assert.AreEqual((SeaplaneBook.MaxBuilds, 3), (book.Builds.Count, book.Builds[0].PartId), "the oldest are forgotten");
             book.Forget(book.Builds[0]);
             var saved = new MemoryStream();
