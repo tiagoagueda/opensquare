@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Terrain.Import
     /// painted first so smaller ones inside them win; protected areas are
     /// painted last and win over everything.
     /// </summary>
-    public sealed class LandUseFeatures : ICategorySource
+    public sealed partial class LandUseFeatures : ICategorySource
     {
         public const string Attribution = "Land use: (c) OpenStreetMap contributors, ODbL 1.0.";
 
@@ -57,12 +57,7 @@ namespace OpenSquare.Core.Terrain.Import
                 case "railway": case "port": case "harbour": return LandUse.Transport;
             }
 
-            switch (Tag("natural"))
-            {
-                case "wood": case "scrub": case "heath": case "grassland": case "wetland":
-                case "bare_rock": case "beach": case "sand": case "scree":
-                    return LandUse.Natural;
-            }
+            if (IsNaturalLand(Tag("natural"))) return LandUse.Natural;
 
             switch (Tag("leisure"))
             {
@@ -76,50 +71,10 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>The Overpass query for every kind of land use this reads, inside a rectangle (west, south, east, north).</summary>
-        public static string OverpassQuery(double4 b)
-        {
-            string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", b.y, b.x, b.w, b.z);
-            return OverpassBudget.Header(OverpassBudget.AreaSeconds, OverpassBudget.AreaBytes) + "(" +
-                   $"way[\"landuse\"]{box};relation[\"landuse\"]{box};" +
-                   $"way[\"natural\"~\"^(wood|scrub|heath|grassland|wetland|bare_rock|beach|sand|dune|scree)$\"]{box};" +
-                   $"relation[\"natural\"~\"^(wood|scrub|heath|grassland|wetland)$\"]{box};" +
-                   $"way[\"leisure\"~\"^(park|garden|pitch|golf_course|sports_centre|nature_reserve)$\"]{box};" +
-                   $"relation[\"leisure\"~\"^(park|nature_reserve)$\"]{box};" +
-                   $"relation[\"boundary\"~\"^(protected_area|national_park)$\"]{box};way[\"boundary\"=\"protected_area\"]{box};" +
-                   $"way[\"heritage\"]{box};relation[\"heritage\"]{box};" +
-                   $"way[\"flood_prone\"=\"yes\"]{box};relation[\"flood_prone\"=\"yes\"]{box};way[\"hazard\"~\"flood\"]{box};relation[\"hazard\"~\"flood\"]{box};" +
-                   $"way[\"aeroway\"=\"aerodrome\"]{box};" +
-                   ");out geom;";
-        }
+        public static string OverpassQuery(double4 b) => OverpassQuery(b.x, b.y, b.z, b.w);
 
         public static LandUseFeatures LoadOsm(string path, in MapDefinition map) =>
             Load(path, map, tags => Classify(tags) is LandUse use ? (((byte)use, 0f, use == LandUse.Protected)) : ((byte, float, bool)?)null, (byte)LandUse.Unplanned);
-
-        /// <summary>
-        /// What an OSM area's tags say covers the land (issue #956), or null when they say nothing of it: woods
-        /// (landuse=forest, natural=wood), heath and scrub, wetland, bare rock and scree, and grassland and meadows
-        /// as open land.
-        /// </summary>
-        public static LandCoverKind? ClassifyCover(IReadOnlyDictionary<string, string> tags)
-        {
-            string Tag(string k) => tags.TryGetValue(k, out string v) ? v : null;
-            switch (Tag("natural"))
-            {
-                case "wood": return LandCoverKind.Woods;
-                case "scrub": case "heath": return LandCoverKind.Heath;
-                case "wetland": return LandCoverKind.Wetland;
-                case "bare_rock": case "scree": return LandCoverKind.Rock;
-                case "grassland": return LandCoverKind.Open;
-            }
-
-            switch (Tag("landuse"))
-            {
-                case "forest": return LandCoverKind.Woods;
-                case "meadow": case "grass": return LandCoverKind.Open;
-            }
-
-            return null;
-        }
 
         /// <summary>
         /// The same OSM file read as the land cover layer (<see cref="LandCover.LayerName"/>, issue #956): a cell holds

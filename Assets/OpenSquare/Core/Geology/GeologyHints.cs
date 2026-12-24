@@ -14,6 +14,18 @@ namespace OpenSquare.Core.Geology
         /// <summary>Smallest halo around a quarry or rock outcrop, metres.</summary>
         public const float MinHalo = 400f;
 
+        /// <summary>
+        /// Whether an OSM area is sand: sand, dunes, and a beach unless its
+        /// surface says something else (pebbles, shingle, rock). Read by the
+        /// geology here and by a real map's land cover (issue #1628).
+        /// </summary>
+        public static bool IsSand(IReadOnlyDictionary<string, string> tags)
+        {
+            if (!tags.TryGetValue("natural", out string natural)) return false;
+            if (natural == "sand" || natural == "dune") return true;
+            return natural == "beach" && (!tags.TryGetValue("surface", out string surface) || surface == "sand");
+        }
+
         /// <summary>The unit an OSM element's tags point to, and how far around it to spread it (0 = just the area), or null.</summary>
         public static (GeologyUnit unit, float halo)? Classify(IReadOnlyDictionary<string, string> tags)
         {
@@ -33,15 +45,9 @@ namespace OpenSquare.Core.Geology
                 }
             }
 
-            if (natural == "sand" || natural == "dune")
+            if (IsSand(tags))
             {
                 return (GeologyUnit.DuneSand, 0f);
-            }
-
-            if (natural == "beach")
-            {
-                string surface = Tag("surface");
-                return surface == null || surface == "sand" ? (GeologyUnit.DuneSand, 0f) : ((GeologyUnit, float)?)null;
             }
 
             bool dig = Tag("landuse") == "quarry" || natural == "bare_rock" || natural == "cliff" || natural == "scree" ||
