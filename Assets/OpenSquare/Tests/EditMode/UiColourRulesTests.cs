@@ -284,6 +284,11 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.12f, 0.12f, 0.13f)),",
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
             }),
+            ["Transport/SeaplaneView.cs"] = ("a seaplane base's orange and yellow buoys, timber docks and concrete ramps", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),",
+                @"CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),",
+            }),
             ["Transport/SkiRunTool.cs"] = ("pistes in the usual difficulty colours, lifts and huts", new[]
             {
                 @"CityMaterials.Lit(new Color(0.55f, 0.85f, 0.55f)), CityMaterials.Lit(new Color(0.45f, 0.62f, 0.95f)),",

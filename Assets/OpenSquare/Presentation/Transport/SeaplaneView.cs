@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -55,7 +56,7 @@ namespace OpenSquare.Presentation.Transport
             m_Materials = new[]
             {
                 CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),
-                CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), CityMaterials.Unlit(new Color(1f, 0.85f, 0.25f)),
+                CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),
             };
         }
 
