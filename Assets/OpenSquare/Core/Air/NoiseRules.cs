@@ -59,6 +59,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether integrator night waves (#1421) are let through a curfew (Leipzig, Louisville: some airports are built for them).</summary>
         public bool NightWavesExempt;
 
+        /// <summary>How much of the daily traffic profile (<see cref="DailyTraffic"/>, issue #1436) the flights and the contours follow, basis points: 0 for the same traffic round the clock.</summary>
+        public int DailyProfileBp = 10_000;
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults: Lden. The US's DNL is a region of the shipped rulesets (<c>aerodrome_rules.noise.regions.us</c>, issue #1445).</summary>
@@ -93,6 +96,7 @@ namespace OpenSquare.Core.Air
             "insulation_cents_per_home", "insulation_years", "insulation_relief_bp",
             "ban_from_h", "ban_to_h", "shoulder_ban_from_h", "shoulder_ban_to_h", "shoulder_hours", "shoulder_share_bp",
             "long_ban_from_h", "long_ban_to_h", "cap_min_per_hour", "cap_max_per_hour", "cap_default_per_hour", "night_waves_exempt",
+            "daily_profile_bp",
         };
 
         /// <summary>Sets one field by its ruleset name from its text; throws <see cref="FormatException"/> for an unknown name or a value out of its range.</summary>
@@ -125,6 +129,7 @@ namespace OpenSquare.Core.Air
                 case "cap_min_per_hour": CapMinPerHour = (int)Num(key, value, 1, 1_000); break;
                 case "cap_max_per_hour": CapMaxPerHour = (int)Num(key, value, 1, 1_000); break;
                 case "cap_default_per_hour": CapDefaultPerHour = (int)Num(key, value, 0, 1_000); break;
+                case "daily_profile_bp": DailyProfileBp = (int)Num(key, value, 0, 10_000); break;
                 case "night_waves_exempt": NightWavesExempt = Bool(key, value); break;
                 default: throw new FormatException($"aerodrome_rules.noise has no field '{key}' (one of: {string.Join(", ", Keys)})");
             }

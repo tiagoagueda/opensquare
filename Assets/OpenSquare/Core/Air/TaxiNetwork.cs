@@ -58,11 +58,13 @@ namespace OpenSquare.Core.Air
             public int A, B;
             public float Length;
             public bool Runway;
+            public int RunwayIndex;
             public CodeLetter Letter;
         }
 
         struct Line
         {
+            public int RunwayIndex;
             public List<(float x, float z)> Points;
             public bool Runway;
             public CodeLetter Letter;
@@ -75,6 +77,19 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The nodes an edge joins (the ground vehicles' queues, issue #1455).</summary>
         public (int a, int b) EdgeEnds(int edge) => (m_Edges[edge].A, m_Edges[edge].B);
+
+        /// <summary>
+        /// An edge's two nodes and the runway whose centre line it is part of: 0
+        /// the one it was built round, then the others in the order given; -1 for
+        /// a taxiway (issue #1427, <see cref="TaxiRouter"/>).
+        /// </summary>
+        public void EdgeAt(int edge, out int a, out int b, out int runway)
+        {
+            Edge e = m_Edges[edge];
+            a = e.A;
+            b = e.B;
+            runway = e.Runway ? e.RunwayIndex : -1;
+        }
 
         /// <summary>The fillets, each a curve of points from one straight to the next.</summary>
         public IReadOnlyList<List<(float x, float z)>> Fillets => m_Fillets;
@@ -104,11 +119,8 @@ namespace OpenSquare.Core.Air
             IReadOnlyList<(AirportRunway runway, float holdingM)> others)
         {
             Runway = runway;
-            AddRunwayLine(runway);
-            if (others != null)
-            {
-                foreach ((AirportRunway other, float _) in others) AddRunwayLine(other);
-            }
+            AddRunwayLine(runway, 0);
+            for (int i = 0; others != null && i < others.Count; i++) AddRunwayLine(others[i].runway, i + 1);
 
             if (taxiways != null)
             {
@@ -128,11 +140,11 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        void AddRunwayLine(in AirportRunway runway)
+        void AddRunwayLine(in AirportRunway runway, int index)
         {
             runway.End(0, out float ax, out float az, out float _);
             runway.End(1, out float bx, out float bz, out float _);
-            if (runway.LengthM > 0f) m_Lines.Add(new Line { Points = new List<(float x, float z)> { (ax, az), (bx, bz) }, Runway = true, Letter = CodeLetter.F });
+            if (runway.LengthM > 0f) m_Lines.Add(new Line { Points = new List<(float x, float z)> { (ax, az), (bx, bz) }, Runway = true, RunwayIndex = index, Letter = CodeLetter.F });
         }
 
         // ---------------------------------------------------------------- building
@@ -229,7 +241,7 @@ namespace OpenSquare.Core.Air
                         if (t - prevT < 1e-4f && k < c.Count - 1) continue;
                         (float x, float z) at = Lerp(p[s], p[s + 1], t);
                         int node = NodeAt(at.x, at.z);
-                        if (node != prev) AddEdge(prev, node, m_Lines[l].Runway, m_Lines[l].Letter);
+                        if (node != prev) AddEdge(prev, node, m_Lines[l]);
                         prev = node;
                         prevT = t;
                     }
@@ -237,7 +249,7 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        void AddEdge(int a, int b, bool runway, CodeLetter letter)
+        void AddEdge(int a, int b, in Line line)
         {
             foreach (int e in m_Adjacent[a])
             {
@@ -245,7 +257,7 @@ namespace OpenSquare.Core.Air
             }
 
             float dx = m_Nodes[b].x - m_Nodes[a].x, dz = m_Nodes[b].z - m_Nodes[a].z;
-            m_Edges.Add(new Edge { A = a, B = b, Length = (float)Math.Sqrt(dx * dx + dz * dz), Runway = runway, Letter = letter });
+            m_Edges.Add(new Edge { A = a, B = b, Length = (float)Math.Sqrt(dx * dx + dz * dz), Runway = line.Runway, RunwayIndex = line.RunwayIndex, Letter = line.Letter });
             m_Adjacent[a].Add(m_Edges.Count - 1);
             m_Adjacent[b].Add(m_Edges.Count - 1);
         }

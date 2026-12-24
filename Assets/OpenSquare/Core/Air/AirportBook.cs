@@ -169,7 +169,8 @@ namespace OpenSquare.Core.Air
             if (Plan == null) f.Runways.Add(Runway.ToFlightRunway());
             else
             {
-                // Every runway (issue #1419): the first always, the others once built, each with its taxi line.
+                // Every runway (issue #1419): the first always, the others once built, each with its taxi line and how its ends' approaches are flown (issue #1449).
+                AtcStatus atc = Atc;
                 foreach (LaidRunway r in layout.Runways)
                 {
                     if (!r.Primary && !r.Open) continue;
@@ -181,6 +182,8 @@ namespace OpenSquare.Core.Air
                     }
 
                     f.RunwayTaxiways.Add(line);
+                    for (int end = 0; end < 2; end++) f.Procedures.Add(ApproachPaths.Of(atc.End(r.PartId, end).Category));
+                    f.HoldingM.Add(r.Primary ? layout.HoldingM : AerodromeCode.HoldingPosition(AerodromeCode.NumberOfLength(r.Geometry.LengthM), r.BestApproach));
                 }
             }
 
@@ -194,6 +197,7 @@ namespace OpenSquare.Core.Air
 
             if (Plan != null)
             {
+                f.Network = layout.Network;   // each plane's own way over it (issue #1427)
                 foreach ((float x, float z) q in layout.Spine) f.Taxiway.Add(new FlightPoint(q.x, y, q.z));
                 AirportCapacity capacity = Capacity;
                 f.MovementsPerHour = capacity.MovementsPerHour;

@@ -318,6 +318,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirPollutionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TaxiBlocksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TaxiRouterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArrivalHoldingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirspaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirspaceBuildTests.cs" />
@@ -541,6 +542,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportHandlingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundTrafficTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AtcTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FlightDiversionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportMovementsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportTerminalTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportConcourseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportInteriorTests.cs" />

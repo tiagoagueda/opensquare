@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.LineUp:
                 {
                     if (double.IsNaN(left)) left = FlightPlans.LineUpM + FlightPlans.LineUpRunM + FlightPlans.HoldingOffsetM;
-                    return left / (FlightPlans.TaxiSpeed * 0.5) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
+                    return left / FlightPlans.LineUpSpeed(b.Path) + t.RotationSpeed / Math.Max(0.5, t.Acceleration);
                 }
                 case FlightPhase.TakeOffRoll:
                     return Math.Max(0, t.RotationSpeed - b.Agent.Speed) / Math.Max(0.5, t.Acceleration);
@@ -91,9 +91,10 @@ namespace OpenSquare.Core.Air
         /// along its air route to its holding stack, joining it at the start of
         /// the outbound leg at the stack's lowest level.
         /// </summary>
-        public static FlightPath MissedApproach(Airfield f, in Runway r, bool fromA, double bearing, FlightBounds bounds, double missed)
+        public static FlightPath MissedApproach(Airfield f, in Runway r, bool fromA, double bearing, FlightBounds bounds, double missed,
+            ApproachProcedure procedure = ApproachProcedure.Instrument)
         {
-            FlightPath approach = FlightPlans.Approach(f, r, fromA, bearing, bounds);
+            FlightPath approach = ApproachPaths.Path(f, r, fromA, bearing, bounds, procedure);
             FlightPoint from = approach.PointAt(missed);
             r.Direction(fromA, out double ux, out double uz);
             double top = Holding.BaseHeight(r);

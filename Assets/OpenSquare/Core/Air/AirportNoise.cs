@@ -19,8 +19,14 @@ namespace OpenSquare.Core.Air
         /// <summary>Take-offs and landings together in each hour of the day (24 numbers).</summary>
         public double[] MovementsPerHour;
 
-        /// <summary>The share of the movements that use the runway from end A (the rest from B): 0.5 unless the wind favours one way.</summary>
+        /// <summary>The share of the movements that use the runway from end A (the rest from B): 0.5 unless the wind favours one way (<see cref="RunwayPerformance.FromAShare"/>).</summary>
         public double FromAShare = 0.5;
+
+        /// <summary>The runway, by its place in the airport's; -1 for the longest.</summary>
+        public int Runway = -1;
+
+        /// <summary>Each type's take-offs and landings by hour of the day on the runway (issue #1436, <see cref="AirportMovements.Sources"/>); null: <see cref="MovementsPerHour"/> shared evenly by the types.</summary>
+        public List<TypeMovements> Movements;
     }
 
     /// <summary>
@@ -79,14 +85,20 @@ namespace OpenSquare.Core.Air
         // ---------------------------------------------------------------- traffic by hour
 
         /// <summary>
-        /// The movements an hour of the day an airport flies: its usual number (the flights are even round the
-        /// clock) less what the curfew and the cap take; <paramref name="curfew"/> null for none.
+        /// The movements an hour of the day an airport flies: its busy hour's number times the hour's share of
+        /// <paramref name="profile"/> (<see cref="DailyTraffic.Profile"/>; null: the same round the clock), less what
+        /// the curfew and the cap take; <paramref name="curfew"/> null for none.
         /// </summary>
-        public static double[] HourlyMovements(Airfield field, AirportCurfew curfew)
+        public static double[] HourlyMovements(Airfield field, AirportCurfew curfew, double[] profile = null)
         {
             double usual = field.MovementsPerHourOrDefault;
             var hours = new double[24];
-            for (int h = 0; h < 24; h++) hours[h] = curfew == null ? usual : curfew.AllowedPerHour(h, usual);
+            for (int h = 0; h < 24; h++)
+            {
+                double share = profile != null ? profile[h] : 1;
+                hours[h] = curfew == null ? usual * share : curfew.AllowedPerHour(h, usual * share);
+            }
+
             return hours;
         }
 
@@ -126,9 +138,25 @@ namespace OpenSquare.Core.Air
         static void Pieces(AirportNoiseSource source, NoiseRules rules, List<Piece> into)
         {
             Airfield f = source.Field;
-            int r = f.LongestRunway;
+            int r = source.Runway >= 0 && source.Runway < f.Runways.Count ? source.Runway : f.LongestRunway;
             if (r < 0) return;
             Runway runway = f.Runways[r];
+            if (source.Movements != null)
+            {
+                foreach (TypeMovements m in source.Movements)
+                {
+                    double takeOffs = WeightedPerSecond(m.TakeOffs, rules), landings = WeightedPerSecond(m.Landings, rules);
+                    for (int way = 0; way < 2; way++)
+                    {
+                        double share = way == 0 ? source.FromAShare : 1 - source.FromAShare;
+                        if (takeOffs * share > 0) TakeOff(into, runway, way == 0, m.Type, takeOffs * share);
+                        if (landings * share > 0) Landing(into, runway, way == 0, m.Type, landings * share);
+                    }
+                }
+
+                return;
+            }
+
             List<AircraftType> types = Flying(source, runway);
             double weighted = WeightedPerSecond(source.MovementsPerHour, rules);
             if (types.Count == 0 || !(weighted > 0)) return;
