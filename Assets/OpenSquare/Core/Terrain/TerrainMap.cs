@@ -129,9 +129,9 @@ namespace OpenSquare.Core.Terrain
                     layer = new CategoryLayer(name, Definition, GeologyLayer.CellFactor, new GeneratedGeologySource(GeologyGenerator));
                     m_Layers[name] = layer;
                 }
-                else if (name == GeologyOverrides.StrataLayerName || name == GeologyOverrides.WaterTableLayerName)
+                else if (name == GeologyOverrides.StrataLayerName || name == GeologyOverrides.WaterTableLayerName || name == GeologyOverrides.RockLayerName)
                 {
-                    // The scenario editor's strata depths and water table: natural (0) until set.
+                    // The scenario editor's strata depths and water table, and the landmarks' hills of rock: natural (0) until set.
                     layer = new CategoryLayer(name, Definition, GeologyLayer.CellFactor, new UniformCategorySource(GeologyOverrides.Natural));
                     m_Layers[name] = layer;
                 }

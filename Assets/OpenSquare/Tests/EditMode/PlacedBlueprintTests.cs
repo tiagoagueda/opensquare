@@ -6,12 +6,16 @@ using OpenSquare.Commands;
 using OpenSquare.Commands.Net;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
@@ -203,6 +207,30 @@ longitude = {Lon + 0.01}
             move.Apply(Em, 2);
             Assert.That(move.Moved, Is.False);
             Assert.That(move.Reason, Is.Not.Null);
+        }
+
+        [Test]
+        public void ALandmarksHillIsRockThatNoRainBringsDown()
+        {
+            TowerOnAHill(@"{""id"": ""hill"", ""mode"": ""shape"", ""datum"": ""sea"", ""absolute"": true, ""height_m"": 120, ""outline"": [[-60, -60], [60, -60], [60, 60], [-60, 60]], ""blend_m"": 30}");
+            Assert.That(PlaceTower().Placed, Is.EqualTo(1));
+            Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(120f).Within(Step));
+            LandslideTriggers.Weakest(LandslideSession.Instance.Hazard, LandslideRisk.Soaked, null, null, out float soaked);
+            Assert.That(soaked, Is.GreaterThan(LandslideTriggers.WatchFs), "soaked to the surface, no slope of the hill is near giving way");
+
+            // The same hill as loose fill gives way in dry weather: what the rock is for.
+            CategoryLayer rock = MapSession.Current.Layer(GeologyOverrides.RockLayerName);
+            Assert.That(GeologyPainting.PaintArea(rock, new float4(-200f, -200f, 200f, 200f), GeologyOverrides.Natural), Is.GreaterThan(0));
+            LandslideTriggers.Weakest(LandslideSession.Instance.Hazard, 0f, null, null, out float fill);
+            Assert.That(fill, Is.LessThan(LandslideTriggers.SlideFs));
+        }
+
+        [Test]
+        public void ALevelPadIsNotRock()
+        {
+            TowerOnAHill(TowerPad);
+            Assert.That(PlaceTower().Placed, Is.EqualTo(1));
+            Assert.That(MapSession.Current.Layer(GeologyOverrides.RockLayerName).At(float2.zero), Is.EqualTo(GeologyOverrides.Natural));
         }
 
         /// <summary>Ground at 20 m on the line z = 0, rising 20 % northwards.</summary>

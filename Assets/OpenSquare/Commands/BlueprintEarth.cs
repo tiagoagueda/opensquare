@@ -4,8 +4,11 @@ using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -29,6 +32,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Metres kept clear round what stands: ground that near is its own.</summary>
         const float Clear = 2f;
+
+        /// <summary>Metres round a landmark's hill that are its rock too: the slope at a point is read half a landslide cell either side.</summary>
+        const float RockMargin = LandslideRisk.CellMetres;
 
         readonly EntityManager m_Em;
         readonly TerrainMap m_Map;
@@ -137,10 +143,15 @@ namespace OpenSquare.Commands
             return budget.CanAfford(cents + pending) ? null : Translations.T("The city cannot afford it.");
         }
 
+        /// <summary>Whether a patch is the real hill a landmark stands on, at its real height: rock, not loose fill that a landslide takes away.</summary>
+        static bool IsHill(GroundPatch patch) => patch.Mode == GroundMode.Shape && patch.Absolute && patch.Datum == BlueprintDatum.Sea;
+
         /// <summary>Moves the earth, patch by patch in the file's order: their heights are read already, so a later one lies over an earlier one.</summary>
         public TerraformResult Move(TerraformContext context)
         {
             var all = new TerraformResult();
+            CategoryLayer rocks = m_Map.Layer(GeologyOverrides.RockLayerName);
+            int rock = 0;
             foreach ((GroundPatch patch, GroundField field, PropObstacles standing) in m_Patches)
             {
                 TerraformResult moved = Grade(patch, field, standing, context, apply: true);
@@ -150,7 +161,11 @@ namespace OpenSquare.Commands
                 all.Cost += moved.Cost;
                 all.Cut += moved.Cut;
                 all.Fill += moved.Fill;
+                if (IsHill(patch)) rock += GeologyPainting.PaintArea(rocks, Bounds(field) + new float4(-RockMargin, -RockMargin, RockMargin, RockMargin), GeologyOverrides.Rock);
             }
+
+            // The groundwater follows the ground, as after the geology brush.
+            if (rock > 0) GroundwaterSession.GeologyChanged();
 
             if (all.Applied) GameSession.TerraformSpent += all.Cost;
             return all;

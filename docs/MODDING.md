@@ -1292,6 +1292,8 @@ ground it stands on. The ground is made first, then the units stand on it.
   it would rise or fall more than 2 m per metre of `blend_m`. Shaped ground
   refuses the whole blueprint where it meets water or anything that stands;
   in a new game the landmark then stands on the ground as it lies.
+  Shaped ground with `"datum": "sea"` and `"absolute": true` is the real
+  hill: the game takes it for solid rock, which no landslide brings down.
   `"reclaim": true` lets a patch fill water.
 - The ground a new game makes at a landmark's real place is free. Put down
   later it is priced as terraforming. Removing the landmark leaves it.

@@ -36,6 +36,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALandmarksHillIsSoundRockFromTheSurfaceNowDown()
+        {
+            foreach (GeologyUnit unit in GeologyUnits.All)
+            {
+                var model = new GeologyModel(1, 0f, (x, z) => unit, (x, z) => 50f, (x, z) => 90f) { RockAt = (x, z) => x > 0f };
+                GroundColumn hill = model.ColumnAt(10f, 0f);
+                Assert.That(hill.Strata.Count, Is.EqualTo(1), unit.ToString());
+                Assert.That(hill.Strata[0].TopY, Is.EqualTo(90f), unit.ToString());
+                Assert.That(hill.Strata[0].BottomY, Is.EqualTo(GroundColumn.DeepY), unit.ToString());
+                Assert.That(hill.HardnessAtDepth(1f), Is.EqualTo(DigClass.HardRock), unit.ToString());
+                Assert.That(hill.Strata[0].Material, Is.Not.EqualTo(GroundMaterial.Schist), unit.ToString());
+                Assert.That(model.ColumnAt(-10f, 0f).Strata[0].Material, Is.EqualTo(GroundMaterial.MadeGround), $"{unit}: fill anywhere else");
+            }
+        }
+
+        [Test]
         public void LayersTouchFromTheSurfaceDown()
         {
             foreach (GeologyUnit unit in GeologyUnits.All)
