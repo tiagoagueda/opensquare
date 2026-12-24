@@ -2564,8 +2564,8 @@ splits it (below).
   Laying the double track again for a resize keeps them too.
 - **What the player set on the track stays (#1545, `TakenTrack`).** Track laid
   again for an island, moved, split or put back for a resize, keeps its speed
-  restriction, its name, what is stopped at its ends, its conductor rail and what
-  was paid for it (for a refund). A split gives each track the noise wall on its
+  restriction, its name, what is stopped at its ends, its conductor rail, and when it
+  was built and what was paid for it (for a refund). A split gives each track the noise wall on its
   own side, and the pipes and cables under the double track to the right-hand
   track (`TrackSplit.Half`, `TrackSplit.Twin`). Where stretches of different
   restrictions are laid back as one segment, the lowest holds all along it

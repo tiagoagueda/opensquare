@@ -66,6 +66,7 @@ namespace OpenSquare.Tests
             Entity platform = StationEditor.CreatePlatform(Em, pieces[1], 40f, 160f, 1, 6f, PlatformKind.Heavy);
             float3 before = PlatformBuilds.DeckMiddle(Em, platform);
             RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (pieces[1], 40f) });
+            for (int i = 0; i < 3; i++) Em.AddComponentData(pieces[i], new RoadBuilt { CalendarMs = 1000L * (i + 1), PaidCents = 500_00, PaidMetres = 200f });
 
             Entity joined = Join(pieces, section);
             Assert.That(Em.Exists(platform), Is.True, "the platform is still there");
@@ -76,6 +77,9 @@ namespace OpenSquare.Tests
             Assert.That(p.Side, Is.EqualTo(-1), "its piece ran the other way");
             Assert.That(math.distance(PlatformBuilds.DeckMiddle(Em, platform).xz, before.xz), Is.LessThan(0.2f), "where it stood");
             Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, joined)), Is.EqualTo(40), "no faster than a piece of it was signed");
+            RoadBuilt built = Em.GetComponentData<RoadBuilt>(joined);
+            Assert.That(built.CalendarMs, Is.EqualTo(1000L), "as old as the oldest piece, so it is not refunded as new track");
+            Assert.That(built.PaidFor(Em.GetComponentData<RoadSegment>(joined).Length), Is.EqualTo(1500_00).Within(1), "for what the pieces cost");
         }
 
         [Test]

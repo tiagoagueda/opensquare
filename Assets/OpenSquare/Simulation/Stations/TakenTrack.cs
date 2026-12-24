@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// A segment of track taken up to be laid again (#1545, #1553): what it carried besides its cross-section, as a split
     /// keeps it (<see cref="RoadNetworkEditor"/>): the speed restriction, its name and street, what is stopped at its ends,
-    /// its lane controls, what was paid for it, and the drawn platforms and street stops on it. An island's track moved
+    /// its lane controls, when it was built and what was paid for it, and the drawn platforms and street stops on it. An island's track moved
     /// apart, and the pieces of an earlier move joined into one segment again, are given it back
     /// (<see cref="GiveTo"/>).
     /// </summary>
@@ -31,6 +31,7 @@ namespace OpenSquare.Simulation.Stations
         RoadModalFilter m_Filter;
         List<LaneControlEntry> m_Controls;
         long m_PaidCents;
+        long m_BuiltMs = -1L;   // calendar ms; -1 when not known
         List<StationEditor.Taken> m_Platforms;
         List<TransportEditor.TakenStreetStop> m_Stops;
 
@@ -50,6 +51,7 @@ namespace OpenSquare.Simulation.Stations
                 m_Filter = em.HasComponent<RoadModalFilter>(segment) ? em.GetComponentData<RoadModalFilter>(segment) : default,
                 m_Controls = LaneControlEditor.Get(em, segment),
                 m_PaidCents = em.HasComponent<RoadBuilt>(segment) ? em.GetComponentData<RoadBuilt>(segment).PaidFor(s.Length) : 0L,
+                m_BuiltMs = em.HasComponent<RoadBuilt>(segment) ? em.GetComponentData<RoadBuilt>(segment).CalendarMs : -1L,
                 m_Platforms = StationEditor.TakeFrom(em, segment),
                 m_Stops = TransportEditor.TakeStreetStops(em, segment),
             };
@@ -81,12 +83,14 @@ namespace OpenSquare.Simulation.Stations
                 return;
             }
 
-            long paid = 0;
-            bool known = true;
+            long paid = 0, oldest = long.MaxValue;
+            bool known = true, dated = true;
             foreach (TakenTrack t in taken)
             {
                 known &= t.m_PaidCents >= 0;
                 paid += math.max(0L, t.m_PaidCents);
+                dated &= t.m_BuiltMs >= 0;
+                oldest = math.min(oldest, t.m_BuiltMs);
             }
 
             var signs = new List<(Entity segment, float kmh)>();
@@ -112,13 +116,10 @@ namespace OpenSquare.Simulation.Stations
 
                 var filter = new RoadModalFilter { AtStart = FilterAt(taken, s.Curve.A), AtEnd = FilterAt(taken, s.Curve.D) };
                 if (filter.AtStart != VehicleMask.None || filter.AtEnd != VehicleMask.None) ModalFilterEditor.Write(em, e, filter);
-                if (em.HasComponent<RoadBuilt>(e) && (paid > 0 || !known))
-                {
-                    RoadBuilt built = em.GetComponentData<RoadBuilt>(e);
-                    built.PaidCents = known ? paid : -1;
-                    built.PaidMetres = known ? metres : 0f;
-                    em.SetComponentData(e, built);
-                }
+
+                // As old as the track it came from (as a split's pieces): laid again, old track must not be refunded as new.
+                if (!dated) em.RemoveComponent<RoadBuilt>(e);
+                else em.AddComponentData(e, new RoadBuilt { CalendarMs = oldest, PaidCents = known ? paid : -1L, PaidMetres = known ? metres : 0f });
 
                 float kmh = 0f;
                 foreach (TakenTrack t in taken)
