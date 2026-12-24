@@ -58,7 +58,7 @@ namespace OpenSquare.UI
             TransportHud.List(TransportGroup.Rail, button);
         }
 
-        static void Option(FreightTool tool, string id, string row, int order, Func<bool> shown, HudMenuOption option)
+        static void FreightOption(FreightTool tool, string id, string row, int order, Func<bool> shown, HudMenuOption option)
         {
             option.Id = id;
             option.Group = Group;
@@ -131,7 +131,7 @@ namespace OpenSquare.UI
         static void Yard(FreightTool tool, FreightToolDraft draft)
         {
             bool On() => tool.Is(FreightToolMode.Yard);
-            void Add(string id, string row, int order, HudMenuOption option) => Option(tool, YardId + "." + id, row, order, On, option);
+            void Add(string id, string row, int order, HudMenuOption option) => FreightOption(tool, YardId + "." + id, row, order, On, option);
 
             // Three in a row, the value between: the card draws a stepper.
             const string count = "freight-yard", spacing = "freight-yard-spacing", shape = "freight-yard-shape", roles = "freight-yard-tracks";
@@ -163,7 +163,7 @@ namespace OpenSquare.UI
                 FreightTrackRole Role() => i < draft.Tracks ? draft.YardRoles[i] : FreightTrackRole.None;
                 // TRANSLATORS: Tooltip of a button for one of the tracks the freight yard tool lays; a click changes what the track is for.
                 var option = new HudMenuOption { Name = "What this track is for", LucideIcon = FreightGlyphs.Of(Role()), Price = () => RolePrice(Role()), Select = () => draft.NextRole(i) };
-                Option(tool, YardId + ".track." + (i + 1), roles, 503 + i, () =>
+                FreightOption(tool, YardId + ".track." + (i + 1), roles, 503 + i, () =>
                 {
                     // The picture is the track's role; the dock draws the row again when one changes.
                     option.LucideIcon = FreightGlyphs.Of(Role());
@@ -177,7 +177,7 @@ namespace OpenSquare.UI
         static void Roles(FreightTool tool, FreightToolDraft draft)
         {
             int order = 530;
-            void Add(FreightTrackRole role) => Option(tool, RoleId + "." + role.ToString().ToLowerInvariant(), "freight-role", order++, () => tool.Is(FreightToolMode.Role), new HudMenuOption
+            void Add(FreightTrackRole role) => FreightOption(tool, RoleId + "." + role.ToString().ToLowerInvariant(), "freight-role", order++, () => tool.Is(FreightToolMode.Role), new HudMenuOption
             {
                 Name = FreightTrackRoles.Name(role), LucideIcon = FreightGlyphs.Of(role), Price = () => RolePrice(role), IsSelected = () => draft.Role == role, Select = () => draft.Role = role,
             });
@@ -195,7 +195,7 @@ namespace OpenSquare.UI
             foreach (LoadingPlaceKind drawn in LoadingPlaceKinds.Drawn)
             {
                 LoadingPlaceKind kind = drawn;
-                Option(tool, PlaceId + "." + LoadingPlaceKinds.Key(kind).Replace('_', '-'), "freight-place", order++, () => On() && Rules.Of(kind)?.Enabled == true, new HudMenuOption
+                FreightOption(tool, PlaceId + "." + LoadingPlaceKinds.Key(kind).Replace('_', '-'), "freight-place", order++, () => On() && Rules.Of(kind)?.Enabled == true, new HudMenuOption
                 {
                     Name = LoadingPlaceKinds.Name(kind), LucideIcon = FreightGlyphs.Of(kind), Price = () => PlacePrice(kind), IsSelected = () => draft.Kind == kind, Select = () => draft.Kind = kind,
                 });
@@ -203,11 +203,11 @@ namespace OpenSquare.UI
 
             const string width = "freight-width";
             // TRANSLATORS: Tooltip of a button of the tool that draws loading places at a goods terminal: narrower.
-            Option(tool, PlaceId + ".narrower", width, 560, On, new HudMenuOption { Name = "Narrower", LucideIcon = "minus", Select = () => draft.NudgeWidth(-FreightDrawing.WidthStep) });
+            FreightOption(tool, PlaceId + ".narrower", width, 560, On, new HudMenuOption { Name = "Narrower", LucideIcon = "minus", Select = () => draft.NudgeWidth(-FreightDrawing.WidthStep) });
             // TRANSLATORS: Tooltip of the width new loading places at a goods terminal are drawn at.
-            Option(tool, PlaceId + ".width", width, 561, On, new HudMenuOption { Name = "How wide new places are drawn", LucideIcon = "ruler", Value = () => DisplayUnits.StripWidth(draft.Width) });
+            FreightOption(tool, PlaceId + ".width", width, 561, On, new HudMenuOption { Name = "How wide new places are drawn", LucideIcon = "ruler", Value = () => DisplayUnits.StripWidth(draft.Width) });
             // TRANSLATORS: Tooltip of a button of the tool that draws loading places at a goods terminal: wider.
-            Option(tool, PlaceId + ".wider", width, 562, On, new HudMenuOption { Name = "Wider", LucideIcon = "plus", Select = () => draft.NudgeWidth(FreightDrawing.WidthStep) });
+            FreightOption(tool, PlaceId + ".wider", width, 562, On, new HudMenuOption { Name = "Wider", LucideIcon = "plus", Select = () => draft.NudgeWidth(FreightDrawing.WidthStep) });
 
             // Places and stores both have these.
             bool Marks(PlaceFlags flag) => (On() || tool.Is(FreightToolMode.Storage)) && (draft.FlagsOnOffer & flag) != 0;
@@ -216,7 +216,7 @@ namespace OpenSquare.UI
                 option.LucideIcon = FreightGlyphs.Of(flag);
                 option.IsSelected = () => draft.Has(flag);
                 option.Select = () => draft.Toggle(flag);
-                Option(tool, PlaceId + "." + id, "freight-flags", at, () => Marks(flag), option);
+                FreightOption(tool, PlaceId + "." + id, "freight-flags", at, () => Marks(flag), option);
             }
 
             // TRANSLATORS: Tooltip of a switch for places and stores at a goods terminal: with sockets or cold rooms, chilled goods can go there.
@@ -232,7 +232,7 @@ namespace OpenSquare.UI
             {
                 option.IsSelected = () => draft.Tank == product;
                 option.Select = () => draft.Tank = product;
-                Option(tool, StorageId + ".for-" + id, "freight-product", at, Tanks, option);
+                FreightOption(tool, StorageId + ".for-" + id, "freight-product", at, Tanks, option);
             }
 
             // TRANSLATORS: Tooltip of a choice of what a tank, or a rack for tank wagons, is for: oil and fuel.
@@ -259,7 +259,7 @@ namespace OpenSquare.UI
             foreach (FreightStorageKind store in FreightPlaceRules.Stores)
             {
                 FreightStorageKind kind = store;
-                Option(tool, StorageId + "." + FreightStorageKinds.Key(kind).Replace('_', '-'), "freight-storage", order++, () => On() && Rules.Of(kind)?.Enabled == true, new HudMenuOption
+                FreightOption(tool, StorageId + "." + FreightStorageKinds.Key(kind).Replace('_', '-'), "freight-storage", order++, () => On() && Rules.Of(kind)?.Enabled == true, new HudMenuOption
                 {
                     Name = FreightStorageKinds.Name(kind), LucideIcon = FreightGlyphs.Of(kind), Price = () => StorePrice(kind, 0), IsSelected = () => draft.Store == kind, Select = () => draft.Store = kind,
                 });
@@ -269,7 +269,7 @@ namespace OpenSquare.UI
             {
                 int i = slot;
                 bool Has() => On() && i < draft.Steps.Count;
-                Option(tool, StorageId + ".size." + (i + 1), "freight-size", 585 + i, Has, new HudMenuOption
+                FreightOption(tool, StorageId + ".size." + (i + 1), "freight-size", 585 + i, Has, new HudMenuOption
                 {
                     // TRANSLATORS: Tooltip of a button with a size of silo or storage tank to build; the size is on the button.
                     Name = "How much it holds", LucideIcon = "ruler", Price = () => Has() ? StorePrice(draft.Store, draft.Steps[i]) : HudPrice.None,
@@ -295,11 +295,11 @@ namespace OpenSquare.UI
             bool On() => tool.Is(FreightToolMode.Gate);
             const string row = "freight-gate";
             // TRANSLATORS: Tooltip of a button of the lorry gate tool: one lane less.
-            Option(tool, GateId + ".fewer", row, 590, On, new HudMenuOption { Name = "Fewer lanes at the gate", LucideIcon = "minus", Select = () => draft.Lanes-- });
+            FreightOption(tool, GateId + ".fewer", row, 590, On, new HudMenuOption { Name = "Fewer lanes at the gate", LucideIcon = "minus", Select = () => draft.Lanes-- });
             // TRANSLATORS: Tooltip of the number of lanes the lorry gate tool builds.
-            Option(tool, GateId + ".lanes", row, 591, On, new HudMenuOption { Name = "Lanes at the gate", LucideIcon = FreightGlyphs.Gate, Value = () => DisplayUnits.Count(draft.Lanes) });
+            FreightOption(tool, GateId + ".lanes", row, 591, On, new HudMenuOption { Name = "Lanes at the gate", LucideIcon = FreightGlyphs.Gate, Value = () => DisplayUnits.Count(draft.Lanes) });
             // TRANSLATORS: Tooltip of a button of the lorry gate tool: one lane more.
-            Option(tool, GateId + ".more", row, 592, On, new HudMenuOption { Name = "More lanes at the gate", LucideIcon = "plus", Select = () => draft.Lanes++ });
+            FreightOption(tool, GateId + ".more", row, 592, On, new HudMenuOption { Name = "More lanes at the gate", LucideIcon = "plus", Select = () => draft.Lanes++ });
         }
 
         // ---------------------------------------------------------------- ready-made terminals and the points to the line
@@ -313,7 +313,7 @@ namespace OpenSquare.UI
                 TransportFacilityType type = declared;
                 if (!Replaces(type)) continue;
                 first ??= type.Id;
-                Option(tool, PresetId + "." + type.Id, "freight-preset", order++, () => tool.Is(FreightToolMode.Preset), new HudMenuOption
+                FreightOption(tool, PresetId + "." + type.Id, "freight-preset", order++, () => tool.Is(FreightToolMode.Preset), new HudMenuOption
                 {
                     Name = type.Name, LucideIcon = PictureOf(type), Price = () => Each(ValueOf(type)),
                     Refusal = () => TransportHud.EraRefusal(type.FirstYear) ?? TransportHud.RegionRefusal(type.AssetId),
@@ -353,7 +353,7 @@ namespace OpenSquare.UI
         static void Connection(FreightTool tool)
         {
             bool On() => (tool.Is(FreightToolMode.Preset) || tool.Is(FreightToolMode.Place)) && tool.HasTerminal;
-            void Add(string id, YardConnection connection, int order, string icon) => Option(tool, PresetId + "." + id, "freight-connection", order, On, new HudMenuOption
+            void Add(string id, YardConnection connection, int order, string icon) => FreightOption(tool, PresetId + "." + id, "freight-connection", order, On, new HudMenuOption
             {
                 Name = FreightToolText.Name(connection), LucideIcon = icon, IsSelected = () => tool.Connection == connection, Select = () => tool.SetConnection(connection),
                 Price = () => tool.ConnectionCents(connection) is long cents && cents > 0 ? HudPrice.Each(cents) : HudPrice.None,
