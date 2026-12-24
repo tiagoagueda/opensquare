@@ -490,7 +490,7 @@ depth = 18.0
 train_bays = 6
 bay_length = 800.0
 yards = ["intercity"]
-jobs = 80
+jobs = 40
 
 # Freight yards (issue #208): the sidings hold a whole freight train off the running line, worked by reach stackers.
 ["rail.freight.sidings"]
