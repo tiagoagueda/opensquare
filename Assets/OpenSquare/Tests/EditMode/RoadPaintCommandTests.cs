@@ -160,6 +160,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARoadCrossedByAnotherKeepsItsEdgeLinesOnBothPieces()
+        {
+            Road(new float3(-200, 20, 0), new float3(200, 20, 0));
+            Entity segment = RoadNetworkEditor.FindSegment(Em, new float3(-100, 0, 0), 5f, out _);
+            RoadNetworkEditor.SetCrossSection(Em, segment, SegmentCrossSection.Read(Em, segment).WithEdgeLine(EdgeLineChoice.Dashed), TerraformContext.Game, out TerraformResult _);
+            Road(new float3(0, 20, -200), new float3(0, 20, 200));
+            foreach (float x in new[] { -100f, 100f })
+            {
+                Entity piece = RoadNetworkEditor.FindSegment(Em, new float3(x, 0, 0), 5f, out _);
+                Assert.That(SegmentCrossSection.Read(Em, piece).EdgeLine, Is.EqualTo(EdgeLineChoice.Dashed), $"at {x} m");
+            }
+        }
+
+        [Test]
+        public void HatchingMovesWithItsRoadBeforeTheLanesAreBuilt()
+        {
+            Crossroads();
+            PaintSurfaceCommand corner = Paint(SurfaceKind.Hatching, RoadPaints.White, new[] { new float2(0.6f, -4.5f), new float2(4.5f, -4.5f), new float2(4.5f, -0.6f) });
+            corner.Apply(Em, 1);
+            Assert.That(corner.Reason, Is.Null);
+            var layer = m_World.CreateSystemManaged<SurfaceLayerSystem>();
+            var lanes = m_World.CreateSystemManaged<LaneNetworkSystem>();
+            Em.CreateSingleton(new SimClock());
+            lanes.Update();
+            Road(new float3(-100, 20, 0), new float3(-100, 20, 150));
+            lanes.Update();
+            LaneNetwork built = LaneNetworkSystem.Get(Em).Network;
+            layer.Update();
+            lanes.Update();
+            Assert.That(LaneNetworkSystem.Get(Em).Network, Is.SameAs(built), "built once for one edit");
+        }
+
+        [Test]
         public void EdgeLinesAndStopLinesAreSaved()
         {
             Entity node = Crossroads();

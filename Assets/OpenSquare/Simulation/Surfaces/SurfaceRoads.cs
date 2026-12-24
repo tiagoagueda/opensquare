@@ -44,7 +44,11 @@ namespace OpenSquare.Simulation.Surfaces
         public static Entity EntityOf(EntityManager em, ulong id)
         {
             Frame(em);
-            return s_Entities.TryGetValue(id, out Entity there) && em.Exists(there) ? there : Entity.Null;
+            if (!s_Entities.TryGetValue(id, out Entity there)) return Entity.Null;
+            if (em.Exists(there)) return there;
+            s_Frame = null; // another city loaded into this world, at the same version of its roads
+            Frame(em);
+            return s_Entities.TryGetValue(id, out there) && em.Exists(there) ? there : Entity.Null;
         }
 
         /// <summary>The roads' version (<see cref="RoadNetwork"/>): what a frame is good for.</summary>

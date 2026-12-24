@@ -84,6 +84,9 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            // The hatched islands move with an edited road first, or the lanes would be built again a tick later (issue #1406).
+            World.GetExistingSystemManaged<Surfaces.SurfaceLayerSystem>()?.KeepOnRoads();
+
             if (current != null && current.Network.RoadVersion == network.Version && current.LorryBanStamp == LorryBanStamp()
                 && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager)
                 && SameStops(current) && RoadPaintRules.SameHatching(EntityManager, current))
