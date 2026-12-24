@@ -276,7 +276,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>A direction turned by some degrees, the way a yaw grows.</summary>
         public static float2 Turned(float2 forward, float degrees)
         {
-            math.sincos(math.radians(degrees), out float s, out float c);
+            float a = math.radians(degrees), s = math.sin(a), c = math.cos(a);
             return new float2(forward.x * c + forward.y * s, forward.y * c - forward.x * s);
         }
 
