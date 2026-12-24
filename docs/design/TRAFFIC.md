@@ -476,7 +476,9 @@ On top of that, each lane or turn is either **detailed** or **coarse**:
   follow the Intelligent Driver Model behind the vehicle or stop line ahead,
   looking two steps along their route; pedestrians walk at their own pace.
   The front vehicle asks for its turn within 20 m of the line (or its braking
-  distance), so a green light lets it flow through without stopping.
+  distance), so a green light lets it flow through without stopping. The line is
+  the painted one, or the lane's end where none is painted (#1625,
+  [ROADS.md](../ROADS.md) "Where vehicles wait").
 - **Coarse** (moved by events, as in A/B Street): an agent entering a lane
   gets one event at the tick it would reach the end at free speed. Then it
   either waits behind its leader (woken when the leader leaves) or, at the

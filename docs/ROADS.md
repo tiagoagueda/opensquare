@@ -3662,8 +3662,8 @@ a stop line, an arrow or a crossing opens the junction's card.
   broken, continuous, or continuous on one side only. It is the lane change ban
   of `change:lanes`, so traffic keeps to it.
 - **Stop lines** lie up to 8 m further back, in half metres, on the junction's
-  card (`ArmSettings.StopBack`). Only the paint moves: vehicles still wait where
-  their lane ends.
+  card (`ArmSettings.StopBack`), and vehicles wait there ("Where vehicles wait"
+  below).
 - **Lane arrows** show the turns a lane really has: after a turn ban, a filter or
   hatching the arrow drops the closed ones (`LaneArrows`).
 - **Coloured lanes:** bus, tram and cycle lanes have the region's colour, with
@@ -3683,13 +3683,50 @@ a stop line, an arrow or a crossing opens the junction's card.
   roundabouts, tolls and tracks. The box is painted with the tool or on the
   junction's card.
 - **Stretches kept clear** (3 to 60 m of a lane): nobody comes to a stand on one,
-  and the lane holds that much less traffic.
+  and the lane holds that much less traffic. One that reaches the stop line is
+  kept clear too: the first vehicle waits before it until it may go.
 
 Painted things are items of the surface layer ([SURFACES.md](SURFACES.md)), so
 they are undone, saved and moved with their road as plazas are. Edge lines and
 stop lines are saved in `core.road-paint` ([SAVES.md](SAVES.md)). A change that
 is only paint draws the road again and leaves its lanes and traffic as they are
 (`RoadNetwork.PaintVersion`).
+
+### Where vehicles wait (#1625)
+
+Every road vehicle (cars, lorries, buses, coaches, motorcycles, and bicycles in
+their own lane, which has a line too) waits for a junction with its front at the
+near edge of the line painted across its lane. `ApproachLines` says where that
+is, for the paint and for the traffic: the network adapter puts it on the lane
+as `Lane.StopBack`, and `TrafficSim.StopLines.cs` answers every question about
+where a vehicle waits. Where nothing is painted (motorways, gravel, the main
+road, a lane too short for its line) it waits at the lane's end. Trams and
+trains keep their own places.
+
+- **A short lane:** a vehicle longer than the lane has before its line goes on
+  past the line until its tail is off the junction behind.
+- **A full lane** holds what stands before its line, not before its end.
+- **A stretch kept clear up to the line:** the vehicle stops, asks for its turn
+  and serves its stop sign before the stretch, then crosses stretch and line at
+  once. One vehicle at a time crosses, so a long stretch there lets fewer
+  through at each green. A stretch with less than the vehicle's length before
+  it in its lane, or before the place where it can change into its turn's lane,
+  does not hold it.
+- **At signals** nobody sets off from before such a stretch who would come to the
+  line only after amber: it waits for the next green. In the first half of a
+  green it goes whatever the way, and after three cycles at any time. A green
+  with detectors stays on for one on its way over, up to its longest time.
+- **The vehicle behind** one that drives on over the line brakes for the line
+  itself when it must wait there, so a line far back needs no emergency stop.
+- **A bus still to change onto a tram track** goes past the line where the track
+  lets it on only beyond that (the track's last metres).
+- **A vehicle let go** from its line, or from before a stretch, lets nobody in from the
+  lane beside: nobody may join ahead of it, so it would stand there holding the
+  junction. On lanes with neither it still slows for them, as before.
+- **A roundabout's entry** leaves room for one car on the ring: from behind a line
+  vehicles come on more slowly, and a small ring would fill and lock.
+- **Older saves:** a vehicle already past the line stays where it is, and goes on
+  when it may.
 
 Queues in junctions are `TrafficSim.Boxes.cs`. A block whose four junctions lock
 is found as a ring of full lanes is, through the vehicles standing in the
@@ -3699,7 +3736,8 @@ junctions, and broken the same way.
 
 - Painted by hand (#1406): only Latin capitals and digits; the lines between
   parking bays run on where a tram's sweep takes the kerb; away from the
-  players' views a stretch kept clear only makes the lane hold less.
+  players' views only the first vehicle waits before a stretch kept clear; the
+  queue behind it may stand on one further back.
 - Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting

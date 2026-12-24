@@ -43,6 +43,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AGreenLastsAtTheMostToItsLongestFromWhenItBegan()
+        {
+            var c = new SignalControl();
+            var t = SignalTiming.Of(SignalMode.Actuated, 2, 3 * Second, 2 * Second);
+            for (int i = 0; i < 2; i++) (t.Green[i], t.Min[i], t.Max[i], t.Lanes[i]) = (20 * Second, 7 * Second, 40 * Second, 1);
+            Assert.That(c.GreenLeftAtMost(1, 100, 40 * Second), Is.Zero, "not running");
+            c.Start(1, 100, t, 0, SignalPhase.Green, 7 * Second);
+            Assert.That(c.GreenLeftAtMost(1, 100, 40 * Second), Is.EqualTo(40 * Second));
+            Assert.That(c.GreenLeftAtMost(1, 100 + 30 * Second, 40 * Second), Is.EqualTo(10 * Second));
+            Assert.That(c.GreenLeftAtMost(1, 100 + 50 * Second, 40 * Second), Is.Zero, "resting on green past it");
+            c.Step(1, 100 + 7 * Second, t, new[] { 0, 1 });
+            Assert.That(c.GreenLeftAtMost(1, 100 + 7 * Second, 40 * Second), Is.Zero, "amber");
+        }
+
+        [Test]
         public void ActuatedRestsOnGreenWhileNobodyElseWaits()
         {
             var c = new SignalControl();

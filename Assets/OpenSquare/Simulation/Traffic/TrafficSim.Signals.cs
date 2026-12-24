@@ -158,7 +158,6 @@ namespace OpenSquare.Simulation.Traffic
             foreach (int lane in d.Lanes)
             {
                 int trav = m_Network.LaneTraversable(lane);
-                float length = m_Network.Lanes[lane].Length;
                 // Trams are detected further up the track, so their stage is ready when they arrive (#1259).
                 float reach = m_Network.Lanes[lane].Kind == LaneKind.Tram ? TramSignals.DetectorMetres : DetectorMetres;
                 foreach (int id in m_Queues[trav])
@@ -169,7 +168,8 @@ namespace OpenSquare.Simulation.Traffic
                         continue;
                     }
 
-                    if (length - CurrentDistance(q) > reach)
+                    // To where it waits (#1625, TrafficSim.StopLines.cs). One let go from before a stretch kept clear is on its way over it: the green stays for it.
+                    if (ToWaitPlace(q, trav, CurrentDistance(q)) > reach && !(q.Granted && HasClearStretch(trav)))
                     {
                         break; // the ones behind are further away
                     }
