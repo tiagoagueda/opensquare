@@ -79,7 +79,28 @@ namespace OpenSquare.Tests
             Assert.That(math.distance(bent.A, road.A), Is.LessThan(1e-3f));
             Assert.That(FromCentre(bent.D), Is.EqualTo(10.75f - RingGeometry.InsideMetres).Within(0.01f));
             float3 inwards = math.normalize(s_Centre - bent.D);
-            Assert.That(math.dot(math.normalize(bent.D - bent.C).xz, inwards.xz), Is.GreaterThan(0.99f), "straight in");
+            Assert.That(math.dot(math.normalize(bent.D - bent.C).xz, inwards.xz), Is.EqualTo(0.8f).Within(0.01f), "no steeper a slant than an entry may have");
+            Assert.That(RingGeometry.Stray(road, bent, s_Centre, 27.5f), Is.InRange(1f, RingGeometry.MaxStray));
+
+            // Once over the new ring, so one arm comes of it.
+            int crossings = 0;
+            for (int i = 1; i <= 200; i++)
+            {
+                if (FromCentre(bent.Position((i - 1) / 200f)) >= 10.75f != FromCentre(bent.Position(i / 200f)) >= 10.75f) crossings++;
+            }
+
+            Assert.That(crossings, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ALongWindingRoadBentInKeepsItsShape()
+        {
+            // An S of 300 m that meets the old ring at a slant of some 50 degrees.
+            float3 end = On(0f, 21.25f);
+            var road = new Bezier3(end + new float3(150f, 0f, 220f), end + new float3(10f, 0f, 190f), end + new float3(64f, 0f, 77f), end);
+            Bezier3 bent = RingGeometry.BentIn(road, s_Centre, 10.75f);
+            Assert.That(RingGeometry.Stray(road, bent, s_Centre, 27.5f), Is.LessThan(RingGeometry.MaxStray));
+            Assert.That(RingGeometry.Stray(road, road, s_Centre, 27.5f), Is.LessThan(0.5f));
         }
     }
 }

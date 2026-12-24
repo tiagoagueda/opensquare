@@ -46,6 +46,9 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>What is left of the roundabout there lies on no circle, so it has no centre to be redesigned about (issue #737).</summary>
             BrokenRing,
+
+            /// <summary>A road that met the old ring would have to be moved too far, or over another road, to reach the smaller one (issue #737).</summary>
+            RoadMoves,
         }
 
         public Problem Issue;

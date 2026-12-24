@@ -1245,6 +1245,7 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutPlan.Problem.JunctionTooClose => Translations.T("A junction is too close to the ring."),
             RoundaboutPlan.Problem.SameDesign => Translations.T("This roundabout has that design already."), // #737
             RoundaboutPlan.Problem.BrokenRing => Translations.T("This roundabout is no longer a whole ring: take it away and build it again."),
+            RoundaboutPlan.Problem.RoadMoves => Translations.T("A road here would have to move too far to reach the smaller ring."),
             _ => string.Empty,
         };
 

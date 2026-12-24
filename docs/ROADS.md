@@ -1581,10 +1581,12 @@ the same centre, so the roundabout tool, the junction page's row on a ring's
 node, `road roundabout <size> here` and a request to the state all do it. The
 centre is that of the circle the ring's segments lie on; a ring whose nodes
 have been moved off a circle by more than 0.75 m is refused, as is the design
-it already has. Its roads are cut back to a bigger ring. To a smaller one they
+it already has (unless a piece of the ring is missing: it is then built whole again). Its roads are cut back to a bigger ring. To a smaller one they
 are carried on along their own curve; one that would pass the new ring by, or
-meet it at a slant, is drawn anew over its length to run straight in, except on a
-bridge or in a tunnel, where the design is refused. The new stretches are graded,
+meet it at too steep a slant, is drawn anew over its length, keeping its shape and
+moved over towards its end. The design is refused where that road is on a bridge, in a
+tunnel or a landmark's, or would come to lie in water, over another road or more than
+12 m from where it ran (`RingGeometry.MaxStray`). The new stretches are graded,
 and are in the earthworks. The new ring keeps the old one's street name, utility
 lines, trolleybus wires and state ownership; the roads keep their names, age,
 lane controls and the filters at their far ends. The owner pays the new ring
@@ -2061,10 +2063,10 @@ changes and pays for it.
 | --- | --- | --- |
 | Build a road (`BuildRoadCommand`) | `roads.build`; a state road needs `state.roads` | Its owner |
 | Rebuild it (`SetCrossSectionCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
-| Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone |
+| Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
-| Make a junction a roundabout from the junction page (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone |
+| Make a junction a roundabout from the junction page (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 
 In normal play only the central government holds `state.roads`, so the
 mayor cannot build, change or remove trunk roads and motorways (their
@@ -3498,8 +3500,9 @@ White paint is the road material's marking submesh; yellow is submesh 10
   raised entry splitters); a spiral line is drawn wherever a road joins at a
   ring segment's end, even a one-way road that only enters; lights on the
   ring itself are not drawn; and the island is plain grass (no planting,
-  monument or player decoration). An existing ring cannot be changed to another
-  design yet.
+  monument or player decoration). A redesigned ring (#737) loses
+  the settings made at the old one's nodes, and a ring imported from
+  OpenStreetMap cannot be redesigned.
 - On viaducts: ramps leave or join through a junction, not as a lane
   tapering off beside the deck (no auxiliary lanes or gores yet); junctions
   in the air are drawn as a flat deck on the node's pier, without the

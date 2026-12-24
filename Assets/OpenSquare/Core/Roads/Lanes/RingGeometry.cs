@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A road carried on goes this far inside the new ring's centre line, so it surely crosses it, metres.</summary>
         public const float InsideMetres = 1.5f;
 
+        /// <summary>The cosine of the steepest slant a road may meet the ring at.</summary>
+        const float LeastStraight = 0.8f;
+
         /// <summary>
         /// The circle on XZ nearest to <paramref name="points"/> (least squares); false for fewer
         /// than three, points in a line, or points that lie more than
@@ -105,7 +108,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     t = next;
                     // Meeting the ring at a steep angle would make no entry a driver knows.
                     float3 inwards = math.normalizesafe(new float3(centre.x - p.x, 0f, centre.z - p.z));
-                    return math.dot(curve.Direction(next), inwards) > 0.8f;
+                    return math.dot(curve.Direction(next), inwards) > LeastStraight;
                 }
 
                 previous = p;
@@ -115,9 +118,13 @@ namespace OpenSquare.Core.Roads.Lanes
             return false;
         }
 
+        /// <summary>A road bent to a smaller ring may leave the ground it ran on by this much outside the old ring, metres.</summary>
+        public const float MaxStray = 12f;
+
         /// <summary>
-        /// The road drawn anew from its start to a point just inside the new ring, straight in from
-        /// where it met the old one: for a road that curves too much to be carried on as it runs.
+        /// The road drawn anew from its start to a point just inside the new ring, abreast of where it met the
+        /// old one: for a road that would pass the new ring by if carried on as it runs. It keeps its own shape,
+        /// moved over only towards its end, and comes in at the slant it had, or the steepest an entry may have.
         /// </summary>
         public static Bezier3 BentIn(in Bezier3 curve, float3 centre, float radius)
         {
@@ -125,9 +132,35 @@ namespace OpenSquare.Core.Roads.Lanes
             float3 end = new float3(centre.x, 0f, centre.z) + outwards * math.max(0f, radius - InsideMetres);
             end.y = curve.D.y;
             float chord = math.sqrt(Bezier3.DistanceSqXZ(curve.A, end));
-            float3 first = curve.Direction(0f) * (chord / 3f);
-            float3 last = outwards * (chord / 3f);
-            return new Bezier3(curve.A, curve.A + first, end + last, end);
+            float handle = math.sqrt(Bezier3.DistanceSqXZ(curve.C, curve.D));
+            float3 back = math.normalizesafe(new float3(curve.C.x - curve.D.x, 0f, curve.C.z - curve.D.z), outwards);
+            float straight = math.dot(back, outwards);
+            if (straight < LeastStraight)
+            {
+                float3 aside = math.normalizesafe(back - outwards * straight);
+                back = outwards * LeastStraight + aside * math.sqrt(1f - LeastStraight * LeastStraight);
+            }
+
+            handle = handle < 1e-3f ? chord / 3f : math.min(handle, chord * 0.6f);
+            return new Bezier3(curve.A, curve.B, end + back * handle, end);
+        }
+
+        /// <summary>
+        /// How far <paramref name="bent"/> leaves the road it takes the place of, metres, outside
+        /// <paramref name="radius"/> of <paramref name="centre"/>: within it was the old ring.
+        /// </summary>
+        public static float Stray(in Bezier3 road, in Bezier3 bent, float3 centre, float radius)
+        {
+            const int steps = 32;
+            float most = 0f;
+            for (int i = 1; i <= steps; i++)
+            {
+                float3 p = bent.Position(i / (float)steps);
+                if (Radius(p, centre) <= radius) continue;
+                most = math.max(most, math.sqrt(Bezier3.DistanceSqXZ(road.Position(road.ClosestT(p)), p)));
+            }
+
+            return most;
         }
 
         static float Radius(float3 p, float3 centre) => math.sqrt(Bezier3.DistanceSqXZ(p, centre));

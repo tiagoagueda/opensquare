@@ -352,6 +352,7 @@ namespace OpenSquare.Commands
             RoundaboutPlan.Problem.JunctionTooClose => Translations.Mark("A junction is too close to the ring."),
             RoundaboutPlan.Problem.SameDesign => Translations.Mark("This roundabout has that design already."),
             RoundaboutPlan.Problem.BrokenRing => Translations.Mark("This roundabout is no longer a whole ring: take it away and build it again."),
+            RoundaboutPlan.Problem.RoadMoves => Translations.Mark("A road here would have to move too far to reach the smaller ring."),
             _ => null,
         };
 

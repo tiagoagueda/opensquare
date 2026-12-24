@@ -169,6 +169,42 @@ namespace OpenSquare.Tests
             Assert.That(Segments().Count, Is.EqualTo(segments));
         }
 
+        /// <summary>A two-lane ring with one road that meets it at 60 degrees: carried on as it runs it would pass a compact ring by.</summary>
+        float3 SlantingRoad()
+        {
+            Assert.That(Build(float3.zero, RoundaboutSize.TwoLane, out _), Is.True);
+            float rc = RoundaboutDesign.Spec(RoundaboutSize.TwoLane).CentreRadius;
+            var far = new float3(rc + 35f, 0, 60f);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(far, new float3(rc, 0, 0))), Is.GreaterThan(0));
+            return far;
+        }
+
+        [Test]
+        public void ARoadThatWouldPassTheSmallerRingByIsBentToIt()
+        {
+            float3 far = SlantingRoad();
+            Assert.That(Build(float3.zero, RoundaboutSize.Compact, out RoundaboutPlan plan), Is.True, plan.Issue.ToString());
+            float rc = RoundaboutDesign.Spec(RoundaboutSize.Compact).CentreRadius;
+            var roads = Segments().Where(s => !RoundaboutDesign.IsRing(s.section)).ToList();
+            Assert.That(roads.Count, Is.EqualTo(1));
+            Bezier3 curve = roads[0].data.Curve;
+            float3 outer = math.lengthsq(curve.A.xz) > math.lengthsq(curve.D.xz) ? curve.A : curve.D;
+            float3 inner = math.lengthsq(curve.A.xz) > math.lengthsq(curve.D.xz) ? curve.D : curve.A;
+            Assert.That(math.distance(outer.xz, far.xz), Is.LessThan(0.1f), "its far end stays");
+            Assert.That(math.length(inner.xz), Is.EqualTo(rc).Within(0.1f));
+        }
+
+        [Test]
+        public void ARingWithAPieceMissingIsBuiltWholeAgain()
+        {
+            Crossroads();
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out _), Is.True);
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, Ring()[0].data.Curve.Position(0.5f), 2f), Is.True);
+            Assert.That(Ring().Count, Is.EqualTo(3));
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out RoundaboutPlan plan), Is.True, plan.Issue.ToString());
+            AssertRing(RoundaboutSize.SingleLane);
+        }
+
         [Test]
         public void ThePageRedesignsItFromANodeOfTheRing()
         {

@@ -75,7 +75,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 plan.Replaces = old;
                 plan.Centre = OnGround(old.Whole ? old.Centre : p);
-                if (!old.Whole || old.Size == size)
+                if (!old.Whole || (old.Closed && old.Size == size))
                 {
                     plan.Issue = old.Whole ? RoundaboutPlan.Problem.SameDesign : RoundaboutPlan.Problem.BrokenRing;
                     return plan;
@@ -153,10 +153,10 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (old != null && old.Segments.Contains(entity)) continue;
                 var cut = new RoundaboutCut { Segment = entity, Data = standing };
-                if (old != null && (old.Nodes.Contains(standing.Start) || old.Nodes.Contains(standing.End)) && !CarryOnToRing(em, old, rc, cut))
+                if (old != null && (old.Nodes.Contains(standing.Start) || old.Nodes.Contains(standing.End)))
                 {
-                    plan.Issue = RoundaboutPlan.Problem.OnStructure;
-                    return plan;
+                    plan.Issue = CarryOnToRing(em, old, rc, cut);
+                    if (!plan.Valid) return plan;
                 }
 
                 RoadSegment data = cut.Data;

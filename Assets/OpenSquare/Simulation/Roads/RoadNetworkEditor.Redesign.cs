@@ -28,6 +28,9 @@ namespace OpenSquare.Simulation.Roads
             public CrossSection Section;
             public RoundaboutSize Size;
 
+            /// <summary>False when a piece of it is missing: the same design may then be built again.</summary>
+            public bool Closed;
+
             /// <summary>False when what is left of the ring lies on no circle (its roads were moved): it can't be redesigned.</summary>
             public bool Whole;
 
@@ -133,16 +136,18 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            ring.Closed = ring.Segments.Count == ring.Nodes.Count;
             ring.Whole = RingGeometry.TryFit(points, out ring.Centre, out ring.Radius);
             return ring;
         }
 
         /// <summary>
         /// A road that meets the old ring, carried on inwards where the new ring's centre line lies
-        /// nearer the centre than its end. False when it can't be: a bridge or a tunnel on a road that
-        /// would have to be bent.
+        /// nearer the centre than its end. What is in the way when it can't be: a road that would have to
+        /// be bent is on a bridge, in a tunnel or a landmark's, or would come to lie in water, over another
+        /// road or too far from where it ran.
         /// </summary>
-        static bool CarryOnToRing(EntityManager em, StandingRing old, float radius, RoundaboutCut cut)
+        static RoundaboutPlan.Problem CarryOnToRing(EntityManager em, StandingRing old, float radius, RoundaboutCut cut)
         {
             cut.StartOnRing = old.Nodes.Contains(cut.Data.Start);
             cut.EndOnRing = old.Nodes.Contains(cut.Data.End);
@@ -158,9 +163,18 @@ namespace OpenSquare.Simulation.Roads
 
             if (bend)
             {
-                if (cut.Data.Vertical.Elevates() || cut.Data.Vertical.Tunnels() || em.HasComponent<Underground.RoadTunnel>(cut.Segment)) return false;
+                if (cut.Data.Vertical.Elevates() || cut.Data.Vertical.Tunnels() || em.HasComponent<Underground.RoadTunnel>(cut.Segment) ||
+                    IsLandmarkDeck(em, cut.Segment)) return RoundaboutPlan.Problem.OnStructure;
                 if (cut.EndOnRing) curve = RingGeometry.BentIn(curve, old.Centre, radius);
                 if (cut.StartOnRing) curve = RingGeometry.BentIn(curve.Reversed(), old.Centre, radius).Reversed();
+                if (!InsideMap(curve)) return RoundaboutPlan.Problem.OutsideMap;
+                if (!IsBuildable(curve)) return RoundaboutPlan.Problem.Water;
+                if (RingGeometry.Stray(cut.Data.Curve, curve, old.Centre, old.Radius + old.Section.HalfWidth) > RingGeometry.MaxStray ||
+                    CrossesAnother(em, old, cut, curve))
+                {
+                    return RoundaboutPlan.Problem.RoadMoves;
+                }
+
                 cut.Data.Curve = curve;
                 cut.Data.Length = curve.Length();
 
@@ -169,10 +183,10 @@ namespace OpenSquare.Simulation.Roads
                 cut.OldTo = 0f;
                 cut.Extended = true;
                 cut.Bent = true;
-                return true;
+                return RoundaboutPlan.Problem.None;
             }
 
-            if (from >= 0f && to <= 1f) return true;
+            if (from >= 0f && to <= 1f) return RoundaboutPlan.Problem.None;
             cut.From = from;
             cut.To = to;
             cut.OldFrom = (0f - from) / (to - from);
@@ -180,7 +194,22 @@ namespace OpenSquare.Simulation.Roads
             cut.Data.Curve = RingGeometry.Range(curve, from, to);
             cut.Data.Length = cut.Data.Curve.Length();
             cut.Extended = true;
-            return true;
+            return RoundaboutPlan.Problem.None;
+        }
+
+        /// <summary>Whether a road drawn anew as <paramref name="bent"/> would cross one outside the old ring that it does not cross now: they would lie over each other with no junction.</summary>
+        static bool CrossesAnother(EntityManager em, StandingRing old, RoundaboutCut cut, in Bezier3 bent)
+        {
+            var now = new HashSet<Entity>();
+            foreach (var crossing in CollectCrossings(em, cut.Data.Curve, cut.Data.Length, cut.Data.Start, cut.Data.End)) now.Add(crossing.segment);
+            float within = old.Radius + old.Section.HalfWidth;
+            foreach (var crossing in CollectCrossings(em, bent, bent.Length(), cut.Data.Start, cut.Data.End))
+            {
+                if (crossing.segment != cut.Segment && !old.Segments.Contains(crossing.segment) && !now.Contains(crossing.segment) &&
+                    Bezier3.DistanceSqXZ(crossing.point, old.Centre) > within * within) return true;
+            }
+
+            return false;
         }
 
         /// <summary>The stretches of new road between where a carried-on road ended and the new ring, from what its pieces will be; for the bill and the grading.</summary>
