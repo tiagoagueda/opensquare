@@ -11,6 +11,7 @@ category = "other"
 guide = [
   "guide/approval-and-elections.toml",
   "guide/calendar-and-pace.toml",
+  "guide/calendar.toml",
   "guide/city-problems.toml",
   "guide/demand-and-zoning.toml",
   "guide/department-shares.toml",
