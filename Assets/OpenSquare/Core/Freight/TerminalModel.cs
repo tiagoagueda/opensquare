@@ -85,6 +85,10 @@ namespace OpenSquare.Core.Freight
         /// <summary>The old yard it was made from, and the building of the firm whose siding it is; 0 for none.</summary>
         public long Facility;
         public long Firm;
+
+        /// <summary>No firm is in the building of a firm's siding (<see cref="Firm"/>): it is closed, nobody is hired there and the city pays its upkeep.</summary>
+        public bool FirmGone;
+
         public YardConnection Connection;
 
         /// <summary>
@@ -411,7 +415,8 @@ namespace OpenSquare.Core.Freight
         {
             bool any = false;
             foreach (TerminalTrack t in Tracks) any |= WorkedAt(t, rolling);
-            return !any ? rolling ? NoRamp : NoPlace
+            return Firm != 0 && FirmGone ? NoFirm
+                : !any ? rolling ? NoRamp : NoPlace
                 : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
                 : LegacyAccess ? null : !Connected ? NotConnected : NeedsConnection ? NoConnection : null;
         }
@@ -449,6 +454,8 @@ namespace OpenSquare.Core.Freight
             return mark;
         }
 
+        // TRANSLATORS: why a firm's own railway siding is closed: the firm has left the building; it opens again when another firm moves in.
+        static readonly string NoFirm = Translations.Mark("No firm is in its building");
         // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
         static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");
         // TRANSLATORS: what a railway terminal for lorries still needs before it opens: a ramp at the end of a track, over which lorries drive onto the train.
