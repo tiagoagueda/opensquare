@@ -112,7 +112,7 @@ Case studies the format was checked against: a player's copy, station presets, a
 - The keys mean what they mean in `asset.toml` (`[landmark]`, `[location]`, `[attraction]`). The location has no heading: the file's frame faces north and each piece has its own `yaw`.
 - **`unique`** counts the whole. A unit's own `unique` reads as "part of the whole".
 - **`exempt`** lists the sets of limits the landmark is free of, so a file cannot waive more than it declares. Sets (t): `platforms` (the region's platform limits, X1 of #1362), `waterworks` (cutting and embankment depth, chamber size, wall and dam heights), `tunnels`. `true` is read as `["platforms"]`. It is honoured only for a file a package ships, never the player's own. That last rule rests on the package id (`player.*.my-content`): it is a convention, not a guard.
-- **`stands_in_for`** names assets or blueprints. A placed located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. Two blueprints for one place: the first in load order is placed, as for assets.
+- **`stands_in_for`** names assets or blueprints. A located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. It does so whether or not it fits the map, so a file that asks for all of it (`off_map`) is not replaced by loose pieces at a map's edge. Two blueprints for one place: the first in load order is placed, as for assets.
 - **`since`, `until`**: the years the real thing stands, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before its year a landmark is absent; when the year comes it is offered to its keeper.
 - **`attraction`** is the visitor data of the whole. Its units' own visitor data is ignored while they are part of it. Upkeep and damage stay per unit (section 8.8).
 - **`hold_from_release`**: the hold stays on each unit's asset, which is the file that must not ship. A blueprint is held when any of its units is; the key here holds a whole whose units are free.
@@ -723,7 +723,7 @@ Beyond reading and writing the format:
 
 Old content is not converted at once. Eight trials come first, and the rest follows what they teach.
 
-1. **A long bridge**: the Vasco da Gama as one blueprint. First.
+1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches.
 2. A landmark station.
 3. An airport recipe. After PR #1582 is on main, agreed with the airports work before it starts.
 4. A flight of locks.
