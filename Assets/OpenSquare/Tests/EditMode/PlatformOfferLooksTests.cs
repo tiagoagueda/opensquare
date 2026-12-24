@@ -132,6 +132,8 @@ namespace OpenSquare.Tests
             float lowest = float.MaxValue;
             for (int i = 0; i < t.Count; i += 3)
             {
+                float3 a = sweep.Vertices[t[i]], b = sweep.Vertices[t[i + 1]], c = sweep.Vertices[t[i + 2]];
+                if (math.lengthsq(math.cross(b - a, c - a)) < 1e-8f) continue; // where a wall runs out into the ground, half its quad has no size
                 Assert.That(sweep.Faces(t[i], t[i + 1], t[i + 2], sweep.Normals[t[i]]), Is.True, "seen from outside");
                 float3 middle = (sweep.Vertices[t[i]] + sweep.Vertices[t[i + 1]] + sweep.Vertices[t[i + 2]]) / 3f - new float3(side * 3.5f, 0f, 25f);
                 Assert.That(math.dot(middle * new float3(1f, 0f, 1f), sweep.Normals[t[i]]), Is.GreaterThan(0f), "and facing out of the platform");
