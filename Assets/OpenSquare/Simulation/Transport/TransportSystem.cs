@@ -543,6 +543,7 @@ namespace OpenSquare.Simulation.Transport
                 edges[end.id] = new float2(end.x, end.z);
             }
 
+            var parcelStops = new Dictionary<long, PlatformStop?>();
             BusLineInput Input(int number, long yard, long end, int count, int headway)
             {
                 var input = new BusLineInput
@@ -558,6 +559,9 @@ namespace OpenSquare.Simulation.Transport
                     OutsideKm = RailFreight.OutsideKm,
                 };
                 input.Stops.Add((yard, at[yard]));
+                // A parcel train calls at its platform (#1363).
+                if (!parcelStops.TryGetValue(yard, out PlatformStop? calls)) parcelStops[yard] = calls = terminals.TryGetValue(yard, out Core.Freight.TerminalModel work) ? Freight.FreightQueries.ParcelStop(em, work) : null;
+                if (calls.HasValue) input.Platforms[yard] = (calls.Value, null);
                 return input;
             }
 
@@ -572,6 +576,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (Core.Freight.FreightLinePlan p in plan)
             {
                 BusLineInput input = Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds);
+                input.Service = p.Service;
                 if (p.Service == Core.Freight.TerminalServiceKind.RollingRoad) AsRollingRoad(input, rolling[p.Yard], RollingRoadHeadway(p, rolling[p.Yard], edges[p.End]));
                 lines.Add(input);
             }

@@ -235,14 +235,24 @@ namespace OpenSquare.Presentation.Transport
                     return;
                 }
 
-                // Parcels are worked on a drawn platform, which is not built yet (#1363, L4b).
-                if (p.Host != LoadingHost.Track) return;
+                float raised = 0f;
+                if (p.Host == LoadingHost.Platform)
+                {
+                    // Belts, lifts and cages stand on the deck of the platform, where the place is now; a closed one shows nothing.
+                    ParcelStretch on = FreightQueries.ParcelsOn(em, p);
+                    if (on.Closed != null) return;
+                    raised = PlatformView.Top(em.GetComponentData<Platform>(on.Platform), StationQueries.Track(em, on.Segment)?.Section);
+                    p = FreightQueries.Now(em, p);
+                }
+
+                int first = m_Placed.Count;
                 PlatformTrack track = StationQueries.Track(em, p.Segment);
                 float length = p.To - p.From;
                 FreightPartModels.Pieces(p.Kind, length, p.Width, PositionsOf(p, length), p.Flags, fill, m_Pieces);
                 FreightPartPoses.Masts(p.Kind, length, p.Width, m_Pieces);
                 if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
                 FreightPartPoses.Beside(track, p.From, p.To, p.Side, p.Width, m_Pieces, m_Placed);
+                FreightPartPoses.Raise(m_Placed, first, raised);
             }
             else if (em.HasComponent<FreightStorage>(e))
             {

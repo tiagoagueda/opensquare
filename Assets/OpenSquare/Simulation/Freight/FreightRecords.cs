@@ -126,6 +126,7 @@ namespace OpenSquare.Simulation.Freight
             foreach (FreightTerminalState.Place p in record.Places)
             {
                 if (p.Host == LoadingHost.Ground) points.Add(new float2(p.CentreX, p.CentreZ));
+                else if (p.Host == LoadingHost.Platform) points.Add(new float2(p.EndAX + p.EndBX, p.EndAZ + p.EndBZ) * 0.5f);
                 else if (TrackOf(em, p, out _) is PlatformTrack track) points.Add(track.Curve.Position(track.Arc.TAt((p.From + p.To) * 0.5f)).xz);
             }
 
@@ -171,6 +172,8 @@ namespace OpenSquare.Simulation.Freight
             {
                 FreightTerminalState.Store s = one.Stores[0];
                 if (FreightQueries.ById<FreightStorage>(em, (long)s.Id) != Entity.Null) return false;
+                if (s.Kind != FreightStorageKind.Shed && FreightQueries.IsOther(em, terminal, false)) reason = FreightPartChecks.NotHere;
+                if (reason != null) return false;
                 var ground = new List<Rect2> { FreightQueries.GroundOf(new float2(s.CentreX, s.CentreZ), new float2(s.SizeX, s.SizeZ), s.Yaw) };
                 reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal));
                 if (reason != null) return false;
@@ -200,6 +203,8 @@ namespace OpenSquare.Simulation.Freight
         static string Refusal(EntityManager em, in FreightTerminalState.Place p, Entity terminal, Entity lot, out Entity segment, out Entity platform)
         {
             segment = platform = Entity.Null;
+            // Its terminal may have become one of the other sort since: goods and parcels are never worked at one.
+            if (p.Kind != LoadingPlaceKind.GoodsDockRoad && FreightQueries.IsOther(em, terminal, p.Kind == LoadingPlaceKind.ParcelPlatform)) return LoadingPlaceChecks.NotHere;
             float height = FreightQueries.HeightOf(p.Kind);
             var ground = new List<Rect2>();
             if (p.Host == LoadingHost.Ground)
@@ -208,17 +213,19 @@ namespace OpenSquare.Simulation.Freight
                 return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal));
             }
 
+            if (p.Host == LoadingHost.Platform)
+            {
+                // It comes back with its platform gone too, and is closed until there is one.
+                segment = FreightQueries.ById<RoadSegment>(em, (long)p.Segment);
+                platform = FreightQueries.ById<Platform>(em, (long)p.Platform);
+                return FreightQueries.ParcelRefusal(em, ToPlace(p, terminal, segment, platform), Entity.Null);
+            }
+
             PlatformTrack track = TrackOf(em, p, out segment);
             if (track == null) return FreightQueries.NoTrack;
             FreightTrackRole role = FreightQueries.RoleOf(em, segment);
             if (role != FreightTrackRole.None && role != FreightTrackRole.Loading && role != FreightTrackRole.Siding) return LoadingPlaceChecks.OtherUse;
             if (FreightQueries.Overlapping(em, segment, p.Side, p.From, p.To, Entity.Null) != Entity.Null) return FreightQueries.PlaceThere;
-            if (p.Host == LoadingHost.Platform)
-            {
-                platform = FreightQueries.ById<Platform>(em, (long)p.Platform);
-                return platform == Entity.Null ? FreightQueries.NoTrack : null;
-            }
-
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);
             return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot);

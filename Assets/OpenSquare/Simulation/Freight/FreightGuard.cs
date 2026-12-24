@@ -151,6 +151,8 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity e in parts)
             {
                 if (!FreightQueries.MayReach(em, e, reach, room)) continue;
+                // A parcel place lies on a platform, which keeps track and roads off by itself.
+                if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Host == LoadingHost.Platform) continue;
                 ground.Clear();
                 FreightQueries.Footprint(em, e, ground);
                 float keeps = room, inset = 0f;
@@ -224,7 +226,7 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity e in FreightQueries.All<LoadingPlace>(em))
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
-                if ((p.Flags & PlaceFlags.Exempt) != 0 || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<LandmarkDeck>(p.Segment)) continue;
+                if ((p.Flags & PlaceFlags.Exempt) != 0 || p.Host == LoadingHost.Platform || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<LandmarkDeck>(p.Segment)) continue;
                 if (assetIds.Contains(em.GetComponentData<LandmarkDeck>(p.Segment).AssetId)) return PlaceOnDeck;
             }
 

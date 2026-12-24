@@ -568,6 +568,7 @@ older city stays.
 | Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
 | What tracks are for | Click a track, or paint along several | The roles and ordinary track |
 | Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Parcels (a kind of loading place) | Drag along a station platform; a click builds the shortest. The ends of a built one can be dragged | Kind; it is as wide as the platform |
 | Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
 | Lorry gate | Click by a street | Lanes |
 | Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
@@ -797,6 +798,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   closed (a click opens the firm's card), who pays the upkeep, what handling a
   tonne costs there and at a public terminal, and which of the firm's goods it
   takes and does not;
+- for parcels, how much of the platform each place has, in amber why it is closed,
+  and the passenger lines that stop at the same platform
+  (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, and the kinds its places work that no wagon carries;
 - its trains, the wagons of one, how often it is divided, the lorries served at

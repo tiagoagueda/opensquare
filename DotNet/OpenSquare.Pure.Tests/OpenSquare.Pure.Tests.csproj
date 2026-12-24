@@ -126,6 +126,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FirmSidingTradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalBudgetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalDeterminismTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ParcelServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundFrameTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaCargoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLorryTests.cs" />

@@ -18,13 +18,15 @@ namespace OpenSquare.Core.Freight
             bool import = direction == FreightDirection.Import;
             MapPoint link = import ? shipment.From : shipment.To;
             if (shipment.Terminal != 0 && book.TryRoute(link, shipment.Terminal, out route)) return true;
+            if (shipment.Stock == StockClass.Parcels && book.TryParcelRoute(link, good, import ? shipment.To : shipment.From, out route)) return true;
             return book.TryRoute(link, good, import ? shipment.To : shipment.From, direction, out route);
         }
 
-        /// <summary>What a rail shipment travels as: what it was booked as, else what the terminal would take it as, else its own wagons'.</summary>
+        /// <summary>What a rail shipment travels as: parcels at a parcel terminal and nowhere else (#1363); otherwise what it was booked as, else what the terminal would take it as, else its own wagons'.</summary>
         public static StockClass StockOf(in Shipment shipment, GoodDef good, in FreightRoute route)
         {
-            if (shipment.Stock != StockClass.None) return shipment.Stock;
+            if (route.Service == TerminalServiceKind.Parcels) return StockClass.Parcels;
+            if (shipment.Stock != StockClass.None && shipment.Stock != StockClass.Parcels) return shipment.Stock;
             StockClass there = route.Work?.StockOf(good, DirectionOf(shipment), null) ?? StockClass.None;
             return there != StockClass.None ? there : StockClasses.Of(good, false);
         }

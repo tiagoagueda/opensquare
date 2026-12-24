@@ -22,7 +22,7 @@ namespace OpenSquare.Core.Freight
         public int Trains;
         public int HeadwaySeconds;
 
-        /// <summary>What it carries: goods, or whole lorries with their drivers (<see cref="RollingRoadLines"/>).</summary>
+        /// <summary>What it runs for, a line for each: goods, parcels, or whole lorries with their drivers (<see cref="RollingRoadLines"/>).</summary>
         public TerminalServiceKind Service;
     }
 
@@ -52,10 +52,10 @@ namespace OpenSquare.Core.Freight
             var open = new List<FreightPlace>();
             var points = new List<(long key, MapPoint at)>();
             var terminals = new List<TerminalModel>();
-            var sidings = new List<TerminalModel>();
+            var apart = new List<TerminalModel>();
             foreach (FreightPlace y in yards)
             {
-                if (y.Work != null && y.Work.Firm != 0) sidings.Add(y.Work);
+                if (y.Work != null && (y.Work.Firm != 0 || OpenForParcels(y.Work))) apart.Add(y.Work);
                 if (y.Work != null && !OpenForGoods(y.Work)) continue;
                 open.Add(y);
                 points.Add((y.Key, y.At));
@@ -70,11 +70,11 @@ namespace OpenSquare.Core.Freight
             }
 
             // The rolling roads' lines come last (RollingRoadLines), under numbers of their own.
-            // A firm's siding has a line of its own and is never an end's.
+            // A firm's siding and a parcel terminal have a line of their own and are never an end's.
             var served = new List<TerminalModel>(terminals);
-            served.AddRange(sidings);
+            served.AddRange(apart);
             List<TerminalService> services = FreightRouting.Services(served, null, ends, Reaches);
-            services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
+            services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods && s.Kind != TerminalServiceKind.Parcels);
             foreach ((long id, MapPoint at) in ends)
             {
                 int number = RailFreight.LineNumberFor(id);
@@ -103,7 +103,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalService s in services)
             {
                 if (!used.Add(s.Line)) continue;
-                lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds });
+                lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds, Service = s.Kind });
             }
 
             int goodsLines = lines.Count;
@@ -114,6 +114,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Whether goods trains of the city's own lines call there: a terminal with a place for them, open, and neither a firm's siding nor for parcels.</summary>
         public static bool OpenForGoods(TerminalModel t) => t.Firm == 0 && !t.Parcels && t.HasGoodsPlaces && t.Missing == null;
+
+        /// <summary>Whether parcel trains call there: a city's own parcel terminal, open. It has its own line and no other calls.</summary>
+        public static bool OpenForParcels(TerminalModel t) => t != null && t.Firm == 0 && t.Parcels && t.Missing == null;
 
         // Its trains are the terminal's (2 to 6 by what it holds), also where several ends have their line to it: at least one each, the first lines the rest.
         // The lines from goodsLines on are the rolling roads': a terminal's goods trains share with its own, where that runs.
