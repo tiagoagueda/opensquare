@@ -14,6 +14,7 @@ using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
+using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -207,7 +208,15 @@ namespace OpenSquare.Presentation.Tools
             if (m_Found != null && world != null && world.IsCreated)
             {
                 if (!Holds(From)) From = m_Found.Rows.Count > 0 ? m_Found.Rows[0].Key : (ReplaceKey?)null;
-                if (From.HasValue) Choose(world.EntityManager, From.Value);
+                if (From.HasValue)
+                {
+                    // Indexed: each road is looked up by its point and priced, and there may be 500 of them.
+                    RoadNetworkEditor.WithSpatialIndex(world.EntityManager, () =>
+                    {
+                        Choose(world.EntityManager, From.Value);
+                        return true;
+                    });
+                }
             }
 
             m_ItemsStale = true;

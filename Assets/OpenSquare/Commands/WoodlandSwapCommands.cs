@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Forestry;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;

@@ -6,6 +6,7 @@ using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Tests
@@ -87,7 +88,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TheNewRoadKeepsWhatIsThePlaces()
         {
-            CrossSection old = Preset(RoadPresets.LocalStreet).WithModule(UtilityKind.Water, true, 2).WithModule(UtilityKind.Sewer, true)
+            CrossSection old = Preset(RoadPresets.LocalStreet).WithModule(UtilityKind.Water, true, 2).WithModule(UtilityKind.Sewage, true)
                 .WithStreetLights(false).WithNoiseWalls(RoadSide.Left, true, 4f).WithOverhead(OverheadWires.Trolleybus, true);
             old.Link = true;
             CrossSection avenue = Preset(RoadPresets.Avenue);
@@ -108,7 +109,7 @@ namespace OpenSquare.Tests
         [Test]
         public void LinesMoveInUnderANarrowerRoad()
         {
-            CrossSection old = Preset(RoadPresets.Avenue).WithModule(UtilityKind.Water, true, 1).WithModule(UtilityKind.Sewer, true);
+            CrossSection old = Preset(RoadPresets.Avenue).WithModule(UtilityKind.Water, true, 1).WithModule(UtilityKind.Sewage, true);
             CrossSection kept = AreaReplace.Keeping(old, Preset(RoadPresets.NarrowStreet));
             Assert.That(kept.Validate(), Is.Empty);
             Assert.That(kept.Modules.Count, Is.EqualTo(old.Modules.Count));
@@ -122,12 +123,19 @@ namespace OpenSquare.Tests
         public void AOneWayStreetKeepsItsWay()
         {
             CrossSection oneWay = Preset(RoadPresets.OneWayStreet);
-            CrossSection motorway = Preset(RoadPresets.Motorway); // one carriageway
+            CrossSection wider = oneWay.Clone(); // a one-way street of two lanes
+            wider.Id = "test.one-way-wide";
+            int lane = wider.Lanes.FindIndex(l => l.Type == LaneType.Driving);
+            wider.Lanes.Insert(lane, wider.Lanes[lane]);
             LaneDirection Way(CrossSection s) => s.Lanes.Find(l => l.Type == LaneType.Driving).Direction;
-            Assert.That(motorway.IsOneWay, Is.True);
-            Assert.That(Way(AreaReplace.Keeping(oneWay, motorway)), Is.EqualTo(Way(oneWay)));
-            Assert.That(Way(AreaReplace.Keeping(oneWay.Reversed(), motorway)), Is.EqualTo(Way(oneWay.Reversed())));
-            Assert.That(AreaReplace.IsEdited(AreaReplace.Keeping(oneWay.Reversed(), motorway), motorway), Is.False);
+            Assert.That(wider.IsOneWay, Is.True);
+            Assert.That(Way(oneWay.Reversed()), Is.Not.EqualTo(Way(oneWay)));
+            Assert.That(Way(AreaReplace.Keeping(oneWay, wider)), Is.EqualTo(Way(oneWay)));
+            CrossSection turned = AreaReplace.Keeping(oneWay.Reversed(), wider);
+            Assert.That(Way(turned), Is.EqualTo(Way(oneWay.Reversed())));
+            Assert.That(AreaReplace.IsEdited(turned, wider), Is.False);
+            CrossSection avenue = Preset(RoadPresets.Avenue);
+            Assert.That(AreaReplace.IsEdited(AreaReplace.Keeping(oneWay.Reversed(), avenue), avenue), Is.False, "a two-way road is laid as its preset");
         }
 
         [Test]
@@ -158,6 +166,9 @@ namespace OpenSquare.Tests
             AssetDefinition quay = Prop("quay");
             quay.Port = new PortSpec();
             Assert.That(AreaReplace.TryKindOf(quay, out _), Is.False);
+            AssetDefinition kiosk = Prop("kiosk");
+            kiosk.Commerce = new AssetCommerce();
+            Assert.That(AreaReplace.TryKindOf(kiosk, out _), Is.False, "a firm keeps shop in it");
             Assert.That(AreaReplace.TryKindOf(new AssetDefinition { Id = "house", Type = BuildingType.Residential }, out _), Is.False);
         }
 

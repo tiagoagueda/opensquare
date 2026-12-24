@@ -250,12 +250,15 @@ namespace OpenSquare.Core.Roads
         /// <summary>
         /// The kind of row a placed asset belongs to; false for what the tool
         /// leaves alone: landmarks, bridges and other assets with decks, ports,
-        /// and anything that is not a prop.
+        /// those with firms, a helipad or an opening span of their own (which
+        /// the city keeps under the asset standing there), and anything that is
+        /// not a prop.
         /// </summary>
         public static bool TryKindOf(AssetDefinition asset, out ReplaceKind kind)
         {
             kind = GreenCover.IsTree(asset) ? ReplaceKind.Trees : ReplaceKind.Props;
-            return asset != null && asset.Type == BuildingType.Prop && !asset.Unique && asset.Decks.Count == 0 && asset.Port == null;
+            return asset != null && asset.Type == BuildingType.Prop && !asset.Unique && asset.Decks.Count == 0 && asset.Port == null
+                   && asset.Commerce == null && asset.Helipad == null && asset.Movable == null;
         }
 
         /// <summary>Whether a placed <paramref name="from"/> may become a <paramref name="to"/>: a tree for a tree, a prop for a prop.</summary>

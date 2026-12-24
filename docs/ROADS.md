@@ -1531,7 +1531,8 @@ The choices are the road, track and prop menus' own, greyed there and here for
 the same reasons (the date, an achievement, the state's office). A railway may
 also become the formation the track tool holds, picked there by its rows of
 tracks, power and gauge. Roundabout rings, gauge changers, landmarks' decks,
-landmarks and ports are left alone.
+landmarks, ports, and props with a shop, a helipad or an opening span of their
+own are left alone.
 
 **Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
 `SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The

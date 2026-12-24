@@ -77,11 +77,17 @@ namespace OpenSquare.Commands
         public IEnumerable<string> PermissionsIn(EntityManager em)
         {
             var seen = new List<string>();
-            foreach (float3 p in Points ?? Array.Empty<float3>())
+            // Indexed: up to 500 points would each read every road of the city otherwise.
+            RoadNetworkEditor.WithSpatialIndex(em, () =>
             {
-                string permission = PermissionAt(em, p, To);
-                if (!seen.Contains(permission)) seen.Add(permission);
-            }
+                foreach (float3 p in Points ?? Array.Empty<float3>())
+                {
+                    string permission = PermissionAt(em, p, To);
+                    if (!seen.Contains(permission)) seen.Add(permission);
+                }
+
+                return true;
+            });
 
             if (seen.Count == 0) seen.Add(Permissions.RoadsBuild);
             return seen;
@@ -95,7 +101,7 @@ namespace OpenSquare.Commands
         public static long BillCents(EntityManager em, Entity segment, CrossSection old, CrossSection to, TerraformContext context)
         {
             CrossSection next = AreaReplace.Keeping(old, to);
-            return NetworkEditUndo.SameBuilt(old, next) ? 0 : RoadBills.RebuildCents(em, segment, next, context, asState: false);
+            return UndoNetworkEditCommand.SameBuilt(old, next) ? 0 : RoadBills.RebuildCents(em, segment, next, context, asState: false);
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -132,7 +138,7 @@ namespace OpenSquare.Commands
                 }
 
                 CrossSection next = AreaReplace.Keeping(was, To);
-                if (NetworkEditUndo.SameBuilt(was, next)) continue; // it is that already
+                if (UndoNetworkEditCommand.SameBuilt(was, next)) continue; // it is that already
                 chosen.Add((p, was, next));
                 bill += RoadBills.RebuildCents(em, segment, next, Context, asState: false);
             }
