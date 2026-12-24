@@ -104,7 +104,8 @@ namespace OpenSquare.Simulation.Roads
             if (version == current.StopVersion) return true;
             ulong stamp = Transport.TransportEditor.StreetStopStamp(Transport.TransportEditor.StopsInStreets(EntityManager), EntityManager) ^
                 Transport.TransportEditor.ParkingTakenStamp(Transport.TransportEditor.ParkingTakenBySegment(EntityManager), EntityManager) ^ // #1403
-                Transport.TransportEditor.BusTracksStamp(Transport.TransportEditor.BusTracksBySegment(EntityManager), EntityManager); // #1558
+                Transport.TransportEditor.BusTracksStamp(Transport.TransportEditor.BusTracksBySegment(EntityManager), EntityManager) ^ // #1558
+                Transport.TransportEditor.RaisedRoadsStamp(Transport.TransportEditor.RaisedRoadsBySegment(EntityManager), EntityManager); // #1562
             if (stamp != current.StreetStopStamp) return false;
             current.StopVersion = version;
             return true;
@@ -401,6 +402,9 @@ namespace OpenSquare.Simulation.Roads
             // Tram tracks buses use along island stops they call at (#1558, C2).
             Dictionary<Entity, List<Core.Transit.BusTrack>> busTracks = Transport.TransportEditor.BusTracksBySegment(em);
             stopStamp ^= Transport.TransportEditor.BusTracksStamp(busTracks, em);
+            // The road raised to kerbside tram stops, where cars and buses slow (#1562, C1).
+            Dictionary<Entity, List<Core.Transit.RaisedRoad>> raisedRoads = Transport.TransportEditor.RaisedRoadsBySegment(em);
+            stopStamp ^= Transport.TransportEditor.RaisedRoadsStamp(raisedRoads, em);
             bool lorryRoutes = AnyLorryRoute(em); // issue #736
             foreach (Entity segment in segmentEntities)
             {
@@ -431,6 +435,7 @@ namespace OpenSquare.Simulation.Roads
                     Stops = stops.TryGetValue(segment, out List<Core.Transit.StopOnStreet> standing) ? standing : null, // issue #1286
                     ParkingTaken = parkingTaken.TryGetValue(segment, out List<Core.Transit.ParkingTaken> taken) ? taken : null, // issue #1403
                     BusTracks = busTracks.TryGetValue(segment, out List<Core.Transit.BusTrack> bused) ? bused : null, // issue #1558
+                    RaisedRoads = raisedRoads.TryGetValue(segment, out List<Core.Transit.RaisedRoad> raised) ? raised : null, // issue #1562
                 });
             }
 

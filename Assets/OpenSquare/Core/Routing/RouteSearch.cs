@@ -42,6 +42,9 @@ namespace OpenSquare.Core.Routing
         /// </summary>
         public bool StepFree;
 
+        /// <summary>The traveller has luggage or a pram (#1520): every way, but stairs and escalators take longer (<see cref="RouteEdge.LuggageSeconds"/>).</summary>
+        public bool Luggage;
+
         /// <summary>Keep the nodes each leg passes (<see cref="RouteResult.PathNodes"/>), to draw the trip (#717); it changes nothing else.</summary>
         public bool KeepPath;
 
@@ -58,6 +61,7 @@ namespace OpenSquare.Core.Routing
             FromHeight = float.NaN;
             ToHeight = float.NaN;
             StepFree = false;
+            Luggage = false;
             KeepPath = false;
         }
     }
@@ -261,6 +265,7 @@ namespace OpenSquare.Core.Routing
             costs ??= new RouteCosts();
             Clear();
             m_StepFree = q.StepFree;
+            m_Luggage = q.Luggage;
             RouteModes modes = q.Modes | RouteModes.Walk;
             bool transit = (modes & RouteModes.Transit) != 0;
             float access = q.AccessMetres > 0f ? q.AccessMetres : DefaultAccessMetres;
@@ -406,7 +411,13 @@ namespace OpenSquare.Core.Routing
         // Whether the search under way is for a traveller who needs step-free access (#1391).
         bool m_StepFree;
 
-        /// <summary>The edge's cost as <see cref="RouteCosts.Cost"/>, plus, for a step-free traveller, its wait for assistance (weighed as waiting).</summary>
+        // Whether it is for one with luggage or a pram (#1520).
+        bool m_Luggage;
+
+        /// <summary>
+        /// The edge's cost as <see cref="RouteCosts.Cost"/>, plus, for a step-free traveller, its wait for assistance (weighed
+        /// as waiting), and for one with luggage or a pram the slower climb (weighed as walking).
+        /// </summary>
         float EdgeCost(in RouteEdge e, RouteCosts costs, out float seconds, out float cents)
         {
             float c = costs.Cost(e, m_Graph, out seconds, out cents);
@@ -415,6 +426,12 @@ namespace OpenSquare.Core.Routing
                 if (float.IsPositiveInfinity(e.StepFreeSeconds)) return float.PositiveInfinity;
                 seconds += e.StepFreeSeconds;
                 c += e.StepFreeSeconds * costs.WaitWeight;
+            }
+
+            if (m_Luggage && e.LuggageSeconds > 0f)
+            {
+                seconds += e.LuggageSeconds;
+                c += e.LuggageSeconds * costs.WalkWeight;
             }
 
             return c;

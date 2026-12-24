@@ -33,7 +33,7 @@ namespace OpenSquare.UI
         (int evasionBp, int uncheckedCalls) FareCheckOf(BusService service) =>
             service == null ? default : (service.EvasionBpOf(m_Selected), service.UncheckedCallsOf(m_Selected));
 
-        /// <summary>The line's stops without the gates or validators it needs, numbered as in the panel's list of stops, with their stations' names; null for none.</summary>
+        /// <summary>The line's stops without the gates or validators it needs, numbered as in the panel's list of stops, with their stations' names (a drawn street stop's kind, #1557); null for none.</summary>
         static string UncheckedStations(EntityManager em, Entity line)
         {
             var names = new List<string>();
@@ -45,10 +45,17 @@ namespace OpenSquare.UI
                     break;
                 }
 
-                names.Add((index + 1).ToString(Translations.Culture) + ". " + PlatformGuard.NameOf(em.GetComponentData<Station>(station)));
+                names.Add((index + 1).ToString(Translations.Culture) + ". " + NameOfUnchecked(em, station));
             }
 
             return names.Count == 0 ? null : string.Join(", ", names);
+        }
+
+        static string NameOfUnchecked(EntityManager em, Entity place)
+        {
+            if (em.HasComponent<Station>(place)) return PlatformGuard.NameOf(em.GetComponentData<Station>(place));
+            string id = em.GetComponentData<TransportFacility>(place).Type.ToString();
+            return Translations.T(Core.Transport.TransportCatalog.Type(id)?.Name ?? id);
         }
 
         void BuildFareCheck(int number, LineInfo info)
@@ -75,6 +82,19 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A tooltip in the lines panel: a validator at every door of the vehicles. {0} is money a year
                 Translations.T("On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle", MunicipalBudget.Money(all))));
 
+            int withoutDriver = driverless || !check.Equals(LineFareCheck.FrontDoor) ? 0 : DriverlessInMix(info);
+            if (withoutDriver > 0)
+            {
+                // #1577: a mixed line past the driver: its driverless vehicles check at every door.
+                var mixed = Ui.Box("os-row", "os-lines-stat");
+                mixed.name = "lines.fare-check.driverless"; // for scripted runs
+                mixed.Add(new Icon("door-open").Classes("os-lead-sm"));
+                mixed.Add(Ui.Raw(withoutDriver.ToString(Translations.Culture), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel, on a line whose riders pay the driver but which also runs driverless vehicles. {0} is how many of its vehicles are driverless
+                mixed.tooltip = Translations.T("Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver", withoutDriver);
+                row.Add(mixed);
+            }
+
             if (check.IsSet)
             {
                 int evasion = service?.EvasionBpOf(number) ?? 0;
@@ -86,10 +106,10 @@ namespace OpenSquare.UI
                 string where = missing ? UncheckedStations(em, info.Entity) : null;
                 evaded.tooltip = where != null
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
-                    ? Translations.T("Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}", where)
+                    ? Translations.T("Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}", where)
                     : missing
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high
-                    ? Translations.T("Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there")
+                    ? Translations.T("Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there")
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay
                     : Translations.T("Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)");
                 row.Add(evaded);
@@ -101,6 +121,20 @@ namespace OpenSquare.UI
             }
 
             m_Detail.Add(row);
+        }
+
+        /// <summary>Vehicles without a driver among the other types a line runs (#1577).</summary>
+        static int DriverlessInMix(LineInfo info)
+        {
+            int n = 0;
+            if (info.Mix == null) return 0;
+            foreach ((string type, int count) in info.Mix)
+            {
+                TransitVehicleType t = TransitVehicleCatalog.Type(type);
+                if (t != null && t.Autonomous) n += count;
+            }
+
+            return n;
         }
 
         static Button FareButton(int number, LineFareCheck mode, LineFareCheck current, string glyph, string tooltip)

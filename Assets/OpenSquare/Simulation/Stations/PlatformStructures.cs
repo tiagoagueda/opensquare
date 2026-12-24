@@ -1,7 +1,10 @@
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Roads;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -10,8 +13,8 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// What carries a drawn platform as it was built (#1398): the offer's carrier, what the carrier cost (it is in the
     /// platform's <see cref="Platform.CostCents"/> too) and its size. Saved by block <c>platforms.structure</c>
-    /// (<see cref="PlatformStructureBlock"/>). Platforms drawn before #1398, old stations' and presets' have none: they are
-    /// carried as before (a box on tunnel track, nothing else).
+    /// (<see cref="PlatformStructureBlock"/>). Platforms drawn before #1398, those of old stations not
+    /// converted and of presets put down before #1537 have none: they are carried as before (a box on tunnel track, nothing else).
     /// </summary>
     public struct PlatformStructure : IComponentData
     {
@@ -59,6 +62,7 @@ namespace OpenSquare.Simulation.Stations
                     break;
                 case StationLevel.Elevated:
                     site.SharedDeck = em.HasComponent<SharedStructure>(segment);
+                    site.MeetsDeck = MeetsCarriedDeck(em, segment, plan);
                     site.FixedDeck = FixedDeckUnder(em, segment, arc.TAt(plan.From), arc.TAt(plan.To));
                     break;
                 default:
@@ -96,12 +100,27 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Builds a platform's offer (#1398) once the platform stands: cuts the slope back beside it (the ground lowered to
         /// the rails over the platform and <see cref="CutMargin"/> past its back, the 1:1.5 slope beyond; never raised),
-        /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>).
+        /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>). The ground dug is
+        /// kept under <paramref name="step"/> for the undo (#1536: 0 the platform drawn, which gets the next number, else its resize's).
         /// </summary>
-        public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer)
+        public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer, int step = 0)
         {
             if (platform == Entity.Null || !em.Exists(platform) || offer == null) return;
-            if (offer.Carrier == PlatformCarrier.Cutting && plan != null && MapSession.HasMap) Cut(plan, apply: true);
+            if (offer.Carrier == PlatformCarrier.Cutting && plan != null && MapSession.HasMap)
+            {
+                TerrainMap map = MapSession.Current;
+                map.Recording = new GroundRecord();
+                try
+                {
+                    Cut(plan, apply: true);
+                    PlatformCuttings.Keep(em, platform, step, map.Recording);
+                }
+                finally
+                {
+                    map.Recording = null;
+                }
+            }
+
             var structure = new PlatformStructure
             {
                 Carrier = offer.Carrier,
@@ -140,6 +159,41 @@ namespace OpenSquare.Simulation.Stations
 
             float half = plan.Width * 0.5f + CutMargin;
             return Terraformer.GradeCorridor(MapSession.Current, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor, double.PositiveInfinity, apply);
+        }
+
+        /// <summary>
+        /// Whether the deck widened for <paramref name="plan"/> would run into a deck another structure's segment carries
+        /// (#1539). Every carried deck is looked at, not only those naming <paramref name="segment"/> as their host: a
+        /// structure cut in two hands each deck to the nearer piece, and the platform may stand on the other.
+        /// </summary>
+        static bool MeetsCarriedDeck(EntityManager em, Entity segment, PlatformPlan plan)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>(), ComponentType.ReadOnly<RoadSegment>());
+            if (plan == null || plan.EdgePoints.Count == 0 || query.IsEmptyIgnoreFilter) return false;
+            var reach = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
+            foreach (float3 p in plan.EdgePoints) reach = new float4(math.min(reach.xy, p.xz), math.max(reach.zw, p.xz));
+            foreach (float3 p in plan.BackPoints) reach = new float4(math.min(reach.xy, p.xz), math.max(reach.zw, p.xz));
+            using NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity deck in decks)
+            {
+                if (deck == segment) continue;
+                // Far from it: not looked at along the platform (the station tool's preview asks every frame).
+                if (PlatformGeometry.Gap(reach, em.GetComponentData<RoadSegment>(deck).Curve.BoundsXZ()) > 60f) continue;
+                if (PlatformOffers.MeetsDeck(plan, em.GetComponentData<RoadSegment>(deck).Curve, SegmentCrossSection.Read(em, deck)?.HalfWidth ?? 0f)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a deck beside <paramref name="host"/>, on the right (or the left), would run into a platform drawn on that side of it: the same clash as <see cref="MeetsCarriedDeck"/>, the platform first (#1539).</summary>
+        public static bool PlatformOnSide(EntityManager em, Entity host, bool left)
+        {
+            foreach (Entity platform in StationQueries.PlatformsOn(em, host))
+            {
+                if (em.GetComponentData<Platform>(platform).Side < 0 == left) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Whether a span of <paramref name="segment"/>'s bridge between t0 and t1 is of a type whose deck is not widened (only viaducts and girders are).</summary>

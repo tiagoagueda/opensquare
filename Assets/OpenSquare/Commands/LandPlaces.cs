@@ -51,6 +51,8 @@ namespace OpenSquare.Commands
                     return Curve(road.Curve.A, road.Curve.B, road.Curve.C, road.Curve.D);
                 case BulldozeRoadCommand bulldoze:
                     return CommandPermissions.Circle(bulldoze.Point.xz, bulldoze.Radius);
+                case ClearPlatformsCommand clear:
+                    return Flat(clear.Points()); // its platforms and their track (#1580)
                 case SetCrossSectionCommand section:
                     return new[] { section.Point.xz };
                 case SetTrackElectrificationCommand track:

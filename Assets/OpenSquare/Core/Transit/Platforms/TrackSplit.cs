@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -122,7 +123,61 @@ namespace OpenSquare.Core.Transit
             rail.SpeedLimit = r.SpeedLimit;
             CrossSection made = RailSections.FromRail(rail);
             made.SpeedLimit = section.SpeedLimit;
-            return made;
+            // What the player set on the track goes with it (#1545): its speed restriction and its conductor rail.
+            made.ReturnRail = section.ReturnRail;
+            made.ThirdRailSideChoice = section.ThirdRailSideChoice;
+            made.ThirdRailContactChoice = section.ThirdRailContactChoice;
+            made.Lamps = section.Lamps;
+            return TrackRestrictions.Signed(made, TrackRestrictions.OfKmh(section));
+        }
+
+        /// <summary>
+        /// One track of a double track split for an island (#1397): its right-hand track or its left-hand one, looking along
+        /// the segment, running the way it ran. The noise wall on its own side stays beside it, and the pipes and cables
+        /// under the double track go under the right-hand track alone, so each still runs through once (#1545).
+        /// Null when the section is no double track of a railway.
+        /// </summary>
+        public static CrossSection Half(CrossSection twin, bool right, RailRules rules = null)
+        {
+            List<TrackDirection> ways = TrackDirections(twin);
+            CrossSection half = ways.Count == 2 ? SectionWith(twin, 1, new[] { ways[right ? 1 : 0] }, rules) : null;
+            if (half == null) return null;
+            half.NoiseWalls = twin.NoiseWalls & (right ? NoiseWallSides.Right : NoiseWallSides.Left);
+            half.NoiseWallHeight = twin.NoiseWallHeight;
+            if (right) AddModules(half, twin.Modules, -(TrackOffsets(twin)?.y ?? 0f));
+            return half;
+        }
+
+        /// <summary>
+        /// The double track two single tracks are laid back into (#1397), both looking along the same line: each keeps its
+        /// direction, its outer noise wall and its pipes and cables; the lower of two speed restrictions holds on both
+        /// (#1545). Null when <paramref name="left"/> is no railway's.
+        /// </summary>
+        public static CrossSection Twin(CrossSection left, CrossSection right, RailRules rules = null)
+        {
+            List<TrackDirection> l = TrackDirections(left), r = TrackDirections(right);
+            CrossSection twin = SectionWith(left, 2, new[] { l.Count == 1 ? l[0] : TrackDirection.Both, r.Count == 1 ? r[0] : TrackDirection.Both }, rules);
+            if (twin == null) return null;
+            float2 offsets = TrackOffsets(twin) ?? float2.zero;
+            twin.NoiseWalls = (left.NoiseWalls & NoiseWallSides.Left) | (right.NoiseWalls & NoiseWallSides.Right);
+            twin.NoiseWallHeight = math.max(left.NoiseWallHeight, right.NoiseWallHeight);
+            AddModules(twin, left.Modules, offsets.x);
+            AddModules(twin, right.Modules, offsets.y);
+            return TrackRestrictions.Signed(twin, Lower(TrackRestrictions.OfKmh(left), TrackRestrictions.OfKmh(right)));
+        }
+
+        /// <summary>The lower of two speed restrictions, km/h, where 0 is none.</summary>
+        public static float Lower(float a, float b) => a > 0f && b > 0f ? math.min(a, b) : math.max(a, b);
+
+        /// <summary>Pipes and cables of another section put under this one, moved across by <paramref name="shift"/> and kept inside it.</summary>
+        static void AddModules(CrossSection to, List<UndergroundModule> modules, float shift)
+        {
+            foreach (UndergroundModule m in modules)
+            {
+                UndergroundModule moved = m;
+                moved.Offset = math.clamp(m.Offset + shift, -to.HalfWidth, to.HalfWidth);
+                to.Modules.Add(moved);
+            }
         }
 
         public static readonly string NotDouble = Translations.Mark("Only a double track can be split for an island between its tracks.");

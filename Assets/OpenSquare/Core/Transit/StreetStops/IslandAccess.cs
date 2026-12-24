@@ -359,6 +359,32 @@ namespace OpenSquare.Core.Transit
     public static class IslandCrossings
     {
         public static readonly string CrossingGone = Translations.Mark("Not step-free: nobody can cross the road to this island any more");
+        // TRANSLATORS: shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
+        public static readonly string CrossingTooFar = Translations.Mark("Not step-free: the junction's crossing is too far from this island now");
+
+        /// <summary>How much further than the rule a junction's crossing may be before it counts as too far, metres: what road edits do to the last digits.</summary>
+        const float DistanceSlack = 0.5f;
+
+        /// <summary>
+        /// From the foot of an island's ramp to the edge of the junction whose crossing serves it, metres, as
+        /// <see cref="IslandAccesses.Refine"/> measures it: the island along <paramref name="from"/>–<paramref name="to"/> of a
+        /// street <paramref name="length"/> metres long, cut back at its ends by <paramref name="startTrim"/> and
+        /// <paramref name="endTrim"/>, the junction at its start (<paramref name="end"/> below 0) or its end.
+        /// </summary>
+        public static float DistanceTo(int end, float from, float to, float rampMetres, float length, float startTrim, float endTrim)
+        {
+            float ramp = Math.Max(0f, rampMetres);
+            float metres = end < 0 ? from - ramp - Math.Max(0f, startTrim) : length - Math.Max(0f, endTrim) - to - ramp;
+            return Math.Max(0f, metres);
+        }
+
+        /// <summary>
+        /// Whether a crossing of <paramref name="kind"/> still lies close enough (#1570): a junction's within
+        /// <see cref="StreetStopRules.JunctionCrossingDistance"/> of the island's ramp, as when it was drawn. A new crossing
+        /// was built for the island and stays its own.
+        /// </summary>
+        public static bool Near(IslandCrossingKind kind, float distance, StreetStopRules rules) =>
+            kind != IslandCrossingKind.Junction || distance <= rules.JunctionCrossingDistance + DistanceSlack;
 
         /// <summary>
         /// Whether a crossing of <paramref name="kind"/> still serves the island, from what the game has at the crossing's

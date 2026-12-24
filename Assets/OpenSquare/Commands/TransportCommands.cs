@@ -46,6 +46,9 @@ namespace OpenSquare.Commands
         /// <summary>Set by an undo that puts back what a bulldoze took: it is built for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
         [Net.NotSent] public bool Free { get; set; }
 
+        /// <summary>With <see cref="Free"/>: the drawing of a street stop put back (#1552, <see cref="StreetStopDrawings"/>), kept by this machine as it went. Never sent.</summary>
+        [Net.NotSent] public byte[] Drawing { get; set; }
+
         /// <summary>Where it stands as placed, for undo (issue #902); empty when nothing was placed.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
@@ -69,6 +72,17 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             TransportFacilityType type = TransportCatalog.Type(Type);
+            if (Free && Drawing != null && type != null)
+            {
+                // As it was drawn; where its street has gone or changed, an ordinary stop beside it, below.
+                Placed = StreetStopDrawings.PutBack(entityManager, Drawing, Type, Position, Yaw);
+                if (Placed != Entity.Null)
+                {
+                    UndoPoints = new[] { Position };
+                    return;
+                }
+            }
+
             if (type != null && Core.Terrain.MapSession.HasMap)
             {
                 // Protected areas (issue #118): stops go anywhere; the scenario editor may build anywhere.
@@ -127,6 +141,9 @@ namespace OpenSquare.Commands
         /// </summary>
         public PlaceTransportFacilityCommand Remake { get; private set; }
 
+        /// <summary>The drawing of a drawn street stop that went (#1552), which its undo puts back; null for any other.</summary>
+        public byte[] Drawing { get; private set; }
+
         public RemoveTransportFacilityCommand(float3 point, float radius = 4f)
         {
             Point = point;
@@ -137,7 +154,9 @@ namespace OpenSquare.Commands
         {
             Entity e = Simulation.Freight.YardConversion.FindStanding(entityManager, Point, Radius); // #1363: a terminal goes by its parts
             TransportFacility f = e != Entity.Null ? entityManager.GetComponentData<TransportFacility>(e) : default;
+            byte[] drawing = StreetStopDrawings.Write(entityManager, e);
             Removed = TransportEditor.Remove(entityManager, e);
+            Drawing = Removed != null ? drawing : null;
             Remake = Removed != null ? new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels) : null;
         }
     }

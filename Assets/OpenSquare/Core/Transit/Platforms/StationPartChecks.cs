@@ -237,6 +237,9 @@ namespace OpenSquare.Core.Transit
         public static bool ReachesStreet(StationPartKind kind) =>
             kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.UnitEntrance;
 
+        /// <summary>As <see cref="ReachesStreet(StationPartKind)"/>, for a part at <paramref name="level"/>: a preset's hall standing at the street's level (0) has its doors on the street too, as in the walk graph (#1513).</summary>
+        public static bool ReachesStreet(StationPartKind kind, int level) => ReachesStreet(kind) || (kind == StationPartKind.UnitConcourseHall && level == 0);
+
         /// <summary>A part a wheelchair passes: not stairs, an escalator or a stair head (B2: lifts and ramps are the step-free routes).</summary>
         public static bool IsStepFree(StationPartKind kind) =>
             kind != StationPartKind.Stairs && kind != StationPartKind.Escalator && kind != StationPartKind.StreetEntranceStairs;
@@ -399,6 +402,20 @@ namespace OpenSquare.Core.Transit
             bool along = a.From < b.To - 0.01f && b.From < a.To - 0.01f;
             bool across = a.FromEdge < b.FromEdge + b.Width - 0.01f && b.FromEdge < a.FromEdge + a.Width - 0.01f;
             return along && across;
+        }
+
+        /// <summary>
+        /// A part standing on one face of an island as the other face sees it (#1546), so the parts of both faces are
+        /// checked against each other: <paramref name="from"/> and <paramref name="to"/> are its ends along the other
+        /// face's track (in either order: the two tracks may run opposite ways), and its distance from the edge is measured
+        /// across the whole island, <paramref name="islandWidth"/> from edge to edge.
+        /// </summary>
+        public static PartSpot FromOtherFace(PartSpot spot, float from, float to, float islandWidth)
+        {
+            spot.From = Math.Min(from, to);
+            spot.To = Math.Max(from, to);
+            spot.FromEdge = islandWidth - spot.FromEdge - spot.Width;
+            return spot;
         }
 
         /// <summary>The part a platform's end gets: a ramp where it is reached at track level on the ground, else a barrier (#1362, decided).</summary>

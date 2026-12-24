@@ -3,9 +3,13 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -18,7 +22,8 @@ namespace OpenSquare.Commands
     /// tool), then its transport facilities, then its stations, platforms and parts through <see cref="StationEditor"/>
     /// (<see cref="StationPresets"/>): every platform checked against its track and the region's rules (X1: only a
     /// landmark preset a package ships is exempt), the whole priced as the sum of its parts (X3) with no throat (X4),
-    /// refused whole with <see cref="Reason"/> when a platform does not fit or the city cannot pay. What it built is
+    /// refused whole with <see cref="Reason"/> when a platform does not fit or the city cannot pay for all of it, the pieces
+    /// laid by then taken back, so the city is as it was (#1595). What it built is
     /// undone as one (<see cref="StationPresetUndo"/>, <see cref="UndoPresetCommand"/>).
     /// </summary>
     public sealed class PlacePresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
@@ -191,43 +196,225 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // Its own track first, so its platforms find it; the pieces pay their own and are undone with it.
+            bool exempt = Exempt && StationPresets.MayBeExempt(PresetKey);
+            PresetPlan plan = null;
+            if (Platforms.Length > 0 && !BringsTrack)
+            {
+                // It fits onto track that is there: refused before anything of it is built or paid (#1595).
+                plan = Checked(entityManager, exempt);
+                if (plan == null) return;
+            }
+
+            CityBefore before = Pieces != null || Transport.Length > 0 ? new CityBefore(entityManager, this) : null;
             if (Pieces != null)
             {
                 Pieces.Issuer = Issuer;
-                Pieces.Apply(entityManager, tick);
+                Pieces.ApplyRoads(entityManager, tick);
+                if (Pieces.ShortOfMoney)
+                {
+                    TakeBack(entityManager, tick, before);
+                    Reason = Translations.Mark("The city cannot afford it.");
+                    return;
+                }
+
+                if (Platforms.Length > 0 && Pieces.Roads.Length > 0)
+                {
+                    // Its platforms stand beside the track just laid, or beside one its streets now cross.
+                    plan = Checked(entityManager, exempt);
+                    if (plan == null)
+                    {
+                        TakeBack(entityManager, tick, before);
+                        return;
+                    }
+                }
+
+                Pieces.ApplyRest(entityManager, tick); // the pieces pay their own and are undone with it
             }
 
             var done = new List<ISimCommand>();
+            TransportDone = done;
+            bool shortOfMoney = Pieces != null && Pieces.ShortOfMoney;
             foreach (PlaceTransportFacilityCommand t in Transport)
             {
                 t.Apply(entityManager, tick);
-                if (t.Placed != Entity.Null) done.Add(t);
-                else Reason ??= t.Reason;
+                if (t.Placed != Entity.Null)
+                {
+                    done.Add(t);
+                    continue;
+                }
+
+                Reason ??= t.Reason;
+                shortOfMoney |= WaysOut.IsMoneyRefusal(t.Reason);
             }
 
-            TransportDone = done;
-            if (Platforms.Length == 0) return;
-
-            bool exempt = Exempt && StationPresets.MayBeExempt(PresetKey);
-            PresetPlan plan = StationPresets.Plan(entityManager, Platforms, Parts, exempt);
-            if (!plan.Allowed)
+            // Put down whole or not at all when the money is short: the pieces are paid by now, so what is left must do for the station.
+            if (shortOfMoney || (plan != null && !Affords(plan)))
             {
-                Reason = plan.Reason;
-                return;
-            }
-
-            long cost = Editor ? 0 : plan.Cents;
-            MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (cost > 0 && budget != null && !budget.CanAfford(cost))
-            {
+                TakeBack(entityManager, tick, before);
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
 
+            if (plan == null) return;
+            long cost = Editor ? 0 : plan.Cents;
             Built = StationPresets.Build(entityManager, plan, StationNames, exempt);
+            MunicipalBudget budget = EconomySession.Current?.Budget;
             if (cost > 0 && budget != null) budget.Pay("construction:transport", cost);
             CostCents = cost;
+        }
+
+        /// <summary>Whether it lays rail or tram track of its own, so its platforms can be checked only once that is laid.</summary>
+        bool BringsTrack
+        {
+            get
+            {
+                if (Pieces == null) return false;
+                foreach (BuildRoadCommand r in Pieces.Roads)
+                {
+                    if (r?.Section != null && r.Section.Network != Core.Roads.Lanes.TrackNetwork.Road) return true;
+                }
+
+                return false;
+            }
+        }
+
+        bool Affords(PresetPlan plan)
+        {
+            long cost = Editor ? 0 : plan.Cents;
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            return cost <= 0 || budget == null || budget.CanAfford(cost);
+        }
+
+        /// <summary>The plan of its platforms and parts on the track as it is now; null, with <see cref="Reason"/>, when one does not fit or the city cannot pay.</summary>
+        PresetPlan Checked(EntityManager em, bool exempt)
+        {
+            PresetPlan plan = StationPresets.Plan(em, Platforms, Parts, exempt);
+            Reason = !plan.Allowed ? plan.Reason : !Affords(plan) ? Translations.Mark("The city cannot afford it.") : null;
+            return Reason == null ? plan : null;
+        }
+
+        /// <summary>
+        /// Takes back what it had built when it is refused after all (#1595): its transport facilities and pieces, newest
+        /// first and each as its own undo would, then the money and the ground they moved, so the city is as it was.
+        /// </summary>
+        void TakeBack(EntityManager em, ulong tick, CityBefore before)
+        {
+            long ms = Now(em);
+            var built = new List<ISimCommand>();
+            if (Pieces != null) built.AddRange(Pieces.Done);
+            built.AddRange(TransportDone);
+            for (int i = built.Count - 1; i >= 0; i--)
+            {
+                UndoBuildCommand undo = BuildUndo.EntryFor(built[i], ms, tick, 0.0)?.Inverse;
+                if (undo == null) continue;
+                undo.Issuer = Issuer;
+                if (UndoLedger.NeedsProof(undo)) UndoLedger.Keep(em, Issuer, tick, undo);
+                undo.Apply(em, tick);
+            }
+
+            before?.RemoveNewRoads(em);
+            TransportDone = System.Array.Empty<ISimCommand>();
+            Pieces?.TakenBack();
+            before?.PutBack();
+        }
+
+        static long Now(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+        }
+
+        /// <summary>The roads, the money spent and the ground before a preset's pieces were laid, to put back if it is refused (#1595).</summary>
+        sealed class CityBefore
+        {
+            /// <summary>How far past its pieces the ground kept reaches, m: the widest bed and its slope.</summary>
+            const float Margin = 200f;
+
+            readonly double m_Terraform = GameSession.TerraformSpent, m_Utility = GameSession.UtilitySpent, m_Concession = GameSession.ConcessionSpent;
+            readonly double m_Structures = GameSession.RoadStructureSpent, m_Roads = GameSession.RoadSpent, m_State = GameSession.StateRoadSpent;
+            readonly long m_Balance = EconomySession.Current?.Budget?.BalanceCents ?? 0;
+            readonly Core.Terrain.GroundKept m_Ground;
+
+            // The roads built at this very moment of the calendar (while the game is paused, say), to tell from the preset's.
+            readonly HashSet<ulong> m_RoadIds = new HashSet<ulong>();
+            readonly List<Bezier3> m_RoadLines = new List<Bezier3>();
+
+            public CityBefore(EntityManager em, PlacePresetCommand preset)
+            {
+                if (preset.Pieces != null && preset.Pieces.Roads.Length > 0)
+                {
+                    foreach (Entity s in RoadsOfNow(em))
+                    {
+                        m_RoadIds.Add(PersistentIds.Of(em, s));
+                        m_RoadLines.Add(em.GetComponentData<RoadSegment>(s).Curve);
+                    }
+                }
+
+                if (!Core.Terrain.MapSession.HasMap) return;
+                float2 min = new float2(float.PositiveInfinity), max = new float2(float.NegativeInfinity);
+                void Reach(float2 p)
+                {
+                    min = math.min(min, p);
+                    max = math.max(max, p);
+                }
+
+                foreach (float2 p in preset.Places()) Reach(p);
+                if (preset.Pieces != null)
+                {
+                    foreach (BuildRoadCommand r in preset.Pieces.Roads)
+                    {
+                        Reach(r.Curve.A.xz);
+                        Reach(r.Curve.B.xz);
+                        Reach(r.Curve.C.xz);
+                        Reach(r.Curve.D.xz);
+                    }
+                }
+
+                if (math.all(min <= max)) m_Ground = new Core.Terrain.GroundKept(Core.Terrain.MapSession.Current, min - Margin, max + Margin);
+            }
+
+            static List<Entity> RoadsOfNow(EntityManager em)
+            {
+                var list = new List<Entity>();
+                long now = Now(em);
+                using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
+                using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+                foreach (Entity s in all)
+                {
+                    if (em.GetComponentData<RoadBuilt>(s).CalendarMs == now) list.Add(s);
+                }
+
+                list.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b))); // the same on every machine
+                return list;
+            }
+
+            /// <summary>
+            /// Takes away what the undo of the preset's roads left of them: it finds a road by three points along it, so a short
+            /// piece between two of the preset's own crossings may have none. A piece of a road that stood before stays.
+            /// </summary>
+            public void RemoveNewRoads(EntityManager em)
+            {
+                foreach (Entity s in RoadsOfNow(em))
+                {
+                    if (m_RoadIds.Contains(PersistentIds.Of(em, s))) continue;
+                    float3 middle = em.GetComponentData<RoadSegment>(s).Curve.Position(0.5f);
+                    if (m_RoadLines.Exists(line => line.DistanceXZ(middle) < UndoBuildCommand.SearchRadius)) continue;
+                    RoadNetworkEditor.Bulldoze(em, s);
+                }
+            }
+
+            public void PutBack()
+            {
+                GameSession.TerraformSpent = m_Terraform;
+                GameSession.UtilitySpent = m_Utility;
+                GameSession.ConcessionSpent = m_Concession;
+                GameSession.RoadStructureSpent = m_Structures;
+                GameSession.RoadSpent = m_Roads;
+                GameSession.StateRoadSpent = m_State;
+                MunicipalBudget budget = EconomySession.Current?.Budget;
+                if (budget != null && m_Balance > budget.BalanceCents) budget.Receive("refund:roads", m_Balance - budget.BalanceCents); // bridges and tunnels, which a road's undo keeps
+                m_Ground?.PutBack();
+            }
         }
     }
 

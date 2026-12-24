@@ -243,6 +243,75 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>The avenue to a new crossing at 126.1 m, an island's track before it, and on past it: the track and the inner lane of either piece. <paramref name="side"/>: a street from the side at the crossing; <paramref name="stopBeyond"/>: a tram stop on the far piece; <paramref name="solid"/>: a solid line between the inner lane and the track there.</summary>
+        static (TrafficNetwork network, int track, int beyond, int inner) Past(float end = 300f, bool side = false, bool stopBeyond = false, bool solid = false)
+        {
+            const float crossing = 126.1f;
+            var input = new NetworkInput();
+            foreach (float3 p in new[] { new float3(0f, 0f, 0f), new float3(crossing, 0f, 0f), new float3(end, 0f, 0f) }) input.Nodes.Add(new NetworkInput.Node { Position = p });
+            if (side) input.Nodes.Add(new NetworkInput.Node { Position = new float3(crossing, 0f, -200f) });
+            foreach ((int from, int to) in side ? new[] { (0, 1), (1, 2), (3, 1) } : new[] { (0, 1), (1, 2) })
+            {
+                CrossSection section = RoadPresets.Get(from == 3 ? RoadPresets.Collector : RoadPresets.TramAvenue).Clone();
+                if (solid && from == 1)
+                {
+                    LaneSpec inner = section.Lanes[7];
+                    inner.Change = LaneChangeBan.Left;
+                    section.Lanes[7] = inner;
+                }
+
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(input.Segments.Count + 1), Start = from, End = to, Curve = Bezier3.Line(input.Nodes[from].Position, input.Nodes[to].Position), Section = section,
+                });
+            }
+
+            input.ShapeJunctions();
+            // Further back from a junction, which cuts the street back.
+            float back = side ? 30f : 0f;
+            input.Segments[0].BusTracks = new List<BusTrack> { new BusTrack(5, (80f - back) / crossing, (120f - back) / crossing) };
+            if (stopBeyond) input.Segments[1].Stops = new List<StopOnStreet> { new StopOnStreet { Id = 9, T = 0.6f, Across = 4.5f, Length = 40f } };
+            LaneNetwork lanes = LaneNetworkBuilder.Build(input);
+            TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(lanes);
+            int far = lanes.SegmentLaneStart[1];
+            return (built.Network, built.TrafficLane[5], built.TrafficLane[far + 5], built.TrafficLane[far + 7]);
+        }
+
+        [Test]
+        public void PastTheIslandsCrossingTheTrackTakesBusesOnlyToLeaveIt()
+        {
+            (TrafficNetwork network, int track, int beyond, int inner) = Past();
+            Lane from = network.Lanes[track], on = network.Lanes[beyond];
+            Assert.That(from.TakesBuses && !from.BusesLeaveOnly, Is.True, "they call on it");
+            Assert.That(from.BusesLeaveBeyond, Is.True, "and drive on over the crossing");
+            Assert.That(on.TakesBuses && on.BusesLeaveOnly, Is.True);
+            Assert.That(on.LeftLane == inner || on.RightLane == inner, Is.True, "beside the inner lane");
+            Assert.That(network.MayChange(beyond, inner, TravelMode.Bus), Is.True, "off the track there");
+            Assert.That(network.ChangeOpenAt(beyond, inner, 15f), Is.True, "with no island in the way");
+            Assert.That(network.MayChange(inner, beyond, TravelMode.Bus), Is.False, "never onto it");
+            Assert.That(network.MayChange(inner, beyond, TravelMode.Car), Is.False);
+            bool straightOn = false;
+            foreach (int id in from.TurnsAtEnd) straightOn |= network.Turns[id].ToLane == beyond && network.Allows(network.Turns[id], TravelMode.Bus);
+            Assert.That(straightOn, Is.True, "a bus may drive from the one to the other");
+        }
+
+        [Test]
+        public void BusesDoNotRunOnAlongTrackTheyCouldNotLeave()
+        {
+            void Not((TrafficNetwork network, int track, int beyond, int inner) at, string why)
+            {
+                Assert.That(at.network.Lanes[at.track].TakesBuses, Is.True, why + ": they still call at the island");
+                Assert.That(at.network.Lanes[at.track].BusesLeaveBeyond, Is.False, why);
+                Assert.That(at.network.Lanes[at.beyond].TakesBuses, Is.False, why);
+                Assert.That(at.network.Lanes[at.beyond].LeftLane < 0 && at.network.Lanes[at.beyond].RightLane < 0, Is.True, why);
+            }
+
+            Not(Past(end: 180f), "54 m to the next junction");
+            Not(Past(stopBeyond: true), "a tram stop stands there");
+            Not(Past(solid: true), "a solid line");
+            Not(Past(side: true), "a junction, not a crossing: the bus turns off as its own way goes");
+        }
+
         [Test]
         public void ATrackABusCouldNotLeaveAgainIsNotForBuses()
         {
