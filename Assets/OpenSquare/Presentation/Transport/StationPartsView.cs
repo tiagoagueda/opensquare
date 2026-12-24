@@ -18,7 +18,7 @@ namespace OpenSquare.Presentation.Transport
     /// edge, stairs that go down turned and lowered, trestles under decks and warning lights at crossings), or while its
     /// model is missing or loading a plain box the part's size, stood on its floor and turned its way. The boxes under the
     /// street are drawn by the underground view (their volumes); the parts and their pieces are gathered again only when
-    /// parts change.
+    /// parts, the ground under them or the roads and tracks under a long deck change.
     /// </summary>
     public sealed class StationPartsView : MonoBehaviour
     {
@@ -38,6 +38,9 @@ namespace OpenSquare.Presentation.Transport
         readonly List<PartPiece> m_Scratch = new List<PartPiece>();
         uint m_Version = uint.MaxValue;
         int m_Count = -1;
+        uint m_Roads;
+        bool m_LongDecks;
+        readonly GroundWatch m_Ground = new GroundWatch();
 
         void LateUpdate()
         {
@@ -54,8 +57,13 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            if (count != m_Count || StationPartPlacer.Version != m_Version)
+            // #1525: the trestles stand on the ground, a long deck's clear of the roads and tracks under it.
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            if (count != m_Count || StationPartPlacer.Version != m_Version || (m_LongDecks && roads != m_Roads) || m_Ground.Moved(MapSession.Current))
             {
+                using var reading = m_Ground.Watching(MapSession.Current);
+                m_Roads = roads;
+                m_LongDecks = false;
                 m_Count = count;
                 m_Version = StationPartPlacer.Version;
                 m_Parts.Clear();
@@ -72,6 +80,7 @@ namespace OpenSquare.Presentation.Transport
                         First = m_Pieces.Count,
                     };
                     m_Scratch.Clear();
+                    m_LongDecks |= StationPartModels.IsLongDeck(p.Kind, p.Length);
                     StationPartModels.Pieces(PoseOf(em, e, p), m_Scratch);
                     Matrix4x4 part = Matrix4x4.TRS((Vector3)p.Position, Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), Vector3.one);
                     foreach (PartPiece piece in m_Scratch) m_Pieces.Add((piece.Id, part * PieceMatrix(piece)));
@@ -120,6 +129,7 @@ namespace OpenSquare.Presentation.Transport
                 pose.EdgeTurn = StationPartModels.EdgeTurn(platform.Side);
                 pose.AtStart = p.From <= platform.From + 0.01f;
                 pose.PlatformHeight = platform.HeightMm / 1000f;
+                pose.Island = platform.IsIsland;
             }
 
             if (StationPartChecks.IsVertical(p.Kind))
@@ -146,6 +156,21 @@ namespace OpenSquare.Presentation.Transport
                 float deck = p.Position.y - StationPartModels.DeckDepth;
                 pose.DropAtStart = math.max(0f, deck - MapSession.GroundHeight(start.x, start.z));
                 pose.DropAtEnd = math.max(0f, deck - MapSession.GroundHeight(end.x, end.z));
+                // #1525: and under the middle of a long one, clear of the tracks and roads it crosses.
+                float3 origin = p.Position;
+                float width = p.Width;
+                var middle = new List<(float along, float drop)>();
+                List<Entity> under = null;
+                StationPartModels.MiddleSupports(p.Length, at =>
+                {
+                    float3 q = origin + forward * at;
+                    return math.max(0f, deck - MapSession.GroundHeight(q.x, q.z));
+                }, at =>
+                {
+                    under ??= DeckSupports.Crossed(em, start, end, width);
+                    return DeckSupports.Blocked(em, under, origin + forward * at, forward, width, MapSession.GroundHeight);
+                }, middle);
+                pose.Middle = middle;
             }
 
             return pose;

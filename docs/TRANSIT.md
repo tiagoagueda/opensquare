@@ -2507,11 +2507,14 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   the structure (#1539, `PlatformOffers.MeetsDeck`; a deck over or under it is
   not in the way, and no deck is added beside a track on the side a platform
   stands); the built platform then stands on a slab as deep as the
-  viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
+  viaduct's deck, and the tool's preview shows that slab (#1538). On **tunnel track** it brings a cut-and-cover box while the
   rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
   the ground anywhere along it, and a **mined cavern** deeper (a
   `StationPartKind.Cavern` part of the same envelope, `cavern` per mÂ³ instead
-  of `station_box`, with the station's systems); either is refused where the
+  of `station_box`, with the station's systems; its roof is an arch under
+  the box's roof line, drawn and checked against other works with the same
+  curve, `UndergroundVolume.RoofAt` and `CavernShell`, so works may pass over
+  its sides where they could not over a box, #1538); either is refused where the
   roof would not have 2 m of ground over it. Beside track in a **cutting**
   (ground 0.5 m or more above the rails at the platform's back) the slope is
   cut back: the ground is lowered to the rails over the platform and 0.5 m
@@ -2524,8 +2527,11 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   platform (`PlatformStructure`, saved in block `platforms.structure`); a
   resize beside a cutting counts the ground it dug before. Platforms drawn
   before, old stations' and presets' have none and are carried as before (a
-  box on tunnel track, nothing else). Tested by `PlatformOfferTests` (.NET)
-  and `PlatformStructureTests` (Unity).
+  box on tunnel track, nothing else). A platform on the ground whose back
+  stands over an embankment's slope is walled down to the ground all round
+  (#1538, `PlatformSweep.AddFooting`; drawn only: the ground is not raised
+  and nothing more is paid). Tested by `PlatformOfferTests`,
+  `PlatformOfferLooksTests` (.NET) and `PlatformStructureTests` (Unity).
 - **Undo.** Each drag is one undo (`UndoKind.Platform`, 8): a drawn platform
   goes with its price back (refused while station parts stand on it or link
   to it); a reshape goes back to the shape before, with what it cost. The
@@ -3026,7 +3032,8 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
   C10), the street's grade against the kind's on-street limit; green, amber with the reason, red refused, with the
   price, the form, the length and the berths on the card by the cursor.
 - **Markings** (bus stops): a bar across the lane at each end and a dashed line along its far edge, priced per metre
-  (`street_stop_costs` key `markings`). Not yet drawn on the road surface.
+  (`street_stop_costs` key `markings`) and painted white on the road (#1550, `StreetStopDrawing.Paint`: 1 m dashes and
+  gaps, just inside the lane's edge); nothing on a surface paint does not hold on (grass, gravel, ballast).
 - **Price** (#1385): the pole or the shelter, the markings, and for a cape, island or median its platform (edge and deck)
   and an island's extra; old stops stay free.
 
@@ -3119,8 +3126,18 @@ plain kerb**:
   their speed.
 
 What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
-parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
-are not drawn (the stop's model is as before).
+parking lane taken), saved in the `street-stops.kerbside` block.
+
+**How drawn stops look** (#1561): what was built is drawn with the road, from its record (`StreetStopDrawing`, Unity-free,
+tested by `StreetStopDrawingTests` in .NET; laid along the street by `RoadMeshBuilder.StreetStops.cs`, tested by
+`StreetStopMeshTests`). At the kerb: the pavement brought out over the parking lane taken; the strip along the kerb, as
+wide as the region's ramp (`ramp_width`), raised to the stop's height behind light kerbstones and a tactile strip, with a
+ramp down to the pavement beyond each end; the road raised from the kerb to the track in paving with a ramp for the
+traffic at each end (what drives over it is drawn on top of it: `RaisedRoads`); and the tram stop signal, a mast on the
+pavement before the raised stretch with a head over each held lane, red while the lanes are held and green otherwise.
+A cape, island or median with a height of its own is drawn at that height with its ramps, and its model's shelter stands
+on it; a cape's ramps end at the pavement, an island's at the road. A new crossing drops its kerbs as every crossing
+does. A stop with a plain kerb looks as before.
 
 **Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
 platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,
@@ -3232,7 +3249,11 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
 
 Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
 (a lower stretch at the bus kerb height); a bus steering clear of the island's end where it comes off before the crossing
-(it is drawn sliding over it); the bus box is not painted on the track.
+(it is drawn sliding over it).
+
+The box is painted on the track lane buses stand in (#1569): a bar across each end and dashes along both sides, broken at
+the rails, with BUS between them for the drivers who come up to it. It costs nothing more. None on grass or ballast
+track, and no word where a central guide rail runs or the gauge leaves no room.
 
 ## Station presets (#1381)
 
@@ -3429,14 +3450,22 @@ it to the placed part (`Pieces`):
   to run out from the platform's start;
 - **shaft**: a lift's shaft reaches its rise and 3 m over the top landing;
 - **sections**: footbridges (4 m sections), underpasses (5 m), canopies
-  (10 m, its column 1 m from the back) and screen doors (5 m, a 2 m opening
-  each) repeat one section along the part, each stretched a little so a
-  whole number fit (`SectionCount`).
+  (10 m) and screen doors (5 m, a 2 m opening each) repeat one section along
+  the part, each stretched a little so a whole number fit (`SectionCount`).
+  A canopy section's column (`station-part-canopy-column`) is a piece of its
+  own, 1 m from the platform's back whatever the roof's width; an island
+  has two roofs back to back on columns down its middle (#1525);
+- **stairs from the street**: the railing and totem at the street, and under
+  them flights (`station-part-street-stair-well`) down to the floor the part
+  leads to, each at most 6 m deep and turned back under the last (#1525).
 
 On a platform on the track's right (`Platform.Side` +1) a part turns half
 round so its edge faces the track. A footbridge and a concourse over the
 tracks stand on a steel trestle (`station-part-support`) at each end,
-stretched down to the ground; a foot crossing gets its warning lights and
+stretched down to the ground, and a deck over 21 m long on more between them,
+at most 20 m apart, each moved clear of the tracks and roads under it or left
+out where there is no room (#1525, `DeckSupports`); a foot crossing gets its
+warning lights and
 sounder (`station-part-crossing-light`) at each end, on the right of the
 people about to cross and facing them. `StationPartsView` draws them, and a
 plain box the part's size while a part's own model is missing or loading.
@@ -3448,9 +3477,7 @@ the rules' stair, escalator, ramp and lift sizes, and the fitting) and
 Not yet: walking through the parts (the walk graph is
 `StationRoutes`), lines calling only at open stations and checking screen
 doors, airlocks and fares (the lines lane calls the functions above). Mined
-caverns for deep stations came with #1398 (see "What carries it" above); not
-yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope).
+caverns for deep stations came with #1398 (see "What carries it" above).
 
 ## Underground stations
 

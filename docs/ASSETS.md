@@ -3240,9 +3240,11 @@ sizes, the `.osmod` reads back).
   underpass, foot crossing, concourse, concourse over the tracks, building,
   street entrance, stairs from the street, canopy, bench, end barrier, end
   ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
-  validator, ticket machine, staff point, control room, vacuum plant) and two
-  pieces the view adds (`station-part-support`, a trestle under a deck's end;
-  `station-part-crossing-light`); type `transport` (dated) but for the
+  validator, ticket machine, staff point, control room, vacuum plant) and four
+  pieces the view adds (`station-part-support`, a trestle under a deck;
+  `station-part-crossing-light`; `station-part-canopy-column`; and
+  `station-part-street-stair-well`, a flight of the stairs from the street,
+  #1525); type `transport` (dated) but for the
   furniture and the low parts, which are props (`PROPS`). They are drawn in
   the game's axes and mirrored for the glTF X the game negates (on a
   platform the edge is the game's +X); origin on the part's floor in the

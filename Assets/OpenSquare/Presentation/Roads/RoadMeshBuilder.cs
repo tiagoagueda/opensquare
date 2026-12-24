@@ -90,6 +90,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>
         public IReadOnlyList<Vector3> Vertices => m_Vertices;
 
+        /// <summary>The vertices' normals, for tests.</summary>
+        public IReadOnlyList<Vector3> Normals => m_Normals;
+
         /// <summary>The triangles of one submesh so far, three indices into <see cref="Vertices"/> each.</summary>
         public IReadOnlyList<int> TrianglesOf(int subMesh) => NearTriangles(subMesh);   // as drawn near (#1178)
 
