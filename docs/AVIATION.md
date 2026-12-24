@@ -333,7 +333,14 @@ at an exit can still reach its stand afterwards, so none waits on another
 for good. Of the planes that want the same block the one that has waited
 longest goes first, landed ones with 10 minutes' start. While a landed
 plane is held up at a runway's exit, no other starts its approach to that
-runway: it waits in the stack.
+runway: it waits in the stack. Nor does one start that would touch down
+before the landing ahead has left the runway by its exit (10 s to spare).
+A departure stays at its stand while a plane is about to land whose exit it
+would still be standing in the way of. Where the exit is also the
+departures' way onto the runway (an airport with one link) the two take
+turns: planes that have left their stands go first, and landings wait for a
+departure that has been ready for 10 minutes. The ways and blocks of an
+airport are kept when another airport is edited.
 
 **Runways crossed** are blocks of their own (`RunwayCrossing`), not part
 of the way claimed at the stand. The plane stops short with its nose at
@@ -1234,8 +1241,8 @@ under the climb-out gain land value (`TrafficNoise.LandValuePermille`). The resi
 (`IMovementGate`, held by `AirportNoiseSession.Gate`) closes an airport like a volcanic ash closing
 does while its hour is banned or the hour's allowance (the usual movements times the quota's share,
 at most the cap, never under one movement) is used up: no new arrivals, departures held, planes on the approach still land.
-The gate counts the movements of the hour from the calendar's hour and does not save them, so a game
-loaded part way through an hour starts that hour's count afresh. The usual movements are the hour's by the
+The gate counts the movements of the calendar's hour; the counts are saved with the flights, so a game
+loaded or joined part way through an hour goes on with that hour's count. The usual movements are the hour's by the
 daily profile. The calendar's hour is only a few minutes of flying, so on its own the count would let more
 through than the quota: the arrivals are thinned to it as well (`AirportNoiseSession.ArrivalShare`).
 
@@ -1284,7 +1291,7 @@ the old layout. A save without the section has no airports.
 `air.restricted` (`RestrictedAreaSaveSection`, version 1, Order 165; issue
 #1418): the next number, then each restricted area's number, kind, middle,
 radius, floor, ceiling and name. A save without it has none. The
-survey, the staffing and the gate are not saved: they are worked out again
+survey, the staffing and the control's own gate are not saved: they are worked out again
 from the saved city. The diversions are saved with the flights (`air.flights`).
 
 `transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
