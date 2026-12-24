@@ -952,6 +952,9 @@ the first ten seconds after loading a city of 2 000 buildings.
     coarse lanes);
   - a metro train on moving blocks, whose desired gap comes from its braking.
 
+  Since #1625 a car behind one that has its turn, on a lane with a stop line, is the
+  managed step's too (6 in 100 on a signalled grid), and so is one beside a tram track buses use.
+
   The gap search's sums are now rounded to a float one step at a time, in
   the managed step too (`IdmMath.GapBehind`, `Plus`, `Minus`), as round 4
   said they would have to be. This does not change the managed step's
