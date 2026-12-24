@@ -43,6 +43,7 @@ namespace OpenSquare.Tests
                 services.Connections = connections;
             };
             m_World = new World("Junction Advisor Test World");
+            m_Traffic = null; // the last test's went with its world
             m_Setup = GameSetup.Current;
             GameSetup.Current = new GameSetup();
             Em.SetComponentData(Em.CreateEntity(typeof(SimClock)), SimClock.Create(42, GameCalendar.ToMilliseconds(2026, 1, 1, 6)));
@@ -75,20 +76,19 @@ namespace OpenSquare.Tests
             int j = System.Array.IndexOf(lanes.Nodes, Middle);
             WaitHistory<Entity> history = m_World.GetOrCreateSystemManaged<WaitHistorySystem>().History;
             const int hours = 60;
-            history.Advance(1000);
-            history.Advance(1000 + hours - 1);
             TrafficNetwork network = m_Traffic.Sim.Network;
-            foreach (int t in network.Intersections[j].Turns)
+            // Hour by hour: a vehicle noted for an hour gone by counts in the newest.
+            for (int h = 0; h < hours; h++)
             {
-                Turn turn = network.Turns[t];
-                if (turn.IsWalking) continue;
-                Entity from = m_Traffic.SegmentOfLane(turn.FromLane), to = m_Traffic.SegmentOfLane(turn.ToLane);
-                float2 into = -Away(from), outOf = Away(to);
-                if (from == to || math.dot(into, outOf) < 0.9f) continue;
-                int each = math.abs(into.x) > 0.5f ? eastWest : northSouth;
-                long ticks = (long)(waitSeconds * SimConstants.TicksPerSecond);
-                for (int h = 0; h < hours; h++)
+                foreach (int t in network.Intersections[j].Turns)
                 {
+                    Turn turn = network.Turns[t];
+                    if (turn.IsWalking) continue;
+                    Entity from = m_Traffic.SegmentOfLane(turn.FromLane), to = m_Traffic.SegmentOfLane(turn.ToLane);
+                    float2 into = -Away(from), outOf = Away(to);
+                    if (from == to || math.dot(into, outOf) < 0.9f) continue;
+                    int each = math.abs(into.x) > 0.5f ? eastWest : northSouth;
+                    long ticks = (long)(waitSeconds * SimConstants.TicksPerSecond);
                     history.Add(Middle, from, 1000 + h, ticks * each, each);
                     for (int v = 0; v < each; v++)
                     {
@@ -161,7 +161,7 @@ namespace OpenSquare.Tests
         {
             SetControl(RoadControl.AllWayStop);
             Traffic();
-            Drive(1, 0, 25f);
+            Drive(60, 0, 25f); // 1,440 vehicles an hour of movement from each side
             JunctionAdvisor.Suggestion suggestion = JunctionAdvisor.For(Em, Middle);
             Assert.That(suggestion.Advice.State, Is.EqualTo(JunctionAdviceState.Suggested));
             Assert.That(suggestion.Advice.Change, Is.EqualTo(JunctionChange.PriorityRoad));

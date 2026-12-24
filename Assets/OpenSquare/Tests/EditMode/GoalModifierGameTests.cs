@@ -78,9 +78,9 @@ namespace OpenSquare.Tests
         public void NoBankLendsOnATightBudget()
         {
             long now = GameCalendar.DefaultStartMs;
-            Assert.That(new MunicipalBudget(new FixedFiscalRules(), now).TakeLoan(1_000_00, 5, now), Is.Null);
+            Assert.That(new MunicipalBudget(new FixedFiscalRules(), now) { MinimumDebtLimitCents = 1_000_000_00 }.TakeLoan(1_000_00, 5, now), Is.Null);
             Play(GoalModifiers.TightBudget);
-            var budget = new MunicipalBudget(new FixedFiscalRules(), now);
+            var budget = new MunicipalBudget(new FixedFiscalRules(), now) { MinimumDebtLimitCents = 1_000_000_00 };
             long before = budget.BalanceCents;
             Assert.That(budget.TakeLoan(1_000_00, 5, now), Does.Contain("Tight budget"));
             Assert.That(budget.BalanceCents, Is.EqualTo(before));
