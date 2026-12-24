@@ -5052,6 +5052,37 @@ it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
 stays closed until then.
 
+**A firm's own siding** (`FirmLots`, `FreightQueries.Sidings.cs`,
+`FirmSidingWatch`). A loading place beside a track, at least half of which lies on
+the lot of one building for firms with goods, is that firm's
+(`PlaceFlags.FirmOwned`), and a terminal of its own that no public one joins:
+
+- **Which buildings**: a factory, a mine, a farm, a warehouse or shops: 20 m² of
+  such floors at least, and not mostly homes. With a firm in it, that firm must
+  make, use or sell some good; the offices of such a firm count too. An empty
+  building may have a siding; it is closed until a firm comes. Services and the
+  city's own buildings have none.
+- **Which places**: any kind beside a track but the trailer transfer and the lorry
+  ramp, on a track for loading, a firm's siding (`FreightTrackRole.Siding`) or
+  nothing yet, which becomes a loading track. It may stand on the lot, not on the
+  building; other lots are in its way as before. A place with less than half on the
+  lot is refused as on anybody's land. Reshaped, it keeps half on the lot.
+- **What it needs**: no gate and no store. Its first place brings a ground frame,
+  in its price. The city pays to build it.
+- **Whose it is** follows from the building, whose persistent id is all that is
+  kept (`FreightTerminal.FirmBuilding`): the firm is whichever is in there now.
+  `TerminalModel.FirmSite` is the id of its premises, by which the economy names
+  them; it may change while the building stays, as after a disaster's repair.
+- **The firm leaves**, or a firm without goods moves in (`TerminalModel.FirmGone`):
+  the siding closes, and opens for the next firm with goods in the building.
+- **The building goes**: the siding stays, closed, until a building for firms with
+  goods stands under at least half of a place again; then the place is that
+  building's. A siding under two new buildings is shared out place by place, and a
+  place under none stays closed (`FreightEditor.FollowLots`).
+- `FreightQueries.Version` rises when one of these changes, and not otherwise: each
+  tick looks only at the premises of the buildings with a siding.
+- The player may take it away at any time, as any other place.
+
 **What stands there.** Nothing is built on a part (`FreightZones.BuildingRefusal`),
 and a road or track keeps its whole width off one on the level
 (`FreightGuard.CrossingRefusal`). A road may end at a gate, but not go out at its

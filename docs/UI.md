@@ -582,6 +582,10 @@ older city stays.
 - `FreightToolDraft` holds the settings and the drag, without mouse or screen.
   It asks the checks the commands ask (`FreightQueries`) and keeps the command
   it asked about, so what is sent is what was shown.
+- A place that would be a firm's own siding outlines that firm's lot before the
+  click, and the card at the cursor says which firm's it is and who pays the
+  upkeep, which is left out of the price when the firm does
+  (`FreightToolDraft.Sidings.cs`).
 - While a freight tool is in hand, every track with a role shows the role's
   colour (`FreightRoleOverlay`).
 - Once a terminal was pointed at, the loading place and ready-made tools also
@@ -787,6 +791,10 @@ parts") opens on a click on any loading place, store or gate; the part clicked i
 picked. Everything is a picture, its name and figures on mouse-over:
 
 - what the terminal still needs, in amber;
+- for a firm's own siding (`FirmSidingCard`): the firm, or in amber why it is
+  closed (a click opens the firm's card), who pays the upkeep, what handling a
+  tonne costs there and at a public terminal, and which of the firm's goods it
+  takes and does not;
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, and the kinds its places work that no wagon carries;
 - its trains, the wagons of one, how often it is divided, the lorries served at
@@ -805,7 +813,9 @@ trains, people and upkeep before and after (`YardConversion.Preview`, kept for t
 seconds at most), and the button that rebuilds it, off with the reason where it
 cannot be. Once it is rebuilt, by whichever player, the terminal's card opens in
 its place (`ISucceededInspector`). The texts of both are in `FreightTerminalFacts` (Unity-free,
-`FreightHudTests`). Not covered: naming a terminal, and hours other than the three.
+`FreightHudTests`), those of a firm's siding in `FirmSidingFacts` (`FirmLotsTests`).
+The cards of a firm and of its building have a row for its siding, amber while it is
+closed; a click opens the siding's card. Not covered: naming a terminal, and hours other than the three.
 
 ### Inspecting
 

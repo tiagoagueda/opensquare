@@ -106,7 +106,7 @@ namespace OpenSquare.Commands
             Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents, Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
-            Entity place = FreightEditor.AddPlace(entityManager, segment, plan, FreightQueries.ValueOf(plan), paid);
+            Entity place = FreightEditor.AddPlace(entityManager, segment, plan, FreightQueries.ValueOf(plan), paid, plan.FirmBuilding);
             if (place == Entity.Null) return;
             float3 middle = FreightQueries.Middle(entityManager, place);
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, ProjectName, middle);

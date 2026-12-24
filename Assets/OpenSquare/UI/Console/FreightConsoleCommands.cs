@@ -21,8 +21,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "freight",
-                Usage = "list | stock <number> | convert <number|all> | zones",
-                Help = "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them.",
+                Usage = "list | sidings | stock <number> | convert <number|all> | zones",
+                Help = "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them.",
                 Run = Run,
             });
         }
@@ -31,10 +31,10 @@ namespace OpenSquare.UI
         {
             string verb = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
             bool numbered = verb == "stock" || verb == "convert";
-            if ((!numbered && verb != "list" && verb != "zones") || (numbered && args.Length < 2))
+            if ((!numbered && verb != "list" && verb != "sidings" && verb != "zones") || (numbered && args.Length < 2))
             {
-                // TRANSLATORS: console answer when the freight command is not understood; list, stock, convert, all and zones are typed as they are.
-                return Translations.T("Use: freight list, freight stock <number>, freight convert <number|all> or freight zones.");
+                // TRANSLATORS: console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
+                return Translations.T("Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones.");
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
@@ -42,6 +42,7 @@ namespace OpenSquare.UI
             EntityManager em = world.EntityManager;
             if (verb == "convert") return Convert(em, args[1]);
             if (verb == "list") return List(em);
+            if (verb == "sidings") return Sidings(em);
             if (!FreightQueries.Any(em)) return None();
             return verb == "stock" ? Stock(world, args[1]) : FreightEditor.NotBuilt;
         }
@@ -77,6 +78,24 @@ namespace OpenSquare.UI
             }
 
             return text.ToString().TrimEnd();
+        }
+
+        static string Sidings(EntityManager em)
+        {
+            var lines = new List<string>();
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(em, models);
+            models.Sort((a, b) => a.Number.CompareTo(b.Number));
+            foreach (TerminalModel m in models)
+            {
+                if (m.Firm == 0) continue;
+                Entity building = FreightQueries.BuildingById(em, m.Firm);
+                bool open = !FreightQueries.FirmIn(em, building, out Core.Economy.Firm firm).Gone;
+                lines.Add(FirmSidingFacts.Line(m.Number, firm?.Industry?.Name, building != Entity.Null, open, m.Missing));
+            }
+
+            // TRANSLATORS: console answer of the freight sidings command when no firm in the city has a railway siding of its own.
+            return lines.Count == 0 ? Translations.T("No firm has a siding of its own.") : string.Join("\n", lines);
         }
 
         static string YardLine(int index, string text) => $"{(index + 1).ToString(CultureInfo.InvariantCulture)}: {text}";

@@ -89,6 +89,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>No firm is in the building of a firm's siding (<see cref="Firm"/>): it is closed, nobody is hired there and the city pays its upkeep.</summary>
         public bool FirmGone;
 
+        /// <summary>The premises in that building, as the economy names them (<see cref="Core.Economy.Firm.SiteId"/>); -1 for none. Never saved: <see cref="Firm"/> is the building's persistent id.</summary>
+        public int FirmSite = -1;
+
         public YardConnection Connection;
 
         /// <summary>
@@ -454,8 +457,8 @@ namespace OpenSquare.Core.Freight
             return mark;
         }
 
-        // TRANSLATORS: why a firm's own railway siding is closed: the firm has left the building; it opens again when another firm moves in.
-        static readonly string NoFirm = Translations.Mark("No firm is in its building");
+        // TRANSLATORS: why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
+        static readonly string NoFirm = Translations.Mark("No firm with goods is in its building");
         // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
         static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");
         // TRANSLATORS: what a railway terminal for lorries still needs before it opens: a ramp at the end of a track, over which lorries drive onto the train.

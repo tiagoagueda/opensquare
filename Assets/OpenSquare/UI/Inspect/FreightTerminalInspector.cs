@@ -127,6 +127,7 @@ namespace OpenSquare.UI
             if (buses != null) buses.TryTerminalTrains(m_Model.Key, out trains);
 
             if (m_Model.Missing != null) view.Row(IconKind.Warning, Translations.T(m_Model.Missing), null, FactTone.Warning);
+            FirmSidingCard.Fill(em, terminal, m_Model, view);
             FillUses(em, work, view);
             FillTrains(em, work, runs, yard, trains, view);
             FillStaff(terminal, view);

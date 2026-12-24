@@ -61,7 +61,7 @@ namespace OpenSquare.Presentation.Transport
     /// its price, asked of the checks the commands ask (<see cref="FreightQueries"/>). <see cref="Command"/> is what was
     /// judged, so what is sent is what was shown. Without mouse or screen, so tests can draw with it.
     /// </summary>
-    public sealed class FreightToolDraft
+    public sealed partial class FreightToolDraft
     {
         /// <summary>The preview's colours: it can be built, it is warned about, it cannot be, it is held; then one for each role.</summary>
         public const int Ok = 0, Warned = 1, Refused = 2, Held = 3, Roles = 4, Buckets = Roles + (int)FreightTrackRole.Depot + 1;
@@ -115,6 +115,7 @@ namespace OpenSquare.Presentation.Transport
             Offer = null;
             Command = null;
             Shapes.Clear();
+            FirmBuilding = 0;
         }
 
         // ---------------------------------------------------------------- settings
@@ -606,6 +607,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             Strip(m_Track, m_Side, plan);
+            Lot(em, plan);
         }
 
         void Dock(EntityManager em, float3 hit)
@@ -734,6 +736,7 @@ namespace OpenSquare.Presentation.Transport
             else Offer.Allowed = true;   // Nothing to build, and nothing to refuse.
             if (onGround) Square(plan.Request.Ground, ColourOf(plan));
             else Strip(m_Track, m_Side, plan);
+            Lot(em, plan);
         }
 
         // ---------------------------------------------------------------- stores, gates, ready-made terminals
@@ -935,7 +938,7 @@ namespace OpenSquare.Presentation.Transport
     }
 
     /// <summary>Words the freight tool and its buttons share (#1363).</summary>
-    public static class FreightToolText
+    public static partial class FreightToolText
     {
         /// <summary>The name of the points to the line, English, translated when shown.</summary>
         public static string Name(YardConnection connection) => connection switch

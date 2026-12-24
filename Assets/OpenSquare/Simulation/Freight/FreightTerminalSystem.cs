@@ -21,10 +21,15 @@ namespace OpenSquare.Simulation.Freight
         uint m_Roads = uint.MaxValue, m_Transport = uint.MaxValue;
         int m_Terminals = -1;
         ulong m_Tracks;
+        readonly FirmSidingWatch m_Sidings = new FirmSidingWatch();
 
         protected override void OnCreate() => RequireForUpdate<SimClock>();
 
-        protected override void OnUpdate() => Follow(EntityManager, ref m_Roads, ref m_Transport, ref m_Terminals, ref m_Tracks);
+        protected override void OnUpdate()
+        {
+            m_Sidings.Follow(EntityManager);
+            Follow(EntityManager, ref m_Roads, ref m_Transport, ref m_Terminals, ref m_Tracks);
+        }
 
         /// <summary>One look at the city; <paramref name="roads"/>, <paramref name="transport"/>, <paramref name="terminals"/> and <paramref name="tracks"/> are the versions and the mark seen last.</summary>
         internal static void Follow(EntityManager em, ref uint roads, ref uint transport, ref int terminals, ref ulong tracks)

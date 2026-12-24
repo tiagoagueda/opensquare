@@ -263,6 +263,7 @@ namespace OpenSquare.Simulation.Freight
         {
             var ground = new List<Rect2>();
             Strip(StationQueries.Track(em, segment), request.From, request.To, request.Side, request.Width, ground);
+            if (LotUnder(em, ground, out _) is var lot && lot != Entity.Null) return SidingConnection(FreightEditor.FirmsTerminal(em, (long)PersistentIds.Of(em, lot)));
             return ground.Count == 0 ? YardConnection.None : ConnectionToBuy(em, Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false), segment);
         }
     }
