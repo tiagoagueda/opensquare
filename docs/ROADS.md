@@ -106,6 +106,27 @@ gravel. Snow whitens a carriageway in its own surface's colour (see
 to look at them in a player build; they have not yet been checked by eye
 there (issue #589).
 
+**Stairs (#701).** The *Stairs* preset (`core.steps`, 2.4 m of setts, footway)
+is a path laid as steps (`CrossSection.Steps`, the preset key `steps`; not
+saved with the road, read from its preset). It may climb 60 % where a footpath
+keeps to its class's limit (`StairRules.MaxGrade`), and is drawn as level
+treads and 17 cm risers from the ground (or the deck's) heights, with walls at
+the sides (`RoadMeshBuilder.Stairs.cs`). People gain 0.3 m of height a second,
+as on the stairs inside stations, so a flight 20 m high takes about 67 s
+(`NetLane.StairPace`, from the road's own saved curve, so every machine agrees);
+only walking lanes exist, so nothing else takes them. Given a lane for vehicles
+it is an ordinary street again (`CrossSection.IsStairs`). Not yet: handrails,
+OpenStreetMap's `highway=steps` imported as stairs, a price of their own beyond
+the paving's.
+
+**Free paths (#701).** The *Path drawn freehand* tool (Landscape, "Plazas, paths
+and paint", and beside the streets) draws a footpath, trail, cycle
+route, shared path or stairs with the pointer held down. The stroke is evened
+out and turned into smooth pieces of 16 to 60 m that share their direction at
+each join (`FreePaths`, plain .NET); a release builds them all with one
+`BuildFreePathCommand`, each priced and joined to the streets it meets like a
+road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
+
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
 left-hand traffic (`CrossSection.Mirrored`, strip order reversed). Built in:
 local street (12 m, the original road), local street with parking, one-way

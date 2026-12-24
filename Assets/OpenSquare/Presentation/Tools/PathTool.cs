@@ -87,6 +87,18 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         public Func<EntityManager, IReadOnlyList<float3>, IReadOnlyList<(float2 a, float2 b)>> Overlay;
 
+        /// <summary>Exact shapes (painted ground, #702): checked and priced again as the cursor moves at all, not after a couple of metres.</summary>
+        public bool Precise;
+
+        /// <summary>A shape that closes (#701): a click on its first corner builds it, as Enter does.</summary>
+        public bool Closes;
+
+        /// <summary>The least radius of the marks on the points and the cursor, metres.</summary>
+        public float PointRadius = 2f;
+
+        /// <summary>What the turn key does: called with the degrees to turn (Shift for a finer turn); null for nothing.</summary>
+        public Action<float> Turn;
+
         /// <summary>Half the overlay's lines' width, metres.</summary>
         public float OverlayHalfWidth = 3f;
 
@@ -283,12 +295,25 @@ namespace OpenSquare.Presentation.Tools
             m_Hover = ground;
             if (Spec.ResizeRing != null)
             {
-                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Spec.ResizeRing(-1);
-                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Spec.ResizeRing(1);
+                bool less = KeyInput.Pressed(KeyIds.StepLess, keyboard), more = KeyInput.Pressed(KeyIds.StepMore, keyboard);
+                if (less) Spec.ResizeRing(-1);
+                if (more) Spec.ResizeRing(1);
+                if (less || more)
+                {
+                    m_Checked.Clear(); // priced again at its new size
+                    m_OverlayStale = true;
+                }
+            }
+
+            if (Spec.Turn != null && KeyInput.Pressed(KeyIds.Rotate, keyboard))
+            {
+                Spec.Turn(keyboard.shiftKey.isPressed ? 1f : 15f);
+                m_OverlayStale = true;
             }
 
             if (Spec.Pick != null)
             {
+                if (Spec.Precise) m_OverlayStale = true;
                 (string what, ISimCommand pick) = Spec.Pick(em, ground);
                 m_Picked = what;
                 m_Reason = pick == null ? string.Empty : null;
@@ -321,6 +346,16 @@ namespace OpenSquare.Presentation.Tools
                 m_Aim = LineAids.Apply(last, ref ground, hasReference, reference, keyboard, shiftIsTaken: Spec.Bends);
                 m_Hover = ground;
                 LineAids.Show(m_Aim, last, ground);
+            }
+
+            // A click on the first corner closes the shape (#701).
+            if (Spec.Closes && mouse.leftButton.wasPressedThisFrame && m_Points.Count >= Spec.MinPoints &&
+                math.distance(m_Points[0].xz, ground.xz) < math.max(0.5f, Spec.PointRadius * 1.5f))
+            {
+                (string open, _) = Spec.Check(em, m_Points, m_Stops);
+                if (open == null) Build();
+                else LastMessage = Translations.T(open);
+                return;
             }
 
             // The path as it would be with a point at the cursor.
@@ -430,7 +465,7 @@ namespace OpenSquare.Presentation.Tools
 
             for (int i = 0; i < points.Count; i++)
             {
-                if (math.distancesq(points[i].xz, m_Checked[i].xz) > 4f)
+                if (math.distancesq(points[i].xz, m_Checked[i].xz) > (Spec.Precise ? 0.0025f : 4f))
                 {
                     return false;
                 }
@@ -439,7 +474,7 @@ namespace OpenSquare.Presentation.Tools
             return true;
         }
 
-        static bool TryGround(Vector2 screen, out float3 point)
+        internal static bool TryGround(Vector2 screen, out float3 point)
         {
             point = default;
             Camera camera = Camera.main;
@@ -488,13 +523,13 @@ namespace OpenSquare.Presentation.Tools
             float w = Spec.HalfWidth;
             for (int i = 0; i < m_Points.Count; i++)
             {
-                m_Builder.AddDisc(m_Stops[i] ? 2 : 0, m_Points[i], math.max(2f, w * 1.5f), 1f);
+                m_Builder.AddDisc(m_Stops[i] ? 2 : 0, m_Points[i], math.max(Spec.PointRadius, w * 1.5f), 1f);
                 if (i > 0) m_Builder.AddRibbon(bucket, m_Points[i - 1], m_Points[i], w, 0.5f);
             }
 
             if (m_HasHover)
             {
-                m_Builder.AddDisc(bucket, m_Hover, math.max(2f, w * 1.5f), 1.2f);
+                m_Builder.AddDisc(bucket, m_Hover, math.max(Spec.PointRadius, w * 1.5f), 1.2f);
                 if (m_Points.Count > 0) m_Builder.AddRibbon(bucket, m_Points[m_Points.Count - 1], m_Hover, w, 0.5f);
             }
 

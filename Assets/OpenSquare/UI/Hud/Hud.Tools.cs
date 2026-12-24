@@ -119,6 +119,7 @@ namespace OpenSquare.UI
                 Road("road.roundabout", "Roundabout", IconKind.Roundabout, "O", RoadTool.Mode.Roundabout);
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
+                SurfacesHud.Register(FindAnyObjectByType<PathTool>(), FindAnyObjectByType<FreePathTool>()); // plazas, painted ground, strips, stamps, freehand paths (#701, #702)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
                 // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
@@ -966,6 +967,7 @@ namespace OpenSquare.UI
                 case RoadPresets.SharedPath: return "split";       // walkers and cyclists side by side
                 case RoadPresets.Trail: return "backpack";         // a dirt footpath for hikers (#1138), not the gravel road's mountain
                 case RoadPresets.GravelRoute: return "waypoints";  // a gravel cycle route (#1138), not the cycle track's bike
+                case RoadPresets.Stairs: return "chevrons-up";     // up a flight of steps (#701)
                 case RoadPresets.ApronServiceRoad: return "plane-takeoff"; // the ground vehicles' road on an airport's apron (#1417)
             }
 

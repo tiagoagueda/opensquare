@@ -79,6 +79,8 @@
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
+    <Compile Include="$(OsDir)Core\Roads\StairRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\FreePaths.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
     <Compile Include="$(OsDir)Core\Roads\GradeRun.cs" />
@@ -423,6 +425,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\ThirdRailChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\PlazaLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
@@ -449,6 +452,8 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCosts.cs" />
     <Compile Include="$(OsDir)Core\Traffic\GridNetwork.cs" />
+    <!-- The surface layer: paint, plazas, stamps, and the markings to come (#701, #702). -->
+    <Compile Include="$(OsDir)Core\Surfaces\**\*.cs" />
   </ItemGroup>
 
 </Project>

@@ -494,6 +494,7 @@ namespace OpenSquare.Simulation.Roads
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
+                : section.IsStairs ? StairRules.MaxGrade // steps climb far steeper (#701)
                 : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
             if (section.Validate().Count > 0)
             {

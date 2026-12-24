@@ -37,6 +37,7 @@ namespace OpenSquare.Tests
             Assert.That(actual.Overhead, Is.EqualTo(expected.Overhead), expected.Id);
             Assert.That(actual.Kerb, Is.EqualTo(expected.Kerb), expected.Id);
             Assert.That(actual.TrackGaugeMm, Is.EqualTo(expected.TrackGaugeMm), expected.Id);
+            Assert.That(actual.Steps, Is.EqualTo(expected.Steps), expected.Id);
             Assert.That(actual.ToString(), Is.EqualTo(expected.ToString()), expected.Id);
         }
 

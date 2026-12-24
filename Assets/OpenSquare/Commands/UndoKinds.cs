@@ -77,6 +77,7 @@ namespace OpenSquare.Commands
             new StreetStopUndo(), // the street stop tool's stops (#1401)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
+            new SurfaceUndo(), // painted ground and plazas (#701, #702)
         };
 
         /// <summary>The registered kind, or null.</summary>

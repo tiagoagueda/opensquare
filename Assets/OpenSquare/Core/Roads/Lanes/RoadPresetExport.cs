@@ -90,6 +90,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 SpeedLimit = right.SpeedLimit,
                 TrackGaugeMm = right.TrackGaugeMm,
                 BusStops = right.BusStops,
+                Steps = right.IsStairs, // #701
                 Kerb = Tidy(right.Kerb),
             };
 

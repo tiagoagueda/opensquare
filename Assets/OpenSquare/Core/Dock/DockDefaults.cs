@@ -77,7 +77,9 @@ namespace OpenSquare.Core.Dock
 
         static void RoadTabs(DockCatalog dock)
         {
-            dock.Add(DockTabOf(Roads, "roads", "Streets and roads", "route", 0, "Roads"));
+            DockTab streets = DockTabOf(Roads, "roads", "Streets and roads", "route", 0, "Roads");
+            streets.Also.AddRange(new[] { "road.freepath", "surface.plaza" }); // #701: in Landscape, and here beside the streets
+            dock.Add(streets);
             DockTab junctions = DockTabOf(Roads, "junctions", "Junctions and roundabouts", "merge", 1);
             junctions.Tools.AddRange(new[] { "road.junction", "road.roundabout", "road.roundabout.*" });
             dock.Add(junctions);
@@ -227,6 +229,8 @@ namespace OpenSquare.Core.Dock
             DockTab geology = DockTabOf(Landscape, "geology", "Geology", "gem", 3);
             geology.Tools.Add("terrain.geology");
             dock.Add(geology);
+            // TRANSLATORS: A tab of the landscape dock: plazas, freehand paths, and ground painted with paving, strips and stamps (#701, #702). Short text: keep the translation short too
+            dock.Add(DockTabOf(Landscape, "paving", "Plazas, paths and paint", "footprints", 4, "Surfaces"));
         }
 
         static void MoreTabs(DockCatalog dock)

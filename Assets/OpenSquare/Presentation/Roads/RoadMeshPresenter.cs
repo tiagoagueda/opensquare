@@ -59,6 +59,9 @@ namespace OpenSquare.Presentation.Roads
         EntityQuery m_WeatherQuery;
         uint m_BuiltVersion;
         Material[] m_Materials;
+
+        /// <summary>The roads' materials by <see cref="RoadMeshBuilder"/> submesh, wet when they are: painted ground is laid in the same (#702).</summary>
+        public Material[] Materials => m_Materials;
         Transform m_ChunkRoot;
 
         public int SegmentViewCount => m_Segments.Count;

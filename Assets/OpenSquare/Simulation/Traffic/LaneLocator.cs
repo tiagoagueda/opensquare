@@ -32,9 +32,9 @@ namespace OpenSquare.Simulation.Traffic
                     continue; // turn pockets lie over the lane they widen out of: trips start and end on that one
                 }
 
-                if (Core.Roads.Lanes.StreetLiftLinks.IsLift(lane))
+                if (Core.Roads.Lanes.StreetLiftLinks.IsLift(lane) || Core.Roads.Lanes.PlazaLinks.IsPlaza(lane))
                 {
-                    continue; // a street lift's way is walked through, never started or ended on
+                    continue; // a street lift's way, or the way over a plaza (#701), is walked through, never started or ended on
                 }
 
                 if (lane.EdgeLoop)

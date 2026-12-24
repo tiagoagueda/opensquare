@@ -58,6 +58,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<Disasters.MonsterPresenter>(city);   // god mode's giant monster (#356)
             AddIfMissing<Disasters.TornadoPresenter>(city);   // tornadoes' funnels (#349)
             AddIfMissing<Disasters.DisasterMarksPresenter>(city);   // molten lava, wildfire flames, trees across blocked roads (#580)
+            AddIfMissing<Surfaces.SurfaceLayerPresenter>(city);   // plazas, painted ground, strips and stamps (#701, #702)
             AddIfMissing<TrafficFlowView>(city);
             AddIfMissing<ExternalLinkMarkers>(city);
             AddIfMissing<RailSignalPresenter>(city);
@@ -110,6 +111,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
+            AddIfMissing<FreePathTool>(city); // a path drawn freehand (#701)
             AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);

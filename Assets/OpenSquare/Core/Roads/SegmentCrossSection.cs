@@ -132,6 +132,7 @@ namespace OpenSquare.Core.Roads
 
             CrossSection preset = string.IsNullOrEmpty(section.Id) ? null : RoadPresets.Get(section.Id);
             section.Name = preset?.Name ?? section.Id;
+            section.Steps = preset?.Steps ?? false; // stairs (#701)
             return section;
         }
 

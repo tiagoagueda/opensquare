@@ -202,6 +202,10 @@ namespace OpenSquare.Tests
             {
                 @"main.startColor = rain ? new Color(0.75f, 0.8f, 0.88f, 0.45f) : new Color(1f, 1f, 1f, 0.9f);",
             }),
+            ["Surfaces/SurfaceLayerPresenter.cs"] = ("a painted surface's own flat colour (data, #702)", new[]
+            {
+                @"if (!m.Surface.HasValue) return CityMaterials.Lit(new Color(m.Colour.x, m.Colour.y, m.Colour.z, m.Colour.w), m.Gloss);",
+            }),
             ["Terrain/TerrainRenderer.cs"] = ("a lens overlay's packed colours (data)", new[]
             {
                 @"pixels[j * OverlayTexels + i] = new Color32((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);",

@@ -76,6 +76,7 @@ namespace OpenSquare.Commands
             // Roads and the ground.
             { typeof(BuildRoadCommand), Permissions.RoadsBuild },
             { typeof(BuildRoadGridCommand), Permissions.RoadsBuild },
+            { typeof(BuildFreePathCommand), Permissions.RoadsBuild }, // issue #701
             { typeof(SetCrossSectionCommand), Permissions.RoadsBuild },
             { typeof(RenameStreetCommand), Permissions.RoadsBuild }, // issue #566
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627

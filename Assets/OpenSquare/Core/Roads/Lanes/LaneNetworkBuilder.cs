@@ -168,6 +168,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         CurveSpeed = spec.Type.IsTrack() ? float.PositiveInfinity : curveSpeed,
                         Tunnel = seg.Tunnel,
                         OnSurface = seg.OnSurface, // #1329
+                        StairPace = seg.Section.IsStairs ? StairRules.PaceOn(math.max(0.1f, curve.Length()), StairRules.ClimbOf(curve)) : 0f, // #701
                         Class = seg.Section.Class, // issue #431
                         DangerousGoods = seg.DangerousGoods, // issue #235
                         FromJunction = backward ? seg.End : seg.Start,
