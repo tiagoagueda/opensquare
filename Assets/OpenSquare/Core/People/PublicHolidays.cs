@@ -73,6 +73,34 @@ namespace OpenSquare.Core.People
         /// </summary>
         public string Region { get; private set; }
 
+        /// <summary>The countries that keep it (ISO codes, upper case, issue #773), or null for all but those of <see cref="NotIn"/>.</summary>
+        public IReadOnlyList<string> Countries { get; private set; }
+
+        /// <summary>The countries that do not keep it; null for none.</summary>
+        public IReadOnlyList<string> NotIn { get; private set; }
+
+        /// <summary>The same holiday, kept only in <paramref name="countries"/> (null: everywhere) and not in <paramref name="notIn"/>.</summary>
+        public PublicHoliday InCountries(IReadOnlyList<string> countries, IReadOnlyList<string> notIn = null)
+        {
+            PublicHoliday h = (PublicHoliday)MemberwiseClone();
+            h.Countries = countries;
+            h.NotIn = notIn;
+            return h;
+        }
+
+        /// <summary>Whether a country (ISO code, upper case; empty when unknown) keeps it.</summary>
+        public bool KeptIn(string country) => (Countries == null || Lists(Countries, country)) && (NotIn == null || !Lists(NotIn, country));
+
+        static bool Lists(IReadOnlyList<string> countries, string country)
+        {
+            for (int i = 0; i < countries.Count; i++)
+            {
+                if (string.Equals(countries[i], country, StringComparison.Ordinal)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The same holiday moving to a weekday when on a weekend.</summary>
         public PublicHoliday WithSubstitute(SubstituteRule rule)
         {
@@ -250,8 +278,8 @@ namespace OpenSquare.Core.People
     /// </summary>
     public sealed class PublicHolidayCalendar
     {
-        /// <summary>The most holidays a ruleset lists.</summary>
-        public const int Capacity = 64;
+        /// <summary>The most holidays a ruleset lists, each country's own date of a national day counted.</summary>
+        public const int Capacity = 400;
 
         readonly PublicHoliday[] m_Days;
         readonly string[] m_Regions;
@@ -270,9 +298,10 @@ namespace OpenSquare.Core.People
         /// <summary>The regions and municipalities in force.</summary>
         public IReadOnlyList<string> Regions => m_Regions;
 
-        /// <summary>Whether <paramref name="holiday"/> is kept here: it has no region, or the city lies in it.</summary>
+        /// <summary>Whether <paramref name="holiday"/> is kept here: its country is the one in force (<see cref="RestDays.Country"/>, issue #773), and it has no region or the city lies in it.</summary>
         public bool Keeps(PublicHoliday holiday)
         {
+            if (!holiday.KeptIn(RestDays.Country)) return false;
             if (holiday.Region == null) return true;
             foreach (string r in m_Regions)
             {
@@ -300,10 +329,11 @@ namespace OpenSquare.Core.People
         /// <summary>The holiday on <paramref name="day"/>, or null. Of two on one day, a festival comes first, else the first listed.</summary>
         public PublicHoliday On(int day)
         {
+            ForgetOldWeek();
             PublicHoliday found = null;
-            foreach (PublicHoliday h in m_Days)
+            foreach (PublicHoliday h in m_Kept)
             {
-                if (!Keeps(h) || !h.FallsOn(day)) continue;
+                if (!h.FallsOn(day)) continue;
                 if (h.Festival) return h;
                 found ??= h;
             }
@@ -315,8 +345,11 @@ namespace OpenSquare.Core.People
         // One long (day shifted left, holiday in the lowest bit) is written whole, so another thread never reads half of it.
         long m_Last = long.MinValue;
 
-        // The week the answers kept were found for: a substitute day moves with the rest days (issue #773).
-        int m_Week = RestDays.Version;
+        // The week and country the answers kept were found for: a substitute day moves with the rest days (issue #773).
+        int m_Week = int.MinValue;
+
+        // The holidays the country in force keeps, so a list for the whole world costs a day no more than one country's.
+        PublicHoliday[] m_Kept = Array.Empty<PublicHoliday>();
 
         void ForgetOldWeek()
         {
@@ -324,7 +357,8 @@ namespace OpenSquare.Core.People
             if (m_Week == week) return;
             m_Last = long.MinValue;
             m_ServiceDays = null;
-            m_Week = week;
+            m_Kept = Array.FindAll(m_Days, Keeps);
+            m_Week = week; // last, so another thread that sees it finds the rest done
         }
 
         public bool IsHoliday(int day)

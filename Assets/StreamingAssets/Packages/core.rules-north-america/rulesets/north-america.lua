@@ -577,4 +577,20 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
+
+  -- Public holidays: the eleven of the United States' federal government (5 U.S.C. 6103), each kept on the
+  -- nearest working day when it falls on a weekend. States and firms keep fewer or others.
+  public_holidays = {
+    { name = "New Year's Day", date = "01-01", substitute = "nearest_weekday" },
+    { name = "Martin Luther King Jr. Day", month = 1, weekday = "monday", week = 3 },
+    { name = "Presidents' Day", month = 2, weekday = "monday", week = 3 },
+    { name = "Memorial Day", month = 5, weekday = "monday", week = -1 },
+    { name = "Juneteenth", date = "06-19", substitute = "nearest_weekday" },
+    { name = "Independence Day", date = "07-04", festival = true, substitute = "nearest_weekday" },
+    { name = "Labour Day", month = 9, weekday = "monday", week = 1 },
+    { name = "Columbus Day", month = 10, weekday = "monday", week = 2 },
+    { name = "Veterans Day", date = "11-11", substitute = "nearest_weekday" },
+    { name = "Thanksgiving", month = 11, weekday = "thursday", week = 4 },
+    { name = "Christmas Day", date = "12-25", substitute = "nearest_weekday" },
+  },
 }

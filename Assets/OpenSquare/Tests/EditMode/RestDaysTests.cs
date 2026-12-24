@@ -140,6 +140,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HolidaysFollowTheCountry()
+        {
+            var c = new PublicHolidayCalendar(new[]
+            {
+                PublicHoliday.OnDate("New Year's Day", 1, 1).InCountries(null, new[] { "SA" }),
+                PublicHoliday.OnDate("National Day", 9, 23, festival: true).InCountries(new[] { "SA" }),
+            });
+            int newYear = Day(2026, 1, 1), national = Day(2026, 9, 23);
+            Assert.That(c.IsHoliday(newYear), Is.True, "no known country");
+            Assert.That(c.On(national), Is.Null);
+            int days = c.ServiceDaysPerYear()[0];
+            RestDays.SetMapCountry("sa");
+            Assert.That(c.IsHoliday(newYear), Is.False, "the answer kept is forgotten with the country");
+            Assert.That(c.On(national).Festival, Is.True);
+            RestDays.SetMapCountry("PT");
+            Assert.That(c.On(national), Is.Null);
+            Assert.That(c.ServiceDaysPerYear()[0], Is.EqualTo(days));
+        }
+
+        [Test]
         public void TheYearsTimetablesAreCountedForTheWeekInForce()
         {
             var none = new PublicHolidayCalendar(new PublicHoliday[0]);

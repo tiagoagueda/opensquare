@@ -181,7 +181,10 @@ namespace OpenSquare.Core.Calendar
         /// <summary>The week in force.</summary>
         public static WeekShape Current => s_Current;
 
-        /// <summary>Changes with the week in force, so an answer kept from it knows to look again.</summary>
+        /// <summary>The country the week and the public holidays are taken for: the ruleset's, else the map's (ISO code); empty when neither is known.</summary>
+        public static string Country { get; private set; } = string.Empty;
+
+        /// <summary>Changes with the week or the country in force, so an answer kept from it knows to look again.</summary>
         public static int Version { get; private set; }
 
         /// <summary>Sets a ruleset's rest days: <paramref name="all"/> for countries no region names (null: Saturday and Sunday).</summary>
@@ -219,9 +222,11 @@ namespace OpenSquare.Core.Calendar
 
         static void Choose()
         {
-            WeekShape shape = For(s_RulesetCountry.Length > 0 ? s_RulesetCountry : s_MapCountry);
-            if (ReferenceEquals(shape, s_Current)) return;
+            string country = s_RulesetCountry.Length > 0 ? s_RulesetCountry : s_MapCountry;
+            WeekShape shape = For(country);
+            if (ReferenceEquals(shape, s_Current) && country == Country) return;
             s_Current = shape;
+            Country = country;
             Version++;
         }
 

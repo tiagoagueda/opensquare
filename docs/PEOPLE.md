@@ -329,6 +329,9 @@ A holiday can also be:
   `holiday_regions` names that region or municipality, so one ruleset lists
   Alsace-Moselle's extra days or a town's own day and the city takes the ones it
   lies in. The city does not choose its region in the game yet;
+- **of some countries** (`countries`, `not_in`, `dates`, issue #773): the default
+  ruleset lists the main holidays of about 100 countries, and a game keeps those of
+  its map's country (`RestDays.Country`); without a known country, New Year's Day only;
 - **lunar or lunisolar**: `islamic = "MM-DD"` follows the Islamic calendar
   (Eid al-Fitr is `"10-01"`, Eid al-Adha `"12-10"`, the Islamic New Year
   `"01-01"`), `chinese_new_year = days` follows the Chinese New Year (the

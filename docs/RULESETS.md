@@ -1108,7 +1108,7 @@ public_holidays = {
 holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the city lies in
 ```
 
-At most 64. Each needs a `name` (in English; the shipped rulesets' names are
+At most 400. Each needs a `name` (in English; the shipped rulesets' names are
 translated with the game) and one of `date`, `easter`, or `month`, `weekday`
 and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
@@ -1119,7 +1119,11 @@ weekend on a weekday. `region` ties a holiday to a region or municipality
 lists it, and `holiday_regions` is empty when left out. `islamic` uses the
 tabular Islamic calendar, so a date can be a day or two off the announced one;
 `chinese_new_year` and `diwali` are known for 1900 to 2100. There are no years from which a
-holiday counts. What a holiday does is in
+holiday counts. `countries = { "SA", "KW" }` keeps a holiday
+in those countries only and `not_in` in all but those (ISO codes; the country is the
+ruleset's, else the map's, issue #773). A day each country has on a date of its own is one entry with
+`dates` instead of a rule: `{ name = "National Day", festival = true, dates = { CN = "10-01", SA = "09-23" } }`.
+What a holiday does is in
 [PEOPLE.md](PEOPLE.md), "Public holidays". School closures stay in
 `school_calendar`.
 
@@ -1130,6 +1134,10 @@ back), without the optional Carnival Tuesday and municipal days (art. 235.º);
 service-public.gouv.fr, F2405, lists them), and the two of Alsace-Moselle
 (art. L3134-13) for `holiday_regions = { "Alsace-Moselle" }`, without those
 overseas. 25 April and 14 July are festivals.
+
+The default ruleset has the main nationwide holidays of about 100 countries this way
+(issue #773), written from general knowledge and not complete; a map of no known country keeps New Year's
+Day only. The North America ruleset has the eleven federal holidays of the United States.
 
 ### Rest days
 

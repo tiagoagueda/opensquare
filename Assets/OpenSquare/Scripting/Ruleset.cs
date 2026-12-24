@@ -1824,6 +1824,24 @@ namespace OpenSquare.Scripting
                 string name = p.String("name");
                 bool festival = p.Bool("festival", false);
                 Core.People.PublicHoliday holiday;
+                if (p.Has("dates")) // a day of each country's own, such as its national day (issue #773)
+                {
+                    foreach (string key in new[] { "date", "easter", "chinese_new_year", "diwali", "islamic", "weekday", "countries", "not_in", "region", "substitute" })
+                    {
+                        if (p.Has(key)) throw p.Error($"'{key}' does not go with 'dates'");
+                    }
+
+                    LuaTableReader dates = p.Table("dates");
+                    foreach ((string country, LuaValue _) in dates.Entries())
+                    {
+                        if (days.Count >= Core.People.PublicHolidayCalendar.Capacity) throw p.Error($"at most {Core.People.PublicHolidayCalendar.Capacity} public holidays");
+                        (int m, int d) = MonthDay(dates, country);
+                        days.Add(Core.People.PublicHoliday.OnDate(name, m, d, festival).InCountries(new[] { CountryCode(dates, country) }));
+                    }
+
+                    continue;
+                }
+
                 if (p.Has("easter"))
                 {
                     holiday = Core.People.PublicHoliday.FromEaster(name, (int)p.Integer("easter", 0, -120, 120), festival);
@@ -1868,6 +1886,11 @@ namespace OpenSquare.Scripting
                     holiday = holiday.InRegion(p.String("region"));
                 }
 
+                if (p.Has("countries") || p.Has("not_in")) // issue #773
+                {
+                    holiday = holiday.InCountries(CountryCodes(p, "countries"), CountryCodes(p, "not_in"));
+                }
+
                 days.Add(holiday);
             }
 
@@ -1908,13 +1931,29 @@ namespace OpenSquare.Scripting
                 Core.Calendar.WeekShape week = Week(region, "days", region.String("main", null));
                 foreach (string code in region.Strings("countries"))
                 {
-                    string country = code.Trim().ToUpperInvariant();
+                    string country = CountryCode(region, code);
                     if (byCountry.ContainsKey(country)) throw region.Error($"country '{country}' is in two rest-day regions");
                     byCountry[country] = week;
                 }
             }
 
             RestDaysByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        /// <summary>A list of countries by ISO code; null when it is not there.</summary>
+        static List<string> CountryCodes(LuaTableReader t, string key)
+        {
+            if (!t.Has(key)) return null;
+            var codes = new List<string>();
+            foreach (string code in t.Strings(key)) codes.Add(CountryCode(t, code));
+            return codes;
+        }
+
+        static string CountryCode(LuaTableReader t, string code)
+        {
+            string c = (code ?? string.Empty).Trim().ToUpperInvariant();
+            if (c.Length != 2 || c[0] < 'A' || c[0] > 'Z' || c[1] < 'A' || c[1] > 'Z') throw t.Error($"'{code}' is not an ISO 3166 code of two letters");
+            return c;
         }
 
         static Core.Calendar.WeekShape Week(LuaTableReader t, string key, string main)
