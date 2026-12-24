@@ -167,7 +167,8 @@ namespace OpenSquare.Core.Air
             double allowed = Curfew.AllowedPerHour(m_Hour, usual);
             if (allowed >= usual) return false; // the airport flies fewer than the curfew allows anyway
             m_Counts.TryGetValue(airfieldId, out int done);
-            return done + 1e-9 >= Math.Floor(allowed + 1e-9);
+            // At least one where the hour allows any (issue #1436: a quiet hour's quota may be under one; the arrivals are thinned to it on average).
+            return !(allowed > 0) || done + 1e-9 >= Math.Max(1, Math.Floor(allowed + 1e-9));
         }
 
         public void Moved(long airfieldId)

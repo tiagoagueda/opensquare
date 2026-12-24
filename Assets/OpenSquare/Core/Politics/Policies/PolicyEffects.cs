@@ -153,13 +153,15 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>
         /// The curfew and movement cap of the city's airports (issue #1422, decision AX7): the strictest
         /// curfew scheme in force and the lowest cap, with the hours the ruleset's <paramref name="rules"/> set.
+        /// Until the city sets a cap, the region's own holds (<see cref="Air.NoiseRules.CapDefaultPerHour"/>, issue #1436).
         /// <see cref="Air.AirportCurfew.None"/> when neither is. City-wide only: airports have no district.
         /// </summary>
         public static Air.AirportCurfew AirportCurfewOf(PolicyBook book, PolicyCatalog catalog, Air.NoiseRules rules)
         {
-            if (book == null || catalog == null || book.Count == 0) return Air.AirportCurfew.None;
-            int? scheme = Value(book, catalog, 0, PolicyMechanism.AirportCurfew, Math.Max);
-            int? cap = Value(book, catalog, 0, PolicyMechanism.AirportMovementCap, Math.Min);
+            bool none = book == null || catalog == null || book.Count == 0;
+            int? scheme = none ? null : Value(book, catalog, 0, PolicyMechanism.AirportCurfew, Math.Max);
+            int? cap = none ? null : Value(book, catalog, 0, PolicyMechanism.AirportMovementCap, Math.Min);
+            if (!cap.HasValue && rules != null && rules.CapDefaultPerHour > 0) cap = rules.CapDefaultPerHour;
             if (!scheme.HasValue && !cap.HasValue) return Air.AirportCurfew.None;
             return new Air.AirportCurfew(scheme.HasValue ? (Air.CurfewScheme)Math.Max(1, Math.Min(3, scheme.Value)) : Air.CurfewScheme.None, cap ?? 0, rules);
         }
