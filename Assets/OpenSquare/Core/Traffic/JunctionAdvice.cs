@@ -118,11 +118,14 @@ namespace OpenSquare.Core.Traffic
         /// <summary>No wait is estimated longer than this: beyond it the junction is simply blocked.</summary>
         public const double MaxWait = 300;
 
-        /// <summary>What a change must save beyond one that only moves signs, seconds: works cost money and close nothing for free.</summary>
-        const double PaintHandicap = 0.5, WidenHandicap = 2, RoundaboutHandicap = 3;
+        /// <summary>What a change must save beyond one that only moves signs, seconds: works cost money, and taking lights away takes the safe crossing on foot with them.</summary>
+        const double PaintHandicap = 0.5, WidenHandicap = 2, RoundaboutHandicap = 3, LightsAwayHandicap = 3;
 
         /// <summary>One lane at saturation, vehicles an hour (<see cref="SignalControl.SaturationTicksPerVehicle"/>).</summary>
         const double Saturation = 1800;
+
+        /// <summary>Of those who could keep out of an unpainted inner lane where others wait to turn, the share that ends up in it all the same.</summary>
+        const double StuckShare = 0.5;
 
         /// <summary>Lost to amber and all-red at each stage, seconds; the shortest green.</summary>
         const double LostPerStage = 5, ShortestGreen = 7;
@@ -164,7 +167,7 @@ namespace OpenSquare.Core.Traffic
             double best = double.MaxValue, bestWait = now;
             void Offer(double wait, double handicap, Action take)
             {
-                if (wait + handicap >= best - 1e-9) return;
+                if (wait + handicap >= best - 1e-9 || !WorthIt(now, wait + handicap)) return;
                 best = wait + handicap;
                 bestWait = wait;
                 take();
@@ -190,7 +193,7 @@ namespace OpenSquare.Core.Traffic
                 {
                     if (input.Approaches[a].LanesIn + input.Approaches[b].LanesIn == 0 || IsMainPair(input, a, b)) continue;
                     int first = a, second = b;
-                    Offer(Priority(input, i => i == first || i == second, _ => false), 0, () => Take(JunctionChange.PriorityRoad, a: first, b: second));
+                    Offer(Priority(input, i => i == first || i == second, _ => false), input.Control == Control.Signal ? LightsAwayHandicap : 0, () => Take(JunctionChange.PriorityRoad, a: first, b: second));
                 }
             }
 
@@ -224,7 +227,8 @@ namespace OpenSquare.Core.Traffic
                 foreach (RoundaboutSize[] sizes in s_Rings)
                 {
                     double wait = Ring(input, RoundaboutDesign.Spec(sizes[0]).RingLanes);
-                    if (wait + RoundaboutHandicap >= best || !WorthIt(now, wait)) continue;
+                    if (wait + RoundaboutHandicap >= best || !WorthIt(now, wait + RoundaboutHandicap)) continue;
+                    if (advice.Change == JunctionChange.Roundabout && bestWait - wait < MinGainSeconds) continue; // the smaller one does nearly as well
                     foreach (RoundaboutSize size in sizes)
                     {
                         if (!input.RoundaboutFits(size)) continue;
@@ -236,7 +240,7 @@ namespace OpenSquare.Core.Traffic
 
             advice.WaitNow = input.MeasuredWait >= 0 ? input.MeasuredWait : now;
             advice.WaitAfter = now > 1e-6 ? advice.WaitNow * Math.Min(1, bestWait / now) : advice.WaitNow;
-            if (advice.Change == JunctionChange.None || !WorthIt(now, bestWait) || !WorthIt(advice.WaitNow, advice.WaitAfter))
+            if (advice.Change == JunctionChange.None || !WorthIt(advice.WaitNow, advice.WaitAfter))
             {
                 Take(JunctionChange.None);
                 advice.WaitAfter = advice.WaitNow;
@@ -350,7 +354,7 @@ namespace OpenSquare.Core.Traffic
 
             for (int round = 0; round < 20; round++)
             {
-                for (int i = 0; i < n; i++) busy[i] = Math.Min(1, flow[i] * headway[i] / 3600 / Math.Max(1, input.Approaches[i].LanesIn));
+                for (int i = 0; i < n; i++) busy[i] = Math.Min(1, flow[i] * headway[i] / 3600 / Side(i));
                 for (int i = 0; i < n; i++)
                 {
                     headway[i] = alone;
@@ -361,7 +365,10 @@ namespace OpenSquare.Core.Traffic
                 }
             }
 
-            return Mean(input, i => Queue(flow[i], 3600 * Math.Max(1, input.Approaches[i].LanesIn) / headway[i]));
+            return Mean(input, i => Queue(flow[i], 3600 * Side(i) / headway[i]));
+
+            // A second lane in helps little: its drivers wait for the same turn, and look out for more others.
+            double Side(int i) => 1 + 0.3 * (Math.Max(1, input.Approaches[i].LanesIn) - 1);
         }
 
         /// <summary>
@@ -523,13 +530,22 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>
         /// A road's mean wait from those of its lanes: with a lane of its own for the turn across, those who turn wait there
-        /// and the rest beside them; without one, everyone behind everyone. <paramref name="wait"/> takes the vehicles an hour, the lane-hours
+        /// and the rest beside them; without one, everyone behind everyone, or on a road of several lanes the inner one holds
+        /// those who turn and some of the rest stuck behind them (<see cref="StuckShare"/>). <paramref name="wait"/> takes the vehicles an hour, the lane-hours
         /// they use, the lanes, and whether they turn across.
         /// </summary>
         static double Lanes(JunctionAdviceInput.Approach a, double across, double acrossUse, double rest, double restUse, Func<double, double, int, bool, double> wait)
         {
             if (across + rest <= 0) return 0;
             int lanes = Math.Max(1, a.LanesIn);
+            if (!a.AcrossLane && lanes > 1 && across > 0 && rest > 0)
+            {
+                double evenly = (acrossUse + restUse) / lanes - acrossUse;
+                double stuck = Math.Max(evenly, StuckShare * restUse / lanes) / restUse, inner = across + rest * stuck, outer = rest - rest * stuck;
+                return (inner * Math.Min(MaxWait, wait(inner, acrossUse + restUse * stuck, 1, false)) +
+                        outer * Math.Min(MaxWait, wait(outer, restUse - restUse * stuck, lanes - 1, false))) / (across + rest);
+            }
+
             if (!a.AcrossLane || across <= 0 || rest <= 0)
             {
                 bool alone = rest <= 0;

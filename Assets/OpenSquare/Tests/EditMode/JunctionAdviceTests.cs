@@ -107,12 +107,12 @@ namespace OpenSquare.Tests
         [Test]
         public void ARoundaboutIsSuggestedOnlyWhereOneFits()
         {
-            // Roads alike with much turning across: neither a main road nor lights suit it.
+            // Four roads alike: no main road among them, and lights would keep three of them waiting.
             JunctionAdviceInput input = Crossroads(Control.AllWayStop);
             for (int i = 0; i < 4; i++)
             {
-                input.Flow[i, (i + 2) % 4] = 130;
-                input.Flow[i, (i + 3) % 4] = 200; // across, driving on the right
+                input.Flow[i, (i + 1) % 4] = input.Flow[i, (i + 3) % 4] = 80;
+                input.Flow[i, (i + 2) % 4] = 240;
             }
 
             JunctionAdvice without = JunctionAdvice.For(input);
@@ -131,24 +131,40 @@ namespace OpenSquare.Tests
             // Adaptive lights already; the east road's one queue is held up by those who turn across.
             JunctionAdviceInput input = Crossroads(Control.Signal);
             input.Mode = SignalMode.Adaptive;
-            Opposed(input, 0, 2, 420);
+            Opposed(input, 0, 2, 750);
             Opposed(input, 1, 3, 150);
-            input.Flow[0, 3] = 190;
+            input.Flow[0, 3] = 200;
             Assert.That(JunctionAdvice.Turning(input, 0, 3), Is.EqualTo(JunctionAdvice.Way.Across));
             foreach (JunctionAdviceInput.Approach a in input.Approaches) a.CanWiden = true;
             JunctionAdvice advice = JunctionAdvice.For(input);
             Assert.That(advice.Change, Is.EqualTo(JunctionChange.TurnLane));
             Assert.That(advice.Road, Is.EqualTo(0));
             Assert.That(input.Approaches[0].AcrossLane, Is.False, "the input is left as it was");
+        }
 
-            input.Approaches[0].CanWiden = false;
-            input.Approaches[0].CanPaint = true;
-            input.Approaches[0].LanesIn = 2;
+        [Test]
+        public void OnARoadOfTwoLanesTheInnerOneIsPainted()
+        {
+            JunctionAdviceInput input = Crossroads(Control.Signal, lanes: 2);
+            input.Mode = SignalMode.Adaptive;
             input.Flow[0, 2] = 800;
-            input.Flow[2, 0] = 600;
-            JunctionAdvice painted = JunctionAdvice.For(input);
-            if (painted.Change == JunctionChange.TurnArrows) Assert.That(painted.Road, Is.EqualTo(0));
-            else Assert.That(painted.Change, Is.Not.EqualTo(JunctionChange.TurnLane).Or.Property("Road").Not.EqualTo(0));
+            input.Flow[0, 3] = 320;
+            input.Flow[2, 0] = 1000;
+            Opposed(input, 1, 3, 300);
+            foreach (JunctionAdviceInput.Approach a in input.Approaches) a.CanPaint = true;
+            JunctionAdvice advice = JunctionAdvice.For(input);
+            Assert.That(advice.Change, Is.EqualTo(JunctionChange.TurnArrows));
+            Assert.That(advice.Road, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void LightsAreNotTakenAwayForASmallGain()
+        {
+            JunctionAdviceInput input = Crossroads(Control.Signal);
+            input.Mode = SignalMode.Actuated;
+            Opposed(input, 0, 2, 300);
+            Opposed(input, 1, 3, 80);
+            Assert.That(JunctionAdvice.For(input).State, Is.EqualTo(JunctionAdviceState.Fine));
         }
 
         [Test]

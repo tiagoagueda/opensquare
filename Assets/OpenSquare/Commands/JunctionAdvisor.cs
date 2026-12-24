@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
@@ -11,6 +12,7 @@ using OpenSquare.Simulation.Traffic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
+using SignalStage = OpenSquare.Core.Roads.Lanes.SignalStage;
 using Control = OpenSquare.Core.Roads.Lanes.IntersectionControl;
 
 namespace OpenSquare.Commands
@@ -284,7 +286,7 @@ namespace OpenSquare.Commands
                     break;
                 case JunctionChange.TurnArrows:
                 case JunctionChange.TurnLane:
-                    Core.Roads.Bezier3 curve = em.GetComponentData<RoadSegment>(suggestion.Road).Curve;
+                    Bezier3 curve = em.GetComponentData<RoadSegment>(suggestion.Road).Curve;
                     commands.Add(new SetCrossSectionCommand(curve.Position(0.5f), suggestion.Section) { AsState = asState });
                     break;
                 case JunctionChange.Roundabout:

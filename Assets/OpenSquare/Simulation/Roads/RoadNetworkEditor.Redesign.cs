@@ -158,7 +158,7 @@ namespace OpenSquare.Simulation.Roads
 
             if (bend)
             {
-                if (cut.Data.Vertical.Elevates() || cut.Data.Vertical.Tunnels() || em.HasComponent<RoadTunnel>(cut.Segment)) return false;
+                if (cut.Data.Vertical.Elevates() || cut.Data.Vertical.Tunnels() || em.HasComponent<Underground.RoadTunnel>(cut.Segment)) return false;
                 if (cut.EndOnRing) curve = RingGeometry.BentIn(curve, old.Centre, radius);
                 if (cut.StartOnRing) curve = RingGeometry.BentIn(curve.Reversed(), old.Centre, radius).Reversed();
                 cut.Data.Curve = curve;

@@ -1768,7 +1768,7 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
     with opposite roads going together for lights, HCM 2010's entry capacity
     for a ring; the wait shown is the measured one scaled by the ratio of the
     two estimates. A change is suggested when it saves 3 s a vehicle and 15 %;
-    works count as 0.5 s (paint), 2 s (turning lane) or 3 s (roundabout) worse
+    works count as 0.5 s (paint), 2 s (turning lane) or 3 s (roundabout, or taking lights away) worse
     than they are. People crossing, trams and queues from the next junction are
     not in it: it is an estimate, and the wait measured after the change is the answer.
 
