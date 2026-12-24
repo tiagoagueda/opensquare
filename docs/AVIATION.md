@@ -92,7 +92,8 @@ medium, 6; a 777-300ER 4E, heavy, 9.
 A ruleset may set any of these in a table `aerodrome_rules` (numbers, or
 true/false), and in `aerodrome_rules.regions` give regions, each with its
 `countries` (ISO codes) and the fields that differ there; the region holding
-the ruleset's or the map's country applies (`AerodromeRules.Set`). A country
+the ruleset's country applies, or the map's when the ruleset has none
+(`AerodromeRules.CountryInForce`: the game's `RailCountry`). A country
 in two regions, an unknown name or a value out of range is refused when the
 ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 
@@ -104,10 +105,15 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `crosswind_long_kt`, `crosswind_mid_kt`, `crosswind_short_kt` | 20, 13, 10 | crosswind limits for field lengths of 1 500 m and up, 1 200 m and up, shorter |
 | `usability_preferred_pct` | 95 | the share of the time a runway should be usable in the local winds |
 | `visual_strip_code3_m`, `visual_code3_taxiway_extra_m` | 75, 20 | a visual code 3 runway's strip half width, and what EASA adds to its taxiway separation |
-| `max_gradient_pct`, `max_gradient_small_pct`, `max_grading_m` | 1, 2, 4 | runway gradients (read; the runway survey still uses the old fixed 1 % and 4 m) |
+| `max_gradient_pct`, `max_gradient_small_pct` | 1, 2 | a runway's climb end to end, code 3 and 4, and code 1 and 2 (Annex 14 §3.1.13): warn over |
+| `gradient_limit_pct`, `gradient_limit_small_pct` | 1.5, 3 | the same, refuse over [E: Annex 14 gives no harder value] |
+| `end_gradient_pct`, `end_gradient_limit_pct` | 0.8, 1.25 | a code 4 runway's end quarters (Annex 14 §3.1.14): warn, refuse over; a runway has one even grade, so they hold for all of it |
+| `max_grading_m` | 4 | how far the ground may stand off the runway's straight grade: refuse over |
+| `taxiway_gradient_pct`, `taxiway_gradient_small_pct` | 1.5, 3 | a taxiway's climb, letters C to F, and A and B (Annex 14 §3.9.8): warn over |
+| `taxiway_gradient_limit_pct`, `taxiway_gradient_limit_small_pct` | 3, 4.5 | the same, refuse over [E] |
 | `taxiway_separation_limit_share` | 0.8 | a taxiway closer to the runway than this share of Table 3-1 is refused; closer than all of it warns |
 | `staging_strip_m` | 7 | the strip at a stand's head for the ground vehicles |
-| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | stand slopes (read; not checked yet) |
+| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | a stand's slope (Annex 14 §3.13.6): refuse over, warn under |
 | `fire_preferred_s`, `fire_limit_s` | 120, 180 | the fire service's drive to the runway: warn over, and over the limit the category it may claim drops |
 | `fire_late_category` | 5 | the category a fire station claims past the limit |
 | `fire_to_midpoint` | false | time the drive to the runway's middle (the FAA's) instead of its far end (ICAO's) |
@@ -120,6 +126,30 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `busy_hours_small`, `busy_hours_medium`, `busy_hours_large`, `busy_hours_hub` | 2 000, 2 500, 2 900, 3 300 | busy hours a year, under 1, 10 and 20 million passengers a year, and above |
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
+
+**The shipped regions** (issue #1445). `default.lua` has all three; the rulesets
+of one country (Portugal, France, North America) carry theirs. Any other
+country, Canada among them, keeps ICAO's defaults. [E] marks an estimate.
+
+| Region | Values that differ or are stated | Source |
+| --- | --- | --- |
+| `eu` (EU, EEA, Switzerland) | RESA 240 and 90 m; visual code 3 strip 75 m and taxiways 20 m farther | EASA CS-ADR-DSN Issue 7: C.215, B.160(c), Table D-1 |
+| | fuelling with passengers allowed; at least 2 handlers above 2 million passengers | AMC1 CAT.OP.MPA.195; Directive 96/67/EC |
+| | heliport class 1 refuses; control zone 9.3 km (5 NM) | Air Ops CAT.POL.H; the EU's ATM/ANS rules |
+| `uk` (GB) | as `eu`, but no least number of handlers | UK Reg (EU) 139/2014 and 965/2012, taken over from the EU; that each number is unchanged, and CAP 168's own values, were not checked [E] |
+| `us` (US) | RESA 245 m preferred (1 000 ft past the end, less the strip) | AC 150/5300-13B Tables G-9 to G-12 |
+| | crosswind 16 kt on long runways | Table G-9, C/D-III (group VI: 20 kt) |
+| | taxiways refused under 0.7 of ICAO's separation | 400 ft for groups III to V; the share [E] |
+| | stands fall at least 0.5 % | 5.9.1 |
+| | runways climb at most 1.5 % on code 3, 0.8 % preferred and 1.25 % at most on code 4; small taxiways 2 % preferred | 3.16.1, 4.14.1 |
+| | fire service within 180 s of the farthest runway's middle | 14 CFR 139.319(h) |
+| | fuel farm 30.5 m (100 ft) from the public | a state's fuel-storage rule |
+| | heliport class 1 warns | no performance classes in US rules |
+| | control zone 7.8 km, to 762 m | Class D, FAA JO 7400.2 chapter 17: about 4.2 NM, 2 500 ft |
+| | noise in DNL, homes refused from 65 dB with no warning (`noise.regions.us`) | 14 CFR 150, Appendix A |
+| | waterlanes at least 61 m wide (`seaplane.regions.us`) | AC 150/5395-1B, 200 ft |
+
+Parallel runways keep ICAO's spacing everywhere (decision AC11).
 
 Ground handling's keys (#1417 follow-up) are in a sub-table,
 `aerodrome_rules.handling` (and a region's `handling`):
@@ -223,7 +253,7 @@ as `heliport.<name>`: see `HeliportRules.Keys`):
 ```lua
 aerodrome_rules = {
   heliport = { class1 = 2, movement_cap = 0 },        -- the EASA default
-  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns
+  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns (as the shipped rulesets have it)
 }
 ```
 
@@ -402,6 +432,38 @@ Refusals stop a part (or a preset) being built; warnings are shown:
 
 The ground checks every airport takes (the map, water, protected land, what
 is built there, a road at the terminal's forecourt) come after, as before.
+
+### Gradients (issue #1429)
+
+`Core/Air/AirportGradients.cs` checks each part against the ground it lies on,
+with the keys above: over the preferred value warns, over the limit refuses
+(decision AC3).
+
+- **Runway**: its climb from end to end, by code number, and the ground's
+  distance from that straight grade (`max_grading_m`). It is built on the grade.
+- **Taxiway**: the steepest 60 m piece [E] of its centre line, by code letter.
+- **Stand**: the slope of the plane that fits the ground under it best.
+
+Aprons are not checked beyond their stands: Annex 14 gives a value for stands
+only. A part is checked when it is placed (a preset: all its parts);
+`airport check` in the console lists an airport's gradient findings. Old
+fixed-layout airports get the runway's check.
+
+**Levelling the ground.** Where the gradients refuse a part or a preset, the
+tools can level the ground first (an option of
+the submenu, on at the start; `level` after `airport preset` and
+`airport addrunway` in the console; the
+commands' `Level` field). `AirportGrading` gives each part a bed within the
+preferred gradients: a runway's graded strip, a taxiway's and stand's width,
+and one common plane under a preset. Beside a bed the ground is cut or filled
+at 1 : 1.5, up to 45 m away, so at most 30 m deep; deeper is refused.
+The ground under the airport's own runways, taxiways, stands and buildings is
+never touched for a part added beside them; a taxiway meets them at their
+height, and one that cannot within its limit is refused.
+`TerrainGrading` works the cubic metres and the price with the terraforming
+tool's rates (`Terraformer.Price`), shown before the click as part of the
+cost and paid with the airport. Where nothing is too steep nothing is
+levelled. Removing the airport leaves the ground as it is.
 
 ### Capacity (`AirportReview.Capacity`)
 
@@ -700,8 +762,8 @@ plus the airport's number; the others that plus 2^26.
 
 | Command | What | Permission |
 | --- | --- | --- |
-| `PlaceAirportPresetCommand(preset, centre, heading, length, side)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading) | `transport.facilities` |
-| `AddAirportPartCommand(number, part)` | a part on an airport of parts, refused by the checks above or the ground | `transport.facilities` |
+| `PlaceAirportPresetCommand(preset, centre, heading, length, side, level)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading), the ground levelled first where asked and needed | `transport.facilities` |
+| `AddAirportPartCommand(number, part, level)` | a part on an airport of parts, refused by the checks above or the ground, which is levelled first where asked and needed | `transport.facilities` |
 | `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway) | `transport.remove` |
 | `ConvertAirportCommand(number)` | an old airport to parts, free and at once | `transport.facilities` |
 | `SetAirportOwnershipCommand(number, ownership)` | the city or a concession | `transport.facilities` |
@@ -1165,7 +1227,7 @@ bound, so the cost is the cells near the tracks.
 **Lden or DNL.** Each hour's movements weigh by their time of day: Lden counts the evening (19:00 to
 23:00) 5 dB and the night (23:00 to 07:00) 10 dB over the day; DNL (the US, 14 CFR 150) counts 22:00 to
 07:00 10 dB and has no evening. The layer holds the metric the ruleset says (`metric_dnl`, true in the
-built-in US region; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
+shipped rulesets' US region, issue #1445; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
 (`AirportNoise.ContourLevels`). `TrafficNoise.LevelAt` adds the airports' level to the streets' as
 energies, so quality of life, land value and politics read it with no change; the flight paths no longer
 feed the 500 m layer (helicopter shuttles still do).
@@ -1179,7 +1241,14 @@ warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn)
 refuses only homes where the raw contour reaches the refusal level: a zone with housing grows as
 `ZoneRules.WithoutHousing` (its other uses, shops, offices, industry, as usual), and a zone of homes alone
 grows nothing; what stands stays. The verdict's
-message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
+message is `AirportNoiseZoning.Message`. While a zone with homes is painted (`ZoningTool.AirportNoise.cs`, issue #1435)
+the rings are drawn, and the card by the cursor shows the warning or the refusal for the place under it; so it does
+for a plot a building is started on. The zone is painted all the same.
+
+**The rings (issue #1435).** The map mode "Aircraft noise" (`UI/Hud/AirportNoiseOverlay.cs`) draws the contours as
+lines on the ground, one colour a level, over any tint another map mode gives it; the legend names each ring, what
+zoning does from it and the metric. `Core/Air/AirportNoiseRings.cs` cuts the lines out of the layer's cells (marching
+squares); a refusal or warning level that is not among the contours gets a ring of its own.
 
 **Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
 insulate that share of the homes inside the refusal level. The cost is `insulation_cents_per_home`
@@ -1286,10 +1355,7 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 - Heliport parts have no models yet (the view draws nothing for them), and the pads
   of heliports from parts have no tool in the HUD (the `heli place` command and
   `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
-- The gradient and stand-slope rules are read but the survey still uses the
-  old fixed values.
-- Air traffic control (issue #1418): the
-  flights fly the same approach whatever the category (only when and how
+- Air traffic control (issue #1418): the flights fly the same approach whatever the category (only when and how
   often they may); a diverted plane simply leaves.
 
 ### Seaplane bases (issue #1424)

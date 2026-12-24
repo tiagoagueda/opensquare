@@ -367,6 +367,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LevellingTheGroundForAnAirportCrossesTheWire()
+        {
+            // Issue #1429: every machine must level the same ground.
+            foreach (bool level in new[] { true, false })
+            {
+                Assert.That(Sent(new PlaceAirportPresetCommand("airport", new float2(100f, -200f), 90f, 2500f, -1, false, level)).Level, Is.EqualTo(level));
+                Assert.That(Sent(new AddAirportPartCommand(3, Yard(), false, level)).Level, Is.EqualTo(level));
+            }
+        }
+
+        [Test]
         public void TheAirportsPlacingCommandsKeepToTheirLimits()
         {
             var at = new float2(100f, -200f);

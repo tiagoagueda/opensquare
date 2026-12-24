@@ -894,18 +894,61 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
-  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
     regions = {
-      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
-      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
-      -- and the EEA's.
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {
         countries = {
           "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
           "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
         },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
         handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
+      -- The United Kingdom: the EU's aerodrome and air operations rules kept in UK law (UK Reg (EU) 139/2014 and 965/2012), so the
+      -- same values [E: that the UK text keeps each number was not checked, nor CAP 168's for the aerodromes it licenses].
+      -- No least number of handlers.
+      uk = {
+        countries = { "GB" },
+        resa_preferred_m = 240, resa_limit_m = 90,
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,
+        fuel_with_passengers = true,
+        handling = { min_handlers = 0 },
+        heliport = { class1 = 2 },
+        atc = { control_zone_m = 9300 },
+      },
+      -- The United States: the FAA's AC 150/5300-13B (Change 1, 2024) unless another source is named. Parallel runways keep
+      -- ICAO's spacing here too (decision AC11).
+      us = {
+        countries = { "US" },
+        resa_preferred_m = 245,                 -- the runway safety area reaches 1 000 ft past the end (Tables G-9 to G-12): 305 m less the 60 m strip
+        crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
+        taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
+        stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
+        fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
+        fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
+        heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns
+        atc = { control_zone_m = 7800, control_zone_top_m = 762 },   -- Class D: about 4.2 NM, to 2 500 ft (FAA JO 7400.2, chapter 17 section 2)
+      },
+    },
+    noise = {
+      regions = {
+        -- 14 CFR 150, Appendix A: DNL (nights from 22:00 to 07:00 weigh 10 dB, no evening); homes are compatible below 65 dB, so no warning.
+        us = { countries = { "US" }, metric_dnl = true, evening_penalty_db = 0, evening_from_h = 22, night_from_h = 22, zone_warn_db = 0 },
+      },
+    },
+    seaplane = {
+      regions = {
+        us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
       },
     },
   },

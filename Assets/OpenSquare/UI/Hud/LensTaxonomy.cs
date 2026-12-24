@@ -68,6 +68,7 @@ namespace OpenSquare.UI
 
             ["pollution"] = ("environment", new uint[] { 0x7EC27E, 0xB0A06A, 0x5A4636 }),
             ["noise"] = ("environment", new uint[] { 0x6FB98F, 0xF2C230, 0xA6221F }),
+            ["airport-noise"] = ("environment", new uint[] { 0xF2C230, 0xE0803C, 0xA6221F }),
             ["heat"] = ("environment", new uint[] { 0x4A7EBB, 0xF2E6A0, 0xD7402E }),
             ["trees"] = ("environment", new uint[] { 0xD9E8C0, 0x6FAE5A, 0x24632F }),
             ["contamination"] = ("environment", new uint[] { 0xC8D8A0, 0x9A7B3F, 0x5B2E6E }),
@@ -114,7 +115,7 @@ namespace OpenSquare.UI
         // as its ramp does (NumberRamp.Meaning). The others (kinds of ground, owners, utilities) keep their own colours.
         static readonly HashSet<string> s_GoodToBad = new HashSet<string>
         {
-            "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "crime", "fire-risk", "landslide",
+            "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "airport-noise", "crime", "fire-risk", "landslide",
             "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need",
         };
 

@@ -61,6 +61,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: The mouse-over of a row in the airport tool's submenu; a click on it takes the next value. RNAV, VOR and ILS are kinds of approach.
             WorksOption(group, "airport", 404, "transport.airport.option.runway-approach", "The approach a runway drawn is built for: by sight, instrument (RNAV, VOR) or precision (ILS); its strip is wider for the better ones: click for the next",
                 IconKind.Eye, () => ApproachName((ApproachKind)s_RunwayApproach), () => s_RunwayApproach = (s_RunwayApproach + 1) % 3);
+            AirportGradingOption(group); // issue #1429
             TerminalTools(group, add);
 
             // Ground handling (issue #1417 follow-up): apron roads and vehicle yards.
@@ -115,19 +116,23 @@ namespace OpenSquare.UI
                 AirportPreset preset = AirportPresets.Find(presetId);
                 if (preset == null) return (Translations.Mark("This kind of airport is not in the loaded content."), null);
                 (float2 centre, float heading, float length) = Runway(points);
-                string reason = AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, out AirportLayout layout);
-                if (reason != null) return (reason, null);
+                string reason = AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, s_LevelGround, out AirportLayout layout, out AirportEditor.Levelling levelling);
+                if (reason != null)
+                {
+                    return (WithLevelOffer(reason, () => (AirportEditor.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, true, out AirportLayout _, out AirportEditor.Levelling l), l)), null);
+                }
+
                 // TRANSLATORS: A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
                 return (null, Translations.T("Runway {0}, {1}, {2} stands, {3}.", layout.Runway.Name, DisplayUnits.Height(layout.Runway.LengthM), layout.Stands.Count,
-                    Money(layout.Plan.CostCents)) + PresetWarnings(em, layout));
+                    Money(layout.Plan.CostCents)) + GradingQuote(levelling, levelling != null ? null : AirportEditor.GradientFindings(layout)) + PresetWarnings(em, layout));
             },
             Make = (points, _) =>
             {
                 (float2 centre, float heading, float length) = Runway(points);
-                return new PlaceAirportPresetCommand(presetId, centre, heading, length, s_AirportSide);
+                return new PlaceAirportPresetCommand(presetId, centre, heading, length, s_AirportSide, Editor, s_LevelGround);
             },
             Result = c => c is PlaceAirportPresetCommand place && (place.Placed != 0 || place.Reason != null)
-                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents)
+                ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents + place.EarthworksCents)
                 : null,
         };
 
@@ -180,15 +185,13 @@ namespace OpenSquare.UI
                 Core.Air.Airport a = PartsAirportAt(em, points, out string where);
                 if (a == null) return (where, null);
                 AirportPart part = make(points);
-                string reason = AirportEditor.CheckPart(em, a, part, Editor) ?? Unpaid(part);
-                if (reason != null) return (reason, null);
-                return (null, Quote(em, a, part));
+                return CheckAndQuote(em, a, part);
             },
             Make = (points, _) =>
             {
                 World world = World.DefaultGameObjectInjectionWorld;
                 Core.Air.Airport a = world == null ? null : AirportEditor.Book(world.EntityManager).FindAt(points[0].x, points[0].z);
-                return a == null ? null : new AddAirportPartCommand(a.Number, make(points));
+                return a == null ? null : new AddAirportPartCommand(a.Number, make(points), Editor, s_LevelGround);
             },
             Result = PartResult,
         };

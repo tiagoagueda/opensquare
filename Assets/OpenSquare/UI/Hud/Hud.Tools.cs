@@ -661,6 +661,7 @@ namespace OpenSquare.UI
             LandValueOverlay.Register(); // land value per plot (#109)
             AirPollutionOverlay.Register();
             NoiseOverlay.Register();
+            AirportNoiseOverlay.Register(); // the airports' noise rings (#1435)
             ServiceCoverageOverlay.Register();
             ResponseTimeOverlay.Register(); // emergency response times by district (#741)
             OpinionOverlay.Register();

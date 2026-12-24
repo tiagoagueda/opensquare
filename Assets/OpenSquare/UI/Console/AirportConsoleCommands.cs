@@ -21,7 +21,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | fuel | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] [level] | presets | parts | check | fuel | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] [level] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
                 Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there.",
                 Run = Run,
             });
@@ -64,12 +64,13 @@ namespace OpenSquare.UI
                         return Presets();
                     }
 
+                    bool level = TakeLevel(ref args);
                     if (!Numbers(args, 2, out float heading, out float length, out int side, out string bad))
                     {
                         return bad;
                     }
 
-                    return PlacePreset(AirportPresets.Find(args[1]), ViewCentre().xz, heading, length, side);
+                    return PlacePreset(AirportPresets.Find(args[1]), ViewCentre().xz, heading, length, side, level);
                 }
 
                 case "parts":
@@ -122,8 +123,19 @@ namespace OpenSquare.UI
                 }
 
                 default:
-                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger], or airport remove.");
+                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], or airport remove.");
             }
+        }
+
+        /// <summary>Takes the word "level" (level the ground first, issue #1429) out of the arguments, wherever it stands after the first; whether it was there.</summary>
+        static bool TakeLevel(ref string[] args)
+        {
+            int at = System.Array.FindIndex(args, 1, a => string.Equals(a, "level", System.StringComparison.OrdinalIgnoreCase));
+            if (at < 0) return false;
+            var rest = new System.Collections.Generic.List<string>(args);
+            rest.RemoveAt(at);
+            args = rest.ToArray();
+            return true;
         }
 
         /// <summary>The heading, length and side from <paramref name="args"/> from <paramref name="from"/> on.</summary>
@@ -170,20 +182,20 @@ namespace OpenSquare.UI
             return sb.ToString().TrimEnd();
         }
 
-        static string PlacePreset(AirportPreset preset, float2 at, float heading, float length, int side)
+        static string PlacePreset(AirportPreset preset, float2 at, float heading, float length, int side, bool level)
         {
-            string check = AirportEditor.CheckPreset(Em, preset, at, heading, length, side, Core.GameSession.IsScenarioEditor, out AirportLayout layout);
+            string check = AirportEditor.CheckPreset(Em, preset, at, heading, length, side, Core.GameSession.IsScenarioEditor, level, out AirportLayout layout, out AirportEditor.Levelling levelling);
             if (check != null)
             {
                 return Translations.T(check);
             }
 
-            CommandQueue.Enqueue(new PlaceAirportPresetCommand(preset.Id, at, heading, length, side));
+            CommandQueue.Enqueue(new PlaceAirportPresetCommand(preset.Id, at, heading, length, side, Core.GameSession.IsScenarioEditor, level));
             AirportCapacity c = AirportReview.Capacity(layout);
             // TRANSLATORS: Console output in the airport console commands. {0} is the airport's name; {1} is a name (of the runway); {2} is the length m; {3} is the stands; {4} is the passengers per year; {5} is an amount of money
             return Translations.T("Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}.",
                 Translations.T(preset.Name), layout.Runway.Name, layout.Runway.LengthM, layout.Stands.Count, c.PassengersPerYear,
-                MunicipalBudget.Money(layout.Plan.CostCents));
+                MunicipalBudget.Money(layout.Plan.CostCents + (levelling?.Cents ?? 0)));
         }
 
         /// <summary>
@@ -294,10 +306,11 @@ namespace OpenSquare.UI
 
                 case "addrunway":
                 {
+                    bool level = args.Length > 1 && TakeLevel(ref args);
                     // A runway beside the first, offset across it (+ to its right) and staggered along it, as long as it (issue #1419).
                     if (args.Length < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float offset))
                     {
-                        return Translations.T("Use: airport addrunway <offset> [stagger].");
+                        return Translations.T("Use: airport addrunway <offset> [stagger] [level].");
                     }
 
                     float stagger = 0f;
@@ -308,15 +321,15 @@ namespace OpenSquare.UI
                     rw.ToWorld(rw.LengthM * 0.5f + stagger, offset, out float x1, out float z1);
                     part.Points.Add((x0, z0));
                     part.Points.Add((x1, z1));
-                    string reason = AirportEditor.CheckPart(Em, a, part, Core.GameSession.IsScenarioEditor);
+                    string reason = AirportEditor.CheckPart(Em, a, part, Core.GameSession.IsScenarioEditor, level, out AirportEditor.Levelling levelling);
                     if (reason != null)
                     {
                         return Translations.T(reason);
                     }
 
-                    CommandQueue.Enqueue(new AddAirportPartCommand(a.Number, part));
+                    CommandQueue.Enqueue(new AddAirportPartCommand(a.Number, part, Core.GameSession.IsScenarioEditor, level));
                     // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number; {1} is a price
-                    return Translations.T("Adding a runway to airport {0}, for {1}.", a.Number, MunicipalBudget.Money(AirportPartCatalog.PriceCents(part)));
+                    return Translations.T("Adding a runway to airport {0}, for {1}.", a.Number, MunicipalBudget.Money(AirportPartCatalog.PriceCents(part) + (levelling?.Cents ?? 0)));
                 }
             }
 
@@ -355,7 +368,9 @@ namespace OpenSquare.UI
                 return sb.ToString().TrimEnd();
             }
 
-            foreach (AirportFinding f in AirportReview.Check(a.WholeLayout))
+            System.Collections.Generic.List<AirportFinding> findings = AirportReview.Check(a.WholeLayout);
+            findings.AddRange(AirportEditor.GradientFindings(a.WholeLayout)); // issue #1429
+            foreach (AirportFinding f in findings)
             {
                 sb.Append(f.Level == FindingLevel.Refuse ? "✗ " : "! ").Append(Translations.T(f.Message, f.Args));
                 // TRANSLATORS: Console output in the airport console commands. {0} is a part's number

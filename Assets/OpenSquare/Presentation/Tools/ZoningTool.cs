@@ -294,6 +294,10 @@ namespace OpenSquare.Presentation.Tools
                 if (index >= 0 && free) m_HoverTooSteep = TooSteep(MapSession.Current, layout.Plots[index], out m_HoverSlope, out m_HoverMaxSlope, out m_HoverUse);
             }
 
+            // Homes under aircraft noise (#1435): the zone in hand, or the free plot's a building would start on.
+            if (CurrentMode == Mode.Paint) ShowAircraftNoise(ZoneCatalog.Find(ZoneId), hit.xz);
+            else if (CurrentMode == Mode.Place && HoverPlot.HasValue) ShowAircraftNoise(ZoneCatalog.FromValue(HoverPlot.Value.Zone), HoverPlot.Value.Area.Centre);
+
             switch (CurrentMode)
             {
                 case Mode.Paint:

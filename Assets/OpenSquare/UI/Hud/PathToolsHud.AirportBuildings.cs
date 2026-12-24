@@ -169,8 +169,8 @@ namespace OpenSquare.UI
                 Core.Air.Airport a = AirportFor(em, points, reachM, out string where);
                 if (a == null) return (where, null);
                 AirportPart part = make(a, points);
-                string reason = refuse?.Invoke(a, part) ?? AirportEditor.CheckPart(em, a, part, Editor) ?? Unpaid(part);
-                return reason != null ? (reason, null) : (null, Quote(em, a, part));
+                string reason = refuse?.Invoke(a, part);
+                return reason != null ? (reason, null) : CheckAndQuote(em, a, part);
             },
             Overlay = (em, points) =>
             {
@@ -184,29 +184,45 @@ namespace OpenSquare.UI
             {
                 World world = World.DefaultGameObjectInjectionWorld;
                 Core.Air.Airport a = world == null ? null : AirportFor(world.EntityManager, points, reachM, out string _);
-                return a == null ? null : new AddAirportPartCommand(a.Number, make(a, points));
+                return a == null ? null : new AddAirportPartCommand(a.Number, make(a, points), Editor, s_LevelGround);
             },
             Result = PartResult,
         };
 
-        /// <summary>Why the city's money refuses a part, as the command asks it (untranslated), or null.</summary>
-        static string Unpaid(AirportPart part) =>
+        /// <summary>
+        /// A part's refusal, or its price with what the checks warn of: on ground levelled for it while the submenu's
+        /// option is on (issue #1429), else with the offer to level it.
+        /// </summary>
+        static (string error, string info) CheckAndQuote(EntityManager em, Core.Air.Airport a, AirportPart part)
+        {
+            string reason = AirportEditor.CheckPart(em, a, part, Editor, s_LevelGround, out AirportEditor.Levelling levelling);
+            if (reason != null)
+            {
+                return (WithLevelOffer(reason, () => (AirportEditor.CheckPart(em, a, part.Clone(), Editor, true, out AirportEditor.Levelling l), l)), null);
+            }
+
+            reason = Unpaid(em, part, levelling);
+            return reason != null ? (reason, null) : (null, Quote(em, a, part, GradingQuote(levelling, levelling != null ? null : AirportEditor.PartGradientFindings(a, part))));
+        }
+
+        /// <summary>Why the city's money refuses a part and the earthworks for it, as the command asks it (untranslated), or null.</summary>
+        static string Unpaid(EntityManager em, AirportPart part, AirportEditor.Levelling levelling) =>
             // TRANSLATORS: Refusal of the airport tools: the part costs more than the city has.
-            Editor || CityAffords(AirportPartCatalog.PriceCents(part)) ? null : Translations.Mark("The city cannot afford it.");
+            Editor || CityAffords(AirportPartCatalog.PriceCents(part) + (levelling == null ? 0 : levelling.Cents + AirportEditor.UnchargedEarthworksCents(em))) ? null : Translations.Mark("The city cannot afford it.");
 
         /// <summary>What the applied command says: why not, or that it is built and what it cost.</summary>
         static string PartResult(ISimCommand c) => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
             // TRANSLATORS: "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
-            ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents)
+            ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents + add.EarthworksCents)
             : null;
 
         // ---------------------------------------------------------------- the card by the cursor
 
-        /// <summary>What a part would cost, and under it what the airport's checks would warn of.</summary>
-        static string Quote(EntityManager em, Core.Air.Airport a, AirportPart part)
+        /// <summary>What a part would cost with its earthworks or gradients (<paramref name="grading"/>), and under it what the airport's checks would warn of.</summary>
+        static string Quote(EntityManager em, Core.Air.Airport a, AirportPart part, string grading)
         {
             PlacingCheck check = AirportPlacing.Check(a, part, AirportPlacing.Surveyed(part.Kind) ? City(em) : null);
-            return Money(AirportPartCatalog.PriceCents(part)) + PairLines(a, part) + WarningLines(check.Warnings);
+            return Money(AirportPartCatalog.PriceCents(part)) + grading + PairLines(a, part) + WarningLines(check.Warnings);
         }
 
         /// <summary>For a runway: how it would work with each of the airport's others (issue #1447), one a line.</summary>
