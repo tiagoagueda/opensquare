@@ -71,13 +71,15 @@ GROWS_NOWHERE = {"sea-condo-tower", "sea-twin-condo", "sea-skygarden-tower", "se
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, available="1950",
-          basement_levels=1, depth_m=None, footing=None, icon=None, countries=None, centred=False, discontinued=None):
+          basement_levels=1, depth_m=None, footing=None, icon=None, countries=None, centred=False, discontinued=None,
+          props_menu=False):
+    """Registers a builder. props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                            households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing,
                            icon=icon, countries=countries, centred=centred, available=available,
-                           discontinued=discontinued, build=fn))
+                           discontinued=discontinued, props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -117,7 +119,9 @@ def asset_toml(a, lo, hi):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + region_lines(a["countries"]) + [
+    ] + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + (
+        ["props_menu = true"] if a["props_menu"] else []
+    ) + region_lines(a["countries"]) + [
         f'available = "{a["available"]}"',
     ] + ([f'discontinued = "{a["discontinued"]}"'] if a["discontinued"] else []) + [
         "",
@@ -1225,7 +1229,7 @@ def utility_pole(m):
 
 @prop("sea-bus-stop", "Bus stop shelter",
       "A bench under a corrugated-tin roof on steel posts, open at the front, with a board for the route numbers.",
-      footing=(3.6, 1.8), icon="bus")
+      footing=(3.6, 1.8), icon="bus", props_menu=True)
 def bus_stop(m):
     for x in (-1.6, 1.6):
         for z in (-0.7, 0.7):
@@ -1238,7 +1242,7 @@ def bus_stop(m):
 
 @prop("sea-waste-bin", "Street bin",
       "A round bin with a hinged lid on a short stand, painted in the city's colour.",
-      footing=(0.6, 0.6), centred=True, icon="trash-2")
+      footing=(0.6, 0.6), centred=True, icon="trash-2", props_menu=True)
 def waste_bin(m):
     m.frustum("sea_vehicle_green", 0, 0, 0.28, 0.32, 0.25, 1.0, seg=8)
     m.frustum("paint_grey", 0, 0, 0.34, 0.34, 1.0, 1.08, seg=8)
@@ -1248,7 +1252,7 @@ def waste_bin(m):
 
 @prop("sea-bench", "Street bench",
       "A concrete bench with a timber seat and a back, for a pavement or a plaza.",
-      footing=(1.8, 0.6), icon="armchair")
+      footing=(1.8, 0.6), icon="armchair", props_menu=True)
 def bench(m):
     for x in (-0.8, 0.8):
         m.cbox("concrete_light", x, 0, 0.15, 0.5, 0.0, 0.45)
@@ -1258,7 +1262,7 @@ def bench(m):
 
 @prop("sea-food-cart", "Food cart",
       "A street-food cart on two wheels with a glass case, a gas burner, a bright umbrella and a few stools beside it.",
-      footing=(2.6, 1.8), icon="soup")
+      footing=(2.6, 1.8), icon="soup", props_menu=True)
 def food_cart(m):
     m.box("sea_teak", -1.0, 1.0, 0.7, 0.8, -0.5, 0.5)
     m.box("paint_silver", -1.0, 1.0, 0.8, 1.2, -0.5, 0.5)
@@ -1276,7 +1280,7 @@ def food_cart(m):
 
 @prop("sea-shrine", "Spirit house",
       "A small gilded house on a pillar by the roadside or a shopfront, with offerings of flowers and incense before it, a local fixture from Thailand to Indonesia.",
-      footing=(1.6, 1.6), centred=True, icon="home")
+      footing=(1.6, 1.6), centred=True, icon="home", props_menu=True)
 def shrine(m):
     m.cbox("concrete_light", 0, 0, 1.4, 1.4, 0.0, 0.25)
     m.cbox("concrete_light", 0, 0, 0.28, 0.28, 0.25, 1.7)
@@ -1291,7 +1295,7 @@ def shrine(m):
 
 @prop("sea-coconut-palm", "Coconut palm",
       "A tall, slightly leaning coconut palm with a crown of long fronds and a cluster of nuts, about 14 m.",
-      footing=(1.2, 1.2), icon="palmtree")
+      footing=(1.2, 1.2), icon="palmtree", props_menu=True)
 def coconut_palm(m):
     pts = [(0.0, 0.0), (0.25, 3.5), (0.55, 7.0), (0.95, 10.5), (1.35, 13.2)]
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -1308,7 +1312,7 @@ def coconut_palm(m):
 
 @prop("sea-rain-tree", "Rain tree",
       "A great spreading shade tree with a short trunk and a broad flat crown, the tree of avenues, markets and village squares across the region, about 16 m high and 22 m across.",
-      footing=(1.4, 1.4), centred=True, icon="tree-deciduous")
+      footing=(1.4, 1.4), centred=True, icon="tree-deciduous", props_menu=True)
 def rain_tree(m):
     m.frustum("bark", 0, 0, 0.9, 0.6, 0.0, 4.5, seg=8)
     for a in range(5):

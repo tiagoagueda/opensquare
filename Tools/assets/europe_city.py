@@ -55,19 +55,20 @@ CITY, SITE = "core.europe-city", "core.europe-construction"
 
 def asset(pack, id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
           zones=None, basement_levels=1, depth_m=None, footing=None, icon=None, centred_footing=False, recentre=False,
-          footing_at=None, regions=None, countries=None):
+          footing_at=None, regions=None, countries=None, props_menu=False):
     """Registers a builder in a pack. footing = (width, depth) of what is
     underground; None means the model's own rectangle. centred_footing puts
     the footing on the origin (masts, trees) instead of the model's middle;
     footing_at = (x, z) puts it there (the tower crane's mast). regions and
-    countries tag it with its world regions and ISO countries (#962)."""
+    countries tag it with its world regions and ISO countries (#962).
+    props_menu: only the props menu puts it up (#618, #1476)."""
     def wrap(fn):
         PACKS[pack]["assets"].append(dict(
             id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
             households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
             depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
             footing=footing, icon=icon, centred=centred_footing, recentre=recentre, footing_at=footing_at,
-            regions=regions, countries=countries, build=fn))
+            regions=regions, countries=countries, props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -801,7 +802,7 @@ def traffic_signal(m):
 
 @city("statue", "Statue on a plinth",
       "A bronze figure on a stone plinth, for the middle of a square.",
-      "prop", basement_levels=0, depth_m=1.5, icon="landmark")
+      "prop", basement_levels=0, depth_m=1.5, icon="landmark", props_menu=True)
 def statue(m):
     m.box("render_grey", -1.5, 1.5, 0.0, 0.4, -1.5, 1.5)
     m.box("render_grey", -1.0, 1.0, 0.4, 2.8, -1.0, 1.0)
@@ -821,7 +822,7 @@ def hedge(m):
 
 @city("tree-oak", "English oak",
       "A broad oak of parks and fields across Europe. About 20 m.",
-      "prop", basement_levels=0, depth_m=2.0, footing=(3.0, 3.0), centred_footing=True, icon="trees")
+      "prop", basement_levels=0, depth_m=2.0, footing=(3.0, 3.0), centred_footing=True, icon="trees", props_menu=True)
 def tree_oak(m):
     m.frustum("bark", 0, 0, 0.5, 0.35, 0.0, 5.0, seg=8)
     m.beam("bark", (0, 4.5, 0), (3.0, 8.0, 0.5), 0.35)
@@ -867,7 +868,7 @@ def tree_palm(m):
 
 @city("tree-poplar", "Lombardy poplar",
       "A column-shaped poplar lining country roads and canals. About 25 m.",
-      "prop", basement_levels=0, depth_m=1.5, footing=(2.0, 2.0), centred_footing=True, icon="tree-pine")
+      "prop", basement_levels=0, depth_m=1.5, footing=(2.0, 2.0), centred_footing=True, icon="tree-pine", props_menu=True)
 def tree_poplar(m):
     m.frustum("bark", 0, 0, 0.3, 0.2, 0.0, 3.0, seg=6)
     m.ellipsoid("leaf_green", 0, 14.0, 0, 2.2, 11.0, 2.2, seg=8, rings=7)

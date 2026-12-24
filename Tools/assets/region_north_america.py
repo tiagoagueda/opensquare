@@ -1118,7 +1118,9 @@ def sign_assets():
     for sg in signs.SIGNS:
         out.append(dict(id=sg["id"], name=sg["name"], description=sg["description"], type="prop", zones=[], storeys=1,
                         households=0, jobs=0, visitors=0, basement_levels=0, depth_m=0.8, footing=(0.3, 0.3), icon="signpost",
-                        centred=True, recentre=False, footing_at=None, build=sg["build"]))
+                        centred=True, recentre=False, footing_at=None, build=sg["build"],
+                        # Canada's speed plates are found by their prefix; the rest go up from the props menu (#1476).
+                        props_menu=not sg["id"].startswith("na-ca-speed-limit-")))
         buildings.DATES[sg["id"]] = (sg["available"], None)
     return out
 

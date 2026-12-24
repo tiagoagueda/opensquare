@@ -35,17 +35,20 @@ ASSETS = []
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
-          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None, regions=None, countries=None):
+          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None, regions=None, countries=None,
+          props_menu=False):
     """Registers a builder. footing = (width, depth) of what is underground,
     centred; None means the model's own rectangle. transport = the
     [transport] table (parking_spaces, parking_levels, bus_bays, tram_bays, stop_bays).
-    regions and countries tag it with its world regions and ISO countries (#962)."""
+    regions and countries tag it with its world regions and ISO countries (#962).
+    props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [],
                            storeys=storeys, households=households, jobs=jobs, visitors=visitors,
                            basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
-                           footing=footing, transport=transport, regions=regions, countries=countries, build=fn))
+                           footing=footing, transport=transport, regions=regions, countries=countries,
+                           props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -108,7 +111,7 @@ def litter_bin(m):
 
 @asset("bollard", "Bollard",
        "A cast-iron bollard that keeps cars off the pavement.",
-       "prop", basement_levels=0, depth_m=0.6, footing=(0.4, 0.4))
+       "prop", basement_levels=0, depth_m=0.6, footing=(0.4, 0.4), props_menu=True)
 def bollard(m):
     m.frustum("iron", 0, 0, 0.14, 0.11, 0.0, 0.85, seg=8)
     m.frustum("iron", 0, 0, 0.13, 0.13, 0.85, 0.92, seg=8)
@@ -133,7 +136,7 @@ def bus_shelter(m):
 
 @asset("advertising-column", "Advertising column",
        "A round poster column, a fixture of Central European street corners.",
-       "prop", basement_levels=0, depth_m=0.8)
+       "prop", basement_levels=0, depth_m=0.8, props_menu=True)
 def advertising_column(m):
     m.frustum("green_paint", 0, 0, 0.65, 0.65, 0.0, 0.3, seg=12)
     m.frustum("poster", 0, 0, 0.6, 0.6, 0.3, 2.9, seg=12)
@@ -143,7 +146,7 @@ def advertising_column(m):
 
 @asset("pillar-box", "Pillar post box",
        "A round red post box, as on British and Irish streets.",
-       "prop", basement_levels=0, depth_m=0.5, footing=(0.6, 0.6))
+       "prop", basement_levels=0, depth_m=0.5, footing=(0.6, 0.6), props_menu=True)
 def pillar_box(m):
     m.frustum("red_paint", 0, 0, 0.30, 0.30, 0.0, 0.15, seg=12)
     m.frustum("red_paint", 0, 0, 0.26, 0.26, 0.15, 1.35, seg=12)
@@ -154,7 +157,7 @@ def pillar_box(m):
 
 @asset("cycle-stands", "Cycle stands",
        "Five steel hoops for locking bicycles, ten bikes in all.",
-       "prop", basement_levels=0, depth_m=0.4, footing=(4.0, 0.9))
+       "prop", basement_levels=0, depth_m=0.4, footing=(4.0, 0.9), props_menu=True)
 def cycle_stands(m):
     for i in range(5):
         x = -1.6 + i * 0.8
@@ -165,7 +168,7 @@ def cycle_stands(m):
 
 @asset("recycling-bins", "Recycling bins",
        "Three bell-shaped bins for glass, paper and plastic.",
-       "prop", basement_levels=0, depth_m=0.3)
+       "prop", basement_levels=0, depth_m=0.3, props_menu=True)
 def recycling_bins(m):
     for i, mat in enumerate(("green_paint", "blue_paint", "yellow_paint")):
         x = -1.8 + i * 1.8
@@ -188,7 +191,7 @@ def tree_plane(m):
 
 @asset("tree-cypress", "Italian cypress",
        "A slender Mediterranean cypress, about 12 m.",
-       "prop", basement_levels=0, depth_m=1.2, footing=(1.5, 1.5))
+       "prop", basement_levels=0, depth_m=1.2, footing=(1.5, 1.5), props_menu=True)
 def tree_cypress(m):
     m.frustum("bark", 0, 0, 0.18, 0.15, 0.0, 1.2, seg=6)
     m.ellipsoid("leaf_dark", 0, 6.6, 0, 1.3, 5.6, 1.3, seg=8, rings=6)
@@ -196,7 +199,7 @@ def tree_cypress(m):
 
 @asset("tree-stone-pine", "Stone pine",
        "An umbrella pine with a flat crown, common along Mediterranean coasts. About 13 m.",
-       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0))
+       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0), props_menu=True)
 def tree_stone_pine(m):
     m.beam("bark", (0, 0, 0), (0.6, 8.5, 0.2), 0.45)
     m.beam("bark", (0.5, 7.5, 0.15), (-2.0, 10.0, 0.5), 0.25)
@@ -216,7 +219,7 @@ def tree_birch(m):
 
 @asset("tree-spruce", "Norway spruce",
        "A tall conical spruce of Nordic and Alpine forests. About 20 m.",
-       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0))
+       "prop", basement_levels=0, depth_m=1.5, footing=(3.0, 3.0), props_menu=True)
 def tree_spruce(m):
     m.frustum("bark", 0, 0, 0.3, 0.2, 0.0, 2.5, seg=6)
     for y0, r, h in ((2.0, 3.2, 7.0), (6.0, 2.6, 6.5), (10.0, 1.9, 6.0), (14.0, 1.2, 6.0)):
@@ -1091,7 +1094,9 @@ def asset_toml(a, lo, hi, regions=None, countries=None):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + date_lines(a["id"]) + region_lines(
+    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + (
+        ["props_menu = true"] if a["props_menu"] else []
+    ) + date_lines(a["id"]) + region_lines(
         regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
     ) + [
         "",

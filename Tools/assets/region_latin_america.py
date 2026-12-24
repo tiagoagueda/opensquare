@@ -113,7 +113,8 @@ def building_toml(a, lo, hi):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + region_lines([REGION], a["countries"]) + ([f"icon = {quote(a['icon'])}"] if a["icon"] else [])
+    ] + region_lines([REGION], a["countries"]) + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + (
+        ["props_menu = true"] if a["props_menu"] else [])
     lines.append(f'available = "{a["available"]}"')
     if a["discontinued"]:
         lines.append(f'discontinued = "{a["discontinued"]}"')
