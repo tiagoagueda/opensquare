@@ -1100,6 +1100,13 @@ namespace OpenSquare.Core.Terrain
             Revision++;
         }
 
+        /// <summary>Puts a whole tile in the place of the one there (<see cref="GroundKept"/>); follow with <see cref="TerrainMap.CommitDeltas"/>.</summary>
+        internal void PutTile(DetailTile tile)
+        {
+            m_Tiles[Key(tile.X, tile.Z)] = tile;
+            m_Touched.Add(Key(tile.X, tile.Z));
+        }
+
         // ------------------------------------------------------------------ saving
 
         /// <summary>

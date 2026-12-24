@@ -3118,7 +3118,8 @@ would stand and is put down with a click on a railway (R turns it, M
 mirrors it, right-click lets it go).
 
 - **Fitting** (`StationPresets.PoseAt`, `PresetPose`): a preset that fits
-  its track snaps to the railway segment within 30 m of the cursor. Its
+  its track snaps to the railway segment within 30 m of the cursor (one
+  that rebuilds no old station takes tram track where there is no railway). Its
   platforms run along the track in the direction it is turned, flipped
   when turned more than a quarter from the track; mirrored, they swap
   sides. Each platform takes the segment within 8 m of its middle and its
@@ -3128,19 +3129,34 @@ mirrors it, right-click lets it go).
   `StationQueries.Check` like a drawn one, at its own width or, left at 0,
   the width the track's speed needs. Only a landmark preset from a package
   is exempt (X1); a player's own file asking for it is not. The price is
-  the parts sum (X3): platforms by `StationPricing.PlatformCents`, the box
-  and station systems of underground platforms once per track and level
-  (`PresetPricing.StructureCents`: the longest platform, the platforms'
-  widths summed), each part by its kind's measure and a pre-modelled unit
+  the parts sum (X3): platforms by `StationPricing.PlatformCents` with what
+  carries them, offered, priced and refused as the station tool does
+  (#1537, `PlatformSites.Offer`: a viaduct's deck widened, a slope cut
+  back, a box or, deeper, a mined cavern), the box or cavern and its
+  station systems once per track (`PresetPricing.ShareStructures`: the
+  longest platform, the platforms' widths summed, the price split over
+  them), each part by its kind's measure and a pre-modelled unit
   by its footprint at the building, concourse or canopy rate. Pieces of
   the blueprint that are not station (props, roads, facilities) are priced
-  as pasting them is.
+  as pasting them is. A preset is refused where a platform stands already.
+  While it is held, the card by the cursor shows the price of its stations
+  and transport facilities (not of its roads, lines and other buildings)
+  and what carries its platforms there, or why it is refused. One that
+  brings its own track shows no card. Converting an old station takes its place as it is: no
+  carrier refuses it and no slope is cut.
 - **Building** (`PlacePresetCommand`): one command puts down the pieces,
   the facilities and then the platforms and parts through `StationEditor`
   (so a platform within 50 m of a station joins it, and joining parts
   merge stations), pays for the lot under transport construction, and is
   undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
   window, refunding what it cost. A preset never has a throat (X4).
+- **Whole or not at all** (#1595): a preset that fits onto track is checked
+  and priced before any of it is built. One that brings its own track lays
+  that first, since its platforms stand beside it; when a platform is then
+  refused, or the money does not reach for everything, the track, the
+  facilities and the other pieces are taken back, with what they cost and
+  the ground they moved (`GroundKept`), and nothing is left to undo. A road
+  or track that stood before and was joined or crossed stays split there.
 - **Converting an old station** (`StationPresets.Convert`): finds the
   preset that `replaces` the station facility's type, fits it to the
   railway within 60 m of the facility (the building on the same side as
@@ -3148,6 +3164,20 @@ mirrors it, right-click lets it go).
   its station as standing for the old facility. A preset that does not fit
   leaves everything as it was. The facility itself, and the lines calling
   at it, are the caller's to change.
+
+- **Copying drawn stations** (#1523, `StationCopier`, `StationCopy`): the
+  props menu's copy tool takes every drawn station that lies wholly inside
+  the rectangle or circle, its platforms and its parts, and holds it as a
+  preset that fits onto track: the same card, checks, price and undo. Its
+  width, height and parts are kept as drawn; the box, cavern, widened deck
+  or cutting is not copied but offered again where it is put down. Parts on
+  a platform follow it round a bend; the others keep their place and their
+  height above the ground (a way down is not stretched for a deeper track).
+  It has no names, so each copy is a new station. No railway or tram track
+  comes with it, so no turnout or signal (X4). Left out, with the reason in
+  the hint: a station only partly inside, a landmark's own, an old station
+  not yet converted, and one with an island platform, a monorail beam or a
+  street stop. Saved, it is an ordinary format 3 file.
 
 **The five rebuilt types** (`core.stations`, X1–X4): the ordinary station
 (one 160 m platform, the station building as a facade unit, a canopy,
@@ -3158,17 +3188,22 @@ over the tracks with escalators and lifts), the underground station (two
 120 m platforms in their box, escalators and lifts to two street
 entrances, ticket gates; no building) and the vacuum-tube station (one
 60 m platform, the concourse hall as a unit, four airlocks and the vacuum
-plant, so it costs about what the old one did). Platforms
+plant, so it costs about what the old one did). On the surface the tube
+station's hall opens straight onto its platform; the same preset on tube
+track in a tunnel gets two escalators and a lift from the hall at the
+street down to the platform instead (`PresetHallWays`, #1513), priced as
+parts, so it opens with its two separate ways out. Platforms
 are side platforms (presets with islands, #1397, come later); a preset's
 pre-modelled units show once the parts are drawn.
 
-Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
-shipped files) and `StationPresetPlacingTests` (Unity: placing, undo,
-exemption and converting).
+Tested by `StationPresetTests` (.NET: the format, fitting, pricing, copying
+and the shipped files), `StationPresetPlacingTests` (Unity: placing, undo,
+exemption and converting) and `StationCopyTests` (Unity: a drawn station
+copied and put down on another track).
 
 Not yet: the generic presets (G1–G12), real landmark presets, depot
-presets, presets that bring their own track, and copying drawn stations
-into a blueprint.
+presets, presets that bring their own track, and copying a station with
+island platforms.
 
 ## Station parts (#1390, #1362)
 
@@ -3289,8 +3324,7 @@ Not yet: walking through the parts (the walk graph is
 doors, airlocks and fares (the lines lane calls the functions above). Mined
 caverns for deep stations came with #1398 (see "What carries it" above); not
 yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
-envelope), undoing a platform puts back the ground its cutting dug, and the
-presets' platforms getting offers.
+envelope), undoing a platform puts back the ground its cutting dug.
 
 ## Underground stations
 

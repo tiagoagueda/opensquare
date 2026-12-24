@@ -4,7 +4,9 @@ using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
 using Unity.Mathematics;
 
@@ -298,6 +300,120 @@ namespace OpenSquare.Tests
             Assert.That(point.z, Is.EqualTo(100f).Within(1e-4f), "past the end: the end");
         }
 
+        // ---- copying a drawn station (#1523) ----
+
+        [Test]
+        public void APoseTakesAPlaceOfTheMapBackToTheFile()
+        {
+            foreach (bool mirrored in new[] { false, true })
+            {
+                var pose = new PresetPose(120f, -40f, 70f, mirrored);
+                float2 back = pose.Local(pose.Apply(12f, -7f));
+                Assert.That(back.x, Is.EqualTo(12f).Within(1e-3f));
+                Assert.That(back.y, Is.EqualTo(-7f).Within(1e-3f));
+                Assert.That(pose.LocalYaw(pose.Yaw(33f)), Is.EqualTo(33f).Within(1e-3f));
+            }
+        }
+
+        /// <summary>Two platforms of 100 m either side of a track running east at z = 30, 1 m above ground at 5 m, 4 m wide, seen as the city holds them.</summary>
+        static List<StationCopy.PlatformAt> Drawn()
+        {
+            var list = new List<StationCopy.PlatformAt>();
+            foreach (int side in new[] { 1, -1 })
+            {
+                var p = new StationCopy.PlatformAt { A = new float3(200f, 5f, 30f), B = new float3(300f, 5f, 30f), Side = side, Width = 4f, HeightMm = 1000, From = 200f };
+                for (int i = 0; i <= 10; i++) p.Back.Add(new float3(200f + 10f * i, 6f, 30f - side * 5.7f));
+                list.Add(p);
+            }
+
+            return list;
+        }
+
+        [Test]
+        public void DrawnPiecesBecomeAPresetAlongItsTrack()
+        {
+            var stairs = new StationCopy.PartAt { Kind = StationPartKind.Stairs, Platform = 0, Position = new float3(230f, 6f, 25.3f), Ground = 5f, Yaw = math.radians(90f), Length = 9f, Width = 2f, Rise = 7f };
+            stairs.LinkPlatforms.Add(0);
+            stairs.LinkParts.Add(1);
+            var bridge = new StationCopy.PartAt { Kind = StationPartKind.Footbridge, Position = new float3(230f, 13f, 30f), Ground = 5f, Yaw = 0f, Level = 1, Length = 12f, Width = 3f, Rise = 7f };
+            bridge.LinkPlatforms.Add(0);
+            bridge.LinkPlatforms.Add(1);
+            var canopy = new StationCopy.PartAt { Kind = StationPartKind.Canopy, Platform = 1, Position = new float3(250f, 6f, 34f), Ground = 5f, From = 220f, To = 280f, Length = 60f, Width = 4f };
+            Blueprint made = StationCopy.Of(Drawn(), new[] { stairs, bridge, canopy }, 1, new PresetPose(250f, 30f, 90f, false));
+            made.Name = "Halt";
+            var problems = new List<string>();
+            Blueprint b = Read(made.ToJson(), problems);
+            Assert.That(problems, Is.Empty);
+            Assert.That(b.Format, Is.EqualTo(3));
+            Assert.That(b.Preset.Tracks, Is.EqualTo(PresetTracks.Fit));
+            Assert.That(b.Roads, Is.Empty, "no track, so no throat");
+
+            // The file's north runs along the track: the platforms from 50 m south to 50 m north of its middle.
+            Assert.That(b.Platforms[0].Ax, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(b.Platforms[0].Az, Is.EqualTo(-50f).Within(1e-3f));
+            Assert.That(b.Platforms[0].Bz, Is.EqualTo(50f).Within(1e-3f));
+            Assert.That((b.Platforms[0].Side, b.Platforms[1].Side), Is.EqualTo(((sbyte)1, (sbyte)-1)));
+            Assert.That(b.Platforms[0].Width, Is.EqualTo(4f));
+            Assert.That(b.Platforms[0].HeightMm, Is.EqualTo(1000));
+
+            Assert.That(b.Parts[0].Relative, Is.True, "stairs on their platform follow it");
+            Assert.That(b.Parts[0].Along, Is.EqualTo(30f).Within(1e-2f));
+            Assert.That(b.Parts[0].Out, Is.EqualTo(-1f).Within(1e-2f), "a metre in from the back");
+            Assert.That(b.Parts[0].Yaw, Is.EqualTo(270f).Within(1e-2f), "along the track, a quarter round from the outward direction");
+            Assert.That(b.Parts[0].LinkParts, Is.EqualTo(new[] { 1 }));
+            Assert.That(b.Parts[1].Relative, Is.False);
+            Assert.That(b.Parts[1].X, Is.EqualTo(0f).Within(1e-2f));
+            Assert.That(b.Parts[1].Y, Is.EqualTo(8f).Within(1e-2f), "its height above the ground");
+            Assert.That(b.Parts[1].Z, Is.EqualTo(-20f).Within(1e-2f));
+            Assert.That(b.Parts[1].LinkPlatforms, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That((b.Parts[2].From, b.Parts[2].To), Is.EqualTo((20f, 80f)), "along its platform from the platform's own end");
+        }
+
+        [Test]
+        public void APlaceBesideACurvedPlatformComesBackFromItsMeasures()
+        {
+            var back = new List<float3>();
+            for (int i = 0; i <= 20; i++) back.Add(new float3(300f * math.cos(i * 0.02f), 1f, 300f * math.sin(i * 0.02f)));
+            foreach (int side in new[] { 1, -1 })
+            foreach (float outward in new[] { -2f, 0f, 6f })
+            {
+                Assert.That(PresetFit.OnLine(back, 41f, out float3 point, out float2 dir), Is.True);
+                (float3 at, _) = PresetFit.Beside(point, PresetFit.Right(dir) * side, outward, 0f);
+                Assert.That(PresetFit.Project(back, side, at, out float along, out float beside), Is.True);
+                Assert.That(along, Is.EqualTo(41f).Within(0.05f));
+                Assert.That(beside, Is.EqualTo(outward).Within(0.05f));
+            }
+
+            Assert.That(PresetFit.Project(new List<float3>(), 1, float3.zero, out _, out _), Is.False);
+        }
+
+        [Test]
+        public void OtherPiecesJoinAStationsCopyInItsFrameAndASavedOneClaimsNothing()
+        {
+            Blueprint station = StationCopy.Of(Drawn(), new StationCopy.PartAt[0], 1, new PresetPose(250f, 30f, 90f, false));
+            var pieces = new Blueprint();
+            pieces.Props.Add(new Blueprint.Prop { AssetId = "core.trees/oak", X = 1f, Z = 2f, Size = 1f });
+            pieces.Roads.Add(new Blueprint.Road { Points = new[] { 0f, 1f, 0f, 1f, 1f, 1f, 2f, 1f, 2f, 3f, 1f, 3f }, Preset = "street" });
+            pieces.Packages["core.trees"] = string.Empty;
+            StationCopy.Add(station, pieces, 60f, -5f);
+            Assert.That((station.Props[0].X, station.Props[0].Z), Is.EqualTo((61f, -3f)));
+            Assert.That(station.Roads[0].Points, Is.EqualTo(new[] { 60f, 1f, -5f, 61f, 1f, -4f, 62f, 1f, -3f, 63f, 1f, -2f }), "moved over the ground, not up");
+            Assert.That(pieces.Roads[0].Points[0], Is.EqualTo(0f), "the pieces given are left alone");
+            Assert.That(station.Width, Is.EqualTo(68.7f).Within(0.01f), "from the back of the left platform to the road's end");
+            Assert.That(station.Depth, Is.EqualTo(100f).Within(0.01f));
+            Assert.That(station.Packages.ContainsKey("core.trees"), Is.True);
+
+            Blueprint shipped = Read(Small);
+            shipped.FormerIds.Add("core.stations/presets/halt");
+            shipped.Landmark = new LandmarkInfo { RealName = "Halt" };
+            Blueprint own = StationCopy.Renamed(shipped, "Mine");
+            Assert.That(own.Name, Is.EqualTo("Mine"));
+            Assert.That((own.Platforms.Count, own.Parts.Count, own.Transport.Count), Is.EqualTo((shipped.Platforms.Count, shipped.Parts.Count, shipped.Transport.Count)));
+            Assert.That(own.Preset.Replaces, Is.Empty, "old stations still convert to the shipped one");
+            Assert.That(own.Landmark, Is.Null);
+            Assert.That(own.FormerIds, Is.Empty);
+        }
+
         [Test]
         public void APlatformOfWidthNoughtTakesTheRegionsPreferredWidth()
         {
@@ -333,12 +449,34 @@ namespace OpenSquare.Tests
             var costs = StationPartCosts.Default();
             var factors = new PriceFactors();
             const PlatformKind metro = PlatformKind.Metro;
-            long both = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (1L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
-            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(metro, StationLevel.Underground, 120f, 8f, factors, costs)), "one box of the kind's box_depth and box_extra_width (#1390)");
-            Assert.That(both, Is.EqualTo(StationBox.For(metro, 120f, 8f).DigCents(factors, costs) + StationPricing.StationSystemsCents(120f, factors, costs)));
-            long apart = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (2L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Metro, 2, Electrification.None, RailRules.Current, 1435));
+            section.SpeedLimit = 60f / 3.6f;
+            PlatformTrack track = PlatformTrack.Of(Bezier3.Line(float3.zero, new float3(400f, 0f, 0f)), section);
+            PlatformPlan right = PlatformPlan.Check(track, 100f, 220f, 1, 4f, default, PlatformRules.Default()), left = PlatformPlan.Check(track, 100f, 220f, -1, 4f, default, PlatformRules.Default());
+            float length = right.Length;
+            long Price(StationLevel level, float depth, long secondGroup, out PlatformOffer a, out PlatformOffer b)
+            {
+                var site = new PlatformSite { Level = level, ShallowestRailDepth = depth, DeepestRailDepth = depth };
+                a = PlatformOffers.For(right, site, factors, costs, PlatformRules.Default());
+                b = PlatformOffers.For(left, site, factors, costs, PlatformRules.Default());
+                PresetPricing.ShareStructures(new[] { (1L, right, a), (secondGroup, left, b) }, factors, costs, PlatformRules.Default());
+                return a.StructureCents + b.StructureCents;
+            }
+
+            long both = Price(StationLevel.Underground, 18f, 1L, out PlatformOffer first, out PlatformOffer second);
+            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(metro, StationLevel.Underground, length, 8f, factors, costs, PlatformRules.Default())), "one box of the kind's box_depth and box_extra_width (#1390)");
+            Assert.That(both, Is.EqualTo(StationBox.For(metro, length, 8f, PlatformRules.Default()).DigCents(factors, costs) + StationPricing.StationSystemsCents(length, factors, costs)));
+            Assert.That(first.StructureCents, Is.EqualTo(second.StructureCents).Within(1L), "each platform bears its half");
+            Assert.That(first.VolumeM3 + second.VolumeM3, Is.EqualTo(StationBox.For(metro, length, 8f, PlatformRules.Default()).VolumeM3).Within(1f));
+            long apart = Price(StationLevel.Underground, 18f, 2L, out _, out _);
             Assert.That(apart, Is.GreaterThan(both), "beside two stretches of track: two boxes");
-            Assert.That(PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));
+            Assert.That(Price(StationLevel.Surface, 0f, 1L, out _, out _), Is.EqualTo(0));
+
+            long mined = Price(StationLevel.Underground, 40f, 1L, out PlatformOffer cavern, out _);
+            Assert.That(cavern.Carrier, Is.EqualTo(PlatformCarrier.Cavern), "#1537: too deep for a box");
+            Assert.That(mined, Is.GreaterThan(both), "a mined cavern costs more a m³");
+            long widened = Price(StationLevel.Elevated, 0f, 1L, out PlatformOffer deck, out _);
+            Assert.That(widened, Is.EqualTo(2 * deck.StructureCents), "a viaduct is widened for each platform on its own side");
         }
 
         // ---- the shipped presets ----
@@ -411,7 +549,7 @@ namespace OpenSquare.Tests
             var platforms = new List<int>();
             foreach (Blueprint.Platform _ in b.Platforms) platforms.Add(routes.AddPlatform(level));
             var parts = new List<int>();
-            foreach (Blueprint.Part part in b.Parts) parts.Add(routes.AddPart(part.Kind));
+            foreach (Blueprint.Part part in b.Parts) parts.Add(routes.AddPart(part.Kind, part.Level));
             for (int i = 0; i < b.Parts.Count; i++)
             {
                 Blueprint.Part part = b.Parts[i];
@@ -435,6 +573,55 @@ namespace OpenSquare.Tests
             foreach (int p in routes.Platforms()) Assert.That(routes.WaysOut(p, escape: true), Is.EqualTo(2), "two ways out, lifts not counted");
             Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "tube.json")), new List<string>());
             Assert.That(RoutesOf(tube, StationLevel.Surface).Opening().IsOk, Is.True, "the tube station stands on the surface, as the old one");
+        }
+
+        [Test]
+        public void TheTubeStationOpensUndergroundTooWithWaysDownFromItsHall()
+        {
+            // #1513: the same preset on tunnelled tube track: two escalators and a lift between its hall and its platform.
+            Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(Presets(), "tube.json")), new List<string>());
+            var parts = new List<PresetHallWays.Part>();
+            foreach (Blueprint.Part p in tube.Parts)
+            {
+                parts.Add(new PresetHallWays.Part { Kind = p.Kind, Level = p.Level, Platform = p.Platform, LinkPlatforms = new List<int>(p.LinkPlatforms), LinkParts = new List<int>(p.LinkParts) });
+            }
+
+            Assert.That(PresetHallWays.For(parts, _ => false, 1), Is.Empty, "nothing changes on the surface");
+            Assert.That(parts[0].LinkPlatforms, Has.Member(0), "where the hall opens onto the platform");
+
+            List<PresetHallWays.Way> ways = PresetHallWays.For(parts, _ => true, 1);
+            Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Escalator).Count, Is.EqualTo(2));
+            Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Lift).Count, Is.EqualTo(1));
+
+            var routes = new StationRoutes();
+            int platform = routes.AddPlatform(StationLevel.Underground);
+            var nodes = new List<int>();
+            foreach (PresetHallWays.Part p in parts) nodes.Add(routes.AddPart(p.Kind, p.Level));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                foreach (int _ in parts[i].LinkPlatforms) routes.Link(nodes[i], platform);
+                foreach (int q in parts[i].LinkParts) routes.Link(nodes[i], nodes[q]);
+            }
+
+            Assert.That(routes.HasWayOut(platform), Is.False, "the hall no longer opens straight onto a platform deep under it");
+            foreach (PresetHallWays.Way w in ways)
+            {
+                int node = routes.AddPart(w.Kind);
+                routes.Link(node, platform);
+                routes.Link(node, nodes[w.Hall]);
+            }
+
+            Assert.That(routes.Opening().IsOk, Is.True, routes.Opening().Reason);
+            Assert.That(routes.WaysOut(platform, escape: true), Is.EqualTo(2), "two separate ways out, the lift not counted (B3)");
+            Assert.That(routes.HasWayOut(platform, stepFree: true), Is.True, "and a step-free one (B2)");
+        }
+
+        [Test]
+        public void AHallDeepDownIsNoWayToTheStreet()
+        {
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, 0), Is.True);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, -1), Is.False);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.Concourse, 0), Is.False);
         }
 
         [Test]
