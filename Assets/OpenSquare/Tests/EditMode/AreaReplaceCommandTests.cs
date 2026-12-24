@@ -264,6 +264,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMayorsRequestsReachTheStateWithTheCityPayingTheFee()
+        {
+            // The state took no request whose whole cost is the city's: neither permit could be asked for.
+            Woods();
+            new SwapWoodlandCommand(-200f, -200f, 200f, 200f, 0f, TreeKind.Conifer).Apply(Em, 0);
+            long start = Core.Calendar.GameCalendar.ToMilliseconds(2026, 1, 1);
+            var w = new PoliticsWorld(new SimpleRules(), new PoliticsServices { Voters = new StubVoters { Count = () => 800, Seed = 5 } }, 5, start);
+            w.StepDay(start);
+            PoliticsSession.Use(w);
+            try
+            {
+                new LobbyForWoodlandSwapCommand(-200f, -200f, 200f, 200f, 0f, TreeKind.Broadleaf).Apply(Em, 1);
+                new LobbyForWoodlandCommand(-200f, -200f, 200f, 200f, 0f).Apply(Em, 1);
+                Assert.That(w.Lobbies.Select(r => r.Target), Is.EquivalentTo(new[] { WoodlandSwapPermit.Target, WoodlandPermit.Target }));
+                Assert.That(w.Lobbies.All(r => r.StateShareCents == 0 && r.CityShareCents == r.CostCents), Is.True);
+            }
+            finally
+            {
+                PoliticsSession.Use(null);
+            }
+        }
+
+        [Test]
         public void TheStatesSwapKeepsItsAreaAndKindInASavedProposal()
         {
             var payload = new StateSwapWoodlandCommand(10f, 20f, 300f, 400f, 30f, TreeKind.Broadleaf);

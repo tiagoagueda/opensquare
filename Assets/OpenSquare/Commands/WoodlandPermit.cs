@@ -119,7 +119,7 @@ namespace OpenSquare.Commands
                 Target = WoodlandPermit.Target,
                 CostCents = Math.Max(1, WoodlandPermit.FeeCents(stands)),
                 // The replanting fee is the city's: it pays all of it, whatever share it offered.
-                CityShareBp = 10_000,
+                CityPaysAll = true,
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round((X0 + X1) * 0.5f), (int)Math.Round((Z0 + Z1) * 0.5f)),
                 Payload = new StateClearWoodlandCommand(X0, Z0, X1, Z1, AngleDegrees),
