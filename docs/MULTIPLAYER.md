@@ -984,7 +984,7 @@ take back by where it is and when it was built, never by entity ids:
 - zoning by cells, what each was and what was painted: a cell zoned again
   since stays;
 - props and service buildings by their ids, which every machine gives alike;
-- utility lines by their two ends, and utility buildings, stops, depots and
+- utility lines by their two ends (every span's, for one that follows a road, #696), and utility buildings, stops, depots and
   car parks by where they stand, with the calendar millisecond they were
   built (`NetworkBuilt`, saved; issue #902).
 - network piece edits (#435, `UndoNetworkEditCommand`) by each piece's
@@ -1015,8 +1015,9 @@ proof (issue #1070). Every undo is proved from state every machine has:
   fastest pace); only what was paid comes back, nothing when that is not
   known;
 - service buildings, zoning, network piece edits, canal locks placed by hand
-  (issue #1094) and an area bulldoze's stops, walls and canals have no
-  stamp, so as each build, edit or removal
+  (issue #1094), trees, props and woodland replaced over an area (issue #692)
+  and an area bulldoze's stops, walls, canals and freight terminal parts
+  (#1363) have no stamp, so as each build, edit or removal
   applies, every machine notes a proof for its player (`UndoLedger`: the
   player, the tick and a fingerprint of the undo, or of what builds the
   removed thing again). The undo applies only when it matches a proof of its

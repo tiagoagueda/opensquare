@@ -20,5 +20,14 @@ namespace OpenSquare.Tests
             Assert.That(UndoText.Icon(UndoKind.AreaClearWalls), Is.EqualTo("brick-wall"));
             Assert.That(UndoText.Icon(UndoKind.AreaClearCanals), Is.EqualTo("waves"));
         }
+
+        [Test]
+        public void ThePartsOfFreightTerminalsAreKindThirtySix()
+        {
+            Assert.That((int)UndoKind.AreaClearFreight, Is.EqualTo(36));
+            Assert.That(UndoText.What(UndoKind.AreaClearFreight, 1), Is.EqualTo("1 cleared part of a freight terminal"));
+            Assert.That(UndoText.What(UndoKind.AreaClearFreight, 5), Is.EqualTo("5 cleared parts of freight terminals"));
+            Assert.That(UndoText.Icon(UndoKind.AreaClearFreight), Is.EqualTo("warehouse"));
+        }
     }
 }

@@ -54,7 +54,7 @@ namespace OpenSquare.Commands
                 if (node == Entity.Null || !Stub(em, node, chain)) continue;
                 foreach (Entity segment in chain)
                 {
-                    if (Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) != null) continue;   // #1388: a platform keeps it
+                    if ((Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Simulation.Freight.FreightGuard.RemovalRefusal(em, segment)) != null) continue;   // #1388, #1363: a platform or a loading place keeps it
                     if (RoadNetworkEditor.Bulldoze(em, segment)) StubsDropped++;
                 }
             }

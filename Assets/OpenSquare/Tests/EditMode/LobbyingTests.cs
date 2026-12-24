@@ -170,6 +170,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AWoodlandPermitIsAskedForWithTheCityPayingAllOfIt()
+        {
+            // Issue #692: a mayor offers at most 90 %, but the replanting fee is the city's alone.
+            PoliticsWorld w = World(out _);
+            LobbySpec Spec(bool all) => new LobbySpec
+            {
+                Kind = LobbyKind.Works, Title = new LocalText("A woodland clearing"), Target = "woodland-permit", CostCents = 50_000_00,
+                CityShareBp = 10_000, CityPaysAll = all, Stance = Along(w, 1),
+            };
+            Assert.IsNull(w.RequestFromState(Spec(false), out string refusal));
+            Assert.IsNotNull(refusal, "an offer keeps its limit");
+            LobbyRequest r = w.RequestFromState(Spec(true), out refusal);
+            Assert.IsNotNull(r, refusal);
+            Assert.AreEqual(50_000_00, r.CityShareCents);
+            Assert.AreEqual(0, r.StateShareCents, "nothing from the state's budget");
+            long granted = w.National.Budget.GrantedCents;
+            RunUntil(w, DayOf(2026, 4, 1));
+            Assert.AreEqual(LobbyStage.Granted, r.Stage, "score " + r.LastScore);
+            Assert.AreEqual(granted, w.National.Budget.GrantedCents);
+        }
+
+        [Test]
         public void BigTransportIsPaidByTheNationalProgrammeNotTheTownsYearlyMoney()
         {
             // Issue #887: a metro depot costs many times the state's yearly money for a town; the programme pays it.
@@ -264,8 +286,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(StateBudget.ProgrammeFor(old.National.Ideology), old.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
 
-            // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 to 15, no state lines or ledger, no region's say, nobody answering for the state).
-            byte[] upgraded = saved.Take(saved.Length - 44).Concat(new byte[44]).ToArray();
+            // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 to 15, no state lines or ledger, no region's say, nobody answering for the state, no interest groups).
+            byte[] upgraded = saved.Take(saved.Length - 44 - PoliticsSaveBytes.Groups(a)).Concat(new byte[44 + 4 + 1]).ToArray(); // and the flag of the terms (#656), false
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);

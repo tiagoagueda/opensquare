@@ -50,6 +50,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<NoiseWallPresenter>(city);
             AddIfMissing<LevelCrossingPresenter>(city);
             AddIfMissing<JunctionFurniturePresenter>(city);   // turn-on-red signs and modal filters (#563, #564)
+            AddIfMissing<RoadWorksPresenter>(city);           // cones, barriers and signs at road works (#730)
             AddIfMissing<PrioritySignPresenter>(city);        // give-way and stop signs (#1133)
             AddIfMissing<LaneControlPresenter>(city);         // reversible lanes and roads taken in turns (#926)
             AddIfMissing<MovableBridgePresenter>(city);   // movable bridges' barriers, lights and moving spans (#39)
@@ -58,7 +59,10 @@ namespace OpenSquare.Presentation
             AddIfMissing<Disasters.MonsterPresenter>(city);   // god mode's giant monster (#356)
             AddIfMissing<Disasters.TornadoPresenter>(city);   // tornadoes' funnels (#349)
             AddIfMissing<Disasters.DisasterMarksPresenter>(city);   // molten lava, wildfire flames, trees across blocked roads (#580)
+            AddIfMissing<Surfaces.SurfaceLayerPresenter>(city);   // plazas, painted ground, strips and stamps (#701, #702)
             AddIfMissing<TrafficFlowView>(city);
+            AddIfMissing<LorryMapView>(city);     // lorry routes and bans (#736)
+            AddIfMissing<LowTrafficView>(city);   // low-traffic neighbourhoods (#735)
             AddIfMissing<ExternalLinkMarkers>(city);
             AddIfMissing<RailSignalPresenter>(city);
             AddIfMissing<RoadTool>(city);
@@ -74,6 +78,8 @@ namespace OpenSquare.Presentation
             AddIfMissing<UtilityView>(city);
             AddIfMissing<SolarPlantView>(city);
             AddIfMissing<RooftopSolarView>(city);
+            AddIfMissing<Buildings.HomeImprovementsView>(city); // gardens, flowers and terraces of homes that improved (#660)
+            AddIfMissing<Districts.DistrictBannersView>(city);  // a focus district's banners (#751)
             AddIfMissing<Underground.UndergroundView>(city);
             AddIfMissing<WaterView>(city);   // the water surface hidden, to see the beds (#1267)
             AddIfMissing<Underground.TunnelPresenter>(city);
@@ -89,14 +95,22 @@ namespace OpenSquare.Presentation
             AddIfMissing<TankerShipView>(city);   // tankers coming in to the jetties and lying alongside (#428)
             AddIfMissing<AirportView>(city);
             AddIfMissing<AircraftView>(city);   // planes landing, taxiing, parked and taking off (#220)
+            AddIfMissing<LightAircraftView>(city);   // light aircraft at the airfields and in their circuits (#1430)
             AddIfMissing<GroundVehicleView>(city);   // the airports' ground vehicles round the parked planes and in their yards (#1417)
+            AddIfMissing<FuelTankerView>(city);   // road tankers unloading at the airports' racks (#1442)
+            AddIfMissing<TerminalView>(city);   // the inside of the terminals, and their passengers on foot (#1450, #1451)
+            AddIfMissing<HeliportView>(city);   // heliports and vertiports from parts (#1444)
             AddIfMissing<HeliShuttleView>(city);   // passenger helicopters flying their shuttle lines (#425)
+            AddIfMissing<SeaplaneView>(city);   // seaplane bases on the water, their craft moored and flying (#1437)
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
             AddIfMissing<TransportTool>(city);
             AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
             AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
             AddIfMissing<StreetStopTool>(city);   // bus and tram stops drawn along a lane (#1401)
+            AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
+            AddIfMissing<FreightPlaceView>(city);
+            AddIfMissing<FreightRoleOverlay>(city);
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)
@@ -110,12 +124,15 @@ namespace OpenSquare.Presentation
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
+            AddIfMissing<FreePathTool>(city); // a path drawn freehand (#701)
+            AddIfMissing<AreaReplaceTool>(city); // one thing for another over a rectangle (#692)
             AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)
             AddIfMissing<Assets.PlacedAssetPresenter>(city);
             AddIfMissing<WoodsPresenter>(city);   // wild trees, shrubs, reeds and rocks of the land cover, and its tint from afar (#956)
+            AddIfMissing<GroundLookPresenter>(city);   // desert sand and stone, salt, lava, red earth and the snow line by climate and rock (#961)
             AddIfMissing<Assets.ServiceBuildingPresenter>(city);
             AddIfMissing<PropTool>(city);
             AddIfMissing<ServiceTool>(city);
@@ -123,10 +140,13 @@ namespace OpenSquare.Presentation
             AddIfMissing<PickTool>(city);   // the pick key: the tool for what is under the cursor (#694)
             AddIfMissing<MeasureTool>(city);   // distances, heights and areas (#705)
             AddIfMissing<MapPinTool>(city);   // notes on the map (#806)
+            AddIfMissing<JourneyPlannerTool>(city);   // how a resident would go from A to B (#717)
+            AddIfMissing<ReferenceImageTool>(city);   // plans and old maps under the city to trace (#700)
             AddIfMissing<DevCommandLine>(city);
             AddIfMissing<GameSpeedControls>(city);
             AddIfMissing<SkyPresenter>(city);
             AddIfMissing<StreetLampPresenter>(city);
+            AddIfMissing<FestiveLightPresenter>(city);   // festive lights on the lamp columns and over the streets (#785)
             AddIfMissing<CursorSpotlight>(city);   // the option to light the ground under the pointer at night (#596)
             AddIfMissing<WeatherParticles>(city);
             AddIfMissing<SkyLayersPresenter>(city);

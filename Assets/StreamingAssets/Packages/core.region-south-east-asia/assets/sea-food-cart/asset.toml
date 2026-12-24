@@ -12,6 +12,7 @@ depth_m = 2.67
 height_m = 2.7
 storeys = 1
 icon = "soup"
+props_menu = true
 regions = ["south-east-asia"]
 available = "1900"
 

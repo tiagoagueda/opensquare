@@ -473,7 +473,7 @@ namespace OpenSquare.Core.Transit
             return true;
         }
 
-        /// <summary>Monday to Friday are weekdays; day 0 (1 January 1970) was a Thursday.</summary>
+        /// <summary>The working days run the weekday timetable, the main rest day the Sunday's and any other the Saturday's (issue #773).</summary>
         public static ServiceDay DayOf(int day, bool publicHoliday = false)
         {
             if (publicHoliday)
@@ -481,7 +481,7 @@ namespace OpenSquare.Core.Transit
                 return ServiceDay.Sunday;
             }
 
-            int dow = (int)((((long)day + 3) % 7 + 7) % 7);
+            int dow = Calendar.RestDays.Part(day);
             return dow < 5 ? ServiceDay.Weekday : dow == 5 ? ServiceDay.Saturday : ServiceDay.Sunday;
         }
     }

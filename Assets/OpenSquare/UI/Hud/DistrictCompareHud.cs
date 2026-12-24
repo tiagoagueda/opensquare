@@ -23,8 +23,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// The district comparison (issue #671, <see cref="DistrictComparison"/>),
     /// opened from the district panel: a table of every district and the whole
-    /// municipality with residents, happiness, crime, land value and service
-    /// coverage. A column's heading sorts by it; the best and worst of each
+    /// municipality with residents, happiness, crime, land value, service
+    /// coverage and home standard. A column's heading sorts by it; the best and worst of each
     /// are coloured; a district's name picks it. Read-only.
     /// </summary>
     public static class DistrictCompareHud
@@ -43,6 +43,8 @@ namespace OpenSquare.UI
             (DistrictMeasure.LandValue, Translations.Mark("Land value")),
             // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.Coverage, Translations.Mark("Service coverage")),
+            // TRANSLATORS: A name or label in the district compare hud: how well homes are served, on average. Short text: keep the translation short too
+            (DistrictMeasure.HomeStandard, Translations.Mark("Home standard")),
         };
 
         static PanelFrame s_Frame;
@@ -114,6 +116,11 @@ namespace OpenSquare.UI
                 }
             }
 
+            foreach (HomeStandardSpot s in HomeStandardOverlay.Current(em).Spots)
+            {
+                comparison.AddHomeStandard(DistrictLayer.At(map, new float2(s.X, s.Z)), s.Homes, (int)s.Level);
+            }
+
             // Only read: before the services have run there is no coverage, and the HUD makes no entities.
             using EntityQuery state = em.CreateEntityQuery(typeof(ServiceCoverageState));
             if (state.IsEmpty) return comparison;
@@ -168,7 +175,7 @@ namespace OpenSquare.UI
             body.Add(head);
             foreach (DistrictRow row in rows) body.Add(Line(row, rows, comparison, services, true));
             body.Add(Line(comparison.Total(Translations.T("The whole municipality")), rows, comparison, services, false));
-            body.Add(Ui.Text("Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share of households served, averaged over the services that reach any home.",
+            body.Add(Ui.Text("Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share of households served, averaged over the services that reach any home; the home standard is out of 5.",
                 "os-note", "os-wrap"));
         }
 
@@ -213,6 +220,7 @@ namespace OpenSquare.UI
             {
                 DistrictMeasure.Residents => DisplayUnits.Count(row.Residents),
                 DistrictMeasure.LandValue => DisplayUnits.PricePerArea(v),
+                DistrictMeasure.HomeStandard => HomeStandardOverlay.MeanText(v),
                 DistrictMeasure.Coverage => DisplayUnits.Permille((int)Math.Round(v * 1000)),
                 _ => Mathf.RoundToInt((float)v).ToString(Translations.Culture),
             };

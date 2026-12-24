@@ -80,7 +80,7 @@ namespace OpenSquare.Core.Explain
         public static WhyParts ApprovalNow(PoliticsWorld world)
         {
             Electorate electorate = world.Electorate;
-            long total = 0, trust = 0, closeness = 0, news = 0, local = 0;
+            long total = 0, trust = 0, closeness = 0, news = 0, local = 0, groups = 0;
             var moodByTopic = new double[Topics.Count];
             for (int i = 0; i < electorate.Opinions.Count; i++)
             {
@@ -94,6 +94,7 @@ namespace OpenSquare.Core.Explain
                 closeness += (long)a.Closeness * e;
                 news += (long)a.News * e;
                 local += (long)a.Local * e;
+                groups += (long)a.Groups * e;
                 double[] split = MoodByTopic(o, a.Mood);
                 for (int t = 0; t < Topics.Count; t++) moodByTopic[t] += split[t] * e;
             }
@@ -114,7 +115,9 @@ namespace OpenSquare.Core.Explain
                 .AddPart("Party", Translations.Mark("How close they stand to the mayor's party"), closeness / (double)total, "politics.panel")
                 // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Megaphone", Translations.Mark("The news"), news / (double)total, "politics.panel")
-                .AddPart("Proposal", Translations.Mark("Projects near their homes"), local / (double)total, "politics.panel");
+                .AddPart("Proposal", Translations.Mark("Projects near their homes"), local / (double)total, "politics.panel")
+                // TRANSLATORS: A part of the mayor's approval: what residents' associations, businesses and environmental groups feel. Short text: keep the translation short too
+                .AddPart("Handshake", Translations.Mark("Interest groups"), groups / (double)total, "politics.panel");
         }
 
         /// <summary>

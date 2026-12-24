@@ -1,0 +1,9 @@
+# Swamps on the low ground by the water where it is hot and wet.
+id = "tropical-swamps"
+name = "Tropical swamps"
+form = "swamps"
+annual = [21, 60]
+rain = [1200, 20000]
+share = 0.6
+size = 600      # how far from the water, m
+height = 9      # how high above the sea, m

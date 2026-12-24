@@ -297,8 +297,14 @@ namespace OpenSquare.Presentation.Assets
         static int s_Generation = -1;
         static Transform s_Root;
 
-        /// <summary>Changes whenever a model finishes loading (or fails), so views can rebuild what they drew as stand-ins.</summary>
-        public static int Version { get; private set; }
+        /// <summary>Changes whenever a model finishes loading (or fails) or the region looks change, so views can rebuild what they drew.</summary>
+        public static int Version
+        {
+            get => s_Version + RegionLooks.Version;
+            private set => s_Version = value - RegionLooks.Version;
+        }
+
+        static int s_Version;
 
         public static int LoadedCount { get; private set; }
         public static int LoadingCount { get; private set; }
@@ -312,11 +318,16 @@ namespace OpenSquare.Presentation.Assets
             }
         }
 
-        /// <summary>The model of an asset when it is loaded; starts loading it otherwise.</summary>
+        /// <summary>
+        /// The model of an asset when it is loaded; starts loading it otherwise. Where the game's
+        /// region has a look for the asset (#962, <see cref="RegionLooks"/>), the look's model; the
+        /// asset's own when that cannot be loaded.
+        /// </summary>
         public static bool TryGet(uint key, out AssetModel model)
         {
             model = null;
             CheckGeneration();
+            key = Shown(key);
             if (!s_Slots.TryGetValue(key, out Slot slot))
             {
                 CatalogAsset asset = AssetCatalog.Current.Find(key);
@@ -330,6 +341,13 @@ namespace OpenSquare.Presentation.Assets
             if (slot.State != State.Ready) return false;
             model = slot.Model;
             return true;
+        }
+
+        /// <summary>The key of the model drawn for an asset (#962): its region's look, unless that could not be loaded; else its own.</summary>
+        internal static uint Shown(uint key)
+        {
+            uint look = RegionLooks.Of(key);
+            return look != key && s_Slots.TryGetValue(look, out Slot tried) && tried.State == State.Failed ? key : look;
         }
 
         /// <summary>Whether an asset's model is loaded and has load parts (<see cref="AssetModel.HasLoadParts"/>): a passenger train's vehicle carrier (#1196). Starts loading it otherwise.</summary>
@@ -1374,6 +1392,9 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public bool Still { get; set; }
 
+        /// <summary>The material its models' livery slot is drawn with (<see cref="AssetModels.HandlerLivery"/>, issue #1432); null: as modelled. Set it before instances are added.</summary>
+        public Material Livery { get; set; }
+
         static readonly Dictionary<(Mesh, int, Material, long), List<Matrix4x4>> s_Groups = new Dictionary<(Mesh, int, Material, long), List<Matrix4x4>>();
 
         /// <summary>How many instances the set holds.</summary>
@@ -1420,6 +1441,7 @@ namespace OpenSquare.Presentation.Assets
                 Instance i = m_Instances[index];
                 ModelPose p = i.Tag >= 0 && poseOf != null ? poseOf(i.Tag) : pose;
                 if (whole) AssetModels.Draw(i.Key, i.World, p, i.Wear, i.Fire);
+                else if (Livery != null) AssetModels.DrawPosedLivery(i.Key, i.World, p, Livery);
                 else AssetModels.DrawPosed(i.Key, i.World, p, i.Wear, i.Fire);
             }
 
@@ -1450,7 +1472,7 @@ namespace OpenSquare.Presentation.Assets
             for (int index = 0; index < m_Instances.Count; index++)
             {
                 Instance i = m_Instances[index];
-                uint key = i.Key;
+                uint key = AssetModels.Shown(i.Key); // drawn, seasons and all, as its region's look (#962)
                 // Seasonal looks change with the day of the year and the place: drawn whole each frame, or still in today's look.
                 if (seasons != null && seasons.HasLooks(key))
                 {
@@ -1477,7 +1499,7 @@ namespace OpenSquare.Presentation.Assets
 
                     if (Still && !snowShows && SeasonalModels.IsSnow(part.Material)) continue;
 
-                    Material material = AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
+                    Material material = Livery != null && AssetModels.IsLivery(part.Material) ? Livery : AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
                     if (material == null || part.Mesh == null) continue;
                     Matrix4x4 m = i.World * part.Local;
                     var k = (part.Mesh, part.SubMesh, material, AssetModels.ChunkOf(m.m03, m.m23));

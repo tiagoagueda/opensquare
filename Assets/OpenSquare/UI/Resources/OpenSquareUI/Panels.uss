@@ -257,6 +257,9 @@
 .os-junction-value { min-width: 64px; -unity-text-align: middle-center; }
 /* The game's own choice, when the player has not set one: outlined, not lit. */
 .os-root .unity-button.os-icon-button.os-junction-auto { border-color: var(--os-on); border-width: 1px; }
+/* What the traffic counted suggests (#728): its row, and its button on the page. */
+.os-junction-advice { align-items: center; }
+.os-root .unity-button.os-icon-button.os-junction-advised { border-color: var(--os-accent); border-width: 2px; }
 
 /* M12 G3: the lane editor (LaneEditorHud, #159, #483, #733): a frame in the selected slot for new roads, the Lanes
    page of a road's card for a built one; the slot places both. The rebuild button carries the price. */
@@ -491,6 +494,26 @@
 .os-tr-cat-5 { background-color: var(--os-chart-6); }
 .os-tr-move { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
 .os-tr-move-amount { font-size: 13px; margin: 0 8px; flex-grow: 1; }
+/* The calendar (#761, #773, #785) */
+.os-cal-month { align-items: center; margin-bottom: 4px; }
+.os-cal-name { -unity-font-style: bold; font-size: 15px; }
+.os-cal-grid { flex-direction: row; flex-wrap: wrap; }
+.os-cal-weekday { width: 14.28%; font-size: 11px; -unity-text-align: middle-center; margin: 0; }
+.os-cal-weekday.os-cal-rest { color: var(--os-info); }
+.os-cal-day { width: 14.28%; height: 44px; padding: 2px 3px; border-width: 1px; border-color: var(--os-line); }
+.os-cal-day.os-cal-rest { background-color: var(--os-panel-3); }
+.os-cal-day.os-cal-holiday { background-color: var(--os-accent-tint); }
+.os-cal-day.os-cal-lights { border-top-width: 3px; border-top-color: var(--os-chart-6); }
+.os-cal-day.os-cal-today { border-color: var(--os-accent); border-width: 2px; }
+.os-cal-day.os-cal-outside { border-color: var(--os-tint); }
+.os-cal-number { font-size: 11px; margin: 0; }
+.os-cal-pictures { flex-direction: row; justify-content: center; margin-top: 2px; }
+.os-cal-picture { width: 14px; height: 14px; margin: 0 1px; }
+.os-cal-picture.os-selected { color: var(--os-accent); }
+.os-cal-events { margin-top: 8px; }
+.os-cal-event { width: 34px; height: 34px; margin: 2px; padding: 0; align-items: center; justify-content: center; }
+.os-cal-event.os-cal-off { opacity: 0.45; }
+.os-cal-card { margin-top: 6px; padding: 8px; border-radius: 6px; background-color: var(--os-panel-2); }
 .os-fc-now { align-items: center; }
 .os-fc-big { width: 40px; height: 40px; margin-right: 10px; }
 .os-fc-temp { font-size: 26px; -unity-font-style: bold; }
@@ -843,7 +866,7 @@
 .os-debrief-row { align-items: flex-start; margin-top: 3px; }
 .os-debrief-now { padding: 8px; margin-top: 4px; background-color: var(--os-panel-3); border-radius: 6px; }
 /* Left of the district panel, which keeps the right edge. */
-.os-compare-frame.os-slot-manage { right: 360px; width: 620px; }
+.os-compare-frame.os-slot-manage { right: 360px; width: 700px; }
 .os-compare-row { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
 .os-compare-name { width: 150px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
 .os-compare-cell { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-right; font-size: 13px; }
@@ -939,3 +962,39 @@
 .os-why-uses { flex-wrap: wrap; margin-top: 4px; }
 .os-why-use { align-items: center; margin-right: 8px; }
 .os-thought { -unity-font-style: italic; }
+/* The network diagram (#675): wide, for a drawing; marks and names are laid out by NetworkDiagramView. */
+.os-diagram-frame.os-slot-manage { width: 980px; }
+.os-diagram-map { flex-grow: 1; min-height: 420px; overflow: hidden; background-color: var(--os-sunken); border-radius: 6px; }
+.os-diagram-name { position: absolute; font-size: 11px; height: 14px; margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-diagram-ghost { position: absolute; border-width: 2px; border-color: var(--os-accent); border-radius: 20px; }
+.os-diagram-tip { position: absolute; max-width: 300px; padding: 6px 8px; }
+.os-diagram-tip-name { -unity-font-style: bold; margin-bottom: 2px; white-space: normal; }
+.os-diagram-empty { flex-grow: 1; min-height: 200px; align-items: center; justify-content: center; }
+/* The journey planner's card (#717): a way of going a row, its time as a bar. */
+.os-journey-who { align-items: center; margin-bottom: 6px; }
+.os-journey-row { align-items: center; padding: 4px 6px; border-radius: 6px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.os-journey-row:hover { background-color: var(--os-hover); }
+.os-journey-row.os-selected { border-color: var(--os-accent); }
+.os-journey-row.os-journey-off { opacity: 0.4; }
+.os-journey-track { flex-grow: 1; height: 10px; margin: 0 8px; background-color: var(--os-sunken); border-radius: 4px; }
+.os-journey-fill { height: 10px; background-color: var(--os-info); border-radius: 4px; }
+.os-journey-share { width: 44px; -unity-text-align: middle-right; -unity-font-style: bold; }
+.os-journey-legs { align-items: center; margin: 0 0 4px 30px; }
+.os-journey-leg { align-items: center; margin-right: 6px; }
+.os-journey-leg > .os-icon { width: 14px; height: 14px; margin-right: 2px; }
+/* The city's score (#658) and the modifier buttons of a new game (#654) */
+.os-score-row { align-items: center; margin-bottom: 3px; }
+.os-score-points { width: 56px; -unity-text-align: middle-right; margin-left: 6px; }
+.os-score-years { height: 48px; margin-top: 6px; align-items: flex-end; }
+.os-score-year { flex-grow: 1; max-width: 24px; height: 100%; justify-content: flex-end; margin-right: 2px; }
+.os-score-year-bar { background-color: var(--os-info); border-top-left-radius: 2px; border-top-right-radius: 2px; }
+.os-root .unity-button.os-icon-button.os-modifier { width: 44px; height: 44px; margin: 3px; }
+.os-root .unity-button.os-icon-button.os-modifier > .os-icon { width: 28px; height: 28px; }
+/* Wave 13: the line wizard's card (#715) and the numbers on suggested lines (#716). */
+.os-line-wizard-reason { white-space: normal; margin-bottom: 6px; color: var(--os-warn); }
+.os-line-wizard-tile { align-items: center; margin: 0 12px 6px 0; }
+.os-line-wizard-tile > .os-icon { width: 18px; height: 18px; margin-right: 4px; }
+.os-line-wizard-end { align-items: center; justify-content: space-between; }
+.os-line-wizard-end > .unity-button { margin-left: auto; }
+.os-suggestion { border-bottom-width: 0; border-radius: 12px; min-width: 24px; -unity-text-align: middle-center; }
+.os-suggestion:hover { background-color: var(--os-accent); }

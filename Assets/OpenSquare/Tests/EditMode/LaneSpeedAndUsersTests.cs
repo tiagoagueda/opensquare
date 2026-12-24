@@ -22,7 +22,11 @@ namespace OpenSquare.Tests
         const float Kmh = 1f / 3.6f;
 
         [TearDown]
-        public void Reset() => RoadSpeedRules.Current = null;
+        public void Reset()
+        {
+            RoadSpeedRules.Current = null;
+            MotorcycleRules.Clear();
+        }
 
         static CrossSection Avenue() => RoadPresets.Get(RoadPresets.Avenue).Clone();
 
@@ -177,6 +181,52 @@ namespace OpenSquare.Tests
             var sim = new TrafficSim(built.Network);
             Assert.That(sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0), Is.LessThan(0), "no car through the motorcycle lanes");
             Assert.That(sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0, AgentProfile.Motorcycle), Is.GreaterThanOrEqualTo(0), "a motorcycle rides through");
+        }
+
+        [Test]
+        public void AMotorcycleRidesABusLaneOpenToIt()
+        {
+            // Three roads in line, the middle one's lanes one way all bus lanes: cars never, motorcycles only when signed or opened by the region (#935).
+            CrossSection plain = Avenue();
+            NetworkInput Roads(LaneVehicles users)
+            {
+                CrossSection middle = plain;
+                foreach (int i in DrivingLanes(plain, LaneDirection.Forward))
+                {
+                    middle = middle.SetLaneType(i, LaneType.Bus).WithLaneVehicles(i, users);
+                }
+
+                var input = new NetworkInput();
+                for (int n = 0; n < 4; n++) input.Nodes.Add(new NetworkInput.Node { Position = new float3(200 * n, 0, 0) });
+                for (int s = 0; s < 3; s++)
+                {
+                    input.Segments.Add(new NetworkInput.Segment
+                    {
+                        Key = (ulong)(s + 1), Start = s, End = s + 1, Section = s == 1 ? middle : plain,
+                        Curve = Bezier3.Line(new float3(200 * s, 0, 0), new float3(200 * (s + 1), 0, 0)),
+                    });
+                }
+
+                input.ShapeJunctions();
+                return input;
+            }
+
+            (bool car, bool motorcycle) Through(LaneVehicles users)
+            {
+                LaneNetwork lanes = LaneNetworkBuilder.Build(Roads(users));
+                TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(lanes);
+                int LaneOf(int segment) => built.TrafficLane[System.Array.FindIndex(lanes.Lanes,
+                    l => l.Segment == segment && l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward && !l.Pocket)];
+                int from = LaneOf(0), to = LaneOf(2);
+                var sim = new TrafficSim(built.Network);
+                return (sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0) >= 0, sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0, AgentProfile.Motorcycle) >= 0);
+            }
+
+            Assert.That(Through(LaneVehicles.None), Is.EqualTo((false, false)), "closed to both as usual");
+            Assert.That(Through(LaneVehicles.Bus | LaneVehicles.Taxi | LaneVehicles.Motorcycle), Is.EqualTo((false, true)), "signed for motorcycles");
+            MotorcycleRules.SetTreatment(new CountryRule<bool>(true), null, null, null);
+            Assert.That(Through(LaneVehicles.None), Is.EqualTo((false, true)), "opened by the region");
+            Assert.That(Through(LaneVehicles.Bus | LaneVehicles.Taxi), Is.EqualTo((false, false)), "one signed without them");
         }
 
         [Test]

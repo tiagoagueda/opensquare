@@ -55,6 +55,13 @@ namespace OpenSquare.UI
         void Fill(EntityManager em, in InspectTarget target, InspectView view);
     }
 
+    /// <summary>An inspector whose things may turn into something another one shows, and the card with them (an old freight yard into a terminal, #1363).</summary>
+    public interface ISucceededInspector
+    {
+        /// <summary>What a thing that no longer exists for this inspector became; false when it is simply gone.</summary>
+        bool Became(EntityManager em, in InspectTarget target, out IInspector inspector, out InspectTarget became);
+    }
+
     /// <summary>
     /// The selected card an inspector fills (issue #458): a title with a
     /// pictogram or a picture, the line under it, rows of a pictogram and a
@@ -433,6 +440,11 @@ namespace OpenSquare.UI
 
             if (!m_Inspector.Exists(em, m_Target))
             {
+                if (m_Inspector is ISucceededInspector turned && turned.Became(em, m_Target, out IInspector next, out InspectTarget became))
+                {
+                    m_History.Open(new Selection { Inspector = next, Target = became, Icon = IconKind.Info });
+                }
+
                 // Gone (demolished, a trip ended): out of the history; the card shows what came before, or closes.
                 m_History.RemoveAll(s => !s.Inspector.Exists(em, s.Target));
                 if (m_History.HasCurrent) Display();

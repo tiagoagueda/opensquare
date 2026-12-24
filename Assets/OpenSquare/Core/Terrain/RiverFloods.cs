@@ -45,6 +45,9 @@ namespace OpenSquare.Core.Terrain
 
         public RiverFloodStage Stage { get; internal set; }
 
+        /// <summary>A dry bed (issue #961): it floods when it runs, from its bed up (<see cref="RiverFloodDesign.BedRunsM3s"/>), not when water leaves its banks.</summary>
+        public bool Dry { get; internal set; }
+
         /// <summary>The long-run mean flow, m³/s: what the channel is shaped by (an average over <see cref="RiverFloodDesign.MeanYears"/>, starting from the stand-in climate).</summary>
         public double MeanM3s { get; internal set; }
 
@@ -137,6 +140,9 @@ namespace OpenSquare.Core.Terrain
 
         public double FlowM3s, BankfullM3s;
         public int Count;
+
+        /// <summary>It is a dry bed's (issue #961): the bed runs, rather than a river leaving its banks.</summary>
+        public bool Dry;
     }
 
     /// <summary>
@@ -183,6 +189,12 @@ namespace OpenSquare.Core.Terrain
         public static double BankfullM3s(double meanM3s, double catchmentM2) =>
             Math.Max(0.05, DamFloodDesign.PeakM3s(meanM3s, catchmentM2, BankfullYears));
 
+        /// <summary>What runs off its land, mm a day, before a dry bed (issue #961) stands under water rather than soaking it away.</summary>
+        public const double BedRunsMmPerDay = 8;
+
+        /// <summary>The flow at which a dry bed with this much land (m²) begins to run, m³/s: the "bankfull" of a bed whose floor is its level.</summary>
+        public static double BedRunsM3s(double catchmentM2) => Math.Max(0.05, Math.Max(0, catchmentM2) * BedRunsMmPerDay / 1000d / 86_400d);
+
         /// <summary>The channel's depth at bankfull, metres.</summary>
         public static float BankfullDepthM(double bankfullM3s) =>
             (float)Math.Max(0.3, Math.Min(6, 0.27 * Math.Pow(Math.Max(0, bankfullM3s), 0.3)));
@@ -220,7 +232,7 @@ namespace OpenSquare.Core.Terrain
     /// first time, stations are laid out along it every
     /// <see cref="RiverFloodDesign.StationSpacingM"/>, and each becomes a
     /// <see cref="WaterBodyKind.Flood"/> body in the play-time water at the
-    /// river's surface plus the rise, over the ground connected to the river
+    /// river's surface (a dry bed's ground, issue #961) plus the rise, over the ground connected to the river
     /// below that level. So flood walls and levees hold it below their
     /// crests (and are overtopped and breached, <see cref="Waterworks.Step"/>),
     /// the flood depth raster (<see cref="Layers.FloodDepth"/>) has it, and
@@ -362,6 +374,7 @@ namespace OpenSquare.Core.Terrain
             {
                 RiverFloodReach s = loaded ? m_Loaded[r] : new RiverFloodReach();
                 s.Reach = r;
+                s.Dry = flow.Reach(r).Dry;
                 s.CatchmentM2 = landUp[r] + RiverFloodDesign.CatchmentForMean(edgeUp[r]);
                 if (!loaded || !(s.MeanM3s > 0)) s.MeanM3s = Math.Max(1e-4, RiverFloodDesign.MeanForCatchment(landUp[r]) + edgeUp[r]);
                 Shape(s);
@@ -374,7 +387,7 @@ namespace OpenSquare.Core.Terrain
 
         static void Shape(RiverFloodReach s)
         {
-            s.BankfullM3s = RiverFloodDesign.BankfullM3s(s.MeanM3s, s.CatchmentM2);
+            s.BankfullM3s = s.Dry ? RiverFloodDesign.BedRunsM3s(s.CatchmentM2) : RiverFloodDesign.BankfullM3s(s.MeanM3s, s.CatchmentM2);
             s.BankfullDepthM = RiverFloodDesign.BankfullDepthM(s.BankfullM3s);
         }
 
@@ -537,7 +550,7 @@ namespace OpenSquare.Core.Terrain
 
                     s.RiseM = rise;
                     s.PeakRiseM = Math.Max(s.PeakRiseM, rise);
-                    Raise(s, reach, water, rise);
+                    Raise(s, reach, water, rise); // over the ground of a dry bed, which has no water of its own
                     if (rise > PeakRiseM)
                     {
                         PeakRiseM = rise;
@@ -619,7 +632,7 @@ namespace OpenSquare.Core.Terrain
             return new RiverFloodEvent
             {
                 Kind = kind, Reach = s.Reach, X = first?.X ?? (reach.StartX + reach.EndX) * 0.5f, Z = first?.Z ?? (reach.StartZ + reach.EndZ) * 0.5f,
-                RiseM = rise, LeadHours = s.LeadHours, FlowM3s = reach.FlowM3s, BankfullM3s = s.BankfullM3s,
+                RiseM = rise, LeadHours = s.LeadHours, FlowM3s = reach.FlowM3s, BankfullM3s = s.BankfullM3s, Dry = s.Dry,
             };
         }
 

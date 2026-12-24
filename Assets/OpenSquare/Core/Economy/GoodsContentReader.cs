@@ -19,6 +19,8 @@ namespace OpenSquare.Core.Economy
     ///       elasticity = 0.3, necessity = 10 },                     -- demand vs income; lower = given up last
     ///     { id = "crude_oil", ..., cargo = "liquid", pipeline = "crude" }, -- oil pipelines that carry it (issue #255)
     ///     { id = "fuel", ..., adr = "D" },                          -- dangerous goods: tunnel restriction code B to E (issue #235)
+    ///     { id = "milk", ..., food = true, food_grade = true },      -- how it travels (issue #1363): also containerised, heavy_lift,
+    ///                                                               -- un_class = "3", un_sub, un_number, air = { express = 0.1 }, cargo_aircraft_only
     ///   },
     ///   industries = {
     ///     { id = "arable_farm", name = "Arable farm", kind = "producer", land_use = "agricultural",
@@ -196,6 +198,8 @@ namespace OpenSquare.Core.Economy
                 g.Adr = code;
             }
 
+            ReadFreightFlags(g, t);
+
             // A private alternative to a public service (issue #298): households subscribe by income.
             Table p = t.Child("private");
             if (p != null)
@@ -219,6 +223,49 @@ namespace OpenSquare.Core.Economy
             }
 
             catalog.Add(g);
+        }
+
+        /// <summary>
+        /// How a good travels (#1363, #1421): <c>containerised</c>, <c>food_grade</c>, <c>food</c>, <c>heavy_lift</c>,
+        /// <c>un_class</c>, <c>un_sub</c> and <c>un_number</c>, <c>cargo_aircraft_only</c> and the <c>air</c> shares.
+        /// </summary>
+        static void ReadFreightFlags(GoodDef g, Table t)
+        {
+            g.Containerised = t.Bool("containerised", false);
+            g.FoodGrade = t.Bool("food_grade", false);
+            g.Food = t.Bool("food", false);
+            g.HeavyLift = t.Bool("heavy_lift", false);
+            g.CargoAircraftOnly = t.Bool("cargo_aircraft_only", false);
+            g.UnClass = ReadUnClass(t, "un_class");
+            g.UnSubsidiary = ReadUnClass(t, "un_sub");
+            g.UnNumber = (int)t.Fixed("un_number", 1, 0, 0, 9_999);
+            if (g.UnClass == Freight.UnClass.None && (g.UnSubsidiary != Freight.UnClass.None || g.UnNumber != 0))
+                throw new ContentException($"{t.Where}: un_sub and un_number need an un_class");
+            if (g.Containerised && g.Cargo != CargoClass.General && g.Cargo != CargoClass.Refrigerated)
+                throw new ContentException($"{t.Where}: only general and refrigerated goods are containerised");
+            if (g.FoodGrade && g.Cargo != CargoClass.Liquid) throw new ContentException($"{t.Where}: only liquids are food_grade");
+
+            Table air = t.Child("air");
+            if (g.Cargo == CargoClass.None && (g.IsDangerous || g.HeavyLift || g.CargoAircraftOnly || air != null))
+                throw new ContentException($"{t.Where}: a service is never carried");
+            if (air == null) return;
+            foreach (string key in air.Keys)
+            {
+                if (Array.IndexOf(AirShares.Keys, key) < 0)
+                    throw new ContentException($"{air.Where}: unknown share '{key}' (expected {string.Join(", ", AirShares.Keys)})");
+            }
+
+            AirShares shares = default;
+            for (int i = 0; i < AirShares.Keys.Length; i++) shares.Set(i, (int)air.Fixed(AirShares.Keys[i], 10_000, 0, 0, 10_000));
+            g.Air = shares;
+        }
+
+        static Freight.UnClass ReadUnClass(Table t, string key)
+        {
+            string text = t.String(key, null);
+            if (text == null) return Freight.UnClass.None;
+            Freight.UnClass c = Freight.Segregation.Parse(text);
+            return c != Freight.UnClass.None ? c : throw new ContentException($"{t.Where}: {key} must be a UN class or division such as \"3\" or \"2.1\", not '{text}'");
         }
 
         static void ReadIndustry(GoodsCatalog catalog, Table t)

@@ -529,6 +529,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_ClearStretches != null && (HasClearStretch(trav) || HasClearStretch(c.Next1) || HasClearStretch(c.Next2)))
+                {
+                    c.Flags = flags; // on a lane with a stretch kept clear, or coming up to one (#1406): the managed step
+                    continue;
+                }
+
                 if (m_IsShared != null && (IsShared(trav) || IsShared(c.Next1) || IsShared(c.Next2)))
                 {
                     c.Flags = flags; // on lanes that share the road past a tram stop, or coming up to them (#1286): the managed step
@@ -538,6 +544,12 @@ namespace OpenSquare.Simulation.Traffic
                 if (m_IsTapered != null && (IsTapered(trav) || IsTapered(c.Next1) || IsTapered(c.Next2)))
                 {
                     c.Flags = flags; // in the taper beside a tram stop, or coming up to one (#1322): its free speed changes along the lane: the managed step
+                    continue;
+                }
+
+                if (m_Filter.Allowed && NearRider(cars, car, trav))
+                {
+                    c.Flags = flags; // a motorcycle that may filter, or a vehicle behind one (#935, TrafficSim.Filtering.cs): the managed step
                     continue;
                 }
 

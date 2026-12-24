@@ -128,7 +128,17 @@ namespace OpenSquare.Core.Networks.Parallel
             foreach (ParallelStrand s in strands) Strands.Add(s.Clone());
         }
 
-        public bool IsBuiltIn => Id != null && Id.StartsWith(BuiltInPrefix, StringComparison.Ordinal);
+        public bool IsBuiltIn => Id != null && Id.StartsWith(BuiltInPrefix, StringComparison.Ordinal) && !IsFromPackage;
+
+        /// <summary>Whether a package ships it (issue #708): its id is <c>&lt;package&gt;/&lt;file&gt;</c>.</summary>
+        public bool IsFromPackage => PackageOf(Id) != null;
+
+        /// <summary>The package that ships the template with this id, or null for a built-in or a player's one.</summary>
+        public static string PackageOf(string id)
+        {
+            int slash = id?.IndexOf('/') ?? -1;
+            return slash > 0 ? id.Substring(0, slash) : null;
+        }
 
         public ParallelTemplate Clone()
         {
@@ -323,10 +333,39 @@ namespace OpenSquare.Core.Networks.Parallel
             return null;
         }
 
-        /// <summary>Forgets a template that is not built in. Returns whether it was there.</summary>
+        /// <summary>
+        /// Takes the packages' templates (issue #708), in place of the last load's: they go after the
+        /// built-in ones and before the player's, in the order given.
+        /// </summary>
+        public static void UsePackages(IEnumerable<ParallelTemplate> packages)
+        {
+            for (int i = s_Order.Count - 1; i >= 0; i--)
+            {
+                if (ParallelTemplate.PackageOf(s_Order[i]) == null) continue;
+                s_Templates.Remove(s_Order[i]);
+                s_Order.RemoveAt(i);
+            }
+
+            int at = 0;
+            while (at < s_Order.Count && s_Order[at].StartsWith(ParallelTemplate.BuiltInPrefix, StringComparison.Ordinal)) at++;
+            if (packages != null)
+            {
+                foreach (ParallelTemplate t in packages)
+                {
+                    if (t == null || !t.IsFromPackage || t.Strands.Count == 0 || t.Strands.Count > ParallelLayout.MaxStrands || s_Templates.ContainsKey(t.Id)) continue;
+                    s_Templates[t.Id] = t.Clone();
+                    s_Order.Insert(at++, t.Id);
+                }
+            }
+
+            Changed?.Invoke();
+        }
+
+        /// <summary>Forgets one of the player's templates: never a built-in or a package's. Returns whether it was there.</summary>
         public static bool Remove(string id)
         {
-            if (id == null || id.StartsWith(ParallelTemplate.BuiltInPrefix, StringComparison.Ordinal) || !s_Templates.Remove(id)) return false;
+            if (id == null || id.StartsWith(ParallelTemplate.BuiltInPrefix, StringComparison.Ordinal) || ParallelTemplate.PackageOf(id) != null ||
+                !s_Templates.Remove(id)) return false;
             s_Order.Remove(id);
             Changed?.Invoke();
             return true;

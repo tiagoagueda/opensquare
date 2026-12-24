@@ -370,6 +370,42 @@ namespace OpenSquare.Core.Air
             return (int)Math.Ceiling(share * 8 * n / Math.Max(0.5, r.HandlingVehiclesPerCharger) - 1e-9);
         }
 
+        /// <summary>The colours the HUD offers for a handler's vehicles, 0xRRGGBB: the airport company's yellow first, then ones that tell apart on an apron.</summary>
+        public static readonly uint[] LiveryPalette =
+        {
+            AirportPlan.CompanyColour, 0x3070C0, 0xC8322B, 0x2E8B57, 0xF07A1A, 0x7A3FA0, 0x17A2A2, 0xD94F8C, 0xF2F2EE, 0x8A9097, 0x24313F, 0x8CC63F,
+        };
+
+        /// <summary>
+        /// The colour a handler's vehicles are drawn in, 0xRRGGBB (issue #1432): its own;
+        /// the airport company's (the operator's) for the company, a handler that is not there and
+        /// one that has no colour set (0).
+        /// </summary>
+        public static uint LiveryOf(AirportPlan plan, int handlerId)
+        {
+            uint own = plan?.Handler(handlerId)?.Colour ?? 0;
+            if (own != 0) return own;
+            uint company = plan?.Handler(0)?.Colour ?? 0;
+            return company != 0 ? company : AirportPlan.CompanyColour;
+        }
+
+        /// <summary>The first colour of the palette no handler of the plan has; the first after the company's when all are taken.</summary>
+        public static uint FreeColour(AirportPlan plan)
+        {
+            foreach (uint c in LiveryPalette)
+            {
+                bool taken = false;
+                if (plan != null)
+                {
+                    foreach (AirportHandler h in plan.Handlers) taken |= LiveryOf(plan, h.Id) == c;
+                }
+
+                if (!taken) return c;
+            }
+
+            return LiveryPalette[1];
+        }
+
         /// <summary>A fleet's life, years (the assets' 12): its yearly share of the price.</summary>
         public const int FleetLifeYears = 12;
 

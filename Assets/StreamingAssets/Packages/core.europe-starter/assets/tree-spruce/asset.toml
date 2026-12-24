@@ -12,6 +12,7 @@ depth_m = 5.91
 height_m = 20.0
 storeys = 1
 icon = "tree-pine"
+props_menu = true
 
 [capacity]
 households = 0

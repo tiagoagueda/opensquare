@@ -54,7 +54,7 @@ namespace OpenSquare.Tests
         public void OpenTheShippedVehicles()
         {
             m_Packages = Directory.GetDirectories(PackagesFolder())
-                .Where(f => Path.GetFileName(f) == "core.europe-vehicles" || Path.GetFileName(f).StartsWith("core.vehicles-", StringComparison.Ordinal) ||
+                .Where(f => Path.GetFileName(f) == "core.europe-vehicles" || Path.GetFileName(f) == "core.freight-parts" || Path.GetFileName(f).StartsWith("core.vehicles-", StringComparison.Ordinal) ||
                             Path.GetFileName(f).StartsWith("core.region-", StringComparison.Ordinal))
                 .OrderBy(f => f, StringComparer.Ordinal).Select(f => ModPackage.Open(f)).ToList();
             m_Catalog = AssetCatalog.Build(m_Packages);
@@ -90,6 +90,18 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(named, Is.GreaterThan(300), "the packs' trains, locomotives and wagons");
+        }
+
+        [Test]
+        public void TheWagonsOfEveryGaugeHaveTheCouplerThereNow()
+        {
+            List<CatalogAsset> wagons = m_Catalog.Vehicles.Where(a => a.Package?.Id == "core.freight-parts" && a.Definition.Mode == VehicleMode.Rail).ToList();
+            Assert.That(wagons, Is.Not.Empty);
+            foreach (CatalogAsset a in wagons)
+            {
+                string gauge = a.Definition.Id.Substring(a.Definition.Id.LastIndexOf('-') + 1);
+                Assert.That(a.Definition.Spec.Coupler, Is.EqualTo(gauge == "1520" ? "sa-3" : gauge is "1676" or "1000" or "1067" ? "aar-knuckle" : "uic-screw"), a.FullId);
+            }
         }
 
         [Test]

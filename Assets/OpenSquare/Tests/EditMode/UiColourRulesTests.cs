@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, (int count, string why)> AllowedCs = new Dictionary<string, (int, string)>
         {
             ["Common/UiColours.cs"] = (9, "the one place that builds a Unity colour from data, a tone or a number"),
-            ["Menu/MapCreation.cs"] = (8, "the new-map preview's relief colours (water, lowland, upland, snow), a picture of ground"),
+            ["Menu/MapCreation.cs"] = (9, "the new-map preview's relief colours (water, lowland, upland, snow; dunes, salt and lava, #961), a picture of ground"),
             ["Menu/CreditsPage.cs"] = (2, "the QR code's two pixel values: white on transparent"),
         };
 
@@ -105,11 +105,23 @@ namespace OpenSquare.Tests
                 @"CropKind.Grass => new Color(0.52f, 0.60f, 0.30f),",
                 @"_ => new Color(0.32f, 0.55f, 0.24f),",
             }),
+            ["Buildings/HomeImprovementsView.cs"] = ("the leaves, flowers, wood, stone and railings of improved homes (#660)", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.24f, 0.40f, 0.18f)),",
+                @"CityMaterials.Lit(new Color(0.80f, 0.30f, 0.34f)),",
+                @"CityMaterials.Lit(new Color(0.42f, 0.32f, 0.24f)),",
+                @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)),",
+                @"CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f), 0.4f),",
+            }),
             ["Debugging/CameraDemoTargets.cs"] = ("a debug scene's paint", new[]
             {
                 @"Color[] paint = { new Color(0.75f, 0.12f, 0.1f), new Color(0.1f, 0.3f, 0.7f), new Color(0.9f, 0.85f, 0.8f) };",
                 @"Color[] clothes = { new Color(0.85f, 0.55f, 0.2f), new Color(0.3f, 0.6f, 0.35f), new Color(0.55f, 0.35f, 0.6f), new Color(0.2f, 0.2f, 0.25f) };",
                 @"Paint(tower, new Color(0.7f, 0.68f, 0.62f));",
+            }),
+            ["Districts/DistrictBannersView.cs"] = ("the pale emblems of a focus district's banners (#751)", new[]
+            {
+                @"void Awake() => m_Pale = CityMaterials.Lit(new Color(0.94f, 0.93f, 0.89f));",
             }),
             ["Rendering/ViewColours.cs"] = ("the one place in the views that builds a Unity colour from a palette colour", new[]
             {
@@ -134,6 +146,7 @@ namespace OpenSquare.Tests
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
+                @"static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);", // the lane colours of RoadPaints
                 @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
                 @"CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),",
                 @"CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),",
@@ -202,6 +215,14 @@ namespace OpenSquare.Tests
             {
                 @"main.startColor = rain ? new Color(0.75f, 0.8f, 0.88f, 0.45f) : new Color(1f, 1f, 1f, 0.9f);",
             }),
+            ["Surfaces/SurfaceLayerPresenter.cs"] = ("a painted surface's own flat colour (data, #702)", new[]
+            {
+                @"if (!m.Surface.HasValue) return CityMaterials.Lit(new Color(m.Colour.x, m.Colour.y, m.Colour.z, m.Colour.w), m.Gloss);",
+            }),
+            ["Terrain/GroundLookPresenter.cs"] = ("the ground's own colour by climate and rock, from GroundLook (data, #961)", new[]
+            {
+                @"m_Pixels[m_Row * w + i] = new Color32(t.R, t.G, t.B, t.A);",
+            }),
             ["Terrain/TerrainRenderer.cs"] = ("a lens overlay's packed colours (data)", new[]
             {
                 @"pixels[j * OverlayTexels + i] = new Color32((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);",
@@ -263,10 +284,18 @@ namespace OpenSquare.Tests
             {
                 @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
             }),
+            ["Transport/LightAircraftView.cs"] = ("a stand-in light aircraft's paint", new[]
+            {
+                @"m_StandIn = CityMaterials.Lit(new Color(0.86f, 0.87f, 0.9f), 0.4f);",
+            }),
             ["Transport/FerryView.cs"] = ("piers, and the ferry route on the water", new[]
             {
                 @"m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));",
                 @"m_Route = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));",
+            }),
+            ["Transport/GroundVehicleView.cs"] = ("each ground handler's own colour (data)", new[]
+            {
+                @"material = CityMaterials.Lit(new Color32((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour, 255), 0.5f);",
             }),
             ["Transport/LineMapView.cs"] = ("the stops' white rim, the fare zones' grey rings and each line's own colour (data)", new[]
             {
@@ -289,11 +318,22 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.12f, 0.12f, 0.13f)),",
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
             }),
+            ["Transport/SeaplaneView.cs"] = ("a seaplane base's orange and yellow buoys, timber docks and concrete ramps", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),",
+                @"CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),",
+            }),
             ["Transport/SkiRunTool.cs"] = ("pistes in the usual difficulty colours, lifts and huts", new[]
             {
                 @"CityMaterials.Lit(new Color(0.55f, 0.85f, 0.55f)), CityMaterials.Lit(new Color(0.45f, 0.62f, 0.95f)),",
                 @"CityMaterials.Lit(new Color(0.92f, 0.42f, 0.40f)), CityMaterials.Lit(new Color(0.25f, 0.25f, 0.28f)),",
                 @"CityMaterials.Lit(new Color(0.55f, 0.45f, 0.35f)),",
+            }),
+            ["Transport/TerminalView.cs"] = ("an airport terminal's plain walls, people mover tracks and floors", new[]
+            {
+                @"TerminalBlockKind.Wall => new Color(0.88f, 0.89f, 0.9f),",
+                @"TerminalBlockKind.Track => new Color(0.4f, 0.4f, 0.42f),",
+                @"_ => new Color(0.72f, 0.7f, 0.66f),",
             }),
             ["Underground/MallPresenter.cs"] = ("an underground mall's glass, floors and lights", new[]
             {

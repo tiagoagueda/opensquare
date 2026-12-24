@@ -461,7 +461,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public static readonly BayUse[] Uses =
         {
-            BayUse.Disabled, BayUse.EvCharging, BayUse.Loading, BayUse.Taxi, BayUse.Police, BayUse.Ambulance,
+            BayUse.Disabled, BayUse.EvCharging, BayUse.Loading, BayUse.Taxi, BayUse.Police, BayUse.Ambulance, BayUse.Motorcycle,
         };
 
         static CrossSection WithParking(CrossSection section) =>
@@ -475,9 +475,12 @@ namespace OpenSquare.Core.Roads.Lanes
         public static CrossSection SetReserved(CrossSection section, BayUse use, int perHundred, RoadSide side = RoadSide.Both) =>
             (perHundred > 0 ? WithParking(section) : section).WithReservedBays(side, use, perHundred);
 
-        /// <summary>Turns a use on (one bay per 100 m, two for charging) or off, on both kerbs or one side's (as that side has it).</summary>
+        /// <summary>The bays per 100 m a use is turned on with: one, two for charging, ten for motorcycles (ten metres of kerb).</summary>
+        static int UsualPerHundred(BayUse use) => use == BayUse.EvCharging ? 2 : use == BayUse.Motorcycle ? 10 : 1;
+
+        /// <summary>Turns a use on (one bay per 100 m, two for charging, ten for motorcycles) or off, on both kerbs or one side's (as that side has it).</summary>
         public static CrossSection ToggleReserved(CrossSection section, BayUse use, RoadSide side = RoadSide.Both) =>
-            SetReserved(section, use, KerbOn(section, side).PerHundred(use) > 0 && section.Has(LaneType.Parking) ? 0 : use == BayUse.EvCharging ? 2 : 1, side);
+            SetReserved(section, use, KerbOn(section, side).PerHundred(use) > 0 && section.Has(LaneType.Parking) ? 0 : UsualPerHundred(use), side);
 
         /// <summary>Chooses the charger at charging bays, adding charging bays if there were none (on both kerbs, or one side's).</summary>
         public static CrossSection SetCharger(CrossSection section, ChargerKind charger, RoadSide side = RoadSide.Both)
@@ -538,6 +541,8 @@ namespace OpenSquare.Core.Roads.Lanes
             BayUse.Police => Translations.Mark("Police bays"),
             // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             BayUse.Ambulance => Translations.Mark("Ambulance bays"),
+            // TRANSLATORS: A name or label in the kerb parking choices: bays marked for motorcycles and mopeds. Short text: keep the translation short too
+            BayUse.Motorcycle => Translations.Mark("Motorcycle bays"),
             // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             _ => Translations.Mark("Parking bays"),
         };
@@ -550,6 +555,7 @@ namespace OpenSquare.Core.Roads.Lanes
             BayUse.Taxi => "car-taxi-front",
             BayUse.Police => "siren",
             BayUse.Ambulance => "ambulance",
+            BayUse.Motorcycle => "motorbike",
             _ => "square-parking",
         };
 
@@ -582,6 +588,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 case "taxi": use = BayUse.Taxi; return true;
                 case "police": use = BayUse.Police; return true;
                 case "ambulance": use = BayUse.Ambulance; return true;
+                case "motorcycle": case "motorcycles": case "moto": use = BayUse.Motorcycle; return true;
                 default: use = default; return false;
             }
         }

@@ -1,0 +1,35 @@
+# The United States and Canada (issues #761 and #785): lights from late November, bunting for the national days.
+id = "north-america"
+
+[[festive]]
+name = "Holiday lights"
+from = "11-25"
+to = "01-02"
+motifs = ["core.festive/motif-snowflake", "core.festive/motif-bell", "core.festive/motif-star"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 3
+motifs = ["core.festive/motif-star"]
+strings = "core.festive/bunting-"
+
+[[event]]
+id = "market"
+name = "Farmers' market"
+kind = "market"
+day = "other_rest"
+start = "08:00"
+hours = 5
+stay = 60
+draw = 35
+visitors = 5
+capacity = 4000
+catchment = 5000
+population = 1000
+places = ["square", "park"]
+closes = 80
+cost = 300
+cost_per_head = 0.3
+income_per_head = 0.6

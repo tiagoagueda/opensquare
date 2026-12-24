@@ -36,12 +36,17 @@ namespace OpenSquare.Simulation.Transport
     /// Version 7 (#1373) adds, at the end, whether third-rail lines stop without a power feed
     /// (<see cref="TransportSystem.ThirdRailStops"/>): a new game's do, as trams' do; older saves read
     /// with it off (their metros had no feed to lose; a depot not connected only gets a warning).
+    /// Version 8 (#1363) adds, at the end of the lines' block, what each freight train is made up of
+    /// (<see cref="Core.Freight.FreightRunRecord"/>: its service's kind, its stock and wagons, what it was
+    /// made up for, its hold at a ground frame), and each consignment's good and class
+    /// (<see cref="Core.Transit.RailFreightBook.BookLayout"/> 2); older saves read with every train its
+    /// service's own and the class its goods' cargo says.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 7;
+        public override int Version => 8;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;
@@ -143,13 +148,14 @@ namespace OpenSquare.Simulation.Transport
             Traffic.TrafficFreightCarrier freight = world.GetExistingSystemManaged<Traffic.TrafficSystem>()?.Freight;
             if (r.Version >= 4 && r.In.ReadBoolean())
             {
+                byte layout = r.Version >= 8 ? (byte)2 : (byte)1; // #1363: the goods' ids and classes
                 if (freight != null)
                 {
-                    freight.ReadRail(r.In);
+                    freight.ReadRail(r.In, layout);
                 }
                 else
                 {
-                    new Core.Transit.RailFreightBook().Read(r.In);
+                    new Core.Transit.RailFreightBook().Read(r.In, layout);
                 }
             }
 

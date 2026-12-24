@@ -80,7 +80,7 @@ namespace OpenSquare.Presentation.Tools
         void UpgradeAt(EntityManager em, float3 ground, Entity segment)
         {
             CrossSection old = SegmentCrossSection.Read(em, segment);
-            CrossSection next = KeepingLamps(old, Section);
+            CrossSection next = KeepingPaint(old, Section);
             if (!m_UpgradedInDrag.Add(segment) || LaneDraft.Same(old, next))
             {
                 return;
@@ -90,7 +90,7 @@ namespace OpenSquare.Presentation.Tools
             // whose state lines would change is rebuilt keeping them, and the whole change is offered to the state.
             bool asks = RebuildAsksTheState(old, next);
             if (asks || RebuildChangesStateLines(old, next)) OfferRebuild(em, ground, segment, old, next);
-            if (!asks) CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState });
+            if (!asks) CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
         }
 
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>
@@ -99,12 +99,15 @@ namespace OpenSquare.Presentation.Tools
             foreach (Entity piece in StreetPieces(em, segment))
             {
                 CrossSection old = SegmentCrossSection.Read(em, piece);
-                CrossSection next = KeepingLamps(old, Section);
+                CrossSection next = KeepingPaint(old, Section);
                 if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState });
+                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
             }
         }
+
+        /// <summary>The road chosen, with the lamps and the paint of the road it replaces kept where they still fit (#435, #1406).</summary>
+        static CrossSection KeepingPaint(CrossSection old, CrossSection chosen) => RoadPaintEdits.Keeping(old, KeepingLamps(old, chosen));
 
         /// <summary>The road chosen, with the lamps as the road it replaces had them: an upgrade does not light a street whose lamps were turned off (#435).</summary>
         static CrossSection KeepingLamps(CrossSection old, CrossSection chosen) =>

@@ -177,7 +177,7 @@ namespace OpenSquare.Simulation.Transport
             int tps = SimConstants.TicksPerSecond;
             foreach (BusService.Line line in buses.Lines)
             {
-                if (line.Travel != Core.Traffic.TravelMode.Train || line.Freight || line.Def == null || line.Def.Shape != LineShape.TwoWay
+                if (line.Travel != Core.Traffic.TravelMode.Train || (line.Freight && line.Service != Core.Freight.TerminalServiceKind.RollingRoad) || line.Def == null || line.Def.Shape != LineShape.TwoWay
                     || line.Termini == null || line.Termini.Count < 2 || line.Round.Count < 2)
                 {
                     continue;
@@ -370,11 +370,11 @@ namespace OpenSquare.Simulation.Transport
         /// A lorry's load (#1197): when a shuttle that takes lorries beats the road for it (or there is
         /// no road), it drives to the terminal, rides and drives on to where it is unloaded, and its
         /// part of the shipment is delivered then (<see cref="TrafficFreightCarrier.ShuttleArrivals"/>),
-        /// its fare paid to the line. False: it goes by road as before. Vans never do.
+        /// its fare paid to the line. False: it goes by road as before. Vans and couriers' motorcycles never do.
         /// </summary>
         public bool TakeLorry(long shipment, DeliveryVehicle vehicle, float handlingSeconds, MapPoint from, MapPoint to, TrafficTravelTimes driving, ulong nowTick)
         {
-            if (vehicle == DeliveryVehicle.Van || Shuttles.Lines.Count == 0 || driving == null) return false;
+            if (vehicle == DeliveryVehicle.Van || vehicle == DeliveryVehicle.Motorcycle || Shuttles.Lines.Count == 0 || driving == null) return false;
             var a = new float3(from.X, 0f, from.Z);
             var b = new float3(to.X, 0f, to.Z);
             long vot = TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour;
@@ -386,6 +386,23 @@ namespace OpenSquare.Simulation.Transport
             TransportSystem.Of(World)?.Buses?.ChargeFare(q.Line, q.FareCents);
             return true;
         }
+
+        // ---------------------------------------------------------------- lorries on a rolling road (#1363)
+
+        /// <summary>The rolling roads running now, by line: where lorries drive on and what the terminal's lanes and ramp can do. Set by TransportSystem whenever the lines are built.</summary>
+        public IReadOnlyList<(Core.Freight.RollingRoadSite site, Core.Freight.RollingRoadFigures figures)> RollingRoadSites { get; private set; } =
+            Array.Empty<(Core.Freight.RollingRoadSite, Core.Freight.RollingRoadFigures)>();
+
+        public void SetRollingRoads(IReadOnlyList<(Core.Freight.RollingRoadSite site, Core.Freight.RollingRoadFigures figures)> sites) =>
+            RollingRoadSites = sites ?? Array.Empty<(Core.Freight.RollingRoadSite, Core.Freight.RollingRoadFigures)>();
+
+        /// <summary>
+        /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
+        /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
+        /// as every lorry does while no rolling road runs.
+        /// </summary>
+        public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, Core.Freight.FreightDirection direction,
+            TrafficTravelTimes driving, ulong now) => false;
 
         // ---------------------------------------------------------------- coaches
 

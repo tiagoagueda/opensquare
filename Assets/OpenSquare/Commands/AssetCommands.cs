@@ -142,7 +142,7 @@ namespace OpenSquare.Commands
         }
 
         public static bool CanPlace(AssetDefinition d) =>
-            d.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(d.Type);
+            d.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(d.Type) && d.LookOf.Length == 0; // a region look is only drawn (#962)
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -237,7 +237,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Why a copy may not stand at a point under a bridge, or null when it fits (or has no size).</summary>
-        static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees, PlacementFrame frame)
+        internal static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees, PlacementFrame frame)
         {
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
             // Through the placement's frame, as the model and its decks are drawn (issue #951).
@@ -401,8 +401,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // A platform drawn beside a structure's track goes only once the platform has (#1388).
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)) != null)
+            // A structure whose track has a drawn platform (#1388) or a loading place (#1363) beside it goes only once they have.
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)
+                ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, ids)) != null)
             {
                 return;
             }
@@ -530,8 +531,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // Its decks are taken out and put in again: not with a platform drawn beside their track (#1388).
-            if (asset != null && asset.Definition.Decks.Count > 0 && Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) is string platform)
+            // Its decks are taken out and put in again: not with a platform (#1388) or a loading place (#1363) beside their track.
+            if (asset != null && asset.Definition.Decks.Count > 0
+                && (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, new[] { Id })) is string platform)
             {
                 Reason = platform;
                 return;
@@ -592,9 +594,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager))) != null)
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager)) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager))) != null)
             {
-                return;   // #1388
+                return;   // #1388, #1363
             }
 
             Removed = PlacedAssets.RemoveAll(entityManager);

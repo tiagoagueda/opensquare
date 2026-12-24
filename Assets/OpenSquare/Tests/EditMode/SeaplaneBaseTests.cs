@@ -459,7 +459,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(4, back.Add(Simple(), out _).Id);
             Assert.That(back.Nearest(r.Middle.x, r.Middle.z, 10f), Is.SameAs(r));
             Assert.IsNull(back.Nearest(1e6f, 1e6f, 100f));
-            Assert.Throws<InvalidDataException>(() => back.Read(new BinaryReader(new MemoryStream(ms.ToArray())), 2));
+            Assert.Throws<InvalidDataException>(() => back.Read(new BinaryReader(new MemoryStream(ms.ToArray())), SeaplaneBook.SaveVersion + 1));
         }
 
         [Test]

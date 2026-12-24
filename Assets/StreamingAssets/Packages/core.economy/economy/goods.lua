@@ -19,6 +19,18 @@
 --   adr        dangerous goods by road (issue #235): the load's tunnel restriction code,
 --              "B" to "E" (ADR 8.6.4); lorries carrying it keep out of tunnels of that
 --              category and stricter. Leave it out for goods that are not dangerous.
+--   containerised  goes in closed unit loads, containers or lorry trailers (#1363; general
+--              and refrigerated goods only)
+--   food_grade needs tanks that hold food liquids and nothing else (liquids only)
+--   food       kept apart from poisons
+--   un_class   dangerous goods: the UN class or division, as text ("3", "2.1"); un_sub is
+--              its second hazard, un_number its UN number. They set the distances at
+--              freight terminals, ports and airports
+--   heavy_lift coils, beams and the like, which a steel hall's cranes lift
+--   air        the shares of its trade that fly, by the care they need (0 to 1):
+--              express, mail, perishables, pharma, live_animals, valuables, dangerous,
+--              outsize. Express and mail are also what goes by rail as parcels
+--   cargo_aircraft_only  true: never in the hold of a passenger plane
 --   private    a private alternative to a public service (services only; issue #298), a table:
 --                effect       school (a pupil's school quality), healthcare (access) or
 --                             safety (share of the crime penalty taken away)
@@ -51,42 +63,61 @@
 return {
   goods = {
     -- Primary: grown, caught, felled, quarried, pumped.
-    { id = "grain",            name = "Grain",              sector = "primary", cargo = "bulk",         unit = "t",   price = 230,   mass = 1000, icon = "wheat" },
-    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "general",      unit = "t",   price = 1800,  mass = 1000, icon = "beef" },
+    { id = "grain",            name = "Grain",              sector = "primary", cargo = "bulk",         unit = "t",   price = 230,   mass = 1000, icon = "wheat",
+      food = true },
+    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "general",      unit = "t",   price = 1800,  mass = 1000, icon = "beef",
+      air = { live_animals = 0.01 } },
     { id = "fruit_vegetables", name = "Fruit and vegetables", sector = "primary", cargo = "refrigerated", unit = "t", price = 800,   mass = 1000, icon = "apple",
+      food = true, containerised = true, air = { perishables = 0.05 },
       household = 0.0004, elasticity = 0.5, necessity = 6 },
-    { id = "milk",             name = "Milk",               sector = "primary", cargo = "liquid",       unit = "t",   price = 450,   mass = 1000, icon = "milk" },
-    { id = "fish",             name = "Fish",               sector = "primary", cargo = "refrigerated", unit = "t",   price = 3000,  mass = 1000, icon = "fish" },
+    { id = "milk",             name = "Milk",               sector = "primary", cargo = "liquid",       unit = "t",   price = 450,   mass = 1000, icon = "milk",
+      food = true, food_grade = true },
+    { id = "fish",             name = "Fish",               sector = "primary", cargo = "refrigerated", unit = "t",   price = 3000,  mass = 1000, icon = "fish",
+      food = true, containerised = true, air = { perishables = 0.1 } },
     { id = "logs",             name = "Logs",               sector = "primary", cargo = "timber",       unit = "t",   price = 60,    mass = 1000, icon = "tree-pine" },
     { id = "aggregates",       name = "Sand and gravel",    sector = "primary", cargo = "bulk",         unit = "t",   price = 12,    mass = 1000, icon = "mountain" },
     { id = "clay",             name = "Clay",               sector = "primary", cargo = "bulk",         unit = "t",   price = 15,    mass = 1000, icon = "shovel" },
     { id = "metal_ore",        name = "Metal ore",          sector = "primary", cargo = "bulk",         unit = "t",   price = 120,   mass = 1000, icon = "pickaxe" },
-    { id = "crude_oil",        name = "Crude oil",          sector = "primary", cargo = "liquid",       unit = "t",   price = 550,   mass = 1000, icon = "droplet", pipeline = "crude", adr = "D" },
-    { id = "natural_gas",      name = "Natural gas",        sector = "primary", cargo = "gas",          unit = "MWh", price = 35,    mass = 70,   icon = "flame", adr = "B" },
+    { id = "crude_oil",        name = "Crude oil",          sector = "primary", cargo = "liquid",       unit = "t",   price = 550,   mass = 1000, icon = "droplet",
+      un_class = "3", un_number = 1267, pipeline = "crude", adr = "D" },
+    { id = "natural_gas",      name = "Natural gas",        sector = "primary", cargo = "gas",          unit = "MWh", price = 35,    mass = 70,   icon = "flame",
+      un_class = "2.1", un_number = 1972, adr = "B" },
 
     -- Manufactured.
     { id = "food",             name = "Food",               cargo = "refrigerated", unit = "t",    price = 3000,  mass = 1000, icon = "utensils",
+      food = true, containerised = true, air = { perishables = 0.02 },
       household = 0.0012, elasticity = 0.3, necessity = 5 },
     { id = "beverages",        name = "Drinks",             cargo = "general",      unit = "t",    price = 1200,  mass = 1000, icon = "cup-soda",
+      food = true, containerised = true,
       household = 0.0006, elasticity = 0.7, necessity = 30 },
     { id = "lumber",           name = "Lumber",             cargo = "timber",       unit = "t",    price = 400,   mass = 1000, icon = "axe" },
-    { id = "paper",            name = "Paper",              cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "scroll-text" },
+    { id = "paper",            name = "Paper",              cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "scroll-text",
+      containerised = true, air = { mail = 0.05 } },
     { id = "building_materials", name = "Building materials", cargo = "bulk",       unit = "t",    price = 100,   mass = 1000, icon = "brick-wall" },
-    { id = "metals",           name = "Metals",             cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "anvil" },
-    { id = "fuel",             name = "Fuel",               cargo = "liquid",       unit = "t",    price = 1000,  mass = 1000, icon = "fuel", pipeline = "products", adr = "D",
+    { id = "metals",           name = "Metals",             cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "anvil",
+      containerised = true, heavy_lift = true },
+    { id = "fuel",             name = "Fuel",               cargo = "liquid",       unit = "t",    price = 1000,  mass = 1000, icon = "fuel",
+      un_class = "3", un_number = 1203, pipeline = "products", adr = "D",
       household = 0.0008, elasticity = 0.6, necessity = 15 },
-    { id = "chemicals",        name = "Chemicals and plastics", cargo = "liquid",   unit = "t",    price = 1500,  mass = 1000, icon = "flask-conical", adr = "C" },
-    { id = "textiles",         name = "Textiles",           cargo = "general",      unit = "t",    price = 6000,  mass = 1000, icon = "shirt" },
-    { id = "machinery",        name = "Machinery",          cargo = "general",      unit = "t",    price = 12000, mass = 1000, icon = "cog" },
+    { id = "chemicals",        name = "Chemicals and plastics", cargo = "liquid",   unit = "t",    price = 1500,  mass = 1000, icon = "flask-conical",
+      un_class = "3", un_sub = "6.1", un_number = 1992, cargo_aircraft_only = true, air = { dangerous = 0.02 }, adr = "C" },
+    { id = "textiles",         name = "Textiles",           cargo = "general",      unit = "t",    price = 6000,  mass = 1000, icon = "shirt",
+      containerised = true, air = { express = 0.1 } },
+    { id = "machinery",        name = "Machinery",          cargo = "general",      unit = "t",    price = 12000, mass = 1000, icon = "cog",
+      containerised = true, air = { outsize = 0.1 } },
     { id = "electronics",      name = "Electronics",        cargo = "general",      unit = "t",    price = 40000, mass = 1000, icon = "cpu",
+      containerised = true, air = { valuables = 0.02, express = 0.2 },
       household = 0.00003, elasticity = 1.3, necessity = 65 },
     { id = "vehicles",         name = "Vehicles",           cargo = "vehicles",     unit = "item", price = 25000, mass = 1400, icon = "car",
       household = 0.00009, elasticity = 1.5, necessity = 80 },
     { id = "furniture",        name = "Furniture",          cargo = "general",      unit = "t",    price = 4000,  mass = 1000, icon = "sofa",
+      containerised = true,
       household = 0.0001, elasticity = 1.3, necessity = 70 },
     { id = "consumer_goods",   name = "Household goods",    cargo = "general",      unit = "t",    price = 5000,  mass = 1000, icon = "shopping-bag",
+      containerised = true, air = { express = 0.1 },
       household = 0.0006, elasticity = 1.0, necessity = 40 },
     { id = "medicines",        name = "Medicines",          cargo = "refrigerated", unit = "t",    price = 50000, mass = 1000, icon = "pill",
+      food = true, containerised = true, air = { pharma = 1, valuables = 0.02, express = 0.2 },
       household = 0.000025, elasticity = 0.2, necessity = 8 },
 
     -- Services: used where they are made, never shipped.

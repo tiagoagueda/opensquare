@@ -391,6 +391,7 @@ namespace OpenSquare.Simulation.Traffic
 
             FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
+            FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
@@ -572,6 +573,7 @@ namespace OpenSquare.Simulation.Traffic
             m_DrawGeneration++; // where vehicles are drawn is worked out again (TrafficSim.Queues.cs)
             StepSignals(); // actuated and adaptive signals: TrafficSim.Signals.cs
             FindEmergencies(); // signal pre-emption: TrafficSim.Emergency.cs
+            FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             FindTransitCalls(); // transit signal priority, after the emergencies: TrafficSim.TransitPriority.cs
             EndPart(TrafficStepPart.Signals);
             m_JamSearchesLeft = JamSearchesPerTick;
@@ -584,10 +586,12 @@ namespace OpenSquare.Simulation.Traffic
 
             EndPart(TrafficStepPart.Spawning);
             RunEvents();
+            ClearTurns(); // those standing in a junction go on when they can (#1406): TrafficSim.Boxes.cs
             EndPart(TrafficStepPart.Events);
             StepIncidents(); // crashes and stalls in flood water, once a second: TrafficSim.Incidents.cs (#580)
             EndPart(TrafficStepPart.Incidents);
             MoveTicked(); // ends the car-following and moving parts
+            OrderRiders(); // motorcycles beside others take their places (#935): TrafficSim.Filtering.cs
             ChangeLanes(); // TrafficSim.LaneChanges.cs
             EndPart(TrafficStepPart.LaneChanges);
             foreach (int id in m_Active)
@@ -739,7 +743,7 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         public static TrafficSim Rebuild(TrafficSim old, TrafficNetwork network)
         {
-            var sim = new TrafficSim(network) { Tick = old.Tick, Stats = old.Stats, Gridlocks = old.Gridlocks, KeepRoutesOnEdit = old.KeepRoutesOnEdit };
+            var sim = new TrafficSim(network) { Tick = old.Tick, Stats = old.Stats, Gridlocks = old.Gridlocks, KeepRoutesOnEdit = old.KeepRoutesOnEdit, QueuesBlockJunctions = old.QueuesBlockJunctions };
             sim.SetWeather(old.WeatherSpeedFactor, old.WeatherHeadwayFactor);
             sim.CarryEmergencyFrom(old); // TrafficSim.Emergency.cs
             sim.Views.CopyFrom(old.Views);
@@ -1061,7 +1065,7 @@ namespace OpenSquare.Simulation.Traffic
                 // The lane it is on needs only to take its mode (one may drive off a lane closed to it); the others as a search has them.
                 Lane lane = m_Network.Lanes[laneId];
                 bool open = s == from
-                    ? TrafficNetwork.Allows(lane, mode)
+                    ? TrafficNetwork.Takes(lane, mode, vehicle)
                     : TrafficNetwork.Allows(lane, mode, vehicle) && !(wet && m_Network.IsFloodedFor(laneId, mode));
                 if (!open || laneOk != null && !laneOk(lane))
                 {
@@ -1136,17 +1140,7 @@ namespace OpenSquare.Simulation.Traffic
             int insertAt = 0;
             if (agent.IsVehicle)
             {
-                List<int> queue = m_Queues[trav];
-                insertAt = queue.Count;
-                for (int i = 0; i < queue.Count; i++)
-                {
-                    if (CurrentDistance(m_Agents[queue[i]]) < d)
-                    {
-                        insertAt = i;
-                        break;
-                    }
-                }
-
+                insertAt = PlaceInQueue(trav, d, agent.Profile.Length); // TrafficSim.Filtering.cs
                 m_Reserved[trav] += agent.Profile.Footprint;
             }
 
@@ -1195,22 +1189,16 @@ namespace OpenSquare.Simulation.Traffic
             {
                 float footprint = agent.Profile.Footprint;
                 float length = LengthOf(trav);
-                if (m_Reserved[trav] > 0f && length - m_Reserved[trav] < footprint)
+                if (m_Reserved[trav] > 0f && (m_ClearStretches == null ? length : RoomOf(trav)) - m_Reserved[trav] < footprint)
                 {
                     return false;
                 }
 
                 List<int> queue = m_Queues[trav];
-                insertAt = queue.Count;
-                for (int i = 0; i < queue.Count; i++)
+                insertAt = PlaceInQueue(trav, d, agent.Profile.Length); // TrafficSim.Filtering.cs
+                if (!ClearInQueue(trav, d, d - footprint))
                 {
-                    TrafficAgent other = m_Agents[queue[i]];
-                    float od = CurrentDistance(other);
-                    if (od < d)
-                    {
-                        insertAt = i;
-                        break;
-                    }
+                    return false; // beside a motorcycle there is a car (#935)
                 }
 
                 if (insertAt > 0)
@@ -1555,6 +1543,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
+            RideUpTheQueue(agent, trav); // a motorcycle, past those standing ahead of it (#935): TrafficSim.Filtering.cs
             if (agent.IsVehicle && m_Queues[trav][0] != agent.Id)
             {
                 return; // waits behind its leader; woken when the leader leaves
@@ -1564,7 +1553,13 @@ namespace OpenSquare.Simulation.Traffic
             agent.Speed = 0f;
             if (IsTurn(trav))
             {
-                Advance(agent, 0f); // off the turn: room was reserved before entering it
+                if (StandsOnTurn(agent))
+                {
+                    StandOnTurn(agent); // the lane after it is full (#1406): TrafficSim.Boxes.cs
+                    return;
+                }
+
+                Advance(agent, 0f); // off the turn
                 return;
             }
 
@@ -1837,6 +1832,13 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            if (m_ClearStretches != null)
+            {
+                // Not onto a stretch kept clear with no room beyond it (#1406): TrafficSim.Boxes.cs.
+                float clear = ClearStretchGap(agent, trav);
+                if (clear < found.gap) found = (clear, 0f, false);
+            }
+
             if (m_IsShared != null)
             {
                 // The others on lanes that share the road past a tram stop (#1286): TrafficSim.SharedStretches.cs.
@@ -1853,6 +1855,11 @@ namespace OpenSquare.Simulation.Traffic
         {
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
+            if (index > 0 && m_Filter.Allowed)
+            {
+                index = FilterAhead(agent, trav, index) + 1; // motorcycles between the queues (#935): TrafficSim.Filtering.cs
+            }
+
             if (index > 0)
             {
                 TrafficAgent leader = m_Agents[queue[index - 1]];
@@ -2306,6 +2313,11 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            if (!walking && StartOfTurnTaken(turn)) // one standing on another turn from this lane (#1406): TrafficSim.Boxes.cs
+            {
+                return WaitReason.Conflict;
+            }
+
             if (ConflictInUse(turn)) // a crossing turn in use, or a long vehicle's tail still on it: TrafficSim.AdmissionBurst.cs
             {
                 return WaitReason.Conflict;
@@ -2314,9 +2326,9 @@ namespace OpenSquare.Simulation.Traffic
             if (!walking)
             {
                 float footprint = agent.Profile.Footprint;
-                float length = m_Network.Lanes[turn.ToLane].Length;
+                float length = m_ClearStretches == null ? m_Network.Lanes[turn.ToLane].Length : RoomOf(turn.ToLane);
                 float reserved = m_Reserved[turn.ToLane];
-                if (reserved > 0f && length - reserved < footprint)
+                if (reserved > 0f && length - reserved < footprint && !MayStandOnTurn(agent, node, turn)) // #1406: TrafficSim.Boxes.cs
                 {
                     agent.BlockedLane = turn.ToLane;
                     return WaitReason.NoRoom;
@@ -2719,7 +2731,7 @@ namespace OpenSquare.Simulation.Traffic
                 foreach (int id in list)
                 {
                     TrafficAgent agent = m_Agents[id];
-                    if (agent.Waiting == WaitReason.NoRoom && agent.BlockedLane >= 0 && Tick - agent.RequestTick >= (ulong)GridlockTicks)
+                    if (agent.IsVehicle && Tick - agent.RequestTick >= (ulong)GridlockTicks && FullLaneBefore(agent) >= 0) // TrafficSim.Boxes.cs
                     {
                         waitsFor[agent.CurrentStep.Traversable] = agent;
                     }
@@ -2751,7 +2763,7 @@ namespace OpenSquare.Simulation.Traffic
                         visited.Add(lane);
                         onPath[lane] = path.Count;
                         path.Add(lane);
-                        lane = agent.BlockedLane;
+                        lane = FullLaneBefore(agent);
                     }
 
                     if (!onPath.TryGetValue(lane, out int cycleStart))

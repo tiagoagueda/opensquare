@@ -113,8 +113,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>Leisure parties arriving a day per 10 000 residents, by the arrival's day (Monday = 0): weekends away, from Thursday to Saturday.</summary>
         public static int LeisurePer10kResidents(int dayOfWeek) => Wrap(dayOfWeek) switch { 3 => 10, 4 => 22, 5 => 14, 6 => 6, _ => 7 };
 
-        /// <summary>Monday = 0 ... Sunday = 6 (day 0, 1 January 1970, was a Thursday).</summary>
-        public static int DayOfWeek(int day) => (int)(((long)day + 3) % 7 + 7) % 7;
+        /// <summary>The part a day plays in the week, Monday = 0 ... Sunday = 6 (<see cref="Calendar.RestDays.Part"/>, issue #773; day 0, 1 January 1970, was a Thursday).</summary>
+        public static int DayOfWeek(int day) => Calendar.RestDays.Part(day);
 
         static int Wrap(int dayOfWeek) => ((dayOfWeek % 7) + 7) % 7;
 

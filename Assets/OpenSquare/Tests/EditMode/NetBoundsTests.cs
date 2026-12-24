@@ -403,13 +403,8 @@ namespace OpenSquare.Tests
             using (var listener = new TcpNetListener(0, IPAddress.Loopback, maxInboxBytes: cap))
             using (TcpNetConnection sender = TcpNetConnection.Connect("127.0.0.1", listener.Port))
             {
-                var watch = System.Diagnostics.Stopwatch.StartNew();
                 INetConnection accepted = null;
-                while (watch.ElapsedMilliseconds < 5000 && !listener.TryAccept(out accepted))
-                {
-                    System.Threading.Thread.Sleep(5);
-                }
-
+                NetTransportTests.Wait(() => listener.TryAccept(out accepted));
                 Assert.That(accepted, Is.Not.Null, "accepted");
                 var receiver = (TcpNetConnection)accepted;
                 for (int i = 0; i < frames; i++)
@@ -419,8 +414,10 @@ namespace OpenSquare.Tests
                     sender.Send(f);
                 }
 
-                // The game reads nothing for a while.
+                // The game reads nothing for a while, from when the first frame is in: until then nothing could pile up.
+                NetTransportTests.Wait(() => receiver.InboxBytes > 0);
                 long most = 0;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 while (watch.ElapsedMilliseconds < 2000)
                 {
                     most = Math.Max(most, receiver.InboxBytes);
@@ -431,7 +428,8 @@ namespace OpenSquare.Tests
                 Assert.That(most, Is.LessThanOrEqualTo(cap + 64 * 1024 + 2 * frameBytes), "bounded");
 
                 var got = new List<byte>();
-                while (watch.ElapsedMilliseconds < 15_000 && got.Count < frames)
+                watch.Restart();
+                while (watch.ElapsedMilliseconds < NetTransportTests.HangMs && got.Count < frames)
                 {
                     while (receiver.TryReceive(out byte[] payload))
                     {

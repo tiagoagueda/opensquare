@@ -62,7 +62,7 @@ namespace OpenSquare.UI
             if (tile)
             {
                 b.AddToClassList("os-dock-tile");
-                DockPictures.OfTool(b, t.Id);
+                DockPictures.OfTool(b, t.Id, t.PictureAsset);
             }
 
             // Custom content keeps its normal place, with a small mark; its package on mouse-over (M13 w2 B3).
@@ -157,7 +157,8 @@ namespace OpenSquare.UI
             {
                 element.AddToClassList("os-dock-tile");
                 const string assetPrefix = "props.asset.";
-                DockPictures.OfTool(element, o.Id, o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length) : null);
+                DockPictures.OfTool(element, o.Id, o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length)
+                    : o.Id.StartsWith(ZoningHud.ModelPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(ZoningHud.ModelPrefix.Length) : null); // a building to put on a plot (#707)
                 element.tooltip = OptionTooltip(o);
                 MarkCustom(element, o.Id, o.Package); // over the picture; its package on mouse-over (M13 w2 B3)
                 m_OptionElements.Add((o, element, null));

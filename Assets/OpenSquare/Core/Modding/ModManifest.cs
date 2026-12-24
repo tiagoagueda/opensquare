@@ -35,6 +35,7 @@ namespace OpenSquare.Core.Modding
     /// plugins = ["plugins/hello.lua"]
     /// roads = ["roads/presets.toml"]
     /// blueprints = ["blueprints"]       # issue #688: blueprint files, or folders of them
+    /// parallel_templates = ["parallel"]  # issue #708: parallel-network templates, files or folders of them
     /// assemblies = ["bin/Heavy.dll"]   # trusted C# plugin code (#368); implies kind csharp
     ///
     /// [dependencies]
@@ -116,6 +117,12 @@ namespace OpenSquare.Core.Modding
         /// file, or a folder whose <c>.json</c> files are all blueprints.
         /// </summary>
         public IReadOnlyList<string> Blueprints => m_Blueprints;
+
+        /// <summary>
+        /// Parallel-network templates (issue #708, docs/MODDING.md "Parallel template files"): each a
+        /// <c>.json</c> file, or a folder whose <c>.json</c> files are all templates.
+        /// </summary>
+        public IReadOnlyList<string> ParallelTemplatePaths => m_ParallelTemplates;
         /// <summary>C# assemblies of a trusted plugin (<c>assemblies</c>, paths relative to its root), loaded in this order once the player allows them. See <see cref="TrustedCode"/> and docs/MODDING.md ("Trusted C# plugins").</summary>
         public IReadOnlyList<string> Assemblies => m_Assemblies;
         public string Description { get; private set; } = string.Empty;
@@ -152,6 +159,7 @@ namespace OpenSquare.Core.Modding
         readonly List<string> m_Plugins = new List<string>();
         readonly List<string> m_Roads = new List<string>();
         readonly List<string> m_Blueprints = new List<string>();
+        readonly List<string> m_ParallelTemplates = new List<string>();
         readonly List<string> m_Assemblies = new List<string>();
         readonly List<string> m_Replaces = new List<string>();
 
@@ -347,6 +355,15 @@ namespace OpenSquare.Core.Modding
                 foreach (string path in StringList(m.Id, "blueprints", blueprints))
                 {
                     m.m_Blueprints.Add(ModPaths.Normalise(path.TrimEnd('/')));
+                }
+            }
+
+            // Parallel-network templates (issue #708): files or folders of them.
+            if (toml.TryGetValue("parallel_templates", out object templates))
+            {
+                foreach (string path in StringList(m.Id, "parallel_templates", templates))
+                {
+                    m.m_ParallelTemplates.Add(ModPaths.Normalise(path.TrimEnd('/')));
                 }
             }
 

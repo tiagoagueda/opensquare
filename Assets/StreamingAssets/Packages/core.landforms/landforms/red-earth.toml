@@ -1,0 +1,9 @@
+# Rock weathered deep into red earth (laterite) by heat and rain.
+id = "red-earth"
+name = "Red earth"
+form = "weathering"
+annual = [20, 60]
+rain = [900, 20000]
+units = ["granite", "schist", "sandstone", "volcanic", "clay-vale", "coal-measures"]
+share = 0.7
+size = 3000     # of a patch, m

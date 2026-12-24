@@ -52,6 +52,11 @@ namespace OpenSquare.I18n
                     yield return text;
                 }
 
+                foreach (FoundText text in CalendarTexts(root, package))
+                {
+                    yield return text;
+                }
+
                 string assets = Path.Combine(package, AssetDefinition.Folder);
                 if (!Directory.Exists(assets))
                 {
@@ -169,6 +174,44 @@ namespace OpenSquare.I18n
 
                     depth += line.Count(c => c == '{') - line.Count(c => c == '}');
                     if (depth < 0) depth = 0;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The name of each festive period and city event of a package's region
+        /// calendars (<c>calendars/*.toml</c>, issues #761 and #785).
+        /// </summary>
+        public static IEnumerable<FoundText> CalendarTexts(string root, string package)
+        {
+            string folder = Path.Combine(package, "calendars");
+            if (!Directory.Exists(folder))
+            {
+                yield break;
+            }
+
+            foreach (string path in Directory.GetFiles(folder, "*.toml").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                string rel = Path.GetRelativePath(root, path).Replace('\\', '/');
+                string[] lines = File.ReadAllLines(path);
+                bool festive = false;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].StartsWith("[[", StringComparison.Ordinal))
+                    {
+                        festive = lines[i].StartsWith("[[festive]]", StringComparison.Ordinal);
+                        continue;
+                    }
+
+                    Match m = Regex.Match(lines[i], "^name\\s*=\\s*\"([^\"\\\\]+)\"");
+                    if (!m.Success)
+                    {
+                        continue;
+                    }
+
+                    var t = new FoundText { Id = m.Groups[1].Value, File = rel, Line = i + 1 };
+                    t.Comments.Add(festive ? "name of a time of the year the streets are decorated with lights for." : "name of an event the city holds (a market, a festival, a concert, a run).");
+                    yield return t;
                 }
             }
         }

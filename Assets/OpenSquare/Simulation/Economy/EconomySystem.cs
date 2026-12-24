@@ -131,6 +131,11 @@ namespace OpenSquare.Simulation.Economy
                 foreach (EconomyEvent e in world.DrainEvents())
                 {
                     Post(clock.CalendarMs, e);
+                    // A new business is also citizens' news now and then (issue #759).
+                    if (e.Title == "New firm: {0}" && e.Where is MapPoint opened && e.Args.Length > 0 && e.Args[0] is string industry)
+                    {
+                        People.CityNewsFeed.FirmOpened(World, industry, opened, clock.DayNumber, clock.WorldSeed);
+                    }
                 }
             }
         }

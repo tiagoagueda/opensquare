@@ -24,7 +24,7 @@ namespace OpenSquare.Commands
     /// of the undo command the player's own machine keeps (<see cref="BuildUndo"/>),
     /// with the player and the tick. The undo that has no road or network
     /// stamp to go by (a public service building, zoning, a network piece
-    /// edit, a canal lock placed by hand, an old street stop drawn again, an area bulldoze's stops, walls and canals) applies only when
+    /// edit, a canal lock placed by hand, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
     /// it matches a proof of its sender's, no older than
     /// <see cref="UndoBuildCommand.MaxTicks"/>, and uses it up. So a peer
     /// cannot make up an undo of something never built, built by someone
@@ -66,6 +66,15 @@ namespace OpenSquare.Commands
                 case RemoveCanalCommand canal:
                     if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake);
                     return;
+                case RemoveLoadingPlaceCommand place:
+                    if (place.Remake != null) Keep(em, issuer, clock.Tick, place.Remake);
+                    return;
+                case RemoveFreightStorageCommand store:
+                    if (store.Remake != null) Keep(em, issuer, clock.Tick, store.Remake);
+                    return;
+                case RemoveTerminalPartCommand gate:
+                    if (gate.Remake != null) Keep(em, issuer, clock.Tick, gate.Remake);
+                    return;
                 case PasteBlueprintCommand paste:
                     // A paste's undo takes each part back as it would be alone: each part that needs a proof gets its own (#688).
                     foreach (ISimCommand part in paste.Done) Note(em, part, issuer);
@@ -85,9 +94,11 @@ namespace OpenSquare.Commands
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
+            || undo is UndoReplacedAssetsCommand || undo is UndoWoodlandSwapCommand // #692
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
-                || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3); // an old stop drawn again (#1401): where it stood is only in the undo
+                || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3 // an old stop drawn again (#1401): where it stood is only in the undo
+                || build.Kind == Core.Undo.UndoKind.TransitLine); // a line is named by its number alone (#715)
 
         /// <summary>Keeps a proof that <paramref name="issuer"/> may send <paramref name="undo"/> (or build it again, for a removal's remake), from <paramref name="tick"/>.</summary>
         public static void Keep(EntityManager em, int issuer, ulong tick, ISimCommand undo)

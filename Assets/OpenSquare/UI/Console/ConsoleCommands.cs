@@ -94,10 +94,13 @@ namespace OpenSquare.UI
         {
             RoadConsoleCommands.Register();
             ParallelConsoleCommands.Register();
+            ReferenceConsoleCommands.Register();
             RailConsoleCommands.Register();
             ZoningConsole.Register();
             AssetConsole.Register();
+            SurfaceConsole.Register(); // #701, #702
             BlueprintMenu.RegisterConsole();   // #688
+            AreaReplaceHud.RegisterConsole();   // #692
 
             Register(new ConsoleCommand
             {
@@ -342,10 +345,12 @@ namespace OpenSquare.UI
 
             SaveConsoleCommands.Register();
             SkyConsoleCommands.Register();
+            CalendarConsoleCommands.Register(); // rest days, holidays, city events, festive lights (#761, #785)
             AudioConsole.Register();
             TrafficConsoleCommands.Register();
             TransportConsoleCommands.Register();
             StationConsoleCommands.Register();
+            FreightConsoleCommands.Register();
             UndergroundConsoleCommands.Register();
             TunnelConsoleCommands.Register();
             MallConsoleCommands.Register();
@@ -353,6 +358,7 @@ namespace OpenSquare.UI
             AirportConsoleCommands.Register();
             AtcConsoleCommands.Register();
             FlightConsoleCommands.Register(); // planes (#220)
+            LightAircraftConsoleCommands.Register(); // light aircraft (#1430)
             CableCarConsoleCommands.Register();
             FerryConsoleCommands.Register(); // ferry lines (#215)
             MonorailConsoleCommands.Register(); // monorails (#199)
@@ -368,6 +374,7 @@ namespace OpenSquare.UI
             UtilityConsole.Register();
             UtilityTradeConsole.Register();
             GeologyConsole.Register();
+            LandformsConsole.Register(); // #961
             DamConsole.Register();
             DamSafetyConsole.Register();
             RiverFloodConsole.Register();
@@ -375,9 +382,11 @@ namespace OpenSquare.UI
             DisasterConsole.Register(); // issues #342, #343
             WarningConsole.Register(); // warning systems (#357)
             StormConsole.Register(); // storms and thunderstorms (#348)
+            PreparednessConsole.Register(); // preparedness and the relief fund (#770, #768)
             IrrigationConsole.Register();
             ReservoirWaterConsole.Register();
             PolicyConsole.Register(); // issues #318, #319
+            PoliticsConsole.Register(); // issues #756, #757
             TerritoryConsole.Register();
             AgreementsConsole.Register();
             ProtectedAreaConsole.Register();

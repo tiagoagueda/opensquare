@@ -151,6 +151,27 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>How the policies in force where households live move their satisfaction (issue #318); null for none.</summary>
         public IPolicyOpinion Policies;
+
+        /// <summary>The town's districts and streets, for its neighbourhood associations and consultations by area (issues #756 and #757); null for none.</summary>
+        public IPoliticalAreas Areas;
+    }
+
+    // ---------------- Areas ----------------
+
+    /// <summary>The town's areas as politics names them (issues #756 and #757): the districts the players drew, and the streets.</summary>
+    public interface IPoliticalAreas
+    {
+        /// <summary>The number (1 to 254) of the district a place is in, or 0.</summary>
+        int DistrictAt(MapPoint at);
+
+        /// <summary>A district's name, or null when no district has the number.</summary>
+        string DistrictName(int district);
+
+        /// <summary>
+        /// For each centre, the name of the main street within <paramref name="reachM"/>
+        /// metres along either axis, into <paramref name="names"/> (null where no street has a name).
+        /// </summary>
+        void MainStreets(IReadOnlyList<MapPoint> centres, int reachM, string[] names);
     }
 
     // ---------------- Policies ----------------

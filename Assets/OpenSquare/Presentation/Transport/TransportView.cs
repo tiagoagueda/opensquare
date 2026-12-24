@@ -89,6 +89,7 @@ namespace OpenSquare.Presentation.Transport
 
         /// <summary>The car models parked cars are drawn as, for <see cref="m_CarsFor"/> and <see cref="m_CarsSide"/>.</summary>
         CatalogAsset[] m_CarModels = System.Array.Empty<CatalogAsset>();
+        CatalogAsset[] m_MotorcycleModels = System.Array.Empty<CatalogAsset>();
         int m_CarsFor = -1;
         Core.Setup.TrafficSide m_CarsSide;
 
@@ -118,6 +119,7 @@ namespace OpenSquare.Presentation.Transport
                 m_TramStops.Clear();
                 Dictionary<Entity, float> trams = null; // the longest at each stop (#1322)
                 HashSet<Entity> converted = Simulation.Stations.LegacyStations.ConvertedFacilities(em); // old stations rebuilt from parts: no old building (#1396)
+                converted.UnionWith(Simulation.Freight.YardConversion.ConvertedFacilities(em)); // nor of old freight yards (#1363)
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
                     if (converted.Contains(e)) continue;
@@ -397,12 +399,59 @@ namespace OpenSquare.Presentation.Transport
             m_Parked.Add(Matrix4x4.TRS(ground + Vector3.up * (size.y * 0.5f), heading, size));
         }
 
+        static readonly Vector3 MotorcycleSize = new(0.7f, 1.1f, 2.1f);
+
+        /// <summary>One parked motorcycle (issue #935), as <see cref="DrawCar"/>.</summary>
+        void DrawMotorcycle(long placeKey, int spot, Vector3 ground, Quaternion heading)
+        {
+            if (m_MotorcycleModels.Length > 0)
+            {
+                uint pick = math.hash(new int3((int)placeKey, (int)(placeKey >> 32), spot));
+                CatalogAsset model = m_MotorcycleModels[(int)(pick % (uint)m_MotorcycleModels.Length)];
+                if (AssetModels.Draw(model.Key, ground, heading.eulerAngles.y))
+                {
+                    return;
+                }
+            }
+
+            m_Parked.Add(Matrix4x4.TRS(ground + Vector3.up * (MotorcycleSize.y * 0.5f), heading, MotorcycleSize));
+        }
+
+        /// <summary>
+        /// The motorcycles of a kerb stretch (issue #935): side by side, nose to the kerb, in their own bays from the
+        /// start and in cars' bays from the far end; on a pavement one behind the other along its road side.
+        /// </summary>
+        void DrawMotorcycles(ParkingPlace place, TrafficNetwork network)
+        {
+            Lane lane = network.Lanes[place.KerbLane];
+            Polyline path = lane.Path;
+            int per = place.MotorcyclesPerBay;
+            for (int i = 0; i < place.MotorcyclesParked; i++)
+            {
+                int bay = place.Use == BayUse.Motorcycle ? i : place.Capacity - 1 - i / per;
+                float d = math.clamp(place.KerbStart + (bay + (i % per + 0.5f) / per) * place.BayMetres, 0f, path.Length);
+                float3 p = path.PointAt(d);
+                float3 ahead = math.normalizesafe(path.DirectionAt(d) * new float3(1f, 0f, 1f), new float3(0f, 0f, 1f));
+                if (place.Pavement && place.DriveLane >= 0 && place.DriveLane < network.Lanes.Count)
+                {
+                    float3 right = new float3(ahead.z, 0f, -ahead.x);
+                    float side = math.dot(network.Lanes[place.DriveLane].Path.PointAt(place.DriveDistance) - p, right) >= 0f ? 1f : -1f;
+                    p += right * side * math.max(0f, lane.PavementMetres * 0.5f - 0.6f);
+                }
+
+                p.y = MapSession.GroundHeight(p.x, p.z);
+                float turn = place.Pavement ? 0f : place.BayAngle > 0f && place.Use != BayUse.Motorcycle ? place.BayAngle : 90f;
+                DrawMotorcycle(place.Key, i, p, Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, turn, 0f));
+            }
+        }
+
         /// <summary>The private cars' models, as the traffic picks them (fitting the road traffic side), again when the catalog or the side changes.</summary>
         void RefreshCarModels()
         {
             Core.Setup.TrafficSide side = Core.Setup.GameSetup.Current?.TrafficSides.Road ?? Core.Setup.TrafficSide.Right;
             if (m_CarsFor == AssetCatalog.Generation && m_CarsSide == side) return;
             m_CarModels = Traffic.TrafficPresenter.ModelsFor(Simulation.Traffic.AgentProfile.Car);
+            m_MotorcycleModels = Traffic.TrafficPresenter.ModelsFor(Simulation.Traffic.AgentProfile.Motorcycle);
             m_CarsFor = AssetCatalog.Generation;
             m_CarsSide = side;
         }
@@ -457,6 +506,11 @@ namespace OpenSquare.Presentation.Transport
                     DrawTaxiRank(place, network);
                 }
 
+                if (place.MotorcyclesParked > 0 && place.Kind == ParkingPlaceKind.Kerb && place.KerbLane >= 0 && place.KerbLane < network.Lanes.Count)
+                {
+                    DrawMotorcycles(place, network);
+                }
+
                 if (place.Parked == 0)
                 {
                     continue;
@@ -502,6 +556,16 @@ namespace OpenSquare.Presentation.Transport
                     var local = new Vector3(side * 5.5f, 0f, -type.Depth * 0.5f + 1f + (bay + 0.5f) * 2.5f);
                     Vector3 world = (Vector3)f.Position + rotation * local;
                     DrawCar(place.Key, i, world, rotation * Quaternion.Euler(0f, 90f * side, 0f), size);
+                }
+
+                // Motorcycles fill the bays nearest the entrance, three to a bay (issue #935).
+                for (int i = 0; i < place.MotorcyclesParked; i++)
+                {
+                    int slot = i / place.MotorcyclesPerBay;
+                    int side = slot % 2 == 0 ? 1 : -1;
+                    float across = ((i % place.MotorcyclesPerBay + 0.5f) / place.MotorcyclesPerBay - 0.5f) * 2.5f;
+                    var local = new Vector3(side * 5.5f, 0f, -type.Depth * 0.5f + 1f + (slot / 2 + 0.5f) * 2.5f + across);
+                    DrawMotorcycle(place.Key, i, (Vector3)f.Position + rotation * local, rotation * Quaternion.Euler(0f, 90f * side, 0f));
                 }
             }
 

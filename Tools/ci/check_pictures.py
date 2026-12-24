@@ -17,6 +17,7 @@ import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "Tools", "assets"))
+import asset_pictures  # noqa: E402
 import pictures_sources  # noqa: E402
 
 OUT = os.path.join(pictures_sources.PACKAGES, "core.pictures", "pictures")
@@ -28,9 +29,26 @@ def problems(manifest, packages=pictures_sources.PACKAGES, out=OUT):
     for key, e in sorted(manifest.get("pictures", {}).items()):
         if key.startswith("glyph/"):
             continue  # a glyph is made at several sizes, under names of their own
-        if not os.path.isfile(os.path.join(out, *key.split("/")) + ".png"):
+        own = key.startswith("asset/")
+        path = pictures_sources.picture_path(key, packages) if own else os.path.join(out, *key.split("/")) + ".png"
+        if not os.path.isfile(path):
             found.append("%s: the picture is missing: render it" % key)
+        elif own and not _names_picture(os.path.join(os.path.dirname(path), "asset.toml")):
+            found.append("%s: its asset.toml does not name the picture: run its generator" % key)
     return found
+
+
+def _names_picture(toml):
+    """Whether an asset.toml names picture.png as the asset's picture."""
+    if not os.path.isfile(toml):
+        return False
+    with open(toml, encoding="utf-8") as f:
+        return any(line.strip() == 'picture = "picture.png"' for line in f)
+
+
+def unrendered(manifest):
+    """Lines naming the assets that should ship a picture (Tools/assets/asset_pictures.py) and have none recorded."""
+    return ["%s: never rendered: render it" % key for key in asset_pictures.keys() if key not in manifest.get("pictures", {})]
 
 
 def main(argv):
@@ -42,7 +60,7 @@ def main(argv):
     if not manifest["pictures"]:
         print("Tools/assets/pictures-sources.json lists no pictures: render them once with Blender (docs/ASSETS.md).")
         return 1
-    found = problems(manifest)
+    found = problems(manifest) + unrendered(manifest)
     for line in found:
         print(line)
     if found:

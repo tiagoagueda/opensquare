@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Setup
     /// remembered a seed and a map layout from an earlier run, and the in-game checks then ran on another
     /// map. A scripted launch asks for <c>-osfreshsettings</c>, or says what it means with
     /// <c>-osnewmap</c>, <c>-osuiscript</c>, <c>-osuishot</c>, <c>-osuipage</c>, <c>-osdemo</c> or
-    /// <c>-osgraphicsprobe</c> or <c>-osmods</c>: it then reads no settings file and writes none, so a
+    /// <c>-osgraphicsprobe</c>, <c>-osmods</c> or <c>-oschallenge</c>: it then reads no settings file and writes none, so a
     /// player's own file is never read or changed by it. <c>-osmods</c> also names the community packages
     /// such a launch switches on (#983). Unity-free, tested in .NET.
     /// </summary>
@@ -42,12 +42,19 @@ namespace OpenSquare.Core.Setup
         /// <summary>Whether a launch with these arguments asks for <see cref="AllRegionsFlag"/>.</summary>
         public static bool AsksAllRegions(string[] args) => args != null && Array.IndexOf(args, AllRegionsFlag) >= 0;
 
+        /// <summary>
+        /// <c>-oschallenge code</c> (#658): the menu plays a challenge code at once, as pasting it on the
+        /// new-game page does. The code holds every choice of the game, so it starts from default settings;
+        /// <see cref="PackagesFlag"/> names the community packages it needs.
+        /// </summary>
+        public const string ChallengeFlag = "-oschallenge";
+
         /// <summary>The <see cref="PackagesFlag"/> value that takes the player's last setup's packages.</summary>
         public const string LastPackages = "last";
 
         static readonly string[] s_Implied =
         {
-            FreshSettingsFlag, "-osnewmap", "-osuiscript", "-osuishot", "-osuipage", "-osdemo", "-osgraphicsprobe", PackagesFlag,
+            FreshSettingsFlag, "-osnewmap", "-osuiscript", "-osuishot", "-osuipage", "-osdemo", "-osgraphicsprobe", PackagesFlag, ChallengeFlag,
         };
 
         /// <summary>True when a launch with these command-line arguments starts from default settings.</summary>

@@ -62,7 +62,7 @@ namespace OpenSquare.Scripting
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (LuaTableReader c in list.Items())
             {
-                if (rules.Count == MaxChallenges) throw c.Error($"a ruleset lists at most {MaxChallenges} challenges");
+                if (rules.Count == MaxChallenges) throw c.Error($"the list holds at most {MaxChallenges} challenges");
                 var rule = new ChallengeRule
                 {
                     Id = c.String("id"),
@@ -72,16 +72,12 @@ namespace OpenSquare.Scripting
                     RewardCents = c.Fixed("reward", 100, 0, 0, 10_000_000_000L * 100),
                     CooldownYears = (int)c.Integer("cooldown_years", 3, 0, 100),
                 };
-                if (rule.Id.Length > ChallengeRule.MaxIdLength || !IsId(rule.Id)) throw c.Error($"'id' must be snake_case, at most {ChallengeRule.MaxIdLength} characters");
+                if (rule.Id.Length > ChallengeRule.MaxRulesetIdLength || !IsId(rule.Id)) throw c.Error($"'id' must be snake_case, at most {ChallengeRule.MaxRulesetIdLength} characters");
                 if (!ids.Add(rule.Id)) throw c.Error($"challenge '{rule.Id}' is listed twice");
                 if (rule.Name.Length > 200) throw c.Error("'name' is longer than 200 characters");
                 if (rule.RewardCents <= 0) throw c.Error("'reward' must be more than 0");
 
-                var goal = new List<GoalPart>();
-                ReadParts(c, "at_least", false, goal);
-                ReadParts(c, "at_most", true, goal);
-                if (goal.Count == 0) throw c.Error("a challenge needs a goal: 'at_least' or 'at_most'");
-                rule.Goal = goal;
+                rule.Goal = ReadGoal(c);
 
                 string when = c.String("offer_when", null);
                 if (when != null)
@@ -107,6 +103,15 @@ namespace OpenSquare.Scripting
             return rules;
         }
 
+        /// <summary>The statistics to reach: <c>at_least</c> and <c>at_most</c>, one of them at the least.</summary>
+        internal static List<GoalPart> ReadGoal(LuaTableReader c)
+        {
+            var goal = new List<GoalPart>();
+            ReadParts(c, "at_least", false, goal);
+            ReadParts(c, "at_most", true, goal);
+            return goal.Count > 0 ? goal : throw c.Error("a goal is needed: 'at_least' or 'at_most'");
+        }
+
         static void ReadParts(LuaTableReader c, string key, bool atMost, List<GoalPart> into)
         {
             foreach ((string stat, LuaValue value) in c.Entries(key))
@@ -117,7 +122,7 @@ namespace OpenSquare.Scripting
             }
         }
 
-        static bool IsId(string id)
+        internal static bool IsId(string id)
         {
             if (id.Length == 0 || !(id[0] >= 'a' && id[0] <= 'z')) return false;
             foreach (char ch in id)

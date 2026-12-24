@@ -494,6 +494,7 @@ namespace OpenSquare.Simulation.Roads
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
+                : section.IsStairs ? StairRules.MaxGrade // steps climb far steeper (#701)
                 : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
             if (section.Validate().Count > 0)
             {
@@ -652,7 +653,8 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
                         break;
-                    case CrossingKind.Junction when Stations.PlatformGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) is string platform:
+                    case CrossingKind.Junction when (Stations.PlatformGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
+                                                     Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment)) is string platform: // #1363: or on a loading place
                         // A junction or a level crossing on a drawn platform's stretch (#1388, A7).
                         plan.Issue = RoadPlan.Problem.Platform;
                         plan.PlatformReason = platform;
@@ -686,7 +688,11 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Over a drawn platform on the level (#1388): a level or grade crossing laid across it. A bridge or tunnel clearing it passes.
-            if (plan.Valid && Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, mode.Elevates() || mode.Tunnels()) is string across)
+            // Nor over a freight loading place, or through the zone dangerous goods keep free (#1363).
+            bool separate = mode.Elevates() || mode.Tunnels();
+            if (plan.Valid && (Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, separate) ??
+                               Freight.FreightGuard.CrossingRefusal(em, curve, start.y, end.y, separate, section) ??
+                               Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth)) is string across)
             {
                 plan.Issue = RoadPlan.Problem.Platform;
                 plan.PlatformReason = across;
@@ -1267,8 +1273,8 @@ namespace OpenSquare.Simulation.Roads
         static string PlatformEndRefusal(EntityManager em, Entity node, bool free, Entity splits, float splitT)
         {
             if (free) return null;
-            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node);
-            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) : null;
+            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node);
+            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) : null;
         }
 
         static bool InsideMap(in Bezier3 curve)
@@ -1507,10 +1513,12 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// As <see cref="SetCrossSection(EntityManager, Entity, CrossSection, TerraformContext, out TerraformResult)"/>;
-        /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>.
+        /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>. The works
+        /// keep half the road open at a time, or with <paramref name="closeRoad"/> close it all and
+        /// are done sooner (issue #730).
         /// </summary>
         public static bool SetCrossSection(EntityManager em, Entity segment, CrossSection section, TerraformContext context,
-            out TerraformResult grading, out RoadGrading.StructureResult structures)
+            out TerraformResult grading, out RoadGrading.StructureResult structures, bool closeRoad = false)
         {
             grading = default;
             structures = default;
@@ -1520,7 +1528,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Track under a drawn platform changes only as the platform allows (#1388, A8, X2).
-            if (Stations.PlatformGuard.SectionRefusal(em, segment, section) != null)
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section)) != null)
             {
                 return false;
             }
@@ -1541,16 +1549,22 @@ namespace OpenSquare.Simulation.Roads
             }
 
             SegmentCrossSection.Write(em, segment, section);
+            if (RoadPaintEdits.OnlyPaintDiffers(old, section))
+            {
+                Repaint(em, segment); // #1406: no ground to move, nothing to dig up, no lanes to make again
+                return true;
+            }
+
             Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
             Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // drawn street stops follow their lanes (#1401)
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
-            // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open.
+            // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open unless it is closed.
             float reworked = RoadWorksSystem.ReworkedWidth(old, section);
             if (reworked > 0f && context == TerraformContext.Game)
             {
-                bool phased = section.Lanes.Count >= 2;
+                bool phased = !closeRoad && section.Lanes.Count >= 2;
                 int days = RoadWorksRules.Current.RebuildDays(section.Class, data.Length, reworked, phased);
                 RoadWorksSystem.Start(em, segment, RoadWorksKind.Rebuild, days, phased, context);
             }
@@ -1576,7 +1590,7 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
-            if (Stations.PlatformGuard.SectionRefusal(em, segment, section) != null)
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section)) != null)
             {
                 return false;   // #1388: as SetCrossSection refuses it
             }
@@ -1906,7 +1920,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Track beside a drawn platform goes only once the platform has (#1388, A8).
-            if (Stations.PlatformGuard.RemovalRefusal(em, segment) != null)
+            if ((Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Freight.FreightGuard.RemovalRefusal(em, segment)) != null)
             {
                 return false;
             }
@@ -1926,6 +1940,7 @@ namespace OpenSquare.Simulation.Roads
         {
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return false;
             Stations.PlatformGuard.NoticeForcedRemoval(em, segment);
+            Freight.FreightGuard.NoticeForcedRemoval(em, segment); // #1363
             var touched = new HashSet<Entity>();
             RemoveSegment(em, segment, touched, removeOrphanNodes: true);
             Commit(em, touched);
@@ -1964,7 +1979,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // No toll or crossing put on a drawn platform's stretch (#1388, A7).
-            if (Stations.PlatformGuard.SplitRefusal(em, segment, t) != null)
+            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t)) != null)
             {
                 return Entity.Null;
             }
@@ -2319,6 +2334,7 @@ namespace OpenSquare.Simulation.Roads
 
             List<RoadBridgeSpan> bridges = ReadBridgeSpans(em, segment);
             List<Stations.StationEditor.Taken> platforms = Stations.StationEditor.TakeFrom(em, segment);   // #1388: they go to the pieces
+            Freight.FreightTaken freight = Freight.FreightEditor.TakeFrom(em, segment);   // #1363: so do its freight role and loading places
             List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
             bool tunnelled = em.HasComponent<RoadTunnel>(segment);
             RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(segment) : default;
@@ -2329,6 +2345,7 @@ namespace OpenSquare.Simulation.Roads
             bool filtered = em.HasComponent<RoadModalFilter>(segment);
             RoadModalFilter filter = filtered ? em.GetComponentData<RoadModalFilter>(segment) : default;
             List<LaneControlEntry> controls = LaneControlEditor.Get(em, segment); // #926: both pieces keep its reversible lanes or turns
+            Core.Traffic.LorryBan lorries = MapSession.HasMap ? MapSession.Current.LorryBans.OfRoad(LaneNetworkSystem.SegmentKey(em, segment)) : Core.Traffic.LorryBan.None; // #736
             string name = StreetNameEditor.Get(em, segment); // #566: both pieces keep the street's name
             uint street = StreetEditor.StreetOf(em, segment); // #627: and stay on its street
             bool landmark = em.HasComponent<LandmarkDeck>(segment);   // #591: both pieces stay the landmark's deck
@@ -2355,6 +2372,13 @@ namespace OpenSquare.Simulation.Roads
                 // Drawn platforms (#1388): their stretches move onto the pieces, as bridge spans do.
                 var arc = new ArcLength(data.Curve);
                 Stations.StationEditor.CarryOverSplit(em, platforms, arc.DistanceAt(t), arc.Length,
+                    leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
+            }
+
+            if (freight != null)
+            {
+                var arc = new ArcLength(data.Curve);
+                Freight.FreightEditor.CarryOverSplit(em, freight, arc.DistanceAt(t), arc.Length,
                     leftSegment, new ArcLength(left).Length, rightSegment, new ArcLength(right).Length);
             }
 
@@ -2387,6 +2411,7 @@ namespace OpenSquare.Simulation.Roads
                 else if (em.HasComponent<RoadBuilt>(piece)) em.RemoveComponent<RoadBuilt>(piece);
                 if (underWorks) em.AddComponentData(piece, works);
                 if (landmark) em.AddComponentData(piece, owner);
+                if (lorries != Core.Traffic.LorryBan.None) MapSession.Current.LorryBans.SetRoad(LaneNetworkSystem.SegmentKey(em, piece), lorries); // #736: a lorry route or ban runs on past a new junction
             }
             touched.Add(node);
             touched.Add(data.Start);
@@ -2452,6 +2477,7 @@ namespace OpenSquare.Simulation.Roads
             if (indexed) Unindex(s_SegmentGrid, s_SegmentOf, segment);
             RemoveRoadWalls(em, segment);   // its retaining walls come down with it (#571)
             Stations.StationEditor.SegmentGone(em, segment);   // drawn platforms left beside it go with it (#1388)
+            Freight.FreightEditor.SegmentGone(em, segment);   // and loading places (#1363)
             Transport.TransportEditor.StreetStopsGone(em, segment);   // drawn street stops on it are old street stops again (#1401, #1404)
             em.DestroyEntity(segment);
 

@@ -190,7 +190,8 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Removes a placed blueprint as a whole, by its number (#1623; docs/design/BLUEPRINTS.md section 8.1, "one
     /// removal"): every unit goes, with its decks, and the record with them. Refused as a single asset's removal is:
-    /// when a line of the state's is buried under a deck (#818), or a platform is drawn beside a deck's track (#1388).
+    /// when a line of the state's is buried under a deck (#818), or a platform (#1388) or a loading place (#1363)
+    /// is drawn beside a deck's track.
     /// </summary>
     public sealed class RemoveBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand
     {
@@ -256,7 +257,8 @@ namespace OpenSquare.Commands
             }
 
             if (!Editor && !AsState && (Reason = Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(entityManager, ids)) != null) return;
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)) != null) return;
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)
+                ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, ids)) != null) return;
 
             // The record goes with its last unit (PlacedBlueprints.Forget).
             Removed = PlacedAssets.Remove(entityManager, ids);

@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Terrain;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,8 +18,10 @@ namespace OpenSquare.UI
     /// tinting the ground (<see cref="OpinionMap"/>), red where people are
     /// against the mayor, blue where they approve, with a legend. The legend
     /// also switches the map from approval of the mayor to how happy people
-    /// are with one topic. Rebuilt once a game day while shown; it only
-    /// reads politics.
+    /// are with one topic. A proposal's card in the politics panel shows it for
+    /// that proposal instead (issue #757): blue where people support it, red
+    /// where they object, with the count by area under the legend. Rebuilt once
+    /// a game day while shown; it only reads politics.
     /// </summary>
     public static class OpinionOverlay
     {
@@ -30,6 +36,11 @@ namespace OpenSquare.UI
         static int s_Measure = OpinionMap.Approval;
         static MapLegend s_Legend;
         static int s_LegendMeasure = int.MinValue;
+
+        // The proposal shown while the measure is OpinionMap.OfProposal, and its count by area (issue #757).
+        static int s_Proposal, s_BuiltProposal, s_LegendProposal;
+        static ConsultationAreas s_Areas;
+        static ScrollView s_AreaRows;
 
         static bool Shown => TerrainRenderer.Overlay != null && TerrainRenderer.Overlay == s_Layer;
 
@@ -48,6 +59,10 @@ namespace OpenSquare.UI
             {
                 // TRANSLATORS: A map lens title in the opinion overlay, beside the opinion icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Opinion, "Opinion", () => Show(false), lens: "opinion");
+                s_AreaRows = new ScrollView(ScrollViewMode.Vertical);
+                s_AreaRows.style.maxHeight = 180;
+                s_AreaRows.SetShown(false);
+                s_Legend.AddBelow(s_AreaRows);
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
             }
@@ -55,11 +70,55 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "opinion.legend", Root = s_Legend.Root });
         }
 
+        /// <summary>
+        /// Shows who supports and who objects to a proposal of the player's town
+        /// (issue #757), and moves the camera to its place when it has one.
+        /// False when politics has no such proposal open.
+        /// </summary>
+        public static bool ShowProposal(int id)
+        {
+            if (!MapSession.HasMap || s_Legend == null) return false;
+            Core.Economy.MapPoint? place;
+            using (LocalPolitics())
+            {
+                Proposal p = PoliticsSession.Current?.Proposal(id);
+                if (p == null || !p.IsOpen) return false;
+                place = p.HasLocation ? p.Location : (Core.Economy.MapPoint?)null;
+            }
+
+            foreach (HudOverlay other in HudRegistry.Overlays.Where(o => o.Id != "opinion" && o.Available && o.IsShown() && !LensLayers.IsLayerMode(o.Id)).ToList())
+            {
+                other.Show(false);
+            }
+
+            s_Measure = OpinionMap.OfProposal;
+            s_Proposal = id;
+            Show(true);
+            if (place.HasValue) LookAt(place.Value);
+            return true;
+        }
+
+        /// <summary>Moves the camera to a place politics names.</summary>
+        internal static void LookAt(Core.Economy.MapPoint at)
+        {
+            if (!MapSession.HasMap) return;
+            UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(new Unity.Mathematics.float3(at.X, MapSession.GroundHeight(at.X, at.Z), at.Z));
+        }
+
+        /// <summary>The politics the player lives under: a neighbour's player sees its own town's, as in the politics panel (issue #442).</summary>
+        static IDisposable LocalPolitics() => GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
+
+        /// <summary>The proposal the map shows; null when it shows something else, or politics no longer keeps it.</summary>
+        static Proposal ShownProposal(PoliticsWorld world) => s_Measure == OpinionMap.OfProposal ? world?.Proposal(s_Proposal) : null;
+
         static void Show(bool shown)
         {
+            using IDisposable local = LocalPolitics();
             if (shown)
             {
                 if (!MapSession.HasMap) return;
+                // Opened again from the menu after its proposal was decided: back to the mayor.
+                if (s_Measure == OpinionMap.OfProposal && ShownProposal(PoliticsSession.Current)?.IsOpen != true) s_Measure = OpinionMap.Approval;
                 Rebuild();
                 TerrainRenderer.Overlay = s_Layer;
                 TerrainRenderer.OverlayColours = Colour;
@@ -79,20 +138,23 @@ namespace OpenSquare.UI
             s_Legend.Root.SetShown(shown);
             if (!shown) return;
 
+            using IDisposable local = LocalPolitics();
             PoliticsWorld world = PoliticsSession.Current;
+            if (s_Measure == OpinionMap.OfProposal && ShownProposal(world) == null) s_Measure = OpinionMap.Approval;
             long day = world?.Day ?? long.MinValue;
             // A new day redraws at most every two seconds, so fast speeds do not redraw the ground constantly.
             bool stale = s_BuiltDay != day && Time.realtimeSinceStartup - s_BuiltAt > 2f;
-            if (s_BuiltFor != MapSession.Current || s_BuiltMeasure != s_Measure || stale)
+            if (s_BuiltFor != MapSession.Current || s_BuiltMeasure != s_Measure || (s_Measure == OpinionMap.OfProposal && s_BuiltProposal != s_Proposal) || stale)
             {
                 Rebuild();
                 TerrainRenderer.Overlay = s_Layer;
             }
 
-            if (s_LegendMeasure != s_Measure)
+            if (s_LegendMeasure != s_Measure || (s_Measure == OpinionMap.OfProposal && s_LegendProposal != s_Proposal))
             {
                 s_LegendMeasure = s_Measure;
-                s_Legend.SetEntries(Entries());
+                s_LegendProposal = s_Proposal;
+                s_Legend.SetEntries(s_Measure == OpinionMap.OfProposal ? ProposalEntries(ShownProposal(world)) : Entries());
             }
 
             s_Legend.SetNote(Note(world));
@@ -103,7 +165,11 @@ namespace OpenSquare.UI
         static void Rebuild()
         {
             PoliticsWorld world = PoliticsSession.Current;
-            s_Map = OpinionMap.Build(world?.Electorate, s_Measure);
+            Proposal proposal = ShownProposal(world);
+            s_Map = proposal != null ? OpinionMap.ForProposal(world.Electorate, proposal) : OpinionMap.Build(world?.Electorate, s_Measure);
+            s_Areas = proposal != null ? ConsultationAreas.Of(world, proposal) : null;
+            s_BuiltProposal = s_Proposal;
+            FillAreas(world, proposal);
             s_BuiltFor = MapSession.Current;
             s_BuiltDay = world?.Day ?? long.MinValue;
             s_BuiltMeasure = s_Measure;
@@ -158,10 +224,101 @@ namespace OpenSquare.UI
             };
         }
 
+        /// <summary>The legend of a proposal's map (issue #757).</summary>
+        static IEnumerable<MapLegend.Entry> ProposalEntries(Proposal p)
+        {
+            // TRANSLATORS: A map lens title in the opinion overlay: these residents support a proposal. Short text: keep the translation short too
+            yield return new MapLegend.Entry { Colour = Swatch(1), Name = Translations.T("Support it") };
+            yield return new MapLegend.Entry { Colour = Swatch(0), Name = Translations.T("Undecided") };
+            // TRANSLATORS: A map lens title in the opinion overlay: these residents object to a proposal. Short text: keep the translation short too
+            yield return new MapLegend.Entry { Colour = Swatch(-1), Name = Translations.T("Object to it") };
+            yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Nobody lives here") };
+            yield return new MapLegend.Entry
+            {
+                Colour = UiColours.Clear,
+                // TRANSLATORS: A row in the opinion overlay's legend. {0} is a proposal's title; a click goes back to the map of the mayor's approval
+                Name = Translations.T("Showing: {0} (click for the mayor's approval)", p.Title.ToString()),
+                IsPicked = () => false,
+                Pick = () => s_Measure = OpinionMap.Approval,
+            };
+        }
+
+        /// <summary>The count by area under the legend: a name and a bar each, the figures on mouse-over, then the interest groups' sides.</summary>
+        static void FillAreas(PoliticsWorld world, Proposal p)
+        {
+            if (s_AreaRows == null) return;
+            s_AreaRows.Clear();
+            s_AreaRows.SetShown(p != null && s_Areas != null && s_Areas.Town.Electors > 0);
+            if (p == null || s_Areas == null) return;
+            foreach (ConsultationArea area in s_Areas.Areas)
+            {
+                var row = Ui.Box("os-row");
+                row.Add(Ui.Raw(AreaName(area), "os-tiny", "os-grow"));
+                row.Add(AreaBar(area));
+                row.tooltip = Split(area);
+                s_AreaRows.Add(row);
+            }
+
+            if (PoliticsHud.GroupSides(world, p) is VisualElement sides) s_AreaRows.Add(sides);
+        }
+
+        /// <summary>An area in words: its district, or how far from the proposal (from the middle of the town for one with no place).</summary>
+        internal static string AreaName(ConsultationArea area)
+        {
+            if (area.District > 0) return area.Name;
+            // TRANSLATORS: The land of the town that is in none of the districts the player drew. Short text: keep the translation short too
+            if (!area.IsRing) return Translations.T("Outside the districts");
+            // TRANSLATORS: A ring around a proposal: the homes nearer than {0}, a distance. Short text: keep the translation short too
+            if (area.FromM == 0) return Translations.T("Within {0}", DisplayUnits.Length(area.ToM));
+            // TRANSLATORS: A ring around a proposal: the homes further than {0}, a distance. Short text: keep the translation short too
+            if (area.ToM == 0) return Translations.T("Beyond {0}", DisplayUnits.Length(area.FromM));
+            // TRANSLATORS: A ring around a proposal: the homes between two distances. Short text: keep the translation short too
+            return Translations.T("{0} to {1}", DisplayUnits.Length(area.FromM), DisplayUnits.Length(area.ToM));
+        }
+
+        /// <summary>An area's say in figures.</summary>
+        internal static string Split(ConsultationArea area) =>
+            // TRANSLATORS: How the residents of an area see a proposal; {0}, {1} and {2} are percentages
+            Translations.T("For {0}, against {1}, undecided {2}", Percent(area.ShareBp(area.For)), Percent(area.ShareBp(area.Against)), Percent(area.ShareBp(area.Undecided)));
+
+        static string Percent(int bp) => DisplayUnits.Number(bp / 100.0, "0") + " %";
+
+        /// <summary>Those for, undecided and against, in the map's own colours.</summary>
+        static VisualElement AreaBar(ConsultationArea area)
+        {
+            var bar = Ui.Box("os-politics-bar");
+            bar.style.flexDirection = FlexDirection.Row;
+            bar.style.flexGrow = 0;
+            bar.style.width = 90;
+            Part(area.For, 1);
+            Part(area.Undecided, 0);
+            Part(area.Against, -1);
+            return bar;
+
+            void Part(long electors, double value)
+            {
+                var part = new VisualElement();
+                part.style.width = Length.Percent(area.ShareBp(electors) / 100f);
+                part.style.height = Length.Percent(100f);
+                part.style.backgroundColor = Swatch(value);
+                bar.Add(part);
+            }
+        }
+
         static string Note(PoliticsWorld world)
         {
             if (world == null) return Translations.T("Opinions form once the game's first day begins.");
             if (s_Map == null || s_Map.Households == 0) return Translations.T("No households yet.");
+            if (s_Measure == OpinionMap.OfProposal)
+            {
+                if (s_Areas == null) return string.Empty;
+                // TRANSLATORS: A text in the opinion overlay. {0} is how a whole town sees a proposal ("For 40 %, against 35 %, undecided 25 %")
+                string town = Translations.T("Whole town: {0}", Split(s_Areas.Town));
+                if (s_Areas.Near == null || s_Areas.Near.Electors == 0) return town;
+                // TRANSLATORS: A text in the opinion overlay. {0} is how those living near a proposal see it ("For 10 %, against 65 %, undecided 25 %")
+                return town + "\n" + Translations.T("Its neighbours: {0}", Split(s_Areas.Near));
+            }
+
             if (s_Measure == OpinionMap.Approval)
             {
                 // TRANSLATORS: A text in the opinion overlay. {0} is a value
@@ -211,6 +368,9 @@ namespace OpenSquare.UI
             s_Measure = OpinionMap.Approval;
             s_Legend = null;
             s_LegendMeasure = int.MinValue;
+            s_Proposal = s_BuiltProposal = s_LegendProposal = 0;
+            s_Areas = null;
+            s_AreaRows = null;
         }
 #endif
     }

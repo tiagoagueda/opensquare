@@ -25,7 +25,7 @@ namespace OpenSquare.UI
         (NamedLineKind kind, int number)? m_Other;
 
         (NamedLineKind kind, int number)? m_ShownOther;
-        (uint ferries, uint ropeways, uint funiculars, uint helicopters) m_ShownOthers;
+        (uint ferries, uint ropeways, uint funiculars, uint helicopters, uint seaplanes, uint bases) m_ShownOthers;
 
         /// <summary>A line of one of these kinds, as its chip needs it.</summary>
         struct OtherLine
@@ -38,8 +38,9 @@ namespace OpenSquare.UI
         /// <summary>True when these lines changed (or another was picked) since the panel was drawn; notes the new state.</summary>
         bool OthersChanged(EntityManager em)
         {
-            (uint, uint, uint, uint) versions = (FerryEditor.Version(em), RopewayEditor.Version(em), FunicularLines.Version,
-                HeliShuttleSystem.Of(em.World)?.Lines.Version ?? 0u);
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            (uint, uint, uint, uint, uint, uint) versions = (FerryEditor.Version(em), RopewayEditor.Version(em), FunicularLines.Version,
+                HeliShuttleSystem.Of(em.World)?.Lines.Version ?? 0u, seaplanes?.Lines.Version ?? 0u, seaplanes?.Book.Revision ?? 0u);
             bool linesChanged = !versions.Equals(m_ShownOthers);
             if (!linesChanged && m_Other.Equals(m_ShownOther))
             {
@@ -80,6 +81,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            AddSeaplaneLines(em, result);
             result.Sort((a, b) => a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Number.CompareTo(b.Number));
             return result;
         }
@@ -89,6 +91,7 @@ namespace OpenSquare.UI
             NamedLineKind.Ferry => new Icon(IconKind.Water),
             NamedLineKind.CableCar => new Icon("cable-car"),
             NamedLineKind.Funicular => new Icon(IconKind.Mountain),
+            NamedLineKind.Seaplane => new Icon(IconKind.Departures),
             _ => new Icon("wind"),
         };
 
@@ -100,6 +103,8 @@ namespace OpenSquare.UI
             NamedLineKind.CableCar => Translations.T("Cable car {0}", label),
             // TRANSLATORS: A text in the lines panel. {0} is the label
             NamedLineKind.Funicular => Translations.T("Funicular {0}", label),
+            // TRANSLATORS: A seaplane line in the lines panel. {0} is the label
+            NamedLineKind.Seaplane => Translations.T("Seaplane line {0}", label),
             // TRANSLATORS: A text in the lines panel. {0} is the label
             _ => Translations.T("Helicopter shuttle {0}", label),
         };
@@ -133,6 +138,7 @@ namespace OpenSquare.UI
                 m_List.Add(chip);
             }
 
+            AddSeaplaneBaseChips(em);
             return lines;
         }
 
@@ -288,6 +294,8 @@ namespace OpenSquare.UI
                     };
                 }
 
+                case NamedLineKind.Seaplane: return DescribeSeaplane(em, number);
+
                 default:
                     return null;
             }
@@ -380,6 +388,10 @@ namespace OpenSquare.UI
                         DisplayUnits.Count(f.RidersToday)));
                     break;
                 }
+
+                case NamedLineKind.Seaplane:
+                    SeaplaneFigures(em, number, figures);
+                    break;
 
                 case NamedLineKind.Helicopter:
                 {

@@ -10,6 +10,17 @@ namespace OpenSquare.Tests
     public class CalendarTests
     {
         [Test]
+        public void AMonthStartsOnItsFirstDayBefore1970Too()
+        {
+            foreach (int month in new[] { -841, -13, -12, -1, 0, 11, 12, 672 })
+            {
+                long start = GameCalendar.MonthStartMs(month);
+                Assert.That(GameCalendar.MonthNumber(start), Is.EqualTo(month));
+                Assert.That(GameCalendar.MonthNumber(start - 1), Is.EqualTo(month - 1));
+            }
+        }
+
+        [Test]
         public void PacesGiveOneDayWeekOrMonthPerRealHour()
         {
             const long ticksPerHour = 3600L * SimConstants.TicksPerSecond;

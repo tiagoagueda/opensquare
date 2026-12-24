@@ -247,6 +247,19 @@ class Screen
         }
 
         [Test]
+        public void FindsTheNamesOfFestiveLightsAndCityEvents()
+        {
+            string package = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.festive");
+            List<FoundText> texts = PackageTexts.CalendarTexts(s_Root, package).ToList();
+            FoundText lights = texts.First(t => t.Id == "Christmas lights");
+            Assert.IsTrue(lights.Comments.Any(c => c.Contains("decorated with lights")));
+            FoundText market = texts.Single(t => t.Id == "Weekly market");
+            Assert.AreEqual("Assets/StreamingAssets/Packages/core.festive/calendars/world.toml", market.File);
+            Assert.IsTrue(market.Comments.Any(c => c.Contains("event the city holds")));
+            Assert.IsTrue(PackageTexts.Find(s_Root).Any(t => t.Id == "City run"));
+        }
+
+        [Test]
         public void FindsTheGamesTransportTypeNames()
         {
             string package = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.transport");

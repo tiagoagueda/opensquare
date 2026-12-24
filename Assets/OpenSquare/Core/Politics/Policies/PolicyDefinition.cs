@@ -73,6 +73,9 @@ namespace OpenSquare.Core.Politics.Policies
 
         /// <summary>The share of homes inside the refusal level of airport noise the city insulates, per cent (issue #1422).</summary>
         AirportInsulation = 15,
+
+        /// <summary>What a district specialises in, a <see cref="Districts.DistrictFocusKind"/> from 1 (issue #751, <see cref="Districts.DistrictFocus"/>).</summary>
+        DistrictFocus = 16,
     }
 
     /// <summary>The adjustable number of a policy: its range, default and unit.</summary>
@@ -149,6 +152,20 @@ namespace OpenSquare.Core.Politics.Policies
 
         /// <summary>What the whole town expects of it, per topic, when it is proposed (a district's policy is mostly a local matter).</summary>
         public readonly int[] TownImpactBp = new int[Topics.Count];
+
+        /// <summary>
+        /// For a policy whose value is a choice: what residents feel of each choice on top of
+        /// <see cref="ResidentImpactBp"/>, by choice from <see cref="PolicyValue.Min"/> then topic
+        /// (issue #751: a tourism district is noisier, a farming one is not). Null for the same whatever the choice.
+        /// </summary>
+        public int[][] ResidentChoiceBp;
+
+        /// <summary><see cref="ResidentChoiceBp"/> of a value for a topic; 0 when choices do not differ.</summary>
+        public int ResidentChoice(int value, Topic topic)
+        {
+            int i = value - Value.Min;
+            return ResidentChoiceBp != null && i >= 0 && i < ResidentChoiceBp.Length ? ResidentChoiceBp[i][(int)topic] : 0;
+        }
 
         /// <summary>
         /// Asset date lines it puts in force while enacted ("core.europe-vehicles/city-bus =

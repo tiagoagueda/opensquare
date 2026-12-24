@@ -7,6 +7,7 @@ type = "service"
 zones = []
 model = "model.glb"
 model_units = "m"
+picture = "picture.png"
 width_m = 26.0
 depth_m = 28.0
 height_m = 10.5

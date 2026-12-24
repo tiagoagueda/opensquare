@@ -83,7 +83,7 @@ namespace OpenSquare.Tests
             Assert.That(kit.MouthEdge, Is.EqualTo(own.MouthEdge));
             Assert.That(kit.GiveWayTeeth, Is.EqualTo(own.GiveWayTeeth));
             Assert.That(kit.LaneArrows, Is.EqualTo(own.LaneArrows));
-            SpeedSignStyle ownSigns = SpeedSignStyles.UnitedStates, signs = Us().Signs;
+            SpeedSignStyle ownSigns = SignConventionsTests.Shipped().Get("us").Imperial, signs = Us().Signs;
             Assert.That(signs.Limits, Is.EquivalentTo(ownSigns.Limits));
             Assert.That(signs.ModelPrefix, Is.EqualTo(ownSigns.ModelPrefix));
             Assert.That(signs.LaneSigns, Is.EqualTo(ownSigns.LaneSigns));
@@ -121,6 +121,7 @@ namespace OpenSquare.Tests
             Assert.That(kit.Units, Is.EqualTo(UnitSystem.Metric));
             Assert.That(kit.Buildings, Is.EqualTo(BuildingRegion.NorthAmerica));
             Assert.That(kit.Culture, Is.EqualTo("canada"));
+            Assert.That(kit.Signs.ModelFor(50f / 3.6f), Is.EqualTo("core.region-north-america/na-ca-speed-limit-50"), "its own km/h plates (#962)");
             Assert.That(kit.Ruleset, Is.EqualTo("core.rules-north-america/north-america"));
             Assert.That(kit.Ruleset, Is.EqualTo(Us().Ruleset), "both countries play by the same rules");
             Assert.That(kit.Currency.Code, Is.EqualTo("CAD"));
@@ -224,6 +225,15 @@ price_scale = 160
         }
 
         [Test]
+        public void AKitNamesItsCalendar()
+        {
+            Assert.That(Us().Calendar, Is.EqualTo("core.festive/north-america"));
+            Assert.That(Parse("id = \"x\"\nname = \"X\"\n", out _).Calendar, Is.Empty);
+            Assert.That(Parse("id = \"x\"\nname = \"X\"\ncalendar = \"china\"\n", out List<string> errors), Is.Null);
+            Assert.That(errors.Single(), Does.Contain("calendar"));
+        }
+
+        [Test]
         public void TheCatalogFindsKitsByIdAndCountryAndALaterOneReplaces()
         {
             var catalog = new RegionKitCatalog();
@@ -250,30 +260,82 @@ price_scale = 160
         }
 
         [Test]
+        public void TheRegionPicksTheMarkingsNotThePlayersUnits()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKit inForce = RegionKitCatalog.InForce;
+            UnitSystem units = DisplayUnits.System;
+            try
+            {
+                var catalog = new RegionKitCatalog();
+                catalog.Add(Us());
+                RegionKitCatalog.Use(catalog);
+                RegionKitCatalog.ChooseNone();
+                DisplayUnits.System = UnitSystem.Imperial;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(RoadMarkingStyles.Vienna), "miles do not repaint a city without a kit (#1406)");
+                RegionKitCatalog.Choose("US", null);
+                DisplayUnits.System = UnitSystem.Metric;
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(catalog.Get("us").Markings));
+            }
+            finally
+            {
+                DisplayUnits.System = units;
+                RegionKitCatalog.Use(before);
+                if (inForce != null && inForce.Countries.Count > 0) RegionKitCatalog.Choose(inForce.Countries[0], null);
+                else RegionKitCatalog.ChooseNone();
+            }
+        }
+
+        [Test]
+        public void AKitThatNamesASignConventionGetsTheMarkingsThatGoWithIt()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKit inForce = RegionKitCatalog.InForce;
+            SignConventions conventions = SignConventions.Current;
+            try
+            {
+                var errors = new List<string>();
+                RegionKit kit = RegionKit.Parse("test.toml", "id = \"named\"\nname = \"Named\"\ncountries = [\"US\"]\nunits = \"imperial\"\nsigns = \"us\"\n", errors);
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+                Assert.That(kit.Signs, Is.Null);
+                Assert.That(kit.Markings, Is.Null);
+                SignConventions.Current = SignConventionsTests.Shipped();
+                var catalog = new RegionKitCatalog();
+                catalog.Add(kit);
+                RegionKitCatalog.Use(catalog);
+                RegionKitCatalog.Choose("US", null);
+                Assert.That(RoadMarkingStyles.Active, Is.SameAs(RoadMarkingStyles.UnitedStates));
+            }
+            finally
+            {
+                SignConventions.Current = conventions;
+                RegionKitCatalog.Use(before);
+                if (inForce != null && inForce.Countries.Count > 0) RegionKitCatalog.Choose(inForce.Countries[0], null);
+                else RegionKitCatalog.ChooseNone();
+            }
+        }
+
+        [Test]
         public void UsingACatalogRegistersItsStylesAndTheNextCatalogTakesThemAway()
         {
             RegionKitCatalog before = RegionKitCatalog.Current;
             RegionKitCatalog.Use(null); // the running game's kits (core.kit-us in Unity) are not this test's
-            int signs = SpeedSignStyles.All.Count, markings = RoadMarkingStyles.All.Count;
+            int markings = RoadMarkingStyles.All.Count;
             try
             {
                 var first = new RegionKitCatalog();
                 first.Add(Us());
                 RegionKitCatalog.Use(first);
-                Assert.That(SpeedSignStyles.All.Count, Is.EqualTo(signs + 1));
                 Assert.That(RoadMarkingStyles.All.Count, Is.EqualTo(markings + 1));
-                Assert.That(SpeedSignStyles.For(UnitSystem.Imperial), Is.SameAs(first.Get("us").Signs));
                 Assert.That(RoadMarkingStyles.For("us"), Is.SameAs(first.Get("us").Markings));
 
                 // A reload gives a new catalog: styles never stack.
                 var second = new RegionKitCatalog();
                 second.Add(Us());
                 RegionKitCatalog.Use(second);
-                Assert.That(SpeedSignStyles.All.Count, Is.EqualTo(signs + 1));
                 Assert.That(RoadMarkingStyles.All.Count, Is.EqualTo(markings + 1));
-                Assert.That(SpeedSignStyles.All, Has.No.Member(first.Get("us").Signs));
+                Assert.That(RoadMarkingStyles.All, Has.No.Member(first.Get("us").Markings));
                 RegionKitCatalog.Use(null);
-                Assert.That(SpeedSignStyles.All.Count, Is.EqualTo(signs));
                 Assert.That(RoadMarkingStyles.All.Count, Is.EqualTo(markings));
             }
             finally
@@ -312,25 +374,24 @@ price_scale = 160
         }
 
         [Test]
-        public void UsingACatalogRegistersItsRailBoardsAndTakesThemAway()
+        public void AKitsRailBoardsShowOnlyWhileItIsInForce()
         {
             RegionKitCatalog before = RegionKitCatalog.Current;
             RegionKitCatalog.Use(null);
-            int boards = Core.Rail.RailBoardStyles.All.Count;
             try
             {
                 var catalog = new RegionKitCatalog();
                 catalog.Add(Us());
                 RegionKitCatalog.Use(catalog);
-                Assert.That(Core.Rail.RailBoardStyles.All.Count, Is.EqualTo(boards + 1));
-                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Imperial), Is.SameAs(catalog.Get("us").RailBoards));
-                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Metric), Is.SameAs(Core.Rail.RailBoardStyles.Metric));
-                RegionKitCatalog.Use(null);
-                Assert.That(Core.Rail.RailBoardStyles.All.Count, Is.EqualTo(boards));
-                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Imperial), Is.SameAs(Core.Rail.RailBoardStyles.Imperial));
+                RegionKitCatalog.Choose("US", null);
+                Assert.That(Core.Rail.RailBoardStyles.InForce(UnitSystem.Imperial), Is.SameAs(catalog.Get("us").RailBoards));
+                RegionKitCatalog.ChooseNone();
+                Assert.That(Core.Rail.RailBoardStyles.InForce(UnitSystem.Imperial), Is.SameAs(Core.Rail.RailBoardStyles.Imperial));
+                Assert.That(Core.Rail.RailBoardStyles.InForce(UnitSystem.Metric), Is.SameAs(Core.Rail.RailBoardStyles.Metric));
             }
             finally
             {
+                RegionKitCatalog.ChooseNone();
                 RegionKitCatalog.Use(before);
             }
         }

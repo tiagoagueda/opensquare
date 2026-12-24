@@ -222,6 +222,31 @@ namespace OpenSquare.Tests
             Assert.That(visits.Any(v => v.Type == GroundVehicles.ApronBus), "and its turn is drawn with them");
         }
 
+        [Test]
+        public void AStandThatBoardsByBusStillWaitsForItsTug()
+        {
+            Airport a = Preset("international");
+            AirportPart contact = a.Plan.Stands().First(s => s.Stand == StandKind.Contact && LayoutOf(a).Ground.NeedsRoad(s.Id));
+            foreach (AirportPart g in a.Plan.Of(AirportPartKind.GateLounge).ToList()) a.Plan.Remove(g.Id);
+            Assert.AreEqual(StandKind.Remote, AirportTerminals.BoardsAs(a.Plan, contact));
+            var pools = Enumerable.Repeat(50, GroundVehicles.PoolCount).ToArray();
+            pools[(int)GroundPool.Tug] = 0;
+            var setting = new Turnaround.Setting { Stand = StandKind.Remote, NoseIn = GroundVehicles.NoseIn(contact), Fuel = FuelSupply.Hydrant, Pools = pools };
+            Assert.AreEqual(Turnaround.NoVehicleWaitMin, Turnaround.Work(A320, setting).Step(TurnTask.Close).Waited, 1e-9, "the plane is nose-in: it waits for a tug, however it boards");
+            setting.NoseIn = false;
+            Assert.AreEqual(0, Turnaround.Work(A320, setting).Step(TurnTask.Close).Waited, "a true remote stand is power-in, power-out");
+            Assert.AreEqual(Turnaround.NoVehicleWaitMin, Turnaround.Work(A320, new Turnaround.Setting { Stand = StandKind.Contact, Bridges = 1, Pools = pools }).Step(TurnTask.Close).Waited, 1e-9);
+
+            // As the flights work it out: the same turn is longer without a tug at the stand's yard.
+            a.Today = 0;
+            double with = GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited;
+            var jet = new AircraftType { FullId = "test/jet", Wingspan = 35.8, Length = 37.57, Seats = 180 };
+            double seconds = a.ToAirfield().TurnaroundSeconds(jet, contact.Id, 0);
+            a.Layout.Ground.YardOf(contact.Id).Available[(int)GroundPool.Tug] = 0;
+            Assert.That(a.ToAirfield().TurnaroundSeconds(jet, contact.Id, 0), Is.GreaterThan(seconds + 60), "the flights' own turn");
+            Assert.That(GroundMovements.TurnOf(a, contact, A320).Step(TurnTask.Close).Waited, Is.GreaterThan(with));
+        }
+
         // ---------------------------------------------------------------- money and handlers
 
         [Test]
@@ -323,11 +348,13 @@ namespace OpenSquare.Tests
             Assert.That(catering.Route.Count, Is.GreaterThanOrEqualTo(2), "an agent drives from its yard");
             Assert.That(catering.DriveMin, Is.GreaterThan(0));
 
+            var traffic = new GroundTraffic(layout.Ground);
+            traffic.Begin(1, stand.Id, visits, 0, -3_600);
             var poses = new List<GsePose>();
-            GroundMovements.Poses(visits, (catering.Arrive + catering.Leave) / 2, poses);
+            traffic.Poses(1, (catering.Arrive + catering.Leave) / 2 * 60, poses);
             Assert.That(poses.Any(p => p.Model == catering.Model && Math.Abs(p.X - catering.X) < 0.01f && Math.Abs(p.Z - catering.Z) < 0.01f), "at its place during its task");
             poses.Clear();
-            GroundMovements.Poses(visits, catering.Arrive - catering.DriveMin / 2, poses);
+            traffic.Poses(1, (catering.Arrive - catering.DriveMin / 2) * 60, poses);
             Assert.That(poses.Any(p => p.Model == catering.Model && Math.Abs(p.X - catering.X) + Math.Abs(p.Z - catering.Z) > 1f), "on its way before");
             Assert.That(poses.Select(p => p.Model).All(m => m.StartsWith(GroundVehicles.VehiclesPack + "/", StringComparison.Ordinal) || m.StartsWith(GroundVehicles.PropsPack + "/", StringComparison.Ordinal)));
 

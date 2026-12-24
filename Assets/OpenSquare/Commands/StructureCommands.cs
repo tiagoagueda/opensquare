@@ -68,6 +68,13 @@ namespace OpenSquare.Commands
 
             TransportOwner owner = RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
+            if (BuildRoadCommand.MotorwayRefusal(entityManager, Section, free) is string motorway) // #654
+            {
+                Outcome = new RoadNetworkEditor.ShareOutcome { Problem = ShareProblem.BadSection };
+                Reason = RoadCharges.Refuse(entityManager, Issuer, motorway);
+                return;
+            }
+
             long paving = 0;
             if (!free)
             {

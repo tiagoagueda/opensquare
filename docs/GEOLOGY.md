@@ -45,10 +45,13 @@ reads the map's tile caches. A few thousand columns per update are fine.
 - **Units.** The map's `geology` category layer holds one
   `GeologyUnit` per 64 m cell (8 terrain cells). Each unit
   (`GeologyUnits`) is a typical sequence of layers down to bedrock, a water
-  table rule and the deposits it may hold. The 15 built-in units broadly
+  table rule and the deposits it may hold. The first 15 built-in units broadly
   cover Europe: alluvium, coastal marsh, dune sand, glacial till, clay vale,
   chalk, limestone (karst), sandstone, marl basin, granite, schist,
-  volcanic, coal measures, peat bog and salt basin. Numbers are part of the
+  volcanic, coal measures, peat bog and salt basin. Two come from landforms of
+  other climates (issue #961): **salt flat**, a crust of rock salt over clay
+  with salt water a metre down, and **laterite**, thin soil over hard red
+  gravel and deep clay, with brick clay and some ore. Numbers are part of the
   save format; only add new ones.
 - **Materials.** 19 `GroundMaterial`s from made ground and topsoil
   through clay, sand, gravel, chalk and marl to limestone, granite and
@@ -85,6 +88,14 @@ stored; it is regenerated, and only changes save. The land cover a new
 invented map starts with reads it (issue #956, [MAPS.md](MAPS.md) "Woods,
 heath and rock on invented maps"): bog and marsh ground become wetland, hard
 rock on steep ground crags, and poor parent rock heath.
+
+On a map with landforms (issue #961, [MAPS.md](MAPS.md) "Landforms by
+climate and rock") the rock decides where some of them lie (karst on
+limestone and chalk, mesas on sandstone and limestone, volcanoes and lava on
+volcanic ground), and they change the unit on top (`GeologyGenerator.Landforms`):
+dune sand under dunes, salt flat on the pans, volcanic ground under a cone,
+laterite where hard rock has weathered in heat and rain. River silts, marshes
+and bogs stay. Maps without landforms keep the layer they had.
 
 ### Real maps
 

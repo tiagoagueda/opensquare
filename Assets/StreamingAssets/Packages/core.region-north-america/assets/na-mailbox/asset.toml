@@ -12,6 +12,7 @@ depth_m = 0.56
 height_m = 1.31
 storeys = 1
 icon = "mail"
+props_menu = true
 available = "1900"
 regions = ["north-america"]
 

@@ -16,6 +16,12 @@ namespace OpenSquare.Core.Politics
         /// <summary>The measure for approval of the mayor; 0 to 7 are the topics' satisfaction (<see cref="Topic"/>).</summary>
         public const int Approval = -1;
 
+        /// <summary>The measure for a proposal: how far each household is for or against it (<see cref="ForProposal(Electorate, Proposal)"/>, issue #757).</summary>
+        public const int OfProposal = -2;
+
+        /// <summary>The stance shown as wholly for or against; one that counts as neither (<see cref="PoliticsWorld.StanceThreshold"/>) stays pale.</summary>
+        public const double FullStance = 6_000;
+
         /// <summary>At most this many grid points a side; larger towns get coarser cells.</summary>
         public const int MaxCells = 256;
 
@@ -79,7 +85,20 @@ namespace OpenSquare.Core.Politics
         /// <paramref name="voters"/>, as <see cref="Electorate"/> keeps them)
         /// over the land their homes cover.
         /// </summary>
-        public static OpinionMap Build(IReadOnlyList<VoterHousehold> voters, IReadOnlyList<HouseholdOpinion> opinions, int measure)
+        public static OpinionMap Build(IReadOnlyList<VoterHousehold> voters, IReadOnlyList<HouseholdOpinion> opinions, int measure) =>
+            Build(voters, opinions, measure, k => ValueOf(opinions[k], measure));
+
+        /// <summary>Who supports and who objects to a proposal, over the land (issue #757): each household's stance as the consultation counts it.</summary>
+        public static OpinionMap ForProposal(Electorate electorate, Proposal proposal) =>
+            ForProposal(electorate?.Voters ?? Array.Empty<VoterHousehold>(), electorate?.Opinions ?? Array.Empty<HouseholdOpinion>(), proposal);
+
+        public static OpinionMap ForProposal(IReadOnlyList<VoterHousehold> voters, IReadOnlyList<HouseholdOpinion> opinions, Proposal proposal) =>
+            Build(voters, opinions, OfProposal, k => ValueOfStance(Electorate.StatedStance(opinions[k], voters[k], proposal)));
+
+        /// <summary>A stance as the map shows it, -1 (against) to 1 (for).</summary>
+        public static double ValueOfStance(int stance) => Math.Max(-1.0, Math.Min(1.0, stance / FullStance));
+
+        static OpinionMap Build(IReadOnlyList<VoterHousehold> voters, IReadOnlyList<HouseholdOpinion> opinions, int measure, Func<int, double> valueOf)
         {
             int n = Math.Min(voters.Count, opinions.Count);
             double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
@@ -121,7 +140,7 @@ namespace OpenSquare.Core.Politics
             {
                 VoterHousehold v = voters[k];
                 if (v.Electors <= 0 || opinions[k] == null) continue;
-                double value = ValueOf(opinions[k], measure);
+                double value = valueOf(k);
                 map.Households++;
                 total += value * v.Electors;
                 totalWeight += v.Electors;

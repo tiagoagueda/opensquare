@@ -12,6 +12,7 @@ depth_m = 1.55
 height_m = 3.0
 storeys = 1
 icon = "home"
+props_menu = true
 regions = ["south-east-asia"]
 available = "1900"
 

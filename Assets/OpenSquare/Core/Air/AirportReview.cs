@@ -306,7 +306,7 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart b in plan.Parts)
             {
                 float height = HeightOf(b);
-                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm) continue;   // a farm's is AirportFuel.Check's (a limit)
+                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm || AtcParts.Frangible(b)) continue;   // a farm's is AirportFuel.Check's (a limit); a glide path has to stand there (#1448)
                 // Under each runway's transitional surface (issue #1419).
                 foreach (LaidRunway lr in layout.Runways)
                 {
@@ -632,6 +632,7 @@ namespace OpenSquare.Core.Air
                 if (!s.Has(AirportPart.LegacySize) && letter < design.Letter) continue;
                 Turnaround.Setting here = setting;
                 here.Stand = AirportTerminals.BoardsAs(plan, s, day, r);   // a contact stand whose bridges reach no gate boards by bus (#1416)
+                here.NoseIn = GroundVehicles.NoseIn(s);   // its tug all the same (#1455)
                 here.Bridges = s.Bridges;
                 here.Fuel = FuelOf(plan, s, day);
                 // Its yard's vehicles, shared at the busiest with every other stand the yard serves (#1417 follow-up).
@@ -836,7 +837,7 @@ namespace OpenSquare.Core.Air
             return best;
         }
 
-        static bool InsidePolygon(IReadOnlyList<(float x, float z)> poly, (float x, float z) p)
+        internal static bool InsidePolygon(IReadOnlyList<(float x, float z)> poly, (float x, float z) p)
         {
             bool inside = false;
             for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)

@@ -1,0 +1,13 @@
+# The shapes climate and rock give invented maps (issue #961; docs/MAPS.md "Landforms"):
+# dunes, mesas, dry river beds, salt flats, glacial valleys, karst, volcanoes, winding rivers
+# and red earth. It is data only: a package adds its own with a landforms/*.toml of its own,
+# and one with the same id replaces these.
+id = "core.landforms"
+name = "Landforms"
+description = "The shapes of the land each climate and rock makes on generated maps: dunes, glacial valleys, sinkholes, volcanoes and more."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"

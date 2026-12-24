@@ -664,6 +664,7 @@ namespace OpenSquare.Core.Transport
             if (t.IsUndergroundDepot && !(t.PlatformMetres > 0f))
                 problems.Add("an underground depot needs platform_metres (the length of its stabling roads)");
             Transit.DepotYards.Check(t, problems);
+            Freight.TerminalLayouts.Check(t, problems);
             TransportNeeds.Check(t, problems);
         }
 
@@ -741,6 +742,10 @@ namespace OpenSquare.Core.Transport
 
                     value = texts;
                 }
+            }
+            else if (type == typeof(Freight.DeclaredPart[]))
+            {
+                if (Freight.TerminalLayouts.TryRead(raw, out Freight.DeclaredPart[] parts, out expected)) value = parts;
             }
             else if (type == typeof(int[]))
             {

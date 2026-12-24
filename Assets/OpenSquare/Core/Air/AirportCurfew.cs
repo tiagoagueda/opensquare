@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace OpenSquare.Core.Air
 {
@@ -136,8 +137,9 @@ namespace OpenSquare.Core.Air
     /// The <see cref="IMovementGate"/> of a curfew: told the calendar's hour
     /// (<see cref="SetTime"/>), it counts each airport's movements in the hour
     /// and closes it when the hour is banned or the movements reach what
-    /// <see cref="AirportCurfew.AllowedPerHour"/> lets through. Counts are not saved:
-    /// a game loaded part way through an hour starts that hour's count afresh.
+    /// <see cref="AirportCurfew.AllowedPerHour"/> lets through. The counts are saved
+    /// with the flights (issue #1436), so a game loaded or joined part way through
+    /// an hour closes the airport when the others do.
     /// </summary>
     public sealed class CurfewGate : IMovementGate
     {
@@ -167,13 +169,48 @@ namespace OpenSquare.Core.Air
             double allowed = Curfew.AllowedPerHour(m_Hour, usual);
             if (allowed >= usual) return false; // the airport flies fewer than the curfew allows anyway
             m_Counts.TryGetValue(airfieldId, out int done);
-            return done + 1e-9 >= Math.Floor(allowed + 1e-9);
+            // At least one where the hour allows any (issue #1436: a quiet hour's quota may be under one; the arrivals are thinned to it on average).
+            return !(allowed > 0) || done + 1e-9 >= Math.Max(1, Math.Floor(allowed + 1e-9));
         }
 
         public void Moved(long airfieldId)
         {
             m_Counts.TryGetValue(airfieldId, out int done);
             m_Counts[airfieldId] = done + 1;
+        }
+
+        /// <summary>Forgets the hour's counts (a new game, or a save without them).</summary>
+        public void Clear()
+        {
+            m_Counts.Clear();
+            m_AbsoluteHour = long.MinValue;
+        }
+
+        /// <summary>Writes the hour's number and each airport's count in it, by id.</summary>
+        public void Write(BinaryWriter w)
+        {
+            var ids = new List<long>(m_Counts.Keys);
+            ids.Sort();
+            w.Write(m_AbsoluteHour);
+            w.Write(ids.Count);
+            foreach (long id in ids)
+            {
+                w.Write(id);
+                w.Write(m_Counts[id]);
+            }
+        }
+
+        /// <summary>Puts back what <see cref="Write"/> wrote.</summary>
+        public void Read(BinaryReader r)
+        {
+            Clear();
+            m_AbsoluteHour = r.ReadInt64();
+            int airports = r.ReadInt32();
+            for (int i = 0; i < airports; i++)
+            {
+                long id = r.ReadInt64();
+                m_Counts[id] = r.ReadInt32();
+            }
         }
 
         /// <summary>The movements counted for an airport in the hour so far.</summary>

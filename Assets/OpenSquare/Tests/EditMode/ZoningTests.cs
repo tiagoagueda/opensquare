@@ -747,6 +747,61 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AChosenBuildingGoesUpOnAPlotItFitsAndIsRefusedWithTheReasonElsewhere()
+        {
+            // Issue #707.
+            string Model(string id, string zone, double height, int storeys) => System.FormattableString.Invariant(
+                $"id = \"{id}\"\ntype = \"residential\"\nzones = [\"{zone}\"]\nmodel = \"model.glb\"\nwidth_m = 6\ndepth_m = 9\nheight_m = {height}\nstoreys = {storeys}\n[capacity]\nhouseholds = 1\n");
+            var files = new Dictionary<string, string>
+            {
+                ["assets/house/asset.toml"] = Model("house", "residential", 7, 3), ["assets/house/model.glb"] = "glb",
+                ["assets/tower/asset.toml"] = Model("tower", "residential", 30, 3), ["assets/tower/model.glb"] = "glb",
+                ["assets/farm/asset.toml"] = Model("farm", "agricultural", 7, 3), ["assets/farm/model.glb"] = "glb",
+            };
+            using ModPackage package = ModPackage.FromMemory("id = \"test.town\"\nname = \"Test town\"\nversion = \"1.0.0\"\n", files);
+            using var world = new World("Zoning test");
+            EntityManager em = world.EntityManager;
+            ZoneCatalog.Set(new[] { Houses(0) }, new ConstructionRules());
+            MapSession.Open(ZonedMap(ZoneCatalog.Zones[0]), "test");
+            var roads = new RoadEdgeList();
+            roads.AddStraight(new float3(-200f, 10f, 0f), new float3(200f, 10f, 0f));
+            PlotService.RoadsOverride = roads;
+            world.CreateSystem<SimClockSystem>();
+            var apply = world.CreateSystemManaged<ApplyCommandsSystem>();
+            try
+            {
+                Core.Assets.AssetCatalog.Use(Core.Assets.AssetCatalog.Build(new[] { package }));
+                float2 at = PlotService.Get(em, MapSession.Current).Plots[0].Area.Centre;
+                PlaceBuildingCommand Build(string id)
+                {
+                    var command = new PlaceBuildingCommand(at, id);
+                    Assert.That(command.Validate(), Is.Null);
+                    CommandQueue.Enqueue(command);
+                    apply.Update();
+                    return command;
+                }
+
+                PlaceBuildingCommand tower = Build("test.town/tower");
+                Assert.That(tower.Placed, Is.EqualTo(Entity.Null));
+                Assert.That(tower.Reason, Is.EqualTo(GrowableFit.Text(GrowableRefusal.TooTall)));
+                Assert.That(Build("test.town/farm").Reason, Is.EqualTo(GrowableFit.Text(GrowableRefusal.WrongZone)));
+                Assert.That(Build("test.town/nothing").Reason, Is.Not.Null);
+
+                PlaceBuildingCommand house = Build("test.town/house");
+                Assert.That(house.Reason, Is.Null);
+                Assert.That(house.Placed, Is.Not.EqualTo(Entity.Null));
+                Assert.That(em.GetComponentData<Building>(house.Placed).AssetKey, Is.EqualTo(Core.Assets.AssetCatalog.KeyOf("test.town/house")));
+                Assert.That(em.HasComponent<UnderConstruction>(house.Placed), Is.True, "a building site like any other");
+                Assert.That(Build("test.town/house").Placed, Is.EqualTo(Entity.Null), "the plot is taken");
+                Assert.That(new PlaceBuildingCommand(at, new string('x', 300)).Validate(), Is.Not.Null);
+            }
+            finally
+            {
+                Core.Assets.AssetCatalog.Use(null);
+            }
+        }
+
+        [Test]
         public void APartBuiltSiteIsClearedQuickerThanAFinishedBuildingComesDown()
         {
             GameSetup.Current = new GameSetup();

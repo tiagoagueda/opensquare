@@ -150,6 +150,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheHeliportPartsAreTheSizesTheGameScales()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            foreach (string id in new[] { Core.Air.HeliportPieces.Pad, Core.Air.HeliportPieces.Vertipad, Core.Air.HeliportPieces.Stand, Core.Air.HeliportPieces.Charger,
+                Core.Air.HeliportPieces.FireStation, Core.Air.HeliportPieces.FirePost, Core.Air.HeliportPieces.Deck, Core.Air.HeliportPieces.Column, Core.Air.HeliportPieces.Core })
+            {
+                Assert.That(a.ContainsKey(id.Substring(Airports.Length + 1)), Is.True, id);
+            }
+
+            foreach (string id in new[] { "heli-pad", "vertipad" })
+            {
+                Assert.That(a[id].WidthMetres, Is.EqualTo(Core.Air.HeliportDesign.Size(13.0).Site).Within(0.01), id);
+                Assert.That(a[id].DepthMetres, Is.EqualTo(a[id].WidthMetres).Within(0.01), id);
+                Assert.That(a[id].HeightMetres, Is.LessThan(0.25), "nothing on a pad stands above 25 cm (Annex 14)");
+            }
+
+            Assert.That(a["heli-stand"].WidthMetres, Is.EqualTo(13.0 * 1.2).Within(0.1));
+            Assert.That(a["heli-charger"].WidthMetres, Is.EqualTo(2.0).Within(0.05));
+            Assert.That(a["heli-fire-station"].WidthMetres, Is.EqualTo(14.0).Within(0.05));
+            Assert.That(a["heli-fire-station"].DepthMetres, Is.EqualTo(10.0).Within(0.05));
+            Assert.That(a["heli-deck"].HeightMetres, Is.EqualTo(Core.Air.HeliportPieces.DeckM).Within(0.01));
+            Assert.That(a["heli-column"].HeightMetres, Is.EqualTo(Core.Air.HeliportPieces.ColumnM).Within(0.01));
+            Assert.That(a["heli-core"].HeightMetres, Is.EqualTo(Core.Air.HeliportPieces.CoreM).Within(0.01));
+
+            var gbas = new Core.Air.AirportPart { Kind = Core.Air.AirportPartKind.Gbas };
+            Assert.That(Core.Air.AtcParts.DefaultAsset(gbas), Is.EqualTo(Airports + "/gbas-station"));
+            Assert.That(a["gbas-station"].WidthMetres, Is.EqualTo(Core.Air.AtcParts.Size(gbas).x).Within(0.2));
+            Assert.That(a["gbas-station"].HeightMetres, Is.LessThanOrEqualTo(Core.Air.AtcParts.HeightOf(gbas)));
+        }
+
+        [Test]
         public void RadarsAndTheWindsockMastMove()
         {
             Assert.That(Nodes("surveillance-radar"), Does.Contain("antenna"));
@@ -177,7 +208,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Airports));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(39), "the passenger heliport (#425), the balloon crew hut (#890) and the navigation aids, tower tiers, fuel parts, cargo shed and piers of #1425 among them");
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(49), "the heliport and vertiport parts and the GBAS station of #1443, the passenger heliport (#425), the balloon crew hut (#890) and the navigation aids, tower tiers, fuel parts, cargo shed and piers of #1425 among them");
             }
             finally
             {

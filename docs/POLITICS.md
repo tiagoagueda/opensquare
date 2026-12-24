@@ -17,6 +17,7 @@ the rules each country sets (elections, seats, what needs a vote) are in
 | `Scripting/PoliticsSystem.cs` | Starts politics on the first tick, steps it each calendar day, posts its news, carries out what it enacts |
 | `Commands/PoliticsCommands.cs` | Player actions, and `PoliticalGate` for decisions that need a vote (taxes, fees, loans, transit lines) |
 | `UI/Politics/PoliticsHud.cs` | The politics panel (toolbar button, key P) |
+| `Core/Politics/MayorLegacy.cs`, `WinBack.cs`, `UI/Politics/LegacyView.cs`, `OppositionGoals.cs` | The record of the mayors' terms (issue #656) and the opposition's goals (issue #764) |
 | `Tests/EditMode/PoliticsModelTests.cs` | Model tests; run in Unity and with `dotnet test DotNet/OpenSquare.Pure.sln` |
 | `Core/Politics/Agreements.cs`, `Commands/AgreementCommands.cs`, `Simulation/Economy/AgreementSystem.cs` | Agreements with the neighbours and the region (issue #336): kinds, negotiation, monthly money, saving |
 | `Core/Politics/Governance` | The government hierarchy: offices, who appoints whom, what each office may do. See [GOVERNANCE.md](GOVERNANCE.md) |
@@ -60,6 +61,61 @@ household reaches stay untinted. Red is against, pale is undecided, blue
 approves. It shows approval of the mayor; the legend's last row switches
 it to satisfaction with one topic at a time. It is rebuilt once a game day
 while shown (at most every two seconds) and only reads `Electorate`.
+
+**Consultations on the map** (issue #757). An open proposal's card has a
+button that turns the Opinion map to it and moves the camera to its place:
+blue where the households support it, pale where they are undecided, red
+where they object (`OpinionMap.ForProposal`, by each household's stance as the
+consultation counts it, `Electorate.StatedStance`). Under the legend each area
+has a bar with its figures on mouse-over (`ConsultationAreas`): the districts
+the players drew, the most opposed first, or, in a town with none, rings
+around the proposal's place (around the middle of the town for a proposal
+with no place). The areas add up to the town's own count, and the legend also
+gives those within the proposal's reach and the sides the interest groups
+take. The legend's last row goes back to the mayor's approval.
+Not yet: how each area's view moved while the consultation ran.
+
+**Interest groups** (issue #756, `InterestGroup`, `PoliticsWorld.Groups.cs`).
+Residents organise: a neighbourhood association per district the players drew
+or, where none is drawn, per square kilometre (named after its main street),
+where at least 50 electors live; the town's business association; and its
+environmental group (20 members each). Who belongs is worked out each day from
+the household: homeowners and people over 45 join their association more often, those
+who earn well above the town's mean the business association, those with green
+views and more schooling the environmental group. A household may belong to
+several.
+
+- *Demands.* Each term a group asks for up to three things, in the terms
+  campaign promises are made in: an association its members' two worst
+  worries, businesses a frozen or lower business tax, jobs or commutes, the
+  environmental group cleaner air, parks or public transport. "Improve" is
+  measured on the group's own members, and a park or school counts for the
+  association whose area it stands in. A contested project an association or
+  the environmental group objects to becomes a demand to stop it.
+- *Mood.* A group's mood towards the mayor starts neutral and moves each month
+  with what it asked and got, or still waits for after half a year; decisions
+  on proposals it took a side on move it at once. A new mayor inherits a
+  quarter of it. The mood moves its members' approval by at most 10 points
+  either way (`GroupApprovalBp`), a part of its own in the approval's reasons.
+- *Sides.* On each proposal a group is for, against or silent, by its
+  members' stances and what it stands for; an association speaks only when a
+  tenth of its members live within reach. Its side moves its members' answer
+  in the consultation, petitions and referendum (`GroupStanceShift`). When a
+  party weighs what voters think before a vote, those the groups moved count by
+  their share of the whole town, so a small group does not speak for a town
+  that is mostly undecided.
+- *Endorsements.* In the campaign each group backs the party that answers it
+  best: closeness, trust, promises that match its demands, and its mood for
+  the mayor's party. It is worth about a kept promise to its members
+  (`GroupEndorsement`) and is looked at daily, so a promise can win one. The
+  Interest groups tab has a button on each demand to promise it.
+
+The town's two groups and its three largest associations make the news.
+Neighbouring municipalities with their own politics have groups too. Groups
+are saved from politics version 16; who belongs and the sides are not, as
+they are counted again each day. Not yet: rules for groups in the ruleset,
+meeting a group between elections, and the groups' part among the reasons a
+referendum gives for its result (they move its votes).
 
 **Opinion over time** (issue #755). On the first day with electors and then
 on the first of each month, politics keeps the town's satisfaction with each
@@ -199,6 +255,30 @@ build, a tax cut, more jobs or stopping a project is done or not; an
 "improve" promise fills as satisfaction rises towards the 3 points it needs;
 a tax freeze or no new debt fills with the time it has held and empties the
 moment it no longer does. Not yet: other parties' promises as bars.
+
+**The mayor's legacy** (issue #656). Each election, and a motion of no
+confidence that passes, closes the mayor's term and puts it on record
+(`PoliticsWorld.CloseTerm`, at most 200): the party, the days, the monthly
+approval (average, best, last), the mayor's party's promises kept and broken
+in it, and how it ended. The big builds of a term come from the chronicle
+(`MayorLegacy.Landmarks`). A term of the player's after somebody else's is a
+comeback. The record shows in the politics panel's **Legacy** tab, in the
+scenario debrief and on **Retire as mayor** in the pause menu (for the player
+who holds the mayor's office), which changes nothing: the player stays in office or leaves for the main menu. After an
+election a card says how the term that ended went, with a button to the tab.
+Console: `politics legacy`. A save from before terms were recorded works them
+out from its elections, promises and monthly polls (the first starts "before
+records began", and a change by no confidence is not in them). Not yet: a
+chart of approval within a term.
+
+**Winning the office back** (issue #764). In opposition the player has four
+goals, on the goal card and in the campaign tab (`PoliticsWorld.WinBackGoals`,
+console `politics winback`): overtake the mayor's party in the polls, start a
+petition against one of the mayor's proposals, make all three campaign
+promises, and win an interest group's endorsement (where there are groups).
+They are the things an opposition can do; meeting them pays nothing and
+decides nothing, the election does. Winning it back is a comeback in the
+legacy. Not yet: goals of a ruleset's own.
 
 **Campaigns and promises.** The campaign opens 90 days before the
 election. The player picks up to three promises from the list (freeze or
@@ -760,7 +840,7 @@ any by id.
 | `residents_parking` | Residents' parking permits | district | residents park free, or residents only | `policy` | The district's permit scheme (#183); the stricter of the policy's and the district's own |
 | `district_property_tax` | Property tax by district | district | -50 % to +50 % of the rate (+10 %) | `tax_rate` | Property taxes on homes and premises in the district (`EconomyServices.TaxZones`), kept within the tax's legal range; the state's taxes are left alone |
 | `lorry_ban` | Heavy-traffic ban | district | no through lorries, or no lorries | `policy` | Lane permissions (issue #167, `LorryBans.DistrictBan`); the state's roads stay open |
-| `low_traffic` | Low-traffic neighbourhood | district | bollards or bus gates | `policy` | Modal filters on the district's local streets (issue #168), placed by `LowTrafficPlan` |
+| `low_traffic` | Low-traffic neighbourhood | district | bollards or bus gates | `policy` | Modal filters on the district's local streets (issue #168), placed by `LowTrafficPlan`; for an area drawn on the map, a traffic order, see [ROADS.md](ROADS.md) "Low-traffic neighbourhoods" (#735) |
 | `ride_hailing_cap` | Ride-hailing cap | town or district | 0 to 50 cars per 10 000 residents (10); 0 bans | `policy` | Mechanism `ride_hail_cap` (issue #422): the drivers online never pass it; a district's own cap or ban holds for trips starting there (`PolicyEffects.OnDemandAt`) |
 | `ride_hailing_levy` | Ride-hailing levy | town | €0.25 to €5 a trip (€1) | `fees` | Mechanism `ride_hail_levy`: paid by every ride-hailing and robotaxi trip, in the fare, to `fee:on_demand_mobility` |
 | `autonomous_vehicles` | Self-driving vehicles | town or district | banned, with a safety operator, driverless (driverless) | `policy` | Mechanism `autonomous_vehicles` (issue #423): robotaxis, self-driving line vehicles (offered only when not banned city-wide) and private self-driving cars parking themselves (driverless only) |
@@ -769,6 +849,7 @@ any by id.
 | `airport_curfew` | Airport curfew | town | night ban, night ban with shoulder quota, long night ban | `policy` | Mechanism `airport_curfew` (issue #1422): the city's airports take no new movements in the banned hours (`AirTraffic.Gate`), and the contours lose their night weight; see AVIATION.md "Noise, curfews and zoning" |
 | `airport_movement_cap` | Airport movement cap | town | 10 to 200 movements an hour (80) | `policy` | Mechanism `airport_movement_cap`: no more than this many take-offs and landings an hour at each airport |
 | `airport_insulation` | Airport noise insulation | town | 10 to 100 % of the homes inside the refusal level (50) | `policy` | Mechanism `airport_insulation`: a recurring cost (`transport.airports.insulation`), and half the loss from noise taken off those homes |
+| `district_focus` | District focus | district | tourism, technology, port or farming | `policy` | Mechanism `district_focus` (issue #751): what developers build there, see "District focus" below |
 
 Speed limits, parking rules, property taxes and lorry bans read the book
 where they apply, so they follow it at once (and after a load); the lanes
@@ -785,6 +866,30 @@ already put up are left as they are; the policy notes the ones it put up
 when repealed or changed. A one-way street cannot take a filter and is left
 open. Streets built after the policy are not filtered until it is enacted
 again with another value or repealed and enacted.
+
+**District focus** (issue #751; `Core/Districts/DistrictFocus.cs`, tested by
+`DistrictFocusTests`; `Simulation/Zoning/DistrictFocusSession.cs`). A
+district can have one focus, voted like any other policy. It changes how
+likely developers are to build for each use there, never how much the city
+wants in all:
+
+| Focus | Housing | Shops | Offices | Industry | Farming | Also |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tourism | 90 % | 150 % | 110 % | 60 % | 100 % | Its attractions count for a quarter more |
+| Technology | 100 % | 100 % | 150 % | 80 % | 80 % | Broadband matters half as much again; homes let for 5 % more |
+| Port | 80 % | 100 % | 100 % | 150 % | 80 % | |
+| Farming | 70 % | 90 % | 80 % | 80 % | 150 % | Developers leave farm buildings standing |
+
+What residents feel differs by focus (`PolicyDefinition.ResidentChoiceBp`,
+on top of the policy's own `residents`). The district panel shows the four
+as pictures, and the policies that go with the one in force, each proposed
+and voted on its own: parking charges and 30 km/h for tourism, a car
+sharing zone and driverless vehicles for technology, repealing a
+heavy-traffic ban for a port. A port district with no water near says so.
+The focus is drawn on the district's map label, and on banners in the
+district's colour on every second lamp post of its streets
+(`Presentation/Districts/DistrictBannersView.cs`). Nothing new is saved: the
+policy is.
 
 **Scope.** A definition says whether it may hold across the town, in a
 district, or both (a mechanism may allow only districts). A policy can be in
@@ -837,7 +942,7 @@ return {
       scopes = { "district" },            -- "city", "district" or both (default: what the mechanism allows)
       decision = "policy",                -- the ruleset's approvals kind (default "policy")
       mechanism = "speed_limit",          -- none (default), speed_limit, parking_charge, parking_time_limit,
-                                          -- residents_parking, property_tax, lorry_ban, low_traffic
+                                          -- residents_parking, property_tax, lorry_ban, low_traffic, district_focus
       value = { default = 20, min = 20, max = 30, step = 10, neutral = 50, unit = "km/h" },
       -- or a choice: value = { choices = { "Bollards", "Bus gates" }, default = 1 } (values from min, default 1)
       stance = { economy = 0, environment = 40, growth = -10, social = 10 },  -- -100 to 100
@@ -875,7 +980,8 @@ Not built yet: a policies panel (the console's `policy` does it for now),
 policies by time of day, the AI mayor and the opposition proposing
 policies, a low-traffic neighbourhood following streets built after it,
 and parking and tax policies across the whole town (the town's own charge
-and tax rates do that).
+and tax rates do that); focuses of a package's own, and buildings only a
+focus district gets (issue #751).
 
 ## For other systems
 

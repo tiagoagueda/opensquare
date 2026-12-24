@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Transit;
@@ -64,6 +65,27 @@ namespace OpenSquare.Tests
             var errors = new List<string>();
             m_Catalog = AssetCatalog.Build(m_Packages, errors);
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
+        }
+
+        [Test]
+        public void ASavedTrainIsMadeUpAgainAsItWas()
+        {
+            TransitVehicleType own = FreightTrains.Make(m_Catalog.Find(DeDiesel), m_Catalog.Find(DeTank), 7);
+            FreightRunRecord a = FreightRunRecord.Of(3, 1, TerminalServiceKind.Goods, own, StockClass.Oil, 900);
+            Assert.That((a.Locomotive, a.Wagon, a.Wagons), Is.EqualTo((DeDiesel, DeTank, 7)));
+            var stream = new MemoryStream();
+            FreightRunRecord.Write(new BinaryWriter(stream), new[] { a });
+            stream.Position = 0;
+            FreightTrains.Clear(); // a fresh process knows no made-up train
+            TransitVehicleType back = FreightRunRecord.Read(new BinaryReader(stream))[0].OwnTrain(m_Catalog);
+            Assert.That(back.Id, Is.EqualTo(own.Id));
+            Assert.That(back.LengthMetres, Is.EqualTo(own.LengthMetres));
+            Assert.That(back.CargoKg, Is.EqualTo(own.CargoKg));
+
+            a.Wagon = "someone.trains/ghost";
+            Assert.That(a.OwnTrain(m_Catalog), Is.Null, "stock no longer loaded: the service's own train");
+            a.Wagon = DeElectric;
+            Assert.That(a.OwnTrain(m_Catalog), Is.Null, "a locomotive is no wagon");
         }
 
         [TearDown]

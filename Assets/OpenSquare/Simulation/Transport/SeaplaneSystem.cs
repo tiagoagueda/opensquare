@@ -20,7 +20,7 @@ namespace OpenSquare.Simulation.Transport
     /// cost their upkeep a day; the lines (<see cref="SeaplaneLineSet"/>) fly their day each
     /// calendar day, as the helicopter lines do (<see cref="HeliShuttleSystem"/>), and their fares
     /// and costs go to the budget. Bases are placed and removed by <c>PlaceSeaplaneBaseCommand</c>
-    /// and <c>RemoveSeaplaneBaseCommand</c>, lines by <c>AddSeaplaneLineCommand</c> and
+    /// and <c>RemoveSeaplaneBaseCommand</c>, part by part by <c>AddSeaplanePartCommand</c>, lines by <c>AddSeaplaneLineCommand</c> and
     /// <c>RemoveSeaplaneLineCommand</c> (the <c>sea</c> console command). Saved by
     /// <see cref="SeaplaneSaveSection"/>. The logic is in Core (<see cref="SeaplaneReview"/>,
     /// <see cref="SeaplanePresets"/>, <see cref="SeaplaneLineSet"/>); this is the glue to the map and the clock.
@@ -37,6 +37,7 @@ namespace OpenSquare.Simulation.Transport
         public SeaplaneLineSet Lines { get; } = new SeaplaneLineSet();
 
         long m_UpkeepDay = long.MinValue;
+        long m_Hour = long.MinValue;
 
         protected override void OnCreate()
         {
@@ -45,18 +46,39 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            if (Book.Count == 0 && Lines.Count == 0) return;
+            if (Book.Count == 0 && Lines.Count == 0)
+            {
+                if (NoiseMoved) FollowNoise();   // the last base's noise goes with it
+                return;
+            }
+
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             int residents = SystemAPI.TryGetSingleton(out Core.People.PopulationStats pop) ? pop.Residents : 0;
             long today = clock.DayNumber;
             SeaplaneLineSet lines = Lines;
-            lines.Update(clock.CalendarMs, id =>
-                {
-                    SeaplaneBase b = Book.Find(id);
-                    return b != null && b.IsOpenOn(today) ? new SeaplaneStop(b) : (SeaplaneStop?)null;
-                },
-                (a, b) => (float)(HeliShuttles.Km(a, b) * 1.3 / 30.0 * 60.0),
-                residents, id => TransportContent.Current.SeaplaneServices.Find(id), NeedsOf, DepthAt);
+            // Each base once, and only on the ticks that begin a day or an hour (the set asks for none on the others).
+            var stops = new Dictionary<int, SeaplaneStop?>();
+            SeaplaneStop? StopAt(int id)
+            {
+                if (stops.TryGetValue(id, out SeaplaneStop? s)) return s;
+                SeaplaneBase b = Book.Find(id);
+                return stops[id] = b != null && b.IsOpenOn(today) ? StopOf(World, b, today) : (SeaplaneStop?)null;
+            }
+
+            lines.Update(clock.CalendarMs, StopAt, (a, b) => (float)(HeliShuttles.Km(a, b) * 1.3 / 30.0 * 60.0),
+                residents, TypeOf, NeedsOf, DepthAt, null, (a, b) => RouteOf(World, a, b));
+            long hour = clock.CalendarMs / 3_600_000L;
+            if (hour != m_Hour)
+            {
+                m_Hour = hour;
+                lines.SampleHour(clock.CalendarMs, StopAt, TypeOf, HourAt(clock.CalendarMs, today));
+                FollowNoise();
+            }
+            else if (NoiseMoved)
+            {
+                FollowNoise();
+            }
+
             lines.TakeMoney(out long income, out long cost);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             budget?.Receive(FareIncomeLine, income);
@@ -71,7 +93,7 @@ namespace OpenSquare.Simulation.Transport
                 long upkeep = 0;
                 foreach (SeaplaneBase b in Book.Bases)
                 {
-                    if (b.IsOpenOn(today)) upkeep += SeaplanePartCatalog.UpkeepCentsPerYear(b) / 365 * days;
+                    if (b.IsOpenOn(today)) upkeep += SeaplanePartCatalog.UpkeepCentsPerYear(b, today) / 365 * days;
                 }
 
                 if (upkeep > 0) budget?.Pay(UpkeepLine, upkeep);
@@ -130,7 +152,13 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            List<AirportFinding> found = SeaplaneReview.Check(b, DepthAt, Channels(), NeedsOfAsset(preset.DesignAircraft));
+            foreach (AirportPart p in b.Plan.Parts)
+            {
+                if (ShoreRefusal(em, p, editor) is string taken) return taken;
+            }
+
+            if (Of(em.World)?.Book.FullRefusal is string full) return full;
+            List<AirportFinding> found = Findings(em, b);
             return AirportReview.Refuses(found, out string refusal) ? refusal : null;
         }
 
@@ -166,7 +194,9 @@ namespace OpenSquare.Simulation.Transport
             }
 
             costCents = editor ? 0 : SeaplanePartCatalog.PlanPriceCents(b);   // it counts a part of no price at its full one
-            return system.Book.Add(b, out reason);
+            SeaplaneBase placed = system.Book.Add(b, out reason);
+            if (placed != null) NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
+            return placed;
         }
 
         public static SeaplaneSystem Of(World world) => world == null || !world.IsCreated ? null : world.GetExistingSystemManaged<SeaplaneSystem>();
@@ -178,8 +208,8 @@ namespace OpenSquare.Simulation.Transport
     {
         public override string Id => "transport.seaplanes";
 
-        /// <summary>1: the bases then the lines (each with its own format number as written by the book and the lines' sets).</summary>
-        public override int Version => SeaplaneBook.SaveVersion;
+        /// <summary>1: the bases then the lines, which have their own format number. 2: the bases' format number before them too (<see cref="SeaplaneBook.SaveVersion"/>, issues #1437 to #1439).</summary>
+        public override int Version => 2;
 
         public override int Order => 570;
 
@@ -188,6 +218,7 @@ namespace OpenSquare.Simulation.Transport
             SeaplaneSystem system = SeaplaneSystem.Of(w.EntityManager.World);
             w.Out.Write(system != null);
             if (system == null) return;
+            w.Out.Write(SeaplaneBook.SaveVersion);
             system.Book.Write(w.Out);
             w.Out.Write(SeaplaneLineSet.SaveVersion);
             system.Lines.Write(w.Out);
@@ -203,7 +234,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            (system?.Book ?? new SeaplaneBook()).Read(r.In, r.Version);
+            (system?.Book ?? new SeaplaneBook()).Read(r.In, r.Version < 2 ? 1 : r.In.ReadInt32());
             int lines = r.In.ReadInt32();
             (system?.Lines ?? new SeaplaneLineSet()).Read(r.In, lines);
         }

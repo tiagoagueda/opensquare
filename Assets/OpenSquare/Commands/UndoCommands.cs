@@ -130,6 +130,10 @@ namespace OpenSquare.Commands
         public static UndoBuildCommand ForPlaces(UndoKind kind, long builtMs, ulong builtTick, float3[] points) =>
             new UndoBuildCommand(kind, builtMs, builtTick, points: points);
 
+        /// <summary>Undoes a transit line (issue #715), by its number, with the stops it brought at <paramref name="points"/>.</summary>
+        public static UndoBuildCommand ForTransitLine(long builtMs, ulong builtTick, int number, float3[] points) =>
+            new UndoBuildCommand(UndoKind.TransitLine, builtMs, builtTick, points: points, ids: new[] { number });
+
         /// <summary>
         /// The most ticks between a build and its undo: the minute at the
         /// fastest speed (16x), twice over. Anything older is refused on
@@ -318,7 +322,7 @@ namespace OpenSquare.Commands
                     }
 
                     // A platform drawn beside it since (#1388): remove the platform first.
-                    if (Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) is string platform)
+                    if ((Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Simulation.Freight.FreightGuard.RemovalRefusal(em, segment)) is string platform)
                     {
                         Reason ??= platform;
                         break;
@@ -415,9 +419,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(em, ids) is string platform)
+            if ((Simulation.Stations.PlatformGuard.DeckRemovalRefusal(em, ids) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(em, ids)) is string platform)
             {
-                Reason = platform;   // #1388: a platform drawn beside a structure's track
+                Reason = platform;   // #1388, #1363: a platform or a loading place beside a structure's track
                 return;
             }
 

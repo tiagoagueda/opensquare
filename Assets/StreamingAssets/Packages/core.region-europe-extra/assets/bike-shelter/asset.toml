@@ -12,6 +12,7 @@ depth_m = 2.4
 height_m = 2.3
 storeys = 1
 icon = "bike"
+props_menu = true
 available = "1990"
 regions = ["europe"]
 countries = ["AT", "BE", "CH", "CZ", "DE", "DK", "FI", "NL", "NO", "PL", "SE"]

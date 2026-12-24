@@ -50,7 +50,8 @@ namespace OpenSquare.Presentation.Tools
                 try
                 {
                     ParallelTemplate t = ParallelTemplate.FromJson(File.ReadAllText(file));
-                    if (t.IsBuiltIn)
+                    // A file may not take a built-in's or a package's id (#708), nor name a path.
+                    if (t.IsBuiltIn || t.Id.IndexOf('/') >= 0 || t.Id.IndexOf('\\') >= 0)
                     {
                         t.Id = ParallelTemplate.UserIdFor(t.Name);
                     }
@@ -75,7 +76,7 @@ namespace OpenSquare.Presentation.Tools
         public static string Save(ParallelTemplate template)
         {
             ParallelTemplate t = template.Clone();
-            if (string.IsNullOrEmpty(t.Id) || t.IsBuiltIn)
+            if (string.IsNullOrEmpty(t.Id) || t.IsBuiltIn || t.IsFromPackage)
             {
                 t.Id = ParallelTemplate.UserIdFor(t.Name);
             }

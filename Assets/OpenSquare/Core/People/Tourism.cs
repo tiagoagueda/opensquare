@@ -228,14 +228,22 @@ namespace OpenSquare.Core.People
         }
 
         /// <summary>Thousandths more leisure guests the attractions bring (<see cref="AttractionSpec.DrawPermille"/> of their points together).</summary>
-        public static int DrawPermille(IReadOnlyList<Attraction> attractions)
+        public static int DrawPermille(IReadOnlyList<Attraction> attractions) => DrawPermille(attractions, null);
+
+        /// <summary>
+        /// As <see cref="DrawPermille(IReadOnlyList{Attraction})"/>, each attraction's points times what its place makes of
+        /// them, thousandths (<paramref name="placePermille"/>, null for as they are): more in a tourism district (issue #751).
+        /// </summary>
+        public static int DrawPermille(IReadOnlyList<Attraction> attractions, Func<MapPoint, int> placePermille)
         {
             long points = 0;
             if (attractions != null)
             {
                 foreach (Attraction a in attractions)
                 {
-                    if (a.Spec != null) points += Math.Max(0, a.Spec.Points);
+                    if (a.Spec == null) continue;
+                    long own = Math.Max(0, a.Spec.Points);
+                    points += placePermille == null ? own : own * Math.Max(0, placePermille(a.Position)) / 1000;
                 }
             }
 

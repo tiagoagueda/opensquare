@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 for sub in ("Tools/ci", "Tools/assets", "Tools/people", "Tools/icon"):
     sys.path.insert(0, os.path.join(REPO, sub))
+import asset_pictures  # noqa: E402
 import check_audio  # noqa: E402
 import check_pictures  # noqa: E402
 import draw_icon  # noqa: E402
@@ -72,6 +73,27 @@ class PictureTests(Temp):
         self.assertEqual(check_pictures.problems(manifest, self.dir.name, out), ["dock/a: the picture is missing: render it"])
         self.write("pictures/dock/a.png", b"png")
         self.assertEqual(check_pictures.problems(manifest, self.dir.name, out), [])
+
+    def test_an_assets_own_picture_is_in_its_folder_and_named_by_it(self):
+        manifest = {"pictures": {"asset/core.x/bus": {"models": {}}}}
+        self.assertEqual(check_pictures.problems(manifest, self.dir.name), ["asset/core.x/bus: the picture is missing: render it"])
+        self.write("core.x/assets/bus/picture.png", b"png")
+        self.write("core.x/assets/bus/asset.toml", b'id = "bus"\n')
+        self.assertEqual(len(check_pictures.problems(manifest, self.dir.name)), 1)
+        self.write("core.x/assets/bus/asset.toml", b'id = "bus"\npicture = "picture.png"\n')
+        self.assertEqual(check_pictures.problems(manifest, self.dir.name), [])
+
+    def test_every_asset_that_ships_a_picture_is_rendered(self):
+        keys = asset_pictures.keys()
+        self.assertEqual(len(keys), 24 + 45 + 5)
+        self.assertEqual(check_pictures.unrendered({"pictures": {k: {} for k in keys}}), [])
+        self.assertEqual(len(check_pictures.unrendered({"pictures": {k: {} for k in keys[1:]}})), 1)
+        self.assertEqual(check_pictures.unrendered(ps.load()), [])
+
+    def test_the_generators_name_the_picture_of_the_assets_that_ship_one(self):
+        toml = 'id = "x"\nmodel_units = "m"\nwidth_m = 1.0\n'
+        self.assertEqual(asset_pictures.with_picture(toml, "core.europe-airports", "hangar"), toml)
+        self.assertIn('model_units = "m"\npicture = "picture.png"\nwidth_m', asset_pictures.with_picture(toml, "core.europe-airports", "papi"))
 
     def test_the_committed_manifest_covers_every_picture_key(self):
         manifest = ps.load()

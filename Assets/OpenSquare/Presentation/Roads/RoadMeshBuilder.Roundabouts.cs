@@ -56,13 +56,13 @@ namespace OpenSquare.Presentation.Roads
             {
                 float t0 = d / length, t1 = (d + Dash) / length;
                 AddMarking(centre, t0, t1, math.lerp(from, to, math.smoothstep(0.35f, 1f, t0)),
-                    math.lerp(from, to, math.smoothstep(0.35f, 1f, t1)));
+                    math.lerp(from, to, math.smoothstep(0.35f, 1f, t1)), PaintSubMesh((MarkingStyle ?? CurrentStyle()).LaneColour));
             }
 
             return true;
         }
 
-        void AddMarking(in Bezier3 centre, float t0, float t1, float offset0, float offset1)
+        void AddMarking(in Bezier3 centre, float t0, float t1, float offset0, float offset1, int subMesh = MarkingSubMesh)
         {
             float3 p0 = centre.Position(t0) + centre.Right(t0) * offset0;
             float3 p1 = centre.Position(t1) + centre.Right(t1) * offset1;
@@ -70,7 +70,7 @@ namespace OpenSquare.Presentation.Roads
             float3 r1 = centre.Right(t1) * MarkingHalfWidth;
             p0.y = m_OnDeck ? p0.y + MarkingY : MarkingY;
             p1.y = m_OnDeck ? p1.y + MarkingY : MarkingY;
-            AddQuadUp(MarkingSubMesh, p0 - r0, p0 + r0, p1 + r1, p1 - r1);
+            AddQuadUp(subMesh, p0 - r0, p0 + r0, p1 + r1, p1 - r1);
         }
 
         /// <summary>

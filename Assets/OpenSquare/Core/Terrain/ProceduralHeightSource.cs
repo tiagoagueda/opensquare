@@ -27,7 +27,22 @@ namespace OpenSquare.Core.Terrain
     {
         public readonly ProceduralSettings Settings;
 
-        public ProceduralHeightSource(ProceduralSettings settings) => Settings = settings;
+        /// <summary>The landforms the map was made with (issue #961), or null for none.</summary>
+        public readonly LandformSet Landforms;
+
+        /// <param name="landforms">The landforms of the map's climate (<see cref="LandformSet.For"/>), used when the settings ask for them; null for none.</param>
+        public ProceduralHeightSource(ProceduralSettings settings, LandformSet landforms = null)
+        {
+            Settings = settings;
+            Landforms = settings.Landforms == LandformsChoice.On && Drains(settings) ? LandformSet.Clean(landforms) : null;
+        }
+
+        /// <summary>Where the map's landforms lie (issue #961), or null when it has none.</summary>
+        public LandformField LandformsFor(in MapDefinition map)
+        {
+            if (Landforms == null || DrainageFor(map) == null) return null;
+            return m_Drainage.Landforms;
+        }
 
         // The rivers of a map laid out by side (issue #892), made once for the map's size.
         readonly object m_RiversLock = new object();
@@ -42,6 +57,7 @@ namespace OpenSquare.Core.Terrain
             if (!drains && MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None && Settings.Middle != MiddleKind.Lake) return null; // a lake has its outlet
             var size = new float4(map.Width, map.Length, map.CellSize, map.SeaLevel);
             TerrainDrainage drainage = drains ? DrainageFor(map) : null;
+            LandformField landforms = LandformsFor(map);
             lock (m_RiversLock)
             {
                 if (!math.all(size == m_RiversFor))
@@ -49,7 +65,7 @@ namespace OpenSquare.Core.Terrain
                     MapDefinition d = map;
                     ProceduralSettings s = Settings;
                     m_Rivers = drains
-                        ? InventedRivers.FromDrainage(s, d, drainage, xz => WornAt(s, d, drainage, xz))
+                        ? InventedRivers.FromDrainage(s, d, drainage, xz => WornAt(s, d, drainage, landforms, xz), landforms)
                         : InventedRivers.Build(s, d, xz => Evaluate(s, d, xz));
                     m_RiversFor = size;
                 }
@@ -74,6 +90,7 @@ namespace OpenSquare.Core.Terrain
         {
             public float4 Size;
             public TerrainDrainage Drainage;
+            public LandformField Landforms; // null for none (issue #961)
         }
 
         readonly object m_DrainageLock = new object();
@@ -105,8 +122,25 @@ namespace OpenSquare.Core.Terrain
                 });
                 DrainageOptions options = DrainageOptions.For(s.SeaShare, s.Shape);
                 DrainageInputs inputs = s.Layout == MapLayout.Sides ? SideInputs(s, d, width, length, cell, options) : null;
+                LandformField landforms = null;
+                if (Landforms != null)
+                {
+                    // Landforms (issue #961): on the noise before the water wears it, between the wearing and the drainage, and on the worn ground.
+                    landforms = new LandformField(Landforms, s.Seed, d.SeaLevel, d.Min.x, d.Min.y, d.Width, d.Length, width, length, cell, raw,
+                        new Geology.GeologyGenerator(Layers.GeologyLayer.SeedFor(s), d.SeaLevel, (x, z) => 0f).ProvinceAt);
+                    if (s.Layout == MapLayout.Sides && s.Middle == MiddleKind.Lake) landforms.MiddleLake = landforms.Middle;
+                    LandformField field = landforms;
+                    System.Threading.Tasks.Parallel.For(0, length, j =>
+                    {
+                        for (int i = 0; i < width; i++) raw[j * width + i] = field.Before(d.Min.x + i * cell, d.Min.y + j * cell, raw[j * width + i]);
+                    });
+                    inputs ??= new DrainageInputs();
+                    inputs.Shaper = landforms;
+                }
+
                 TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, options, inputs);
-                m_Drainage = new DrainageCache { Size = size, Drainage = drainage };
+                landforms?.Finish(drainage);
+                m_Drainage = new DrainageCache { Size = size, Drainage = drainage, Landforms = landforms };
                 return drainage;
             }
         }
@@ -157,11 +191,13 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The ground before the rivers: the noise, worn by water where the map is made so.</summary>
-        static float WornAt(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, float2 xz)
+        static float WornAt(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, LandformField landforms, float2 xz)
         {
             float h = Evaluate(s, map, xz);
             if (drainage == null) return h;
-            return h + drainage.CorrectionAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+            if (landforms != null) h = landforms.Before(xz.x, xz.y, h);
+            h += drainage.CorrectionAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+            return landforms == null ? h : landforms.After(xz.x, xz.y, h);
         }
 
         /// <summary>The lake in a hollow (issue #959) at a point, or -1: each lake has its own number, the same everywhere.</summary>
@@ -198,9 +234,9 @@ namespace OpenSquare.Core.Terrain
         /// An invented map with these settings: its ground, and with rivers
         /// their water (<see cref="InventedWaterSource"/>) and lines.
         /// </summary>
-        public static TerrainMap NewMap(in MapDefinition definition, ProceduralSettings settings)
+        public static TerrainMap NewMap(in MapDefinition definition, ProceduralSettings settings, LandformSet landforms = null)
         {
-            var source = new ProceduralHeightSource(settings);
+            var source = new ProceduralHeightSource(settings, landforms);
             var map = new TerrainMap(definition, source, source.WaterFor(definition));
             map.WaterLines = source.RiverLines(definition);
             MapStorage.BuildShoreDetail(map); // finer ground along its shores (issue #1085)
@@ -228,11 +264,15 @@ namespace OpenSquare.Core.Terrain
             {
                 // Worn by water (issue #958): the coarse correction, added to the noise sample by sample.
                 int step = 1 << key.Level;
+                LandformField landforms = LandformsFor(map);
                 for (int index = 0; index < heights.Length; index++)
                 {
                     int i = math.min(((key.X << HeightTile.Shift) + (index & HeightTile.Mask)) * step, map.SamplesX - 1);
                     int j = math.min(((key.Z << HeightTile.Shift) + (index >> HeightTile.Shift)) * step, map.SamplesZ - 1);
+                    float x = map.Min.x + i * map.CellSize, z = map.Min.y + j * map.CellSize;
+                    if (landforms != null) heights[index] = landforms.Before(x, z, heights[index]);
                     heights[index] += drainage.CorrectionAt(i * map.CellSize / drainage.Cell, j * map.CellSize / drainage.Cell);
+                    if (landforms != null) heights[index] = landforms.After(x, z, heights[index]);
                 }
             }
 
@@ -256,7 +296,7 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public float GroundAt(in MapDefinition map, float2 xz, out float surface)
         {
-            float ground = WornAt(Settings, map, DrainageFor(map), xz);
+            float ground = WornAt(Settings, map, DrainageFor(map), LandformsFor(map), xz);
             surface = float.NaN;
             InventedRivers rivers = RiversFor(map);
             if (rivers != null) ground = rivers.GroundAt(map, xz, ground, out surface);
