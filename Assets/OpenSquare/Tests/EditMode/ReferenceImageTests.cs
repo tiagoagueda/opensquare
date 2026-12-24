@@ -74,6 +74,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheShadersSidesPlaceThePictureAsTheMapDoes()
+        {
+            ReferenceImage r = Laid(new ReferenceImageSet());
+            r.SetRotation(37f);
+            r.ToWorld(0.2f, 0.9f, out float x, out float z);
+            r.Sides(out float acrossX, out float acrossZ, out float upX, out float upZ);
+            float dx = x - r.CentreX, dz = z - r.CentreZ;
+            Assert.That(0.5f + dx * acrossX + dz * acrossZ, Is.EqualTo(0.2f).Within(1e-4f));
+            Assert.That(0.5f + dx * upX + dz * upZ, Is.EqualTo(0.9f).Within(1e-4f));
+        }
+
+        [Test]
         public void LaterPicturesAreOnTopAndLockedOnesAreNotPickedToDrag()
         {
             var set = new ReferenceImageSet();

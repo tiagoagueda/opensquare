@@ -147,7 +147,7 @@ namespace OpenSquare.UI
                 note.SetShown(!string.IsNullOrEmpty(note.text));
             }
 
-            bool shown = false;
+            bool shown = false, stale = false;
             int seen = -1;
             void Follow()
             {
@@ -168,8 +168,12 @@ namespace OpenSquare.UI
                 {
                     // Changed from outside (the key, the console, a load); a drag keeps its own controls.
                     seen = ReferenceImages.Revision;
-                    if (!Dragging()) Show();
+                    stale = true;
                 }
+
+                if (!shown || !stale || Dragging()) return;
+                stale = false;
+                Show();
             }
 
             static bool Dragging() => UnityEngine.InputSystem.Mouse.current?.leftButton.isPressed ?? false;
@@ -183,7 +187,10 @@ namespace OpenSquare.UI
             // Edits from the panel raise this too; rebuilding under a held slider would break its drag.
             tool.Changed += () =>
             {
-                if (s_Frame == frame && shown && !Dragging()) Show();
+                if (s_Frame != frame || !shown) return;
+                // While the button is held (a slider, or a picture just picked on the map) the panel waits for it.
+                stale = Dragging();
+                if (!stale) Show();
             };
             frame.Root.schedule.Execute(Follow).Every(150);
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = frame.Root });

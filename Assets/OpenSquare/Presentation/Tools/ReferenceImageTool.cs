@@ -8,6 +8,7 @@ using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Terrain;
 using OpenSquare.Presentation.Utilities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -17,8 +18,8 @@ using UnityEngine.Rendering;
 namespace OpenSquare.Presentation.Tools
 {
     /// <summary>
-    /// The reference pictures under the city (issue #700, <see cref="ReferenceImages"/>): draws
-    /// the visible ones draped over the ground, and, armed, drags the unlocked ones about with the
+    /// The reference pictures under the city (issue #700, <see cref="ReferenceImages"/>): has
+    /// the terrain draw the visible ones on the ground and its water, and, armed, drags the unlocked ones about with the
     /// left button and takes the two points that set one to real size. Nothing else is touched:
     /// the pictures are this computer's own, so there are no commands. Other tools take the
     /// clicks while they are in hand; the pictures stay drawn.
@@ -28,16 +29,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Where the player's pictures are picked from.</summary>
         public static string Folder => Path.Combine(Application.persistentDataPath, "ReferenceImages");
 
-        /// <summary>Metres above the ground (or the sea) the picture lies.</summary>
-        const float Lift = 0.05f;
-
-        /// <summary>The longest side of a mesh cell, metres, and the most cells a side.</summary>
-        const float CellMetres = 4f;
-
-        const int MaxCells = 128;
-
-        /// <summary>Seconds between drapes again, for ground that has been reshaped.</summary>
-        const float RedrapeSeconds = 2f;
+        static readonly int CentreId = Shader.PropertyToID("_Centre"), SidesId = Shader.PropertyToID("_Sides"), OpacityId = Shader.PropertyToID("_Opacity");
 
         public bool Armed { get; private set; }
 
@@ -70,16 +62,19 @@ namespace OpenSquare.Presentation.Tools
         sealed class Drawn
         {
             public Texture2D Texture;
-            public Material Material;
-            public Mesh Mesh;
-            public (float, float, float, float) Placement;
-            public float DrapedAt = float.MinValue;
+            public Material Ground, Water;
         }
 
         readonly Dictionary<ReferenceImage, Drawn> m_Drawn = new Dictionary<ReferenceImage, Drawn>();
         readonly List<ReferenceImage> m_Gone = new List<ReferenceImage>();
         readonly UtilityMeshBuilder m_Marks = new UtilityMeshBuilder(1);
         Mesh m_MarkMesh;
+        (ReferenceImage, float, float, float, float, float, int) m_Marked;
+        float m_MarkedAt = float.MinValue;
+
+        /// <summary>Seconds after which unchanged marks are built again, for ground reshaped and the tide.</summary>
+        const float MarkSeconds = 2f;
+
         Material m_MarkMaterial;
         Shader m_Shader;
 
@@ -101,6 +96,7 @@ namespace OpenSquare.Presentation.Tools
         {
             EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
+            TerrainRenderer.GroundPictures.Clear();
             Arm(false);
         }
 
@@ -309,14 +305,14 @@ namespace OpenSquare.Presentation.Tools
             Vector2 pointer = mouse.position.ReadValue();
             if (ToolCoordinator.IsOverPanel(pointer)) return;
             Ray ray = camera.ScreenPointToRay(pointer);
-            if (!MapSession.Current.Raycast(ray.origin, ray.direction, camera.farClipPlane, out float3 hit)) return;
-            if (mouse.leftButton.wasPressedThisFrame) Press(hit.xz);
+            if (!Pick(ray, camera.farClipPlane, out float2 at)) return;
+            if (mouse.leftButton.wasPressedThisFrame) Press(at);
             else if (m_Dragging)
             {
                 ReferenceImage r = SelectedImage;
-                if (r == null || r.Locked || math.all(hit.xz == m_DragFrom)) return;
-                r.MoveTo(r.CentreX + hit.x - m_DragFrom.x, r.CentreZ + hit.z - m_DragFrom.y);
-                m_DragFrom = hit.xz;
+                if (r == null || r.Locked || math.all(at == m_DragFrom)) return;
+                r.MoveTo(r.CentreX + at.x - m_DragFrom.x, r.CentreZ + at.y - m_DragFrom.y);
+                m_DragFrom = at;
                 ReferenceImages.Changed();
             }
         }
@@ -355,6 +351,8 @@ namespace OpenSquare.Presentation.Tools
 
         void LateUpdate()
         {
+            // The terrain draws them, on its own ground and water (TerrainRenderer.GroundPictures).
+            TerrainRenderer.GroundPictures.Clear();
             if (!MapSession.HasMap || m_Shader == null) return;
             ReferenceImageSet set = ReferenceImages.Current;
             Forget(set);
@@ -365,18 +363,13 @@ namespace OpenSquare.Presentation.Tools
                 if (!r.Visible) continue;
                 Drawn d = Of(r);
                 if (d.Texture == null) continue;
-                var placement = (r.CentreX, r.CentreZ, r.Width, r.Rotation);
-                if (!d.Placement.Equals(placement) || Time.unscaledTime - d.DrapedAt > RedrapeSeconds)
-                {
-                    Drape(r, d.Mesh);
-                    d.Placement = placement;
-                    d.DrapedAt = Time.unscaledTime;
-                }
-
-                d.Material.SetFloat("_Opacity", r.Opacity);
-                d.Material.renderQueue = (int)RenderQueue.Transparent - 20 + order; // a later picture lies over an earlier one
-                var rp = new RenderParams(d.Material) { shadowCastingMode = ShadowCastingMode.Off };
-                Graphics.RenderMesh(rp, d.Mesh, 0, Matrix4x4.identity);
+                float4 area = Place(r, d);
+                d.Ground.SetFloat(OpacityId, r.Opacity);
+                d.Water.SetFloat(OpacityId, r.Opacity);
+                // A later picture lies over an earlier one; on water, over the water's own surface.
+                d.Ground.renderQueue = (int)RenderQueue.Transparent - 50 + order;
+                d.Water.renderQueue = (int)RenderQueue.Transparent + order;
+                TerrainRenderer.GroundPictures.Add(new TerrainRenderer.GroundPicture { Ground = d.Ground, Water = d.Water, Bounds = area });
             }
 
             DrawMarks();
@@ -407,10 +400,11 @@ namespace OpenSquare.Presentation.Tools
             if (ImageConversion.LoadImage(texture, r.Data, true))
             {
                 d.Texture = texture;
-                d.Material = new Material(m_Shader) { name = "Reference picture" };
-                d.Material.SetTexture("_BaseMap", texture);
-                d.Mesh = new Mesh { name = "Reference picture" };
-                d.Mesh.MarkDynamic();
+                d.Ground = new Material(m_Shader) { name = "Reference picture" };
+                d.Ground.SetTexture("_BaseMap", texture);
+                d.Water = new Material(m_Shader) { name = "Reference picture on water" };
+                d.Water.SetTexture("_BaseMap", texture);
+                d.Water.SetFloat("_OnWater", 1f);
             }
             else
             {
@@ -425,52 +419,63 @@ namespace OpenSquare.Presentation.Tools
         static void Release(Drawn d)
         {
             if (d.Texture != null) Destroy(d.Texture);
-            if (d.Material != null) Destroy(d.Material);
-            if (d.Mesh != null) Destroy(d.Mesh);
+            if (d.Ground != null) Destroy(d.Ground);
+            if (d.Water != null) Destroy(d.Water);
         }
 
-        static float Ground(float x, float z) => math.max(MapSession.GroundHeight(x, z), MapSession.Current.Definition.SeaLevel);
-
-        static void Drape(ReferenceImage r, Mesh mesh)
+        /// <summary>Tells the shader where the picture lies, and returns the area it covers.</summary>
+        static float4 Place(ReferenceImage r, Drawn d)
         {
-            int nx = math.clamp((int)math.ceil(r.Width / CellMetres), 1, MaxCells);
-            int nz = math.clamp((int)math.ceil(r.Height / CellMetres), 1, MaxCells);
-            var vertices = new Vector3[(nx + 1) * (nz + 1)];
-            var uv = new Vector2[vertices.Length];
-            var triangles = new int[nx * nz * 6];
-            for (int j = 0; j <= nz; j++)
+            var area = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            for (int k = 0; k < 4; k++)
             {
-                for (int i = 0; i <= nx; i++)
-                {
-                    float u = (float)i / nx, v = (float)j / nz;
-                    r.ToWorld(u, v, out float x, out float z);
-                    int k = j * (nx + 1) + i;
-                    vertices[k] = new Vector3(x, Ground(x, z) + Lift, z);
-                    uv[k] = new Vector2(u, v);
-                }
+                r.ToWorld(k & 1, k >> 1, out float x, out float z);
+                area.xy = math.min(area.xy, new float2(x, z));
+                area.zw = math.max(area.zw, new float2(x, z));
             }
 
-            int t = 0;
-            for (int j = 0; j < nz; j++)
+            r.Sides(out float acrossX, out float acrossZ, out float upX, out float upZ);
+            var centre = new Vector4(r.CentreX, r.CentreZ, 0f, 0f);
+            var sides = new Vector4(acrossX, acrossZ, upX, upZ);
+            foreach (Material m in new[] { d.Ground, d.Water })
             {
-                for (int i = 0; i < nx; i++)
-                {
-                    int a = j * (nx + 1) + i, b = a + nx + 1;
-                    triangles[t++] = a;
-                    triangles[t++] = b;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = b;
-                    triangles[t++] = b + 1;
-                }
+                m.SetVector(CentreId, centre);
+                m.SetVector(SidesId, sides);
             }
 
-            mesh.Clear();
-            mesh.indexFormat = vertices.Length > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.vertices = vertices;
-            mesh.uv = uv;
-            mesh.triangles = triangles;
-            mesh.RecalculateBounds();
+            return area;
+        }
+
+        /// <summary>The height of the water at a place, or NaN where it is dry or the water is hidden.</summary>
+        static float WaterAt(float2 at)
+        {
+            TerrainMap map = MapSession.Current;
+            if (!WaterView.Draws(WaterSurfaceKind.Grid)) return float.NaN;
+            float surface = map.WaterSurfaceAt(at);
+            if (map.Definition.IsTidal(surface)) surface = TideClock.SeaLevelNow(map.Definition);
+            return surface > map.HeightAt(at) ? surface : float.NaN;
+        }
+
+        static float Surface(float x, float z)
+        {
+            float water = WaterAt(new float2(x, z));
+            return float.IsNaN(water) ? MapSession.GroundHeight(x, z) : water;
+        }
+
+        /// <summary>Where a ray meets what the picture is seen on: the ground, or the water over it.</summary>
+        static bool Pick(Ray ray, float farthest, out float2 at)
+        {
+            at = default;
+            if (!MapSession.Current.Raycast(ray.origin, ray.direction, farthest, out float3 hit)) return false;
+            at = hit.xz;
+            float water = WaterAt(at);
+            if (!float.IsNaN(water) && ray.direction.y < -1e-4f && ray.origin.y > water)
+            {
+                float2 over = ((float3)(ray.origin + ray.direction * ((water - ray.origin.y) / ray.direction.y))).xz;
+                if (!float.IsNaN(WaterAt(over))) at = over;
+            }
+
+            return true;
         }
 
         /// <summary>The selected picture's edge while the tool is in hand, and the points being matched.</summary>
@@ -480,8 +485,24 @@ namespace OpenSquare.Presentation.Tools
             if (!Armed || r == null || !r.Visible) return;
             Camera camera = Camera.main;
             if (camera == null) return;
-            float away = math.distance((float3)camera.transform.position, new float3(r.CentreX, Ground(r.CentreX, r.CentreZ), r.CentreZ));
+            float away = math.distance((float3)camera.transform.position, new float3(r.CentreX, Surface(r.CentreX, r.CentreZ), r.CentreZ));
             float half = math.clamp(away * 0.0015f, 0.3f, 8f);
+            // In steps of a fifth, so the marks are built again when something changed, not every frame of a zoom.
+            half = math.pow(1.2f, math.round(math.log(half) / math.log(1.2f)));
+            var marked = (r, r.CentreX, r.CentreZ, r.Width, r.Rotation, half, MatchStep);
+            if (!marked.Equals(m_Marked) || Time.unscaledTime - m_MarkedAt > MarkSeconds)
+            {
+                m_Marked = marked;
+                m_MarkedAt = Time.unscaledTime;
+                BuildMarks(r, half);
+            }
+
+            var rp = new RenderParams(m_MarkMaterial) { shadowCastingMode = ShadowCastingMode.Off };
+            Graphics.RenderMesh(rp, m_MarkMesh, 0, Matrix4x4.identity);
+        }
+
+        void BuildMarks(ReferenceImage r, float half)
+        {
             m_Marks.Clear();
             Edge(r, 0f, 0f, 1f, 0f, half);
             Edge(r, 1f, 0f, 1f, 1f, half);
@@ -490,8 +511,6 @@ namespace OpenSquare.Presentation.Tools
             if (MatchStep >= 2) m_Marks.AddDisc(0, new float3(m_MatchA.x, 0f, m_MatchA.y), half * 4f, 0.4f);
             if (MatchStep >= 3) m_Marks.AddDisc(0, new float3(m_MatchB.x, 0f, m_MatchB.y), half * 4f, 0.4f);
             m_Marks.ToMesh(m_MarkMesh);
-            var rp = new RenderParams(m_MarkMaterial) { shadowCastingMode = ShadowCastingMode.Off };
-            Graphics.RenderMesh(rp, m_MarkMesh, 0, Matrix4x4.identity);
         }
 
         void Edge(ReferenceImage r, float u0, float v0, float u1, float v1, float half)
@@ -502,7 +521,9 @@ namespace OpenSquare.Presentation.Tools
             {
                 float t = (float)i / pieces;
                 r.ToWorld(math.lerp(u0, u1, t), math.lerp(v0, v1, t), out float x, out float z);
-                m_Marks.AddRibbon(0, new float3(px, Ground(px, pz), pz), new float3(x, Ground(x, z), z), half, 0.3f);
+                float from = WaterAt(new float2(px, pz)), to = WaterAt(new float2(x, z));
+                if (float.IsNaN(from) || float.IsNaN(to)) m_Marks.AddRibbon(0, new float3(px, 0f, pz), new float3(x, 0f, z), half, 0.3f);
+                else m_Marks.AddSpan(0, new float3(px, from + 0.3f, pz), new float3(x, to + 0.3f, z), half, crossed: false);
                 px = x;
                 pz = z;
             }

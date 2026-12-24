@@ -2317,7 +2317,9 @@ and **match to real size**: click two points on the picture, type how far apart
 they really are, and it grows or shrinks about the first. Ctrl+F7 hides or
 shows them all, and the console has `reference`.
 
-The pictures drape over the ground and the sea and lie under what stands higher.
+The terrain draws the pictures on its own ground and water, so they follow every
+slope, and roads, buildings and all else on the ground cover them. Streams and
+ponds show over a picture, and the underground view's cut-away hides it.
 They are kept inside the save (`planning.reference`, [SAVES.md](SAVES.md)), so
 a save opens with them on any computer; each picture makes the save that much
 larger. They are each computer's own: changes are not commands, co-players do

@@ -87,6 +87,20 @@ namespace OpenSquare.Core.Planning
         }
 
         /// <summary>
+        /// The picture's sides as the shader takes them: a map position's place across the picture is 0.5 plus its
+        /// offset from the middle along (<paramref name="acrossX"/>, <paramref name="acrossZ"/>), and up it likewise.
+        /// </summary>
+        public void Sides(out float acrossX, out float acrossZ, out float upX, out float upZ)
+        {
+            double a = Rotation * Math.PI / 180.0;
+            double cos = Math.Cos(a), sin = Math.Sin(a);
+            acrossX = (float)(cos / Width);
+            acrossZ = (float)(-sin / Width);
+            upX = (float)(sin / Height);
+            upZ = (float)(cos / Height);
+        }
+
+        /// <summary>
         /// Sets the picture to real size from two points on it: the map positions a and b are
         /// really <paramref name="metres"/> apart, so the picture grows or shrinks about a, which
         /// stays where it is. Returns why not (English, translatable), or null.
