@@ -241,6 +241,22 @@ namespace OpenSquare.Commands
             { typeof(SetFreightYardTrainCommand), Permissions.TransportLines },
             { typeof(SetFreightYardTrackCommand), Permissions.TransportLines }, // the train a freight yard sends out (#919)
 
+            // Freight terminals (#1363).
+            { typeof(LayYardCommand), Permissions.TransportFacilities },
+            { typeof(SetTrackRoleCommand), Permissions.TransportFacilities },
+            { typeof(DrawLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(ResizeLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(PlaceFreightStorageCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
+            { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
+            { typeof(ConvertYardCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPresetCommand), Permissions.TransportFacilities },
+            { typeof(RemoveLoadingPlaceCommand), Permissions.TransportRemove },
+            { typeof(RemoveFreightStorageCommand), Permissions.TransportRemove },
+            { typeof(RemoveTerminalPartCommand), Permissions.TransportRemove },
+
             // Money.
             // SetTaxRateCommand names its own: finance.taxes, or state.taxes for a tax the state sets (issue #329).
             { typeof(SetFeeCommand), Permissions.FinanceFees },
@@ -381,7 +397,7 @@ namespace OpenSquare.Commands
         public static IReadOnlyList<MunicipalPlace> MunicipalPlacesOf(ISimCommand command, Unity.Entities.EntityManager em)
         {
             // Placed commands, and the land commands (roads, zoning, buildings: LandPlaces), which stay city-wide for districts.
-            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command);
+            IEnumerable<Unity.Mathematics.float2> where = command is IPlacedCommand placed ? placed.PlacesIn(em) : LandPlaces.Of(command, em);
             if (where == null || !Core.Terrain.MapSession.HasMap)
             {
                 return null;

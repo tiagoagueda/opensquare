@@ -119,6 +119,7 @@ namespace OpenSquare.Core.Transport
     /// berth_offset_m = 3.0             # where the berth's water is measured: metres out from the front edge (negative: inside it)
     /// tonnes_per_hour = 100.0          # also teu_per_hour, passengers_per_hour, vehicles_per_hour
     /// storage_tonnes = 0.0             # jetties and tank farms (#428): what the tanks hold
+    /// food_grade = false               # jetties and tank farms (#1363): food liquids only (milk)
     /// exclusion_m = 0.0                # jetties and tank farms: the safety distance kept clear of homes
     /// upkeep_cents_per_year = 4000000  # the city's yearly upkeep besides the staff (issue #570; each kind has a default)
     /// </code>
@@ -143,6 +144,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>Tonnes of liquid or liquefied gas it stores (a tank farm's tanks, a jetty's own); 0 for none (issue #428).</summary>
         public double StorageTonnes;
+
+        /// <summary>Its tanks and pipes are for food liquids only (#1363): milk lands nowhere else, and no fuel or chemical lands here.</summary>
+        public bool FoodGrade;
 
         /// <summary>The safety distance kept clear of homes and crowds around it, metres (a jetty's or tank farm's); 0 for none (issue #428).</summary>
         public double ExclusionMetres;
@@ -350,6 +354,7 @@ namespace OpenSquare.Core.Transport
             s.PassengersPerHour = Num("passengers_per_hour", s.PassengersPerHour);
             s.VehiclesPerHour = Num("vehicles_per_hour", s.VehiclesPerHour);
             s.StorageTonnes = Num("storage_tonnes", s.StorageTonnes);
+            if (t.TryGetValue("food_grade", out object food)) s.FoodGrade = food as bool? ?? throw new ModException($"{id}: [port] food_grade must be true or false");
             s.ExclusionMetres = Num("exclusion_m", s.ExclusionMetres);
             s.UpkeepCentsPerYear = (long)Num("upkeep_cents_per_year", s.UpkeepCentsPerYear);
             if (s.Check() is string wrong) throw new ModException($"{id}: [port] {wrong}");
@@ -362,6 +367,7 @@ namespace OpenSquare.Core.Transport
             bool berthless = Kind == PortKind.Crane || Kind == PortKind.TankFarm;
             if (berthless ? Berths != 0 : Berths < 1 || Berths > 64) return berthless ? $"a {KindName(Kind)} has no berths" : "berths must be 1 to 64";
             if (StorageTonnes < 0 || StorageTonnes > 10_000_000 || ExclusionMetres < 0 || ExclusionMetres > 5_000) return "storage_tonnes must be 0 to 10 000 000 and exclusion_m 0 to 5 000";
+            if (FoodGrade && (Handles & PortCargo.Liquid) == 0) return "only what handles liquid is food_grade";
             if (Kind == PortKind.TankFarm && (Handles & ~(PortCargo.Liquid | PortCargo.Gas)) != 0) return "a tank farm holds liquid or gas only";
             if (Berths > 0 && (BerthLengthMetres <= 0 || BerthLengthMetres > 500)) return "berth_length_m must be above 0 and at most 500";
             if (MinDepthMetres < 0 || MaxDraughtMetres < 0 || KeelClearanceMetres < 0) return "depths and draughts cannot be negative";
@@ -394,6 +400,7 @@ namespace OpenSquare.Core.Transport
             if (PassengersPerHour > 0) w.Set("passengers_per_hour", PassengersPerHour);
             if (VehiclesPerHour > 0) w.Set("vehicles_per_hour", VehiclesPerHour);
             if (StorageTonnes > 0) w.Set("storage_tonnes", StorageTonnes);
+            if (FoodGrade) w.Set("food_grade", FoodGrade);
             if (ExclusionMetres > 0) w.Set("exclusion_m", ExclusionMetres);
             if (UpkeepCentsPerYear != DefaultUpkeepCentsPerYear(Kind)) w.Set("upkeep_cents_per_year", UpkeepCentsPerYear);
         }

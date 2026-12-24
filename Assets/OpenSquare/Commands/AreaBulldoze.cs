@@ -2,12 +2,15 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Economy;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Underground;
@@ -30,7 +33,8 @@ namespace OpenSquare.Commands
     /// building, a service building, a prop or a tree when its centre is.
     /// Overhead lines, utility facilities and oil pipelines are taken too
     /// (issue #828, the utilities filter), and so are transport stops,
-    /// stations, depots and car parks (their centre inside), and walls and
+    /// stations, depots and car parks (their centre inside), the loading
+    /// places, stores and gates of freight terminals (#1363, the same), and walls and
     /// canals (wholly inside; a wall built with a road or a building goes
     /// with it). Natural woodland is taken only with a state permit (M13
     /// wave 2, <see cref="WoodlandPermit"/>): it is one item for the whole
@@ -141,6 +145,7 @@ namespace OpenSquare.Commands
             AddUtilityFacilities(em, area, found);
             AddOilPipelines(area, found);
             AddTransport(em, area, found);
+            AddFreight(em, area, found);   // before the roads: a track stays while goods are loaded beside it
             AddWaterworks(area, found);
             var platforms = new HashSet<Entity>();
             var tracks = new HashSet<Entity>();
@@ -174,9 +179,8 @@ namespace OpenSquare.Commands
                         ? null
                         : UtilityEditor.RoadRemovalRefusal(SegmentCrossSection.Read(em, segment));
                 case RemovePlacedAssetsCommand props:
-                    return props.Editor || props.AsState
-                        ? null
-                        : UtilityEditor.DeckRemovalRefusal(em, RemovePlacedAssetsCommand.IdsNear(em, props.Centre, props.Radius));
+                    HashSet<int> ids = RemovePlacedAssetsCommand.IdsNear(em, props.Centre, props.Radius);
+                    return (props.Editor || props.AsState ? null : UtilityEditor.DeckRemovalRefusal(em, ids)) ?? FreightGuard.DeckRemovalRefusal(em, ids);
                 default:
                     return null;
             }
@@ -388,9 +392,11 @@ namespace OpenSquare.Commands
         // Transport stops, stations, depots and car parks (issue #828): taken by their point, as a stop is removed by hand.
         static void AddTransport(EntityManager em, in AreaSelection area, Found found)
         {
+            // A yard made into a freight terminal goes with the last of its parts.
+            HashSet<Entity> converted = YardConversion.ConvertedFacilities(em);
             foreach ((Entity e, Simulation.Transport.TransportFacility f) in Simulation.Transport.TransportEditor.Facilities(em))
             {
-                if (!Inside(area, f.Position)) continue;
+                if (!Inside(area, f.Position) || converted.Contains(e)) continue;
                 if (Simulation.Transport.TransportEditor.FindFacility(em, f.Position, PickRadius) != e)
                 {
                     found.Hidden++; // another stands on it
@@ -401,6 +407,44 @@ namespace OpenSquare.Commands
                 float half = type == null ? 4f : math.max(type.Width, type.Depth) * 0.5f;
                 found.Items.Add(new Item(DemolitionFilter.Transport, new RemoveTransportFacilityCommand(f.Position, PickRadius), Point(f.Position), half,
                     remake: new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels)));
+            }
+        }
+
+        // The parts of freight terminals (#1363), each by its middle, as removed by hand; their tracks are roads to this tool.
+        static void AddFreight(EntityManager em, in AreaSelection area, Found found)
+        {
+            if (!FreightQueries.Any(em)) return;
+            AddFreight<LoadingPlace>(em, area, found, p => new RemoveLoadingPlaceCommand(p));
+            AddFreight<FreightStorage>(em, area, found, p => new RemoveFreightStorageCommand(p));
+            AddFreight<TerminalPart>(em, area, found, p => new RemoveTerminalPartCommand(p));
+        }
+
+        static void AddFreight<T>(EntityManager em, in AreaSelection area, Found found, System.Func<float3, ISimCommand> remove) where T : unmanaged, IComponentData
+        {
+            var ground = new List<Rect2>();
+            foreach (Entity e in FreightQueries.All<T>(em))
+            {
+                float3 middle = FreightQueries.Middle(em, e);
+                if (!Inside(area, middle)) continue;
+                ground.Clear();
+                FreightQueries.Footprint(em, e, ground);
+                if (ground.Count == 0 || FreightQueries.At<T>(em, middle, FreightLimits.Reach) != e)
+                {
+                    found.Hidden++;
+                    continue;
+                }
+
+                // Along the longer way of each piece, half as wide as the other.
+                var parts = new Bezier3[ground.Count];
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    Rect2 r = ground[i];
+                    float2 along = r.HalfSize.x >= r.HalfSize.y ? r.Right * r.HalfSize.x : r.Forward * r.HalfSize.y;
+                    float2 a = r.Centre - along, b = r.Centre + along;
+                    parts[i] = Bezier3.Line(new float3(a.x, middle.y, a.y), new float3(b.x, middle.y, b.y));
+                }
+
+                found.Items.Add(new Item(DemolitionFilter.Transport, remove(middle), parts[0], math.cmin(ground[0].HalfSize), parts, remake: RestoreAreaFreightCommand.Of(em, e)));
             }
         }
 

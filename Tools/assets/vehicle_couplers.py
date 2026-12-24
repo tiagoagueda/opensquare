@@ -240,6 +240,12 @@ FREIGHT = {
     "lat-": "aar-knuckle", "na-": "aar-knuckle", "oc-": "aar-knuckle", "sea-": "aar-knuckle", "us-": "aar-knuckle",
     "at-narrow-": "centre-buffer", "ch-metre-": "centre-buffer", "ng-": "centre-buffer",
 }
+# core.freight-parts' wagons (#1363), a model for each gauge after no country: the usual coupler of the gauge's freight
+# railways [E], as drawn. On 1435 and 1668 mm (no suffix, -1668) buffers and screw couplings; on 1000 and 1067 mm the
+# knuckle, as the regions' wagons of those gauges have.
+FREIGHT.update({wagon + suffix: name
+                for wagon in ("gas-tank-wagon", "milk-tank-wagon", "parcel-wagon", "rolling-road-wagon", "trailer-wagon")
+                for suffix, name in (("", "uic-screw"), ("-1520", "sa-3"), ("-1676", "aar-knuckle"), ("-1000", "aar-knuckle"), ("-1067", "aar-knuckle"))})
 
 
 def _match(table, vid):

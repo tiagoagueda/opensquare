@@ -76,6 +76,13 @@ namespace OpenSquare.Commands
             new StationPartUndo(),
             new StreetStopUndo(), // the street stop tool's stops (#1401)
             new StreetStopValidatorsUndo(), // validators put on them (#1557)
+            // Freight terminals (#1363).
+            new FreightUndo(UndoKind.YardTracks),
+            new FreightUndo(UndoKind.TrackRole),
+            new FreightUndo(UndoKind.LoadingPlace),
+            new FreightUndo(UndoKind.FreightStorage),
+            new FreightUndo(UndoKind.TerminalPart),
+            new FreightUndo(UndoKind.TerminalPreset),
             new TelecomMastUndo(),
             new TelecomCableUndo(),
             new SeaplaneUndo(UndoKind.SeaplaneBase),

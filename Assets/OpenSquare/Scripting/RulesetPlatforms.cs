@@ -43,6 +43,7 @@ namespace OpenSquare.Scripting
             StreetStopCosts = ReadStreetStopCosts(root);
             SignallingCosts = ReadSignallingCosts(root);
             StationStaff = ReadStationStaff(root);
+            ReadFreightTables(root); // #1363 (RulesetFreight.cs)
         }
 
         // ---- platforms ------------------------------------------------------------

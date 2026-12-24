@@ -1470,7 +1470,7 @@ rectangle, then the tool.
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
-| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
+| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them); the loading places, stores and lorry gates of freight terminals with their middle inside (#1363; their tracks are under Roads) | `RemoveTransportFacilityCommand`, `RemoveLoadingPlaceCommand`, `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand` |
 | Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
 | Natural woodland | The woods that grow on natural land (the forest stands, 64 m each), with their centre inside: one item for the rectangle, lit stand by stand. Only with a state permit, below; woods on protected land are never taken (M13 wave 2) | `ClearWoodlandCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
@@ -1546,7 +1546,10 @@ track that went with them: the track laid again as it was
 (`RoadNetworkEditor.LayAgain`), the station, its platforms, its parts and their
 links (`ClearedPlatforms`); what the track gave back is paid again, and it is
 refused where something was built in the track's way since, or where track that
-stayed beside a cleared platform has been cut or removed. Each kind is its own
+stayed beside a cleared platform has been cut or removed. The parts of freight terminals (kind 36,
+`RestoreAreaFreightCommand`, #1363) go back as they stood, in the same terminal
+with its number, name, hours and train; not a loading place whose track was taken
+too, nor one where something else stands now. Each kind is its own
 undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed

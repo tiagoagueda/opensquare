@@ -1228,7 +1228,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (!plan.Valid)
             {
-                return what + " " + RoundaboutProblem(plan.Issue);
+                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal) : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
             }
 
             if (RoundaboutStateRefusal(plan) is string states)

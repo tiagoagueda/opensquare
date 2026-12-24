@@ -365,8 +365,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // A platform drawn beside a structure's track goes only once the platform has (#1388).
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))) != null)
+            // A structure whose track has a drawn platform (#1388) or a loading place (#1363) beside it goes only once they have.
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))
+                ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))) != null)
             {
                 return;
             }
@@ -479,8 +480,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // Its decks are taken out and put in again: not with a platform drawn beside their track (#1388).
-            if (asset != null && asset.Definition.Decks.Count > 0 && Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) is string platform)
+            // Its decks are taken out and put in again: not with a platform (#1388) or a loading place (#1363) beside their track.
+            if (asset != null && asset.Definition.Decks.Count > 0
+                && (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, new[] { Id })) is string platform)
             {
                 Reason = platform;
                 return;
@@ -544,9 +546,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager))) != null)
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager)) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager))) != null)
             {
-                return;   // #1388
+                return;   // #1388, #1363
             }
 
             Removed = PlacedAssets.RemoveAll(entityManager);

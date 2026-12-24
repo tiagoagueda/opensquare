@@ -106,6 +106,9 @@ namespace OpenSquare.Scripting
             Core.Transit.StreetStopCosts.Current = ruleset?.StreetStopCosts?.Clone();
             Core.Transit.SignallingCosts.Current = ruleset?.SignallingCosts?.Clone();
             Core.Transit.StationStaffRules.Current = ruleset?.StationStaff?.Clone(); // #1377
+            Core.Freight.FreightTrackRules.Set(ruleset?.FreightTrack?.Clone()); // #1363
+            Core.Freight.FreightPlaceRules.Set(ruleset?.FreightPlaces?.Clone());
+            Core.Freight.FreightPartCosts.Set(ruleset?.FreightPartCosts?.Clone());
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
             Core.Roads.RoadEngineering.SetLinkGrades(ruleset == null ? null : LinkGradesOf(ruleset)); // issue #1244
@@ -433,6 +436,9 @@ namespace OpenSquare.Scripting
             Core.Transit.StreetStopCosts.Current = null;
             Core.Transit.SignallingCosts.Current = null;
             Core.Transit.StationStaffRules.Current = null;
+            Core.Freight.FreightTrackRules.Set(null); // #1363
+            Core.Freight.FreightPlaceRules.Set(null);
+            Core.Freight.FreightPartCosts.Set(null);
             Core.Zoning.ZoneCatalog.Clear();
             Core.Roads.RoadEngineering.Reset();
             Core.Roads.RoadSpeedRules.Current = null;

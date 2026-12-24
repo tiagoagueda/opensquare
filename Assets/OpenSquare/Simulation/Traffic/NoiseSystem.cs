@@ -333,6 +333,8 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            OpenSquare.Simulation.Freight.FreightQueries.AddNoise(EntityManager, lines); // freight terminals (#1363)
+
             // The flight paths are not lines here any more (issue #1422): the airports' Lden contours (below) carry them, far past this layer's reach.
             // Helicopter shuttles' take-offs and landings at their pads (#425).
             OpenSquare.Simulation.Transport.HeliShuttleSystem.NoiseLines(World, lines);

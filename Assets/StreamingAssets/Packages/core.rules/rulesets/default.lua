@@ -874,6 +874,102 @@ return {
     },
   },
 
+  -- Freight terminals (#1363) ------------------------------------------------
+  -- Track in freight yards, per rail kind: a preferred_ value warns, the plain one refuses; train_length and the
+  -- fields without a preferred_ twin never refuse. Metres; grades as fractions. Left out: parking_max_grade is the
+  -- kind's in platforms, min_radius the kind's station and yard curve. Regions change single fields.
+  freight_track = {
+    heavy = {
+      train_length = 740,                                          -- the EU's standard train (TEN-T)
+      preferred_parking_max_grade = 0,
+      preferred_loop_max_grade = 0, loop_max_grade = 0.005,
+      preferred_bowl_max_grade = 0.001, bowl_max_grade = 0.004,
+      preferred_hump_descent = 0.04, hump_descent = 0.055,
+      preferred_min_radius = 190, min_radius = 100,
+      preferred_loop_min_radius = 233, loop_min_radius = 200,
+      preferred_hump_min_radius = 190, hump_min_radius = 100,
+      preferred_track_spacing = 4.5, track_spacing = 4.0,
+      preferred_ladder_spacing = 6.1, ladder_spacing = 4.5,        -- people walk between the trains there
+      buffer_clearance = 10, respot_minutes = 10,                  -- each cut of a train longer than its loading track
+      sorted_flat_per_track = 50, sorted_flat_most = 1500, sorted_hump_per_track = 75, sorted_hump_most = 3000,   -- wagons a day
+    },
+    commuter = { inherits = "heavy" },
+    regions = {
+      us = { countries = { "US", "CA" }, heavy = { train_length = 2400, min_radius = 146, preferred_track_spacing = 4.3, loop_max_grade = 0.002 } },
+      cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" }, heavy = { train_length = 1050, preferred_parking_max_grade = 0.0015 } },
+      china = { countries = { "CN" }, heavy = { train_length = 850 } },
+      india = { countries = { "IN" }, heavy = { train_length = 650 } },
+      australia = { countries = { "AU" }, heavy = { train_length = 1800 } },
+      japan = { countries = { "JP" }, heavy = { train_length = 520 } },
+    },
+  },
+
+  -- Loading places and stores (#1363). Places: tonnes an hour each position loads and unloads (m3_per_hour for hoses),
+  -- metres of track a position takes (0: one, however long), the shortest and the widths it may be drawn.
+  freight_places = {
+    preferred_dangerous_zone = 15, dangerous_zone = 7.6,           -- metres kept clear around dangerous goods
+    siding_handling = 2.50,                                        -- a tonne on a firm's own siding
+    trailer_drop_minutes = 10, parcel_t_per_m2 = 0.15, shunt_minutes = 5, parcel_shunt_minutes = 2,
+    -- Whole lorries with their drivers by train; the fare and the lorry's own cost weigh in its choice, nobody is paid.
+    rolling_road = { train_length = 500, stand_minutes = 45, fare = 40, lorry_per_km = 1.20, beyond_kmh = 80, lane_buffer_m = 200 },
+    places = {
+      container_gantry = { load_tph = 600, unload_tph = 600, metres_per_position = 250, min_length = 250, preferred_width = 30, min_width = 22, max_width = 46 },   -- 25 boxes of 24 t an hour
+      container_pad = { load_tph = 480, unload_tph = 480, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      container_platform = { load_tph = 480, unload_tph = 480, metres_per_position = 80, min_length = 80, preferred_width = 12, min_width = 9, max_width = 30 },
+      trailer_transfer = { load_tph = 50, unload_tph = 50, metres_per_position = 17, min_length = 17, preferred_width = 16, min_width = 14, max_width = 30, straight = true },
+      rolling_road_ramp = { metres_per_position = 0, min_length = 30, preferred_width = 10, min_width = 4, max_width = 20, straight = true },
+      goods_dock_rail = { load_tph = 31, unload_tph = 31, metres_per_position = 20, min_length = 20, preferred_width = 20, min_width = 15, max_width = 30 },
+      goods_dock_road = { load_tph = 90, unload_tph = 90, metres_per_position = 4, min_length = 4, preferred_width = 45, min_width = 35, max_width = 80,
+                          preferred_max_grade = 0.02, max_grade = 0.05 },   -- the doors and the lorries' apron
+      vehicle_ramp = { load_tph = 42, unload_tph = 42, metres_per_position = 0, min_length = 10, preferred_width = 10, min_width = 4, max_width = 20 },
+      bulk_loader = { load_tph = 2000, unload_tph = 0, metres_per_position = 0, min_length = 20, preferred_width = 25, min_width = 15, max_width = 60 },
+      bulk_pit = { load_tph = 0, unload_tph = 500, metres_per_position = 25, min_length = 25, preferred_width = 10, min_width = 8, max_width = 30 },
+      rotary_dumper = { load_tph = 0, unload_tph = 2500, metres_per_position = 0, min_length = 40, preferred_width = 30, min_width = 30, max_width = 60 },
+      bulk_grab = { load_tph = 250, unload_tph = 250, metres_per_position = 50, min_length = 50, preferred_width = 15, min_width = 12, max_width = 40 },
+      tank_rack = { m3_per_hour = 78, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      gas_rack = { m3_per_hour = 90, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      timber_yard = { load_tph = 120, unload_tph = 120, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      steel_hall = { load_tph = 150, unload_tph = 150, metres_per_position = 40, min_length = 40, preferred_width = 30, min_width = 22, max_width = 40 },
+      livestock_ramp = { load_tph = 80, unload_tph = 80, metres_per_position = 0, min_length = 10, preferred_width = 6, min_width = 6, max_width = 20 },
+      parcel_platform = { load_tph = 26, unload_tph = 26, metres_per_position = 10, min_length = 20, preferred_width = 6, min_width = 4, max_width = 60 },   -- the platform's width
+    },
+    -- What stores hold: kilograms a square metre of ground; silos in tonnes and tanks in cubic metres, built in steps.
+    storage = {
+      container_stack = { kg_per_m2 = 1200, kg_per_m2_pad = 600 },   -- 1,000 boxes of 20 feet a hectare under a gantry, 500 behind reach stackers, 12 t each
+      stockpile = { kg_per_m2 = 7500 }, silo = { steps = { 500, 1000, 2500, 5000 } },
+      tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 }, gas_tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 },
+      shed = { kg_per_m2 = 1000 }, car_park = { kg_per_m2 = 21 }, log_deck = { kg_per_m2 = 1500 }, pen = { kg_per_m2 = 375 },
+      trailer_park = { kg_per_m2 = 200 }, lorry_park = { m2_per_bay = 125 },
+    },
+  },
+
+  -- Freight parts (#1363), the keys of station_part_costs: euros at the 2024 Western European level, estimates from the
+  -- #1363 research. A silo is per tonne it holds and a tank per cubic metre (per_m3). Posts are people on duty while open.
+  freight_part_costs = {
+    small_gate_posts = 0.25,                                                                    -- a gate lane without containers, trailers or lorry trains
+    yard_track = { per_m = 1000, equipment = 0.1, upkeep = 0.015 }, flat_yard = { posts = 0.05, noise = 105 },
+    hump_crest = { cost = 5000000, equipment = 1, upkeep = 0.015, posts = 12, noise = 120 },     -- on duty day and night
+    bowl_track = { cost = 280000, equipment = 1, upkeep = 0.015 },
+    container_gantry_rmg = { cost = 5200000, equipment = 1, upkeep = 0.035, posts = 1, noise = 97 },
+    container_gantry_rtg = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 100 },
+    reach_stacker = { cost = 550000, equipment = 1, upkeep = 0.09, posts = 1, noise = 107 }, container_pad = { per_m2 = 200, equipment = 0.1, upkeep = 0.01 },
+    goods_shed = { per_m2 = 700, equipment = 0.1, upkeep = 0.015 }, dock_door = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 0.5, noise = 95 },
+    vehicle_ramp = { cost = 150000, equipment = 0.1, upkeep = 0.01, posts = 0.5 },
+    trailer_transfer = { cost = 300000, equipment = 1, upkeep = 0.03, posts = 0.1, noise = 100 },
+    rolling_road_ramp = { cost = 300000, equipment = 0.1, upkeep = 0.015, posts = 2, noise = 100 },
+    trailer_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 }, lorry_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 },
+    parcel_platform = { cost = 30000, equipment = 1, upkeep = 0.03, posts = 0.25, noise = 90 },
+    silo = { per_m3 = 150, equipment = 0.1, upkeep = 0.015 },
+    flood_loader = { cost = 5000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 100 }, track_hopper = { cost = 1500000, equipment = 1, upkeep = 0.035, posts = 0.5, noise = 100 },
+    rotary_dumper = { cost = 10000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 110 }, grab_crane = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 105 },
+    tank_rack = { cost = 400000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 }, gas_rack = { cost = 800000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 },
+    tank_steel = { per_m3 = 200, equipment = 0.1, upkeep = 0.012 }, tank_stainless = { per_m3 = 860, equipment = 0.1, upkeep = 0.012 },
+    tank_cryogenic = { per_m3 = 6000, equipment = 0.1, upkeep = 0.012 }, stockpile = { per_m2 = 50, equipment = 0.1, upkeep = 0.01 },
+    timber_yard = { per_m2 = 60, equipment = 0.1, upkeep = 0.01, posts = 1, noise = 105 }, steel_hall = { per_m2 = 1100, equipment = 0.1, upkeep = 0.015, posts = 1, noise = 108 },
+    livestock_ramp = { cost = 60000, equipment = 0.1, upkeep = 0.01, posts = 0.5, noise = 95 }, pen = { per_m2 = 250, equipment = 0.1, upkeep = 0.01 },
+    car_park = { per_m2 = 60, equipment = 0.1, upkeep = 0.01 }, gate_lane = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 1 },
+  },
+
   -- Road code ---------------------------------------------------------------
   -- Follows Portugal (see core.rules-portugal), the game's reference country.
   traffic = {

@@ -1199,7 +1199,7 @@ msgstr ""
 
 #. Refusal of a tool that builds: the municipality has not enough money.
 #. Refusal of the airport tools: the part costs more than the city has.
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -1239,7 +1239,7 @@ msgstr ""
 msgid "Too late to undo: it was built too long ago."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Nothing of it is left to undo."
 msgstr ""
 
@@ -1440,10 +1440,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/CityNameCommands.cs
 msgid "A city needs a name."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/StationCommands.cs
-msgid "There is no platform there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/CoastalFloodCommands.cs
@@ -1744,6 +1740,69 @@ msgstr ""
 msgid "Part of the path could not be built."
 msgstr ""
 
+#. What a place where goods change between train and lorry is called in the city's list of projects.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "Loading place"
+msgstr ""
+
+#. why nothing was removed or resized: the player pointed where no goods are loaded.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "There is no loading place there."
+msgstr ""
+
+#. What a store at a goods terminal (a container stack, a silo, a tank, a shed) is called in the city's list of projects.
+#. storage in a railway goods terminal: a building for goods on pallets.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Goods store"
+msgstr ""
+
+#. why nothing was removed: the player pointed where there is no store (stack, silo, tank, shed) of a goods terminal.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "No goods are stored there."
+msgstr ""
+
+#. What the gate for lorries at a goods terminal is called in the city's list of projects.
+#. What the freight remover would take away, by the cursor (#1363): the gate for lorries of a railway goods terminal
+#. a part of a railway goods terminal: where lorries drive in.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+msgid "Lorry gate"
+msgstr ""
+
+#. why nothing was removed: the player pointed where there is no gate for a goods terminal's lorries.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "There is no lorry gate there."
+msgstr ""
+
+#. What the points and signals between a goods terminal and the railway line are called in the city's list of projects.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "Connection to the line"
+msgstr ""
+
+#. why a goods terminal's settings were not changed: it was removed in the meantime.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "That goods terminal is gone."
+msgstr ""
+
+#. What a ready-made railway goods terminal is called in the city's list of projects.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "Freight terminal"
+msgstr ""
+
+#. What parallel freight tracks laid at once are called in the city's list of projects.
+#: Assets/OpenSquare/Commands/FreightTrackCommands.cs
+msgid "Freight yard"
+msgstr ""
+
+#. why giving railway tracks a use (loading, sorting...) did nothing: they have that use already.
+#: Assets/OpenSquare/Commands/FreightTrackCommands.cs
+msgid "These tracks already have that use."
+msgstr ""
+
+#. What the equipment of tracks for sorting wagons is called in the city's list of projects.
+#: Assets/OpenSquare/Commands/FreightTrackCommands.cs
+msgid "Freight track equipment"
+msgstr ""
+
 #. A notice when a challenge's years are over. {0} is the city's score, a number of points
 #: Assets/OpenSquare/Commands/GoalCommands.cs
 #, csharp-format
@@ -1978,7 +2037,7 @@ msgstr ""
 msgid "The town's contract asks for more vehicles on this line."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LineContracts.cs Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/LineFares.cs Assets/OpenSquare/Simulation/Transport/MoverFares.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/Commands/LineContracts.cs Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/LineFares.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "There is no such line."
 msgstr ""
 
@@ -2841,6 +2900,10 @@ msgid "Platform"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "There is no platform there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "This platform belongs to a station as it was built: it cannot be reshaped."
 msgstr ""
 
@@ -2891,10 +2954,6 @@ msgstr ""
 #. What a bus or tram stop drawn along a street is called in the city's list of projects (#1401).
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
 msgid "Street stop"
-msgstr ""
-
-#: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
-msgid "Only a stop drawn along a lane takes ticket validators."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -4617,7 +4676,7 @@ msgstr ""
 msgid "It is on a runway, a taxiway or an apron road."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Something else stands here."
 msgstr ""
 
@@ -7488,6 +7547,497 @@ msgstr ""
 #. A name or label in the crops. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Farming/Crops.cs
 msgid "Clover ley"
+msgstr ""
+
+#. why a store of a railway goods terminal cannot be built: this kind does not go there.
+#: Assets/OpenSquare/Core/Freight/FreightPartChecks.cs
+msgid "This cannot be built here"
+msgstr ""
+
+#. why a storage tank cannot be built: the player has not said what it is for (oil, chemicals, food, gas).
+#: Assets/OpenSquare/Core/Freight/FreightPartChecks.cs
+msgid "Choose what the tank is for"
+msgstr ""
+
+#. why a silo or a tank cannot be built: it only comes in a few sizes.
+#: Assets/OpenSquare/Core/Freight/FreightPartChecks.cs
+msgid "Choose one of the sizes it is built in"
+msgstr ""
+
+#. why a store of a railway goods terminal cannot be drawn: its area is too small.
+#: Assets/OpenSquare/Core/Freight/FreightPartChecks.cs
+msgid "Too small for a store"
+msgstr ""
+
+#. warning while drawing a loading place in a railway goods terminal: it is narrow.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Narrower than this kind of place should be"
+msgstr ""
+
+#. why a loading place in a railway goods terminal cannot be drawn: it is not wide enough.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Too narrow for this kind of place"
+msgstr ""
+
+#. why a loading place in a railway goods terminal cannot be drawn: it is too wide.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Too wide for this kind of place"
+msgstr ""
+
+#. why a loading place in a railway goods terminal cannot be drawn: it is not long enough.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Too short for this kind of place"
+msgstr ""
+
+#. why a loading place in a railway goods terminal cannot be drawn there: its track must be straight.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "This kind of place needs straight track"
+msgstr ""
+
+#. warning while drawing a place in a railway goods terminal: something there stands close to dangerous goods.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Close to dangerous goods"
+msgstr ""
+
+#. why something cannot be built there: dangerous goods are loaded or stored too near.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Too close to dangerous goods"
+msgstr ""
+
+#. storage in a railway goods terminal: containers stacked on top of each other.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Container stack"
+msgstr ""
+
+#. storage in a railway goods terminal: a heap of loose goods such as gravel or ore.
+#. name of the asset core.freight-parts/freight-stockpile.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-stockpile/asset.toml
+msgid "Stockpile"
+msgstr ""
+
+#. storage in a railway goods terminal: a tall round store for loose goods such as grain or cement.
+#. name of the asset core.freight-parts/freight-silo.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-silo/asset.toml
+msgid "Silo"
+msgstr ""
+
+#. storage in a railway goods terminal: a large round tank for liquids.
+#. name of the asset core.freight-parts/freight-tank.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank/asset.toml
+msgid "Storage tank"
+msgstr ""
+
+#. storage in a railway goods terminal: a large tank for very cold liquefied gas.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Gas storage tank"
+msgstr ""
+
+#. storage in a railway goods terminal: an open space for new cars waiting to be delivered.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "New car compound"
+msgstr ""
+
+#. storage in a railway goods terminal: stacks of logs.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Log stacks"
+msgstr ""
+
+#. storage in a railway goods terminal: fenced spaces for live animals.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Animal pens"
+msgstr ""
+
+#. storage in a railway goods terminal: an open space for parked lorry trailers.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Trailer park"
+msgstr ""
+
+#. part of a railway terminal: bays where lorries wait to drive onto the train.
+#: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
+msgid "Lorry waiting area"
+msgstr ""
+
+#. what a railway track in a freight yard is for; no particular use, ordinary track.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Ordinary track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; freight trains come in on it.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Arrival track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; freight trains leave from it.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Departure track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; trains are loaded and unloaded on it.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Loading track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; trains wait on it.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Holding track"
+msgstr ""
+
+#. what a railway track is for; a firm's own track, where its trains are loaded.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Firm's siding"
+msgstr ""
+
+#. what a railway track in a freight yard is for; a circle of track on which a train turns or is loaded while it rolls slowly.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Loop track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; wagons roll down into it from the hump (a small hill) and are sorted into trains.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Sorting track"
+msgstr ""
+
+#. what a railway track in a freight yard is for; it goes over the hump, a small hill that wagons roll down from to be sorted.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Hump track"
+msgstr ""
+
+#. what a railway track is for; locomotives and wagons are kept on it.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRoles.cs
+msgid "Depot track"
+msgstr ""
+
+#. warning while drawing a track in a freight yard: it curves more than is good for freight wagons.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "Tighter than freight track should be"
+msgstr ""
+
+#. why a track in a freight yard cannot be drawn there: it curves more than freight wagons can take.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "Too tight a curve for freight track"
+msgstr ""
+
+#. warning while drawing a track in a freight yard: it slopes more than it should where wagons are left standing.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "Steeper than a yard track should be"
+msgstr ""
+
+#. why a track in a freight yard cannot be drawn there: wagons left standing on it could roll away.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "Too steep: standing wagons could roll away"
+msgstr ""
+
+#. why the track over a freight yard's hump (a small hill wagons roll down from) cannot be drawn there.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "The hump falls too steeply"
+msgstr ""
+
+#. warning while drawing the tracks of a freight yard: they are close together.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "Closer together than yard tracks should be"
+msgstr ""
+
+#. why the tracks of a freight yard cannot be drawn there: wagons on them would touch.
+#: Assets/OpenSquare/Core/Freight/FreightTrackRules.cs
+msgid "The tracks are too close together"
+msgstr ""
+
+#. a place in a railway goods terminal: a large crane on rails over the tracks that lifts containers.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Container gantry"
+msgstr ""
+
+#. a place in a railway goods terminal: a paved strip beside the track where container-lifting vehicles work.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Container pad"
+msgstr ""
+
+#. a place in a railway goods terminal: a raised platform beside the track where forklifts take containers off wagons.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Container platform"
+msgstr ""
+
+#. a place in a railway goods terminal: lorry trailers are swung sideways onto the wagons of a train.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Trailer transfer"
+msgstr ""
+
+#. a place in a railway goods terminal: the ramp over which whole lorries drive onto a train.
+#. name of the asset core.freight-parts/freight-rolling-ramp.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rolling-ramp/asset.toml
+msgid "Lorry ramp"
+msgstr ""
+
+#. a place in a railway goods terminal: a dock beside the track where goods on pallets are loaded.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Goods dock at the track"
+msgstr ""
+
+#. a place in a railway goods terminal: doors where lorries back up to load and unload.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Lorry docks"
+msgstr ""
+
+#. a place in a railway goods terminal: a ramp over which new cars drive off a train.
+#. name of the asset core.freight-parts/freight-car-ramp.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-ramp/asset.toml
+msgid "Car ramp"
+msgstr ""
+
+#. a place in a railway goods terminal: loose goods such as grain or gravel pour into wagons from above.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Bulk loader"
+msgstr ""
+
+#. a place in a railway goods terminal: a pit under the track into which wagons empty loose goods.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Unloading pit"
+msgstr ""
+
+#. a place in a railway goods terminal: a machine that turns wagons over to empty them.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Rotary dumper"
+msgstr ""
+
+#. a place in a railway goods terminal: a crane with a grab that loads and unloads loose goods.
+#. name of the asset core.freight-parts/freight-grab-crane.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-grab-crane/asset.toml
+msgid "Grab crane"
+msgstr ""
+
+#. a place in a railway goods terminal: pipes and hoses that fill and empty tank wagons.
+#. name of the asset core.freight-parts/freight-tank-rack.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-rack/asset.toml
+msgid "Tank wagon rack"
+msgstr ""
+
+#. a place in a railway goods terminal: pipes and hoses that fill and empty gas tank wagons.
+#. name of the asset core.freight-parts/freight-gas-rack.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gas-rack/asset.toml
+msgid "Gas wagon rack"
+msgstr ""
+
+#. a place in a railway goods terminal: stacks of logs and a machine that lifts them.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Timber yard"
+msgstr ""
+
+#. a place in a railway goods terminal: a hall with cranes for steel coils and beams.
+#. name of the asset core.freight-parts/freight-steel-hall.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-steel-hall/asset.toml
+msgid "Steel hall"
+msgstr ""
+
+#. a place in a railway goods terminal: a ramp for live animals.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Livestock ramp"
+msgstr ""
+
+#. a place at a railway station: a part of a platform where parcels go on and off trains in roll cages.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Parcel platform"
+msgstr ""
+
+#. a place at an airport: where cargo planes park to be loaded.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Cargo stand"
+msgstr ""
+
+#. a place at an airport: the hall of a cargo shed where loads for planes are packed.
+#: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+msgid "Cargo hall"
+msgstr ""
+
+#. why a loading place of a railway goods terminal cannot be drawn: this kind does not go there.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "This kind of place cannot be built here"
+msgstr ""
+
+#. why a rack for tank wagons cannot be drawn: the player has not said what it is for (oil, chemicals, food, gas).
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Choose what the rack is for"
+msgstr ""
+
+#. why a loading place cannot be drawn beside this track: freight trains do not run on it (a metro, a tram...).
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Freight trains do not run on this track"
+msgstr ""
+
+#. why a loading place cannot be drawn beside this track: the player has marked the track for something else, such as sorting wagons.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "This track is for something else"
+msgstr ""
+
+#. why a loading place cannot be drawn on a firm's own land: this kind is only for public goods terminals.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "This kind of place is only for goods terminals, not for a firm's siding"
+msgstr ""
+
+#. why a loading place cannot be drawn: it runs past the end of the track.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "It runs off the track"
+msgstr ""
+
+#. why a loading place cannot be drawn: it lies over railway points (where tracks part).
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Too close to points"
+msgstr ""
+
+#. why the ramp for lorries cannot be drawn: it must stand where the track ends.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "The ramp must stand at the end of a track"
+msgstr ""
+
+#. warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Overhead wires are in the way of the lifting"
+msgstr ""
+
+#. why lorry docks cannot be drawn: no road runs along their front.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Its front must face a road"
+msgstr ""
+
+#. warning while drawing lorry docks: the ground slopes.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "The ground slopes more than it should"
+msgstr ""
+
+#. why lorry docks cannot be drawn: the ground slopes too much.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "The ground slopes too much"
+msgstr ""
+
+#. why parcels cannot be loaded at a platform: it belongs to an old station, which the player can convert to a new one first.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Convert the station first"
+msgstr ""
+
+#. why parcels cannot be loaded at a platform: it is not at ground level.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Only platforms at ground level take parcels"
+msgstr ""
+
+#. why parcels cannot be loaded at a platform: the stretch drawn is longer than the platform.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "It runs off the platform"
+msgstr ""
+
+#. warning while drawing a place for parcels on a platform: passenger trains also stop there and will have to wait for the parcel train.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Passenger trains call here and will wait for the parcel train"
+msgstr ""
+
+#. what a railway terminal for lorries still needs before it opens: a gate where lorries check in.
+#: Assets/OpenSquare/Core/Freight/RollingRoads.cs
+msgid "It needs a gate for the lorries"
+msgstr ""
+
+#. why a lorry does not take the train that carries lorries: driving is better.
+#: Assets/OpenSquare/Core/Freight/RollingRoads.cs
+msgid "The road is better for this lorry"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: goods packed in shipping containers.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Containers"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: goods on pallets, in crates and sacks.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "General goods"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: goods kept cold on the way.
+#. A name or label in the vehicle facts. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+msgid "Chilled goods"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: loose goods such as grain, gravel and ore.
+#. A name or label in the vehicle facts. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+msgid "Bulk goods"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: crude oil and fuels, in tanks.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Oil and fuel"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: liquid chemicals, in tanks.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Liquid chemicals"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: liquids to eat or drink, such as milk, in tanks of their own.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Food liquids"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: gas, in pressure tanks.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Gas in tanks"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: new cars and vans carried as goods.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "New vehicles"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: logs and sawn timber.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Logs and timber"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: live animals.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Live animals"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: goods in lorry trailers that ride on the train without their lorry.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Lorry trailers"
+msgstr ""
+
+#. a kind of freight at a railway goods terminal: parcels and mail in roll cages.
+#: Assets/OpenSquare/Core/Freight/StockClasses.cs
+msgid "Parcels and mail"
+msgstr ""
+
+#. what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "It needs a loading place at a loading track"
+msgstr ""
+
+#. what a railway terminal for lorries still needs before it opens: a ramp at the end of a track, over which lorries drive onto the train.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "It needs a lorry ramp at the end of a loading track"
+msgstr ""
+
+#. what a railway goods terminal still needs before it opens: a gate or doors for lorries.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "It needs a gate or lorry docks"
+msgstr ""
+
+#. what a railway goods terminal still needs before it opens: its tracks must join a railway line.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "Its loading track does not reach a railway line"
+msgstr ""
+
+#. what a railway goods terminal still needs before it opens: the player must choose, and pay for, the way its points (where its track leaves the line) are worked: by hand or from a signal box.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "Choose how its points to the line are worked"
+msgstr ""
+
+#. why the tracks of a freight yard cannot be laid: the number of tracks is wrong.
+#: Assets/OpenSquare/Core/Freight/YardPlan.cs
+msgid "A yard has 1 to 12 tracks at a time"
+msgstr ""
+
+#. why the tracks of a freight yard cannot be laid: the line drawn is too short.
+#: Assets/OpenSquare/Core/Freight/YardPlan.cs
+msgid "Too short for a yard track"
 msgstr ""
 
 #. A name or label in the excavation. Short text: keep the translation short too
@@ -17010,11 +17560,6 @@ msgstr ""
 msgid "Their couplers do not match."
 msgstr ""
 
-#. Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
-#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
-msgid "The units have no power system in common."
-msgstr ""
-
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
 msgstr ""
@@ -17449,10 +17994,6 @@ msgstr ""
 msgid "The beam would stand too high here: the ground falls away too far or too steeply."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/MoverFareChecks.cs
-msgid "These vehicles have no crew on board: check fares at every door."
-msgstr ""
-
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "Only robotaxi services have a service area."
 msgstr ""
@@ -17585,11 +18126,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
-msgstr ""
-
-#. shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
-#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
-msgid "Another road or railway is carried beside this track: the deck cannot be widened into it."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
@@ -18208,11 +18744,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: nobody can cross the road to this island any more"
-msgstr ""
-
-#. shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
-#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
-msgid "Not step-free: the junction's crossing is too far from this island now"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
@@ -19159,6 +19690,53 @@ msgstr[1] ""
 msgid "the street stop"
 msgstr ""
 
+#. A text in the undo button's mouse-over: what undo takes back, freight tracks laid side by side in one drag (#1363). {0} is the count of tracks
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} yard track"
+msgid_plural "{0} yard tracks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, what a freight track is used for (arrivals, loading, holding) (#1363). {0} is the count of tracks
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the role of {0} track"
+msgid_plural "the roles of {0} tracks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, a place where goods change between train and lorry (#1363)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the loading place"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back, a place where goods wait: a container stack, a silo, a tank, a shed (#1363)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the freight store"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back, the gate where lorries enter a freight terminal (#1363)
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the lorry gate"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back, a whole ready-made freight terminal (#1363). {0} is the count of tracks, places and stores
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the freight terminal ({0} piece)"
+msgid_plural "the freight terminal ({0} pieces)"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo puts back, parts of freight terminals the area bulldozer took: loading places, stores, lorry gates (#1363). {0} is the count
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared part of a freight terminal"
+msgid_plural "{0} cleared parts of freight terminals"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the phone mast"
@@ -19167,19 +19745,6 @@ msgstr ""
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the fibre cable"
-msgstr ""
-
-#. A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
-#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-#, csharp-format
-msgid "{0} cleared platform"
-msgid_plural "{0} cleared platforms"
-msgstr[0] ""
-msgstr[1] ""
-
-#. A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-msgid "the stop's ticket validators"
 msgstr ""
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
@@ -20783,20 +21348,6 @@ msgstr ""
 msgid "Press Enter or use the panel to replace what is lit. {0} turns the rectangle. Esc to drag again."
 msgstr ""
 
-#. Why track is not in a copy that holds a station, after "2 pieces left out: "
-#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
-msgid "a copied station goes onto track that is there, so track is not copied with it"
-msgstr ""
-
-#. The name of a copied drawn station until the player gives it one
-#. A text in the underground view. Short text: keep the translation short too
-#. A row in a panel in the underground hud. Short text: keep the translation short too
-#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
-#. A text in the line station inspector. Short text: keep the translation short too
-#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
-msgid "Station"
-msgstr ""
-
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
 msgstr ""
@@ -21772,11 +22323,11 @@ msgstr ""
 msgid "Locked: {0}."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Outside the map."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Cannot stand in the water."
 msgstr ""
 
@@ -22063,6 +22614,116 @@ msgstr[1] ""
 msgid "Click a ferry pier or line to close it."
 msgstr ""
 
+#. Hint while laying curved tracks of a freight yard: the third click bends them
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click to set the bend. Right click to drop the tracks."
+msgstr ""
+
+#. Hint while laying the tracks of a freight yard. {0} is a key on the keyboard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+#, csharp-format
+msgid "Release to lay the tracks. {0} puts them on the other side. Right click to drop them."
+msgstr ""
+
+#. Hint of the tool that lays the tracks of a freight yard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Drag to lay parallel tracks, from the end of a track or beside one. Ctrl and the wheel change how many. Join them to the line with the track tool."
+msgstr ""
+
+#. Hint of the tool that says what railway tracks in a freight yard are for (arrivals, loading...)
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click a track, or drag over several, to say what they are for."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs Assets/OpenSquare/Presentation/Transport/StationTool.cs Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
+msgstr ""
+
+#. Hint of the tool that draws docks for lorries at a goods terminal
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click or drag along a road to draw the docks. Drag an end or the back of one to change it. Ctrl and the wheel change the depth."
+msgstr ""
+
+#. Hint of the tool that draws places beside a railway track where goods are loaded
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click or drag beside a track to draw the place. Drag an end or the back of one to change it. Ctrl and the wheel change the width."
+msgstr ""
+
+#. Hint of the tool that builds silos and tanks at a goods terminal. {0} is a key on the keyboard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+#, csharp-format
+msgid "Click to build it. Ctrl and the wheel change the size, {0} turns it."
+msgstr ""
+
+#. Hint of the tool that builds stores (container stacks, stockpiles, sheds) at a goods terminal. {0} is a key on the keyboard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+#, csharp-format
+msgid "Drag from corner to corner. {0} turns it."
+msgstr ""
+
+#. Hint of the tool that builds the gate for lorries at a goods terminal. {0} is a key on the keyboard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+#, csharp-format
+msgid "Click by a road to build the gate. Ctrl and the wheel change its lanes, {0} turns it."
+msgstr ""
+
+#. Hint of the tool that puts down a ready-made railway goods terminal. {0} is a key on the keyboard
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+#, csharp-format
+msgid "Click to build it, best at the end of a track. {0} turns it. Join it to the line with the track tool, then choose how its points are worked."
+msgstr ""
+
+#. Hint of the tool that removes parts of a goods terminal
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click a loading place, a store or a gate to remove it."
+msgstr ""
+
+#. What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "{0} track, {1} long"
+msgid_plural "{0} tracks, {1} long"
+msgstr[0] ""
+msgstr[1] ""
+
+#. By the cursor, how many wagons or lorries can be worked at once at a place where goods are loaded (#1363). {0} is the number
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "{0} at a time"
+msgid_plural "{0} at a time"
+msgstr[0] ""
+msgstr[1] ""
+
+#. By the cursor, how much a store at a railway goods terminal holds (#1363). {0} is a weight, such as "1,200 t"
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "Holds {0}"
+msgstr ""
+
+#. What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "Lorry gate, {0} lane"
+msgid_plural "Lorry gate, {0} lanes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. how the points between a railway goods terminal and the running line are worked: by the train's crew, with a lever beside the track. Cheap, but the train blocks the line meanwhile.
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+msgid "Points worked by hand"
+msgstr ""
+
+#. how the points between a railway goods terminal and the running line are worked: by the signaller, with signals. Dearer, and trains leave the line quickly.
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+msgid "Points with signals"
+msgstr ""
+
+#. The size of a place or store at a railway goods terminal, by the cursor (#1363). {0} is a length; {1} is a width
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "{0} by {1}"
+msgstr ""
+
 #. A text in the ropeway tool. {0} is a length; {1} is the towers; {2} is the minutes
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
 #, csharp-format
@@ -22147,10 +22808,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Transport/StationTool.cs Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
-msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
@@ -22464,6 +23121,14 @@ msgstr ""
 #. A text in the underground view. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Road tunnel"
+msgstr ""
+
+#. A text in the underground view. Short text: keep the translation short too
+#. A row in a panel in the underground hud. Short text: keep the translation short too
+#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
+#. A text in the line station inspector. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+msgid "Station"
 msgstr ""
 
 #. A text in the underground view. {0} is the what; {1} is a length; {2} is a length; {3} is the t
@@ -23670,6 +24335,118 @@ msgstr ""
 msgid "The company cannot afford it."
 msgstr ""
 
+#. A notification's heading when water or subsidence takes track with loading places. {0} is a list of goods terminals' names, comma-separated
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+#, csharp-format
+msgid "Loading places lost at {0}"
+msgstr ""
+
+#. The text of the notification "Loading places lost at …"
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "The track beside them was destroyed, and they went with it."
+msgstr ""
+
+#. why a railway track cannot be removed or rebuilt: goods are loaded beside it.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "A loading place stands beside this track: remove it first."
+msgstr ""
+
+#. why a railway track cannot be rebuilt as another kind: it belongs to an old goods yard whose loading places fit only the track there is.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "This yard's loading places fit only the track they have: remove or resize them first."
+msgstr ""
+
+#. why a road or track cannot join or cross here: goods are loaded there.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "This would put a switch or a crossing at a loading place: remove the place first, or join further along."
+msgstr ""
+
+#. why a road or track cannot be built: it would run through a part of a railway goods terminal.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "This would run through a goods terminal: bridge over it or tunnel under it, or remove that part first."
+msgstr ""
+
+#. why a passenger platform cannot be drawn: goods are loaded there.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "A loading place stands there."
+msgstr ""
+
+#. why a placed structure (such as a landmark bridge) cannot be removed: goods are loaded beside the track on it.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "A loading place stands beside this structure's track: remove it first."
+msgstr ""
+
+#. why a part of a railway goods terminal cannot be drawn: another part of one stands there.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "Another part of a goods terminal stands there"
+msgstr ""
+
+#. why a part of a railway goods terminal cannot be drawn: a passenger platform stands there.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "A platform stands there"
+msgstr ""
+
+#. why a part of a railway goods terminal cannot be drawn: a railway track is in the way.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "Another track is in the way"
+msgstr ""
+
+#. why a part of a railway goods terminal cannot be drawn: a road is in the way.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "A road is in the way"
+msgstr ""
+
+#. why a loading place cannot be drawn beside a railway track: the track is on a bridge or in a tunnel there.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "Only track on the ground can have loading places"
+msgstr ""
+
+#. why another railway goods terminal cannot be started: the city has as many as the game can number.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "There are too many goods terminals"
+msgstr ""
+
+#. why several freight yard tracks cannot be drawn: they would branch off a track there. The player draws the points (where tracks part) with the track tool.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "Yard tracks can only run on from the end of a track: draw the points with the track tool"
+msgstr ""
+
+#. why a use (such as loading or sorting) cannot be given to it: there is no railway track there.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "There is no track there"
+msgstr ""
+
+#. why the use of a railway track cannot be changed: goods are loaded beside it.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+msgid "A loading place stands beside this track: remove it first"
+msgstr ""
+
+#. why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
+msgid "There is no ready-made terminal of this kind"
+msgstr ""
+
+#. The name of a railway goods terminal the player has not named. {0} is its number
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.cs
+#, csharp-format
+msgid "Freight terminal {0}"
+msgstr ""
+
+#. a line of the city's budget: what its railway goods terminals cost a month
+#: Assets/OpenSquare/Simulation/Freight/FreightTerminalStaff.cs
+msgid "Freight terminals: upkeep and staff"
+msgstr ""
+
+#. why a building cannot be built: a part of a railway goods terminal (a loading place, a store, a lorry gate) stands there.
+#: Assets/OpenSquare/Simulation/Freight/FreightZones.cs
+msgid "A part of a goods terminal stands there"
+msgstr ""
+
+#. why an old railway goods yard is not rebuilt from separate parts (tracks, loading places, stores): there is no such yard there, or it was rebuilt already.
+#: Assets/OpenSquare/Simulation/Freight/YardConversion.cs
+msgid "There is no old freight yard there."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 msgid "Desync at turn "
 msgstr ""
@@ -23822,10 +24599,6 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Roads/OverheadStructures.cs
 #, csharp-format
 msgid "Too tall to fit under the bridge: {0} short of clearance."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
-msgid "Something was built where the track lay."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
@@ -24011,11 +24784,6 @@ msgstr ""
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr ""
 
-#. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
-#: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
-msgid "The track the platforms stood beside has changed."
-msgstr ""
-
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
 msgstr ""
@@ -24094,31 +24862,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this track: it cannot become another kind of track until the platform is removed."
-msgstr ""
-
-#. Why a station is not in a copy, after "1 piece left out: ". The copy tool copies what lies inside a rectangle or a circle.
-#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
-msgid "a station is copied only when all of it is inside"
-msgstr ""
-
-#. Why a station is not in a copy, after "1 piece left out: "
-#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
-msgid "a landmark's station stays with its landmark"
-msgstr ""
-
-#. Why a station is not in a copy, after "1 piece left out: ". Converting makes an old one-piece station into platforms and parts.
-#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
-msgid "convert the old station first"
-msgstr ""
-
-#. Why a station is not in a copy, after "1 piece left out: "
-#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
-msgid "a station with an island platform, a monorail beam or a street stop cannot be copied"
-msgstr ""
-
-#. Why a station is not in a copy, after "1 piece left out: "
-#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
-msgid "there are too many platforms or parts for one copy"
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
@@ -24332,7 +25075,7 @@ msgstr ""
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/ReferenceConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/ReferenceConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
 msgid "No city is open."
 msgstr ""
 
@@ -28774,6 +29517,56 @@ msgstr ""
 msgid "climbing out"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
+msgstr ""
+
+#. console answer when the freight command is not understood; list, stock, convert, all and zones are typed as they are.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "Use: freight list, freight stock <number>, freight convert <number|all> or freight zones."
+msgstr ""
+
+#. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "There are no freight terminals."
+msgstr ""
+
+#. Console output of freight list, a line for each goods terminal. {0} is its number; {1} its name; {2} how many loading places, {3} how many stores and {4} how many lorry gate lanes it has.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1} · loading places {2} · stores {3} · gate lanes {4}"
+msgstr ""
+
+#. Console output of freight list, a heading: the freight yards that are not terminals yet; "freight convert" is typed as it is.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "Old freight yards, for freight convert:"
+msgstr ""
+
+#. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#, csharp-format
+msgid "There is no freight terminal {0}: see freight list."
+msgstr ""
+
+#. console answer of the freight convert command when no old freight yard can become a freight terminal.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "There is no freight yard to convert."
+msgstr ""
+
+#. console answer when no old freight yard has the number typed. {0} is what was typed; "freight list" is typed as it is.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#, csharp-format
+msgid "There is no old freight yard {0}: see freight list."
+msgstr ""
+
+#. console answer of the freight convert command. {0} is how many old freight yards become goods terminals.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#, csharp-format
+msgid "Converting {0} freight yard."
+msgid_plural "Converting {0} freight yards."
+msgstr[0] ""
+msgstr[1] ""
+
 #. the funicular console command's help, in the console's list of commands.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
 msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there."
@@ -31848,12 +32641,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now"
-msgstr ""
-
-#. Console output in the transport console commands. {0} is a number of trips
-#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-#, csharp-format
-msgid "{0} trips turned away by a full platform"
 msgstr ""
 
 #. Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
@@ -35643,7 +36430,7 @@ msgstr ""
 #. A text in the area bulldoze hud. {0} is the count; {1} is the come back
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
-msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone."
+msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
 msgstr ""
 
 #. A text in the area bulldoze hud. {0} is the count
@@ -35657,14 +36444,6 @@ msgstr ""
 #, csharp-format
 msgid "{0} stand of woodland on protected land stays."
 msgid_plural "{0} stands of woodland on protected land stay."
-msgstr[0] ""
-msgstr[1] ""
-
-#. A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
-#: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
-#, csharp-format
-msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."
-msgid_plural "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -37303,6 +38082,158 @@ msgstr ""
 #. A map lens title in the flood depth overlay. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/FloodDepthOverlay.cs
 msgid "Dry"
+msgstr ""
+
+#. Tooltip of the tool that lays several parallel tracks of a freight yard at once (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Freight yard: lay parallel tracks"
+msgstr ""
+
+#. Tooltip of the tool that says what a railway track is for: arrivals, loading, sorting (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "What tracks are for: arrivals, loading, sorting"
+msgstr ""
+
+#. Tooltip of the tool that draws the places where goods are loaded between trains and lorries (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Loading places for goods trains"
+msgstr ""
+
+#. Tooltip of the tool that builds the places where goods wait at a railway goods terminal (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Goods storage: stacks, piles, silos, sheds"
+msgstr ""
+
+#. Tooltip of the tool that builds the gate where lorries enter a railway goods terminal (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Lorry gate of a goods terminal"
+msgstr ""
+
+#. Tooltip of the tool that builds a complete railway goods terminal in one click (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Ready-made goods terminals"
+msgstr ""
+
+#. Tooltip of the tool that removes parts of a railway goods terminal (#1363).
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Remove a loading place, a store or a lorry gate"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: one track less.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Fewer tracks"
+msgstr ""
+
+#. Tooltip of the number of tracks the freight yard tool lays at once.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Tracks laid at once"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: one track more.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "More tracks"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: the tracks nearer to each other.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Tracks closer together"
+msgstr ""
+
+#. Tooltip of the distance between the tracks the freight yard tool lays.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "From the middle of one track to the next"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: the tracks further from each other.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Tracks further apart"
+msgstr ""
+
+#. Tooltip of a switch of the freight yard tool: with it, a third click bends the tracks.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Bend the tracks with a third click"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: the other tracks go to the other side of the first one.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Other tracks on the other side of the first"
+msgstr ""
+
+#. Tooltip of a button of the freight yard tool: every track is for what is usual again.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "The usual use for each track again"
+msgstr ""
+
+#. Tooltip of a button for one of the tracks the freight yard tool lays; a click changes what the track is for.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "What this track is for"
+msgstr ""
+
+#. Tooltip of a button of the tool that draws loading places at a goods terminal: narrower.
+#. A button label in the lane editor view, beside the minus icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+msgid "Narrower"
+msgstr ""
+
+#. Tooltip of the width new loading places at a goods terminal are drawn at.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "How wide new places are drawn"
+msgstr ""
+
+#. Tooltip of a button of the tool that draws loading places at a goods terminal: wider.
+#. A button label in the lane editor view, beside the plus icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+msgid "Wider"
+msgstr ""
+
+#. Tooltip of a switch for places and stores at a goods terminal: with sockets or cold rooms, chilled goods can go there.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Takes chilled goods"
+msgstr ""
+
+#. Tooltip of a switch for places and stores at a goods terminal: dangerous goods can go there, and need room around them.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Takes dangerous goods"
+msgstr ""
+
+#. Tooltip of a switch for places and stores at a goods terminal: only liquids that are food, such as milk.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "For food only"
+msgstr ""
+
+#. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: oil and fuel.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "For oil and fuel"
+msgstr ""
+
+#. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: chemicals.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "For chemicals"
+msgstr ""
+
+#. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: liquids that are food, such as milk.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "For milk and other food"
+msgstr ""
+
+#. Tooltip of a button with a size of silo or storage tank to build; the size is on the button.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "How much it holds"
+msgstr ""
+
+#. Tooltip of a button of the lorry gate tool: one lane less.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Fewer lanes at the gate"
+msgstr ""
+
+#. Tooltip of the number of lanes the lorry gate tool builds.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "Lanes at the gate"
+msgstr ""
+
+#. Tooltip of a button of the lorry gate tool: one lane more.
+#: Assets/OpenSquare/UI/Hud/FreightHud.cs
+msgid "More lanes at the gate"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/GameDates.cs
@@ -39228,16 +40159,6 @@ msgstr ""
 msgid "{0}, {1} wide"
 msgstr ""
 
-#. A button label in the lane editor view, beside the minus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
-msgid "Narrower"
-msgstr ""
-
-#. A button label in the lane editor view, beside the plus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
-msgid "Wider"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "Move it left"
 msgstr ""
@@ -39834,30 +40755,24 @@ msgstr ""
 msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
 msgstr ""
 
-#. A tooltip in the lines panel, on a line whose riders pay the driver but which also runs driverless vehicles. {0} is how many of its vehicles are driverless
-#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
-#, csharp-format
-msgid "Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver"
-msgstr ""
-
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
-msgid "Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
 msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
-msgid "Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there"
+msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
 msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay
-#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 msgid "Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)"
 msgstr ""
 
 #. A tooltip in the lines panel for a line from an older save: no fare check chosen yet
-#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 msgid "Fares are checked as before: choose how, to plan gates, validators and evasion"
 msgstr ""
 
@@ -40087,28 +41002,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Monorails.cs
 #, csharp-format
 msgid "Riders: {0} this month, {1} last month. Fares {2}, running costs {3} this month."
-msgstr ""
-
-#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at ticket gates in its stations or on its piers
-#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
-msgid "Ticket gates at the stations or piers: few ride without paying"
-msgstr ""
-
-#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at validators at its stations or piers
-#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
-msgid "Validators at the stations or piers: more ride without paying than through gates"
-msgstr ""
-
-#. A tooltip in the lines panel, for a monorail, ferry or funicular: riders show their ticket to the crew. {0} is money a year
-#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
-#, csharp-format
-msgid "On board, past the crew: few evade. Validators: {0} a year each vehicle"
-msgstr ""
-
-#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: a validator at every door of the vehicles or cabins. {0} is money a year
-#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
-#, csharp-format
-msgid "On board, at every door: more evasion. Validators: {0} a year each vehicle or cabin"
 msgstr ""
 
 #. A text in the lines panel. {0} is the label
@@ -40819,10 +41712,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Left behind by a full vehicle"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Turned away by a full platform"
 msgstr ""
 
 #. A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
@@ -44531,7 +45420,8 @@ msgid "Click a junction to paint its box, and again to remove it."
 msgstr ""
 
 #. Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs Assets/OpenSquare/UI/Hud/SurfacesHud.cs
+#. A button's tooltip on a railway goods terminal's card. {0} is one of its parts, such as "Lorry gate" or "Stockpile".
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs Assets/OpenSquare/UI/Hud/SurfacesHud.cs Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 #, csharp-format
 msgid "Remove: {0}"
 msgstr ""
@@ -45838,14 +46728,6 @@ msgstr ""
 #. On a tram island's or cape's card (#1558): only tram lines may call here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "Trams only"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
-msgid "With ticket validators"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
-msgid "No ticket validators: fares on board"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
@@ -48294,8 +49176,9 @@ msgstr ""
 
 #. A text in the building inspector, beside the jobs icon. {0} is the count
 #. A text in the firm inspector, beside the jobs icon. {0} is the count
+#. On a railway goods terminal's card before the city's economy has started. {0} is the number of jobs there.
 #. A text in the hover card. {0} is the count
-#: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
+#: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
 #, csharp-format
 msgid "{0} job"
 msgid_plural "{0} jobs"
@@ -49180,7 +50063,8 @@ msgid "{0}: {1} of {2}, {3} a month each"
 msgstr ""
 
 #. "{0}: {1} of {2}, {3} a month e": A row in a panel in the firm inspector, beside the briefcase icon. {0} is the skill; {1} is the have; {2} is the want; {3} is an amount of money | "{0}: {1} of {2}": A row in a panel in the firm inspector, beside the briefcase icon. {0} is the skill; {1} is the have; {2} is the want
-#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+#. On a railway goods terminal's card. {0} is a kind of goods (Containers, Bulk goods...), {1} the weight that lies there and {2} the most there is room for.
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
 msgid "{0}: {1} of {2}"
 msgstr ""
@@ -49446,8 +50330,148 @@ msgid_plural "and {0} more fleets"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#. On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "{0} on the way"
+msgstr ""
+
+#. On a railway goods terminal's card: more goods lie there than it has room for, so it takes no more until trains or lorries have fetched some.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "More than there is room for: it takes no more until some has gone"
+msgstr ""
+
+#. On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "{0}: no wagon for them on this track"
+msgstr ""
+
+#. A choice on a railway goods terminal's card: the points where its track leaves the line are worked by the signaller, with signals, so trains leave the line quickly.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Points and signals worked by the signaller"
+msgstr ""
+
+#. A choice on a railway goods terminal's card: the train's crew works the points where the terminal's track leaves the line by hand, from a "ground frame", and holds up the line meanwhile.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Points worked by hand: each train holds up the line while its crew does"
+msgstr ""
+
+#. console answer of the freight stock command for a goods terminal without any place or store yet.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "It keeps no goods."
+msgstr ""
+
+#. On an old freight yard's card, before the player rebuilds it as a goods terminal. {0} is a list of goods it will no longer take.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "No longer taken there: {0}"
+msgstr ""
+
+#. On an old freight yard's card, before the player rebuilds it as a goods terminal: what it costs the city a year. {0} is the money now, {1} the money afterwards.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Upkeep a year: {0} now, {1} after"
+msgstr ""
+
+#. Heading on a railway goods terminal's card: how full it is.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+msgid "Goods there"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 msgid "Its freight train"
+msgstr ""
+
+#. On a railway goods terminal's card. {0} is the number of freight trains that serve it.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} train serves it"
+msgid_plural "{0} trains serve it"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card, under the number of trains that serve it. {0} is how many trains its tracks have room for at once.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Room for {0} train at once"
+msgid_plural "Room for {0} trains at once"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card: how long its train is. {0} is the number of wagons.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "Train of {0} wagon"
+msgid_plural "Train of {0} wagons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card: its train is longer than one loading track, so it is taken apart and stands on several. {0} is how many times it is divided.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Its train is divided {0} time over the loading tracks, which takes time"
+msgid_plural "Its train is divided {0} times over the loading tracks, which takes time"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card. {0} is the number of lorries that are loaded or unloaded at the same time.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "{0} lorry served at once"
+msgid_plural "{0} lorries served at once"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."
+msgid_plural "Its tracks could sort {0} wagons a day. No trains of single wagons run yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#. On a railway goods terminal's card, under its number of workers: short of staff it loads and unloads more slowly. {0} is a share, such as 60%.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Works at {0} of its speed"
+msgstr ""
+
+#. On a railway goods terminal's card. {0} is the money its places, stores and gates cost the city each year, without wages.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Upkeep a year: {0}"
+msgstr ""
+
+#. On the card of a railway goods terminal made from an old freight yard: its tracks need not be joined to the line, for trains reach it as they did before.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+msgid "Trains reach it as they reached the old yard: no track to the line is needed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+msgid "\n"
+msgstr ""
+
+#. Heading on an old freight yard's card: what changes when it is rebuilt from tracks, loading places and stores that can each be changed.
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "As a terminal of parts"
+msgstr ""
+
+#. On an old freight yard's card, before it is rebuilt as a goods terminal. {0} is a kind of goods (Containers, Timber...), {1} the weight there would be room for.
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0}: room for {1}"
+msgstr ""
+
+#. On an old freight yard's card, before it is rebuilt as a goods terminal. {0} is how many people would work there at the same time, such as 4.5.
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "People at work at once: {0:0.#}"
+msgstr ""
+
+#. A button's tooltip on an old freight yard's card.
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Rebuild it from tracks, loading places and stores: free, and it cannot be undone"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
@@ -50433,13 +51457,13 @@ msgstr ""
 
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/StationCard.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "return"
 msgstr ""
 
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/StationCard.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "outbound"
 msgstr ""
 
@@ -52317,105 +53341,6 @@ msgstr ""
 msgid "Rebuild from station parts (free)"
 msgstr ""
 
-#. A warning on a station's card: no line can call there yet; the reason is on mouse-over. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Not open yet"
-msgstr ""
-
-#. Mouse-over of a station's staff state: {0} is how many of the station's jobs are filled, {1} how many jobs it has.
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "{0} of {1} jobs filled"
-msgstr ""
-
-#. A station's state on its card: somebody is on duty while it is open. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Staffed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Somebody is on duty while the station is open: gates are checked and people are helped on board"
-msgstr ""
-
-#. A station's state on its card: nobody is on duty. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Unstaffed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Nobody is on duty: ticket gates stand open, and only the train's crew can help people on board. Add a staff point"
-msgstr ""
-
-#. A station's state on its card: an underground station with nobody on duty is shut. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Closed: no staff"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "An underground station opens only with somebody on duty, or for trains without a driver: add a staff point"
-msgstr ""
-
-#. Mouse-over of an amount of money on an old station's card
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Staff wages a month"
-msgstr ""
-
-#. Mouse-over of an amount of money on a station's card
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Cost a month: upkeep, cleaning, energy and staff wages"
-msgstr ""
-
-#. Mouse-over of a number of people on a stop's or station's card
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Riders a day getting on and off here, on average over about a week"
-msgstr ""
-
-#. Mouse-over of a number of people on a station's card. {0} is yesterday's number
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "Riders turned away by a full platform today; yesterday {0}. Widen it, add stairs elsewhere along it or run more trains"
-msgstr ""
-
-#. A heading on a station's card, over its platforms. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Platforms"
-msgstr ""
-
-#. Mouse-over of a platform on a station's card. {0} is its number; {1} its length, {2} its width and {3} its height above the rails, each with its unit
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "Platform {0}: {1} long, {2} wide, {3} above the rails"
-msgstr ""
-
-#. Mouse-over of a platform on a station's card, under its size. {0} is how many people wait there now, {1} how many it holds
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "{0} waiting, room for {1}"
-msgstr ""
-
-#. A heading on a station's card, over pictures of its stairs, lifts, canopies and so on. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-msgid "Parts"
-msgstr ""
-
-#. Mouse-over of a platform's number beside a line on a station's card; the player fixed the line to this platform. {0} is the platform's number
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "Pinned to platform {0}: click to let the game choose"
-msgstr ""
-
-#. Mouse-over of a platform's number beside a line on a station's card; the game chose this platform for the line. {0} is the platform's number
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "Its trains stand at platform {0}: click to keep them there"
-msgstr ""
-
-#. Mouse-over of a platform's number beside a line on a station's card. {0} is the platform's number
-#: Assets/OpenSquare/UI/Inspect/StationCard.cs
-#, csharp-format
-msgid "Send its trains to platform {0}"
-msgstr ""
-
 #. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
 msgid "Crowded platform"
@@ -52474,17 +53399,6 @@ msgstr ""
 msgid "On board, at every door"
 msgstr ""
 
-#. A button's tooltip on a bus or tram stop's card (#1557): removes its ticket validators; no money back
-#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
-msgid "Ticket validators: take them off (nothing is paid back)"
-msgstr ""
-
-#. A button's tooltip on a bus or tram stop's card (#1557): puts ticket validators on it. {0} is money
-#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
-#, csharp-format
-msgid "Put ticket validators here, one for each vehicle that stands at once: {0}"
-msgstr ""
-
 #. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "Fares unchecked"
@@ -52493,11 +53407,6 @@ msgstr ""
 #. The reason under "Fares unchecked"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "A line calling here checks fares at ticket gates, and the station has none: add gates"
-msgstr ""
-
-#. The reason under "Fares unchecked", on a bus or tram stop's card (#1557)
-#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
-msgid "A line calling here checks fares at validators at the stop, and this stop has none: add validators"
 msgstr ""
 
 #. The reason under "Fares unchecked"
@@ -52776,17 +53685,7 @@ msgstr ""
 
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-msgid "Bulk goods"
-msgstr ""
-
-#. A name or label in the vehicle facts. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Liquids"
-msgstr ""
-
-#. A name or label in the vehicle facts. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-msgid "Chilled goods"
 msgstr ""
 
 #. A name or label in the vehicle facts. Short text: keep the translation short too
@@ -52887,6 +53786,21 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map"
+msgstr ""
+
+#. A row in the vehicle inspector, for a freight train, below the kind of goods it carries (such as "Bulk goods")
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "Its wagons take only these goods; it is made up afresh at each end for what waits"
+msgstr ""
+
+#. A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "Waiting for the points to be set by hand"
+msgstr ""
+
+#. A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "No other train can use the line here meanwhile"
 msgstr ""
 
 #. A row in a panel in the vehicle inspector, beside the bus depot icon. {0} is the next stop
@@ -61252,7 +62166,8 @@ msgid "A tanker berth in deep water: a 60 m trestle carrying the pipes out from 
 msgstr ""
 
 #. name of the asset core.europe-railways/buffer-stop.
-#: Assets/StreamingAssets/Packages/core.europe-railways/assets/buffer-stop/asset.toml
+#. name of the asset core.freight-parts/freight-buffer-stop.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/buffer-stop/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-buffer-stop/asset.toml
 msgid "Buffer stop"
 msgstr ""
 
@@ -66595,6 +67510,580 @@ msgstr ""
 #. description of the asset core.festive/string-warm-30.
 #: Assets/StreamingAssets/Packages/core.festive/assets/string-warm-30/asset.toml
 msgid "A string of warm white bulbs over a street, between two posts 30 m apart."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-buffer-stop.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-buffer-stop/asset.toml
+msgid "A steel buffer stop at the end of a siding: a braced frame with a red beam, two buffers and a red lamp. The train comes from -Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-bulk-loader.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-bulk-loader/asset.toml
+msgid "Bulk loading silo"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-bulk-loader.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-bulk-loader/asset.toml
+msgid "A steel silo on legs that pours grain, cement or gravel into wagons through a telescopic chute over the track, a control cabin beside it."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-car.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car/asset.toml
+msgid "New car, white"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-car.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car/asset.toml
+msgid "A new white car waiting to be delivered, 4.4 m long, a protective film on its bonnet. Its front is towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-car-blue.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-blue/asset.toml
+msgid "New car, blue"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-car-blue.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-blue/asset.toml
+msgid "A new blue car waiting to be delivered, 4.4 m long, a protective film on its bonnet. Its front is towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-car-grey.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-grey/asset.toml
+msgid "New car, grey"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-car-grey.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-grey/asset.toml
+msgid "A new grey car waiting to be delivered, 4.4 m long, a protective film on its bonnet. Its front is towards +Z."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-car-ramp.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-car-ramp/asset.toml
+msgid "A steel ramp new cars drive off a car carrier over, on wheels, its top at the wagon's deck, between kerbs and handrails. It rises towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-container.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container/asset.toml
+msgid "Container, 40 ft, blue"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-container.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container/asset.toml
+msgid "A blue 40 ft steel container, 12.19 by 2.44 by 2.59 m, its doors at one end."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-container-green.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-green/asset.toml
+msgid "Container, 40 ft, green"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-container-green.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-green/asset.toml
+msgid "A green 40 ft steel container, 12.19 by 2.44 by 2.59 m, its doors at one end."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-container-grey.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-grey/asset.toml
+msgid "Container, 40 ft, grey"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-container-grey.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-grey/asset.toml
+msgid "A grey 40 ft steel container, 12.19 by 2.44 by 2.59 m, its doors at one end."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-container-red.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-red/asset.toml
+msgid "Container, 40 ft, dark red"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-container-red.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-red/asset.toml
+msgid "A dark red 40 ft steel container, 12.19 by 2.44 by 2.59 m, its doors at one end."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-container-reefer.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-reefer/asset.toml
+msgid "Refrigerated container, 40 ft"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-container-reefer.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-container-reefer/asset.toml
+msgid "A white insulated 40 ft container with its cooling unit at one end, plugged into the terminal's power."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-conveyor.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-conveyor/asset.toml
+msgid "Belt conveyor"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-conveyor.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-conveyor/asset.toml
+msgid "An inclined, covered belt conveyor on trestles that carries loose goods from the ground up towards the track, 9 m high at its head. The game stretches it to the place."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-dock-door.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-dock-door/asset.toml
+msgid "Lorry dock door"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-dock-door.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-dock-door/asset.toml
+msgid "One door of a goods terminal's lorry docks: a sectional door at the height of a lorry's bed between rubber seals and buffers, its number light and lamp beside it. The game sets one every 4 m."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-dock-shed.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-dock-shed/asset.toml
+msgid "Goods shed at the track"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-dock-shed.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-dock-shed/asset.toml
+msgid "Ten metres of a goods shed with a raised dock along the track under its own roof, sliding doors in the wall behind it. The game repeats it along the train."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-floodlight.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-floodlight/asset.toml
+msgid "Yard floodlight mast"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-floodlight.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-floodlight/asset.toml
+msgid "A 25 m mast with eight floodlights that light a freight yard at night."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-forklift.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-forklift/asset.toml
+msgid "Forklift"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-forklift.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-forklift/asset.toml
+msgid "A forklift truck for pallets, 2.5 tonnes, its forks towards the train."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-gas-rack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gas-rack/asset.toml
+msgid "A loading rack for liquefied gas wagons: insulated white arms and yellow gas pipes, a covered walkway and water sprays over the train."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-gas-tank.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gas-tank/asset.toml
+msgid "Liquefied gas tank"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-gas-tank.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gas-tank/asset.toml
+msgid "A tank for 1,000 m³ of very cold liquefied gas: an insulated white shell under a dome, inside a concrete wall that would hold it all."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-gate.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gate/asset.toml
+msgid "Terminal gate"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-gate.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-gate/asset.toml
+msgid "The way in for lorries: two lanes with barriers under a canopy, a gatehouse between them."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-grab-crane.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-grab-crane/asset.toml
+msgid "A slewing crane on a portal with a grab hanging over the track, that loads and unloads gravel, coal and scrap."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-hall-crane.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hall-crane/asset.toml
+msgid "Overhead hall crane"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-hall-crane.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hall-crane/asset.toml
+msgid "The bridge of an overhead crane that hangs under a steel hall's roof and runs out over the train, its trolley with a magnet beam for plate and coils."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-hump-tower.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hump-tower/asset.toml
+msgid "Hump yard control tower"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-hump-tower.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hump-tower/asset.toml
+msgid "The tower the sorting of wagons is worked from, 15 m high, glazed all round over the hump and its tracks."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-log-stack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-log-stack/asset.toml
+msgid "Log stack"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-log-stack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-log-stack/asset.toml
+msgid "A stack of 6 m logs between steel posts, their cut ends towards +Z and -Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-lorry-bay.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-lorry-bay/asset.toml
+msgid "Lorry bay"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-lorry-bay.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-lorry-bay/asset.toml
+msgid "A marked bay for one lorry or semi-trailer, 18 by 4 m of asphalt between white lines."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-open-dock.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-open-dock/asset.toml
+msgid "Open goods dock"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-open-dock.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-open-dock/asset.toml
+msgid "Ten metres of a raised concrete dock at the height of a wagon's floor, for forklifts, with a rubbing strip and a yellow line along the track. The game repeats and widens it."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-parcel-belt.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-parcel-belt/asset.toml
+msgid "Parcel belt"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-parcel-belt.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-parcel-belt/asset.toml
+msgid "Five metres of a parcel conveyor on legs, with parcels on it. The game repeats it along the platform."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-parcel-lift.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-parcel-lift/asset.toml
+msgid "Goods lift"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-parcel-lift.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-parcel-lift/asset.toml
+msgid "The housing of a goods lift on a platform, wide enough for two roll cages, its doors towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-reach-stacker.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-reach-stacker/asset.toml
+msgid "Reach stacker"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-reach-stacker.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-reach-stacker/asset.toml
+msgid "A 70 tonne lift truck that picks containers up from above with a telescopic boom and stacks them four high, reaching over the first row to the second. It faces the train."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-rmg-portal.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rmg-portal/asset.toml
+msgid "Rail-mounted gantry crane"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-rmg-portal.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rmg-portal/asset.toml
+msgid "An electric gantry crane on rails, 30 m between its place's edges, its girders running out over the train beside it, with a trolley, a spreader and a driver's cab. It lifts containers between trains, stacks and lorries."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-rmg-runway.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rmg-runway/asset.toml
+msgid "Gantry crane runway"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-rmg-runway.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rmg-runway/asset.toml
+msgid "Ten metres of the concrete beam and rail a gantry crane runs on. The game repeats it along the terminal."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-roll-cage.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-roll-cage/asset.toml
+msgid "Roll cage"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-roll-cage.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-roll-cage/asset.toml
+msgid "A wire cage on wheels full of parcels, 0.8 by 0.72 m and 1.8 m high."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-rolling-ramp.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rolling-ramp/asset.toml
+msgid "The ramp whole lorries drive onto a train of low wagons over, 30 m long, with kerbs and marker posts, the tallest at its head. It rises towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-rotary-dumper.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rotary-dumper/asset.toml
+msgid "Rotary wagon dumper"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-rotary-dumper.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rotary-dumper/asset.toml
+msgid "A hall over the track with a steel barrel that grips a whole wagon of coal or ore and turns it over into a pit. Open at both ends for the train."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-rtg-portal.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rtg-portal/asset.toml
+msgid "Rubber-tyred gantry crane"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-rtg-portal.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-rtg-portal/asset.toml
+msgid "A gantry crane on rubber tyres that spans six rows of containers and a lorry lane, 23.5 m wide, and stacks them four high."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-silo.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-silo/asset.toml
+msgid "A round concrete silo for 500 t of grain or cement on a base a lorry can drive under, a lift head on its roof."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-steel-hall.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-steel-hall/asset.toml
+msgid "Ten metres of an open-sided hall whose roof covers the train too, for coils, plate and beams, with the runways of an overhead crane. The game repeats it along the train."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-stockpile.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-stockpile/asset.toml
+msgid "A heap of gravel, ore or coal on open ground. The game stretches it to the store and makes it lower as it empties."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-tank.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank/asset.toml
+msgid "A white steel tank for 1,000 m³ of fuel or chemicals inside a low wall that would hold a spill, a stair winding up its side."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-tank-food.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-food/asset.toml
+msgid "Food-grade storage tanks"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-tank-food.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-food/asset.toml
+msgid "Four insulated stainless steel tanks for milk and other food liquids, 1,000 m³ in all, with a pump house between them."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-tank-rack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-rack/asset.toml
+msgid "A loading rack for two tank wagons: a covered walkway level with their domes, two swinging arms, the pipes behind it and a kerb around it that keeps spills in."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-trailer.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-trailer/asset.toml
+msgid "Parked semi-trailer"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-trailer.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-trailer/asset.toml
+msgid "A curtain-sided semi-trailer, 13.7 m long and 4 m high, standing on its legs without a tractor. Its front is towards +Z."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-trailer-module.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-trailer-module/asset.toml
+msgid "Trailer transfer module"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-trailer-module.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-trailer-module/asset.toml
+msgid "The ground equipment that swings a semi-trailer onto a low wagon: a turning bed across the track, the arcs it runs on and a lifting post at each corner. The bed is a gate-left part, which turns while the place works."
+msgstr ""
+
+#. name of the asset core.freight-parts/freight-unloading-pit.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-unloading-pit/asset.toml
+msgid "Wagon unloading pit"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-unloading-pit.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-unloading-pit/asset.toml
+msgid "The hopper beside the track that wagons empty into: a steel grating over a pit, a dust hood and the covered belt that takes the goods away, with a control cabin."
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon/asset.toml
+msgid "Gas tank wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/gas-tank-wagon.
+#. description of the asset core.freight-parts/gas-tank-wagon-1520.
+#. description of the asset core.freight-parts/gas-tank-wagon-1668.
+#. description of the asset core.freight-parts/gas-tank-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1520/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1668/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1676/asset.toml
+msgid "A four-axle pressure tank wagon for liquefied gas, 111 m³, white with an orange band."
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon-1000.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1000/asset.toml
+msgid "Gas tank wagon, metre gauge"
+msgstr ""
+
+#. description of the asset core.freight-parts/gas-tank-wagon-1000.
+#. description of the asset core.freight-parts/gas-tank-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1000/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1067/asset.toml
+msgid "A four-axle pressure tank wagon for liquefied gas, 62 m³, white with an orange band."
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1067/asset.toml
+msgid "Gas tank wagon, Cape gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1520/asset.toml
+msgid "Gas tank wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1668/asset.toml
+msgid "Gas tank wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/gas-tank-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1676/asset.toml
+msgid "Gas tank wagon, Indian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-lorry.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-lorry/asset.toml
+msgid "Milk tank lorry"
+msgstr ""
+
+#. description of the asset core.freight-parts/milk-tank-lorry.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-lorry/asset.toml
+msgid "A three-axle rigid tanker, 26 tonnes, that collects milk from farms in an insulated stainless steel tank for food liquids only."
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon/asset.toml
+msgid "Milk tank wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/milk-tank-wagon.
+#. description of the asset core.freight-parts/milk-tank-wagon-1520.
+#. description of the asset core.freight-parts/milk-tank-wagon-1668.
+#. description of the asset core.freight-parts/milk-tank-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1520/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1668/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1676/asset.toml
+msgid "A four-axle insulated stainless steel tank wagon for milk, juice and other food liquids only, 63 m³."
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon-1000.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1000/asset.toml
+msgid "Milk tank wagon, metre gauge"
+msgstr ""
+
+#. description of the asset core.freight-parts/milk-tank-wagon-1000.
+#. description of the asset core.freight-parts/milk-tank-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1000/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1067/asset.toml
+msgid "A four-axle insulated stainless steel tank wagon for milk, juice and other food liquids only, 40 m³."
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1067/asset.toml
+msgid "Milk tank wagon, Cape gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1520/asset.toml
+msgid "Milk tank wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1668/asset.toml
+msgid "Milk tank wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/milk-tank-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1676/asset.toml
+msgid "Milk tank wagon, Indian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon/asset.toml
+msgid "Parcel wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/parcel-wagon.
+#. description of the asset core.freight-parts/parcel-wagon-1000.
+#. description of the asset core.freight-parts/parcel-wagon-1067.
+#. description of the asset core.freight-parts/parcel-wagon-1520.
+#. description of the asset core.freight-parts/parcel-wagon-1668.
+#. description of the asset core.freight-parts/parcel-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1000/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1067/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1520/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1668/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1676/asset.toml
+msgid "A closed four-axle van for parcels and post, 20 m long, with two wide sliding doors a side: 60 roll cages, 13 tonnes."
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon-1000.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1000/asset.toml
+msgid "Parcel wagon, metre gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1067/asset.toml
+msgid "Parcel wagon, Cape gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1520/asset.toml
+msgid "Parcel wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1668/asset.toml
+msgid "Parcel wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/parcel-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1676/asset.toml
+msgid "Parcel wagon, Indian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/rolling-road-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon/asset.toml
+msgid "Lorry wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/rolling-road-wagon.
+#. description of the asset core.freight-parts/rolling-road-wagon-1520.
+#. description of the asset core.freight-parts/rolling-road-wagon-1668.
+#. description of the asset core.freight-parts/rolling-road-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1520/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1668/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1676/asset.toml
+msgid "A wagon with a floor 46 cm over the rail on two bogies of small wheels, for one whole lorry that drives on over its end."
+msgstr ""
+
+#. name of the asset core.freight-parts/rolling-road-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1520/asset.toml
+msgid "Lorry wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/rolling-road-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1668/asset.toml
+msgid "Lorry wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/rolling-road-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/rolling-road-wagon-1676/asset.toml
+msgid "Lorry wagon, Indian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/trailer-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon/asset.toml
+msgid "Trailer wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/trailer-wagon.
+#. description of the asset core.freight-parts/trailer-wagon-1520.
+#. description of the asset core.freight-parts/trailer-wagon-1668.
+#. description of the asset core.freight-parts/trailer-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1520/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1668/asset.toml Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1676/asset.toml
+msgid "An articulated low-bed wagon on three bogies that carries two whole semi-trailers, 34 m long, 50 tonnes of goods."
+msgstr ""
+
+#. name of the asset core.freight-parts/trailer-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1520/asset.toml
+msgid "Trailer wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/trailer-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1668/asset.toml
+msgid "Trailer wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/trailer-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/trailer-wagon-1676/asset.toml
+msgid "Trailer wagon, Indian gauge"
 msgstr ""
 
 #. name of the asset core.landmarks-au/flinders-street-station.
@@ -79449,17 +80938,7 @@ msgstr ""
 
 #. description of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
-msgid "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
-msgstr ""
-
-#. name of the asset core.stations/station-part-canopy-column.
-#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
-msgid "Canopy column"
-msgstr ""
-
-#. description of the asset core.stations/station-part-canopy-column.
-#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
-msgid "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section."
+msgid "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
 msgstr ""
 
 #. description of the asset core.stations/station-part-concourse.
@@ -79589,17 +81068,7 @@ msgstr ""
 
 #. description of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
-msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep."
-msgstr ""
-
-#. name of the asset core.stations/station-part-street-stair-well.
-#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
-msgid "Flight of the stairs from the street"
-msgstr ""
-
-#. description of the asset core.stations/station-part-street-stair-well.
-#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
-msgid "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round."
+msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts."
 msgstr ""
 
 #. name of the asset core.stations/station-part-support.

@@ -1306,6 +1306,129 @@
   "glyph/os-bridge-viaduct": {
    "models": {}
   },
+  "glyph/os-freight-bulk-grab": {
+   "models": {}
+  },
+  "glyph/os-freight-bulk-loader": {
+   "models": {}
+  },
+  "glyph/os-freight-bulk-pit": {
+   "models": {}
+  },
+  "glyph/os-freight-container-gantry": {
+   "models": {}
+  },
+  "glyph/os-freight-container-pad": {
+   "models": {}
+  },
+  "glyph/os-freight-container-platform": {
+   "models": {}
+  },
+  "glyph/os-freight-dangerous": {
+   "models": {}
+  },
+  "glyph/os-freight-food": {
+   "models": {}
+  },
+  "glyph/os-freight-gas-rack": {
+   "models": {}
+  },
+  "glyph/os-freight-gate": {
+   "models": {}
+  },
+  "glyph/os-freight-goods-dock-rail": {
+   "models": {}
+  },
+  "glyph/os-freight-goods-dock-road": {
+   "models": {}
+  },
+  "glyph/os-freight-parcel-platform": {
+   "models": {}
+  },
+  "glyph/os-freight-reefer": {
+   "models": {}
+  },
+  "glyph/os-freight-role-arrival": {
+   "models": {}
+  },
+  "glyph/os-freight-role-bowl": {
+   "models": {}
+  },
+  "glyph/os-freight-role-departure": {
+   "models": {}
+  },
+  "glyph/os-freight-role-depot": {
+   "models": {}
+  },
+  "glyph/os-freight-role-holding": {
+   "models": {}
+  },
+  "glyph/os-freight-role-hump": {
+   "models": {}
+  },
+  "glyph/os-freight-role-loading": {
+   "models": {}
+  },
+  "glyph/os-freight-role-loop": {
+   "models": {}
+  },
+  "glyph/os-freight-role-none": {
+   "models": {}
+  },
+  "glyph/os-freight-role-siding": {
+   "models": {}
+  },
+  "glyph/os-freight-rolling-road-ramp": {
+   "models": {}
+  },
+  "glyph/os-freight-rotary-dumper": {
+   "models": {}
+  },
+  "glyph/os-freight-steel-hall": {
+   "models": {}
+  },
+  "glyph/os-freight-store-car-park": {
+   "models": {}
+  },
+  "glyph/os-freight-store-container-stack": {
+   "models": {}
+  },
+  "glyph/os-freight-store-gas-tank": {
+   "models": {}
+  },
+  "glyph/os-freight-store-log-deck": {
+   "models": {}
+  },
+  "glyph/os-freight-store-lorry-park": {
+   "models": {}
+  },
+  "glyph/os-freight-store-shed": {
+   "models": {}
+  },
+  "glyph/os-freight-store-silo": {
+   "models": {}
+  },
+  "glyph/os-freight-store-stockpile": {
+   "models": {}
+  },
+  "glyph/os-freight-store-tank": {
+   "models": {}
+  },
+  "glyph/os-freight-store-trailer-park": {
+   "models": {}
+  },
+  "glyph/os-freight-tank-rack": {
+   "models": {}
+  },
+  "glyph/os-freight-timber-yard": {
+   "models": {}
+  },
+  "glyph/os-freight-trailer-transfer": {
+   "models": {}
+  },
+  "glyph/os-freight-vehicle-ramp": {
+   "models": {}
+  },
   "glyph/os-gauge-1000": {
    "models": {}
   },

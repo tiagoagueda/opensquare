@@ -1209,7 +1209,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Commuter, new RailKindRules
             {
                 DesignSpeed = 120f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.5f, Interspace = 1.5f,
-                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, ServiceMinRadius = 100f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 250_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -1218,7 +1218,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Heavy, new RailKindRules
             {
                 DesignSpeed = 160f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.75f, Interspace = 1.5f,
-                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, ServiceMinRadius = 100f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 300_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,

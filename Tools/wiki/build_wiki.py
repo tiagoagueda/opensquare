@@ -52,7 +52,7 @@ GROUPS = [
     ("Landmarks", "Great buildings and unique real structures, some placed where they stand in the real world.",
      ["core.europe-landmarks"], "core.landmarks-"),
     ("Transport infrastructure", "Stops, stations, depots, track fittings, overhead lines, ports, airports and road signs.",
-     ["core.europe-transit", "core.stations", "core.europe-railways", "core.europe-catenary", "core.europe-ports", "core.europe-airports", "core.europe-signs"],
+     ["core.europe-transit", "core.stations", "core.europe-railways", "core.freight-parts", "core.europe-catenary", "core.europe-ports", "core.europe-airports", "core.europe-signs"],
      None),
     ("Vehicles", "Road vehicles, trams, trains, ships and aircraft, and national rolling stock packs.",
      ["core.europe-vehicles"], "core.vehicles-"),

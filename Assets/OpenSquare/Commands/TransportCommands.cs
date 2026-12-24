@@ -152,7 +152,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Entity e = TransportEditor.FindFacility(entityManager, Point, Radius);
+            Entity e = Simulation.Freight.YardConversion.FindStanding(entityManager, Point, Radius); // #1363: a terminal goes by its parts
             TransportFacility f = e != Entity.Null ? entityManager.GetComponentData<TransportFacility>(e) : default;
             byte[] drawing = StreetStopDrawings.Write(entityManager, e);
             Removed = TransportEditor.Remove(entityManager, e);
@@ -984,7 +984,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Entity yard = TransportEditor.FindFacility(entityManager, new float3(Point.x, 0f, Point.y), Reach, t => t.IsFreightYard);
+            Entity yard = Simulation.Freight.YardConversion.FindStanding(entityManager, new float3(Point.x, 0f, Point.y), Reach, t => t.IsFreightYard);
             if (yard == Entity.Null)
             {
                 Reason = Translations.Mark("There is no freight yard there.");
@@ -1058,7 +1058,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Entity yard = TransportEditor.FindFacility(entityManager, new float3(Point.x, 0f, Point.y), SetFreightYardTrainCommand.Reach, t => t.IsFreightYard);
+            Entity yard = Simulation.Freight.YardConversion.FindStanding(entityManager, new float3(Point.x, 0f, Point.y), SetFreightYardTrainCommand.Reach, t => t.IsFreightYard);
             if (yard == Entity.Null)
             {
                 Reason = Translations.Mark("There is no freight yard there.");

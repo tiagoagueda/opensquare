@@ -112,7 +112,8 @@ namespace OpenSquare.Core.Dock
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "high-speed", "High-speed rail", "gauge", 1, new[] { "high-speed-rail" }, "transport.rail.station.highspeed");
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
-            DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*");
+            DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*",
+                "transport.remove.freight");
             DockSectionOf(dock, Rail, "future", "Maglev and vacuum tube", "wind", 3, new[] { "maglev", "vacuum-tube" }, "transport.maglev.*", "transport.tube.*");
             // Car shuttles (#1197): the terminal where road vehicles drive onto the trains.
             // TRANSLATORS: A section of the transport dock: car-shuttle terminals, where road vehicles drive onto trains (#1197). Short text: keep the translation short too
