@@ -193,7 +193,7 @@ namespace OpenSquare.Tests
         void TrackAt(float y, RoadVerticalMode mode)
         {
             int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, y, 600f), new float3(300f, y, 600f)), TrackSection(), mode, TerraformContext.ScenarioEditor,
-                out _, out _, null, TunnelLayout.Auto, new RoadShape(Core.Roads.Bridges.BridgeStyle.Viaduct, y - 20f, y - 20f));
+                out _, out _, null, Core.Underground.TunnelLayout.Auto, new RoadShape(Core.Roads.Bridges.BridgeStyle.Viaduct, y - 20f, y - 20f));
             Assert.That(built, Is.GreaterThan(0), "the track was laid");
         }
 
