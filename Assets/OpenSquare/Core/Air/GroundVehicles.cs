@@ -184,6 +184,9 @@ namespace OpenSquare.Core.Air
             return e;
         }
 
+        /// <summary>Whether a vehicle is too wide to pass another such one on two lanes (3.4 to 4.4 m, core.vehicles-airport's width_m): the loaders and the towbarless tugs.</summary>
+        public static bool IsWide(GseType t) => t == HoldLoader || t == MainDeckLoader || t == TugTowbarless || t == TugHeavy;
+
         /// <summary>Whether planes park nose-in at a stand (contact, MARS), however its passengers board: a tug pushes them back.</summary>
         public static bool NoseIn(AirportPart stand) => stand != null && (stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars);
 

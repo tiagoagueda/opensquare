@@ -54,11 +54,14 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether a plane's turn is planned.</summary>
         public bool Has(int plane) => m_Turns.ContainsKey(plane);
 
-        /// <summary>How far a vehicle reaches before and behind its middle, its trailers with it, metres.</summary>
+        /// <summary>The gap a vehicle leaves behind it when it clears a block, metres: its tail comes round a corner after it.</summary>
+        const float GapM = 1f;
+
+        /// <summary>How far a vehicle reaches before and behind its middle, its trailers and the gap behind with it, metres.</summary>
         static (float front, float rear) Reach(GroundMovements.Visit v)
         {
             float half = v.Type.LengthM * 0.5f;
-            return (half, half + (v.Trailer != null ? v.Trailers * (v.Trailer.LengthM + GroundMovements.TrailerGapM) : 0f));
+            return (half, half + GapM + (v.Trailer != null ? v.Trailers * (v.Trailer.LengthM + GroundMovements.TrailerGapM) : 0f));
         }
 
         /// <summary>
@@ -79,7 +82,7 @@ namespace OpenSquare.Core.Air
                 if (v.Model.Length == 0) continue;
                 var s = new Stay { Visit = v, From = start + v.Arrive * 60, Until = start + v.Leave * 60, Tug = v.Task == TurnTask.Close && v.Type.Pool == (int)GroundPool.Tug };
                 turn.Stays.Add(s);
-                Way way = v.Route.Count >= 2 && m_Edges.Length > 0 ? WayOut(v.Route, turn.Yard, stand, 1) : null;
+                Way way = v.Route.Count >= 2 && m_Edges.Length > 0 ? WayOut(v.Route, turn.Yard, stand, 1, GroundVehicles.IsWide(v.Type)) : null;
                 if (way == null) continue;
                 double drive = Time(way, way.Length);
                 if (s.From > now) jobs.Add((s.From - drive, jobs.Count, false, s, way));
@@ -166,7 +169,7 @@ namespace OpenSquare.Core.Air
                     }
                 }
 
-                Way way = WayOut(line, turn.Yard, turn.Stand, slow);
+                Way way = WayOut(line, turn.Yard, turn.Stand, slow, GroundVehicles.IsWide(v.Type));
                 if (way == null) continue;
                 (float front, float rear) = Reach(v);
                 s.Back = Plan(WayBack(way), front, rear, free);

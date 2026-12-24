@@ -12,6 +12,7 @@ namespace OpenSquare.Tests
         [TearDown]
         public void ResetRules() => AerodromeRules.Set(null, null);
 
+        static AircraftDesign Wide => AircraftDesign.Derive(64.75, 66.8, 325, 20, 140, 2_800, 0, null);
         static AircraftDesign A320 => AircraftDesign.Derive(35.8, 37.57, 180, 0, 138, 2_100, 0, null);
 
         static Airport Preset(string id, int lanes = 1)
@@ -58,6 +59,11 @@ namespace OpenSquare.Tests
             return GroundVehicles.All.First(t => t.Id == id).LengthM;
         }
 
+        /// <summary>The widths of the models (width_m of core.vehicles-airport) that are not the 2.7 m or less of a truck.</summary>
+        static double WidthOf(string model) =>
+            model.Contains("apron-bus") ? 3.08 : model.Contains("main-deck-loader") ? 4.31 : model.Contains("hold-loader") ? 3.41 :
+            model.Contains("towbarless-heavy") ? 4.38 : model.Contains("towbarless") ? 3.68 : IsTrailer(model) ? 2.4 : model.Contains("tractor") ? 1.53 : 2.68;
+
         /// <summary>The vehicles of some turns that are driving at a second, a hand's breadth inside their outlines.</summary>
         static List<Box> Driving(GroundTraffic traffic, IEnumerable<int> planes, double now)
         {
@@ -79,7 +85,7 @@ namespace OpenSquare.Tests
                     boxes.Add(new Box
                     {
                         Vehicle = vehicle, Model = poses[i].Model, X = poses[i].X, Z = poses[i].Z, Ux = Math.Sin(h), Uz = Math.Cos(h),
-                        HalfLength = LengthOf(poses[i].Model) * 0.5 - 0.15, HalfWidth = 1.2,
+                        HalfLength = LengthOf(poses[i].Model) * 0.5 - 0.15, HalfWidth = WidthOf(poses[i].Model) * 0.5 - 0.1,
                     });
                 }
             }
@@ -87,11 +93,12 @@ namespace OpenSquare.Tests
             return boxes;
         }
 
-        static void AssertNobodyDrivesThroughAnother(GroundTraffic traffic, IReadOnlyList<int> planes, double from, double to)
+        static void AssertNobodyDrivesThroughAnother(GroundTraffic traffic, IReadOnlyList<int> planes, double gap, double to)
         {
-            for (double now = from; now <= to; now += 1)
+            for (double now = 0; now <= to; now += 1)
             {
-                List<Box> boxes = Driving(traffic, planes, now);
+                // A plane's vehicles are seen from when it is there: plane n comes at (n - 1) gaps.
+                List<Box> boxes = Driving(traffic, planes.Where(p => (p - 1) * gap <= now), now);
                 for (int i = 0; i < boxes.Count; i++)
                 {
                     for (int j = i + 1; j < boxes.Count; j++)
@@ -102,24 +109,30 @@ namespace OpenSquare.Tests
             }
         }
 
-        [TestCase("international", 1)]
-        [TestCase("international", 2)]
-        [TestCase("regional", 1)]
-        public void VehiclesQueueAndGiveWayAndEveryOneGetsHome(string preset, int lanes)
+        [TestCase("international", 1, 240, false)]
+        [TestCase("international", 2, 240, false)]
+        [TestCase("international", 1, 150, false)]
+        [TestCase("regional", 1, 240, false)]
+        [TestCase("low-cost", 1, 60, false)]
+        [TestCase("hub-starter", 1, 97, false)]
+        [TestCase("hub-starter", 1, 240, true)]
+        [TestCase("hub-starter", 2, 240, false)]
+        public void VehiclesQueueAndGiveWayAndEveryOneGetsHome(string preset, int lanes, int gap, bool left)
         {
             Airport a = Preset(preset, lanes);
             AirportLayout layout = a.Layout;
-            var traffic = new GroundTraffic(layout.Ground);
+            var traffic = new GroundTraffic(layout.Ground, left);
             var planes = new List<int>();
             double end = 0, waited = 0, late = 0;
             int stands = 0;
             foreach (AirportPart stand in a.Plan.Stands())
             {
                 if (layout.Ground.YardOf(stand.Id)?.Reached != true || !layout.Ground.Reached(stand.Id)) continue;
-                Turnaround.Plan turn = GroundMovements.TurnOf(a, stand, A320);
-                List<GroundMovements.Visit> visits = GroundMovements.Visits(layout, stand, A320, turn);
-                // A busy hour: a plane every four minutes, planned as it comes; the plane is pushed back a little late.
-                double start = stands * 240;
+                AircraftDesign jet = stand.Letter >= CodeLetter.E || stand.Stand == StandKind.Mars ? Wide : A320;
+                Turnaround.Plan turn = GroundMovements.TurnOf(a, stand, jet);
+                List<GroundMovements.Visit> visits = GroundMovements.Visits(layout, stand, jet, turn);
+                // A busy hour: a plane every few minutes, planned as it comes; the plane is pushed back a little late.
+                double start = stands * gap;
                 int plane = ++stands;
                 planes.Add(plane);
                 traffic.Begin(plane, stand.Id, visits, start, start);
@@ -128,15 +141,14 @@ namespace OpenSquare.Tests
                 waited += traffic.WaitedS(plane);
                 late = Math.Max(late, traffic.LateS(plane));
                 end = Math.Max(end, off);
-                if (stands == 12) break;
             }
 
             Assert.That(stands, Is.GreaterThanOrEqualTo(3));
             Assert.That(waited, Is.GreaterThan(0), "somebody waits for another");
-            Assert.That(late, Is.LessThan(600), "none is stuck");
-            AssertNobodyDrivesThroughAnother(traffic, planes, 0, end + 900);
+            Assert.That(late, Is.LessThan(120), "none is stuck");
+            AssertNobodyDrivesThroughAnother(traffic, planes, gap, end + 900);
             foreach (int plane in planes) Assert.IsFalse(traffic.Active(plane, end + 1_800), "all are home half an hour after the last plane left");
-            TestContext.WriteLine($"{preset}, {lanes} lane(s), {stands} turns: {waited:0} s waited, {late:0} s late at most");
+            TestContext.WriteLine($"{preset}, {lanes} lane(s), every {gap} s, {stands} turns: {waited:0} s waited, {late:0} s late at most");
         }
 
         [Test]

@@ -9,7 +9,7 @@ namespace OpenSquare.Core.Air
     /// (<see cref="BlockM"/>), one for each direction where two vehicles pass (a
     /// road of two lanes; on one of a single lane the stretch before a stand's
     /// head, whose staging strip has room to pull over) and one for both
-    /// elsewhere. Where roads meet there is a junction block; the drive in at
+    /// elsewhere and in a sharp bend. Where roads meet there is a junction block; the drive in at
     /// each stand and at each yard's gate is a block too.
     /// </summary>
     public sealed partial class GroundTraffic
@@ -25,6 +25,12 @@ namespace OpenSquare.Core.Air
 
         /// <summary>How far to its side of the middle a vehicle drives where two pass, metres.</summary>
         public const float SideM = 1.85f;
+
+        /// <summary>A vehicle is on its side this far before the stretch where two pass and after it, metres (a bus's half length and the swing over), so its nose and tail are clear of one that waits there.</summary>
+        const float SideReachM = 11f;
+
+        /// <summary>Round a bend sharper than this, degrees, long vehicles cut the corner: one at a time, this many metres either way of it.</summary>
+        const float BendDeg = 25f, BendM = 8f;
 
         /// <summary>A stretch of road between junctions or ends.</summary>
         sealed class Link
@@ -121,6 +127,34 @@ namespace OpenSquare.Core.Air
                 Link l = m_Links[m_Edges[e].Link];
                 l.Passing[l.BlockAt(OnLink(e, t))] = true;
             }
+
+            // Nobody passes in a sharp bend.
+            for (int node = 0; node < n; node++)
+            {
+                if (at[node].Count != 2 || !IsBend(roads, node, at[node][0], at[node][1])) continue;
+                foreach (int e in at[node])
+                {
+                    Link l = m_Links[m_Edges[e].Link];
+                    bool fromA = roads.EdgeEnds(e).a == node;
+                    float here = OnLink(e, fromA ? 0f : 1f), there = OnLink(e, fromA ? 1f : 0f), to = here + Math.Sign(there - here) * Math.Min(BendM, m_Edges[e].Length);
+                    for (int k = l.BlockAt(Math.Min(here, to)); k <= l.BlockAt(Math.Max(here, to)); k++) l.Passing[k] = false;
+                }
+            }
+        }
+
+        /// <summary>Whether two edges meet at a node at more than <see cref="BendDeg"/>.</summary>
+        static bool IsBend(TaxiNetwork roads, int node, int e, int f)
+        {
+            (float x, float z) Out(int edge)
+            {
+                (int a, int b) = roads.EdgeEnds(edge);
+                (float x, float z) from = roads.Nodes[node], to = roads.Nodes[a == node ? b : a];
+                float l = Math.Max(1e-3f, Dist(from, to));
+                return ((to.x - from.x) / l, (to.z - from.z) / l);
+            }
+
+            (float x, float z) p = Out(e), q = Out(f);
+            return -(p.x * q.x + p.z * q.z) < Math.Cos(BendDeg * Math.PI / 180);
         }
 
         /// <summary>How far a point is from the nearest of some roads' centre lines.</summary>
@@ -183,7 +217,7 @@ namespace OpenSquare.Core.Air
 
         const long BlockKey = 1, JunctionKey = 2, StandKey = 3, GateKey = 4;
 
-        /// <summary>A block's key: its kind, the link, junction, stand or yard, which block of it, and the way through it (0 both, 1 and 2 one each).</summary>
+        /// <summary>A block's key: its kind, the link, junction, stand or yard, which block of it, and the way through it (0 both, 1 and 2 one each; 3 for the wide vehicles, both ways, besides).</summary>
         static long Key(long kind, int id, int block = 0, int way = 0) => kind << 60 | (long)id << 28 | (long)block << 2 | (long)way;
 
         /// <summary>One block on a way: from where to where along it, whether it keeps to its side in it, and whether a vehicle may wait at its end clear of junctions.</summary>
@@ -209,6 +243,12 @@ namespace OpenSquare.Core.Air
 
             /// <summary>Up to the first and from the second it drives at the stand's speed.</summary>
             public float SlowTo, SlowFrom;
+
+            /// <summary>Driven by a vehicle too wide to pass another such one (<see cref="GroundVehicles.IsWide"/>).</summary>
+            public bool Wide;
+
+            /// <summary>From where to where it is on the road.</summary>
+            public float RoadFrom, RoadTo;
 
             public float Length => At.Count > 0 ? At[At.Count - 1] : 0f;
 
@@ -240,9 +280,11 @@ namespace OpenSquare.Core.Air
                 foreach (Entry e in Entries)
                 {
                     if (!e.Side) continue;
+                    // It comes to its side, and back, outside the stretch where two pass: there it has the road to itself.
+                    float from = Math.Max(RoadFrom, e.Start - SideReachM), to = Math.Min(RoadTo, e.End + SideReachM);
                     int last = Sides.Count - 1;
-                    if (last >= 0 && e.Start <= Sides[last].to + 0.01f) Sides[last] = (Sides[last].from, Math.Max(Sides[last].to, e.End));
-                    else Sides.Add((e.Start, e.End));
+                    if (last >= 0 && from <= Sides[last].to + 0.01f) Sides[last] = (Sides[last].from, Math.Max(Sides[last].to, to));
+                    else Sides.Add((from, to));
                 }
 
                 Entries.Sort((p, q) => p.End != q.End ? p.End.CompareTo(q.End) : p.Start != q.Start ? p.Start.CompareTo(q.Start) : p.Key.CompareTo(q.Key));
@@ -250,9 +292,9 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>The way along <paramref name="line"/>, from a yard's gate over the roads to a stand, its last <paramref name="slow"/> pieces driven at the stand's speed. Null when it is no way at all.</summary>
-        Way WayOut(List<(float x, float z)> line, int yard, int stand, int slow)
+        Way WayOut(List<(float x, float z)> line, int yard, int stand, int slow, bool wide)
         {
-            var w = new Way();
+            var w = new Way { Wide = wide };
             foreach ((float x, float z) p in line)
             {
                 float d = w.Points.Count > 0 ? Dist(w.Points[w.Points.Count - 1], p) : 0f;
@@ -304,6 +346,7 @@ namespace OpenSquare.Core.Air
             float gateEnd = firstRoad > 0 ? w.At[firstRoad - 1] : w.At[1], standStart = lastRoad > 0 ? w.At[lastRoad] : w.At[1];
             if (gateEnd > 0.01f && w.Points.Count > 2) w.Entries.Add(new Entry { Key = Key(GateKey, yard), Start = 0f, End = gateEnd });
             w.Entries.Add(new Entry { Key = Key(StandKey, stand), Start = standStart, End = w.Length });
+            (w.RoadFrom, w.RoadTo) = (gateEnd, standStart);
             w.Finish();
             return w;
         }
@@ -340,6 +383,8 @@ namespace OpenSquare.Core.Air
             {
                 bool passing = l.Passing[k];
                 Put(Key(BlockKey, id, k, !passing ? 0 : forward ? 1 : 2), l.StartOf(k), l.StartOf(k + 1), !l.Short, passing);
+                // Two wide ones do not pass: that block both ways besides (so it waits where nobody passes, or in its yard).
+                if (passing && w.Wide) Put(Key(BlockKey, id, k, 3), l.StartOf(k), l.StartOf(k + 1), false, false);
             }
 
             if (l.JunctionA) Put(Key(JunctionKey, l.NodeA), -JunctionM, JunctionM, false, l.Passing[0]);
@@ -394,7 +439,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The same way driven back: the blocks of each direction change over.</summary>
         static Way WayBack(Way o)
         {
-            var w = new Way { SlowTo = o.Length - o.SlowFrom, SlowFrom = o.Length - o.SlowTo };
+            var w = new Way { Wide = o.Wide, SlowTo = o.Length - o.SlowFrom, SlowFrom = o.Length - o.SlowTo, RoadFrom = o.Length - o.RoadTo, RoadTo = o.Length - o.RoadFrom };
             for (int i = o.Points.Count - 1; i >= 0; i--)
             {
                 w.Points.Add(o.Points[i]);
@@ -405,7 +450,7 @@ namespace OpenSquare.Core.Air
             {
                 Entry e = was;
                 (e.Start, e.End) = (o.Length - was.End, o.Length - was.Start);
-                if (e.Key >> 60 == BlockKey && (e.Key & 3) != 0) e.Key ^= 3;
+                if (e.Key >> 60 == BlockKey && (e.Key & 3) != 0 && (e.Key & 3) != 3) e.Key ^= 3;
                 w.Entries.Add(e);
             }
 

@@ -599,14 +599,15 @@ plane's vehicles are drawn within 3 km of the camera (#1457).
 into blocks of 24 m or more, a tractor with four dollies and a gap: one for
 each direction on a road of two lanes and before a stand's head on one of a
 single lane, whose staging strip has room to pull over; one for both
-elsewhere, one where roads meet, one at each stand and at each yard's gate. A vehicle's
+elsewhere and in a sharp bend, one where roads meet, one at each stand and at each yard's gate. A vehicle's
 whole drive is planned when its turn begins: for each block the time it is in
 it, waiting at the end of the one before (in the queue, at the junction, for
 the other to come through) or in its yard until the next is free. A
 planned drive never changes and ends off the road, so a later one always finds
 a way after it and nothing can lock. A vehicle leaves earlier when the way is
 busy and comes late when that is not enough. It keeps to the side the country
-drives on (1.85 m off the middle) where two pass. This is for the eye only: the
+drives on (1.85 m off the middle) where two pass, and a little before and
+after; two of the widest (loaders, towbarless tugs) do not pass each other. This is for the eye only: the
 turnaround's minutes do not wait for a jam, and nothing of it is saved.
 
 **The pushback** (#1455). A nose-in stand's plane waits for its tug however
@@ -1258,10 +1259,11 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 - The flights keep to one taxiway line (`Spine`); routing each plane over
   the whole network, with its holding positions and rapid exits, is a
   follow-up, as is moving a stand's or taxiway's points once built.
-- The ground vehicles drive their routes for the view only; they do not
-  yet meet or queue on the apron roads, and the tug does not draw the
-  pushback (#1417 follow-up). The third tier ("later", decision AG1) has
-  no kinds or models yet: three placeholders in `GroundVehicles.All`.
+- The ground vehicles drive and queue for the view only: a jam on the apron
+  roads does not make a turn longer. A vehicle due before it could drive to a
+  plane that has just come is first seen on its way. The third tier ("later",
+  decision AG1) has no kinds or models yet: three placeholders in
+  `GroundVehicles.All`.
 - Handlers do not yet bid for a licence.
 - Terminals are built from their own airport parts (#1416, "Terminals"),
   shaped for station parts to adopt once #1362 builds them; air cargo
