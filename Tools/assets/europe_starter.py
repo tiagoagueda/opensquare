@@ -27,7 +27,7 @@ from asset_dates import date_lines  # noqa: E402
 from track_sleepers import sleepers_z  # noqa: E402
 
 PACKAGE_ID = "core.europe-starter"
-PACKAGE_VERSION = "1.1.0"
+PACKAGE_VERSION = "1.2.0"
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_OUT = os.path.join(REPO, "Assets", "StreamingAssets", "Packages", PACKAGE_ID)
 
@@ -113,6 +113,53 @@ def bollard(m):
     m.frustum("iron", 0, 0, 0.14, 0.11, 0.0, 0.85, seg=8)
     m.frustum("iron", 0, 0, 0.13, 0.13, 0.85, 0.92, seg=8)
     m.frustum("iron", 0, 0, 0.12, 0.0, 0.92, 1.02, seg=8)
+
+
+# What closes a lane at road works (#730): RoadWorksPresenter lays them out.
+
+@asset("traffic-cone", "Traffic cone",
+       "An orange cone with two reflective white bands on a black rubber foot, 75 cm tall: a row of them marks off a lane.",
+       "prop", basement_levels=0, depth_m=0.1, footing=(0.4, 0.4))
+def traffic_cone(m):
+    m.box("rubber", -0.2, 0.2, 0.0, 0.05, -0.2, 0.2)
+    m.frustum("paint_orange", 0, 0, 0.145, 0.03, 0.05, 0.75, seg=10)
+    for y0, y1 in ((0.32, 0.42), (0.52, 0.60)):
+        def r(y):
+            return 0.145 + (0.03 - 0.145) * (y - 0.05) / 0.7 + 0.004
+        m.frustum("sign_white", 0, 0, r(y0), r(y1), y0, y1, seg=10)
+
+
+@asset("works-barrier", "Works barrier",
+       "A red and white barrier board on rubber feet with a yellow lamp at each end, 2 m wide: it stands across a closed lane or road.",
+       "prop", basement_levels=0, depth_m=0.1, footing=(2.0, 0.6))
+def works_barrier(m):
+    for x in (-0.8, 0.8):
+        m.box("rubber", x - 0.1, x + 0.1, 0.0, 0.1, -0.3, 0.3)
+        m.box("steel", x - 0.025, x + 0.025, 0.1, 1.12, -0.025, 0.025)
+        m.frustum("yellow_paint", x, 0, 0.09, 0.09, 1.12, 1.30, seg=10)
+    # Upright stripes, so the board is the same from either end of the road.
+    for i in range(8):
+        x = -1.0 + i * 0.25
+        m.box("sign_red" if i % 2 == 0 else "sign_white", x, x + 0.25, 0.80, 1.05, -0.04, 0.04)
+
+
+@asset("pedestrian-barrier", "Pedestrian barrier",
+       "A 2 m plastic barrier with a handrail and a low board a cane can feel: it keeps people out of a trench and leads them round it.",
+       "prop", basement_levels=0, depth_m=0.1, footing=(2.0, 0.5))
+def pedestrian_barrier(m):
+    for x in (-0.85, 0.85):
+        m.box("rubber", x - 0.05, x + 0.05, 0.0, 0.06, -0.25, 0.25)
+    for x in (-0.97, 0.97):
+        m.box("paint_orange", x - 0.03, x + 0.03, 0.06, 1.02, -0.025, 0.025)
+    m.box("paint_orange", -1.0, 1.0, 0.95, 1.02, -0.03, 0.03)
+    m.box("paint_orange", -1.0, 1.0, 0.06, 0.24, -0.025, 0.025)
+    m.box("sign_white", -0.94, 0.94, 0.62, 0.80, -0.02, 0.02)
+    for i in range(5):
+        x = -0.86 + i * 0.38
+        m.box("sign_red", x, x + 0.2, 0.615, 0.805, -0.024, 0.024)
+    for i in range(7):
+        x = -0.78 + i * 0.26
+        m.box("paint_orange", x - 0.02, x + 0.02, 0.24, 0.62, -0.015, 0.015)
 
 
 @asset("bus-shelter", "Bus shelter",
