@@ -32,7 +32,7 @@ namespace OpenSquare.Tests
         const long Yard = 2;
         const int Second = SimConstants.TicksPerSecond;
         static readonly float2 YardAt = new float2(-150, 6), EdgeAt = new float2(295, 6);
-        static readonly MapPoint Gate = new MapPoint(-150, 50), Firm = new MapPoint(-250, 50), Gateway = new MapPoint(290, 50);
+        static readonly MapPoint Gate = new MapPoint(-150, 50), Firm = new MapPoint(-250, 50), Gateway = new MapPoint(250, 50);
         static readonly long Night = GameCalendar.ToMilliseconds(2027, 4, 14, 3);
 
         readonly List<ModPackage> m_Packages = new List<ModPackage>();
@@ -97,8 +97,8 @@ namespace OpenSquare.Tests
                 m_Figures = RollingRoadLines.Figures(AssetCatalog.Current, m_Work, m_Train, ShuttleRules.Default);
                 Carrier = new TrafficFreightCarrier(() => Sim, () => Tick);
                 var driving = new TrafficTravelTimes(() => Sim);
-                // As TrafficSystem asks it, with the good given here.
-                Carrier.RollingRoad = (s, vehicle, handling, now) => Shuttles.TakeRollingRoad(s.Id, vehicle, handling, Load, s.FromFirm < 0 ? s.To : s.From, s.FromFirm < 0 ? s.From : s.To,
+                // As TrafficSystem asks it, with the good given here, and a minute to load and unload where by hand it takes hours.
+                Carrier.RollingRoad = (s, vehicle, _, now) => Shuttles.TakeRollingRoad(s.Id, vehicle, 60f, Load, s.FromFirm < 0 ? s.To : s.From, s.FromFirm < 0 ? s.From : s.To,
                     s.FromFirm < 0 ? FreightDirection.Import : FreightDirection.Export, driving, now);
                 Shuttles = NewWorld();
                 Build(true);
@@ -269,7 +269,7 @@ namespace OpenSquare.Tests
         public void AClosedTerminalTakesNobodyAndKeepsNobody()
         {
             var site = new Site(m_Worlds);
-            site.RunUntil(() => site.Service.Lines[0].Runs[0].Agent >= 0 || site.Service.Lines[0].IsAway(site.Service.Lines[0].Runs[0]), 240, "the train is out");
+            site.RunUntil(() => site.Service.Lines[0].IsAway(site.Service.Lines[0].Runs[0]), 240, "the train is beyond the map");
             site.Send(1, false);
             site.RunUntil(() => site.Line.Ends[0].Vehicles == 2, 60, "both queue");
             site.Closed = true;

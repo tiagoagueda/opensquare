@@ -9,6 +9,7 @@ using OpenSquare.Core.Freight;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.UI;
