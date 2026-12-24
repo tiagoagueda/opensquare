@@ -104,7 +104,8 @@ Case studies the format was checked against: a player's copy, station presets, a
   "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0, "osm": "way/405372510"},
   "stands_in_for": ["core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal"],
   "hold_from_release": "",
-  "since": "1998", "until": "",
+  "since": "1998-03", "until": "",
+  "build_price_eur": 897000000, "rebuild_price_eur": 897000000,
   "attraction": {"points": 40, "capacity": 0, "hours": "", "ticket": 0}
 }
 ```
@@ -113,10 +114,12 @@ Case studies the format was checked against: a player's copy, station presets, a
 - **`unique`** counts the whole. A unit's own `unique` reads as "part of the whole".
 - **`exempt`** lists the sets of limits the landmark is free of, so a file cannot waive more than it declares. Sets (t): `platforms` (the region's platform limits, X1 of #1362), `waterworks` (cutting and embankment depth, chamber size, wall and dam heights), `tunnels`. `true` is read as `["platforms"]`. It is honoured only for a file a package ships, never the player's own. That last rule rests on the package id (`player.*.my-content`): it is a convention, not a guard.
 - **`stands_in_for`** names assets or blueprints. A located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. It does so whether or not it fits the map, so a file that asks for all of it (`off_map`) is not replaced by loose pieces at a map's edge. Two blueprints for one place: the first in load order is placed, as for assets. An asset of another package that stands in for one of its units (#977) wins: that asset is placed, and the blueprint is not.
-- **`since`, `until`**: the years the real thing stands, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before its year a landmark is absent; when the year comes it is offered to its keeper.
+- **`since`, `until`**: the date the real thing was built and, for one that no longer stands (the Twin Towers), the date it was destroyed, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before the date it was built a landmark is absent, from the map and from the props dock; when the date comes it is offered to its keeper, who proposes it (section 8.2). A new game dated after it was destroyed does not have it. What happens to one standing when that date comes in play is open (section 18).
+- **`build_price_eur`, `rebuild_price_eur`**: what building it costs and what rebuilding the whole after damage costs, euros, from 0 to 10^12. The build price is what a proposed landmark is paid for (section 8.2); the rebuild price is for its repair (section 8.8). These two are a landmark's own figures and not worked out by the game (section 6).
+- **Every real landmark with units holds** `build_price_eur`, `since` and `rebuild_price_eur`. A file without them is said to lack them (`Blueprint.LandmarkGaps`; the shipped packages are tested for it), and a landmark without a build price cannot be proposed.
 - **`attraction`** is the visitor data of the whole. Its units' own visitor data is ignored while they are part of it. Upkeep and damage stay per unit (section 8.8).
 - **`hold_from_release`**: the hold stays on each unit's asset, which is the file that must not ship. A blueprint is held when any of its units is; the key here holds a whole whose units are free.
-- A landmark with a `location` and a ground patch of mode `shape` stands only on a real map that holds its location. It is not offered for placing by hand, except in the scenario editor and god mode.
+- **A real landmark is never put down by hand** (decided 24 Dec 2026; before, this held only for one with a ground patch of mode `shape`). One with a `location` stands only at its real place, on a real map that holds it: a new game places it there, or the player proposes it there (section 8.2). It is never moved (section 8.7). On a map that does not hold its place it is absent, except in the scenario editor and god mode. This holds for a landmark of one unit as for one of many.
 - Real names follow [TRADEMARKS.md](../../TRADEMARKS.md).
 
 ### 4.2 `preset`
@@ -170,7 +173,7 @@ Every piece of every section, and every include, may have:
 
 ## 6. What stays out of a blueprint
 
-Vehicles, fleets and services (the trains that run through a tunnel belong to their companies). Rivers, which are the map's. Costs, opening days, stocks, operators and ids the game gives: it works them out. Yard settings and equipment counts of an airport or terminal are part data and stay in.
+Vehicles, fleets and services (the trains that run through a tunnel belong to their companies). Rivers, which are the map's. Costs, opening days, stocks, operators and ids the game gives: it works them out. The exception is a real landmark's build and rebuild price, which its file holds (section 4.1). Yard settings and equipment counts of an airport or terminal are part data and stay in.
 
 ## 7. Sections
 
@@ -224,7 +227,7 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 - The ground is a height field: no vertical faces. Terrace walls are units or `walls` at the steps.
 - A blueprint without a real place that carries ground (a copied cutting or mound) may be put down anywhere.
 
-**`level`: a flat pad (#1656).** For a building that stands on level ground: it carries no heights, so it fits any site and any map, and a landmark that has only this kind of ground is not tied to its real place.
+**`level`: a flat pad (#1656).** For a building that stands on level ground: it carries no heights, so it fits any site and any map. A real landmark stands only at its real place whatever its ground (section 4.1); where one is put down by hand, in the scenario editor and in god mode, a pad is made wherever it goes.
 
 - The pad's height is the median of the ground along its outline, read every 4 m (t), and rounded to the centimetre. The median, so that a cliff at one corner, or a tower in the height data (which is a surface model and holds buildings), does not move the whole pad. Points under water or off the map do not count. If none is left there is no pad.
 - The flat part is what lies `blend_m` (1 or more) inside the outline. A unit stands wholly on it or wholly off it (section 11).
@@ -587,6 +590,8 @@ The record (save section `blueprints.placed`) holds: the blueprint's id and pack
 - **All or nothing.** The whole is checked and priced once before anything is built. If a piece is refused (no money, no permission, something in the way, a missing asset or include), nothing is built and the reason is given. Plain copies keep skipping refused pieces, as today.
 - A piece that needs a vote makes the whole blueprint one proposal.
 - Acting on a whole blueprint is a **new** permission that each ruleset gives to an office.
+- **A real landmark is proposed, not put down** (decided 24 Dec 2026). The props dock has one entry for it, and none for the assets that are its units, from the date it was built and on a map that holds its place. Picking it shows the whole where it stands in reality; nothing follows the pointer and nothing turns. Confirming proposes it there, for its `build_price_eur`. A new game on a real map places the landmarks built by its date, and nothing is taken from the budget for them.
+- **Short of money, it is never simply refused.** The player is offered ways to fund it: a loan, the support of the central government, or a partnership with a private company that pays for the building and shares the income from visitors' tickets for a term. The player must always be able to get a landmark built without the money in hand. Built so far: the loan, through the game's ways out of a refusal for money (#882).
 
 ### 8.3 Building time
 
@@ -618,12 +623,12 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 ### 8.6 Dated pieces
 
 - A blueprint is put down as it was in the current year. Pieces with a later `since` are left out.
-- When a later stage's year comes, the card offers it with its price.
+- When a later stage's year comes, the card offers it with its price. For a real landmark that changed over time (the 25 de Abril bridge, built without its railway deck and given one later), each stage has its own model and its own date; a stage with a price is proposed and funded as the first build is (section 8.2). Not built yet.
 - The year stage is part of the placed record.
 
 ### 8.7 Moving and copying
 
-- A placed blueprint may be moved as a whole, for a price. A real landmark only if the assembly agrees (section 9).
+- A placed blueprint may be moved as a whole, for a price. A real landmark is never moved (decided 24 Dec 2026, in place of "only if the assembly agrees").
 - The copy tool on a placed blueprint makes a new one of the same, with its parameter values; pieces edited by hand go along as loose pieces. Real landmarks stay out of copies.
 
 ### 8.8 Undo, removal and money
@@ -631,6 +636,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 - **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.)
 - **Removal** later leaves the ground and filled reservoirs as they are, and fills canals in at a price.
 - **Refunds** follow every tool's rule: only what was paid for a piece, and only within the undo minute. Later a removed piece costs its demolition. Nothing comes back for pieces a new real-map game placed free, or the editor.
+- **A real landmark is not undone.** Built, it goes only as a landmark goes: removed for a price when public opinion agrees (section 9, #1662). A plain blueprint is put down as often as wanted, moved for a price, damaged and removed as its pieces are.
 - **Upkeep** is the sum of the units' and pieces' own. **Damage** is per unit: a fire, flood or earthquake damages the unit it hits, and the landmark stays open with that unit closed or under repair.
 
 ## 9. Who may change a placed blueprint
@@ -743,7 +749,7 @@ Beyond reading and writing the format:
 
 Old content is not converted at once. Eight trials come first, and the rest follows what they teach.
 
-1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches. Ground (#1656) is built for a package's file at its real place and, for a landmark in one piece, where it is put down or moved by hand; not yet in pasted text, and undo leaves the ground as the landmark made it (#1657).
+1. **A long bridge**: the Vasco da Gama as one blueprint. First. Done (#1623, closed 24 Dec 2026): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Since then (#1665): one entry in the props dock for the whole and none for its units; proposing it at its real place for the build price its file holds, with a loan offered when the city is short; the dates and prices of section 4.1. Not yet: a unit's own `y`, the keeper and section 9, the state's support and the private partner of section 8.2, building time, stages, the removal by vote (#1662), a new game's landmarks that can still be undone (#1661), damage and repair by unit (#1663), `attraction` of the whole (#1664; the unit that draws most stands for it), the marks on roads, the real-place tab's switches. Ground (#1656) is built for a package's file at its real place and, for a landmark in one piece, where it is put down or moved by hand in the scenario editor or god mode; not yet in pasted text, and undo leaves the ground as the landmark made it (#1657).
 2. A landmark station.
 3. An airport recipe. After PR #1582 is on main, agreed with the airports work before it starts.
 4. A flight of locks.
@@ -811,6 +817,14 @@ All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 | 47 | Upkeep and damage are per unit |
 | 48 | A plain copy keeps the settings of its junctions |
 | 49 | Every landmark gets a blueprint with its ground: a flat pad (`level`), which stands on any map, for most; `shape` for those built on a rock or a hill, which alone are tied to their real place (24 December 2026, #1656) |
+| 50 | A real landmark is never put down by hand: it is proposed and built at its real place, one unit or many; this takes the place of decision 49's "alone": every real landmark is tied to its place, whatever its ground |
+| 51 | A real landmark is never moved; it can be damaged, and is removed by vote |
+| 52 | A new game has the landmarks built by its date, free; before that date a landmark is absent from the map and the dock |
+| 53 | Every landmark blueprint holds its build price, the date it was built and its rebuild price; one that was destroyed, that date too |
+| 54 | A proposed landmark is paid for; short of money it is never simply refused: a loan, the state's support, or a private partner paid from visitors' tickets for a term |
+| 55 | A landmark that changed over time has a model and a date for each stage; a stage with a price is proposed and funded as the first build |
+| 56 | A plain blueprint is put down by hand as often as wanted, moved for a price, damaged and removed |
+| 57 | The props dock shows one entry for a real landmark and none for its units |
 
 ## 18. Open points
 
@@ -819,3 +833,4 @@ All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 - The contents of each `exempt` set.
 - Every limit marked (t), and the save size of large ground patches.
 - Airports placed before this format do not record their recipe, so they get no parameter card.
+- A landmark standing in play when the date it was destroyed comes: whether it goes by itself, and how.

@@ -205,6 +205,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ProposedTheBridgeIsPricedAsItsFileSays()
+        {
+            // The dock's one entry for the bridge proposes it where it stands, for the 897 million euros of its file (#1665).
+            Assert.That(PlaceBlueprintCommand.IsOnThisMap(Key), Is.True);
+            Assert.That(PlaceBlueprintCommand.PlacesOnMap(Key).Count, Is.EqualTo(8));
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Is.Null);
+            Assert.That(price, Is.EqualTo(897_000_000_00L));
+
+            // It is the city's one Vasco da Gama bridge: standing, it is not proposed again.
+            Assert.That(Place().Placed, Is.EqualTo(8));
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out _), Does.Contain("Vasco da Gama"));
+        }
+
+        [Test]
         public void TheBridgeGoesAsOneAndNotPieceByPiece()
         {
             int id = Place().BlueprintId;

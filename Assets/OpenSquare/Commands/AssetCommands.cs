@@ -118,14 +118,17 @@ namespace OpenSquare.Commands
         public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) =>
             AtItsRealPlace(out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
 
-        /// <summary>Whether the asset is a landmark that stands only at its real place (#1656), with the command that puts it there.</summary>
+        /// <summary>
+        /// Whether the asset is a unit of a real landmark, which stands only at its real place (#1656, #1665), with the
+        /// command that proposes the whole there. Not in the scenario editor or in god mode, where it goes by hand.
+        /// </summary>
         bool AtItsRealPlace(out PlaceBlueprintCommand whole)
         {
             whole = null;
             if (Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
-            Core.Blueprints.BlueprintEntry own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId);
-            if (own?.Blueprint == null || !own.Blueprint.TiedToItsPlace) return false;
-            whole = new PlaceBlueprintCommand(own.Key, TerraformContext.Game);
+            Core.Blueprints.BlueprintEntry own = Core.Blueprints.LandmarkBlueprints.Current.Of(AssetId);
+            if (own?.Blueprint == null) return false;
+            whole = new PlaceBlueprintCommand(own.Key, true);
             return true;
         }
 
@@ -171,7 +174,7 @@ namespace OpenSquare.Commands
             if (unique && IsOnMap(entityManager, asset.Key)) { Placed = -3; return; }
             if (!OfferedNow(entityManager, asset)) { Placed = -4; return; }
 
-            // A landmark whose ground is shaped stands at its real place wherever the player points (#1656, decision 49 of #1590).
+            // A real landmark is built at its real place wherever the player points, as a proposal (#1656, #1665).
             if (AtItsRealPlace(out PlaceBlueprintCommand whole))
             {
                 whole.Apply(entityManager, tick);
@@ -603,6 +606,15 @@ namespace OpenSquare.Commands
             }
 
             // Its decks are taken out and put in again: not with a platform (#1388) or a loading place (#1363) beside their track.
+            // A real landmark is never moved (#1665): it stands where it stands in reality. Only the scenario editor and god mode move one.
+            if (whole?.Entry?.Blueprint is Core.Blueprints.Blueprint real && real.StandsOnRealMaps
+                && !Editor && Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) != true)
+            {
+                // TRANSLATORS: Why a real landmark was not moved (#1665). {0} is the landmark's name
+                Reason = Core.Localization.Translations.T("{0} is a real landmark: it is not moved.", Core.Localization.Translations.T(whole.Name));
+                return;
+            }
+
             if (asset != null && asset.Definition.Decks.Count > 0
                 && (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, new[] { Id })) is string platform)
             {

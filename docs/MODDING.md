@@ -1212,7 +1212,8 @@ assets, one landmark.
 "datum": "sea",
 "real_map": {"off_map": "clip"},
 "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true,
-             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0}},
+             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0},
+             "since": "1998-03", "build_price_eur": 897000000, "rebuild_price_eur": 897000000},
 "units": [
   {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal",
    "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
@@ -1259,6 +1260,25 @@ assets, one landmark.
 - A check for package authors: the deck ends of neighbouring units must
   meet within 10 cm (`Blueprint.DeckEndProblems`; the shipped packages are
   tested for it).
+- **What every such landmark holds** (#1665), in its `landmark` block:
+  `since`, the date it was built (`"1998"` or `"1998-03"`);
+  `build_price_eur`, what building it costs; `rebuild_price_eur`, what
+  rebuilding the whole after damage costs (sums of euros, 0 and up). One
+  that no longer stands also has `until`, the date it was destroyed. A
+  file without the first three is said to lack them, and a landmark
+  without a build price cannot be proposed.
+- **Never by hand** (#1665). A real landmark is built only at its real
+  place. A new game places those built by its date, free. In play the
+  props dock has one tile for the landmark, among the landmarks, with its
+  own picture (or that of the unit nearest its place) and its name; the
+  assets that are its units have none, and it has none in the blueprints
+  row. The tile is there from the date in `since`, on a map that holds
+  the place. Picking it shows the whole where it stands in reality, and a
+  click proposes building it for its build price, paid by the city
+  (budget line `construction:landmarks`). Short of money, the card offers
+  a loan. It is not turned, moved or undone. A landmark with a unit
+  missing from the loaded packages has no tile, and its other units'
+  assets keep theirs.
 
 **Ground** (format 3, issue #1656). A blueprint may level or shape the
 ground it stands on. The ground is made first, then the units stand on it.
@@ -1295,20 +1315,26 @@ ground it stands on. The ground is made first, then the units stand on it.
   Shaped ground with `"datum": "sea"` and `"absolute": true` is the real
   hill: the game takes it for solid rock, which no landslide brings down.
   `"reclaim": true` lets a patch fill water.
-- The ground a new game makes at a landmark's real place is free. Put down
-  later it is priced as terraforming. Removing the landmark leaves it.
+- The ground a new game makes at a landmark's real place is free, and so
+  is that of a landmark the player proposes: its build price covers it.
+  Put down by hand (the scenario editor apart) or from the console it is
+  priced as terraforming. Removing the landmark leaves it.
 - A blueprint with a `landmark` block and one unit is that asset with its
-  ground: the player puts it down and moves it as any asset, and the ground
-  is levelled there. With a `shape` it stands only at its real place, and
-  goes there wherever the player points.
+  ground. With a `location` it is a real landmark and stands only at its
+  real place (see "Never by hand" above); placing its asset proposes it
+  there wherever the player points, and it is not moved. In the scenario
+  editor and in god mode it is put down and moved by hand as any asset,
+  and a `level` pad is made where it goes; shaped ground is made only at
+  the real place.
 - `"offered": false` keeps a blueprint out of the menu: the asset's own tile
   puts it down.
 - Ground comes only in a file a package ships, not in pasted text.
 - A check for package authors: no unit may stand partly on the flat of a
   pad and partly off it (`Blueprint.GroundProblems`).
-- Not built yet: putting a located blueprint down by hand, its keeper and
-  who may change it, undo of the whole, and the other sections of
-  [the format](design/BLUEPRINTS.md).
+- Not built yet: its keeper and who may change it, the state's support
+  and a private partner as ways to fund it, building time, stages (a
+  model and a date for each), its removal by vote, and the other sections
+  of [the format](design/BLUEPRINTS.md).
 
 At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
 preset put down costs the sum of its parts (platforms, structure, parts

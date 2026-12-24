@@ -75,6 +75,23 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Id of the placed asset picked up to be moved, 0 for none.</summary>
         public int MovingId { get; private set; }
 
+        /// <summary>
+        /// The real landmark picked in the dock (#1665), null for none. A landmark is not put down by hand: it is
+        /// shown at its real place, and a click proposes it there (<see cref="PlaceBlueprintCommand"/>), for the build
+        /// price its file holds. One that already stands is only gone to.
+        /// </summary>
+        public Core.Blueprints.BlueprintEntry Landmark { get; private set; }
+
+        /// <summary>The proposal sent last: its reason is shown when it was refused.</summary>
+        PlaceBlueprintCommand m_LastLandmark;
+
+        // Why the landmark picked would not be built now, what the city would pay, whether it stands, and where its units go.
+        string m_LandmarkRefusal;
+        long m_LandmarkCents;
+        bool m_LandmarkStands;
+        int m_LandmarkFrame = -1;
+        readonly List<Core.Blueprints.UnitPlace> m_LandmarkUnits = new List<Core.Blueprints.UnitPlace>();
+
         float m_Yaw, m_MoveYaw;
         CatalogAsset m_Moving;
         /// <summary>The last move sent: its reason is shown when it was refused.</summary>
@@ -276,6 +293,9 @@ namespace OpenSquare.Presentation.Tools
             CurrentMode = mode;
             ClearLine();
             Drop();
+            Landmark = null;
+            m_LastLandmark = null;
+            m_LandmarkFrame = -1;
             m_LastMove = null;
             m_Refused = null;
             SkippedCount = 0;
@@ -299,8 +319,55 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
+            // A unit of a real landmark that ships as one blueprint is not placed by itself: the whole is picked (#1665).
+            if (!PlaceBlueprintCommand.ByHandAllowed && Core.Blueprints.LandmarkBlueprints.Current.Of(fullId) is Core.Blueprints.BlueprintEntry whole)
+            {
+                PickLandmark(whole);
+                return;
+            }
+
+            Landmark = null;
+            m_LastLandmark = null;
+
             AssetId = fullId;
             if (CurrentMode == Mode.None || CurrentMode == Mode.Remove || CurrentMode == Mode.Move || CurrentMode == Mode.Copy) SetMode(Mode.Single);
+        }
+
+        /// <summary>
+        /// Picks a real landmark (#1665): the camera goes to its real place, where it is shown, and a click proposes
+        /// building it there. Nothing is held at the pointer and nothing turns: a landmark stands where it stands in reality.
+        /// </summary>
+        public void PickLandmark(Core.Blueprints.BlueprintEntry entry)
+        {
+            if (entry?.Blueprint == null) return;
+            SetMode(Mode.Single);
+            Landmark = entry;
+            RefreshLandmark();
+            if (m_LandmarkUnits.Count == 0) return;
+            float2 middle = float2.zero;
+            foreach (Core.Blueprints.UnitPlace u in m_LandmarkUnits) middle += new float2((float)u.X, (float)u.Z);
+            middle /= m_LandmarkUnits.Count;
+            UnityEngine.Object.FindAnyObjectByType<Cameras.RtsCameraController>()?.JumpTo(new float3(middle.x, MapSession.GroundHeight(middle.x, middle.y), middle.y));
+        }
+
+        /// <summary>
+        /// Where the units of the landmark picked stand on this map, whether it stands already, what the city would
+        /// pay and why it would not be built now (null when it would); worked out once a frame.
+        /// </summary>
+        void RefreshLandmark()
+        {
+            if (m_LandmarkFrame == Time.frameCount) return;
+            m_LandmarkFrame = Time.frameCount;
+            m_LandmarkUnits.Clear();
+            m_LandmarkRefusal = null;
+            m_LandmarkCents = 0;
+            m_LandmarkStands = false;
+            List<Core.Blueprints.UnitPlace> units = PlaceBlueprintCommand.PlacesOnMap(Landmark.Key);
+            if (units != null) m_LandmarkUnits.AddRange(units);
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+            m_LandmarkStands = Simulation.Assets.PlacedBlueprints.IsOnMap(world.EntityManager, Landmark.Key);
+            m_LandmarkRefusal = PlaceBlueprintCommand.WhyNotProposed(world.EntityManager, Landmark.Key, out m_LandmarkCents);
         }
 
         /// <summary>The next brush density up (1) or down (-1).</summary>
@@ -491,6 +558,13 @@ namespace OpenSquare.Presentation.Tools
             string heading = Yaw.ToString("0.#", CultureInfo.InvariantCulture) + "°";
             switch (CurrentMode)
             {
+                case Mode.Single when Landmark != null:
+                    RefreshLandmark();
+                    // TRANSLATORS: Hint of the prop tool when a real landmark that already stands was picked in the dock (#1665). {0} is the landmark's name
+                    if (m_LandmarkStands) return Translations.T("{0} stands in this city, at its real place.", NameUnits.Shown(Landmark.Blueprint.Name));
+                    // TRANSLATORS: Hint of the prop tool when a real landmark was picked in the dock, before the click that proposes it (#1665). {0} is the landmark's name
+                    string whole = Translations.T("{0} is built only at its real place, shown on the map. Click to propose building it there.", NameUnits.Shown(Landmark.Blueprint.Name));
+                    return m_LastLandmark != null && SentCommands.Result(m_LastLandmark).Reason is string notBuilt ? whole + "\n" + Translations.T(notBuilt) : whole;
                 case Mode.Single:
                     // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid.", name) +
@@ -771,6 +845,13 @@ namespace OpenSquare.Presentation.Tools
                     CostPreview.Show(new CostQuote { Note = note, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);
                 }
             }
+            else if (CurrentMode == Mode.Single && Landmark != null)
+            {
+                // What proposing the landmark costs the city and why it would not be built, before the click (#1665).
+                // Short of money, the card offers the ways out, as for anything else (#882).
+                RefreshLandmark();
+                if (!m_LandmarkStands) CostPreview.Show(new CostQuote { CostCents = m_LandmarkCents, Refusal = m_LandmarkRefusal }, Time.frameCount);
+            }
             else if ((CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0) && m_Points.Count == 1)
             {
                 // Why a prop may not go here is on the card by the cursor, before the click (#632, #841).
@@ -959,6 +1040,12 @@ namespace OpenSquare.Presentation.Tools
             CatalogAsset asset = Asset;
             switch (CurrentMode)
             {
+                case Mode.Single when Landmark != null:
+                    RefreshLandmark();
+                    if (m_LandmarkStands) break; // it stands: nothing to propose
+                    m_LastLandmark = new PlaceBlueprintCommand(Landmark.Key, true); // the whole, at its real place (#1665)
+                    SentCommands.Send(m_LastLandmark);
+                    break;
                 case Mode.Single:
                     if (asset != null) CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, Hover, Yaw) { Decks = DeckPicks.Texts(asset) }); // #823
                     break;
@@ -1141,6 +1228,23 @@ namespace OpenSquare.Presentation.Tools
             {
                 float2 start = LineStart.Value;
                 LineAids.DrawGuides(m_Aim, new float3(start.x, 0f, start.y), m_HasPrevRow, new float3(m_PrevRow.x, 0f, m_PrevRow.y));
+            }
+
+            // A real landmark picked: every unit where it stands in reality, a structure at the height it is built at (#1665).
+            // Nothing follows the pointer. One that stands already is there to see.
+            if (CurrentMode == Mode.Single && Landmark != null)
+            {
+                RefreshLandmark();
+                if (m_LandmarkStands) return;
+                float sea = MapSession.Current.Definition.SeaLevel;
+                foreach (Core.Blueprints.UnitPlace u in m_LandmarkUnits)
+                {
+                    float x = (float)u.X, z = (float)u.Z;
+                    float baseY = StructureSpec.BaseHeight(u.Asset.Definition, MapSession.GroundHeight(x, z), sea);
+                    AssetModels.Draw(u.Asset.Key, new Vector3(x, baseY, z), (float)u.Heading);
+                }
+
+                return;
             }
 
             // The ghost: the models themselves, where they will stand.

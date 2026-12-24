@@ -47,6 +47,18 @@ namespace OpenSquare.Core.Blueprints
 
         /// <summary>The visitor data of the whole (decision 42), as the file's JSON object; empty for none.</summary>
         public string Attraction = string.Empty;
+
+        /// <summary>
+        /// What building it costs, euros (#1665): what the city pays when the player proposes it. A new game on a real
+        /// map places it free. Null when the file does not say; then it cannot be proposed.
+        /// </summary>
+        public double? BuildPriceEur;
+
+        /// <summary>What rebuilding the whole after damage costs, euros (#1665, for the repair of #1663); null when the file does not say.</summary>
+        public double? RebuildPriceEur;
+
+        /// <summary>The most a price may be, euros.</summary>
+        public const double MaxPriceEur = 1e12;
     }
 
     public sealed partial class Blueprint
@@ -101,6 +113,8 @@ namespace OpenSquare.Core.Blueprints
             if (l.Since is AssetDate since) fields.Add("\"since\": " + Quote(since.ToString()));
             if (l.Until is AssetDate until) fields.Add("\"until\": " + Quote(until.ToString()));
             if (l.Attraction.Length > 0) fields.Add("\"attraction\": " + l.Attraction);
+            if (l.BuildPriceEur is double build) fields.Add("\"build_price_eur\": " + build.ToString("0.##", CultureInfo.InvariantCulture));
+            if (l.RebuildPriceEur is double rebuild) fields.Add("\"rebuild_price_eur\": " + rebuild.ToString("0.##", CultureInfo.InvariantCulture));
             return "{" + string.Join(", ", fields) + "}";
         }
 
@@ -121,6 +135,8 @@ namespace OpenSquare.Core.Blueprints
                 HoldFromRelease = Text(o, "hold_from_release"),
                 Since = Date(o, "since", problems),
                 Until = Date(o, "until", problems),
+                BuildPriceEur = Price(o, "build_price_eur", problems),
+                RebuildPriceEur = Price(o, "rebuild_price_eur", problems),
             };
             if (JsonLite.Obj(o, "location") is Dictionary<string, object> at)
             {
@@ -150,6 +166,29 @@ namespace OpenSquare.Core.Blueprints
             }
 
             Landmark = l;
+        }
+
+        /// <summary>
+        /// What a real landmark with units must hold and does not (#1665): its build price, the date it was built
+        /// (<c>since</c>) and its rebuild price. The date it was destroyed (<c>until</c>) is for one that no longer
+        /// stands, so it is not asked of every file. Empty for a blueprint that is not such a landmark.
+        /// </summary>
+        public List<string> LandmarkGaps()
+        {
+            var gaps = new List<string>();
+            if (!StandsOnRealMaps) return gaps;
+            if (Landmark.BuildPriceEur == null) gaps.Add("build_price_eur");
+            if (Landmark.Since == null) gaps.Add("since");
+            if (Landmark.RebuildPriceEur == null) gaps.Add("rebuild_price_eur");
+            return gaps;
+        }
+
+        static double? Price(Dictionary<string, object> o, string key, List<string> problems)
+        {
+            if (!o.TryGetValue(key, out object value) || value == null) return null;
+            if (value is double eur && Finite(eur) && eur >= 0 && eur <= LandmarkInfo.MaxPriceEur) return Math.Round(eur, 2);
+            problems.Add($"landmark: {key} is left out: it is not a sum of euros from 0 to {LandmarkInfo.MaxPriceEur:0}");
+            return null;
         }
 
         static AssetDate? Date(Dictionary<string, object> o, string key, List<string> problems)

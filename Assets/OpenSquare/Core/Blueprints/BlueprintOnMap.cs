@@ -93,30 +93,8 @@ namespace OpenSquare.Core.Blueprints
             {
                 Unit u = Units[i];
                 string name = string.IsNullOrEmpty(u.Id) ? u.Asset : u.Id;
-                CatalogAsset asset = assets?.Find(u.Asset);
-                if (asset == null)
-                {
-                    about = u.Asset;
-                    return Refused(BlueprintRefusal.MissingAsset, out refusal);
-                }
-
-                if (asset.Definition.Type == BuildingType.Vehicle || AssetDefinition.IsGrowable(asset.Definition.Type))
-                {
-                    about = u.Asset;
-                    return Refused(BlueprintRefusal.NotPlaceable, out refusal);
-                }
-
-                if (asset.Definition.Unique && !once.Add(asset.Key))
-                {
-                    about = u.Asset;
-                    return Refused(BlueprintRefusal.SameUnitTwice, out refusal);
-                }
-
-                if (u.Y != 0f)
-                {
-                    about = name;
-                    return Refused(BlueprintRefusal.UnitHeight, out refusal);
-                }
+                CatalogAsset asset = UnitAsset(assets, u, once, out refusal, out about);
+                if (asset == null) return null;
 
                 AssetLocation at = LocationOf(u);
                 if (at == null || !at.IsValid) return Refused(BlueprintRefusal.NotLocated, out refusal);
@@ -151,6 +129,87 @@ namespace OpenSquare.Core.Blueprints
         {
             refusal = why;
             return null;
+        }
+
+        /// <summary>
+        /// The asset a unit stands as, or null with why it cannot: not in the loaded packages, nothing that is placed,
+        /// a second copy of an asset that stands once (<paramref name="once"/> keeps those met), or a height of its own.
+        /// </summary>
+        CatalogAsset UnitAsset(AssetCatalog assets, Unit u, HashSet<uint> once, out BlueprintRefusal refusal, out string about)
+        {
+            about = u.Asset;
+            refusal = BlueprintRefusal.None;
+            CatalogAsset asset = assets?.Find(u.Asset);
+            if (asset == null)
+            {
+                refusal = BlueprintRefusal.MissingAsset;
+                return null;
+            }
+
+            if (asset.Definition.Type == BuildingType.Vehicle || AssetDefinition.IsGrowable(asset.Definition.Type))
+            {
+                refusal = BlueprintRefusal.NotPlaceable;
+                return null;
+            }
+
+            if (asset.Definition.Unique && !once.Add(asset.Key))
+            {
+                refusal = BlueprintRefusal.SameUnitTwice;
+                return null;
+            }
+
+            if (u.Y != 0f)
+            {
+                about = string.IsNullOrEmpty(u.Id) ? u.Asset : u.Id;
+                refusal = BlueprintRefusal.UnitHeight;
+                return null;
+            }
+
+            about = string.Empty;
+            return asset;
+        }
+
+        /// <summary>
+        /// Whether it is a real landmark whose every unit can stand (#1665): a location, and each unit an asset of the
+        /// loaded packages with a real place of its own. Such a landmark is built only at its real place, as one, and
+        /// its units' assets are not offered by themselves. Says nothing of the map: <see cref="UnitsOnMap"/> does.
+        /// </summary>
+        public bool UnitsCanStand(AssetCatalog assets)
+        {
+            if (!StandsOnRealMaps) return false;
+            var once = new HashSet<uint>();
+            foreach (Unit u in Units)
+            {
+                if (UnitAsset(assets, u, once, out _, out _) == null) return false;
+                AssetLocation at = LocationOf(u);
+                if (at == null || !at.IsValid) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The unit that stands for the whole where one picture is wanted: the one nearest the landmark's own place,
+        /// the first in the file's order among equals; its index in <see cref="Units"/>, -1 for a blueprint without a location or units.
+        /// </summary>
+        public int LeadUnit()
+        {
+            if (!StandsOnRealMaps) return -1;
+            double lat = Landmark.Latitude.Value, lon = Landmark.Longitude.Value;
+            int lead = -1;
+            double best = double.MaxValue;
+            for (int i = 0; i < Units.Count; i++)
+            {
+                AssetLocation at = LocationOf(Units[i]);
+                if (at == null || !at.IsValid) continue;
+                (double x, double z) = at.ToMap(lat, lon);
+                double d = x * x + z * z;
+                if (d >= best) continue;
+                best = d;
+                lead = i;
+            }
+
+            return lead;
         }
 
         /// <summary>

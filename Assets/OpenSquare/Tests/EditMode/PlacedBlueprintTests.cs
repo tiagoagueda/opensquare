@@ -133,6 +133,7 @@ longitude = {Lon + 0.01}
         public void TearDown()
         {
             BlueprintCatalog.Current = null;
+            Core.Economy.EconomySession.Reset();
             AssetCatalog.Use(null);
             m_Package.Dispose();
             MapSession.Close();
@@ -690,6 +691,155 @@ longitude = {Lon + 0.01}
             PlacedAsset tall = PlacedAssets.All(Em).Single(a => a.AssetKey == AssetCatalog.KeyOf("test.spans/b"));
             Assert.That(attractions[0].Id, Is.EqualTo(tall.Id));
             Assert.That(TourismSystem.LeadUnit(AssetCatalog.Current, PlacedBlueprints.All(Em).Single(), PlacedAssets.All(Em)), Is.EqualTo(tall.Id));
+        }
+
+        // ---------- Proposed by the player: at its real place, for its build price (#1665) ----------
+
+        /// <summary>The two spans with more in their landmark block: its dates and its prices.</summary>
+        void Hold(string landmark)
+        {
+            var problems = new List<string>();
+            Blueprint blueprint = Blueprint.Parse(TwoSpans.Replace(@"""longitude"": -8.0}}", @"""longitude"": -8.0}, " + landmark + "}"), problems, fromPackage: true);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            var catalog = new BlueprintCatalog();
+            BlueprintEntry entry = BlueprintCatalog.Entry("test.spans", "blueprints/two-spans.json", blueprint, null);
+            entry.PackageVersion = "2.1.0";
+            catalog.Put(entry);
+            BlueprintCatalog.Current = catalog;
+        }
+
+        const string Prices = @"""since"": ""1998-03"", ""build_price_eur"": 2500000, ""rebuild_price_eur"": 3000000";
+
+        /// <summary>A city with <paramref name="cents"/> in hand.</summary>
+        static Core.Economy.MunicipalBudget City(long cents)
+        {
+            Core.Economy.EconomySession.Prepare(new Core.Economy.GoodsCatalog(), new Core.Economy.FixedFiscalRules());
+            Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Start(42, Core.Calendar.GameCalendar.DefaultStartMs, false).Budget;
+            if (budget.BalanceCents > cents) budget.Pay("test:spent", budget.BalanceCents - cents);
+            else budget.Receive("grants:test", cents - budget.BalanceCents);
+            Assert.That(budget.BalanceCents, Is.EqualTo(cents));
+            return budget;
+        }
+
+        PlaceBlueprintCommand Propose(ulong tick = 1)
+        {
+            var place = new PlaceBlueprintCommand(Key, true);
+            Assert.That(place.Validate(), Is.Null);
+            place.Apply(Em, tick);
+            return place;
+        }
+
+        [Test]
+        public void ProposedItIsBuiltAtItsRealPlaceForItsBuildPrice()
+        {
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(10_000_000_00);
+            Assert.That(PlaceBlueprintCommand.IsOnThisMap(Key), Is.True);
+            Assert.That(PlaceBlueprintCommand.PlacesOnMap(Key).Count, Is.EqualTo(2));
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Is.Null);
+            Assert.That(price, Is.EqualTo(2_500_000_00), "what its file says, in cents");
+
+            PlaceBlueprintCommand place = Propose();
+            Assert.That(place.Reason, Is.Null);
+            Assert.That(place.Proposed, Is.True);
+            Assert.That(place.Placed, Is.EqualTo(2));
+            Assert.That(place.CostCents, Is.EqualTo(2_500_000_00));
+            Assert.That(budget.BalanceCents, Is.EqualTo(7_500_000_00));
+            Assert.That(budget.Current.Expenses[PlaceBlueprintCommand.BuildLine], Is.EqualTo(2_500_000_00));
+
+            // Where it stands in reality, not where anyone pointed: the spans 100 m north and south of the map's middle.
+            List<PlacedAsset> all = PlacedAssets.All(Em);
+            Assert.That(all[0].Position.x, Is.EqualTo(0f).Within(0.02f));
+            Assert.That(all[0].Position.y, Is.EqualTo(100f).Within(0.02f));
+            Assert.That(all[1].Position.y, Is.EqualTo(-100f).Within(0.02f));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key));
+            Assert.That(RoadNetworkEditor.LandmarkDeckEnds(Em).Count(e => !e.Free), Is.EqualTo(1), "the two spans meet in one node");
+
+            // It stands once: a second proposal is refused and costs nothing.
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out _), Does.Contain("Two spans"));
+            PlaceBlueprintCommand again = Propose(2);
+            Assert.That(again.Placed, Is.EqualTo(0));
+            Assert.That(again.CostCents, Is.EqualTo(0));
+            Assert.That(budget.BalanceCents, Is.EqualTo(7_500_000_00));
+
+            // A landmark is not undone: it goes as a landmark goes.
+            Assert.That(BuildUndo.EntryOf(place, 0, 1, 0.0), Is.Null);
+        }
+
+        [Test]
+        public void ANewGamePlacesItFree()
+        {
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(10_000_000_00);
+            PlaceBlueprintCommand place = Place();
+            Assert.That(place.Placed, Is.EqualTo(2));
+            Assert.That(place.Proposed, Is.False);
+            Assert.That(place.CostCents, Is.EqualTo(0));
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00), "nothing leaves the budget");
+        }
+
+        [Test]
+        public void ShortOfMoneyItIsRefusedWithTheSentenceTheWaysOutAnswer()
+        {
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(1_000_000_00);
+            string why = PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price);
+            Assert.That(price, Is.EqualTo(2_500_000_00), "the price is known all the same, for the loan to cover");
+            Assert.That(Core.Economy.WaysOut.IsMoneyRefusal(why), Is.True, why);
+
+            PlaceBlueprintCommand place = Propose();
+            Assert.That(place.Placed, Is.EqualTo(0));
+            Assert.That(Core.Economy.WaysOut.IsMoneyRefusal(place.Reason), Is.True, place.Reason);
+            Assert.That(PlacedAssets.All(Em), Is.Empty, "all or nothing");
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+            Assert.That(budget.BalanceCents, Is.EqualTo(1_000_000_00));
+
+            // With the money found (a loan), the same proposal is built.
+            budget.Receive("loan:test", 2_000_000_00);
+            PlaceBlueprintCommand funded = Propose(2);
+            Assert.That(funded.Placed, Is.EqualTo(2));
+            Assert.That(budget.BalanceCents, Is.EqualTo(500_000_00));
+        }
+
+        [Test]
+        public void WithoutABuildPriceItCannotBeProposedButANewGameStillPlacesIt()
+        {
+            City(10_000_000_00);
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Does.Contain("no build price"));
+            Assert.That(price, Is.EqualTo(0));
+            Assert.That(Propose().Placed, Is.EqualTo(0));
+            Assert.That(Place().Placed, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ItIsNotProposedBeforeItWasBuiltNorAfterItWasDestroyed()
+        {
+            Hold(@"""since"": ""1973-04"", ""until"": ""2001-09"", ""build_price_eur"": 0, ""rebuild_price_eur"": 0");
+            Entity clock = Em.CreateEntity(typeof(Core.SimClock));
+            void On(int year, int month) => Em.SetComponentData(clock, new Core.SimClock { CalendarMs = Core.Calendar.GameCalendar.ToMilliseconds(year, month, 15) });
+
+            On(1973, 3);
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out _), Does.Contain("does not stand in this year"));
+            Assert.That(Propose().Placed, Is.EqualTo(0));
+            Assert.That(Place().Placed, Is.EqualTo(0), "a new game dated before it was built does not have it");
+
+            On(2001, 9);
+            Assert.That(Propose(2).Placed, Is.EqualTo(0), "from the month it was destroyed it is gone");
+
+            On(1990, 6);
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Is.Null);
+            Assert.That(price, Is.EqualTo(0), "a price of nothing");
+            Assert.That(Propose(3).Placed, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AProposalTravelsAsOne()
+        {
+            var place = (PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new PlaceBlueprintCommand(Key, true)));
+            Assert.That(place.Key, Is.EqualTo(Key));
+            Assert.That(place.Proposed, Is.True);
+            Assert.That(((PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new PlaceBlueprintCommand(Key)))).Proposed, Is.False);
+            Assert.That(new PlaceBlueprintCommand(null, true).Validate(), Is.Not.Null);
         }
 
         [Test]

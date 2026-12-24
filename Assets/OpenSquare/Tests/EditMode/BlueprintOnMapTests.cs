@@ -417,5 +417,128 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
                 Assert.That(stoodIn, Is.Empty);
             }
         }
+
+        // ---------- Real landmarks: one entry, built in place, with their own prices and dates (#1665) ----------
+
+        [Test]
+        public void TheDockHasOneEntryForARealLandmarkAndNoneForItsUnits()
+        {
+            (AssetCatalog assets, BlueprintCatalog blueprints) = Shipped();
+            var wholes = new LandmarkBlueprints(blueprints, assets);
+            BlueprintEntry bridge = blueprints.Find(Key);
+            Assert.That(wholes.Entries, Does.Contain(bridge));
+            var pieces = assets.All.Where(a => a.Definition.Id.StartsWith("ponte-vasco-da-gama-", StringComparison.Ordinal)).ToList();
+            Assert.That(pieces.Count, Is.EqualTo(8));
+            foreach (CatalogAsset piece in pieces)
+            {
+                Assert.That(wholes.IsUnit(piece.FullId), Is.True, piece.FullId);
+                Assert.That(wholes.Of(piece.FullId), Is.SameAs(bridge), piece.FullId);
+            }
+
+            Assert.That(LandmarkBlueprints.AssetsOf(bridge, assets).Select(a => a.FullId), Is.EquivalentTo(pieces.Select(a => a.FullId)));
+            Assert.That(LandmarkBlueprints.LeadAsset(bridge, assets).Definition.Id, Is.EqualTo("ponte-vasco-da-gama-ponte-principal"), "the picture of the whole: the cable-stayed bridge");
+
+            // Every other asset of the package stands by itself and stays in the dock.
+            foreach (CatalogAsset other in assets.All.Where(a => !pieces.Contains(a)))
+            {
+                Assert.That(wholes.IsUnit(other.FullId), Is.False, other.FullId);
+            }
+
+            Assert.That(wholes.IsUnit(null), Is.False);
+            Assert.That(new LandmarkBlueprints(null, assets).Entries, Is.Empty);
+            Assert.That(new LandmarkBlueprints(blueprints, null).Entries, Is.Empty);
+        }
+
+        [Test]
+        public void OnlyARealLandmarkWhoseUnitsCanStandHidesThem()
+        {
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                // Two units, both in the package: one entry, both assets left out.
+                var catalog = new BlueprintCatalog();
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/two.json", Parse(Whole(UnitA + ", " + UnitB)), null));
+                var wholes = new LandmarkBlueprints(catalog, assets);
+                Assert.That(wholes.Entries.Count, Is.EqualTo(1));
+                Assert.That(wholes.IsUnit("test.spans/a"), Is.True);
+                Assert.That(wholes.IsUnit("test.spans/b"), Is.True);
+                Assert.That(LandmarkBlueprints.LeadAsset(wholes.Entries[0], assets).FullId, Is.EqualTo("test.spans/a"), "equally near: the first in the file");
+
+                // One unit is a real landmark all the same: every landmark is built only at its real place.
+                catalog = new BlueprintCatalog();
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/one.json", Parse(Whole(UnitA)), null));
+                wholes = new LandmarkBlueprints(catalog, assets);
+                Assert.That(wholes.Entries.Count, Is.EqualTo(1));
+                Assert.That(wholes.IsUnit("test.spans/a"), Is.True);
+                Assert.That(wholes.IsUnit("test.spans/b"), Is.False);
+
+                // A unit missing from the loaded packages: the whole cannot stand, so the asset that is there stays offered.
+                catalog = new BlueprintCatalog();
+                Blueprint broken = Parse(Whole(UnitA + @", {""id"": ""gone"", ""asset"": ""test.spans/none"", ""x"": 0, ""z"": -100, ""yaw"": 0}"));
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/broken.json", broken, null));
+                wholes = new LandmarkBlueprints(catalog, assets);
+                Assert.That(broken.UnitsCanStand(assets), Is.False);
+                Assert.That(wholes.Entries, Is.Empty);
+                Assert.That(wholes.IsUnit("test.spans/a"), Is.False);
+
+                // A copy with props is no landmark.
+                catalog = new BlueprintCatalog();
+                Blueprint bench = Parse(@"{""format"": 1, ""name"": ""A bench"", ""props"": [{""asset"": ""test.spans/a"", ""x"": 0, ""z"": 0, ""yaw"": 0}, {""asset"": ""test.spans/b"", ""x"": 5, ""z"": 0, ""yaw"": 0}]}");
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/bench.json", bench, null));
+                Assert.That(new LandmarkBlueprints(catalog, assets).Entries, Is.Empty);
+                Assert.That(bench.LeadUnit(), Is.EqualTo(-1));
+            }
+        }
+
+        [Test]
+        public void ALandmarkHoldsItsBuildPriceItsDatesAndItsRebuildPrice()
+        {
+            // Built in 1973, destroyed in September 2001, with what building and rebuilding it costs.
+            Blueprint b = Parse(Whole(UnitA, @", ""since"": ""1973-04"", ""until"": ""2001-09"", ""build_price_eur"": 900000000, ""rebuild_price_eur"": 1250000000.5"));
+            Assert.That(b.Landmark.BuildPriceEur, Is.EqualTo(900_000_000d));
+            Assert.That(b.Landmark.RebuildPriceEur, Is.EqualTo(1_250_000_000.5d));
+            Assert.That(b.Landmark.Since.ToString(), Is.EqualTo("1973-04"));
+            Assert.That(b.Landmark.Until.ToString(), Is.EqualTo("2001-09"));
+            Assert.That(b.LandmarkGaps(), Is.Empty);
+
+            // Written back and read again, the same.
+            Blueprint again = Parse(b.ToJson());
+            Assert.That(again.Landmark.BuildPriceEur, Is.EqualTo(900_000_000d));
+            Assert.That(again.Landmark.RebuildPriceEur, Is.EqualTo(1_250_000_000.5d));
+            Assert.That(again.ToJson(), Is.EqualTo(b.ToJson()));
+
+            // Without them the file says what it lacks. The date it was destroyed is only for one that no longer stands.
+            Assert.That(Parse(Whole(UnitA)).LandmarkGaps(), Is.EqualTo(new[] { "build_price_eur", "since", "rebuild_price_eur" }));
+            Assert.That(Parse(Whole(UnitA, @", ""since"": ""1998"", ""build_price_eur"": 0, ""rebuild_price_eur"": 0")).LandmarkGaps(), Is.Empty, "a price of nothing is a price");
+
+            // A sum that is no sum is left out, and said.
+            var problems = new List<string>();
+            Blueprint bad = Blueprint.Parse(Whole(UnitA, @", ""build_price_eur"": -5, ""rebuild_price_eur"": ""a lot"""), problems, fromPackage: true);
+            Assert.That(bad.Landmark.BuildPriceEur, Is.Null);
+            Assert.That(bad.Landmark.RebuildPriceEur, Is.Null);
+            Assert.That(problems.Count, Is.EqualTo(2), string.Join("\n", problems));
+            Assert.That(problems[0], Does.Contain("build_price_eur"));
+            Assert.That(problems[1], Does.Contain("rebuild_price_eur"));
+
+            // A blueprint that is no real landmark is asked for nothing.
+            Assert.That(Parse(@"{""format"": 1, ""name"": ""A bench"", ""props"": [{""asset"": ""test.spans/a"", ""x"": 0, ""z"": 0, ""yaw"": 0}]}").LandmarkGaps(), Is.Empty);
+        }
+
+        [Test]
+        public void EveryShippedLandmarkBlueprintHoldsItsPricesAndItsDate()
+        {
+            (AssetCatalog _, BlueprintCatalog blueprints) = Shipped();
+            foreach (BlueprintEntry e in blueprints.Entries)
+            {
+                Assert.That(e.Blueprint.LandmarkGaps(), Is.Empty, e.Key + " lacks " + string.Join(", ", e.Blueprint.LandmarkGaps()));
+            }
+
+            // The bridge opened in March 1998 and cost 897 million euros.
+            LandmarkInfo bridge = blueprints.Find(Key).Blueprint.Landmark;
+            Assert.That(bridge.Since.ToString(), Is.EqualTo("1998-03"));
+            Assert.That(bridge.Until, Is.Null, "it stands");
+            Assert.That(bridge.BuildPriceEur, Is.EqualTo(897_000_000d));
+            Assert.That(bridge.RebuildPriceEur, Is.EqualTo(897_000_000d));
+        }
     }
 }
