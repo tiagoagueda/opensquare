@@ -647,14 +647,15 @@ namespace OpenSquare.Tests
         public void ATrafficLoadedAtAnyMomentStepsAsTheRunningOne()
         {
             var types = new[] { Jet(), Turboprop(), Heavy() };
-            foreach (Func<Airfield> make in new Func<Airfield>[] { () => Field(10, true, true, 40), () => OneLink(10), () => Preset("hub-starter").Item2 })
+            foreach (Func<Airfield> make in new Func<Airfield>[] { () => Field(14, true, true, 44, 7, true), () => OneLink(10), () => Preset("hub-starter").Item2 })
             {
                 var a = new AirTraffic { Seed = 21 };
                 Airfield here = make(), there = make();
-                for (int i = 0; i < 2 * 3_600 * 2; i++)
+                for (int i = 0; i < 4_800; i++)
                 {
                     AirTraffic b = null;
-                    if (i % 41 == 40)
+                    // Every so often, and whenever a landed plane is held up at an exit: no arrival may start then, on the loaded one either.
+                    if (i % 41 == 40 || Enumerable.Range(0, here.Runways.Count).Any(k => a.TaxiBlocksOf(here.Id)?.ExitHeldUp(k) == true))
                     {
                         b = new AirTraffic();
                         using var r = new BinaryReader(new MemoryStream(Bytes(a)));
