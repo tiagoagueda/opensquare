@@ -1498,7 +1498,9 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
 lamp = "core.kit-us/cobra-head-lamp"
 stop = "core.kit-us/stop-sign"
 # give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
-# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
+# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box,
+# lorry_route, no_through_lorries, no_lorries, road_works, no_entry,
+# traffic_cone, works_barrier, pedestrian_barrier
 ```
 
 The Canada kit, `core.region-north-america/regions/ca.toml`, sits beside the US kit. Both build
@@ -1535,7 +1537,9 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
 - **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
   `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
   the `distribution_pole` and the `pylon_132kv` and `pylon_400kv` towers, the `buffer_stop` and the
-  `signal_box`. The model must be in a loaded package; otherwise the game's own is placed. The
+  `signal_box`; the lorry signs `lorry_route`, `no_through_lorries` and `no_lorries` (#736); at
+  road works the `road_works` and `no_entry` signs, the `traffic_cone`, the `works_barrier` and the
+  `pedestrian_barrier` (#730). The model must be in a loaded package; otherwise the game's own is placed. The
   model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
   leaves the kit out.
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the

@@ -51,6 +51,12 @@ namespace OpenSquare.Presentation.Tools
 
             /// <summary>Paints a speed limit over an area (issue #734, RoadTool.SpeedZone.cs).</summary>
             SpeedZone,
+
+            /// <summary>Paints lorry routes and bans over roads (issue #736, RoadTool.LorryRoutes.cs).</summary>
+            LorryRoutes,
+
+            /// <summary>Draws a low-traffic neighbourhood round streets (issue #735, RoadTool.LowTraffic.cs).</summary>
+            LowTraffic,
         }
 
         /// <summary>A junction (or a point along a road) the junction tool picked, for the junction panel.</summary>
@@ -425,6 +431,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_DeckMesh != null) Destroy(m_DeckMesh);
             if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
+            m_LowTrafficStrips?.Destroy(); // #735
         }
 
         // ---------- A second deck in the preview (issue #569) ----------
@@ -477,6 +484,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mode = mode;
             m_PointCount = 0;
+            DropLowTraffic(); // the area drawn so far (#735)
             if (mode != Mode.Upgrade)
             {
                 PickingLanes = false;
@@ -524,6 +532,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Mode = Mode.None;
                 m_PointCount = 0;
+                DropLowTraffic();
                 if (Picked.Has)
                 {
                     ClearPick();
@@ -535,6 +544,7 @@ namespace OpenSquare.Presentation.Tools
         bool StepBack()
         {
             if (m_Mode == Mode.None && m_PointCount == 0) return false;
+            if (StepLowTrafficBack()) return true; // one corner at a time (#735)
             if (m_PointCount > 0) m_PointCount = 0;
             else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
             else SetMode(Mode.None);
@@ -679,6 +689,14 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Plan = null;
                 UpdateSpeedZone(em, ground, mouse, keyboard);
+                return;
+            }
+
+            if (m_Mode is Mode.LorryRoutes or Mode.LowTraffic)
+            {
+                m_Plan = null;
+                if (m_Mode == Mode.LorryRoutes) UpdateLorryRoutes(em, ground, mouse, keyboard); // #736
+                else UpdateLowTraffic(em, ground, mouse); // #735
                 return;
             }
 
@@ -986,6 +1004,13 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
+            if (m_Mode is Mode.LorryRoutes or Mode.LowTraffic)
+            {
+                if (m_Mode == Mode.LorryRoutes) DrawLorryRoutes(); // #736
+                else DrawLowTraffic(); // #735
+                return;
+            }
+
             World world = World.DefaultGameObjectInjectionWorld;
             m_Builder.Clear();
             Material material;
@@ -1164,6 +1189,10 @@ namespace OpenSquare.Presentation.Tools
                     return GridHint();
                 case Mode.SpeedZone:
                     return SpeedZoneHint();
+                case Mode.LorryRoutes:
+                    return LorryRoutesHint();
+                case Mode.LowTraffic:
+                    return LowTrafficHint();
                 case Mode.Upgrade:
                     return PickingLanes
                         ? Translations.T("Click a road to take its lanes into the lane editor. Esc to stop.")

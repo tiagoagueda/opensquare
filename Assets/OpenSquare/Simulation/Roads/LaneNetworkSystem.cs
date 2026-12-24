@@ -217,9 +217,11 @@ namespace OpenSquare.Simulation.Roads
         /// <see cref="SegmentKey"/>, <see cref="Core.Traffic.LorryBans"/>) and the heavy-traffic
         /// policy of the district its middle lies in. A policy is the municipality's, so it leaves
         /// the state's roads (motorways, trunk roads) open; <paramref name="section"/> is the
-        /// road's cross-section, read when not given.
+        /// road's cross-section, read when not given. In a town with lorry routes (issue #736,
+        /// <paramref name="anyRoute"/>: <see cref="AnyLorryRoute"/>, looked up when not given) its other
+        /// local streets and collectors are for access only (<see cref="Core.Traffic.LorryBans.UnderRoutes"/>).
         /// </summary>
-        public static Core.Traffic.LorryBan LorryBanOf(EntityManager em, Entity segment, CrossSection section = null)
+        public static Core.Traffic.LorryBan LorryBanOf(EntityManager em, Entity segment, CrossSection section = null, bool? anyRoute = null)
         {
             if (!Core.Terrain.MapSession.HasMap || !em.HasComponent<RoadSegment>(segment))
             {
@@ -237,7 +239,37 @@ namespace OpenSquare.Simulation.Roads
                 district = Core.Traffic.LorryBans.DistrictBan(PolicySession.Book, PolicySession.Catalog, id);
             }
 
-            return map.LorryBans.For(SegmentKey(em, segment), district);
+            Core.Traffic.LorryBan ban = map.LorryBans.For(SegmentKey(em, segment), district);
+            if (ban != Core.Traffic.LorryBan.None || !(anyRoute ?? AnyLorryRoute(em)))
+            {
+                return ban;
+            }
+
+            section ??= SegmentCrossSection.Read(em, segment);
+            return section == null || section.Network != TrackNetwork.Road ? ban
+                : Core.Traffic.LorryBans.UnderRoutes(ban, true, section.Class, RoadCosts.IsState(section));
+        }
+
+        /// <summary>
+        /// Whether some road there is now is a lorry route (issue #736). A route whose road was
+        /// demolished does not count, so removing the last one opens the streets again.
+        /// </summary>
+        public static bool AnyLorryRoute(EntityManager em)
+        {
+            if (!Core.Terrain.MapSession.HasMap || !Core.Terrain.MapSession.Current.LorryBans.HasRoutes)
+            {
+                return false;
+            }
+
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
+            Core.Traffic.LorryBans bans = Core.Terrain.MapSession.Current.LorryBans;
+            foreach (Entity segment in segments)
+            {
+                if (bans.OfRoad(SegmentKey(em, segment)) == Core.Traffic.LorryBan.Route) return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -360,6 +392,7 @@ namespace OpenSquare.Simulation.Roads
             // Tram tracks buses use along island stops they call at (#1558, C2).
             Dictionary<Entity, List<Core.Transit.BusTrack>> busTracks = Transport.TransportEditor.BusTracksBySegment(em);
             stopStamp ^= Transport.TransportEditor.BusTracksStamp(busTracks, em);
+            bool lorryRoutes = AnyLorryRoute(em); // issue #736
             foreach (Entity segment in segmentEntities)
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -380,7 +413,7 @@ namespace OpenSquare.Simulation.Roads
                     // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
                     OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
-                    Lorries = LorryBanOf(em, segment, section),
+                    Lorries = LorryBanOf(em, segment, section, lorryRoutes),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
                     FilterAtStart = filterAtStart,
                     FilterAtEnd = filterAtEnd,

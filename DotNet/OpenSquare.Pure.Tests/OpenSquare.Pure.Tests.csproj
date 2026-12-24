@@ -507,6 +507,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ParkingZonesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadCostRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadWorksRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadWorksLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadWearTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeUpkeepTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ViaductRampsTests.cs" />
@@ -677,6 +678,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleParkingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleFilteringTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryBansTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LowTrafficTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneCongestionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteOverlayTests.cs" />

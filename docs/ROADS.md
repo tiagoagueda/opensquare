@@ -1991,14 +1991,63 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
   version, so lanes, traffic and routes rebuild; set many in one tick),
   `ModalFilterEditor.Get`/`KindAt` and `All(em)` (every filter: road, node,
   vehicles); in plain .NET, `ModalFilters.Stops(kind)`, `KindOf`, `Normalize`,
-  `Through` and `CanFilter`. Not yet: filters drawn in the world (bollards,
-  planters and a bus-gate sign at the road end; the starter pack has a bollard
-  prop), a filter part-way along a road in one click (for now, make a node
+  `Through` and `CanFilter`. Not yet: a filter part-way along a road in one click (for now, make a node
   there first with the junction tool, a crossing or a toll along the road, and
   filter one of its two roads: traffic turns back at it from both sides), filters by time
   of day (school streets), camera-enforced bus gates that fine drivers, and the
   hierarchical route layer, which car routes skip once any turn is closed to
   cars (as with turn bans).
+
+### Low-traffic neighbourhoods (#735)
+
+The roads menu's neighbourhood tool (the tree picture) keeps through traffic
+out of an area. Click round it and close it on the first corner; Esc or a right
+click takes the last corner back. While you draw, the streets it takes light up
+with the filters it would put up, and the hint says how many ways through stop
+and how much further residents drive (`LowTrafficEffect`). Two pictures choose
+bollards, with bus gates only on streets a bus line drives, or bus gates on all.
+
+- **Which streets.** The municipality's local streets with their middle in the
+  area. Collectors, main roads and state roads stay as they are. A street can be
+  in one neighbourhood only.
+- **Where the filters go.** As the district policy puts them (`LowTrafficPlan`,
+  [POLITICS.md](POLITICS.md) "Policies"): each street is still reached by car from
+  one side and none leads through. Filters already standing count, so no street
+  is shut in between two. One-way streets take no filter; the hint counts those
+  that still lead through.
+- **A traffic order.** `PlaceLowTrafficSchemeCommand` is the traffic office's
+  (`roads.traffic`) and in force at once, like a single filter; the policy for a
+  whole district goes through the council.
+- **The map mode** (Low-traffic neighbourhoods, with the transport lenses) draws them and
+  lists each with the traffic on its streets before and now, in vehicles an hour.
+  The button beside it (`RemoveLowTrafficSchemeCommand`) takes away the filters it
+  put up; filters changed since stay.
+- Saved in `traffic.low-traffic-schemes` ([SAVES.md](SAVES.md)).
+
+Not yet: changing a neighbourhood's area once made (remove it and draw it
+again), filters by time of day.
+
+### Lorry routes (#736)
+
+The roads menu's lorry brush (the truck picture) paints what lorries may do:
+a lorry route, no through lorries, no lorries, or no order. `[` and `]` size the
+brush, and the roads it would change light up under it
+(`SetLorryRoutesCommand`, the traffic office's; free). The junction panel's
+lorry button goes round the same orders for one road.
+
+- **With no route** in the city, lorries go anywhere they are not banned.
+- **Once there is one**, the municipality's other local streets and collectors
+  become "no through lorries": lorries still deliver there, but do not cut
+  through. Arterials and the state's roads stay open. A road's own order wins
+  over this rule (`LorryBans.UnderRoutes`), and so does a district's ban.
+- **The lorry map mode** colours the routes, the access-only streets and the
+  closed roads, with their lengths. Clicking a row takes up the brush with it.
+- **Signs** stand where a road's order starts: the route sign, no through
+  lorries, no lorries (`JunctionFurniturePresenter`, `LorryBans.NeedsSign`),
+  behind the speed sign and mirrored where traffic keeps left.
+
+How the lanes and routes read the orders is in
+[design/TRAFFIC.md](design/TRAFFIC.md), "Lorry bans".
 
 Commands: `SetJunctionCommand(point, settings, alongRoad)`,
 `SetJunctionArmCommand(point, towards, arm)`, `ResetJunctionCommand(point)`,
@@ -2908,7 +2957,40 @@ quarter longer than closing it all. `RoadWorksRules.ClosedStrips` decides
 the halves: a direction with two or more running lanes keeps half of them
 open in each phase; everything else (a single lane each way, pavements,
 parking, cycle lanes) is done by halves of the road, the left half first.
-So each phase keeps at least one lane and one pavement open.
+So each phase keeps at least one lane and one pavement open. Where the
+halves would close every lane at once (all of them on one side, beside
+parking or tracks) the lanes are taken by halves of themselves, and a road's
+only lane stays open (#730). A road of one lane each way keeps one direction;
+the other goes round.
+
+**A lane open or the road closed** (#730). The player chooses for each
+rebuild, with two pictures: a row under the upgrade tool, and the same pair in
+the lane editor, where the tooltips give the days and the price.
+
+- *Keep a lane open* (the default): phased, a quarter longer, and a tenth of
+  the rebuild's price more for traffic management
+  (`RoadWorksRules.TrafficManagementPercent`, `RoadBills.TrafficManagementCents`).
+- *Close the road* (`SetCrossSectionCommand.CloseRoad`): sooner, without the
+  charge, and all traffic goes round.
+
+The charge is on the price shown and in what the city must afford, and is not
+part of the road's worth, so taking a new rebuild back does not return it.
+Works that take no time (the scenario editor, the instant-construction cheat),
+rework no strip or are on railway track pay none. Repairs and inspections are
+phased as before.
+
+**What is seen** (#730). `RoadWorksPresenter` draws the works from the same
+`ClosedStrips`: cones along the edge of the closed lanes, 9 m apart (18 m from
+80 km/h), drawn in across them over a taper of a quarter of the width in
+metres times the speed in km/h; barrier boards behind it; barriers round a
+closed pavement; the road works sign for drivers coming in, and no entry at
+the end of a direction that is closed. A closed road has boards from kerb to
+kerb and a closed sign at both ends. The closed strips lie dug up to their
+gravel bed: during a rebuild and repairs, and for the first half of a new
+road's construction, whose surface is then laid. When the works go over to the
+other half, all of it does. `RoadWorksLayout` (Core, tested without the game)
+says what stands where, and mirrors the signs where traffic keeps left.
+Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,
 phased, the half being worked on), saved in `core.roadworks`.
@@ -3567,12 +3649,11 @@ White paint is the road material's marking submesh; yellow is submesh 10
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting
   and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).
-- Roadworks drawn as such: a road being built or rebuilt looks finished
-  apart from its lanes, and has no site, barriers or machines yet. The
-  utility lines under a road being built work at once, and buildings along
+- Machines, crews and spoil heaps at road works, and temporary signals that let
+  both directions take turns through one lane (#730): one direction stays open and
+  the other goes round. A bridge deck's rebuild from the deck designer is always
+  phased, with no traffic management charge. The utility lines under a road being built work at once, and buildings along
   it are reached as soon as it opens.
-- Phased works cost nothing more than closing the road (only time), and
-  the player cannot yet choose between phasing and closing it all.
 - A roundabout's ring, the console's test grid and streets imported from
   OpenStreetMap are built at once; so are junctions made where a new road
   crosses an old one (the old road stays open).

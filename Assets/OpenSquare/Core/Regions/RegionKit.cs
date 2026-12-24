@@ -89,13 +89,15 @@ namespace OpenSquare.Core.Regions
         /// <summary>
         /// The slots of <c>[models]</c>: the street lamp column, the stop and give-way signs,
         /// the turn-on-red, no-turn-on-red, bus-gate and road-closed signs, the bollard, the
-        /// distribution pole, the 132 kV and 400 kV pylons, the buffer stop and the signal box.
+        /// distribution pole, the 132 kV and 400 kV pylons, the buffer stop, the signal box, the lorry signs and what stands at road works.
         /// Each replacement must be drawn in the frame of the model it replaces (docs/MODDING.md).
         /// </summary>
         public static readonly string[] ModelSlots =
         {
             "lamp", "stop", "give_way", "turn_on_red", "no_turn_on_red", "bus_gate", "road_closed", "bollard",
             "distribution_pole", "pylon_132kv", "pylon_400kv", "buffer_stop", "signal_box",
+            "lorry_route", "no_through_lorries", "no_lorries", // lorry signs (#736)
+            "traffic_cone", "works_barrier", "pedestrian_barrier", "road_works", "no_entry", // road works (#730)
         };
 
         /// <summary>The region's calendar of festive lights and city events (<c>calendar = "package/id"</c>, issues #761 and #785; <see cref="Festivities.RegionCalendar"/>); empty for the world's.</summary>

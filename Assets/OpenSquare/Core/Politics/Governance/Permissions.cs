@@ -214,6 +214,8 @@ namespace OpenSquare.Core.Politics
             ("road.bulldoze", Permissions.RoadsDemolish),
             ("road.junction", Permissions.RoadsTraffic),
             ("road.speedzone", Permissions.RoadsTraffic), // issue #734
+            ("road.lorries", Permissions.RoadsTraffic), // issue #736
+            ("road.low-traffic", Permissions.RoadsTraffic), // issue #735
             ("track.restriction", Permissions.RoadsTraffic), // issue #1002: the speed restriction brush
             ("road.", Permissions.RoadsBuild),
             ("terrain.", Permissions.TerrainShape),

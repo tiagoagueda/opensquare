@@ -82,6 +82,7 @@
     <Compile Include="$(OsDir)Core\Roads\ImportBatches.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportPhases.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWorksRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadWorksLayout.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
@@ -226,6 +227,7 @@
     <Compile Include="$(OsDir)Core\Traffic\MotorcycleFiltering.cs" />
     <Compile Include="$(OsDir)Core\Traffic\IdmMath.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryBans.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\LowTrafficSchemes.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LaneCongestion.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TrafficByHour.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RoadCapacity.cs" />

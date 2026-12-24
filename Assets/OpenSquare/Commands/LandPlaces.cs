@@ -48,6 +48,12 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(speedZone.Centre, speedZone.Radius);
                 case SetTrackRestrictionCommand restriction:
                     return restriction.Radius > 0f ? CommandPermissions.Circle(restriction.Point.xz, restriction.Radius) : new[] { restriction.Point.xz }; // #1002
+                case SetLorryRoutesCommand lorries:
+                    return CommandPermissions.Circle(lorries.Centre, lorries.Radius); // #736
+                case PlaceLowTrafficSchemeCommand scheme:
+                    return scheme.Points; // #735
+                case RemoveLowTrafficSchemeCommand ended:
+                    return Corners(ended.SchemeId); // the area it was drawn round (#735)
                 case PlaceBuildingCommand building:
                     return new[] { building.Point };
                 case DemolishBuildingCommand demolish:
@@ -78,6 +84,16 @@ namespace OpenSquare.Commands
         static IEnumerable<float2> Flat(IEnumerable<float3> points)
         {
             foreach (float3 p in points) yield return p.xz;
+        }
+
+        // The corners of a low-traffic neighbourhood; null when there is none of that number.
+        static IEnumerable<float2> Corners(int schemeId)
+        {
+            Core.Traffic.LowTrafficScheme scheme = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.LowTrafficSchemes.Find(schemeId) : null;
+            if (scheme == null) return null;
+            var corners = new List<float2>(scheme.Points.Count);
+            foreach ((float x, float z) in scheme.Points) corners.Add(new float2(x, z));
+            return corners;
         }
 
         // Every corner and crossing of the grid's blocks.
