@@ -240,6 +240,53 @@ namespace OpenSquare.Tests
             Assert.That(StepFreeBoarding.Needs(7, 3, 1f), Is.True);
         }
 
+        /// <summary>#1520: ticket gates take their time on the way in.</summary>
+        [Test]
+        public void GatesTakeTimeOnTheWayIn()
+        {
+            var walk = StationWalk.Build(new[] { new WalkPlatform { Kind = PlatformKind.Metro, MinRadius = float.PositiveInfinity } },
+                new[] { new WalkPart { Kind = StationPartKind.StreetEntranceStairs, X = 0f, Z = 10f, Rise = 6f, Platforms = new[] { 0 } } }, Rules);
+            float open = walk.FromStreet(0, false);
+            ulong before = walk.Fingerprint();
+            walk.GateSeconds = Rules.Fares.GateSeconds;
+            Assert.That(Rules.Fares.GateSeconds, Is.GreaterThan(0f));
+            Assert.That(walk.FromStreet(0, false), Is.EqualTo(open + Rules.Fares.GateSeconds).Within(1e-3f));
+            Assert.That(walk.StepFreeRoute(0), Is.False, "the gates do not open a way");
+            Assert.That(walk.Fingerprint(), Is.Not.EqualTo(before), "the route graph is built again");
+        }
+
+        /// <summary>#1520: with luggage or a pram stairs and escalators take longer; lifts, ramps and level walks do not.</summary>
+        [Test]
+        public void LuggageSlowsStairsAndEscalators()
+        {
+            float stairs = WalkTimes.LuggageExtra(StationPartKind.Stairs, 6f, Rules);
+            Assert.That(stairs, Is.EqualTo((Rules.StepFree.LuggageStairs - 1f) * 6f / WalkTimes.ClimbSpeed).Within(1e-3f));
+            Assert.That(WalkTimes.LuggageExtra(StationPartKind.Escalator, 6f, Rules), Is.GreaterThan(0f).And.LessThan(stairs));
+            Assert.That(WalkTimes.LuggageExtra(StationPartKind.Lift, 6f, Rules), Is.Zero);
+            Assert.That(WalkTimes.LuggageExtra(StationPartKind.Ramp, 6f, Rules), Is.Zero);
+            var walk = StationWalk.Build(new[] { new WalkPlatform { Kind = PlatformKind.Metro, MinRadius = float.PositiveInfinity } },
+                new[] { new WalkPart { Kind = StationPartKind.StreetEntranceStairs, X = 0f, Z = 10f, Rise = 6f, Platforms = new[] { 0 } } }, Rules);
+            foreach (WalkEdge e in walk.Edges) Assert.That(e.LuggageSeconds, Is.EqualTo(stairs).Within(1e-3f));
+        }
+
+        [Test]
+        public void SomeTravellersHaveLuggageAndOthersNeedStepFreeWays()
+        {
+            int luggage = 0, both = 0;
+            const int n = 20_000;
+            for (uint i = 0; i < n; i++)
+            {
+                bool has = StepFreeBoarding.HasLuggage(i / 3, i, 0.08f);
+                Assert.That(StepFreeBoarding.HasLuggage(i / 3, i, 0.08f), Is.EqualTo(has), "the same person every time");
+                if (!has) continue;
+                luggage++;
+                if (StepFreeBoarding.Needs(i / 3, i, 0.05f)) both++;
+            }
+
+            Assert.That(luggage / (float)n, Is.EqualTo(0.08f).Within(0.01f));
+            Assert.That(both, Is.LessThan(luggage / 5), "drawn apart from who needs step-free ways");
+        }
+
         [Test]
         public void AssistedBoardingLengthensTheDwell()
         {
@@ -250,7 +297,13 @@ namespace OpenSquare.Tests
             Assert.That(perBoarding, Is.EqualTo(0.05f * 60f).Within(1e-4f));
             Assert.That(StepFreeBoarding.AssistDwellPerBoarding(BoardingAccess.Level, Rules), Is.EqualTo(0f));
             float assisted = DwellModel.Seconds(train, 10, 20, 0, new StopBoarding(false, false, 760, 0f, perBoarding));
-            Assert.That(assisted - plain, Is.EqualTo(20 * perBoarding).Within(1e-3f), "a step-free share of the 20 boarding, a minute each (X14)");
+            Assert.That(assisted - plain, Is.EqualTo(20 * train.PeakDoorShare / 3 * perBoarding).Within(1e-3f), "the busiest of three doors' part of the 20 boarding, a step-free share of them a minute each (X14, #1520)");
+
+            // One door, or everyone past the driver: all of them there.
+            spec.Doors = 1;
+            TransitVehicleType single = TransitVehicleCatalog.FromSpec("s", "s", TransitMode.HeavyRail, "city-bus", spec);
+            Assert.That(DwellModel.Seconds(single, 10, 20, 0, new StopBoarding(false, false, 760, 0f, perBoarding)) - DwellModel.Seconds(single, 10, 20, 0, new StopBoarding(false, false, 760)),
+                Is.EqualTo(20 * perBoarding).Within(1e-3f));
         }
 
         // ---- the journey planner through stations ----------------------------------------------------------------
@@ -320,6 +373,25 @@ namespace OpenSquare.Tests
             Journey j = r.ToJourney();
             Assert.That(j.BoardStops, Is.EqualTo(new long[] { 1 }));
             Assert.That(j.AlightStops, Is.EqualTo(new long[] { 2 }));
+        }
+
+        /// <summary>#1520: the planner counts the gates at the station a rider goes in by, and the stairs taken slower with luggage at both ends.</summary>
+        [Test]
+        public void GatesAndLuggageLengthenATrip()
+        {
+            StationWalk a = OnePlatform(0f, true, false), b = OnePlatform(StationGap, true, false);
+            RouteResult Go(bool luggage)
+            {
+                RouteGraph g = RouteGraphBuilder.Build(Street(), null, null, Lines(a, b, Train(1100)), new RouteGraphOptions { Platforms = Rules });
+                var q = new RouteQuery(-100f, 0f, StationGap + 100f, 0f, RouteModes.Walk | RouteModes.Transit) { Luggage = luggage };
+                return new RouteSearch(g).Find(q, new RouteCosts());
+            }
+
+            RouteResult plain = Go(false), loaded = Go(true);
+            Assert.That(loaded.UsesTransit, Is.True, "stairs are not refused");
+            Assert.That(loaded.Seconds - plain.Seconds, Is.EqualTo(2f * WalkTimes.LuggageExtra(StationPartKind.Stairs, 6f, Rules)).Within(0.05f));
+            a.GateSeconds = b.GateSeconds = 4f;
+            Assert.That(Go(false).Seconds - plain.Seconds, Is.EqualTo(4f).Within(0.05f), "in at the first station, out at the second without waiting");
         }
 
         [Test]

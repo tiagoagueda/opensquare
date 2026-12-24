@@ -587,6 +587,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\VehicleBoardingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DwellBoardingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FareChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MoverFareChecksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedCouplersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiTests.cs" />

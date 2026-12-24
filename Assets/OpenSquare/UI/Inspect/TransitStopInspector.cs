@@ -107,6 +107,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
                 view.Row(IconKind.Warning, Translations.T("Not step-free"), Translations.T(notStepFree), FactTone.Warning);
             }
+            StationFareCard.FillValidators(em, stop, view); // a drawn street stop's ticket validators (#1557)
             WhoCalls(em, stop, view); // a tram island or cape: buses call too, or trams only (#1558)
 
             StationCard.FillPlatforms(em, station, view); // its platforms and parts (#1576)

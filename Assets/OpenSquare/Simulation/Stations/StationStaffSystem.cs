@@ -158,7 +158,6 @@ namespace OpenSquare.Simulation.Stations
             foreach (StationStaffEntry e in entries) changed |= StationStaffBook.StateOf(e.Entity) != e.State;
             foreach (StationStaffEntry e in StationStaffBook.Entries) changed |= e.State != StationStaffState.None && !Contains(entries, e.Entity);
             StationStaffBook.Set(entries);
-            if (changed) TransportEditor.Touch(em);
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<Station>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             foreach (Entity e in all)
@@ -169,7 +168,10 @@ namespace OpenSquare.Simulation.Stations
                 if (s.Staffing == state) continue;
                 s.Staffing = state;
                 em.SetComponentData(e, s);
+                changed = true; // the lines read the state on the station (LineFares.Equipment), whatever the book had (#1555)
             }
+
+            if (changed) TransportEditor.Touch(em);
         }
 
         static bool Contains(List<StationStaffEntry> entries, Entity entity)

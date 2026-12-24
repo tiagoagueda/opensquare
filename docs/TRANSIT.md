@@ -2374,17 +2374,36 @@ section, the name, effect and the validators' cost a year on mouse-over;
 `SetLineFareCheckCommand`). A vehicle without a driver cannot board past one:
 a line checked past the driver whose own vehicle changes to such a one, by the
 player or by auto-replace, is checked at every door (`LineFares.FollowVehicle`).
+In a mixed fleet (#1577) each vehicle checks its own way
+(`FareChecks.ForVehicle`): on a line past the driver, the driverless ones
+board at every door with a validator at each, the driven ones keep past the
+driver; evasion is the mean over the vehicles, and the lines panel shows how
+many check at every door.
 
 At each stop (`FareChecks.At`): a station with ticket gates checks every line
 calling there at them, whatever the line's own check (they stand open while
 the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
 counts as gated; a line checking at the stop where a drawn station lacks the
 part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
-lines panel's evasion warns and names those stations on mouse-over
-(`LineFares.UncheckedStops`), and an old station rebuilt from parts warns on
-its card too (a drawn station has no card yet). Old stations not rebuilt from parts and street stops
-have no parts known: they count as fitted, as before. A station's own fare
-mode for a line (B4) wins over the line's.
+lines panel's evasion warns and names those stops on mouse-over
+(`LineFares.UncheckedStops`), and an old station rebuilt from parts and a
+drawn street stop warn on their card too (a drawn station has no card yet).
+Old stations not rebuilt from parts and old street stops have no parts known:
+they count as fitted, as before. A station's own fare mode for a line (B4)
+wins over the line's.
+
+A **drawn street stop** (#1557) has ticket validators or none
+(`StreetStopFlags.Validators`), one a berth at `street_stop_costs.validator`.
+The street stop tool's options row chooses (validators where the region's new
+bus or tram lines check at the stop, until the player picks), and the stop's
+card adds or removes them later, the price on mouse-over
+(`SetStreetStopValidatorsCommand`; adding is one undo, removing pays nothing
+back). A street stop never has gates: a line checked at gates is checked at
+its validators there (`StopFareEquipment.AtStreetStop`). Without them a line
+that checks at the stop goes unchecked there and warns. Tested by
+`StreetStopPlanTests`, `FareChecksTests` (.NET) and `StreetStopValidatorsTests`
+(Unity). `StreetStopValidatorsView` draws the station part's model by each
+berth's front.
 
 - **Boarding** (`FareChecks.Boarding`, `StopBoarding.FareCheck`): off board,
   every door at `DwellModel.OffBoardFareFactor` (0.75) of a bus's boarding
@@ -2392,17 +2411,23 @@ mode for a line (B4) wins over the line's.
   door's validator); past the driver the vehicle's own time, at the front door
   only. Vehicles that board at every door (trains, wide-door vehicles) take
   those shares over their own off-board figure, so a gated metro boards as
-  before and a tram validating on board a little slower.
+  before and a tram validating on board a little slower. The timetable's
+  planned stop takes the check too (#1556, `BusService.PlanDwellsByFare`; the
+  fleet estimates by `LineGeometry.Fare`): when the check changes, each leg's
+  time changes by the difference at once.
 - **Evasion** (#1512): the share of riders who do not pay under each check
   (`platforms.fares.evasion_*`: gates 2 %, validators 6 %, past the driver
   3 %, every door 10 %, unchecked 30 %; open gates add 15 %), the mean over a
   line's calls (`BusService.EvasionOf`), taken off every fare the line
   collects (`BusService.ChargeFare`). The lines panel shows it, marked where a
-  station lacks the line's part.
+  station lacks the line's part. A station gaining or losing its staff has the
+  lines built again (`StationStaffSystem.Refresh`), so evasion follows within
+  moments (#1555).
 - **Validators on board** cost each vehicle one by the driver or one at each
   door, at the price of a station validator (`station_part_costs.validator`),
   spread over ten years with its upkeep (`FareChecks.ValidatorYearlyCents`):
-  for the city's own company's vehicles in service, in the fleet's monthly
+  for the city's own company's vehicles in service, each by its own type's
+  doors (`FareChecks.FleetValidatorYearlyCents`), in the fleet's monthly
   line, and in the lines panel's costs.
 
 A line of a save from before #1549 has no check: it runs as before (no
@@ -2411,13 +2436,24 @@ A load reads the checks before the traffic, which builds the running lines, so
 they run with them from the first tick.
 The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
-`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
-monorail, ferry, cable-car and funicular lines have no fare check (they are
-not bus/rail lines in the code); evasion is worked out when the lines are
-built, so a station's staffing changes it at the next rebuild; a mixed fleet's
-validators are priced by the line's own type; drawn street stops (phase 4,
-base lane) are taken as fitted until they report their validators; the planned
-dwell of the timetable ignores the check.
+`TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`.
+
+**Monorail, ferry, cable car and funicular lines** (#1554) take the same
+three modes (`MoverFareChecks`, `MoverFares`; `SetMoverFareCheckCommand`),
+with the same pictures in the lines panel. A new line starts with its region's
+default (`platforms.fares`: gates at the stations and piers); a funicular laid
+in the street, which has no station, past its crew. "Past the driver" is past
+the crew here, so cable cars and driverless monorails cannot take it. Their
+stations and piers count as fitted; a monorail station the player put gates or
+validators in goes by those (its gates count as checked: monorail stations are
+not staffed yet, #1540). Evasion
+comes off every rider's fare (not the cars' tickets on a car ferry). Validators
+on board are priced as above, each vessel with two, a cabin one, a funicular
+car two and a monorail two a car, in the kind's monthly upkeep (a funicular's
+in its hourly cost). Their stops keep their type's own time, whatever the
+check. Lines of a save from before it have none and run as before. Saved in
+`transport.mover-fares`. Tested by `MoverFareChecksTests` (.NET) and
+`MoverFaresTests` (Unity).
 
 ## The station tool draws platforms (#1389)
 
@@ -2821,6 +2857,15 @@ saved, it is built again at each transport rebuild):
 - **Step-free:** lifts (they stay open, D7), level walks, foot crossings and
   ramps no steeper than the access ramp (`ramp.max_grade`, 1:12; an end ramp
   at the 1:8 end grade is not). Stairs and escalators are not.
+- **Luggage and prams** (#1520): of the riders who do not need step-free ways,
+  a share (`platforms.step_free.luggage_share`, 8 %, the same people every
+  time) take every way but climb stairs `luggage_stairs` times as slowly (2)
+  and stand on escalators (0.5 m/s): `WalkEdge.LuggageSeconds`, so with a lift
+  near they may take that instead.
+- **Ticket gates** (#1520): a station with gates that are checked adds
+  `platforms.fares.gate_seconds` (4 s) on the way in from the street
+  (`StationWalk.GateSeconds`); nothing on the way out, nor while the gates
+  stand open.
 - A platform no way reaches has no access (A3): nobody boards there. An old
   station's platform that no part reaches is reached at its middle, step-free,
   as today (X18).
@@ -2871,9 +2916,7 @@ ramp, a crossing, an end ramp), as the station's routes to the street count it
 `StationWalkTests` (.NET) and `StationWalksTests` (Unity).
 
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
-graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
-than refusing them; ticket gates' time on the way in; the wait for the ramp
-counted per door rather than added up.
+graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below).
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional

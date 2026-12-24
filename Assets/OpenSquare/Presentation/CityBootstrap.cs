@@ -97,6 +97,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
             AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
             AddIfMissing<StreetStopTool>(city);   // bus and tram stops drawn along a lane (#1401)
+            AddIfMissing<StreetStopValidatorsView>(city); // their ticket validators (#1557)
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)

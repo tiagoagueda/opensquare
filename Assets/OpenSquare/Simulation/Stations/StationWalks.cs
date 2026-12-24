@@ -74,8 +74,11 @@ namespace OpenSquare.Simulation.Stations
             }
 
             // Staff on duty put out the ramp (X9): staffed only, not unstaffed or closed (#1377, StationStaffState).
-            bool staffed = (StationStaffState)em.GetComponentData<Station>(station).Staffing == StationStaffState.Staffed;
-            return StationWalk.Build(walkPlatforms, walkParts, rules, staffed);
+            var staffing = (StationStaffState)em.GetComponentData<Station>(station).Staffing;
+            StationWalk walk = StationWalk.Build(walkPlatforms, walkParts, rules, staffing == StationStaffState.Staffed);
+            // Ticket gates take a moment on the way in, unless they stand open (#1520, D5).
+            if (walkParts.Exists(p => p.Kind == StationPartKind.TicketGate) && StationStaffing.GatesChecked(staffing)) walk.GateSeconds = rules.Fares.GateSeconds;
+            return walk;
         }
 
         /// <summary>The platforms and parts of its station a part opens onto, by their place in <paramref name="platformIndex"/> and <paramref name="partIndex"/>.</summary>

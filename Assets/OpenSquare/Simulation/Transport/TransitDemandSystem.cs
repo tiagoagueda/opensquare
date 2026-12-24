@@ -151,6 +151,7 @@ namespace OpenSquare.Simulation.Transport
             BeginParkAndRide(graph, day);
             m_Keep.Clear();
             float stepFreeShare = PlatformRules.Current.StepFree.Share;
+            float luggageShare = PlatformRules.Current.StepFree.LuggageShare; // #1520
             for (int i = 0; i < outbox.Length; i++)
             {
                 TripRequest t = outbox[i];
@@ -182,7 +183,9 @@ namespace OpenSquare.Simulation.Transport
                 float metres = math.distance(from.xz, to.xz);
                 // A share of travellers need step-free access and take only step-free ways (#1391, B2).
                 bool stepFree = StepFreeBoarding.Needs(t.HouseholdId, t.PersonId, stepFreeShare);
-                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), StepFree = stepFree }, routeCosts)?.ToJourney();
+                // Of the others, some have luggage or a pram: slower on stairs and escalators (#1520).
+                bool luggage = !stepFree && StepFreeBoarding.HasLuggage(t.HouseholdId, t.PersonId, luggageShare);
+                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), StepFree = stepFree, Luggage = luggage }, routeCosts)?.ToJourney();
                 (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
                 bool commute = t.Purpose == TripPurpose.Work || t.Purpose == TripPurpose.School
                     || (t.Purpose == TripPurpose.Home && (t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School));

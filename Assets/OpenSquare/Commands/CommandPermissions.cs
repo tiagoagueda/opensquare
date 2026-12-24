@@ -202,6 +202,7 @@ namespace OpenSquare.Commands
             { typeof(RemoveTransportFacilityCommand), Permissions.TransportRemove },
             { typeof(DrawPlatformCommand), Permissions.TransportFacilities }, // drawn platforms (#1388)
             { typeof(DrawStreetStopCommand), Permissions.TransportFacilities }, // drawn street stops (#1401)
+            { typeof(SetStreetStopValidatorsCommand), Permissions.TransportFacilities }, // their ticket validators (#1557)
             { typeof(DrawIslandCommand), Permissions.TransportFacilities }, // island platforms, tracks moved apart (#1397)
             { typeof(ResizeIslandCommand), Permissions.TransportFacilities }, // island platforms resized, tracks moved again (#1397)
             { typeof(RemovePlatformCommand), Permissions.TransportRemove },
@@ -217,6 +218,7 @@ namespace OpenSquare.Commands
             { typeof(PinLinePlatformCommand), Permissions.TransportLines }, // drawn platforms (#1392)
             { typeof(SetLineHeadwayHoldingCommand), Permissions.TransportLines }, // issue #718
             { typeof(SetLineFareCheckCommand), Permissions.TransportLines }, // issue #1549
+            { typeof(SetMoverFareCheckCommand), Permissions.TransportLines }, // monorails, ferries, cable cars and funiculars (#1554)
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },

@@ -574,7 +574,8 @@ return {
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
     -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
     -- and each assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05 },
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05,
+                  luggage_share = 0.08, luggage_stairs = 2 }, -- riders with luggage or prams: stairs take twice as long, escalators are stood on (#1520, estimates)
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
@@ -603,8 +604,9 @@ return {
     fares = { bus = "on_board_front", trolleybus = "on_board_front", coach = "on_board_front", tram = "on_board_all",
               light_rail = "validators", metro = "gates", commuter = "gates", main_line = "gates", high_speed = "gates",
               rack = "validators", maglev = "gates", vacuum_tube = "gates",
+              monorail = "gates", ferry = "gates", cable_car = "gates", funicular = "gates", -- at their stations and piers (#1554)
               evasion_gates = 0.02, evasion_validators = 0.06, evasion_on_board_front = 0.03, evasion_on_board_all = 0.10,
-              evasion_unchecked = 0.30 },
+              evasion_unchecked = 0.30, gate_seconds = 4 }, -- seconds at shut gates on the way in (#1520, estimate)
 
     regions = {
       -- The EU (and the EEA): TSI INF and TSI PRM. The danger zone by passing speed, for passenger-only
@@ -810,6 +812,7 @@ return {
     tram_stop_signal = { cost = 40000, equipment = 0.6, upkeep = 0.03 },                        -- holds the traffic lanes while doors are open (T1)
     bus_bay = { cost = 150000, upkeep = 0.02 }, bay_paving = { per_m2 = 150, upkeep = 0.02 }, canopy = { per_m2 = 800, upkeep = 0.015, obstacle = "small" },
     markings = { per_m = 20, upkeep = 0.1 },
+    validator = { cost = 4000, equipment = 1, upkeep = 0.08, length = 0.3, width = 0.3, obstacle = "small" }, -- one a berth, as a station's (#1557)
   },
 
   -- Signalling and line connections (#1378), on station and yard track only; estimates (about 50 % either

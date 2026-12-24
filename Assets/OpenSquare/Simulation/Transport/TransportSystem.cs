@@ -268,6 +268,7 @@ namespace OpenSquare.Simulation.Transport
             var fronts = new Dictionary<long, float>();
             var onTrack = new HashSet<long>(); // #1558
             var ways = new Dictionary<long, float2>(); // the way buses run past stops on a median (#1579)
+            var streetValidators = new Dictionary<long, bool>(); // drawn street stops with validators or without (#1557)
             foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
             {
                 if (!keys.TryGetValue(e, out long key) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
@@ -277,6 +278,7 @@ namespace OpenSquare.Simulation.Transport
                 if (StreetStopBuses.OnTheTrack(drawn.Layout, drawn.Serves)) onTrack.Add(key);
                 float2 way = TransportEditor.MedianWay(em, e);
                 if (math.lengthsq(way) > 0f) ways[key] = way;
+                streetValidators[key] = drawn.HasValidators;
             }
 
             var lines = new List<BusLineInput>();
@@ -323,6 +325,7 @@ namespace OpenSquare.Simulation.Transport
                     StopFronts = fronts, // #1401
                     TrackStops = onTrack, // #1558
                     Ways = ways, // #1579
+                    StreetValidators = streetValidators, // #1557
                     Fare = LineFares.Get(em, e), // #1549
                 };
                 // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.

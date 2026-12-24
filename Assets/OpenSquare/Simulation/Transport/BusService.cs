@@ -146,6 +146,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What each drawn station the line calls at offers its fare check, by stop key (#1549); stops not here are taken as fitted.</summary>
         public readonly Dictionary<long, StopFareEquipment> FareStops = new Dictionary<long, StopFareEquipment>();
+
+        /// <summary>The drawn street stops, by key, and whether each has validators (#1557); shared by the lines, and it covers their way back's stops too.</summary>
+        public Dictionary<long, bool> StreetValidators;
     }
 
     /// <summary>
@@ -720,6 +723,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     bool served = ChooseCalls(sim, locator, input, ref ways);
                     Line line = Build(locator, input);
+                    PlanDwellsByFare(line); // #1556: BusService.Fares.cs
                     line.Powered = input.Powered || !NeedsFeed(line.Type);
                     FindRunRoundLoops(line);
                     if (input.OutsideGone && input.Outside.HasValue && input.Stops.Count > 0)
@@ -762,7 +766,7 @@ namespace OpenSquare.Simulation.Transport
 
                         for (int i = 0; i < before.LegSeconds.Count && i < line.LegSeconds.Count && before.OutsideSeconds == line.OutsideSeconds; i++)
                         {
-                            line.LegSeconds[i] = before.LegSeconds[i];
+                            line.LegSeconds[i] = CarriedLeg(before, line, i);
                         }
                     }
 
@@ -1328,14 +1332,13 @@ namespace OpenSquare.Simulation.Transport
             CentreOnPlatforms(line, input, locator); // trams (#1322): BusService.WayBack.cs
             CallAtTramStops(line, input, locator); // buses at tram islands and capes (#1558): BusService.TramStops.cs
             StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
-            float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
                 float metres = math.max(1f, math.distance(line.Round[i].Position, line.Round[(i + 1) % round.Count].Position) * StreetDetour);
                 line.LegMetres.Add(metres);
                 // A drawn platform's height and screen doors change the planned stop (#1392, #1393).
-                float planned = line.PlatformAt(i) is PlatformStop platform
-                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds, platform.AssistSecondsPerBoarding)) : dwell;
+                float planned = DwellModel.PlannedSeconds(type, PlannedBoarding(line, i)); // the fare check's part: PlanDwellsByFare (#1556)
+                line.PlannedDwells.Add(planned);
                 line.LegSeconds.Add(metres / RunningSpeed + planned);
             }
 

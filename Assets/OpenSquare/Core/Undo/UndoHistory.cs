@@ -74,6 +74,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Drawn platforms put back, with their track, after an area bulldoze took them (#1580).</summary>
         AreaClearPlatforms = 52,
+
+        /// <summary>Ticket validators put on a drawn street stop (#1557).</summary>
+        StreetStopValidators = 58,
     }
 
     /// <summary>
@@ -252,6 +255,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
                 case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
+                case UndoKind.StreetStopValidators: return Translations.T("the stop's ticket validators");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -284,6 +289,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";
+                case UndoKind.StreetStopValidators: return "nfc";
                 default: return "undo-2";
             }
         }

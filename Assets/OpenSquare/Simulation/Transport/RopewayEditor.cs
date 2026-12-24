@@ -337,6 +337,7 @@ namespace OpenSquare.Simulation.Transport
                 supports.Add(new CableCarSupport { Position = new float3(s.X, s.Y, s.Z), Station = s.Station, Angle = s.Angle, Turning = s.Turning });
             }
 
+            MoverFares.SetDefault(em, e, TransitMode.CableCar); // #1554
             Bump(em);
             return e;
         }
@@ -418,6 +419,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 total += RopewayLayout.Of(Supports(em, e)).UpkeepYearCents(type) / 12;
+                if (LineFares.Get(em, e).OnBoard) total += MoverFares.YearlyCents(em, e, TransitMode.CableCar, new RopewayRun(type, Supports(em, e)).Cabins) / 12; // a validator in each cabin (#1554)
             }
 
             return total;
