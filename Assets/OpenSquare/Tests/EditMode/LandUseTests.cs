@@ -121,6 +121,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OfTwoAreasWithOneOutlineTheCoverDoesNotDependOnTheirOrder()
+        {
+            // Issue #1628: dunes and a wood, or dunes and grass, drawn on the same outline as two elements.
+            MapDefinition d = Map();
+            string dune = Square(d, float2.zero, 300f, "<tag k=\"natural\" v=\"dune\"/>");
+            string forest = Square(d, float2.zero, 300f, "<tag k=\"landuse\" v=\"forest\"/>");
+            string grass = Square(d, float2.zero, 300f, "<tag k=\"natural\" v=\"grassland\"/>");
+            foreach ((string body, LandCoverKind kind) in new[]
+            {
+                (dune + forest, LandCoverKind.Woods), (forest + dune, LandCoverKind.Woods),
+                (dune + grass, LandCoverKind.Sand), (grass + dune, LandCoverKind.Sand),
+            })
+            {
+                using var cover = new CategoryLayer(LandCover.LayerName, d, LandUsePlan.CellFactor, Load(d, body, cover: true));
+                Assert.That(cover.At(float2.zero), Is.EqualTo((byte)kind + 1));
+            }
+        }
+
+        [Test]
         public void PaintingIsKeptApartAndCanBeUndone()
         {
             var map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(5f));

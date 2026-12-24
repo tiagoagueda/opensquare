@@ -81,7 +81,8 @@ namespace OpenSquare.Core.Terrain.Import
         /// its <see cref="LandCoverKind"/> + 1, 0 where no area says.
         /// </summary>
         public static LandUseFeatures LoadCover(string path, in MapDefinition map) =>
-            Load(path, map, tags => ClassifyCover(tags) is LandCoverKind kind ? (((byte)((byte)kind + 1), 0f, false)) : ((byte, float, bool)?)null, 0);
+            Load(path, map, tags => ClassifyCover(tags) is LandCoverKind kind ? (((byte)((byte)kind + 1), 0f, false)) : ((byte, float, bool)?)null, 0,
+                cell => CoverTieRank((LandCoverKind)(cell - 1)));
 
         public const string ProtectedAttribution = "Protected areas: (c) OpenStreetMap contributors, ODbL 1.0.";
 
@@ -147,9 +148,10 @@ namespace OpenSquare.Core.Terrain.Import
         /// Reads the areas of an Overpass XML file (with geometry) that classify
         /// says something about: a cell value, a halo around the area to paint
         /// as well (a circle around its middle, 0 for none), and whether it is
-        /// painted after every other area.
+        /// painted after every other area. Areas of one size (two elements with the
+        /// same outline) are painted by <paramref name="tieRank"/> of their value, lowest first.
         /// </summary>
-        static LandUseFeatures Load(string path, in MapDefinition map, Func<IReadOnlyDictionary<string, string>, (byte value, float halo, bool last)?> classify, byte empty)
+        static LandUseFeatures Load(string path, in MapDefinition map, Func<IReadOnlyDictionary<string, string>, (byte value, float halo, bool last)?> classify, byte empty, Func<byte, int> tieRank = null)
         {
             var features = new LandUseFeatures { m_Empty = empty };
             using var stream = File.OpenRead(path);
@@ -219,7 +221,8 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 bool pa = a.PaintLast, pb = b.PaintLast;
                 if (pa != pb) return pa ? 1 : -1;
-                return b.Size.CompareTo(a.Size);
+                int bySize = b.Size.CompareTo(a.Size);
+                return bySize != 0 || tieRank == null ? bySize : tieRank(a.Value).CompareTo(tieRank(b.Value));
             });
             return features;
         }

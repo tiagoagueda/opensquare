@@ -644,7 +644,9 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   the plan. A beach whose `surface` says something else than sand (pebbles,
   shingle, rock) is not, by the one rule the geology uses too
   (`GeologyHints.IsSand`); it has no cover of its own and still counts as
-  woods. A forest planted on sand (`landuse=forest`) stays woods. Sand
+  woods. A forest planted on sand (`landuse=forest`) stays woods, also
+  when it is an element of its own with the same outline; otherwise the
+  smaller area wins where two overlap. Sand
   bears a bush here and there and no stand of trees
   (`LandCover.TreePlan`): no timber, no canopy or green space, nothing to
   clear with a permit, and rain runs off it as off bare ground. The plan

@@ -50,6 +50,8 @@ namespace OpenSquare.Core.Geology
                 return (GeologyUnit.DuneSand, 0f);
             }
 
+            if (natural == "beach") return null; // pebbles, shingle or rock: no hint, whatever else is tagged
+
             bool dig = Tag("landuse") == "quarry" || natural == "bare_rock" || natural == "cliff" || natural == "scree" ||
                        Tag("man_made") == "mineshaft" || Tag("industrial") == "mine";
             if (!dig)

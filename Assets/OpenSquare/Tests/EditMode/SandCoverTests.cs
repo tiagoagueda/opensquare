@@ -53,6 +53,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABeachOfPebblesGivesNoGeologyHintWhateverElseIsTagged()
+        {
+            Assert.That(GeologyHints.Classify(Tags("natural", "beach", "surface", "pebbles", "landuse", "quarry", "resource", "granite")), Is.Null);
+        }
+
+        [Test]
+        public void EveryNaturalValueKeepsItsCoverButTheSand()
+        {
+            // The whole table: only sand, dune and beach changed with issue #1628.
+            var covers = new Dictionary<string, LandCoverKind?>
+            {
+                { "wood", LandCoverKind.Woods }, { "scrub", LandCoverKind.Heath }, { "heath", LandCoverKind.Heath }, { "wetland", LandCoverKind.Wetland },
+                { "bare_rock", LandCoverKind.Rock }, { "scree", LandCoverKind.Rock }, { "grassland", LandCoverKind.Open },
+                { "sand", LandCoverKind.Sand }, { "dune", LandCoverKind.Sand }, { "beach", LandCoverKind.Sand },
+            };
+            foreach (KeyValuePair<string, LandCoverKind?> c in covers)
+            {
+                Assert.That(LandUseFeatures.ClassifyCover(Tags("natural", c.Key)), Is.EqualTo(c.Value), c.Key);
+                Assert.That(LandUseFeatures.IsNaturalLand(c.Key), Is.True, c.Key);
+            }
+
+            foreach (string other in new[] { "water", "shingle", "shoal", "reef", "mud", "cliff", "coastline", "glacier", "bay", "desert", "tree_row", null })
+            {
+                Assert.That(LandUseFeatures.ClassifyCover(other == null ? Tags() : Tags("natural", other)), Is.Null, other);
+                Assert.That(LandUseFeatures.IsNaturalLand(other), Is.False, other);
+            }
+        }
+
+        [Test]
+        public void OfTwoAreasWithOneOutlineWoodsWinOverSandAndSandOverGrass()
+        {
+            int sand = LandUseFeatures.CoverTieRank(LandCoverKind.Sand);
+            Assert.That(LandUseFeatures.CoverTieRank(LandCoverKind.Open), Is.LessThan(sand));
+            foreach (LandCoverKind kind in new[] { LandCoverKind.Woods, LandCoverKind.Heath, LandCoverKind.Wetland, LandCoverKind.Rock })
+                Assert.That(LandUseFeatures.CoverTieRank(kind), Is.GreaterThan(sand), kind.ToString());
+        }
+
+        [Test]
         public void SandMappedAsRelationsIsAskedFor()
         {
             string query = LandUseFeatures.OverpassQuery(-9.2, 38.6, -9.0, 38.8);

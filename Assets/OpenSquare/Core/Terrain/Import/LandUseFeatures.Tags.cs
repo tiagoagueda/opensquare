@@ -77,5 +77,11 @@ namespace OpenSquare.Core.Terrain.Import
 
             return null;
         }
+
+        /// <summary>
+        /// Which cover wins where two elements have the same outline (issue #1628), the highest: as in
+        /// <see cref="ClassifyCover"/>, a wood planted on dunes stays a wood, and sand wins over grass.
+        /// </summary>
+        public static int CoverTieRank(LandCoverKind kind) => kind == LandCoverKind.Open ? 0 : kind == LandCoverKind.Sand ? 1 : 2;
     }
 }
