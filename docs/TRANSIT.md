@@ -4413,6 +4413,10 @@ the player places beside the railway, from the transport tools, priced in the
 ruleset's `transport_facilities` table and built by whoever builds rail
 stations (`rail.commuter` in the ruleset's networks):
 
+Since #1363 the build menu has no tile for either: the freight tools build
+both as ready-made terminals, from parts ([UI.md](UI.md), "The freight
+tools"). What follows holds for the yards of older cities.
+
 | Type | Model | Sidings | Trains held | Seconds a wagon | Lorry gates | Cost, upkeep a year |
 |---|---|---|---|---|---|---|
 | `rail.freight.sidings` | `freight-sidings` | 4 × 120 m | 1 | 30 (the real rates) | 4 | €6.5 M, €120 000 |

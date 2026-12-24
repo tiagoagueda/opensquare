@@ -556,6 +556,38 @@ the right row. A tile is greyed for its date, an unlocked feature or a map
 with no water, with the reason on mouse-over, as before. `TransportRowsTests`
 fails when a type of any transport catalogue is in no row of its tab.
 
+### The freight tools
+
+The Rail tab's Freight row builds goods terminals from parts (#1363;
+`FreightHud`, `FreightTool`). The former tiles of `rail.freight.sidings` and
+`rail.goods.shed` are gone: both are ready-made terminals now, and one in an
+older city stays.
+
+| Tool | Click or drag | Options |
+|---|---|---|
+| Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
+| What tracks are for | Click a track, or paint along several | The roles and ordinary track |
+| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
+| Lorry gate | Click by a street | Lanes |
+| Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
+| Remove | Click a place, a store or a gate | none |
+
+- **R** turns what is in hand by 15 degrees (with Shift the other way); for a
+  yard it puts the other tracks on the other side of the first. **Ctrl and the
+  wheel** change the tracks, the width, the size or the lanes.
+- The preview is green where it can be built, amber where it is warned about
+  and red where it is refused, stretch by stretch. The card at the cursor has
+  the size and the price, or the reason alone when it is refused.
+- `FreightToolDraft` holds the settings and the drag, without mouse or screen.
+  It asks the checks the commands ask (`FreightQueries`) and keeps the command
+  it asked about, so what is sent is what was shown.
+- While a freight tool is in hand, every track with a role shows the role's
+  colour (`FreightRoleOverlay`).
+- Once a terminal was pointed at, the loading place and ready-made tools also
+  offer how its points to the line are worked: by hand or with signals.
+- A kind that the rules do not enable (`FreightPlaceRules`) has no button.
+
 ### Entries as data
 
 Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
