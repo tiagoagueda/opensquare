@@ -217,7 +217,6 @@ namespace OpenSquare.Tests
             t.LegacyAccess = true;
             Changes("the old way in");
             t.GateLanes = t.GateLanes > 0 ? 0 : 1;
-            t.LegacyAccess = false;
             Changes("missing something else");
             t.HasStop = true;
             t.StopX = 12.5f;
