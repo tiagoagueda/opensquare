@@ -53,8 +53,8 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>The light aircraft an airport's noise contours hear, or null for none.</summary>
-        public static LightNoiseSource NoiseOf(Airfield f, IReadOnlyList<AircraftType> airliners, AirportCurfew curfew, long calendarMs) =>
-            LightNoiseSource.Of(f, TypesOn(calendarMs), airliners, curfew, AerodromeRules.Current);
+        public static LightNoiseSource NoiseOf(Airfield f, IReadOnlyList<AircraftType> airliners, AirportCurfew curfew, long calendarMs, Func<Runway, double> fromAShare) =>
+            LightNoiseSource.Of(f, TypesOn(calendarMs), airliners, curfew, AerodromeRules.Current, fromAShare);
 
         /// <summary>The airliners ask it for their runways, from before their first step.</summary>
         public static void Attach()

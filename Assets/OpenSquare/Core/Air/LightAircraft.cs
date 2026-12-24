@@ -191,9 +191,60 @@ namespace OpenSquare.Core.Air
             corners.Add(Aim(r, fromA));
         }
 
-        /// <summary>Off the map by <paramref name="bearing"/>: straight ahead climbing, then a turn to it (across first when it lies behind).</summary>
+        /// <summary>
+        /// Where along the downwind leg one decides whether to turn in: far enough before the corner that the rest of the way
+        /// (<see cref="Arrive"/>) is the same path from there.
+        /// </summary>
+        public const double DecideAlongM = 2 * TurnRadiusM + 50 - FinalM;
+
+        /// <summary>From where it decides to touchdown, about, metres.</summary>
+        public const double DecideToLandM = 3_300;
+
+        /// <summary>From where it decided on the downwind leg: the rest of it, the base leg and the final approach.</summary>
+        public static FlightPath Arrive(in Runway r, bool fromA, FlightPoint from, double heightM)
+        {
+            var corners = new List<FlightPoint> { from };
+            AddDownwind(corners, r, fromA, heightM);
+            corners.RemoveAt(1); // abeam the touchdown point: passed
+            return FlightPath.Rounded(corners, TurnRadiusM, 60);
+        }
+
+        /// <summary>One round to the left from the downwind leg back to the same place and heading, level: it waits there for the airliners to land.</summary>
+        public static FlightPath Orbit(in Runway r, bool fromA, FlightPoint from)
+        {
+            const int pieces = 48;
+            double along = AlongOf(r, fromA, from), left = LeftOf(r, fromA, from);
+            var points = new List<FlightPoint> { from };
+            for (int i = 1; i < pieces; i++)
+            {
+                double a = 2 * Math.PI * i / pieces;
+                points.Add(At(r, fromA, along - TurnRadiusM * Math.Sin(a), left - TurnRadiusM * (1 - Math.Cos(a))).WithY(from.Y));
+            }
+
+            points.Add(from);
+            return new FlightPath(points);
+        }
+
+        /// <summary>How far to the left of the runway's line a point is, for the way flown, metres.</summary>
+        public static double LeftOf(in Runway r, bool fromA, FlightPoint p)
+        {
+            r.Direction(fromA, out double ux, out double uz);
+            FlightPoint s = r.Start(fromA);
+            return (p.X - s.X) * -uz + (p.Z - s.Z) * ux;
+        }
+
+        /// <summary>Off the map from the downwind leg: on past the runway's end, then straight away from it, level.</summary>
+        static FlightPath LeaveDownwind(in Runway r, bool fromA, FlightPoint from, FlightBounds bounds)
+        {
+            FlightPoint turn = At(r, fromA, AlongOf(r, fromA, from) - 3 * TurnRadiusM, LeftOf(r, fromA, from)).WithY(from.Y);
+            r.Direction(fromA, out double ux, out double uz);
+            return FlightPath.Rounded(new[] { from, turn, FlightPlans.EdgePoint(turn, FlightPlans.BearingOf(-uz, ux), bounds) }, TurnRadiusM, 60);
+        }
+
+        /// <summary>Off the map by <paramref name="bearing"/> (from the downwind leg straight out on its side): straight ahead climbing, then a turn to it (across first when it lies behind).</summary>
         public static FlightPath Leave(in Runway r, bool fromA, FlightPoint from, double bearing, FlightBounds bounds, double heightM)
         {
+            if (LeftOf(r, fromA, from) > CircuitOffsetM * 0.5) return LeaveDownwind(r, fromA, from, bounds);
             double s0 = AlongOf(r, fromA, from), y0 = Math.Max(0, from.Y - r.Elevation), top = heightM + RouteAboveCircuitM;
             double turn = Math.Max(r.Length + UpwindBeyondM, s0 + 900);
             var corners = new List<FlightPoint> { from, At(r, fromA, turn, 0, Math.Min(top, y0 + (turn - s0) * ClimbGradient)) };
@@ -216,15 +267,18 @@ namespace OpenSquare.Core.Air
             return FlightPath.Rounded(corners, TurnRadiusM, 60);
         }
 
-        /// <summary>In from the map's edge by <paramref name="bearing"/>, above the circuit, to join the downwind leg from its outer side, and down to land.</summary>
+        /// <summary>
+        /// In from the map's edge by <paramref name="bearing"/>, above the circuit, down to its height before it comes under the
+        /// airliners' own visual circuit (<see cref="ApproachPaths.CircuitOffsetM"/>), to join the downwind leg from its outer side, and down to land.
+        /// </summary>
         public static FlightPath Join(in Runway r, bool fromA, double bearing, FlightBounds bounds, double heightM)
         {
             double route = heightM + RouteAboveCircuitM, ahead = r.Length + UpwindBeyondM;
             FlightPoint edge = FlightPlans.EdgePoint(r.Middle, bearing, bounds).WithY(r.Elevation + route);
             var corners = new List<FlightPoint> { edge };
             // From behind it flies on outside the circuit first, so it joins the way the others fly.
-            if (AlongOf(r, fromA, edge) < ahead) corners.Add(At(r, fromA, ahead + 300, CircuitOffsetM + 2200, route));
-            corners.Add(At(r, fromA, ahead, CircuitOffsetM + 900, heightM + RouteAboveCircuitM * 0.5));
+            if (AlongOf(r, fromA, edge) < ahead) corners.Add(At(r, fromA, ahead + 300, CircuitOffsetM + 2200, heightM));
+            corners.Add(At(r, fromA, ahead, CircuitOffsetM + 900, heightM));
             corners.Add(At(r, fromA, Math.Max(AimPointM + 300, r.Length * 0.6), CircuitOffsetM, heightM));
             AddDownwind(corners, r, fromA, heightM);
             return FlightPath.Rounded(corners, TurnRadiusM, 60);
@@ -297,6 +351,60 @@ namespace OpenSquare.Core.Air
             FlightPlans.Route(corners, from, lead, f.TaxiwayFor(runway));
             corners.Add(at);
             return FlightPath.Rounded(corners, GroundTurnRadiusM, 3);
+        }
+
+        /// <summary>
+        /// The runways other than its own (<paramref name="own"/>) a path on the ground crosses, in order: where it waits short of
+        /// each, and where it is clear, as far from the runway's centre line as planes hold there or as the way allows (a taxiway
+        /// beside the runway may lie nearer). Runways too near each other to wait between are crossed at once.
+        /// </summary>
+        public static List<RunwayCrossing> Crossings(Airfield f, FlightPath path, int own, double lengthM)
+        {
+            var found = new List<RunwayCrossing>();
+            if (path == null || f.Runways.Count < 2) return found;
+            int n = Math.Max(1, (int)Math.Ceiling(path.Length / 2));
+            var off = new double[n + 1];
+            for (int r = 0; r < f.Runways.Count; r++)
+            {
+                if (r == own) continue;
+                Runway runway = f.Runways[r];
+                double on = runway.Width * 0.5 + lengthM * 0.5, hold = r < f.HoldingM.Count ? f.HoldingM[r] : runway.Width * 0.5 + FlightPlans.HoldingOffsetM;
+                var line = new[] { runway.Start(true), runway.Start(false) };
+                for (int i = 0; i <= n; i++)
+                {
+                    FlightPoint p = path.PointAt(path.Length * i / n);
+                    off[i] = FlightPlans.Nearest(line, p, out _, out _).GroundDistanceTo(p);
+                }
+
+                for (int i = 0; i <= n; i++)
+                {
+                    if (off[i] > on) continue;
+                    int from = i, to = i;
+                    while (to < n && off[to + 1] <= on) to++;
+                    i = to;
+                    while (from > 0 && off[from] < hold && off[from - 1] > off[from]) from--;
+                    while (to < n && off[to] < hold && off[to + 1] > off[to]) to++;
+                    var x = new RunwayCrossing { Stop = path.Length * from / n, Clear = path.Length * to / n };
+                    x.Runways.Add(r);
+                    found.Add(x);
+                }
+            }
+
+            found.Sort((a, b) => a.Stop != b.Stop ? a.Stop.CompareTo(b.Stop) : a.Runways[0].CompareTo(b.Runways[0]));
+            for (int i = 1; i < found.Count; i++)
+            {
+                RunwayCrossing before = found[i - 1], x = found[i];
+                if (x.Stop >= before.Clear) continue;
+                before.Clear = Math.Max(before.Clear, x.Clear);
+                foreach (int r in x.Runways)
+                {
+                    if (!before.Runways.Contains(r)) before.Runways.Add(r);
+                }
+
+                found.RemoveAt(i--);
+            }
+
+            return found;
         }
 
         /// <summary>From where it was pushed back to, along the taxiway to the holding point.</summary>

@@ -1701,9 +1701,29 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>No plane is on its way to, on or just off the runway (parked and taxiing-in planes do not count).</summary>
+        /// <summary>
+        /// Whether a runway would be turned round now if nothing used it: the wind is behind the planes, or it is used
+        /// against the longest one beside it. The light aircraft start no flight then and those up land (issue #1430).
+        /// </summary>
+        public bool TurnWanted(long airfieldId, int runway)
+        {
+            if (!m_States.TryGetValue(airfieldId, out AirfieldState s) || !m_Airfields.TryGetValue(airfieldId, out Airfield f)) return false;
+            if (runway < 0 || runway >= f.Runways.Count || runway >= s.Runways.Count) return false;
+            f.Runways[runway].Direction(s.Runways[runway].FromA, out double ux, out double uz);
+            int longest = f.LongestRunway;
+            if (longest >= 0 && runway != longest && RunwayLayout.AreParallel(f.Runways[runway], f.Runways[longest]))
+            {
+                f.Runways[longest].Direction(s.Runways[longest].FromA, out double mx, out double mz);
+                return ux * mx + uz * mz < 0;
+            }
+
+            return -(ux * m_UpwindX + uz * m_UpwindZ) * m_WindSpeed > FlightPlans.TailwindLimit;
+        }
+
+        /// <summary>No plane is on its way to, on or just off the runway (parked and taxiing-in planes do not count), and no light aircraft uses it (<see cref="RunwayOccupancy"/>).</summary>
         bool RunwayIdle(long airfield, int runway)
         {
+            if (RunwayOccupancy != null && RunwayOccupancy.InUse(airfield, runway)) return false;
             foreach (Aircraft a in m_Aircraft)
             {
                 if (a.AirfieldId != airfield || a.Runway != runway) continue;
@@ -1833,6 +1853,8 @@ namespace OpenSquare.Core.Air
                 }
 
                 blocks.See(m_Aircraft);
+                blocks.Others = RunwayOccupancy;
+                blocks.Clock = Clock;
             }
         }
 
