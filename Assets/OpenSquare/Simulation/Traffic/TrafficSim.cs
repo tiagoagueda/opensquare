@@ -1872,7 +1872,14 @@ namespace OpenSquare.Simulation.Traffic
             if (index > 0)
             {
                 TrafficAgent leader = m_Agents[queue[index - 1]];
-                return (IdmMath.GapBehind(CurrentDistance(leader), leader.Profile.Length, agent.Distance), LeaderSpeed(leader), true);
+                float behind = IdmMath.GapBehind(CurrentDistance(leader), leader.Profile.Length, agent.Distance), speed = LeaderSpeed(leader);
+                if (BrakesForLineBehind(agent, leader, trav)) // #1625: TrafficSim.StopLines.cs
+                {
+                    float line = IdmMath.Plus(IdmMath.Minus(WaitPlace(agent, trav, agent.Distance), agent.Distance), agent.Profile.MinGap);
+                    if (Accel(agent, trav, agent.Speed, line, 0f) < Accel(agent, trav, agent.Speed, behind, speed)) return (line, 0f, false);
+                }
+
+                return (behind, speed, true);
             }
 
             // Each sum rounded to a float, as the Burst job does it (IdmMath.Plus and Minus; #565 round 5).

@@ -541,9 +541,10 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                if (IsBesideBusTrack(trav))
+                if (IsBesideBusTrack(trav) || c.Ahead >= 0 && c.QueueTrav == trav && trav < m_LaneCount && m_Lines[trav] != m_Lengths[trav] &&
+                    (flags & CarFlags.Granted) == 0 && (states[c.Ahead].Flags & CarFlags.Granted) != 0)
                 {
-                    c.Flags = flags; // beside a bus track (#1625, TrafficSim.StopLines.cs): the managed step
+                    c.Flags = flags; // behind one driving on over the line, which it may have to stop at itself, or beside a bus track (#1625, TrafficSim.StopLines.cs): the managed step
                     continue;
                 }
 

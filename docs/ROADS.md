@@ -3713,6 +3713,8 @@ trains keep their own places.
   line only after amber: it waits for the next green. In the first half of a
   green it goes whatever the way, and after three cycles at any time. A green
   with detectors stays on for one on its way over, up to its longest time.
+- **The vehicle behind** one that drives on over the line brakes for the line
+  itself when it must wait there, so a line far back needs no emergency stop.
 - **A bus still to change onto a tram track** goes past the line where the track
   lets it on only beyond that (the track's last metres).
 - **A vehicle that has its turn** goes on, and lets nobody in from the lane beside:

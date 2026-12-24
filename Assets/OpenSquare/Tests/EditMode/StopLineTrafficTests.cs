@@ -156,6 +156,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NobodyBrakesToADeadStopAtTheLineBehindOneThatWentOn([Values(Rule.Fixed, Rule.StopSign, Rule.GiveWay)] Rule rule, [Values(4f, 11f)] float back)
+        {
+            // The one behind it sees the line while the one ahead drives on over it, not only once that one has left the lane.
+            Crossing c = Make(rule, DetailMode.Everything, back: back, greenTicks: 250);
+            for (int i = 0; i < 30; i++) c.Sim.AddTrip(i % 7 == 0 ? TravelMode.Bus : i % 3 == 0 ? TravelMode.Car : TravelMode.Bike, c.In, 1f, c.Out, 190f, (ulong)(i * 2 * SimConstants.TicksPerSecond));
+            for (int i = 0; i < 12; i++) c.Sim.AddTrip(TravelMode.Car, c.NorthIn, 40f, c.NorthOut, 190f, (ulong)(i * 7 * SimConstants.TicksPerSecond));
+            var speeds = new Dictionary<int, float>();
+            Run(c.Sim, 0, 12 * 60, () =>
+            {
+                foreach (TrafficAgent a in c.Sim.Agents.Where(a => a.Spawned && !a.Finished && a.CurrentStep.Traversable == c.In && c.Sim.CurrentDistance(a) > 40f)) // past where they set off, some right behind another
+                {
+                    // The formula brakes at 9 m/s² at the most: more is the hard stop at the line.
+                    if (speeds.TryGetValue(a.Id, out float was)) Assert.That(was - a.CurrentSpeed, Is.LessThan(9.5f * SimConstants.TickSeconds), $"tick {c.Sim.Tick}: agent {a.Id} at {c.Sim.CurrentDistance(a)} m");
+                    speeds[a.Id] = a.CurrentSpeed;
+                }
+            });
+            Assert.That(c.Sim.Agents.All(a => a.Arrived), Is.True);
+        }
+
+        [Test]
         public void NobodyLetGoFromBeforeAStretchComesToTheLineOnRed([Values(Rule.Fixed, Rule.Actuated)] Rule rule)
         {
             Crossing c = Make(rule, DetailMode.Everything, greenTicks: 450);

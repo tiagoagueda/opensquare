@@ -106,6 +106,24 @@ namespace OpenSquare.Simulation.Traffic
             (agent.Granted ? LengthOf(lane) : WaitPlace(agent, lane, distance)) - distance;
 
         /// <summary>
+        /// Whether a vehicle follows one that has its turn and is driving on over the line, but must itself wait there: it then
+        /// brakes for the line already. Else it would see the line only once the one ahead has left the lane, with a line
+        /// far back too late to stop at it but dead. At a green light it follows on, unless it would come to the line before
+        /// the one ahead is off the lane: only then can it ask for its own turn.
+        /// </summary>
+        bool BrakesForLineBehind(TrafficAgent agent, TrafficAgent leader, int lane)
+        {
+            if (!leader.Granted || agent.Granted || agent.OnLastStep || IsTurn(lane) || m_Lines[lane] == m_Lengths[lane] || !IsRoadVehicle(agent.Mode)) return false;
+            Intersection node = m_Network.Intersections[m_Network.Lanes[lane].To];
+            if (IsEmergencyNow(agent.Id)) return false;
+            if (node.Control != IntersectionControl.Signal) return true;
+            if (LengthOf(lane) - CurrentDistance(leader) > LineOf(agent, lane) - agent.Distance) return true; // at this gap it is at the line first
+            (int stage, SignalPhase phase, _) = SignalState(node.Id);
+            int turn = NextTurn(agent, lane);
+            return phase != SignalPhase.Green || turn < 0 || !node.Signals.Allows(stage, turn, out _);
+        }
+
+        /// <summary>
         /// Whether a vehicle waiting before a stretch kept clear would come to the line only after its green and amber, and
         /// so drive on red: it waits for the next green. In the first half of a green it goes whatever the way, and after
         /// three cycles at any time, so nobody waits for ever. Detectors hold a green for one on its way
