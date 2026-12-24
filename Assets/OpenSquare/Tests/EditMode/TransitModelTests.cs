@@ -370,6 +370,7 @@ namespace OpenSquare.Tests
         public void ShipmentsSplitIntoVehiclesAndQueueAtBays()
         {
             Assert.That(Deliveries.Split(800).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.Van }));
+            Assert.That(Deliveries.Split(50).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.Van }), "a courier's motorcycle only where the country has them (#935)");
             Assert.That(Deliveries.Split(5_000).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.RigidLorry }));
             List<DeliveryLoad> big = Deliveries.Split(55_000);
             Assert.That(big.Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.ArticulatedLorry, DeliveryVehicle.ArticulatedLorry, DeliveryVehicle.RigidLorry }));

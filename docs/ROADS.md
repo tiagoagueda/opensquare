@@ -254,9 +254,9 @@ below): bays parallel (2.2 m strip, 5.5 m
 per car), angled at 45° (4.8 m strip, 3.5 m per car) or perpendicular (5 m
 strip, 2.5 m per car), and bays reserved per 100 m of kerb for disabled
 drivers (longer or wider bays), charging, loading (10 m parallel), taxis,
-police and ambulances. Reserved bays come first along each kerb (at least one
+police, ambulances and motorcycles (#935, a metre of kerb each). Reserved bays come first along each kerb (at least one
 when set; the least needed dropped first on a short kerb), general bays after;
-private cars only use general bays. `KerbParkingChoices` is the HUD and
+private cars only use general bays, motorcycles also their own. `KerbParkingChoices` is the HUD and
 console's API.
 
 Each kerb can have its own layout (#585): in the lane editor, select a
@@ -704,6 +704,11 @@ kind: a bus lane never takes cars.
   docs/design/TRAFFIC.md, "Motorcycles"): in the lane network they count as
   cars, and the traffic closes a lane for motorcycles only to cars
   (`TrafficNetworkAdapter.OwnClosedTo`), a lane for cars only to motorcycles.
+  A bus lane may be signed for motorcycles too (#935, `LaneRules.CanSign`): it
+  stays closed to cars and opens to them alone (`Lane.OpenTo`), as every bus
+  lane with no users of its own does where the country opens them
+  (`traffic.motorcycles_in_bus_lanes`). In OpenStreetMap data only
+  `motorcycle:lanes` opens one.
   A road with no lane rules builds the very same lane network as before.
 - **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
   the Vienna style, not the US one), each lane traffic enters a road by that is

@@ -546,6 +546,11 @@ return {
       taiwan = { share = 0.6, countries = { "TW" } },
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
+    -- Motorcycles (#935): their own bays and car bays, no bus lanes, and no filtering between lanes, which
+    -- most states and provinces forbid (California allows it; rules by state are not modelled).
+    motorcycles_in_bus_lanes = false,
+    motorcycle_parking = "car_bays",
+    motorcycle_filtering = "none",
     novice_blood_alcohol_limit = 0.2,
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot

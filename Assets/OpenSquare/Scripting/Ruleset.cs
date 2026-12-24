@@ -826,6 +826,85 @@ namespace OpenSquare.Scripting
         }
 
         /// <summary>
+        /// How motorcycles are treated (issue #935): <c>motorcycles_in_bus_lanes</c>, <c>motorcycle_parking</c>
+        /// and <c>motorcycle_filtering</c>, each one rule for everywhere or a table of a <c>default</c> and
+        /// regions, each a <c>rule</c> and its <c>countries</c>; and <c>courier_motorcycle_share</c>, a number.
+        /// </summary>
+        static void ReadMotorcycleTreatment(LuaTableReader t, TrafficRules rules)
+        {
+            rules.MotorcyclesInBusLanes = ReadByCountry(t, "motorcycles_in_bus_lanes", false, (r, key) => r.Bool(key, false));
+            rules.MotorcycleParking = ReadByCountry(t, "motorcycle_parking", Core.Traffic.MotorcycleParking.CarBays, (r, key) =>
+            {
+                var rule = r.Enum<Core.Traffic.MotorcycleParking>(key);
+                return rule == Core.Traffic.MotorcycleParking.Region ? throw r.Error($"'{key}' must be bays_only, car_bays or pavements") : rule;
+            });
+            rules.MotorcycleFiltering = ReadByCountry(t, "motorcycle_filtering", Core.Traffic.FilteringRule.None, ReadFiltering);
+            rules.CourierMotorcyclePermille = t.Has("courier_motorcycle_share") ? (int)t.Fixed("courier_motorcycle_share", 1000, 0, 0, 1000) : (int?)null;
+        }
+
+        /// <summary>One filtering rule: "none", "stopped", or <c>{ up_to = 50, difference = 20 }</c>, km/h.</summary>
+        static Core.Traffic.FilteringRule ReadFiltering(LuaTableReader t, string key)
+        {
+            if (t.Raw(key).Type == LuaValueType.Table)
+            {
+                LuaTableReader rule = t.Table(key);
+                if (!rule.Has("up_to"))
+                {
+                    throw rule.Error("a filtering rule needs 'up_to', the fastest traffic motorcycles filter past in km/h");
+                }
+
+                int upTo = (int)rule.Integer("up_to", 0, Core.Traffic.FilteringRule.StoppedKmh, Core.Traffic.FilteringRule.MostKmh);
+                return Core.Traffic.FilteringRule.UpTo(upTo, (int)rule.Integer("difference", Core.Traffic.FilteringRule.UsualDifferenceKmh, 5, 50));
+            }
+
+            string word = t.String(key);
+            return word == "none" ? Core.Traffic.FilteringRule.None
+                : word == "stopped" ? Core.Traffic.FilteringRule.Stopped
+                : throw t.Error($"'{key}' must be none, stopped or a table with 'up_to', not '{word}'");
+        }
+
+        /// <summary>A rule that may differ by country: one value, or a table of a <c>default</c> and regions, each a <c>rule</c> and its <c>countries</c>.</summary>
+        static Core.Traffic.CountryRule<T> ReadByCountry<T>(LuaTableReader t, string name, T fallback, Func<LuaTableReader, string, T> read)
+        {
+            if (!t.Has(name))
+            {
+                return new Core.Traffic.CountryRule<T>(fallback);
+            }
+
+            if (t.Raw(name).Type != LuaValueType.Table)
+            {
+                return new Core.Traffic.CountryRule<T>(read(t, name));
+            }
+
+            LuaTableReader all = t.Table(name);
+            var rules = new Core.Traffic.CountryRule<T>(all.Has("default") ? read(all, "default") : fallback);
+            foreach ((string key, LuaValue value) in all.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = all.Child(value, key);
+                if (!region.Has("rule") || !region.Has("countries"))
+                {
+                    throw region.Error($"a region of '{name}' needs 'rule' and 'countries'");
+                }
+
+                T rule = read(region, "rule");
+                foreach (string code in region.Strings("countries"))
+                {
+                    if (!rules.Add(code, rule))
+                    {
+                        throw region.Error($"country '{code}' is in two regions of '{name}', or has no code");
+                    }
+                }
+            }
+
+            return rules;
+        }
+
+        /// <summary>
         /// <c>aerodrome_rules</c> (issue #1415): fields by their names (numbers, or
         /// true/false), and <c>regions</c>, each a table of <c>countries</c> and
         /// the fields that differ there. Wrong names and values are refused here.
@@ -1077,6 +1156,7 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
+            ReadMotorcycleTreatment(t, rules); // issue #935
             ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 

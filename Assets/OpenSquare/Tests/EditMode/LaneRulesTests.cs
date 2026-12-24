@@ -33,6 +33,50 @@ namespace OpenSquare.Tests
             Assert.That(LaneRules.HasOwnVehicles(LaneType.Driving, LaneVehicles.All), Is.False);
         }
 
+        [TearDown]
+        public void Reset() => OpenSquare.Core.Traffic.MotorcycleRules.Clear();
+
+        static void OpenBusLanes(bool open) =>
+            OpenSquare.Core.Traffic.MotorcycleRules.SetTreatment(new OpenSquare.Core.Traffic.CountryRule<bool>(open), null, null, null);
+
+        [Test]
+        public void ABusLaneTakesMotorcyclesWhereItsSignedOrTheRegionOpensThem()
+        {
+            const LaneVehicles Usual = LaneVehicles.Bus | LaneVehicles.Taxi, Open = Usual | LaneVehicles.Motorcycle;
+            Assert.That(LaneRules.Normalised(LaneType.Bus, Open), Is.EqualTo(Open), "signed for them where the region keeps them out");
+            Assert.That(LaneRules.HasOwnVehicles(LaneType.Bus, Open), Is.True);
+            Assert.That(LaneRules.Normalised(LaneType.Bus, Usual), Is.EqualTo(LaneVehicles.None));
+            Assert.That(LaneRules.CanSign(LaneType.Bus, LaneVehicles.Bus | LaneVehicles.Motorcycle), Is.True);
+            Assert.That(LaneRules.CanSign(LaneType.Bus, LaneVehicles.Motorcycle), Is.False, "a bus lane keeps its buses or taxis");
+            Assert.That(LaneRules.CanSign(LaneType.Driving, LaneVehicles.Motorcycle), Is.True);
+
+            OpenBusLanes(true);
+            Assert.That(LaneRules.VehiclesOf(LaneType.Bus, LaneVehicles.None), Is.EqualTo(Open), "the region opens them");
+            Assert.That(LaneRules.Normalised(LaneType.Bus, Usual), Is.EqualTo(Usual), "one lane signed without them stays so");
+            Assert.That(LaneRules.VehiclesOf(LaneType.Bus, Usual), Is.EqualTo(Usual));
+            Assert.That(LaneRules.Normalised(LaneType.Bus, Open), Is.EqualTo(LaneVehicles.None));
+        }
+
+        [Test]
+        public void AMappedBusLaneOpensToMotorcyclesOnlyWhereTheLaneSaysSo()
+        {
+            LaneVehicles BusLane(params string[] extra)
+            {
+                var tags = new List<string> { "highway", "primary", "oneway", "yes", "lanes", "2", "bus:lanes", "|designated" };
+                tags.AddRange(extra);
+                OsmLane lane = Driving(Street(tags.ToArray()), LaneDirection.Forward).Single(l => l.Type == LaneType.Bus);
+                return LaneRules.VehiclesOf(lane.Type, lane.Vehicles);
+            }
+
+            const LaneVehicles Usual = LaneVehicles.Bus | LaneVehicles.Taxi;
+            Assert.That(BusLane(), Is.EqualTo(Usual));
+            Assert.That(BusLane("motorcycle", "yes"), Is.EqualTo(Usual), "for the way, not the bus lane");
+            Assert.That(BusLane("motorcycle:lanes", "yes|yes"), Is.EqualTo(Usual | LaneVehicles.Motorcycle));
+            OpenBusLanes(true);
+            Assert.That(BusLane(), Is.EqualTo(Usual | LaneVehicles.Motorcycle));
+            Assert.That(BusLane("motorcycle:lanes", "yes|no"), Is.EqualTo(Usual));
+        }
+
         [Test]
         public void TheLaneNetworkLetsOnOnlyTheLanesUsers()
         {
@@ -107,6 +151,7 @@ namespace OpenSquare.Tests
             Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("driving forward 3.5 users=horse"));
             Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("driving forward 3.5 users=bus+bus"));
             Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("bus forward 3.5 users=motorcycle"));
+            Assert.That(RoadPresetFile.ReadLane("bus forward 3.5 users=bus+taxi+motorcycle").Vehicles, Is.EqualTo(LaneVehicles.Bus | LaneVehicles.Taxi | LaneVehicles.Motorcycle));
             Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("driving forward 3.5 speed=60 asphalt"), "the surface comes first");
         }
 

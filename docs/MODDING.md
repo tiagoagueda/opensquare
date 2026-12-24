@@ -999,7 +999,7 @@ middle of `lanes`) can have its own layout (#585): `left_parking`,
 the strips on the left only (so `left_bays = []` reserves none there), and
 the plain keys are then the right kerb's. `bays` reserves bays per 100 m
 of kerb for `disabled`, `ev-charging`, `loading`, `taxi`, `police` and
-`ambulance` drivers (each use once; the rest of the kerb is general bays);
+`ambulance` drivers and for `motorcycle` riders (#935; each use once; the rest of the kerb is general bays);
 `charger` is the charger at the charging bays. A bad word, a value out of
 range, a key that does not fit the lane, or a shallow strip leaves the preset
 out with the reason.

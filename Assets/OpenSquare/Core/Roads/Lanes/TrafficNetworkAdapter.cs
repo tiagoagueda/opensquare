@@ -135,6 +135,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     builder.SetPocket(trafficLane[i], trafficLane[lane.PocketParent], taperStart);
                 }
 
+                if (kind == LaneKind.Sidewalk) builder.SetPavement(trafficLane[i], lane.Width); // room for motorcycles (issue #935)
                 if (kind == LaneKind.Parking)
                 {
                     builder.SetKerbParking(trafficLane[i], lane.Kerb);
@@ -153,13 +154,20 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     VehicleClasses closed = ClassesOf(lane.Type.Allowed() & ~lane.Allowed) & ~VehicleClasses.Bike;
                     // A lane signed for some users (issue #926): motorcycles count as cars in the lane graph,
-                    // so the class the lane is not for, of the two, is closed here.
-                    closed |= OwnClosedTo(lane.Vehicles);
+                    // so the class the lane is not for, of the two, is closed here. Not on a bus lane: its kind keeps
+                    // both off, and closing one for cars would send every car's route past the route hierarchy (issue #935).
+                    if (kind == LaneKind.Driving) closed |= OwnClosedTo(lane.Vehicles);
                     // Loads a tunnel's dangerous-goods category keeps out (issue #235, TunnelDangerousGoods).
                     closed |= DangerousGoodsClasses.ClosedIn(lane.DangerousGoods);
                     if (closed != VehicleClasses.None)
                     {
                         builder.SetLaneClosedTo(trafficLane[i], closed);
+                    }
+
+                    // Motorcycles on a bus lane signed for them, or where the region opens bus lanes to them (issue #935).
+                    if (kind == LaneKind.Bus && (LaneRules.VehiclesOf(lane.Type, lane.Vehicles) & LaneVehicles.Motorcycle) != 0)
+                    {
+                        builder.SetLaneOpenTo(trafficLane[i], VehicleClasses.Motorcycle);
                     }
 
                     // Lorries drive in only to reach a place on a road banned to through lorries (issue #167, LorryBans).

@@ -328,6 +328,57 @@ namespace OpenSquare.Tests
             Assert.That(trips.Stats.ParkedInBuildings, Is.EqualTo(2));
         }
 
+        [TearDown]
+        public void NoRiders() => MotorcycleRules.Clear();
+
+        [Test]
+        public void ARiderParksAMotorcycleAtHomeAndAtWorkAndTheSaveKnowsIt()
+        {
+            MotorcycleRules.Set(1000, null, null); // everyone rides (issue #935)
+            var sim = new TrafficSim(Street());
+            ParkingTraffic parking = Bays(sim, officeYard: 1);
+            ParkingSupply supply = parking.Supply;
+            var trips = new HouseholdTraffic { Parking = parking };
+            trips.Follow(sim, 0);
+            trips.KeepHome(5, Owner(1));
+            Assert.That(trips.MotorcyclesStanding(5), Is.EqualTo(1));
+            Assert.That(supply.BuildingPlace(HomeBuilding, true).MotorcyclesParked, Is.EqualTo(1));
+            Assert.That(supply.BuildingPlace(HomeBuilding, true).Parked, Is.EqualTo(0));
+
+            // Three share the offices' only bay.
+            for (uint h = 5; h < 8; h++)
+            {
+                TripRequest go = Trip(h, h, PeopleMode.Car, Home, Work);
+                Assert.That(trips.TryHandOver(ref go, Owner(1), 0), Is.True);
+            }
+
+            Assert.That(supply.BuildingPlace(WorkBuilding, false).MotorcyclesReserved, Is.EqualTo(3));
+            var ended = new List<TripOutcome>();
+            ulong tick = Run(sim, trips, 0, (int)Minutes(20), ended);
+            Assert.That(supply.BuildingPlace(WorkBuilding, false).MotorcyclesParked, Is.EqualTo(3));
+            Assert.That(trips.MotorcyclesStanding(5), Is.EqualTo(1));
+
+            byte[] bytes;
+            using (var ms = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(ms)) trips.WriteState(w, e => { w.Write(e.Index); w.Write(e.Version); }, v => { w.Write(v.x); w.Write(v.y); w.Write(v.z); }, sim);
+                bytes = ms.ToArray();
+            }
+
+            var loaded = new HouseholdTraffic { Parking = parking };
+            using (var r = new BinaryReader(new MemoryStream(bytes)))
+            {
+                loaded.ReadState(r, () => new Entity { Index = r.ReadInt32(), Version = r.ReadInt32() }, () => new float3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()), sim, tick);
+            }
+
+            Assert.That(loaded.MotorcyclesStanding(5), Is.EqualTo(1));
+            Assert.That(loaded.CarsAway(5), Is.EqualTo(1));
+
+            TripRequest back = BackHome(20, 5, 50, PeopleMode.Walk);
+            Assert.That(loaded.TryHandOver(ref back, Owner(1), tick), Is.True);
+            Assert.That(supply.BuildingPlace(WorkBuilding, false).MotorcyclesParked, Is.EqualTo(2), "it left its place in the bay");
+        }
+
         [Test]
         public void WithTheYardFullCarsTakeTheNearestKerb()
         {

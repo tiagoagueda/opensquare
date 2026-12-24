@@ -102,7 +102,7 @@ namespace OpenSquare.Simulation.Transport
             // Cars parked in the car parks for their own sake take spaces too.
             foreach ((ParkAndRideSite site, ParkingPlace place) in m_PrCarParks)
             {
-                site.Occupied = place.Parked + place.Reserved;
+                site.Occupied = place.Taken;
             }
 
             m_PrOn = ParkAndRide.SiteCount > 0;

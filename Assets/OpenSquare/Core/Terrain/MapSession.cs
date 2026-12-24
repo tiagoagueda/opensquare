@@ -32,6 +32,7 @@ namespace OpenSquare.Core.Terrain
             Current = map ?? throw new ArgumentNullException(nameof(map));
             Name = name;
             Folder = folder;
+            Traffic.MotorcycleRules.MapCountry = () => Current?.Territory?.Country; // issue #935
             // The ground under the map, for the underground tools, utilities and costs.
             MapGeology.Current = GeologyLayer.ModelFor(map);
             GroundModel.Current = MapGeology.Current;

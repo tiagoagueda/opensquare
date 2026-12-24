@@ -863,6 +863,35 @@ return {
       taiwan = { share = 0.6, countries = { "TW" } },
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
+    -- Motorcycles (#935). Each rule is one value, or a default and regions of countries.
+    -- Bus lanes are open to them in Britain, where most cities' lanes are signed so; elsewhere it is
+    -- decided lane by lane (the lane editor's road users).
+    motorcycles_in_bus_lanes = {
+      default = false,
+      britain = { rule = true, countries = { "GB" } },
+    },
+    -- Where they park unless a district says otherwise: "bays_only" (bays marked for them), "car_bays"
+    -- (also car bays, several to one) or "pavements" (also pavements at least 3 m wide).
+    motorcycle_parking = {
+      default = "car_bays",
+      south_east_asia = { rule = "pavements", countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = "pavements", countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+    },
+    -- Filtering between two lanes the same way: "none", "stopped" (past stopped traffic only), or past
+    -- traffic up to a speed, at most so much faster than it (km/h). Belgium: up to 50 km/h and 20 km/h
+    -- faster; France's experiment up to 50 km/h (décret 2025-33); the Netherlands' code of practice 10 km/h
+    -- faster; Australia: up to 30 km/h; Britain and Ireland: slow traffic, by the highway codes; Germany: none.
+    motorcycle_filtering = {
+      default = "stopped",
+      not_allowed = { rule = "none", countries = { "DE", "US", "CA" } },
+      britain_ireland = { rule = { up_to = 30, difference = 20 }, countries = { "GB", "IE" } },
+      australia = { rule = { up_to = 30, difference = 20 }, countries = { "AU" } },
+      belgium = { rule = { up_to = 50, difference = 20 }, countries = { "BE" } },
+      france = { rule = { up_to = 50, difference = 20 }, countries = { "FR" } },
+      netherlands = { rule = { up_to = 50, difference = 10 }, countries = { "NL" } },
+      south_east_asia = { rule = { up_to = 130, difference = 20 }, countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+    },
     novice_blood_alcohol_limit = 0.2,
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot

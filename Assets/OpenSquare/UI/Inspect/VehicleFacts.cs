@@ -20,6 +20,8 @@ namespace OpenSquare.UI
         Coach,
         Tram,
         Train,
+        /// <summary>A motorcycle or moped, a courier's too (issue #935).</summary>
+        Motorcycle,
     }
 
     /// <summary>
@@ -66,6 +68,8 @@ namespace OpenSquare.UI
             VehicleKind.Tram => Translations.Mark("Tram"),
             // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.Train => Translations.Mark("Train"),
+            // TRANSLATORS: A kind of vehicle in the vehicle facts, mopeds and scooters too. Short text: keep the translation short too
+            VehicleKind.Motorcycle => Translations.Mark("Motorcycle"),
             // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             _ => Translations.Mark("Car"),
         };
@@ -74,6 +78,7 @@ namespace OpenSquare.UI
         {
             DeliveryVehicle.Van => VehicleKind.Van,
             DeliveryVehicle.RigidLorry => VehicleKind.Lorry,
+            DeliveryVehicle.Motorcycle => VehicleKind.Motorcycle,
             _ => VehicleKind.ArticulatedLorry,
         };
 

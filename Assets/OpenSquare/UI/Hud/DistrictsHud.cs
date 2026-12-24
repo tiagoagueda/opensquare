@@ -383,17 +383,41 @@ namespace OpenSquare.UI
             // TRANSLATORS: A button label in the districts hud, beside the money icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
             row.Add(Ui.IconButton(IconKind.Money, Translations.T("Change what the kerbs charge (the city's, free, {0}, {1}, {2} an hour)",
                 DisplayUnits.Money(1), DisplayUnits.Money(2), DisplayUnits.Money(3)), () =>
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(s_Charges[Next(s_Charges, r.FeePerHourCents)], r.MaxStayMinutes, r.Permits, r.PermitCentsPerYear))));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(s_Charges[Next(s_Charges, r.FeePerHourCents)], r.MaxStayMinutes, r.Permits, r.PermitCentsPerYear, r.Motorcycles, r.MotorcyclesFree))));
             row.Add(Ui.IconButton(IconKind.Clock, "Change the time limit on the kerbs (none, 1, 2 or 4 hours)", () =>
             {
                 int i = System.Array.IndexOf(s_Limits, r.MaxStayMinutes);
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, s_Limits[(i + 1) % s_Limits.Length], r.Permits, r.PermitCentsPerYear));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, s_Limits[(i + 1) % s_Limits.Length], r.Permits, r.PermitCentsPerYear, r.Motorcycles, r.MotorcyclesFree));
             }));
             row.Add(Ui.IconButton(IconKind.Person, "Change the residents' permits (none, residents park free, residents only)", () =>
             {
                 var next = (Core.Transport.ParkingPermits)(((int)r.Permits + 1) % 3);
-                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, r.MaxStayMinutes, next, permitPrice));
+                Enqueue(selected, new Core.Transport.ParkingZoneRules(r.FeePerHourCents, r.MaxStayMinutes, next, permitPrice, r.Motorcycles, r.MotorcyclesFree));
             }));
+            row.SetEnabled(GovernanceSession.LocalMay(Permissions.RoadsTraffic));
+            s_Body.Add(row);
+            AddMotorcycleParking(selected, r);
+        }
+
+        /// <summary>
+        /// Where motorcycles may park in the district and whether they pay (issue #935), as pictures: the region's rule,
+        /// their own bays only, car bays too, wide pavements too; the coins are lit while they pay their share.
+        /// </summary>
+        static void AddMotorcycleParking(byte selected, Core.Transport.ParkingZoneRules r)
+        {
+            var row = Ui.Box("os-row", "os-lane-row");
+            var lead = new Icon("motorbike").Classes("os-lead");
+            Ui.LocaliseTooltip(lead, Translations.Mark("Where motorcycles park in this district"));
+            row.Add(lead);
+            void Rule(string icon, [Localised] string name, Core.Traffic.MotorcycleParking rule) =>
+                row.Add(LaneEditorHud.LaneButton(icon, name, r.Motorcycles == rule, true, () => Enqueue(selected, r.WithMotorcycles(rule, r.MotorcyclesFree))));
+            Rule("undo-2", Translations.Mark("Motorcycles park where they usually do in this region"), Core.Traffic.MotorcycleParking.Region);
+            Rule("motorbike", Translations.Mark("Motorcycles park in motorcycle bays only"), Core.Traffic.MotorcycleParking.BaysOnly);
+            Rule("square-parking", Translations.Mark("Motorcycles also park in car bays, several to a bay"), Core.Traffic.MotorcycleParking.CarBays);
+            Rule("footprints", Translations.Mark("Motorcycles also park on wide pavements"), Core.Traffic.MotorcycleParking.Pavements);
+            row.Add(Ui.Box("os-lane-gap"));
+            row.Add(LaneEditorHud.LaneButton("coins", Translations.Mark("Motorcycles pay their share of a bay's charge"), !r.MotorcyclesFree, true,
+                () => Enqueue(selected, r.WithMotorcycles(r.Motorcycles, !r.MotorcyclesFree))));
             row.SetEnabled(GovernanceSession.LocalMay(Permissions.RoadsTraffic));
             s_Body.Add(row);
         }

@@ -471,7 +471,7 @@ namespace OpenSquare.Core.Roads
 
                     usersGiven = true;
                     users = ReadUsers(parts[i].Substring(UsersPrefix.Length), text);
-                    if ((users & LaneRules.KindVehicles(type)) == LaneVehicles.None)
+                    if (!LaneRules.CanSign(type, users))
                     {
                         throw new FormatException($"lane \"{text}\": a {Kebab(type.ToString())} lane carries none of those users");
                     }

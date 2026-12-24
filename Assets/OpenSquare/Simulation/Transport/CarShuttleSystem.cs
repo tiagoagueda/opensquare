@@ -370,11 +370,11 @@ namespace OpenSquare.Simulation.Transport
         /// A lorry's load (#1197): when a shuttle that takes lorries beats the road for it (or there is
         /// no road), it drives to the terminal, rides and drives on to where it is unloaded, and its
         /// part of the shipment is delivered then (<see cref="TrafficFreightCarrier.ShuttleArrivals"/>),
-        /// its fare paid to the line. False: it goes by road as before. Vans never do.
+        /// its fare paid to the line. False: it goes by road as before. Vans and couriers' motorcycles never do.
         /// </summary>
         public bool TakeLorry(long shipment, DeliveryVehicle vehicle, float handlingSeconds, MapPoint from, MapPoint to, TrafficTravelTimes driving, ulong nowTick)
         {
-            if (vehicle == DeliveryVehicle.Van || Shuttles.Lines.Count == 0 || driving == null) return false;
+            if (vehicle == DeliveryVehicle.Van || vehicle == DeliveryVehicle.Motorcycle || Shuttles.Lines.Count == 0 || driving == null) return false;
             var a = new float3(from.X, 0f, from.Z);
             var b = new float3(to.X, 0f, to.Z);
             long vot = TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour;

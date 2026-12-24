@@ -49,6 +49,12 @@ namespace OpenSquare.Simulation.Traffic
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
             float distance = CurrentDistance(agent);
+            m_FollowsRider = false;
+            if (index > 0 && m_Filter.Allowed)
+            {
+                index = FilterAhead(agent, trav, index) + 1; // not one it is beside (#935): TrafficSim.Filtering.cs
+            }
+
             if (index > 0)
             {
                 TrafficAgent leader = m_Agents[queue[index - 1]];
@@ -100,6 +106,12 @@ namespace OpenSquare.Simulation.Traffic
             if (dx <= room)
             {
                 return dx;
+            }
+
+            if (!beside && m_FollowsRider && gap >= BesideMargin)
+            {
+                agent.Speed = math.min(agent.Speed, LeaderSpeedAhead(agent));
+                return math.min(dx, gap - BesideMargin); // a motorcycle drawing ahead from beside it (#935): no emergency stop
             }
 
             room = math.max(0f, room);
@@ -168,6 +180,11 @@ namespace OpenSquare.Simulation.Traffic
         {
             List<int> queue = m_Queues[agent.CurrentStep.Traversable];
             int index = QueueIndexOf(agent, agent.CurrentStep.Traversable);
+            if (index > 0 && m_Filter.Allowed)
+            {
+                index = FilterAhead(agent, agent.CurrentStep.Traversable, index) + 1; // as GapToVehicleAhead (#935)
+            }
+
             if (index > 0)
             {
                 return LeaderSpeed(m_Agents[queue[index - 1]]);

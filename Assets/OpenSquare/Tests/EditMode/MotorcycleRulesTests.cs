@@ -55,6 +55,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlySmallLoadsGoByCouriersMotorcycleAndTheSameOnesEveryTime()
+        {
+            int riding = 0;
+            const int Loads = 4000;
+            for (int i = 0; i < Loads; i++)
+            {
+                var from = new Core.Economy.MapPoint(i * 7 - 9000, 40);
+                var to = new Core.Economy.MapPoint(-i, i * 3);
+                bool rides = Core.Transport.Deliveries.ByMotorcycle(60, from, to, 500);
+                Assert.That(Core.Transport.Deliveries.ByMotorcycle(60, from, to, 500), Is.EqualTo(rides));
+                Assert.That(Core.Transport.Deliveries.ByMotorcycle(101, from, to, 1000), Is.False, "too heavy for one");
+                Assert.That(Core.Transport.Deliveries.ByMotorcycle(60, from, to, 0), Is.False);
+                if (rides) riding++;
+            }
+
+            Assert.That(riding / (double)Loads, Is.EqualTo(0.5).Within(0.04));
+            Assert.That(Core.Transport.Deliveries.PayloadKg(Core.Transport.DeliveryVehicle.Motorcycle), Is.EqualTo(100));
+        }
+
+        [Test]
+        public void CouriersRideAtTheRidersShareUnlessTheRulesetSays()
+        {
+            MotorcycleRules.Set(300, null, null);
+            Assert.That(MotorcycleRules.CourierSharePermille, Is.EqualTo(300));
+            MotorcycleRules.SetTreatment(null, null, null, 50);
+            Assert.That(MotorcycleRules.CourierSharePermille, Is.EqualTo(50));
+        }
+
+        [Test]
         public void ALargerShareKeepsTheRidersOfASmallerOne()
         {
             for (uint h = 0; h < 3000; h++)

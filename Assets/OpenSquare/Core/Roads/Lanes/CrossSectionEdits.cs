@@ -311,7 +311,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             LaneVehicles now = section.LaneVehiclesOf(index);
             LaneVehicles next = now ^ vehicle;
-            if ((next & LaneRules.KindVehicles(section.Lanes[index].Type)) == LaneVehicles.None)
+            if (!LaneRules.CanSign(section.Lanes[index].Type, next))
             {
                 return section.Clone();
             }
