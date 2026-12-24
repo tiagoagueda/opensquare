@@ -385,12 +385,12 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheShippedIceReachesTheMountainsOfATemperateMap()
+        public void TheShippedIceReachesOnlyTheHighMountainsOfATemperateMap()
         {
-            // The highest mountains the New game page offers are 2,000 m: the ice line lies well under them.
+            // The highest mountains the New game page offers are 2,000 m: the ice line lies under them, 6 °C colder than now.
             LandformSet set = LandformSet.For(Shipped(out _), ClimateCatalog.OfType("temperate"));
             var field = new LandformField(set, 1, 0f, 0f, 0f, 640f, 640f, 11, 11, 64f, new float[121], (x, z) => GeologyUnit.Granite);
-            Assert.That(field.IceLine, Is.InRange(900f, 1400f));
+            Assert.That(field.IceLine, Is.EqualTo(1640f).Within(20f));
         }
 
         [Test]
