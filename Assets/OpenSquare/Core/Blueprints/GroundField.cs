@@ -205,20 +205,22 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Between two samples; one with no weight says nothing, NaN or not.</summary>
         static double Mix(double a, double b, double t) => t <= 0 ? a : t >= 1 ? b : a + (b - a) * t;
 
-        /// <summary>Whether the ground already lies as the patch has it, to 5 cm: put down again, it moves nothing and its band is not faded twice.</summary>
+        /// <summary>Whether the ground already lies as the patch has it, to the decimetre a map keeps heights in: put down again, it moves nothing and its band is not faded twice.</summary>
         public bool IsMade(Func<double, double, double> ground)
         {
-            double step = Math.Max(4, Math.Max(MaxX - MinX, MaxZ - MinZ) / 64);
+            // Between the edges, not on them: there the patch leaves every ground as it is, and a small one would always seem made.
+            double extent = Math.Max(MaxX - MinX, MaxZ - MinZ), step = Math.Max(extent / 64, Math.Min(4, extent / 8));
             bool any = false;
-            for (double z = MinZ; z <= MaxZ; z += step)
+            for (double z = MinZ + step / 2; z <= MaxZ; z += step)
             {
-                for (double x = MinX; x <= MaxX; x += step)
+                for (double x = MinX + step / 2; x <= MaxX; x += step)
                 {
-                    if (Inside(m_Outline, x, z) < m_Patch.Blend) continue;
+                    double inside = Inside(m_Outline, x, z);
+                    if (inside <= 0 || inside < m_Patch.Blend) continue;
                     double g = ground(x, z);
                     if (double.IsNaN(g)) continue;
                     any = true;
-                    if (Math.Abs(At(x, z, g) - g) > 0.05) return false;
+                    if (Math.Abs(At(x, z, g) - g) > 0.06) return false;
                 }
             }
 

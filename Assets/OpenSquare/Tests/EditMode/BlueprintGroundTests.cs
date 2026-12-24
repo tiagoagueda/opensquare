@@ -83,6 +83,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASmallPatchIsMadeOnlyOnceItIs()
+        {
+            Blueprint b = Read(File(Grid(", \"absolute\": true", 0f, 0f, 0f, 0f))); // 4 m across, with no band
+            var field = new GroundField(b.Ground[0], new GroundFrame(0, 0, 1, 0, 0, 1), (x, z) => 20);
+            Assert.That(field.IsMade((x, z) => 20), Is.False);
+            Assert.That(field.IsMade((x, z) => 0.05), Is.True, "to the step a map keeps heights in");
+        }
+
+        [Test]
         public void ABlueprintNotOfferedSaysSo()
         {
             Blueprint b = Read(File(Pad));

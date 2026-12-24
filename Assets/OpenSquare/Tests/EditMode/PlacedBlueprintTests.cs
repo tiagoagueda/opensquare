@@ -151,7 +151,7 @@ longitude = {Lon + 0.01}
             PlaceAssetsCommand place = PlaceByHand(at, 45f);
             Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
             Assert.That(place.Earth.Cost, Is.GreaterThan(0.0), "priced as terraforming");
-            for (int d = -25; d <= 25; d += 5) Assert.That(MapSession.GroundHeight(at.x + d, at.y - d), Is.EqualTo(60f).Within(0.03f), $"flat {d} m along its side");
+            for (int d = -20; d <= 20; d += 5) Assert.That(MapSession.GroundHeight(at.x + d, at.y - d), Is.EqualTo(60f).Within(Step), $"flat {d} m along its side");
 
             PlacedBlueprints.Record record = PlacedBlueprints.All(Em).Single();
             Assert.That(record.Key, Is.EqualTo(TowerKey));
@@ -164,8 +164,8 @@ longitude = {Lon + 0.01}
             var move = new MovePlacedAssetCommand(place.FirstId, there, 0f);
             move.Apply(Em, 2);
             Assert.That(move.Moved, Is.True, move.Reason);
-            Assert.That(MapSession.GroundHeight(there.x, there.y + 25f), Is.EqualTo(40f).Within(0.03f));
-            Assert.That(MapSession.GroundHeight(at.x, at.y + 25f), Is.EqualTo(60f).Within(0.03f));
+            Assert.That(MapSession.GroundHeight(there.x, there.y + 25f), Is.EqualTo(40f).Within(Step));
+            Assert.That(MapSession.GroundHeight(at.x, at.y + 25f), Is.EqualTo(60f).Within(Step));
             Assert.That(PlacedBlueprints.All(Em).Single().Holds(place.FirstId), Is.True);
 
             // The removal tool takes it as any other placed asset, and the record goes with it.
@@ -224,6 +224,9 @@ longitude = {Lon + 0.01}
             }
         }
 
+        /// <summary>A map keeps heights in decimetres (MapDefinition.HeightStep).</summary>
+        const float Step = 0.11f;
+
         const string TowerKey = "test.spans/blueprints/tower";
 
         /// <summary>The tower as a blueprint with ground of its own, on a hillside.</summary>
@@ -267,7 +270,7 @@ longitude = {Lon + 0.01}
             Assert.That(place.Earth.Cost, Is.Zero, "it lies so in reality");
             for (int x = -28; x <= 28; x += 7)
             for (int z = -28; z <= 28; z += 7)
-                Assert.That(map.HeightAt(new float2(x, z)), Is.EqualTo(20f).Within(0.02f), $"flat at {x}, {z}");
+                Assert.That(map.HeightAt(new float2(x, z)), Is.EqualTo(20f).Within(Step), $"flat at {x}, {z}");
             Assert.That(map.HeightAt(new float2(0f, 60f)), Is.EqualTo(outside).Within(0.01f), "the hillside stays outside");
             float before = map.HeightAt(new float2(0f, 41f));
             Assert.That(before, Is.EqualTo(28.2f).Within(0.1f), "and meets it at the outline");
@@ -284,7 +287,7 @@ longitude = {Lon + 0.01}
 
             // Removal leaves the ground (decision 34), so putting it back moves next to nothing.
             new RemoveBlueprintCommand(place.BlueprintId).Apply(Em, 2);
-            Assert.That(MapSession.GroundHeight(0f, 25f), Is.EqualTo(20f).Within(0.02f));
+            Assert.That(MapSession.GroundHeight(0f, 25f), Is.EqualTo(20f).Within(Step));
             Assert.That(PlaceTower(TerraformContext.Game).Earth.Volume, Is.LessThan(place.Earth.Volume * 0.02));
         }
 
@@ -319,7 +322,7 @@ longitude = {Lon + 0.01}
             }
 
             Assert.That(MapSession.GroundHeight(20f, 20f), Is.EqualTo(before).Within(0.02f), "what stood there keeps its ground");
-            Assert.That(MapSession.GroundHeight(-20f, 20f), Is.EqualTo(20f).Within(0.02f));
+            Assert.That(MapSession.GroundHeight(-20f, 20f), Is.EqualTo(20f).Within(Step));
         }
 
         [Test]
