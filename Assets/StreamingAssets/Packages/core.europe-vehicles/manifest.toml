@@ -4,7 +4,7 @@ id = "core.europe-vehicles"
 name = "European vehicles"
 description = "Cars, vans, lorries, buses, service vehicles, bicycles, trams, trains, wagons, ships and aircraft, at true scale."
 author = "OpenSquare"
-version = "1.5.0"
+version = "1.6.0"
 game = ">=0.1"
 kind = ["assets"]
 category = "vehicles"
