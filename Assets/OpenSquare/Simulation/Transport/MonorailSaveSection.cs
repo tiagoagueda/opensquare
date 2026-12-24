@@ -17,7 +17,11 @@ namespace OpenSquare.Simulation.Transport
     /// every depot by persistent id with its number, type, the line it leaves,
     /// its switch, yard, bays, lengths and cost, and its access beam. A line
     /// read from a save before version 4 is marked as built before depots, so it
-    /// keeps running all its trains.
+    /// keeps running all its trains. Then (version 5, #1400) every monorail station's stretch of beam by persistent id
+    /// (<see cref="Stations.MonorailStationBeam"/>: its line, its place among the line's stations, its point, its curve,
+    /// edge offset and speed, and the two platforms it was built with), and every line's calls in line order (the
+    /// station, the platform out and the platform back, and the flags of each). A save before version 5 opens with
+    /// none: its stations get legacy, exempt platforms (<see cref="Stations.MonorailStations.AdoptAll"/>).
     /// Trains' places are not saved: they follow from the clock. A save
     /// without the section opens with none.
     /// </summary>
@@ -25,12 +29,12 @@ namespace OpenSquare.Simulation.Transport
     public sealed class MonorailSaveSection : SaveSection
     {
         public override string Id => "transport.monorails";
-        public override int Version => 4;
+        public override int Version => 5;
 
         /// <summary>After the transport facilities (160) and the cable cars (161).</summary>
         public override int Order => 163;
 
-        public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<MonorailLine>(), ComponentType.ReadOnly<MonorailDepot>() };
+        public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<MonorailLine>(), ComponentType.ReadOnly<MonorailDepot>(), ComponentType.ReadOnly<Stations.MonorailStationBeam>() };
 
         public override void Write(SaveWriter w)
         {
@@ -107,6 +111,45 @@ namespace OpenSquare.Simulation.Transport
                     w.Out.Write(p.Pier);
                 }
             }
+
+            // Version 5 (#1400): the stations' stretches of beam, then each line's calls.
+            List<Entity> beams = w.Owned(ComponentType.ReadOnly<Stations.MonorailStationBeam>());
+            w.Out.Write(beams.Count);
+            foreach (Entity e in beams)
+            {
+                Stations.MonorailStationBeam b = em.GetComponentData<Stations.MonorailStationBeam>(e);
+                w.WriteOwned(e);
+                w.WriteEntityOrGone(b.Line);
+                w.Out.Write(b.Index);
+                w.Write(b.At);
+                w.Write(b.Curve.A);
+                w.Write(b.Curve.B);
+                w.Write(b.Curve.C);
+                w.Write(b.Curve.D);
+                w.Out.Write(b.EdgeOffset);
+                w.Out.Write(b.SpeedKmh);
+                w.WriteEntityOrGone(b.Right);
+                w.WriteEntityOrGone(b.Left);
+            }
+
+            foreach (Entity e in lines)
+            {
+                if (!em.HasBuffer<LineCall>(e))
+                {
+                    w.Out.Write(0);
+                    continue;
+                }
+
+                DynamicBuffer<LineCall> calls = em.GetBuffer<LineCall>(e, true);
+                w.Out.Write(calls.Length);
+                foreach (LineCall c in calls)
+                {
+                    w.WriteEntityOrGone(c.Stop);
+                    w.WriteEntityOrGone(c.Platform);
+                    w.WriteEntityOrGone(c.PlatformBack);
+                    w.Out.Write((byte)c.Flags);
+                }
+            }
         }
 
         public override void Read(SaveReader r)
@@ -122,9 +165,11 @@ namespace OpenSquare.Simulation.Transport
             };
 
             int count = r.In.ReadInt32();
+            var read = new List<Entity>(System.Math.Max(0, System.Math.Min(count, 1 << 16)));
             for (int i = 0; i < count; i++)
             {
                 Entity e = r.ReadEntity();
+                read.Add(e);
                 var line = new MonorailLine
                 {
                     Number = r.In.ReadInt32(),
@@ -212,6 +257,41 @@ namespace OpenSquare.Simulation.Transport
                     {
                         buffer.Add(p);
                     }
+                }
+            }
+
+            if (r.Version >= 5)
+            {
+                int beams = r.ReadCount(8 * 2 + 4 + 12 * 5 + 4 * 2 + 8 * 2, 1 << 16, "monorail stations");
+                for (int i = 0; i < beams; i++)
+                {
+                    Entity e = r.ReadEntity();
+                    var b = new Stations.MonorailStationBeam
+                    {
+                        Line = r.ReadEntity(),
+                        Index = r.In.ReadInt32(),
+                        At = r.ReadFloat3(),
+                        Curve = new OpenSquare.Core.Roads.Bezier3(r.ReadFloat3(), r.ReadFloat3(), r.ReadFloat3(), r.ReadFloat3()),
+                        EdgeOffset = r.In.ReadSingle(),
+                        SpeedKmh = r.In.ReadSingle(),
+                        Right = r.ReadEntity(),
+                        Left = r.ReadEntity(),
+                    };
+                    if (e != Entity.Null && em.Exists(e)) em.AddComponentData(e, b);
+                }
+
+                foreach (Entity e in read)
+                {
+                    int calls = r.ReadCount(8 * 3 + 1, 1 << 12, "monorail calls");
+                    var list = new List<LineCall>(calls);
+                    for (int c = 0; c < calls; c++)
+                    {
+                        list.Add(new LineCall { Stop = r.ReadEntity(), Platform = r.ReadEntity(), PlatformBack = r.ReadEntity(), Flags = (LineCallFlags)r.In.ReadByte() });
+                    }
+
+                    if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<MonorailLine>(e)) continue;
+                    DynamicBuffer<LineCall> buffer = em.AddBuffer<LineCall>(e);
+                    foreach (LineCall c in list) buffer.Add(c);
                 }
             }
 

@@ -91,6 +91,9 @@ namespace OpenSquare.Core.Terrain
                 case LandCoverKind.Rock:
                     if (h % 100u < 35u) Add(into, ci, cj, seed, 40, WildRole.Rock, 1f, false);
                     break;
+                case LandCoverKind.Sand:
+                    if (h % 100u < 4u) Add(into, ci, cj, seed, 60, WildRole.Shrub, 0.8f, false); // a bush between the dunes (#961); salt bears nothing
+                    break;
                 case LandCoverKind.Open:
                     if (h % 1000u < 15u) Add(into, ci, cj, seed, 50, WildRole.Lone, 1f, true);
                     break;

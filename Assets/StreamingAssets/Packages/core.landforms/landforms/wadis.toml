@@ -1,0 +1,7 @@
+# Rivers that rise on a dry map are beds with no water but after storms. A river that comes in
+# from beyond the map keeps its water, as the Nile does.
+id = "wadis"
+name = "Dry river beds"
+form = "wadis"
+annual = [5, 60]
+rain = [0, 250]

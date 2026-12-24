@@ -191,7 +191,8 @@ namespace OpenSquare.Core.Transport
             // Maglev and vacuum-tube depots (#420): guideway switches, levitation test track, vacuum airlocks.
             r.SetCost("maglev_depot", new TransportCost { FixedCents = 12_000_000_000, PerBayCents = 600_000_000, UpkeepFixedCents = 200_000_000, UpkeepPerBayCents = 10_000_000 });
             // A vacuum tube's station (#420): its four airlocks and the vacuum plant at the platform.
-            r.SetCost("tube_station", new TransportCost { FixedCents = 6_000_000_000, UpkeepFixedCents = 120_000_000 });
+            // Upkeep has no staff share (#1377, X11; Tiago 22 Dec 2026): cut from €1.2 million as the underground station's, its 20 staff paid wages on top.
+            r.SetCost("tube_station", new TransportCost { FixedCents = 6_000_000_000, UpkeepFixedCents = 45_000_000 });
             r.SetCost("vacuum_tube_depot", new TransportCost { FixedCents = 20_000_000_000, PerBayCents = 400_000_000, UpkeepFixedCents = 300_000_000, UpkeepPerBayCents = 8_000_000 });
             r.SetCost("rail_station", new TransportCost { FixedCents = 250_000_000, UpkeepFixedCents = 4_000_000 });
             r.SetCost("rail_station_main", new TransportCost { FixedCents = 420_000_000, UpkeepFixedCents = 6_500_000 });
@@ -200,7 +201,8 @@ namespace OpenSquare.Core.Transport
             // A car-shuttle terminal (#1197): the 800 m platform, ramps, marshalling lanes, check-in and the road links to them.
             r.SetCost("shuttle_terminal", new TransportCost { FixedCents = 6_000_000_000, UpkeepFixedCents = 150_000_000 });
             // Underground: the fit-out (platforms, systems, signalling); the box and its stair heads come on top (UndergroundStations.BuildCostCents).
-            r.SetCost("rail_station_underground", new TransportCost { FixedCents = 2_500_000_000, UpkeepFixedCents = 120_000_000 });
+            // Upkeep has no staff share (#1377, X11): about a third of what it was, the station's staff are paid wages on top.
+            r.SetCost("rail_station_underground", new TransportCost { FixedCents = 2_500_000_000, UpkeepFixedCents = 45_000_000 });
             r.SetCost("bus_stop", new TransportCost { FixedCents = 200_000, UpkeepFixedCents = 15_000 });
             r.SetCost("bus_shelter", new TransportCost { FixedCents = 1_200_000, UpkeepFixedCents = 60_000 });
             r.SetCost("bus_layby", new TransportCost { FixedCents = 4_500_000, UpkeepFixedCents = 90_000 });

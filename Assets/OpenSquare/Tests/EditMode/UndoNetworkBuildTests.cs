@@ -97,6 +97,46 @@ namespace OpenSquare.Tests
             Assert.That(Count<UtilityPoint>(), Is.EqualTo(0), "the poles only it held");
         }
 
+        static BuildParallelCommand Along(params Core.Networks.Parallel.PlanarPoint[] joints)
+        {
+            var path = Core.Networks.Parallel.RoadVerge.Lines(joints);
+            var template = new Core.Networks.Parallel.ParallelTemplate("t", "t",
+                new[] { Core.Networks.Parallel.ParallelStrand.Utility("power.mv_overhead", 0.0) });
+            return new BuildParallelCommand(path, template, RoadVerticalMode.FollowTerrain, OpenSquare.Core.Terrain.TerraformContext.ScenarioEditor, true, false);
+        }
+
+        static Core.Networks.Parallel.PlanarPoint P(double x, double z) => new Core.Networks.Parallel.PlanarPoint(x, z);
+
+        [Test]
+        public void ALineThatFollowsARoadIsUndoneWhole()
+        {
+            BuildParallelCommand build = Along(P(0, 30), P(45, 30), P(90, 30), P(95, 33));
+            build.Apply(Em, 0);
+            Assert.That(build.LineSpans, Is.EqualTo(3), build.Reason);
+            Assert.That(Count<UtilityPoint>(), Is.EqualTo(4), "the spans join each other, short ones too");
+
+            UndoEntry<UndoBuildCommand> entry = BuildUndo.EntryFor(build, Now, 100, 0.0);
+            Assert.That(entry, Is.Not.Null);
+            Assert.That(entry.Kind, Is.EqualTo(UndoKind.UtilityLine));
+            Assert.That(entry.Inverse.Validate(), Is.Null);
+            Assert.That(entry.Inverse.PermissionsIn(Em), Is.EqualTo(new[] { Core.Politics.Permissions.UtilitiesRemove }));
+            entry.Inverse.Apply(Em, 101);
+            Assert.That(entry.Inverse.Undone, Is.EqualTo(3), entry.Inverse.Reason);
+            Assert.That(Count<UtilityLine>(), Is.EqualTo(0));
+            Assert.That(Count<UtilityPoint>(), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OnlyTheEndsOfAFollowedLineJoinWhatIsNear()
+        {
+            // Another line's poles: one 3 m from where the new line starts, one 3 m from a joint in its middle.
+            Line(new float3(0, 0, 27), new float3(45, 0, 27));
+            BuildParallelCommand build = Along(P(0, 30), P(45, 30), P(90, 30));
+            build.Apply(Em, 0);
+            Assert.That(build.LineSpans, Is.EqualTo(2), build.Reason);
+            Assert.That(Count<UtilityPoint>(), Is.EqualTo(4), "the start joins, the joint in the middle does not");
+        }
+
         [Test]
         public void ALineBuiltAtAnotherTimeOrBeforeTheRecordStays()
         {

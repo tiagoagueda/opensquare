@@ -531,6 +531,10 @@ return {
     danger_zone_mixed = 0.6,
     walkway = 1.6, end_walkway = 0.9,
     merge_distance = 50,                 -- a platform drawn this close to another joins its station (A2)
+    -- A platform drawn on tunnel track brings a cut-and-cover box (#1390): box_depth is its height from the
+    -- base slab to the roof (platform level, a concourse, the slabs), box_extra_width what it adds across
+    -- beside the platform (the track, the gap, the walls); the box runs 15 m past each platform end.
+    -- Estimates; kinds that set none take 12 m and 7 m.
     bus = { straight = "preferred", min_radius = 60, preferred_max_grade = 0.03, max_grade = 0.08,
             min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 2.0, preferred_width_island = 3.0,
             heights = { 180, 160, 220, 125 }, boarding = "ramp", ramp_min_kerb = 100 },
@@ -540,32 +544,37 @@ return {
             min_width_island = 3.0, preferred_width_island = 5.0, heights = { 350, 900 } },
     tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, parking_max_grade = 0.003, max_cant = 50,
              min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 4.8,
-             heights = { 300, 250, 350, 200 } },
+             heights = { 300, 250, 350, 200 }, box_depth = 11, box_extra_width = 6 },
     guided_tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, heights = { 300, 250, 350, 200 } },
     light_rail = { preferred_min_radius = 600, min_radius = 100, preferred_max_grade = 0.02, max_grade = 0.06, parking_max_grade = 0.003, max_cant = 50,
                    min_width_side = 3.0, preferred_width_side = 4.3, min_width_island = 5.0, preferred_width_island = 5.5,
-                   heights = { 300, 350, 900 } },
+                   heights = { 300, 350, 900 }, box_depth = 11, box_extra_width = 6 },
     metro = { preferred_min_radius = 600, min_radius = 130, preferred_max_grade = 0.002, max_grade = 0.04, parking_max_grade = 0.003, max_cant = 110,
               min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 6.0,
-              psd_radius = 1000, heights = { 1100, 1050, 1080, 960, 1135 }, foot_crossings = false },
+              psd_radius = 1000, heights = { 1100, 1050, 1080, 960, 1135 }, foot_crossings = false, box_depth = 12, box_extra_width = 6 },
     commuter = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
-                 eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 1100, 920, 960 } },
+                 eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 1100, 920, 960 },
+                 box_depth = 14, box_extra_width = 7.5 },
     heavy = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
-              eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 915, 1100, 1250 } },
+              eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 915, 1100, 1250 },
+              box_depth = 14, box_extra_width = 7.5 },
     high_speed = { preferred_min_radius = 1000, min_radius = 300, preferred_max_grade = 0.003, max_grade = 0.01, parking_max_grade = 0.0025, max_cant = 110,
-                   eu_formula = true, preferred_width_side = 5.0, preferred_width_island = 9.0, heights = { 760, 550, 1250 }, foot_crossings = false },
+                   eu_formula = true, preferred_width_side = 5.0, preferred_width_island = 9.0, heights = { 760, 550, 1250 }, foot_crossings = false,
+                   box_depth = 15, box_extra_width = 8 },
     narrow_gauge = { preferred_min_radius = 300, min_radius = 100, max_cant = 100, heights = { 350, 550, 200 } },
     rack = { preferred_min_radius = 300, min_radius = 80, follow_line_grade = true, heights = { 350, 550 } },
     funicular = { follow_line_radius = true, follow_line_grade = true, heights = "vehicle" },
     monorail = { preferred_min_radius = 400, min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, heights = "vehicle", foot_crossings = false },
     -- One set for every maglev, the stricter values: level, and 3.4 degrees of cant (about 89 mm).
-    maglev = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0, max_grade = 0, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    maglev = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0, max_grade = 0, max_cant = 89, heights = "vehicle", foot_crossings = false,
+               box_depth = 14, box_extra_width = 8 },
     -- No rule anywhere: estimates copied from high-speed maglev.
-    vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false,
+                    box_depth = 14, box_extra_width = 8 },
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
     -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
     -- and each assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60 },
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05 },
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
@@ -576,8 +585,24 @@ return {
     -- Waiting space (Network Rail): 0.93 m2 a person no effect, 0.45 slower, 0.28 full; 35 % of the people
     -- on the busiest 25 % of the platform.
     crowding = { comfortable = 0.93, slow = 0.45, full = 0.28, busy_share = 0.35, busy_length = 0.25 },
-    street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, zebras = false,
-                     zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3 },
+    -- What carries a platform (#1398, A12): on tunnel track a cut-and-cover box while the rails lie no deeper than
+    -- cavern_below metres, a mined cavern deeper; in a cutting the slope is cut back for it, refused past max_cut
+    -- metres of ground above the rails. Estimates.
+    structures = { cavern_below = 30, max_cut = 20 },
+    street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, pedestrian_min_green = 7, zebras = false,
+                     zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3,
+                     -- #1403: a stop keeps 15 m from a junction's stop line (C7); a kerbside ramp 1.5 m wide, the clear footway beside it (C9).
+                     stop_line_distance = 15, ramp_width = 1.5 },
+    -- Where each mode's fares are checked on a new line (#1549): "gates" (closed: ticket gates at the station,
+    -- staffed), "validators" (open: validators at every stop, inspections), "on_board_front" (on board, past the
+    -- driver) or "on_board_all" (on board, a validator at every door). The player changes it per line. Evasion: the
+    -- share of riders who do not pay under each (estimates from Paris and German proof-of-payment figures); gates
+    -- left open at an unstaffed station add 15 % (#1512), a stop without the part its line needs counts unchecked.
+    fares = { bus = "on_board_front", trolleybus = "on_board_front", coach = "on_board_front", tram = "on_board_all",
+              light_rail = "validators", metro = "gates", commuter = "gates", main_line = "gates", high_speed = "gates",
+              rack = "validators", maglev = "gates", vacuum_tube = "gates",
+              evasion_gates = 0.02, evasion_validators = 0.06, evasion_on_board_front = 0.03, evasion_on_board_all = 0.10,
+              evasion_unchecked = 0.30 },
 
     regions = {
       -- The EU (and the EEA): TSI INF and TSI PRM. The danger zone by passing speed, for passenger-only
@@ -591,23 +616,31 @@ return {
         heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
         high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760, 550 } },
         metro = { heights = { 1100 } },
+        -- Most of continental Europe's railways are open: validators on the platforms, inspectors on board (#1549).
+        fares = { commuter = "validators", main_line = "validators", high_speed = "validators" },
       },
       spain = { countries = { "ES" }, inherits = "eu",
-        commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates" } },                  -- Cercanias stations have gates
       portugal = { countries = { "PT" }, inherits = "eu",
-        commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates" } },                  -- Lisbon's suburban lines have gates; Metro do Porto is light rail
       france = { countries = { "FR" }, inherits = "eu",
-        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } } },
+        commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } },
+        fares = { commuter = "gates" } },                  -- RER and Transilien; Paris buses and trams validate on board
       -- EBO and DB Ril 813: 2.75 m side platforms, 2.5 per mille where trains stand; Karlsruhe's 6 % for bus stops.
       germany = { countries = { "DE" }, inherits = "eu",
         commuter = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 960, 760, 550 } },
         heavy = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 760, 550 } },
         high_speed = { heights = { 760 } }, metro = { heights = { 960 } }, light_rail = { heights = { 300, 900 } },
-        bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 } },
+        bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 },
+        fares = { metro = "validators" } },                -- U-Bahn and S-Bahn are open systems
       netherlands = { countries = { "NL" }, inherits = "eu",
-        commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } } },
+        commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } },
+        fares = { commuter = "gates", main_line = "gates" } },   -- OV-chipkaart gates at most stations
       austria = { countries = { "AT" }, inherits = "eu",
-        commuter = { heights = { 550 }, legacy_heights = { 380 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 380 } }, high_speed = { heights = { 550 } } },
+        commuter = { heights = { 550 }, legacy_heights = { 380 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 380 } }, high_speed = { heights = { 550 } },
+        fares = { metro = "validators", bus = "on_board_all" } },   -- Vienna: no gates, every door
       sweden = { countries = { "SE" }, inherits = "eu",
         commuter = { heights = { 760, 550 }, legacy_heights = { 350, 580, 730 } }, heavy = { heights = { 550, 760 }, legacy_heights = { 350, 580, 730 } },
         high_speed = { heights = { 550, 760 } }, metro = { heights = { 1125 } } },
@@ -625,7 +658,8 @@ return {
       switzerland = { countries = { "CH" }, inherits = "eu",
         commuter = { parking_max_grade = 0.002, heights = { 550, 350 } }, heavy = { parking_max_grade = 0.002, heights = { 550, 350 } },
         high_speed = { heights = { 550 } }, narrow_gauge = { heights = { 350 } }, rack = { heights = { 350 } },
-        tram = { preferred_max_grade = 0.03, max_grade = 0.06 } },
+        tram = { preferred_max_grade = 0.03, max_grade = 0.06 },
+        fares = { metro = "validators", tram = "validators", bus = "validators", trolleybus = "validators" } },   -- tickets from machines at every stop
       -- RSPG 2B and LU S1371: its own widths (2.5 m side, 4 m island; 3 m and 6 m on the Underground), every
       -- obstacle 2 m from the edge, foot crossings up to 165 km/h.
       uk = { countries = { "GB" }, inherits = "eu",
@@ -638,6 +672,7 @@ return {
         metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
         bus = { heights = { 140, 125 } },
         foot_crossing = { max_speed = 165 },
+        fares = { commuter = "gates", main_line = "gates", high_speed = "gates", tram = "validators" },   -- gate lines; tram stops have readers
       },
       -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
       -- preferred and 10 at most; Shinkansen 1,000 m and 3 per mille; its own widths; alarms of 30 s.
@@ -656,6 +691,7 @@ return {
         step_free = { vertical = 30, horizontal = 70 },
         foot_crossing = { preferred_warning = 30 },
         street_stops = { clearance_walk_speed = 1.0 },
+        fares = { tram = "on_board_front" },              -- trams and buses: pay by the driver
       },
       -- GB 50157 (metro) and TB 10621 (high speed).
       china = { countries = { "CN" },
@@ -687,6 +723,7 @@ return {
         bus = { follow_street = true, heights = { 152 } },
         step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
         street_stops = { clearance_walk_speed = 1.07 },
+        fares = { commuter = "validators", main_line = "validators" },   -- conductors and proof of payment
       },
       -- Metrolinx and Winnipeg; heights and level boarding as the US.
       canada = { countries = { "CA" }, inherits = "us",
@@ -757,6 +794,7 @@ return {
     station_box = { per_m3 = 600, upkeep = 0.008 }, cavern = { per_m3 = 900, upkeep = 0.008 },
     station_systems = { per_m = 45000, equipment = 0.7, upkeep = 0.015 },                       -- underground ventilation, fire, information: no signalling (X6)
     viaduct_widening = { per_m2 = 3750, upkeep = 0.008 },
+    cutting = { per_m3 = 400, upkeep = 0.002 },                                                 -- ground a platform cuts from a slope (#1398): the game's earthworks price
     spread_track_relay = 1.2,                                                                   -- track moved apart for an island, on the kind's track price
   },
 
@@ -789,6 +827,114 @@ return {
     half_barrier_max_speed = 160, ground_frame_hold = 240, interlocking_reach = 500,
   },
 
+  -- Station staff and running (#1377): parts give posts on duty (station_part_costs.posts); jobs = posts x hours open a
+  -- year / fte_hours. A station is open from open_before_first minutes before its first call to its last. Wages
+  -- come from the labour market on top of upkeep (no staff share); cleaners and guards are city jobs unless
+  -- cleaning = "contract". Old stations hire their type's flat jobs (legacy_underground_jobs where it sets none).
+  station_staff = {
+    fte_hours = 1650, open_before_first = 30, cleaning = "city",
+    skills = { basic = 450, skilled = 400, professional = 120, expert = 30 },
+    cleaning_m2_open = 6000, cleaning_m2_enclosed = 2000, manager_from_posts = 4,
+    passengers_per_counter = 20000, passengers_per_guard = 30000, legacy_underground_jobs = 10,
+    kwh_m2_open = 20, kwh_m2_enclosed = 100, kwh_m2_underground = 200, cooling = 1.0,
+  },
+
+  -- Freight terminals (#1363) ------------------------------------------------
+  -- Track in freight yards, per rail kind: a preferred_ value warns, the plain one refuses; train_length and the
+  -- fields without a preferred_ twin never refuse. Metres; grades as fractions. Left out: parking_max_grade is the
+  -- kind's in platforms, min_radius the kind's station and yard curve. Regions change single fields.
+  freight_track = {
+    heavy = {
+      train_length = 740,                                          -- the EU's standard train (TEN-T)
+      preferred_parking_max_grade = 0,
+      preferred_loop_max_grade = 0, loop_max_grade = 0.005,
+      preferred_bowl_max_grade = 0.001, bowl_max_grade = 0.004,
+      preferred_hump_descent = 0.04, hump_descent = 0.055,
+      preferred_min_radius = 190, min_radius = 100,
+      preferred_loop_min_radius = 233, loop_min_radius = 200,
+      preferred_hump_min_radius = 190, hump_min_radius = 100,
+      preferred_track_spacing = 4.5, track_spacing = 4.0,
+      preferred_ladder_spacing = 6.1, ladder_spacing = 4.5,        -- people walk between the trains there
+      buffer_clearance = 10, respot_minutes = 10,                  -- each cut of a train longer than its loading track
+      sorted_flat_per_track = 50, sorted_flat_most = 1500, sorted_hump_per_track = 75, sorted_hump_most = 3000,   -- wagons a day
+    },
+    commuter = { inherits = "heavy" },
+    regions = {
+      us = { countries = { "US", "CA" }, heavy = { train_length = 2400, min_radius = 146, preferred_track_spacing = 4.3, loop_max_grade = 0.002 } },
+      cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" }, heavy = { train_length = 1050, preferred_parking_max_grade = 0.0015 } },
+      china = { countries = { "CN" }, heavy = { train_length = 850 } },
+      india = { countries = { "IN" }, heavy = { train_length = 650 } },
+      australia = { countries = { "AU" }, heavy = { train_length = 1800 } },
+      japan = { countries = { "JP" }, heavy = { train_length = 520 } },
+    },
+  },
+
+  -- Loading places and stores (#1363). Places: tonnes an hour each position loads and unloads (m3_per_hour for hoses),
+  -- metres of track a position takes (0: one, however long), the shortest and the widths it may be drawn.
+  freight_places = {
+    preferred_dangerous_zone = 15, dangerous_zone = 7.6,           -- metres kept clear around dangerous goods
+    siding_handling = 2.50,                                        -- a tonne on a firm's own siding
+    trailer_drop_minutes = 10, parcel_t_per_m2 = 0.15, shunt_minutes = 5, parcel_shunt_minutes = 2,
+    -- Whole lorries with their drivers by train; the fare and the lorry's own cost weigh in its choice, nobody is paid.
+    rolling_road = { train_length = 500, stand_minutes = 45, fare = 40, lorry_per_km = 1.20, beyond_kmh = 80, lane_buffer_m = 200 },
+    places = {
+      container_gantry = { load_tph = 600, unload_tph = 600, metres_per_position = 250, min_length = 250, preferred_width = 30, min_width = 22, max_width = 46 },   -- 25 boxes of 24 t an hour
+      container_pad = { load_tph = 480, unload_tph = 480, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      container_platform = { load_tph = 480, unload_tph = 480, metres_per_position = 80, min_length = 80, preferred_width = 12, min_width = 9, max_width = 30 },
+      trailer_transfer = { load_tph = 50, unload_tph = 50, metres_per_position = 17, min_length = 17, preferred_width = 16, min_width = 14, max_width = 30, straight = true },
+      rolling_road_ramp = { metres_per_position = 0, min_length = 30, preferred_width = 10, min_width = 4, max_width = 20, straight = true },
+      goods_dock_rail = { load_tph = 31, unload_tph = 31, metres_per_position = 20, min_length = 20, preferred_width = 20, min_width = 15, max_width = 30 },
+      goods_dock_road = { load_tph = 90, unload_tph = 90, metres_per_position = 4, min_length = 4, preferred_width = 45, min_width = 35, max_width = 80,
+                          preferred_max_grade = 0.02, max_grade = 0.05 },   -- the doors and the lorries' apron
+      vehicle_ramp = { load_tph = 42, unload_tph = 42, metres_per_position = 0, min_length = 10, preferred_width = 10, min_width = 4, max_width = 20 },
+      bulk_loader = { load_tph = 2000, unload_tph = 0, metres_per_position = 0, min_length = 20, preferred_width = 25, min_width = 15, max_width = 60 },
+      bulk_pit = { load_tph = 0, unload_tph = 500, metres_per_position = 25, min_length = 25, preferred_width = 10, min_width = 8, max_width = 30 },
+      rotary_dumper = { load_tph = 0, unload_tph = 2500, metres_per_position = 0, min_length = 40, preferred_width = 30, min_width = 30, max_width = 60 },
+      bulk_grab = { load_tph = 250, unload_tph = 250, metres_per_position = 50, min_length = 50, preferred_width = 15, min_width = 12, max_width = 40 },
+      tank_rack = { m3_per_hour = 78, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      gas_rack = { m3_per_hour = 90, metres_per_position = 18.5, min_length = 18.5, preferred_width = 10, min_width = 8, max_width = 20 },
+      timber_yard = { load_tph = 120, unload_tph = 120, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },
+      steel_hall = { load_tph = 150, unload_tph = 150, metres_per_position = 40, min_length = 40, preferred_width = 30, min_width = 22, max_width = 40 },
+      livestock_ramp = { load_tph = 80, unload_tph = 80, metres_per_position = 0, min_length = 10, preferred_width = 6, min_width = 6, max_width = 20 },
+      parcel_platform = { load_tph = 26, unload_tph = 26, metres_per_position = 10, min_length = 20, preferred_width = 6, min_width = 4, max_width = 60 },   -- the platform's width
+    },
+    -- What stores hold: kilograms a square metre of ground; silos in tonnes and tanks in cubic metres, built in steps.
+    storage = {
+      container_stack = { kg_per_m2 = 1200, kg_per_m2_pad = 600 },   -- 1,000 boxes of 20 feet a hectare under a gantry, 500 behind reach stackers, 12 t each
+      stockpile = { kg_per_m2 = 7500 }, silo = { steps = { 500, 1000, 2500, 5000 } },
+      tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 }, gas_tank = { steps = { 1000, 5000, 10000, 20000 }, fill = 0.9 },
+      shed = { kg_per_m2 = 1000 }, car_park = { kg_per_m2 = 21 }, log_deck = { kg_per_m2 = 1500 }, pen = { kg_per_m2 = 375 },
+      trailer_park = { kg_per_m2 = 200 }, lorry_park = { m2_per_bay = 125 },
+    },
+  },
+
+  -- Freight parts (#1363), the keys of station_part_costs: euros at the 2024 Western European level, estimates from the
+  -- #1363 research. A silo is per tonne it holds and a tank per cubic metre (per_m3). Posts are people on duty while open.
+  freight_part_costs = {
+    small_gate_posts = 0.25,                                                                    -- a gate lane without containers, trailers or lorry trains
+    yard_track = { per_m = 1000, equipment = 0.1, upkeep = 0.015 }, flat_yard = { posts = 0.05, noise = 105 },
+    hump_crest = { cost = 5000000, equipment = 1, upkeep = 0.015, posts = 12, noise = 120 },     -- on duty day and night
+    bowl_track = { cost = 280000, equipment = 1, upkeep = 0.015 },
+    container_gantry_rmg = { cost = 5200000, equipment = 1, upkeep = 0.035, posts = 1, noise = 97 },
+    container_gantry_rtg = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 100 },
+    reach_stacker = { cost = 550000, equipment = 1, upkeep = 0.09, posts = 1, noise = 107 }, container_pad = { per_m2 = 200, equipment = 0.1, upkeep = 0.01 },
+    goods_shed = { per_m2 = 700, equipment = 0.1, upkeep = 0.015 }, dock_door = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 0.5, noise = 95 },
+    vehicle_ramp = { cost = 150000, equipment = 0.1, upkeep = 0.01, posts = 0.5 },
+    trailer_transfer = { cost = 300000, equipment = 1, upkeep = 0.03, posts = 0.1, noise = 100 },
+    rolling_road_ramp = { cost = 300000, equipment = 0.1, upkeep = 0.015, posts = 2, noise = 100 },
+    trailer_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 }, lorry_park = { per_m2 = 100, equipment = 0.1, upkeep = 0.01, noise = 95 },
+    parcel_platform = { cost = 30000, equipment = 1, upkeep = 0.03, posts = 0.25, noise = 90 },
+    silo = { per_m3 = 150, equipment = 0.1, upkeep = 0.015 },
+    flood_loader = { cost = 5000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 100 }, track_hopper = { cost = 1500000, equipment = 1, upkeep = 0.035, posts = 0.5, noise = 100 },
+    rotary_dumper = { cost = 10000000, equipment = 1, upkeep = 0.035, posts = 1, noise = 110 }, grab_crane = { cost = 2000000, equipment = 1, upkeep = 0.04, posts = 1, noise = 105 },
+    tank_rack = { cost = 400000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 }, gas_rack = { cost = 800000, equipment = 1, upkeep = 0.012, posts = 0.125, noise = 90 },
+    tank_steel = { per_m3 = 200, equipment = 0.1, upkeep = 0.012 }, tank_stainless = { per_m3 = 860, equipment = 0.1, upkeep = 0.012 },
+    tank_cryogenic = { per_m3 = 6000, equipment = 0.1, upkeep = 0.012 }, stockpile = { per_m2 = 50, equipment = 0.1, upkeep = 0.01 },
+    timber_yard = { per_m2 = 60, equipment = 0.1, upkeep = 0.01, posts = 1, noise = 105 }, steel_hall = { per_m2 = 1100, equipment = 0.1, upkeep = 0.015, posts = 1, noise = 108 },
+    livestock_ramp = { cost = 60000, equipment = 0.1, upkeep = 0.01, posts = 0.5, noise = 95 }, pen = { per_m2 = 250, equipment = 0.1, upkeep = 0.01 },
+    car_park = { per_m2 = 60, equipment = 0.1, upkeep = 0.01 }, gate_lane = { cost = 25000, equipment = 0.1, upkeep = 0.015, posts = 1 },
+  },
+
   -- Road code ---------------------------------------------------------------
   -- Follows Portugal (see core.rules-portugal), the game's reference country.
   traffic = {
@@ -812,6 +958,35 @@ return {
       south_asia = { share = 0.6, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
       taiwan = { share = 0.6, countries = { "TW" } },
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
+    },
+    -- Motorcycles (#935). Each rule is one value, or a default and regions of countries.
+    -- Bus lanes are open to them in Britain, where most cities' lanes are signed so; elsewhere it is
+    -- decided lane by lane (the lane editor's road users).
+    motorcycles_in_bus_lanes = {
+      default = false,
+      britain = { rule = true, countries = { "GB" } },
+    },
+    -- Where they park unless a district says otherwise: "bays_only" (bays marked for them), "car_bays"
+    -- (also car bays, several to one) or "pavements" (also pavements at least 3 m wide).
+    motorcycle_parking = {
+      default = "car_bays",
+      south_east_asia = { rule = "pavements", countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = "pavements", countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+    },
+    -- Filtering between two lanes the same way: "none", "stopped" (past stopped traffic only), or past
+    -- traffic up to a speed, at most so much faster than it (km/h). Belgium: up to 50 km/h and 20 km/h
+    -- faster; France's experiment up to 50 km/h (décret 2025-33); the Netherlands' code of practice 10 km/h
+    -- faster; Australia: up to 30 km/h; Britain and Ireland: slow traffic, by the highway codes; Germany: none.
+    motorcycle_filtering = {
+      default = "stopped",
+      not_allowed = { rule = "none", countries = { "DE", "US", "CA" } },
+      britain_ireland = { rule = { up_to = 30, difference = 20 }, countries = { "GB", "IE" } },
+      australia = { rule = { up_to = 30, difference = 20 }, countries = { "AU" } },
+      belgium = { rule = { up_to = 50, difference = 20 }, countries = { "BE" } },
+      france = { rule = { up_to = 50, difference = 20 }, countries = { "FR" } },
+      netherlands = { rule = { up_to = 50, difference = 10 }, countries = { "NL" } },
+      south_east_asia = { rule = { up_to = 130, difference = 20 }, countries = { "VN", "KH", "LA", "ID", "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
     },
     novice_blood_alcohol_limit = 0.2,
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
@@ -844,19 +1019,211 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
-  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
     regions = {
-      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
-      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
-      -- and the EEA's.
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {
         countries = {
           "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
           "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
         },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
         handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
+      -- The United Kingdom: the EU's aerodrome and air operations rules kept in UK law (UK Reg (EU) 139/2014 and 965/2012), so the
+      -- same values [E: that the UK text keeps each number was not checked, nor CAP 168's for the aerodromes it licenses].
+      -- No least number of handlers.
+      uk = {
+        countries = { "GB" },
+        resa_preferred_m = 240, resa_limit_m = 90,
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,
+        fuel_with_passengers = true,
+        handling = { min_handlers = 0 },
+        heliport = { class1 = 2 },
+        atc = { control_zone_m = 9300 },
+      },
+      -- The United States: the FAA's AC 150/5300-13B (Change 1, 2024) unless another source is named. Parallel runways keep
+      -- ICAO's spacing here too (decision AC11).
+      us = {
+        countries = { "US" },
+        resa_preferred_m = 245,                 -- the runway safety area reaches 1 000 ft past the end (Tables G-9 to G-12): 305 m less the 60 m strip
+        crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
+        taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
+        stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
+        fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
+        fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
+        heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns
+        atc = { control_zone_m = 7800, control_zone_top_m = 762 },   -- Class D: about 4.2 NM, to 2 500 ft (FAA JO 7400.2, chapter 17 section 2)
       },
     },
+    noise = {
+      regions = {
+        -- 14 CFR 150, Appendix A: DNL (nights from 22:00 to 07:00 weigh 10 dB, no evening); homes are compatible below 65 dB, so no warning.
+        us = { countries = { "US" }, metric_dnl = true, evening_penalty_db = 0, evening_from_h = 22, night_from_h = 22, zone_warn_db = 0 },
+      },
+    },
+    seaplane = {
+      regions = {
+        us = { countries = { "US" }, width_limit_m = 61 },   -- 200 ft (FAA AC 150/5395-1B)
+      },
+    },
+  },
+
+  -- Weekly rest days (issue #773), by the map's country (this ruleset has none of its own). The main one
+  -- runs the Sunday timetables and shuts the shops. Two countries have a half day besides
+  -- (the United Arab Emirates' Friday since 2022, Iran's Thursday), which the game does not model.
+  rest_days = {
+    default = { "saturday", "sunday" },
+    friday_saturday = {
+      days = { "friday", "saturday" }, main = "friday",
+      countries = { "SA", "EG", "KW", "QA", "BH", "OM", "JO", "IQ", "SY", "PS", "YE", "DZ", "LY", "SD", "BD", "MV" },
+    },
+    israel = { days = { "friday", "saturday" }, main = "saturday", countries = { "IL" } },
+    friday = { days = { "friday" }, countries = { "IR" } },
+    thursday_friday = { days = { "thursday", "friday" }, main = "friday", countries = { "AF" } },
+    saturday = { days = { "saturday" }, countries = { "NP" } },
+    brunei = { days = { "friday", "sunday" }, main = "friday", countries = { "BN" } },
+  },
+
+  -- Public holidays by country (issue #773): the map's, as this ruleset has none of its own; a place of no known
+  -- country keeps New Year's Day only. The main nationwide days of each, written from general knowledge rather
+  -- than checked against each country's law, and not every one: regional and municipal days are left
+  -- out, as are those by calendars the game does not have
+  -- (Orthodox Easter, Hebrew, Buddhist and most Hindu dates). Islamic dates are the tabular calendar's.
+  -- festival = true makes a day one of celebrations, for which the city holds a festival (docs/PEOPLE.md "City
+  -- events"); the days a region's calendar has a fair of its own for (Eid, the Lunar New Year, Diwali) go without.
+  public_holidays = {
+    { name = "New Year's Day", date = "01-01", not_in = { "AF", "BD", "BT", "EG", "ET", "IL", "IN", "IR", "LK", "NP", "OM", "PK", "QA", "SA", "YE" } },
+    { name = "Epiphany", date = "01-06", countries = { "AT", "CY", "ES", "FI", "GR", "HR", "IT", "PL", "SE", "SK" } },
+    { name = "Good Friday", easter = -2, countries = {
+      "AR", "AU", "BR", "CA", "CH", "CL", "CO", "CR", "CZ", "DE", "DK", "EE", "ES", "FI", "GB", "GH", "HK", "HU",
+      "ID", "IN", "IS", "KE", "LT", "LV", "NG", "NO", "NZ", "PE", "PH", "PT", "SE", "SG", "SK", "TZ", "UG", "ZA"
+    } },
+    { name = "Easter Monday", easter = 1, countries = {
+      "AT", "AU", "BE", "CH", "CI", "CZ", "DE", "DK", "FI", "FR", "GB", "GH", "HK", "HR", "HU", "IE", "IS", "IT",
+      "KE", "LT", "LU", "LV", "NG", "NL", "NO", "NZ", "PL", "SE", "SI", "SK", "SN", "TZ", "UG", "ZA"
+    } },
+    { name = "Labour Day", date = "05-01", countries = {
+      "AR", "AT", "BD", "BE", "BG", "BO", "BR", "CI", "CL", "CM", "CN", "CO", "CR", "CU", "CY", "CZ", "DE", "DZ",
+      "EC", "EE", "EG", "ES", "FI", "FR", "GH", "GR", "HK", "HR", "HU", "ID", "IQ", "IS", "IT", "JO", "KE", "KH",
+      "KR", "LA", "LB", "LK", "LT", "LU", "LV", "MA", "MM", "MT", "MV", "MX", "MY", "NG", "NO", "NP", "PE", "PH",
+      "PK", "PL", "PT", "PY", "RO", "RS", "SE", "SG", "SI", "SK", "SN", "SY", "TH", "TN", "TR", "TW", "TZ", "UA",
+      "UG", "UY", "VE", "VN", "ZA"
+    } },
+    { name = "Ascension Day", easter = 39, countries = { "AT", "BE", "CH", "DE", "DK", "FI", "FR", "ID", "IS", "LU", "NL", "NO", "SE", "SN" } },
+    { name = "Whit Monday", easter = 50, countries = { "AT", "BE", "CH", "DE", "DK", "FR", "HU", "IS", "LU", "NL", "NO", "SN" } },
+    { name = "Assumption Day", date = "08-15", countries = {
+      "AT", "BE", "CI", "CL", "CO", "CY", "ES", "FR", "GR", "HR", "IT", "LT", "LU", "MT", "PL", "PT", "RO", "SI",
+      "SN"
+    } },
+    { name = "All Saints' Day", date = "11-01", countries = { "AT", "BE", "CI", "CL", "CO", "ES", "FR", "HR", "HU", "IT", "LT", "LU", "PE", "PL", "PT", "SI", "SK", "SN" } },
+    { name = "Immaculate Conception Day", date = "12-08", countries = { "AR", "AT", "CL", "CO", "ES", "IT", "MT", "PE", "PT" } },
+    { name = "Christmas Day", date = "12-25", countries = {
+      "AR", "AT", "AU", "BE", "BG", "BN", "BO", "BR", "CA", "CH", "CI", "CL", "CM", "CO", "CR", "CU", "CY", "CZ",
+      "DE", "DK", "EC", "EE", "ES", "FI", "FR", "GB", "GH", "GR", "HK", "HR", "HU", "ID", "IE", "IN", "IS", "IT",
+      "JO", "KE", "KR", "LB", "LK", "LT", "LU", "LV", "MM", "MT", "MX", "MY", "NG", "NL", "NO", "NZ", "PE", "PH",
+      "PL", "PT", "PY", "RO", "SE", "SG", "SI", "SK", "SN", "SY", "TZ", "UA", "UG", "US", "UY", "VE", "ZA"
+    } },
+    { name = "Saint Stephen's Day", date = "12-26", countries = {
+      "AT", "CH", "CZ", "DE", "DK", "FI", "GR", "HR", "HU", "IE", "IS", "IT", "LT", "LU", "NL", "NO", "PL", "RO",
+      "SE", "SK"
+    } },
+    { name = "Boxing Day", date = "12-26", countries = { "AU", "GB", "GH", "HK", "KE", "NG", "NZ", "TZ", "UG" } },
+    -- The Islamic year.
+    { name = "Islamic New Year", islamic = "01-01", countries = { "AE", "BH", "BN", "DZ", "EG", "ID", "IQ", "JO", "KW", "LY", "MA", "MY", "OM", "SD", "SY", "TN", "YE" } },
+    { name = "Ashura", islamic = "01-10", countries = { "AF", "BH", "IQ", "IR", "LB", "PK" } },
+    { name = "The Prophet's Birthday", islamic = "03-12", countries = {
+      "AE", "BD", "BH", "BN", "DZ", "EG", "ID", "IN", "IQ", "JO", "KW", "LB", "LY", "MA", "MV", "MY", "NG", "OM",
+      "PK", "SD", "SN", "SY", "TN", "YE"
+    } },
+    { name = "Eid al-Fitr", islamic = "10-01", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "ET", "GH", "GM", "GN", "ID", "IN", "IQ", "IR", "JO",
+      "KE", "KG", "KM", "KW", "LB", "LK", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PH", "PK", "PS",
+      "QA", "SA", "SD", "SG", "SN", "SO", "SY", "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Fitr", islamic = "10-02", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "GM", "GN", "ID", "IQ", "IR", "JO", "KG", "KM", "KW",
+      "LB", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PK", "PS", "QA", "SA", "SD", "SN", "SO", "SY",
+      "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Adha", islamic = "12-10", countries = {
+      "AE", "AF", "AZ", "BD", "BH", "BN", "DJ", "DZ", "EG", "ET", "GH", "GM", "GN", "ID", "IN", "IQ", "IR", "JO",
+      "KG", "KM", "KW", "KZ", "LB", "LK", "LY", "MA", "ML", "MR", "MV", "MY", "NE", "NG", "OM", "PH", "PK", "PS",
+      "QA", "SA", "SD", "SG", "SN", "SO", "SY", "TJ", "TM", "TN", "TR", "TZ", "UG", "UZ", "YE"
+    } },
+    { name = "Eid al-Adha", islamic = "12-11", countries = {
+      "AE", "AF", "BD", "BH", "BN", "DZ", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "MV", "OM", "PK", "PS", "QA",
+      "SA", "SD", "SY", "TN", "TR", "YE"
+    } },
+    { name = "Nowruz", date = "03-21", countries = { "AZ", "IR", "KG", "KZ", "TJ", "TM", "UZ" } },
+    -- East, South-East and South Asia.
+    { name = "Lunar New Year's Eve", chinese_new_year = -1, countries = { "CN", "KR", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 0, countries = { "BN", "CN", "HK", "ID", "KR", "MY", "PH", "SG", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 1, countries = { "CN", "HK", "KR", "MY", "SG", "TW", "VN" } },
+    { name = "Lunar New Year", chinese_new_year = 2, countries = { "CN", "HK", "TW", "VN" } },
+    { name = "Diwali", diwali = 0, countries = { "IN", "LK", "MY", "SG" } },
+    { name = "New Year festival", date = "04-13", countries = { "TH" } },
+    { name = "New Year festival", date = "04-14", countries = { "KH", "LA", "TH" } },
+    { name = "New Year festival", date = "04-15", countries = { "KH", "LA", "TH" } },
+    { name = "New Year festival", date = "04-16", countries = { "KH", "LA" } },
+    { name = "Coming of Age Day", month = 1, weekday = "monday", week = 2, countries = { "JP" } },
+    { name = "National Foundation Day", date = "02-11", substitute = "next_monday", countries = { "JP" } },
+    { name = "The Emperor's Birthday", date = "02-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Vernal Equinox Day", date = "03-20", substitute = "next_monday", countries = { "JP" } },
+    { name = "Showa Day", date = "04-29", substitute = "next_monday", countries = { "JP" } },
+    { name = "Constitution Day", date = "05-03", countries = { "JP" } },
+    { name = "Greenery Day", date = "05-04", substitute = "next_monday", countries = { "JP" } },
+    { name = "Children's Day", date = "05-05", substitute = "next_monday", countries = { "JP" } },
+    { name = "Marine Day", month = 7, weekday = "monday", week = 3, countries = { "JP" } },
+    { name = "Mountain Day", date = "08-11", substitute = "next_monday", countries = { "JP" } },
+    { name = "Respect for the Aged Day", month = 9, weekday = "monday", week = 3, countries = { "JP" } },
+    { name = "Autumnal Equinox Day", date = "09-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Sports Day", month = 10, weekday = "monday", week = 2, countries = { "JP" } },
+    { name = "Culture Day", date = "11-03", substitute = "next_monday", countries = { "JP" } },
+    { name = "Labour Thanksgiving Day", date = "11-23", substitute = "next_monday", countries = { "JP" } },
+    { name = "Independence Movement Day", date = "03-01", countries = { "KR" } },
+    { name = "Children's Day", date = "05-05", countries = { "KR" } },
+    { name = "Memorial Day", date = "06-06", countries = { "KR" } },
+    { name = "National Foundation Day", date = "10-03", countries = { "KR" } },
+    { name = "Hangul Day", date = "10-09", countries = { "KR" } },
+    -- The United Kingdom, Ireland, the United States, Canada and Australia.
+    { name = "Early May bank holiday", month = 5, weekday = "monday", week = 1, countries = { "GB", "IE" } },
+    { name = "Spring bank holiday", month = 5, weekday = "monday", week = -1, countries = { "GB" } },
+    { name = "Summer bank holiday", month = 8, weekday = "monday", week = -1, countries = { "GB" } },
+    { name = "August holiday", month = 8, weekday = "monday", week = 1, countries = { "IE", "IS" } },
+    { name = "October holiday", month = 10, weekday = "monday", week = -1, countries = { "IE" } },
+    { name = "Memorial Day", month = 5, weekday = "monday", week = -1, countries = { "US" } },
+    { name = "Labour Day", month = 9, weekday = "monday", week = 1, countries = { "CA", "US" } },
+    { name = "Thanksgiving", month = 11, weekday = "thursday", week = 4, countries = { "US" } },
+    { name = "Thanksgiving", month = 10, weekday = "monday", week = 2, countries = { "CA" } },
+    { name = "Anzac Day", date = "04-25", countries = { "AU", "NZ" } },
+    -- Each country's own day, one of celebrations.
+    { name = "National Day", festival = true, dates = {
+      AE = "12-02", AT = "10-26", AU = "01-26", BE = "07-21", BG = "03-03", BH = "12-16", BN = "02-23",
+      CA = "07-01", CH = "08-01", CM = "05-20", CN = "10-01", CZ = "10-28", DE = "10-03", EG = "07-23",
+      ES = "10-12", FR = "07-14", GR = "03-25", HK = "10-01", HR = "05-30", HU = "08-20", IE = "03-17",
+      IR = "02-11", IS = "06-17", IT = "06-02", KR = "08-15", KW = "02-25", LA = "12-02", LU = "06-23",
+      MY = "08-31", NL = "04-27", NO = "05-17", NZ = "02-06", OM = "11-18", PT = "06-10", QA = "12-18",
+      RO = "12-01", RS = "02-15", SA = "09-23", SE = "06-06", SG = "08-09", SI = "06-25", SK = "09-01",
+      TH = "12-05", TR = "10-29", TW = "10-10", VN = "09-02", ZA = "04-27"
+    } },
+    { name = "Independence Day", festival = true, dates = {
+      AR = "07-09", BD = "03-26", BO = "08-06", BR = "09-07", CI = "08-07", CL = "09-18", CO = "07-20",
+      CR = "09-15", CY = "10-01", DZ = "07-05", EC = "08-10", EE = "02-24", FI = "12-06", GH = "03-06",
+      ID = "08-17", IN = "08-15", JO = "05-25", KE = "12-12", KH = "11-09", LB = "11-22", LK = "02-04",
+      LT = "02-16", LV = "11-18", MA = "11-18", MM = "01-04", MT = "09-21", MV = "07-26", MX = "09-16",
+      NG = "10-01", PE = "07-28", PH = "06-12", PK = "08-14", PL = "11-11", PY = "05-15", SN = "04-04",
+      TN = "03-20", TZ = "12-09", UA = "08-24", UG = "10-09", US = "07-04", UY = "08-25", VE = "07-05"
+    } },
+    { name = "Republic Day", dates = { IN = "01-26", KZ = "10-25", TN = "07-25" } },
   },
 }

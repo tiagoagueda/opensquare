@@ -4,6 +4,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Notifications;
@@ -285,6 +286,13 @@ namespace OpenSquare.UI
                 setup.ConstructionSpeed = Scenarios.Current.ConstructionSpeed ?? setup.ConstructionSpeed;
             }
 
+            // The challenge modifiers (#654): the packages are loaded, so the plugins' are known too. None in the editor.
+            // The code that starts this same city (#658) says what was chosen, before the modifiers change it.
+            setup.Modifiers = editor ? System.Array.Empty<string>() : GoalModifiers.Of(setup.Modifiers, GoalModifiers.All()).Select(m => m.Id).ToArray();
+            if (!(map.Source is Core.Terrain.ProceduralHeightSource) || mapFolder != null) setup.Modifiers = setup.Modifiers.Where(m => m != GoalModifiers.Island).ToArray();
+            string challengeCode = editor ? string.Empty : ChallengeCodes.Of(setup, map, mapFolder, scenarioOwnMap);
+            GoalModifiers.Apply(setup);
+
             // A starting city goes on from the day it was made on: its buildings and people have dates.
             if (startingCity != null) setup.StartCalendarMs = startingCity.Header.CalendarMs;
 
@@ -302,7 +310,7 @@ namespace OpenSquare.UI
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
-            Core.Saving.GameRegions.Apply(GameSetup.Current);
+            Core.Saving.GameRegions.Apply(GameSetup.Current, map); // the map is opened below
             GameSession.IsScenarioEditor = editor;
             UserSettings.Current.ReloadLanguage(); // the game's packages may bring translations
             ResetClock(setup);
@@ -322,6 +330,13 @@ namespace OpenSquare.UI
                 CommandQueue.Clear();
                 return false;
             }
+
+            // The game's goals (#654, #658), after a starting city's sections: those were its author's.
+            GoalRunSession.Current = editor
+                ? new GoalRun()
+                : GoalRun.Start(GoalModifiers.Of(setup.Modifiers, GoalModifiers.All()), challengeCode,
+                    (int)Core.Calendar.GameCalendar.MonthNumber(setup.StartCalendarMs), setup.ChallengeYears);
+            if (startingCity != null) Core.Economy.EconomySession.Current?.HomeBudget.CutStartingCity(); // its budget was the author's (#654)
 
             NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Notable,
                 // TRANSLATORS: A text in the game flow. {0} is the city name or
@@ -1023,6 +1038,8 @@ namespace OpenSquare.UI
             // No utility solve yet (#445): the last one was another world's, by its entities, and billing,
             // costs, firms and growth read it until the new world's first solve.
             OpenSquare.Simulation.Utilities.UtilityStatus.Clear();
+            // No modifiers, code or score until the new game sets its own, or a save reads them (#654, #658).
+            GoalRunSession.Reset();
             // Every region shows until the new game chooses its own, or a save reads them (#962).
             Core.Saving.GameRegions.Apply(null);
         }

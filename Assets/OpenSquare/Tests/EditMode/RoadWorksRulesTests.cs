@@ -119,5 +119,33 @@ namespace OpenSquare.Tests
                 Assert.That(first[i] ^ second[i], Is.True, $"strip {i}");
             }
         }
+
+        [Test]
+        public void NoPhaseClosesTheOnlyLaneOrEveryLaneAtOnce()
+        {
+            // Both lanes in the left half, beside parking: by halves of the road they would close together (#730).
+            LaneType[] types = { LaneType.Driving, LaneType.Driving, LaneType.Median, LaneType.Parking, LaneType.Sidewalk };
+            LaneDirection[] dirs = { LaneDirection.Backward, LaneDirection.Forward, LaneDirection.Both, LaneDirection.Forward, LaneDirection.Both };
+            LaneType[] one = { LaneType.Sidewalk, LaneType.Driving, LaneType.Sidewalk };
+            LaneDirection[] oneWay = { LaneDirection.Both, LaneDirection.Forward, LaneDirection.Both };
+            for (int phase = 0; phase < 2; phase++)
+            {
+                bool[] closed = RoadWorksRules.ClosedStrips(types, dirs, phase);
+                Assert.That(closed[0] ^ closed[1], Is.True, $"phase {phase}: one direction open");
+                Assert.That(RoadWorksRules.ClosedStrips(one, oneWay, phase)[1], Is.False, $"phase {phase}: an only lane stays open");
+            }
+        }
+
+        [Test]
+        public void KeepingALaneOpenCostsATenthMoreAndTakesAQuarterLonger()
+        {
+            var rules = new RoadWorksRules();
+            Assert.That(rules.TrafficManagementCents(1_000_00, true), Is.EqualTo(100_00));
+            Assert.That(rules.TrafficManagementCents(1_000_00, false), Is.EqualTo(0), "a closed road needs none");
+            Assert.That(rules.TrafficManagementCents(-5, true), Is.EqualTo(0));
+            int open = rules.RebuildDays(RoadClass.Local, 800, 10, true), shut = rules.RebuildDays(RoadClass.Local, 800, 10, false);
+            Assert.That(shut, Is.EqualTo(22));
+            Assert.That(open, Is.EqualTo(28), "27.5 days");
+        }
     }
 }

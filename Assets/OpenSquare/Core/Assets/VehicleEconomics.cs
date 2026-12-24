@@ -125,10 +125,10 @@ namespace OpenSquare.Core.Assets
             return (s.PrimaryMilliPerKm * metres / 1000, secondary);
         }
 
-        /// <summary>Seconds a stop takes for this many people boarding and alighting, spread over the doors (at least one).</summary>
+        /// <summary>Seconds a stop takes for this many people boarding and alighting, spread over the door channels (at least one per doorway).</summary>
         public static long DwellSeconds(VehicleSpec s, int boarding, int alighting)
         {
-            int doors = Math.Max(1, s.Doors);
+            int doors = Math.Max(Math.Max(1, s.Doors), s.BoardingChannels); // streams through the doors, by their width (#1368, X15)
             long perPersonMs = (long)Math.Round(s.BoardingSeconds * 1000, MidpointRounding.AwayFromZero);
             long busiestDoor = (Math.Max(0, boarding) + Math.Max(0, alighting) + doors - 1) / doors;
             return (busiestDoor * perPersonMs + 999) / 1000;

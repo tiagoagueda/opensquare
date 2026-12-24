@@ -25,6 +25,12 @@ namespace OpenSquare.Core.Geology
         /// </summary>
         public float Base { get; set; }
 
+        /// <summary>
+        /// What the landforms of an invented map (issue #961) make of the unit at a point: (x, z, height, unit the
+        /// rock and the landscape give) to the unit there. Null for every map without them.
+        /// </summary>
+        public Func<float, float, float, GeologyUnit, GeologyUnit> Landforms { get; set; }
+
         /// <summary>Spacing of province centres, metres.</summary>
         public const double ProvinceSize = 18_000.0;
 
@@ -99,8 +105,14 @@ namespace OpenSquare.Core.Geology
             return GeologyUnit.MarlBasin;
         }
 
-        /// <summary>The unit at a point, landscape included.</summary>
+        /// <summary>The unit at a point, landscape and landforms included.</summary>
         public GeologyUnit UnitAt(float x, float z)
+        {
+            GeologyUnit unit = NaturalAt(x, z);
+            return Landforms == null ? unit : Landforms(x, z, m_Height(x, z), unit);
+        }
+
+        GeologyUnit NaturalAt(float x, float z)
         {
             GeologyUnit province = ProvinceAt(x, z);
             float h = m_Height(x, z);

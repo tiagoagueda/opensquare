@@ -7,6 +7,7 @@ type = "vehicle"
 zones = []
 model = "model.glb"
 model_units = "m"
+picture = "picture.png"
 width_m = 4.31
 depth_m = 10.44
 height_m = 2.8

@@ -77,7 +77,8 @@ namespace OpenSquare.Simulation.Services
             return state;
         }
 
-        struct Fan
+        /// <summary>Someone who might go to an event (the city's too: <see cref="CityEventSystem"/>, issue #761).</summary>
+        internal struct Fan
         {
             public Entity Household;
             public Household Home;
@@ -114,43 +115,8 @@ namespace OpenSquare.Simulation.Services
             int sampleEvery = math.max(1, exchange.SampleEvery);
             long dayStart = (long)day * GameCalendar.MsPerDay;
 
-            // Who is away from home when: from the day's schedule (trips out until the trip home).
-            var away = new Dictionary<ulong, List<(long from, long to)>>();
-            var open = new Dictionary<ulong, long>();
-            DynamicBuffer<ScheduledTrip> schedule = em.GetBuffer<ScheduledTrip>(people);
-            for (int i = math.max(0, exchange.Cursor); i < schedule.Length; i++)
-            {
-                TripRequest t = schedule[i].Trip;
-                if (t.Purpose == TripPurpose.Home)
-                {
-                    long from = open.TryGetValue(t.PersonId, out long o) ? o : long.MinValue;
-                    open.Remove(t.PersonId);
-                    AddAway(away, t.PersonId, from, t.DepartCalendarMs);
-                }
-                else if (!open.ContainsKey(t.PersonId))
-                {
-                    open[t.PersonId] = t.DepartCalendarMs;
-                }
-            }
-
-            foreach (KeyValuePair<ulong, long> kv in open) AddAway(away, kv.Key, kv.Value, long.MaxValue);
-
-            // Everyone who might go, households in id order.
-            var fans = new List<Fan>();
-            using (NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp))
-            {
-                foreach (Entity e in households)
-                {
-                    Household h = em.GetComponentData<Household>(e);
-                    if (h.IsHomeless) continue;
-                    DynamicBuffer<Person> members = em.GetBuffer<Person>(e);
-                    for (int i = 0; i < members.Length; i++)
-                    {
-                        if (Demography.AgeOn(members[i].BirthDay, day) >= SportsEvents.MinAge)
-                            fans.Add(new Fan { Household = e, Home = h, PersonId = members[i].Id });
-                    }
-                }
-            }
+            Dictionary<ulong, List<(long from, long to)>> away = Away(em, people);
+            List<Fan> fans = Fans(em, day);
 
             int weatherPercent = 100;
             if (Core.Sky.WeatherOutlook.TryForDay(em, day, clock.WorldSeed, out Core.Sky.WeatherState outlook))
@@ -222,7 +188,55 @@ namespace OpenSquare.Simulation.Services
             return held;
         }
 
-        static TripRequest Trip(in Fan f, ulong personId, PlaceRef from, PlaceRef to, TripPurpose purpose, long departMs, bool car, int weight) =>
+        /// <summary>Who is away from home when: from the day's schedule (trips out until the trip home).</summary>
+        internal static Dictionary<ulong, List<(long from, long to)>> Away(EntityManager em, Entity people)
+        {
+            TripExchange exchange = em.GetComponentData<TripExchange>(people);
+            var away = new Dictionary<ulong, List<(long from, long to)>>();
+            var open = new Dictionary<ulong, long>();
+            DynamicBuffer<ScheduledTrip> schedule = em.GetBuffer<ScheduledTrip>(people);
+            for (int i = math.max(0, exchange.Cursor); i < schedule.Length; i++)
+            {
+                TripRequest t = schedule[i].Trip;
+                if (t.Purpose == TripPurpose.Home)
+                {
+                    long from = open.TryGetValue(t.PersonId, out long o) ? o : long.MinValue;
+                    open.Remove(t.PersonId);
+                    AddAway(away, t.PersonId, from, t.DepartCalendarMs);
+                }
+                else if (!open.ContainsKey(t.PersonId))
+                {
+                    open[t.PersonId] = t.DepartCalendarMs;
+                }
+            }
+
+            foreach (KeyValuePair<ulong, long> kv in open) AddAway(away, kv.Key, kv.Value, long.MaxValue);
+            return away;
+        }
+
+        /// <summary>Everyone who might go to an event, households in id order.</summary>
+        internal static List<Fan> Fans(EntityManager em, int day)
+        {
+            var fans = new List<Fan>();
+            using (NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp))
+            {
+                foreach (Entity e in households)
+                {
+                    Household h = em.GetComponentData<Household>(e);
+                    if (h.IsHomeless) continue;
+                    DynamicBuffer<Person> members = em.GetBuffer<Person>(e);
+                    for (int i = 0; i < members.Length; i++)
+                    {
+                        if (Demography.AgeOn(members[i].BirthDay, day) >= SportsEvents.MinAge)
+                            fans.Add(new Fan { Household = e, Home = h, PersonId = members[i].Id });
+                    }
+                }
+            }
+
+            return fans;
+        }
+
+        internal static TripRequest Trip(in Fan f, ulong personId, PlaceRef from, PlaceRef to, TripPurpose purpose, long departMs, bool car, int weight) =>
             new TripRequest
             {
                 Household = f.Household,
@@ -242,7 +256,7 @@ namespace OpenSquare.Simulation.Services
             list.Add((from, to));
         }
 
-        static bool Busy(Dictionary<ulong, List<(long from, long to)>> away, ulong person, long from, long to)
+        internal static bool Busy(Dictionary<ulong, List<(long from, long to)>> away, ulong person, long from, long to)
         {
             if (!away.TryGetValue(person, out List<(long from, long to)> list)) return false;
             foreach ((long a, long b) in list)
@@ -254,7 +268,7 @@ namespace OpenSquare.Simulation.Services
         }
 
         /// <summary>Puts the event trips into the day's schedule, in departure order, numbered again as <see cref="DayPlanSystem"/> numbers them.</summary>
-        static void Merge(EntityManager em, Entity people, List<TripRequest> added, int day)
+        internal static void Merge(EntityManager em, Entity people, List<TripRequest> added, int day)
         {
             TripExchange exchange = em.GetComponentData<TripExchange>(people);
             DynamicBuffer<ScheduledTrip> schedule = em.GetBuffer<ScheduledTrip>(people);

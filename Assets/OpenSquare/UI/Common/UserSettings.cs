@@ -50,6 +50,9 @@ namespace OpenSquare.UI
         /// <summary>Areas the news ticker does not read out; the timeline still shows them (docs/UI.md "News ticker").</summary>
         public NotificationArea[] TickerMutedAreas = Array.Empty<NotificationArea>();
 
+        /// <summary>Life events and rare surprises are told in the feed (#759, #789, docs/PEOPLE.md "News of the city's people").</summary>
+        public bool SurprisesAndLifeEvents = true;
+
         /// <summary>Opening a saved city shows what happened while it was last played (docs/UI.md "Since you last played").</summary>
         public bool SinceLastPlayed = true;
 
@@ -205,6 +208,10 @@ namespace OpenSquare.UI
         /// <summary>Street names along the streets at close zoom (UI/Hud/StreetLabels.cs, issue #627).</summary>
         public bool ShowStreetNames = true;
 
+        // The journey planner's traveller (#717).
+        public bool JourneyCar = true;
+        public bool JourneyBike = true;
+
         /// <summary>The road menu's switch: streets picked there come bare, without their starter water main and power cable (issue #638).</summary>
         public bool BareStreets;
 
@@ -353,6 +360,10 @@ namespace OpenSquare.UI
         static void InstallAdvisorMutes() =>
             OpenSquare.Simulation.Advisors.AdvisorSystem.IsMuted = area => Current.IsAdvisorMuted(area);
 
+        /// <summary>The citizens' news (issues #759, #789) asks the current settings whether to tell it.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void InstallLifeNews() => OpenSquare.Core.People.LifeNews.Wanted = () => Current.SurprisesAndLifeEvents;
+
         /// <summary>Settings from before en-GB was the base ("en", "pt") are read as today's codes.</summary>
         public static string NormaliseLanguage(string code)
         {
@@ -391,6 +402,12 @@ namespace OpenSquare.UI
                 if (!json.Contains("\"" + nameof(Core.Terrain.ProceduralSettings.Reserves) + "\""))
                 {
                     settings.LastGround.Reserves = Core.Terrain.ReserveAmount.AFew;
+                }
+
+                // Settings from before landforms (#961) offer them, as a first game does.
+                if (!json.Contains("\"" + nameof(Core.Terrain.ProceduralSettings.Landforms) + "\""))
+                {
+                    settings.LastGround.Landforms = Core.Terrain.LandformsChoice.On;
                 }
 
                 // Settings from before the construction speed (#633) offer the new game's default.

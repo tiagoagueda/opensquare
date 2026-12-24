@@ -284,6 +284,39 @@ namespace OpenSquare.Simulation.Transport
         public Entity Stop;
     }
 
+    /// <summary>Which of a <see cref="LineCall"/>'s platforms the player pinned (A1). Saved as a byte: append only.</summary>
+    [System.Flags]
+    public enum LineCallFlags : byte
+    {
+        None = 0,
+        /// <summary>The player chose <see cref="LineCall.Platform"/>: the game keeps it even where it refuses (the line says why).</summary>
+        Pinned = 1,
+        /// <summary>The player chose <see cref="LineCall.PlatformBack"/>.</summary>
+        PinnedBack = 2,
+    }
+
+    /// <summary>
+    /// The platform a <see cref="BusLine"/> calls at at each of its stops (#1392, plan P6), beside <see cref="BusLineStop"/>
+    /// and in the same order (each names its stop): a call still names a station (or an old station's facility), and this says which of its
+    /// drawn platforms the trains stand at. The game picks a free one that fits the train and lies on the route, and
+    /// keeps it; the player may pin another (A1). <see cref="Platform"/> serves the way there and the termini,
+    /// <see cref="PlatformBack"/> the way back of a line there and back (null: the same). Null for a stop without drawn
+    /// platforms, or none chosen yet (an older save: chosen when the lines are next built).
+    /// <c>Simulation.Stations.LinePlatforms</c> keeps it; saved with the lines (<c>transport.facilities</c> version 19).
+    /// </summary>
+    [InternalBufferCapacity(0)]
+    public struct LineCall : IBufferElementData
+    {
+        /// <summary>The stop this call is at (the <see cref="BusLineStop"/> it goes with: a changed list of stops keeps the platforms of the stops still on it).</summary>
+        public Entity Stop;
+        public Entity Platform;
+        public Entity PlatformBack;
+        public LineCallFlags Flags;
+
+        public readonly bool Pinned => (Flags & LineCallFlags.Pinned) != 0;
+        public readonly bool PinnedBack => (Flags & LineCallFlags.PinnedBack) != 0;
+    }
+
     /// <summary>
     /// A <see cref="BusLine"/>'s own stops for its way back (#1321), from its far end to its first stop, where they are
     /// known (an imported line's); without it the line uses the stops across the street it finds

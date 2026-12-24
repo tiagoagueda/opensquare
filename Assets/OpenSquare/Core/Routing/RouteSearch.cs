@@ -36,6 +36,15 @@ namespace OpenSquare.Core.Routing
         public float FromHeight;
         public float ToHeight;
 
+        /// <summary>
+        /// The traveller needs step-free access (#1391, B2): only step-free ways (lifts, ramps, level walks) and level or
+        /// assisted boarding, the latter with its wait (<see cref="RouteEdge.StepFreeSeconds"/>).
+        /// </summary>
+        public bool StepFree;
+
+        /// <summary>Keep the nodes each leg passes (<see cref="RouteResult.PathNodes"/>), to draw the trip (#717); it changes nothing else.</summary>
+        public bool KeepPath;
+
         public RouteQuery(float fromX, float fromZ, float toX, float toZ, RouteModes modes)
         {
             FromX = fromX;
@@ -48,6 +57,8 @@ namespace OpenSquare.Core.Routing
             VehicleStart = false;
             FromHeight = float.NaN;
             ToHeight = float.NaN;
+            StepFree = false;
+            KeepPath = false;
         }
     }
 
@@ -73,12 +84,19 @@ namespace OpenSquare.Core.Routing
         public int AlightAt;
         public long BoardStop;
         public long AlightStop;
+
+        /// <summary>With <see cref="RouteQuery.KeepPath"/>: its nodes in <see cref="RouteResult.PathNodes"/>, from <see cref="PathStart"/> on.</summary>
+        public int PathStart;
+        public int PathCount;
     }
 
     /// <summary>The best trip a <see cref="RouteSearch"/> found: its legs in order and their totals.</summary>
     public sealed class RouteResult
     {
         public readonly List<RouteLeg> Legs = new List<RouteLeg>();
+
+        /// <summary>The graph nodes the legs pass, leg after leg (<see cref="RouteLeg.PathStart"/>); null unless the query kept them (<see cref="RouteQuery.KeepPath"/>).</summary>
+        public List<int> PathNodes;
 
         /// <summary>Door-to-door seconds, money (no fares) and generalised seconds (what was minimised; a single boarding carries no penalty).</summary>
         public float Seconds;
@@ -242,6 +260,7 @@ namespace OpenSquare.Core.Routing
         {
             costs ??= new RouteCosts();
             Clear();
+            m_StepFree = q.StepFree;
             RouteModes modes = q.Modes | RouteModes.Walk;
             bool transit = (modes & RouteModes.Transit) != 0;
             float access = q.AccessMetres > 0f ? q.AccessMetres : DefaultAccessMetres;
@@ -304,12 +323,12 @@ namespace OpenSquare.Core.Routing
                 {
                     ref readonly RouteEdge edge = ref m_Graph.Edge(e);
                     int to = edge.To;
-                    if (m_Done[to] || (edge.Kind == RouteEdgeKind.Board && !transit))
+                    if (m_Done[to] || (edge.Kind == RouteEdgeKind.Board && !transit) || (m_StepFree && float.IsPositiveInfinity(edge.StepFreeSeconds)))
                     {
                         continue;
                     }
 
-                    float c = cost + costs.Cost(edge, m_Graph, out float s, out float cents);
+                    float c = cost + EdgeCost(edge, costs, out float s, out float cents);
                     if (c < m_Cost[to] && c <= limit)
                     {
                         Touch(to);
@@ -324,7 +343,7 @@ namespace OpenSquare.Core.Routing
 
             m_HeapCount = 0;
             LastSettled = settled;
-            return bestEnd < 0 || bestCost > limit ? null : Trace(bestEnd, bestCost, bestSeconds, bestCents, costs);
+            return bestEnd < 0 || bestCost > limit ? null : Trace(bestEnd, bestCost, bestSeconds, bestCents, costs, q.KeepPath);
         }
 
         void AddStarts(RouteLayer layer, RouteEdgeKind kind, float x, float z, float radius, float walkPerMetre, RouteCosts costs, bool ends, float height = float.NaN)
@@ -384,7 +403,24 @@ namespace OpenSquare.Core.Routing
             }
         }
 
-        RouteResult Trace(int endNode, float cost, float seconds, float cents, RouteCosts costs)
+        // Whether the search under way is for a traveller who needs step-free access (#1391).
+        bool m_StepFree;
+
+        /// <summary>The edge's cost as <see cref="RouteCosts.Cost"/>, plus, for a step-free traveller, its wait for assistance (weighed as waiting).</summary>
+        float EdgeCost(in RouteEdge e, RouteCosts costs, out float seconds, out float cents)
+        {
+            float c = costs.Cost(e, m_Graph, out seconds, out cents);
+            if (m_StepFree && e.StepFreeSeconds > 0f)
+            {
+                if (float.IsPositiveInfinity(e.StepFreeSeconds)) return float.PositiveInfinity;
+                seconds += e.StepFreeSeconds;
+                c += e.StepFreeSeconds * costs.WaitWeight;
+            }
+
+            return c;
+        }
+
+        RouteResult Trace(int endNode, float cost, float seconds, float cents, RouteCosts costs, bool keepPath)
         {
             var edges = new List<RouteEdge>();
             int at = endNode;
@@ -399,14 +435,14 @@ namespace OpenSquare.Core.Routing
             edges.Reverse();
             edges.Add(m_Ends[endNode]);
 
-            var r = new RouteResult { Seconds = seconds, Cents = cents };
+            var r = new RouteResult { Seconds = seconds, Cents = cents, PathNodes = keepPath ? new List<int>() : null };
             float total = 0f;
             bool boarded = false;
             for (int i = 0; i < edges.Count; i++)
             {
                 RouteEdge e = edges[i];
                 bool door = i == 0 || i == edges.Count - 1;
-                float c = costs.Cost(e, m_Graph, out float s, out float money);
+                float c = EdgeCost(e, costs, out float s, out float money);
                 if (e.Kind == RouteEdgeKind.Board && !boarded)
                 {
                     // The first boarding is not a change.
@@ -448,6 +484,12 @@ namespace OpenSquare.Core.Routing
                     l.Cents += money;
                     l.Cost += c;
                     l.ToNode = door && i == edges.Count - 1 ? -1 : e.To;
+                    if (keepPath && e.To != e.From)
+                    {
+                        r.PathNodes.Add(e.To);
+                        l.PathCount++;
+                    }
+
                     r.Legs[last] = l;
                     continue;
                 }
@@ -479,6 +521,14 @@ namespace OpenSquare.Core.Routing
                     leg.LineId = wait.LineId;
                     leg.BoardAt = wait.BoardAt;
                     leg.BoardStop = wait.BoardStop;
+                }
+
+                if (keepPath)
+                {
+                    leg.PathStart = r.PathNodes.Count;
+                    r.PathNodes.Add(e.From);
+                    if (e.To != e.From) r.PathNodes.Add(e.To);
+                    leg.PathCount = r.PathNodes.Count - leg.PathStart;
                 }
 
                 r.Legs.Add(leg);

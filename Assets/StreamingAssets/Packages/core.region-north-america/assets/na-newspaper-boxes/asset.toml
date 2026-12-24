@@ -12,6 +12,7 @@ depth_m = 0.46
 height_m = 1.15
 storeys = 1
 icon = "newspaper"
+props_menu = true
 available = "1950"
 regions = ["north-america"]
 

@@ -1,0 +1,267 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Assets;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// Puts a located blueprint of a package down at its real place, as one (#1587, #1623; docs/design/BLUEPRINTS.md
+    /// sections 3, 7.1 and 8): a landmark in several pieces, each a unit that is an asset of its own. The command names
+    /// the blueprint and carries nothing else; every machine reads the same file of the same package and works out the
+    /// same places (section 13). Each unit goes through the map's projection as a located asset placed by itself does
+    /// (<see cref="PlaceAssetsCommand.EnqueueRealWorld"/>), so it stands exactly where its asset stood, its decks
+    /// joining its neighbours'. All or nothing: when one unit cannot stand, none is placed and
+    /// <see cref="Reason"/> says why. What stands is remembered as one placed blueprint
+    /// (<see cref="PlacedBlueprints"/>), which nobody moves or removes in parts.
+    /// <para>For now a blueprint is put down only at its real place, on a map made from it: by hand comes with the
+    /// keeper and the rules of who may change a landmark (section 9).</para>
+    /// </summary>
+    public sealed class PlaceBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    {
+        /// <summary>The blueprint's key in the catalogue: its package and file (<c>core.landmarks-portugal/blueprints/ponte-vasco-da-gama</c>).</summary>
+        public readonly string Key;
+
+        /// <summary>Units placed; 0 when the whole was refused (<see cref="Reason"/>).</summary>
+        public int Placed { get; private set; }
+
+        /// <summary>The number of the placed blueprint; 0 when refused.</summary>
+        public int BlueprintId { get; private set; }
+
+        /// <summary>The id of the first unit placed; 0 when none.</summary>
+        public int FirstId { get; private set; }
+
+        /// <summary>Why nothing was placed (translated), or null.</summary>
+        public string Reason { get; private set; }
+
+        public PlaceBlueprintCommand(string key)
+        {
+            Key = key;
+        }
+
+        /// <summary>The limits a key keeps to, checked for a peer's copy too (issue #500).</summary>
+        public string Validate() => CommandLimits.First(CommandLimits.Given("Key", Key), Key != null && !PlacedBlueprints.KeyFits(Key) ? "Key is empty or too long" : null);
+
+        /// <summary>Where its units would stand: a territorial office places them only inside its district (issue #327).</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            var places = new List<float2>();
+            List<UnitPlace> units = Units(out _, out _, out _);
+            if (units == null) return places;
+            foreach (UnitPlace u in units) places.Add(PlacedAssets.Snap(new float2((float)u.X, (float)u.Z)));
+            return places;
+        }
+
+        /// <summary>The blueprint and where its units stand on the open map; null with the reason when it does not stand there.</summary>
+        List<UnitPlace> Units(out BlueprintEntry entry, out BlueprintRefusal refusal, out string about)
+        {
+            about = string.Empty;
+            refusal = BlueprintRefusal.NotLocated;
+            entry = Key == null ? null : BlueprintCatalog.Current?.Find(Key);
+            if (entry?.Blueprint == null || AssetCatalog.Current == null) return null;
+            refusal = BlueprintRefusal.NotGeographic;
+            if (!MapSession.HasMap) return null;
+            MapDefinition d = MapSession.Current.Definition;
+            return entry.Blueprint.UnitsOnMap(AssetCatalog.Current, d.CentreLatitude, d.CentreLongitude, d.Width, d.Length, out refusal, out about);
+        }
+
+        /// <summary>
+        /// Queues every located blueprint of the loaded packages that stands on the map <paramref name="d"/>
+        /// (<see cref="LocatedBlueprints.On"/>), for a new game on a real map; the located assets they stand in for go
+        /// into <paramref name="stoodIn"/>, for the caller to leave out. Returns how many were queued.
+        /// </summary>
+        public static int EnqueueRealWorld(MapDefinition d, HashSet<uint> stoodIn)
+        {
+            if (!d.IsGeographic || AssetCatalog.Current == null) return 0;
+            var said = new List<string>();
+            int count = 0;
+            foreach (LocatedBlueprints.Standing s in LocatedBlueprints.On(BlueprintCatalog.Current, AssetCatalog.Current, d.CentreLatitude, d.CentreLongitude, d.Width, d.Length, stoodIn, said))
+            {
+                if (!PlacedBlueprints.KeyFits(s.Entry.Key))
+                {
+                    said.Add($"{s.Entry.Key}: not placed: its key is too long to remember");
+                    continue;
+                }
+
+                CommandQueue.Enqueue(new PlaceBlueprintCommand(s.Entry.Key));
+                count++;
+            }
+
+            foreach (string line in said) UnityEngine.Debug.LogWarning("OpenSquare: blueprint " + line);
+            return count;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            List<UnitPlace> units = Units(out BlueprintEntry entry, out BlueprintRefusal refusal, out string about);
+            if (entry?.Blueprint == null)
+            {
+                Reason = Translations.T("That blueprint is not in the loaded packages.");
+                return;
+            }
+
+            Blueprint blueprint = entry.Blueprint;
+            if (units == null)
+            {
+                Reason = Refused(refusal, about);
+                return;
+            }
+
+            // At its real place it stands once, whether or not its landmark is unique.
+            if (PlacedBlueprints.IsOnMap(entityManager, Key))
+            {
+                // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is its name
+                Reason = Translations.T("{0} already stands in this city.", Translations.T(blueprint.Name));
+                return;
+            }
+
+            // The landmark's own years win over its units' (section 4.1): before its year it is absent.
+            if (AssetCalendar.TryNow(entityManager, out long now) && !StandsIn(blueprint.Landmark, now))
+            {
+                // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is its name
+                Reason = Translations.T("{0} does not stand in this year.", Translations.T(blueprint.Name));
+                return;
+            }
+
+            // All or nothing: a unit that stands once in a city must not stand already.
+            foreach (UnitPlace u in units)
+            {
+                if (!u.Asset.Definition.Unique || !PlaceAssetsCommand.IsOnMap(entityManager, u.Asset.Key)) continue;
+                // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
+                Reason = Translations.T("{0} is not put down: its piece {1} already stands in this city.", Translations.T(blueprint.Name), Translations.T(u.Asset.Definition.Name));
+                return;
+            }
+
+            MapDefinition d = MapSession.Current.Definition;
+            var record = new List<(string, int)>(units.Count);
+            foreach (UnitPlace u in units)
+            {
+                // Kept as a located asset placed by itself is: the centimetre, the hundredth of a degree, the map's frame there (#951).
+                float2 p = PlacedAssets.Snap(new float2((float)u.X, (float)u.Z));
+                float yaw = PlacedAssets.SnapYaw((float)u.Heading);
+                PlacementFrame frame = u.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, yaw);
+                if (frame.IsIdentity || !frame.IsPlausible) frame = PlacementFrame.Identity;
+                int id = PlaceAssetsCommand.Stand(entityManager, u.Asset, p, yaw, frame, 1f, null);
+                record.Add((u.Id, id));
+                if (Placed == 0) FirstId = id;
+                Placed++;
+            }
+
+            BlueprintId = PlacedBlueprints.Add(entityManager, Key, entry.PackageVersion, record);
+        }
+
+        /// <summary>Whether a landmark stands on a calendar day by its own <c>since</c> and <c>until</c>.</summary>
+        public static bool StandsIn(LandmarkInfo landmark, long calendarMs)
+        {
+            if (landmark == null) return true;
+            AssetDate day = AssetAvailability.DayOf(Core.Calendar.GameCalendar.ToDate(calendarMs));
+            if (landmark.Since is AssetDate since && AssetDate.CompareShared(day, since) < 0) return false;
+            if (landmark.Until is AssetDate until && AssetDate.CompareShared(day, until) >= 0) return false;
+            return true;
+        }
+
+        /// <summary>A refusal as the player reads it.</summary>
+        static string Refused(BlueprintRefusal refusal, string about)
+        {
+            switch (refusal)
+            {
+                case BlueprintRefusal.NotGeographic:
+                    return Translations.T("It stands only at its real place, on a map made from it.");
+                case BlueprintRefusal.NotOnThisMap:
+                    return Translations.T("Its real place is not on this map.");
+                case BlueprintRefusal.PartOffMap:
+                    return Translations.T("Part of it would be off the map.");
+                case BlueprintRefusal.MissingAsset:
+                    // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
+                    return Translations.T("A piece of it is not in the loaded packages: {0}", about);
+                case BlueprintRefusal.NotLocated:
+                    return Translations.T("That blueprint has no real place to stand at.");
+                default:
+                    // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
+                    return Translations.T("It cannot be put down: {0}", LocatedBlueprints.Text(refusal, about));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Removes a placed blueprint as a whole, by its number (#1623; docs/design/BLUEPRINTS.md section 8.1, "one
+    /// removal"): every unit goes, with its decks, and the record with them. Refused as a single asset's removal is:
+    /// when a line of the state's is buried under a deck (#818), or a platform (#1388) or a loading place (#1363)
+    /// is drawn beside a deck's track.
+    /// </summary>
+    public sealed class RemoveBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand
+    {
+        [Net.RulesOnly] public readonly bool Editor = Core.GameSession.IsScenarioEditor;
+
+        /// <summary>Done as the state: needs <c>state.grid</c> when a line of the state's would go with a deck.</summary>
+        public bool AsState { get; set; }
+
+        /// <summary>The placed blueprint's number (<see cref="PlacedBlueprint.Id"/>).</summary>
+        public readonly int Id;
+
+        /// <summary>Units removed; 0 when refused.</summary>
+        public int Removed { get; private set; }
+
+        /// <summary>Why nothing was removed (translated), or null.</summary>
+        public string Reason { get; private set; }
+
+        public RemoveBlueprintCommand(int id)
+        {
+            Id = id;
+        }
+
+        public string Validate() => CommandLimits.Range("Id", Id, 1, int.MaxValue);
+
+        static HashSet<int> UnitsOf(EntityManager em, int id)
+        {
+            var ids = new HashSet<int>();
+            PlacedBlueprints.Record record = PlacedBlueprints.Find(em, id);
+            if (record == null) return ids;
+            foreach ((string _, int assetId) in record.Units) ids.Add(assetId);
+            return ids;
+        }
+
+        public IEnumerable<string> PermissionsIn(EntityManager em)
+        {
+            yield return Core.Politics.Permissions.PropsPlace;
+            if (AsState && !Editor && Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, UnitsOf(em, Id)) != null)
+            {
+                yield return Core.Politics.Permissions.StateGrid;
+            }
+        }
+
+        /// <summary>Where its units stand: an office may remove it only when all of it is in its district.</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            var places = new List<float2>();
+            HashSet<int> ids = UnitsOf(em, Id);
+            foreach (PlacedAsset a in PlacedAssets.All(em))
+            {
+                if (ids.Contains(a.Id)) places.Add(a.Position);
+            }
+
+            return places;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            HashSet<int> ids = UnitsOf(entityManager, Id);
+            if (ids.Count == 0)
+            {
+                Reason = Translations.T("There is no landmark with that number.");
+                return;
+            }
+
+            if (!Editor && !AsState && (Reason = Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(entityManager, ids)) != null) return;
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, ids)
+                ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, ids)) != null) return;
+
+            // The record goes with its last unit (PlacedBlueprints.Forget).
+            Removed = PlacedAssets.Remove(entityManager, ids);
+        }
+    }
+}

@@ -32,7 +32,19 @@ namespace OpenSquare.Core.Transport
             Bays = Math.Max(0, bays);
             OffStreet = offStreet;
             Boarding = boarding;
+            ForTrams = false;
         }
+
+        /// <summary>
+        /// A drawn street stop's berths (#1401, C8): trams take them too, a tram a berth, standing one behind the other
+        /// along the stop from its front; further trams queue behind, doors shut. Old stops' bays are for buses only.
+        /// </summary>
+        public readonly bool ForTrams;
+
+        StopBerths(int bays, bool offStreet, Transit.StopBoarding boarding, bool forTrams) : this(bays, offStreet, boarding) => ForTrams = forTrams;
+
+        /// <summary>The berths of a drawn street stop (#1401, C8): <paramref name="berths"/> at the kerb or platform (at least one), for buses and trams.</summary>
+        public static StopBerths Drawn(int berths, Transit.StopBoarding boarding = default) => new StopBerths(Math.Max(1, berths), false, boarding, true);
 
         /// <summary>No limit: any number of buses stand at once.</summary>
         public static readonly StopBerths Unlimited = new StopBerths(0, false);

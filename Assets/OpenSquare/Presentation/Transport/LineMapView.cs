@@ -108,7 +108,7 @@ namespace OpenSquare.Presentation.Transport
 
         Mesh m_Mesh;
         uint m_Version = uint.MaxValue;
-        (uint monorails, uint ferries, uint ropeways, uint funiculars, uint helicopters) m_OtherVersions;
+        (uint monorails, uint ferries, uint ropeways, uint funiculars, uint helicopters, uint seaplanes, uint bases) m_OtherVersions;
         uint m_Terrain = uint.MaxValue;
         FareZones m_Zones;
         readonly List<BusService.Line> m_Running = new List<BusService.Line>();
@@ -199,7 +199,9 @@ namespace OpenSquare.Presentation.Transport
             uint version = TransportEditor.Version(em);
             FareZones zones = ZonesInForce(em);
             HeliShuttleSystem helicopters = HeliShuttleSystem.Of(world);
-            var others = (MonorailEditor.Version(em), FerryEditor.Version(em), RopewayEditor.Version(em), FunicularLines.Version, helicopters?.Lines.Version ?? 0u);
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(world);
+            var others = (MonorailEditor.Version(em), FerryEditor.Version(em), RopewayEditor.Version(em), FunicularLines.Version, helicopters?.Lines.Version ?? 0u,
+                seaplanes?.Lines.Version ?? 0u, seaplanes?.Book.Revision ?? 0u);
             // The ribbons and the zones' outlines lie on the ground: drawn again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             if (version != m_Version || Changed(service) || !SameZones(zones, m_Zones) || !others.Equals(m_OtherVersions) || terrain != m_Terrain)
@@ -353,6 +355,10 @@ namespace OpenSquare.Presentation.Transport
                     if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
                         drawn.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
+                    }
+                    else if (OpenSquare.Simulation.Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 station))
+                    {
+                        drawn.Stops.Add(station); // a drawn station (#1392)
                     }
                 }
 
@@ -597,9 +603,31 @@ namespace OpenSquare.Presentation.Transport
         static int ToHex(Rgb c) =>
             ((int)System.Math.Round(math.saturate(c.R) * 255f) << 16) | ((int)System.Math.Round(math.saturate(c.G) * 255f) << 8) | (int)System.Math.Round(math.saturate(c.B) * 255f);
 
-        /// <summary>Adds the monorails, ferries, cable cars, funiculars and helicopter shuttles to the lines drawn (issue #829), by kind, then number.</summary>
+        /// <summary>The seaplane lines (issue #1437), along the way they fly between their bases.</summary>
+        static void AddSeaplanes(EntityManager em)
+        {
+            SeaplaneSystem system = SeaplaneSystem.Of(em.World);
+            if (system == null) return;
+            foreach (SeaplaneLine l in system.Lines.Lines)
+            {
+                Core.Air.SeaplaneBase from = system.Book.Find(l.FromBase), to = system.Book.Find(l.ToBase);
+                if (from == null || to == null) continue;
+                HeliRoute route = SeaplaneSystem.RouteOf(em.World, new SeaplaneStop(from).Pad, new SeaplaneStop(to).Pad);
+                var points = new List<(float x, float y, float z, bool stop)>(route.Points.Count);
+                for (int i = 0; i < route.Points.Count; i++)
+                {
+                    (float x, float z) = route.Points[i];
+                    points.Add((x, RopewayEditor.Ground(x, z), z, i == 0 || i == route.Points.Count - 1));
+                }
+
+                AddOther(em, NamedLineKind.Seaplane, TransitMode.Ferry, l.Number, l.ColourRgb, LineMapShapes.Chain(points), l.Name);
+            }
+        }
+
+        /// <summary>Adds the monorails, ferries, cable cars, funiculars, helicopter shuttles and seaplanes to the lines drawn (issue #829), by kind, then number.</summary>
         void AddOtherKinds(EntityManager em)
         {
+            AddSeaplanes(em);
             foreach ((Entity e, MonorailLine l) in MonorailEditor.Lines(em))
             {
                 var points = new List<(float x, float y, float z, bool stop)>();

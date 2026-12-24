@@ -1032,6 +1032,7 @@ platforms = {
   stairs = { step_rise = 0.15, ... },
   crowding = { comfortable = 0.93, ... },
   street_stops = { berth_gap = 3, ... },
+  fares = { bus = "on_board_front", metro = "gates", evasion_gates = 0.02, ... },
   regions = { eu = { countries = { "IT", ... }, danger_zone = { [120] = 0.6, [160] = 1.1 } }, spain = { countries = { "ES" }, inherits = "eu", ... } },
 }
 ```
@@ -1039,7 +1040,10 @@ platforms = {
 The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 `guided_tram`, `light_rail`, `metro`, `commuter`, `heavy`, `high_speed`,
 `narrow_gauge`, `rack`, `funicular`, `monorail`, `maglev` and
-`vacuum_tube`. Each takes:
+`vacuum_tube`. Each takes the fields below. The `monorail` kind's radius and
+grade also lay out new monorail lines (#1400): a station may turn only as far
+as its length allows at `min_radius` (warned below `preferred_min_radius`),
+and the beam is held to `max_grade` along a station.
 
 | Field | What it sets |
 |---|---|
@@ -1057,22 +1061,26 @@ The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 | `clear_large`, `clear_small` | the clear width beside a large obstacle (a stair, a lift, a building) and a small one (a column, a bench) |
 | `clear_from_danger_zone` | those widths are measured from the danger zone's edge, not the platform's |
 | `psd_radius`, `psd_clear_width` | with platform screen doors: the tightest curve and the clear width behind the doors (estimates, P1) |
+| `psd_dwell` | seconds screen doors add to a stop's dwell (#1393; default 6) |
 | `heights` | the platform heights allowed, mm, the first the default; or `"vehicle"`: as the vehicles' floors |
 | `legacy_heights` | old heights still allowed where platforms are kept, not built new |
 | `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
 | `ramp_min_kerb` | the lowest kerb a ramp boards from, mm |
 | `foot_crossings` | people may cross this kind's tracks on the level |
+| `box_depth`, `box_extra_width` | the cut-and-cover box a platform drawn on tunnel track brings (#1390): its height from the base slab under the rails to the roof's top, and what it adds across beside the platform's width (the track, the gap, the walls), m; it runs 15 m past each platform end, and is priced per m³ (`station_part_costs.station_box`) with the station's systems per metre. Kinds that set none take 12 m and 7 m; core.rules sets metro 12 / 6, commuter and main line 14 / 7.5, high speed 15 / 8, trams and light rail 11 / 6, maglev and vacuum tube 14 / 8; Portugal's metro 14 m (a concourse over the platforms), France's 10 m (estimates) |
 
 The other sections:
 
 | Section | Fields |
 |---|---|
-| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14) |
+| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14), `share` (the share of travellers who need step-free access and take only step-free routes, B2, #1391; 0.05) |
 | `foot_crossing` | `max_speed` (no crossings on the level above this), `warning_min`, `preferred_warning`, `warning_min_gates` (seconds of warning before a train, with gates the last), `walk_speed`, `walk_speed_step_free` (m/s across the tracks), `margin` (seconds added to the walk) |
 | `ramp` | `preferred_max_grade`, `max_grade`, `end_max_grade` (the ramp at a platform's end), `landing_every`, `landing_length` |
 | `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |
 | `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
-| `street_stops` | `junction_crossing_distance`, `pedestrian_max_wait`, `clearance_walk_speed`, `zebras`, `zebra_max_speed`, `clear_footway`, `median_min_width`, `berth_gap` (metres between two vehicles at one stop) |
+| `structures` | what carries a drawn platform (#1398, A12): `cavern_below` (m of ground over the rails past which a platform on tunnel track gets a mined cavern, priced by `station_part_costs.cavern`, instead of a cut-and-cover box; 30), `max_cut` (the most ground above the rails a platform in a cutting may cut back, m; deeper is refused; 20). Estimates |
+| `street_stops` | `junction_crossing_distance` (#1402, C3: a signalled junction this many metres from an island stop's end gives it its crossing; 30), `pedestrian_max_wait` (the longest people wait for green at an island's new signalled crossing, s; 60), `clearance_walk_speed` (m/s its people's green is cleared at; 1.2, the US 1.07, Japan 1.0), `pedestrian_min_green` (#1402: people's shortest green there before the clearance, s; 7), `zebras` (the region allows a plain zebra to an island, C4), `zebra_max_speed` (a zebra on streets no faster, km/h; 30), `clear_footway` (metres left clear beside a kerbside ramp), `median_min_width`, `berth_gap` (metres between two vehicles at one stop), `stop_line_distance` (metres a drawn stop keeps from a junction's stop line, 15; #1403), `ramp_width` (a kerbside ramp's width beside the clear footway, 1.5 m; #1403) |
+| `fares` | where a new line's fares are checked (#1549; the player changes it per line): a word for each of `bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`, `commuter`, `main_line`, `high_speed`, `rack`, `maglev` and `vacuum_tube`: `gates` (ticket gates at the stations), `validators` (validators at the stops), `on_board_front` (on board, past the driver) or `on_board_all` (on board, a validator at every door); and the share of riders who do not pay under each, 0 to 1 (#1512): `evasion_gates`, `evasion_validators`, `evasion_on_board_front`, `evasion_on_board_all`, `evasion_unchecked` (a line checking at a station without the part it needs). Gates left open at an unstaffed station add 15 % (D5). core.rules: buses and coaches past the driver, trams at every door, light rail and rack lines validators, the rest gates (0.02, 0.06, 0.03, 0.10, 0.30); its `eu` region checks commuter, main-line and high-speed trains at validators, Spain's, Portugal's and France's commuter trains gates, the Netherlands' trains gates, Germany's and Austria's metros validators (Vienna's buses every door), Switzerland everything at validators, the UK's trains gates and trams validators, Japan's trams past the driver, the US's and Canada's commuter and main-line trains validators. Estimates. On-board validators are priced as `station_part_costs.validator` |
 
 `regions` change any of these for some countries: each region names its
 `countries` (ISO codes) and may `inherits` another region, whose values it
@@ -1134,7 +1142,9 @@ The parts are `platform`, `end_ramp`, `end_barrier`, `mini_high`, `canopy`,
 `street_entrance_stairs`, `street_entrance`, `ticket_gate`, `validator`,
 `ticket_machine`, `staff_point`, `control_room`, `screen_doors_half`,
 `screen_doors_full`, `airlock`, `vacuum_plant`, `station_box`, `cavern`,
-`station_systems` and `viaduct_widening`. Besides the parts, the table takes
+`station_systems`, `viaduct_widening` and `cutting` (#1398: per m³ of ground a
+platform in a cutting cuts from the slope, €400, the game's earthworks price).
+Besides the parts, the table takes
 `height_factors` (`{ [mm] = factor }`: a platform's edge and deck price by
 its height, interpolated between the heights named) and
 `spread_track_relay` (track moved apart for an island, at this share of the
@@ -1151,7 +1161,9 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 
 ### Signalling costs
 
-(#1378, #1385; prices only, the game does not build signalling yet.)
+(#1378, #1385, #1395; the track editor charges the turnouts, station
+track is priced by `StationPricing` (see [TRANSIT.md](TRANSIT.md)); the
+rest of the game does not build signalling yet.)
 `signalling_costs` prices signalling with the same fields: `interlocking`,
 `main_signal`, `distant_signal`, `shunting_signal`, `point_end`, `section`,
 `trap_point`, `ground_frame`, `yard_point_motor`, `level_crossing_half`,
@@ -1161,12 +1173,98 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 | Field | What it sets |
 |---|---|
 | `relay_interlocking` | a relay interlocking (before about 1985) at this share of a computer one, to build and to keep |
-| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5); its point end is the `point_end` item |
+| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5, default 2.5; the track editor and `RailSwitches.PriceCents` use it); its point end is the `point_end` item, charged beside it |
 | `turnout_upkeep` | a turnout's yearly upkeep as a share of its price (S5) |
 | `design_markup`, `live_line_markup` | shares added to every signalling job for design, and more where the line has timetabled service (S6) |
 | `half_barrier_max_speed` | road level crossings take half barriers up to this line speed, full barriers above it or where the rules ask (S7) |
 | `ground_frame_hold` | seconds a move through a ground-frame connection holds the main line (S2) |
 | `interlocking_reach` | the switches of a station or yard and this many metres beyond it form one interlocking |
+
+### Station staff
+
+(#1377, #1394.) `station_staff` sets how stations are staffed and run (the
+parts' `posts` are in `station_part_costs`):
+
+| Field | What it sets |
+|---|---|
+| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650; UK 1700, Germany 1600, France 1550, Japan 1900, China 2100, India 2300, US 1850) |
+| `skills` | the staff's skill mix in thousandths: `basic`, `skilled`, `professional`, `expert` (450/400/120/30; adds up to 1000) |
+| `open_before_first` | minutes a station opens before its first call (30) |
+| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep, no jobs) |
+| `cleaning_m2_open`, `cleaning_m2_enclosed` | m² of open platform and of enclosed hall one cleaning post covers |
+| `manager_from_posts` | posts from which a station has a manager |
+| `passengers_per_counter`, `passengers_per_guard` | riders a day per extra counter post and per security post |
+| `legacy_underground_jobs` | jobs an old underground station hires (X10) |
+| `kwh_m2_open`, `kwh_m2_enclosed`, `kwh_m2_underground` | kWh a year per m²; `cooling` multiplies the underground one (1.0 temperate, 2 to 3 in hot climates) |
+
+Wages are the labour market's, so need no factor; energy is the ruleset's one
+electricity price. See "Station staff" in [TRANSIT.md](TRANSIT.md).
+
+### Freight terminals
+
+(#1363.) Three tables; every entry is optional and keeps the game's value
+where left out. A name the table does not know is an error.
+
+**`freight_track`** has a table per rail kind (`heavy`, `commuter`, ...), a
+`regions` table, and in a kind `inherits = "<kind>"`. A field with a
+`preferred_` twin warns at that value and refuses at the plain one; the
+others never refuse. Distances are metres, grades fractions.
+
+| Field | What it sets |
+|---|---|
+| `train_length` | the usual freight train, which terminals make their trains up to (740; US and Canada 2400, Australia 1800, the CIS 1050, China 850, India 650, Japan 520) |
+| `parking_max_grade` | the steepest track where wagons stand (0 preferred); its limit, left out, is the kind's `parking_max_grade` in `platforms` |
+| `min_radius` | the tightest yard curve (190 / 100); the limit, left out, is the kind's curve in stations and yards (100 m for main and commuter lines) |
+| `loop_max_grade`, `loop_min_radius` | the same for a loop track |
+| `bowl_max_grade`, `hump_descent`, `hump_min_radius` | sorting tracks below a hump, and the hump |
+| `track_spacing`, `ladder_spacing` | between the centre lines of yard tracks, and at a yard's sides, where people walk between trains |
+| `buffer_clearance` | metres of a track no train can use |
+| `respot_minutes` | what each cut of a train longer than its loading track takes |
+| `sorted_flat_per_track`, `sorted_flat_most`, `sorted_hump_per_track`, `sorted_hump_most` | wagons a yard sorts in a day, a figure on its card |
+
+A region has `countries` (ISO 3166 codes, each in one region only), may
+`inherits` another, and sets single fields of single kinds:
+`us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
+
+**`freight_places`** has the loading places, the stores and what is around
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
+dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+`trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
+`parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
+`fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
+lorry's kilometre only weigh in its choice, nobody is paid).
+
+- `places`, by kind (`container_gantry`, `container_pad`, `container_platform`,
+  `trailer_transfer`, `rolling_road_ramp`, `goods_dock_rail`,
+  `goods_dock_road`, `vehicle_ramp`, `bulk_loader`, `bulk_pit`,
+  `rotary_dumper`, `bulk_grab`, `tank_rack`, `gas_rack`, `timber_yard`,
+  `steel_hall`, `livestock_ramp`, `parcel_platform`): `load_tph` and
+  `unload_tph` (tonnes an hour each position; 0: it does not work
+  that way) or `m3_per_hour` for hoses, `metres_per_position` (0: one
+  position however long), `min_length`, `min_width`, `preferred_width` and
+  `max_width`, `straight`, and `max_grade` with `preferred_max_grade` where it
+  is stricter than its track.
+- `storage`, by kind (`container_stack`, `stockpile`, `silo`, `tank`,
+  `gas_tank`, `shed`, `car_park`, `log_deck`, `pen`, `trailer_park`,
+  `lorry_park`): `kg_per_m2` (a container stack also `kg_per_m2_pad`, behind
+  reach stackers), `m2_per_bay` for lorries, and `steps` with `fill` for what
+  is built in sizes (tonnes of a silo, m³ of a tank).
+
+**`freight_part_costs`** prices the parts, with the fields of
+`station_part_costs`: `yard_track`, `flat_yard`, `hump_crest`, `bowl_track`,
+`container_gantry_rmg`, `container_gantry_rtg`, `reach_stacker`,
+`container_pad`, `goods_shed`, `dock_door`, `vehicle_ramp`,
+`trailer_transfer`, `rolling_road_ramp`, `trailer_park`, `lorry_park`,
+`parcel_platform`, `silo` (`per_m3`: a tonne it holds), `flood_loader`,
+`track_hopper`, `rotary_dumper`, `grab_crane`, `tank_rack`, `gas_rack`,
+`tank_steel`, `tank_stainless`, `tank_cryogenic`, `stockpile`, `timber_yard`,
+`steel_hall`, `livestock_ramp`, `pen`, `car_park` and `gate_lane`. A loading
+place is the sum of its positions and its ground. A hump track costs
+`hump_crest` and each track of its bowl `bowl_track` on top of `yard_track`'s
+metres. `posts` are people on duty
+while the terminal is open (a hump's day and night); `small_gate_posts` are
+those of a gate lane where only papers are checked. Design and live-line
+markups are `signalling_costs`'.
 
 ### Tunnels
 
@@ -1230,6 +1328,10 @@ traffic = {
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
+  motorcycles_in_bus_lanes = false,    -- whether bus lanes are open to motorcycles unless a lane is signed otherwise (issue #935; default false), or by country
+  motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
+  motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
+  courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
   blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
@@ -1269,7 +1371,15 @@ countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
 as `motorcycle_share` is (a country in two regions is an error). Left out,
 the game's built-in regions choose: Japan's arrows, the United States' and
 Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
-states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). The three
+motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
+`motorcycle_filtering`) are each one value or a table by country, `{ default =
+"stopped", germany = { rule = "none", countries = { "DE" } } }`, picked as
+`motorcycle_share` is (a country in two regions is an error). A filtering rule
+is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
+difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
+`difference` km/h faster than it (5 to 50, 20 when left out)
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -1396,14 +1506,15 @@ public_holidays = {
   { name = "Christmas Day", date = "12-25", substitute = "next_monday" },  -- or "nearest_weekday"
   { name = "Eid al-Fitr", islamic = "10-01" },        -- Islamic "MM-DD": month 1 to 12, day 1 to 30
   { name = "Chinese New Year", chinese_new_year = 0 },  -- days from it, -20 to 60
+  { name = "Diwali", diwali = 0 },                    -- days from it, -60 to 40
   { name = "Saint Stephen's Day", date = "12-26", region = "Alsace-Moselle" },
 }
 holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the city lies in
 ```
 
-At most 64. Each needs a `name` (in English; the shipped rulesets' names are
+At most 400. Each needs a `name` (in English; the shipped rulesets' names are
 translated with the game) and one of `date`, `easter`, or `month`, `weekday`
-and `week`, or `islamic`, or `chinese_new_year`. `festival = true` marks a
+and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
 `"next_monday"` or `"nearest_weekday"`) also keeps a holiday that falls on a
@@ -1411,8 +1522,12 @@ weekend on a weekday. `region` ties a holiday to a region or municipality
 (a municipality's own day is one such); it counts only when `holiday_regions`
 lists it, and `holiday_regions` is empty when left out. `islamic` uses the
 tabular Islamic calendar, so a date can be a day or two off the announced one;
-`chinese_new_year` is known for 1900 to 2100. There are no years from which a
-holiday counts. What a holiday does is in
+`chinese_new_year` and `diwali` are known for 1900 to 2100. There are no years from which a
+holiday counts. `countries = { "SA", "KW" }` keeps a holiday
+in those countries only and `not_in` in all but those (ISO codes; the country is the
+ruleset's, else the map's, issue #773). A day each country has on a date of its own is one entry with
+`dates` instead of a rule: `{ name = "National Day", festival = true, dates = { CN = "10-01", SA = "09-23" } }`.
+What a holiday does is in
 [PEOPLE.md](PEOPLE.md), "Public holidays". School closures stay in
 `school_calendar`.
 
@@ -1423,6 +1538,37 @@ back), without the optional Carnival Tuesday and municipal days (art. 235.º);
 service-public.gouv.fr, F2405, lists them), and the two of Alsace-Moselle
 (art. L3134-13) for `holiday_regions = { "Alsace-Moselle" }`, without those
 overseas. 25 April and 14 July are festivals.
+
+The default ruleset has the main nationwide holidays of about 100 countries this way
+(issue #773), written from general knowledge and not complete; a map of no known country keeps New Year's
+Day only. The North America ruleset has the eleven federal holidays of the United States.
+
+### Rest days
+
+Which days of the week people have off (issue #773). One week for everywhere:
+
+```lua
+rest_days = { "friday", "saturday" }   -- one to three days
+main_rest_day = "friday"               -- the one that is like a Sunday
+```
+
+or regions by country (ISO codes, each in one region only), as `tram_signals`:
+
+```lua
+rest_days = {
+  default = { "saturday", "sunday" },
+  gulf = { days = { "friday", "saturday" }, main = "friday", countries = { "SA", "KW" } },
+}
+```
+
+The country is the ruleset's, else the map's. Left out, the rest days are
+Saturday and Sunday. Without a main day it is Sunday if that is a rest day,
+else Friday, else the first of them from Monday. The default ruleset
+has the weeks of the countries that keep others: Friday and Saturday in most
+Arab countries, Bangladesh and the Maldives; the same two with Saturday the
+main one in Israel; Friday only in Iran; Thursday and Friday in Afghanistan;
+Saturday only in Nepal; Friday and Sunday in Brunei. What follows from them is
+in [PEOPLE.md](PEOPLE.md), "Rest days".
 
 ### Calendar hooks
 
@@ -1950,6 +2096,11 @@ Feature ids name what a scenario can lock: `service.<service id>`
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).
+`tool.motorway` (#654) is motorways: locked, none is built and no road becomes
+one; those already there can still be changed.
+
+A challenge modifier chosen for a new game ([design/GOALS.md](design/GOALS.md))
+locks its features for the whole game: `unlock` does not open them.
 
 A career game locks policies by group: `policy.<category>` is the feature of
 every policy whose category is that word (`policy.traffic`, `policy.parking`,
@@ -2077,6 +2228,12 @@ offices like the player's, and `unlock` is not available
 | `shuttle_share` | fraction | The car shuttles' share of the through traffic that crossed in the last twelve months; the rest took the ferry |
 | `shuttle_turned_away` | vehicles | Through traffic turned away at a car-shuttle terminal in the last twelve months |
 | `shuttle_wait_minutes` | minutes | Average wait at the car-shuttle terminals in the worst of the last twelve months |
+| `car_free_share` | fraction | Share of the households with a home that own no car, from the daily recount (#659) |
+| `transit_share` | fraction | Share of yesterday's trips made by public transport, those that drove or rode to a station among them (#659) |
+| `walkability` | fraction | Share of everyday needs within a 15-minute walk of home, the residents' average, worked out on the first of the month (#659) |
+| `green_space` | fraction | Share of the ground within 100 m of home that is green, the residents' average, worked out on the first of the month (#659) |
+| `score` | points | The city's score as booked on the first of the month (#658, [design/GOALS.md](design/GOALS.md)) |
+| `rebuilt_share` | share | Repaired share of the calamity the recovery goal is about (#769, [design/DISASTERS.md](design/DISASTERS.md)) |
 
 The `company_` figures are those of the first company in the rules' order
 that someone plays, and 0 while nobody plays one. The `shuttle_` figures are
@@ -2124,6 +2281,11 @@ whose goal is not met already, that is not cooling down and was never met.
 At most two offers are open, and three accepted. A statistic the condition
 names that nothing provides makes it false. A bad entry (an unknown
 statistic, no goal, no reward, an id twice) stops the ruleset loading.
+
+Lua plugins may list challenges too (#811, [PLUGINS.md](PLUGINS.md) "Goals and
+challenges"), and game systems add theirs through `ChallengeSources`; they
+come after the ruleset's. One marked urgent in code (a recovery's) is offered
+without waiting for the three months since the last.
 
 ## For the game's own systems (C#)
 

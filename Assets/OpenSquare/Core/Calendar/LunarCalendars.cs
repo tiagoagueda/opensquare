@@ -68,6 +68,31 @@ namespace OpenSquare.Core.Calendar
             return (int)GameCalendar.DaysFromCivil(year, 1, 21) + offset;
         }
 
+        /// <summary>
+        /// Days (since 1 January 1970) of Diwali of the Gregorian
+        /// <paramref name="year"/>, or -1 outside 1900 to 2100 (issue #785).
+        /// </summary>
+        /// <remarks>
+        /// The evening (Indian Standard Time) of the new moon day of the month
+        /// Kartika: the new moon with the sun in sidereal Libra (Lahiri),
+        /// computed as <see cref="ChineseNewYear"/>'s table was. It matches the
+        /// dates kept from 2012 to 2030; where the new moon day covers two
+        /// evenings almanacs differ among themselves, so it can be a day off.
+        /// The year is stored as days after 14 October, as a letter counted from '0'.
+        /// </remarks>
+        public static int Diwali(int year)
+        {
+            if (year < FirstChineseYear || year > LastChineseYear) return -1;
+            return (int)GameCalendar.DaysFromCivil(year, 10, 14) + s_Diwali[year - FirstChineseYear] - '0';
+        }
+
+        static readonly string s_Diwali =
+            "9K@6H=3F:MB7I?4G<OD9K@6I=3F;LA7J?4G<NC8K@6I>2E:MA7" +
+            "J@4G<NC8KA5H>2D:MB7J?4F;ND8KA6H=PE:MB8J?4F;ND9K@5H" +
+            "<OE;MB7J>3F<ND9L@5H=OE:MA6I?3F<OC8K@4H=PE:MB6I?4F<" +
+            "OD8J@5H=PE9LA7I?4G;NC8J@5H=PE:LA7J>4F;MC8K@5H=OD9L" +
+            "B";
+
         static readonly string s_ChineseNewYear =
             ":MB8J>4G<1D9L@5H>2E;NB7J?3G<2D9K@5H>3E:MB6I?4G<1D8" +
             "K@6H=3F:LB7I?4G<0C9K@6I=2E:LA7J?4G<NC8K@6I>2D:MA7J" +

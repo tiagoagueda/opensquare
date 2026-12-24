@@ -107,6 +107,7 @@ namespace OpenSquare.UI
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Transport, "Fleet: vehicles by type, to buy and sell (again for the lines)", ToggleFleet, "os-frame-button"));
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Ticket, "Fares and fare zones (again for the lines)", ToggleFares, "os-frame-button"));
             m_Frame.Tools.Add(Ui.IconButton(IconKind.DrawArea, "Robotaxi service areas (again for the lines)", ToggleRobotaxi, "os-frame-button"));
+            m_Frame.Tools.Add(NetworkDiagramPanel.OpenButton()); // the network as a metro map (#675)
             m_Body = new ScrollView(ScrollViewMode.Vertical);
             m_Body.AddToClassList("os-grow");
             m_Frame.Body.Add(m_Body);
@@ -115,6 +116,7 @@ namespace OpenSquare.UI
 
             // The lines overlay: the lines drawn over the city, a pictogram on each stop.
             if (GetComponent<LineMapView>() == null) gameObject.AddComponent<LineMapView>();
+            ShowSteepStreets(); // #1339
             m_MapLayer = Ui.Box("os-lines-map");
             m_MapLayer.pickingMode = PickingMode.Ignore;
             m_MapLayer.style.position = Position.Absolute;
@@ -205,9 +207,11 @@ namespace OpenSquare.UI
             bool renewalsChanged = RenewalsChanged(); // auto-replace of worn vehicles (issue #719)
             bool othersChanged = OthersChanged(em); // ferries, cable cars, funiculars and helicopters (#613)
             bool fleetChanged = FleetChanged();
+            bool standingChanged = StandingChanged(service); // no power, or cut (#1338, #1339)
             bool robotaxiChanged = RobotaxiChanged(); // robotaxi service areas (#592)
+            bool fareCheckChanged = !FareCheckOf(service).Equals(m_ShownFareCheck); // evasion, once the lines run with a station's new staff (#1549)
             if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || round != m_ShownRound || faresChanged || monorailsChanged || renewalsChanged
-                || othersChanged || fleetChanged || robotaxiChanged)
+                || othersChanged || fleetChanged || robotaxiChanged || fareCheckChanged || standingChanged)
             {
                 if (version != m_ShownVersion)
                 {
@@ -220,6 +224,7 @@ namespace OpenSquare.UI
                 m_ShownServiceLines = serviceLines;
                 Build(em, service);
                 m_ShownRound = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
+                m_ShownFareCheck = FareCheckOf(service);
                 m_StatsAt = 0f;
             }
 
@@ -265,6 +270,9 @@ namespace OpenSquare.UI
 
             /// <summary>Its mixed fleet (#190): the other types it runs and how many.</summary>
             public List<(string type, int count)> Mix;
+
+            /// <summary>Train lines: the longest train it takes, and the stop and platform that set it (#1392); unlimited for others.</summary>
+            public LineTrainLimit Limit = LineTrainLimit.Unlimited;
         }
 
         static LineInfo Read(EntityManager em, BusService service, Entity e, BusLine line)
@@ -288,7 +296,15 @@ namespace OpenSquare.UI
                     info.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
                     info.Stations.Add(TransportCatalog.Type(em.GetComponentData<TransportFacility>(s.Stop).Type.ToString()));
                 }
+                else if (OpenSquare.Simulation.Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 station))
+                {
+                    info.Stops.Add(station); // a drawn station (#1392): its platforms' lengths are in Limit
+                    info.Stations.Add(null);
+                }
             }
+
+            // The longest train the line takes and the platform that sets it (#1346, #1392).
+            if (TrainRoutes.KindOf(info.Mode) != null) info.Limit = OpenSquare.Simulation.Stations.LinePlatforms.Limit(em, e);
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
@@ -395,6 +411,7 @@ namespace OpenSquare.UI
             chip.Add(Ui.Raw(number.ToString(Translations.Culture), "os-line-chip-number"));
             // TRANSLATORS: A tooltip in the lines panel. {0} is the of; {1} is the t
             chip.tooltip = Translations.T("Line {0}: {1}", LineLabels.Of(number.ToString(Translations.Culture), info.Name), Translations.T(info.Type.Name));
+            MarkStanding(chip, info);
             return chip;
         }
 
@@ -464,6 +481,8 @@ namespace OpenSquare.UI
             {
                 m_Detail.Add(CutCard(info.Running));
             }
+
+            AddStanding(info); // #1338, #1339
 
             // A hauled train's locomotive cannot run round at a terminus on single track (#592): it waits there longer.
             if (info.Running?.RunRoundWarning() is string noLoop)
@@ -563,6 +582,7 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Calendar, "Timetable: how often vehicles leave, by time of day"));
             BuildTimetable(number, m_Pending != null && m_PendingLine == number ? m_Pending : info.Timetable);
             BuildHolding(number, info); // headway holding (#718)
+            BuildFareCheck(number, info); // where fares are checked (#1549): LinesPanel.FareCheck.cs
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));
@@ -838,10 +858,24 @@ namespace OpenSquare.UI
             presets.Add(PresetButton(number, TimetablePreset.Rural, IconKind.TimetableRural, "Rural: hourly on weekdays, every two hours on Saturdays, none on Sundays"));
             presets.Add(PresetButton(number, TimetablePreset.DayNight, IconKind.Moon, "Every 10 minutes by day (7 to 20) and every 30 at night, round the clock")); // issue #726
             presets.Add(Ui.Box("os-grow"));
-            presets.Add(DayTab(ServiceDay.Weekday, IconKind.Weekday, "Monday to Friday"));
+            Button weekdays = DayTab(ServiceDay.Weekday, IconKind.Weekday, "Monday to Friday");
             // TRANSLATORS: A text in the lines panel, beside the saturday icon. Short text: keep the translation short too
-            presets.Add(DayTab(ServiceDay.Saturday, IconKind.Saturday, "Saturdays"));
-            presets.Add(DayTab(ServiceDay.Sunday, IconKind.Sunday, "Sundays and public holidays"));
+            Button saturdays = DayTab(ServiceDay.Saturday, IconKind.Saturday, "Saturdays");
+            Button sundays = DayTab(ServiceDay.Sunday, IconKind.Sunday, "Sundays and public holidays");
+            // Where other days are the rest days (issue #773) the tabs name the days that run each timetable.
+            Core.Calendar.WeekShape week = Core.Calendar.RestDays.Current;
+            if (week != Core.Calendar.WeekShape.SaturdaySunday)
+            {
+                weekdays.tooltip = GameDates.WeekdayList(week.RealDays(0x1F));
+                saturdays.tooltip = GameDates.WeekdayList(week.RealDays(1 << 5));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is one or more days of the week, short ("Fri").
+                sundays.tooltip = Translations.T("{0} and public holidays", GameDates.WeekdayList(week.RealDays(1 << 6)));
+                saturdays.SetEnabled(week.RealDays(1 << 5) != 0);
+            }
+
+            presets.Add(weekdays);
+            presets.Add(saturdays);
+            presets.Add(sundays);
             m_Detail.Add(presets);
 
             // The day at a glance: 24 hours, darker where vehicles come more often.
@@ -1598,6 +1632,7 @@ namespace OpenSquare.UI
                 : yesterday ? service.Book.Yesterday[m_Selected]
                 : service.Book.Today.TryGetValue(m_Selected, out LineDayStats today) ? today : null;
             LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses));
+            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
             int scale = service?.Book.TripsPerRider ?? 1;
 
             // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too

@@ -1,0 +1,12 @@
+# The United Kingdom's speed limit signs (#962; docs/MODDING.md "Sign conventions"): the Vienna
+# Convention's red ring, but with the figure in mph, so it takes the same models. A limit the
+# rings have no figure for (5 or 15 mph) has no sign.
+id = "uk"
+name = "United Kingdom"
+
+[imperial]
+model_prefix = "core.europe-signs/speed-limit-"
+limits = [10, 20, 30, 40, 50, 60, 70]
+zone_prefix = "core.europe-signs/zone-"
+zone_limits = [20, 30]
+lane_signs = false

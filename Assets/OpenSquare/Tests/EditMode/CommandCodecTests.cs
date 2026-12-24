@@ -357,6 +357,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnAirportFuelDisruptionTravelsWholeAndKeepsToItsLimits()
+        {
+            DisruptAirportFuelCommand strike = Sent(new DisruptAirportFuelCommand(4, FuelReceiptMode.Road, 5));
+            Assert.That((strike.Number, strike.Mode, strike.Days, strike.Applied), Is.EqualTo((4, (int)FuelReceiptMode.Road, 5, false)));
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Rail, 5), "a way of supply there is not");
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Pipeline, 366), "longer than a year");
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Pipeline, -1), "less than no days");
+        }
+
+        [Test]
         public void TheEditorsFreeRadarMitigationIsNotAPeersToClaim()
         {
             // Apply once read whether this machine is in the scenario editor: the command says it now, and it does not travel.
@@ -364,6 +374,31 @@ namespace OpenSquare.Tests
             Assert.That(command.Editor, Is.True);
             MitigateAirportRadarCommand back = Sent(command);
             Assert.That((back.Number, back.PartId, back.Editor), Is.EqualTo((2, 9, false)));
+        }
+
+        static OpenSquare.Core.Air.AirportPart HeliPad(float2 at, float length)
+        {
+            var pad = new OpenSquare.Core.Air.AirportPart { Kind = OpenSquare.Core.Air.AirportPartKind.HeliPad, SizeX = length };
+            pad.Points.Add((at.x, at.y));
+            return pad;
+        }
+
+        static AirportPart Water(AirportPartKind kind, params (float x, float z)[] points)
+        {
+            var p = new AirportPart { Kind = kind };
+            p.Points.AddRange(points);
+            return p;
+        }
+
+        [Test]
+        public void LevellingTheGroundForAnAirportCrossesTheWire()
+        {
+            // Issue #1429: every machine must level the same ground.
+            foreach (bool level in new[] { true, false })
+            {
+                Assert.That(Sent(new PlaceAirportPresetCommand("airport", new float2(100f, -200f), 90f, 2500f, -1, false, level)).Level, Is.EqualTo(level));
+                Assert.That(Sent(new AddAirportPartCommand(3, Yard(), false, level)).Level, Is.EqualTo(level));
+            }
         }
 
         [Test]
@@ -375,6 +410,10 @@ namespace OpenSquare.Tests
                 new PlaceAirportCommand("airport", at, 270f, 0f, 1, false), new PlaceAirportPresetCommand("airport", at, -90f, 2500f, -1, false),
                 new PlaceSeaplaneBaseCommand("base", at, 45f, 900f, 1, false), new PlaceHeliportCommand("pad", at, 0f, false),
                 new RemoveAirportCommand(at), new RemoveHeliportCommand(at),
+                new AddSeaplanePartCommand(0, Water(AirportPartKind.Waterlane, (0f, 0f), (900f, 0f)), "core.europe-vehicles/floatplane", false),
+                new AddSeaplanePartCommand(3, Water(AirportPartKind.FloatingBerth, (0f, 0f)), null, false),
+                new RemoveSeaplanePartCommand(3, 4), new SetSeaplaneBaseCommand(3, "Lagoon", true, null), new SetSeaplaneLineColourCommand(2, 0x26B3BF),
+                new AddHeliportPartCommand(1, 0, HeliPad(at, 13f), 2, false), new RemoveHeliportPartCommand(1, 0, 3),
                 new AddRestrictedAreaCommand(RestrictedAreaKind.Danger, 1f, 2f, 3000f, 0f, 1500f, null),
             };
             foreach (ISimCommand c in fair) Assert.That(() => Sent(c), Throws.Nothing, c.GetType().Name);
@@ -383,9 +422,18 @@ namespace OpenSquare.Tests
             AssertRefusedOnTheWire(new PlaceAirportCommand("airport", far, 0f, 0f, 1, false), "an airport off any map");
             AssertRefusedOnTheWire(new PlaceAirportPresetCommand("airport", at, 0f, 1e20f, 1, false), "a runway round the planet");
             AssertRefusedOnTheWire(new PlaceSeaplaneBaseCommand(null, at, 0f, 0f, 1, false), "a seaplane base of no kind");
+            AssertRefusedOnTheWire(new AddSeaplanePartCommand(0, Water(AirportPartKind.Waterlane, (0f, 0f), (1e20f, 0f)), null, false), "a waterlane round the planet");
+            AssertRefusedOnTheWire(new AddSeaplanePartCommand(0, Water(AirportPartKind.Runway, (0f, 0f), (900f, 0f)), null, false), "a runway at a seaplane base");
             AssertRefusedOnTheWire(new PlaceHeliportCommand("pad", far, 0f, false), "a heliport off any map");
             AssertRefusedOnTheWire(new RemoveAirportCommand(at, 1e20f), "whatever airport there is");
             AssertRefusedOnTheWire(new RemoveHeliportCommand(at, 1e20f), "whatever heliport there is");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(far, 13f), 2, false), "a pad off any map");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 4_000f), 2, false), "a pad for a helicopter of 4 km");
+            AssertRefusedOnTheWire(new AddHeliportPartCommand(0, 0, HeliPad(at, 13f), 2_000_000, false), "two million approach paths");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, HeliPad(at, 13f), false), "a pad without its approach paths and checks");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, Water(AirportPartKind.Waterlane, (0f, 0f), (900f, 0f)), false), "a waterlane at an airport");
+            Assert.That(AirportPartLimits.Problem(HeliPad(at, 13f)), Is.Null, "a saved airport may hold one");
+            AssertRefusedOnTheWire(new RemoveHeliportPartCommand(-1, 0, 3), "a heliport below 1");
 
             var side = new PlaceAirportCommand("airport", at, 0f, 0f, 1, false);
             typeof(PlaceAirportCommand).GetField(nameof(PlaceAirportCommand.Side)).SetValue(side, 5000);

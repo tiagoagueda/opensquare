@@ -519,6 +519,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Whether the map has any water to sail or build by (a game with no map: true); the ferry tools grey without it (#829).</summary>
         public static bool MapHasWater() => !MapSession.HasMap || MapOffers(MapSession.Current, SiteRequirement.AnyWater);
 
+        /// <summary>Whether the map has the sea (tall ships visit, issue #789); false with no map.</summary>
+        public static bool MapHasSea() => MapSession.HasMap && MapOffers(MapSession.Current, SiteRequirement.Sea);
+
         static bool MapOffers(TerrainMap map, SiteRequirement site)
         {
             if (site == SiteRequirement.Anywhere)
@@ -551,7 +554,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
-            bool fresh = s_HasFresh || map.WaterLines.Count > 0;
+            bool fresh = s_HasFresh || HasWetLine(map);
             return site switch
             {
                 SiteRequirement.Sea or SiteRequirement.OpenSea => s_HasSea,
@@ -806,6 +809,18 @@ namespace OpenSquare.Simulation.Utilities
             return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
         }
 
+        /// <summary>
+        /// Where the end of a strand of line at p joins what is within <paramref name="radius"/>: a point of its network,
+        /// or a road junction for a buried line; a pole stays where it is rather than stand in the junction (issue #696).
+        /// </summary>
+        public static float3 JoinedEnd(EntityManager em, LineType type, float3 p, float radius)
+        {
+            Entity existing = FindPoint(em, p, type.Kind, type.Rating, radius);
+            if (existing != Entity.Null) return em.GetComponentData<UtilityPoint>(existing).Position;
+            Entity node = type.Overhead ? Entity.Null : RoadNetworkEditor.FindNode(em, p, radius);
+            return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
+        }
+
         internal static readonly string NotInService = Translations.Mark("Not in service this year: its technology has not come yet, or has been switched off.");
 
         /// <summary>The calendar year of the game, or null without a clock.</summary>
@@ -857,7 +872,7 @@ namespace OpenSquare.Simulation.Utilities
             // Rivers are the map's water lines; still fresh water away from them is a lake.
             // A map without water lines cannot tell them apart and takes any fresh water as either.
             bool fresh = site == SiteRequirement.River || site == SiteRequirement.Lake;
-            if (fresh && map.WaterLines.Count > 0 && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
+            if (fresh && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
             {
                 return false;
             }
@@ -881,11 +896,23 @@ namespace OpenSquare.Simulation.Utilities
             return false;
         }
 
+        /// <summary>Whether the map has a river, stream or canal with water in it: not only dry beds (issue #961).</summary>
+        static bool HasWetLine(TerrainMap map)
+        {
+            foreach (Core.Terrain.Import.WaterLine line in map.WaterLines)
+            {
+                if (!line.IsDry) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Whether a river, stream or canal centre line passes within <paramref name="reach"/> of its banks.</summary>
         static bool NearWaterLine(TerrainMap map, float2 xz, float reach)
         {
             foreach (Core.Terrain.Import.WaterLine line in map.WaterLines)
             {
+                if (line.IsDry) continue;
                 float within = reach + line.Width * 0.5f;
                 for (int i = 1; i < line.Points.Length; i++)
                 {

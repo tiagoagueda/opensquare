@@ -105,6 +105,10 @@ namespace OpenSquare.Scripting
             Core.Transit.StationPartCosts.Current = ruleset?.StationPartCosts?.Clone();
             Core.Transit.StreetStopCosts.Current = ruleset?.StreetStopCosts?.Clone();
             Core.Transit.SignallingCosts.Current = ruleset?.SignallingCosts?.Clone();
+            Core.Transit.StationStaffRules.Current = ruleset?.StationStaff?.Clone(); // #1377
+            Core.Freight.FreightTrackRules.Set(ruleset?.FreightTrack?.Clone()); // #1363
+            Core.Freight.FreightPlaceRules.Set(ruleset?.FreightPlaces?.Clone());
+            Core.Freight.FreightPartCosts.Set(ruleset?.FreightPartCosts?.Clone());
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
             Core.Roads.RoadEngineering.SetLinkGrades(ruleset == null ? null : LinkGradesOf(ruleset)); // issue #1244
@@ -113,6 +117,8 @@ namespace OpenSquare.Scripting
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
+            Core.Traffic.MotorcycleRules.SetTreatment(ruleset?.Traffic?.MotorcyclesInBusLanes, ruleset?.Traffic?.MotorcycleParking,
+                ruleset?.Traffic?.MotorcycleFiltering, ruleset?.Traffic?.CourierMotorcyclePermille); // issue #935
             Core.Traffic.TramSignalRules.Set(ruleset?.Traffic?.TramSignals, ruleset?.Traffic?.TramSignalsByCountry, ruleset?.Country); // #1259
             Core.Air.AerodromeRules.Set(ruleset?.Aerodromes, ruleset?.Country); // issue #1415
             Core.Air.SeaplaneRules.Set(ruleset?.Seaplane, ruleset?.Country); // issue #1424
@@ -126,6 +132,7 @@ namespace OpenSquare.Scripting
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
+            Core.Calendar.RestDays.Set(ruleset?.RestDays, ruleset?.RestDaysByCountry, ruleset?.Country); // issue #773
         }
 
         /// <summary>
@@ -439,6 +446,10 @@ namespace OpenSquare.Scripting
             Core.Transit.StationPartCosts.Current = null;
             Core.Transit.StreetStopCosts.Current = null;
             Core.Transit.SignallingCosts.Current = null;
+            Core.Transit.StationStaffRules.Current = null;
+            Core.Freight.FreightTrackRules.Set(null); // #1363
+            Core.Freight.FreightPlaceRules.Set(null);
+            Core.Freight.FreightPartCosts.Set(null);
             Core.Zoning.ZoneCatalog.Clear();
             Core.Roads.RoadEngineering.Reset();
             Core.Roads.RoadSpeedRules.Current = null;
@@ -454,6 +465,7 @@ namespace OpenSquare.Scripting
             Core.Disasters.EarthquakeRules.Current = null;
             Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = null;
+            Core.Calendar.RestDays.Reset(); // issue #773
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

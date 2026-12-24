@@ -49,6 +49,9 @@ namespace OpenSquare.Core.Roads
     public struct RoadNetwork : IComponentData
     {
         public uint Version;
+
+        /// <summary>Counts the changes that are only paint (#1406): the roads are drawn again, and nothing else follows. Not saved.</summary>
+        public uint PaintVersion;
     }
 
     /// <summary>A point where segments meet, or where a road ends.</summary>

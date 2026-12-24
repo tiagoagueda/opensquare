@@ -180,6 +180,14 @@ namespace OpenSquare.Core.Transport
         public int Forklifts;
         public int Ramps;
 
+        /// <summary>
+        /// Freight yards (#1363, <see cref="Freight.TerminalLayouts"/>): the parts the yard becomes when it is converted, all
+        /// inside its ground (<c>parts</c>), and the same yard laid out at its true size as a ready-made terminal
+        /// (<c>preset</c>). Null: it cannot be converted, or has none.
+        /// </summary>
+        public Freight.DeclaredPart[] Parts;
+        public Freight.DeclaredPart[] Preset;
+
         /// <summary>A freight yard (<see cref="TransportFacilityKind.FreightYard"/>).</summary>
         public bool IsFreightYard => Kind == TransportFacilityKind.FreightYard;
 

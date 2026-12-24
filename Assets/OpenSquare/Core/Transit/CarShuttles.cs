@@ -64,6 +64,13 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>A rolling road's train (#1363): <paramref name="wagons"/> alike, each with the places its <c>carries_vehicles</c> says; null for a wagon without.</summary>
+        public static ShuttleTrain Of(VehicleSpec wagon, int wagons)
+        {
+            if (wagon?.CarriesVehicles == null || wagon.CarriesVehicles.Length == 0 || wagons <= 0) return null;
+            return Of(System.Linq.Enumerable.Repeat(wagon, wagons));
+        }
+
         /// <summary>Carrier wagons, front to back of the formation.</summary>
         public int Carriers => m_Carriers.Length;
 

@@ -166,10 +166,11 @@ namespace OpenSquare.Tests
             Assert.That(q.Queue(1, 3)[0].Denied, Is.EqualTo(1));
             Assert.That(load.Riders.Count(r => r.Leg.AlightAt == 5), Is.EqualTo(90), "70 stayed on, 20 got on, all for two stops on");
 
-            // Front-door boarding: 20 people through 2 channels at 2 s, half as long again when crowded (80 > 70 on board).
-            Assert.That(call.DwellSeconds, Is.EqualTo(6f + 20 * 2f / 2 * 1.5f).Within(1e-3));
+            // Front-door boarding (#1368): 20 people through the one channel of the front door at 2 s, half as long again when crowded
+            // (80 > 70 on board); the 10 who get off use the other doors in parallel.
+            Assert.That(call.DwellSeconds, Is.EqualTo(6f + 20 * 2f * 1.5f).Within(1e-3));
             Assert.That(DwellModel.Seconds(bus, 0, 0, 0), Is.EqualTo(bus.DoorSeconds));
-            Assert.That(DwellModel.Seconds(TransitVehicleCatalog.Type("tram.lowfloor"), 0, 20, 0), Is.EqualTo(8f + 20 * 1.5f / 10).Within(1e-3), "trams board at every door");
+            Assert.That(DwellModel.Seconds(TransitVehicleCatalog.Type("tram.lowfloor"), 0, 20, 0), Is.EqualTo(8f + 20 * 1.5f * 1.4f / 5 / 2).Within(1e-3), "trams board at every door: the busiest of 5 doors, 2 channels each");
         }
 
         [Test]
@@ -370,6 +371,7 @@ namespace OpenSquare.Tests
         public void ShipmentsSplitIntoVehiclesAndQueueAtBays()
         {
             Assert.That(Deliveries.Split(800).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.Van }));
+            Assert.That(Deliveries.Split(50).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.Van }), "a courier's motorcycle only where the country has them (#935)");
             Assert.That(Deliveries.Split(5_000).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.RigidLorry }));
             List<DeliveryLoad> big = Deliveries.Split(55_000);
             Assert.That(big.Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.ArticulatedLorry, DeliveryVehicle.ArticulatedLorry, DeliveryVehicle.RigidLorry }));

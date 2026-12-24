@@ -603,6 +603,24 @@ namespace OpenSquare.Core.Forestry
             return sum;
         }
 
+        /// <summary>
+        /// Turns a stand into one of the other kind of trees (issue #692): it
+        /// keeps its age and how fully it is stocked, so the standing timber
+        /// becomes what the new kind would hold at that age. False where there
+        /// is no stand, it is protected, or it is of that kind already. The
+        /// canopy changes only once <see cref="CanopyChanged"/> is called.
+        /// </summary>
+        public bool Convert(int i, int j, TreeKind kind)
+        {
+            if (!TryGet(i, j, out Stand s) || s.Use != StandUse.Managed || s.Kind == kind) return false;
+            int k = j * CellsX + i;
+            double expected = TreeKinds.VolumeAt(s.Kind, s.Site, s.AgeYears);
+            double stocked = expected > 1e-6 ? Math.Min(1.0, s.VolumePerHa / expected) : 1.0;
+            m_Kind[k] = kind;
+            m_Volume[k] = (float)(TreeKinds.VolumeAt(kind, s.Site, s.AgeYears) * stocked);
+            return true;
+        }
+
         /// <summary>Marks the canopy changed (after <see cref="BurnAt"/>), so the tree cover is worked out again.</summary>
         public void CanopyChanged() => Revision++;
 

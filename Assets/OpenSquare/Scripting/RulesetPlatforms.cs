@@ -29,6 +29,9 @@ namespace OpenSquare.Scripting
         /// <summary>Signalling and line connection prices, from the <c>signalling_costs</c> table (#1378).</summary>
         public SignallingCosts SignallingCosts { get; private set; } = SignallingCosts.Default();
 
+        /// <summary>Station staff and running rules, from the <c>station_staff</c> table (#1377).</summary>
+        public StationStaffRules StationStaff { get; private set; } = new StationStaffRules();
+
         /// <summary>Longest list or speed table a platform field may hold.</summary>
         const int MaxPlatformListItems = 64;
 
@@ -39,6 +42,8 @@ namespace OpenSquare.Scripting
             StationPartCosts = ReadStationPartCosts(root);
             StreetStopCosts = ReadStreetStopCosts(root);
             SignallingCosts = ReadSignallingCosts(root);
+            StationStaff = ReadStationStaff(root);
+            ReadFreightTables(root); // #1363 (RulesetFreight.cs)
         }
 
         // ---- platforms ------------------------------------------------------------
@@ -421,6 +426,68 @@ namespace OpenSquare.Scripting
             costs.GroundFrameHoldSeconds = t.Integer("ground_frame_hold", (long)Math.Round(costs.GroundFrameHoldSeconds), 0, 7200);
             costs.InterlockingReach = t.Fixed("interlocking_reach", 1000, (long)Math.Round(costs.InterlockingReach * 1000.0), 0, 100_000_000) / 1000f;
             return costs;
+        }
+
+        static readonly string[] s_StaffSkills = { "basic", "skilled", "professional", "expert" };
+
+        /// <summary>The <c>station_staff</c> table (#1377): full-time hours, skill mix, opening, cleaning, manager, old stations' jobs and area energy.</summary>
+        static StationStaffRules ReadStationStaff(LuaTableReader root)
+        {
+            var rules = new StationStaffRules();
+            LuaTableReader t = root.Table("station_staff");
+            if (t == null)
+            {
+                return rules;
+            }
+
+            string[] known =
+            {
+                "fte_hours", "skills", "open_before_first", "cleaning", "cleaning_m2_open", "cleaning_m2_enclosed", "manager_from_posts",
+                "passengers_per_counter", "passengers_per_guard", "legacy_underground_jobs", "kwh_m2_open", "kwh_m2_enclosed", "kwh_m2_underground", "cooling",
+            };
+            foreach ((string key, LuaValue _) in t.Entries())
+            {
+                if (Array.IndexOf(known, key) < 0)
+                {
+                    throw t.Error($"unknown entry '{LuaData.Clip(key)}' (expected {string.Join(", ", known)})");
+                }
+            }
+
+            rules.FteHours = (int)t.Integer("fte_hours", rules.FteHours, 100, 8760);
+            rules.OpenBeforeFirstMinutes = (int)t.Integer("open_before_first", rules.OpenBeforeFirstMinutes, 0, 360);
+            string cleaning = t.String("cleaning", rules.ContractCleaning ? "contract" : "city");
+            if (cleaning != "city" && cleaning != "contract") throw t.Error("cleaning must be \"city\" or \"contract\"");
+            rules.ContractCleaning = cleaning == "contract";
+            rules.CleaningM2PerPostOpen = (int)t.Integer("cleaning_m2_open", rules.CleaningM2PerPostOpen, 1, 1_000_000);
+            rules.CleaningM2PerPostEnclosed = (int)t.Integer("cleaning_m2_enclosed", rules.CleaningM2PerPostEnclosed, 1, 1_000_000);
+            rules.ManagerFromPosts = t.Fixed("manager_from_posts", 1000, (long)Math.Round(rules.ManagerFromPosts * 1000.0), 0, 1_000_000) / 1000f;
+            rules.PassengersPerExtraCounter = (int)t.Integer("passengers_per_counter", rules.PassengersPerExtraCounter, 1, 100_000_000);
+            rules.PassengersPerSecurityPost = (int)t.Integer("passengers_per_guard", rules.PassengersPerSecurityPost, 1, 100_000_000);
+            rules.LegacyUndergroundJobs = (int)t.Integer("legacy_underground_jobs", rules.LegacyUndergroundJobs, 0, 10_000);
+            rules.KwhPerM2Open = (int)t.Integer("kwh_m2_open", rules.KwhPerM2Open, 0, 10_000);
+            rules.KwhPerM2Enclosed = (int)t.Integer("kwh_m2_enclosed", rules.KwhPerM2Enclosed, 0, 10_000);
+            rules.KwhPerM2Underground = (int)t.Integer("kwh_m2_underground", rules.KwhPerM2Underground, 0, 10_000);
+            rules.CoolingFactorBp = (int)t.Fixed("cooling", 10_000, rules.CoolingFactorBp, 0, 100_000);
+
+            LuaTableReader skills = t.Table("skills");
+            if (skills != null)
+            {
+                foreach ((string key, LuaValue _) in skills.Entries())
+                {
+                    if (Array.IndexOf(s_StaffSkills, key) < 0) throw skills.Error($"unknown entry '{LuaData.Clip(key)}' (expected {string.Join(", ", s_StaffSkills)})");
+                }
+
+                int total = 0;
+                for (int i = 0; i < s_StaffSkills.Length; i++)
+                {
+                    rules.SkillsMilli[i] = (int)skills.Integer(s_StaffSkills[i], rules.SkillsMilli[i], 0, 1000);
+                    total += rules.SkillsMilli[i];
+                }
+
+                if (total != 1000) throw skills.Error("the skill mix must add up to 1000");
+            }
+
+            return rules;
         }
     }
 }

@@ -147,7 +147,8 @@ namespace OpenSquare.Presentation.Transport
         /// </summary>
         Core.Transit.TransitMode DrawnKind(EntityManager em, float3 firstStop)
         {
-            if (LineKind.HasValue) return LineKind.Value;
+            if (WizardOn && Plan?.Vehicle != null) return Plan.Mode;   // the wizard's proposal (#715)
+            if (LineKind.HasValue || !m_Depot.HasValue) return LineKind ?? Core.Transit.TransitMode.Bus;
             Entity depot = TransportEditor.FindFacility(em, m_Depot.Value, 4f, t => t.IsDepot);
             TransportFacilityType type = depot == Entity.Null ? null : TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString());
             if (type?.Kind == TransportFacilityKind.RailDepot &&
@@ -171,7 +172,8 @@ namespace OpenSquare.Presentation.Transport
             World world = World.DefaultGameObjectInjectionWorld;
             m_CatchNext.Clear();
             m_CatchNextHeights.Clear();
-            if (CurrentMode == Mode.Line && m_Depot.HasValue)
+            AddWizardStops();
+            if (CurrentMode == Mode.Line && m_Depot.HasValue && !WizardOn)
             {
                 foreach (float3 s in m_Stops)
                 {
@@ -195,29 +197,13 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             bool streetsChanged = FollowStreets(world);
             bool old = streetsChanged || m_Sites == null || m_SitesWorld != world || Time.unscaledTime >= m_SitesTime + CatchmentSeconds;
-            float3 first = m_Stops.Count > 0 ? m_Stops[0] : m_Hover;
+            float3 first = m_Stops.Count > 0 ? m_Stops[0] : new float3(m_CatchNext[0].x, 0f, m_CatchNext[0].z);
             float reach = Core.Transit.TransitModes.WalkReachMetres(DrawnKind(em, first));
             bool same = !old && reach == m_CatchReach && m_CatchNext.Count == m_CatchStops.Count;
             for (int i = 0; same && i < m_CatchNext.Count; i++) same = m_CatchNext[i] == m_CatchStops[i] && (m_CatchNextHeights[i] == m_CatchHeights[i] || (float.IsNaN(m_CatchNextHeights[i]) && float.IsNaN(m_CatchHeights[i])));
             if (same) return;
 
-            if (old)
-            {
-                m_Sites = Simulation.Services.ServiceMonthSystem.Sites(em);
-                m_SitesTime = Time.unscaledTime;
-                m_SitesWorld = world;
-                m_Served.Clear();
-                foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
-                {
-                    float walk = Core.Transit.TransitModes.WalkReachMetres(line.Mode);
-                    foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
-                    {
-                        if (!em.Exists(s.Stop) || !em.HasComponent<TransportFacility>(s.Stop)) continue;
-                        float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
-                        m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk, StopHeight(at)));
-                    }
-                }
-            }
+            if (old) ReadServed(world, em);
 
             m_CatchStops.Clear();
             m_CatchStops.AddRange(m_CatchNext);
@@ -225,6 +211,29 @@ namespace OpenSquare.Presentation.Transport
             m_CatchHeights.AddRange(m_CatchNextHeights);
             m_CatchReach = reach;
             m_Catchment.Count(m_CatchStops, m_CatchHeights, reach, m_Served, m_Sites, m_Walks);
+        }
+
+        /// <summary>Reads the homes and the open lines' stops again.</summary>
+        void ReadServed(World world, EntityManager em)
+        {
+            m_Sites = Simulation.Services.ServiceMonthSystem.Sites(em);
+            m_SitesTime = Time.unscaledTime;
+            m_SitesWorld = world;
+            m_Served.Clear();
+            foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
+            {
+                float walk = Core.Transit.TransitModes.WalkReachMetres(line.Mode);
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) Serves(s.Stop);
+                if (!em.HasBuffer<BusLineReturnStop>(e)) continue;
+                foreach (BusLineReturnStop s in em.GetBuffer<BusLineReturnStop>(e, true)) Serves(s.Stop); // its way back by another street (#715)
+
+                void Serves(Entity stop)
+                {
+                    if (!em.Exists(stop) || !em.HasComponent<TransportFacility>(stop)) return;
+                    float3 at = em.GetComponentData<TransportFacility>(stop).Position;
+                    m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk, StopHeight(at)));
+                }
+            }
         }
 
         /// <summary>The height a stop stands at when it is on a deck or in a tunnel; NaN on the ground (issue #824).</summary>
@@ -343,6 +352,7 @@ namespace OpenSquare.Presentation.Transport
             TypeId = null;
             m_Depot = null;
             m_Stops.Clear();
+            ResetWizard();
         }
 
         void Enter(Mode mode)
@@ -353,6 +363,7 @@ namespace OpenSquare.Presentation.Transport
             m_Stops.Clear();
             m_ManualYaw = false;
             LastMessage = null;
+            ResetWizard();
             ToolCoordinator.Activate(this);
         }
 
@@ -362,6 +373,7 @@ namespace OpenSquare.Presentation.Transport
         bool StepBack()
         {
             if (CurrentMode == Mode.None) return false;
+            if (WizardStepBack()) return true;
             if (CurrentMode == Mode.Line && m_Stops.Count > 0) m_Stops.RemoveAt(m_Stops.Count - 1);
             else if (CurrentMode == Mode.Line && m_Depot.HasValue) m_Depot = null;
             else Leave();
@@ -395,6 +407,7 @@ namespace OpenSquare.Presentation.Transport
             if (step != 0)
             {
                 if (CurrentMode == Mode.Line && StepStateHeadway(step, keyboard.shiftKey.isPressed)) { } // a line asked of the state: how often its trains run (#893)
+                else if (StepWizardVehicles(step)) { }
                 else if (CurrentMode == Mode.Line) Buses = math.clamp(Buses + step, 1, 99);
                 else Levels = math.clamp(Levels + step, 1, TransportCatalog.MaxUndergroundLevels);
             }
@@ -408,7 +421,8 @@ namespace OpenSquare.Presentation.Transport
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
-            if (CurrentMode == Mode.Line && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Depot.HasValue && m_Stops.Count >= 2)
+            if (WizardOn && KeyInput.Pressed(KeyIds.Confirm, keyboard)) ConfirmWizard();
+            else if (CurrentMode == Mode.Line && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Depot.HasValue && m_Stops.Count >= 2)
             {
                 if (StateLineDrawn) OfferStateLine();   // the state's depot: asked of the state (#893), the stations kept
                 else
@@ -420,6 +434,12 @@ namespace OpenSquare.Presentation.Transport
             }
 
             KeepStateDraft();
+            if (world != null && world.IsCreated)
+            {
+                FollowPlan(world.EntityManager);
+                FollowSuggestions(world);
+            }
+
             m_HasHover = false;
             Vector2 pointer = mouse.position.ReadValue();
             if (world == null || !world.IsCreated || ToolCoordinator.IsOverPanel(pointer) || !TryGround(pointer, out float3 ground))
@@ -494,6 +514,7 @@ namespace OpenSquare.Presentation.Transport
 
                 case Mode.Line:
                 {
+                    if (WizardPointer(em, mouse, keyboard, pointer, ground) || SuggestionPointer(em, ground, mouse.leftButton.wasPressedThisFrame)) break;
                     bool depot = !m_Depot.HasValue;
                     float3 deck = StopCursor(em, pointer, ground, out bool onDeck);
                     Entity found = !depot && onDeck ? TransportEditor.FindFacility(em, deck, 15f, t => t.IsStop) : Entity.Null;
@@ -542,7 +563,7 @@ namespace OpenSquare.Presentation.Transport
 
                 case Mode.Remove:
                 {
-                    m_Valid = TransportEditor.FindFacility(em, ground, 4f) != Entity.Null;
+                    m_Valid = OpenSquare.Simulation.Freight.YardConversion.FindStanding(em, ground, 4f) != Entity.Null; // #1363: as the command finds it
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         Send(new RemoveTransportFacilityCommand(ground));
@@ -736,6 +757,8 @@ namespace OpenSquare.Presentation.Transport
                     m_Builder.AddDisc(bucket, m_Hover, 5f, 1.2f);
                 }
 
+                SuggestionPreview();
+                WizardPreview();
                 UpdateCatchment();
                 CatchmentPreview();
             }
@@ -843,15 +866,22 @@ namespace OpenSquare.Presentation.Transport
                         break;
                     }
 
+                    if (WizardHint() is string wizard)
+                    {
+                        what = wizard;
+                        break;
+                    }
+
                     what = !m_Depot.HasValue
                         ? Translations.T("Click the depot the line runs from.")
                         // TRANSLATORS: A text in the transport tool. {0} is the count
                         : Translations.N(m_Stops.Count, "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.",
                             "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.", m_Stops.Count);
                     // TRANSLATORS: A text in the transport tool. {0} is the count
-                    what += " " + Translations.N(Buses, "{0} bus ([ and ] change it).", "{0} buses ([ and ] change it).", Buses);
+                    if (!WizardOn) what += " " + Translations.N(Buses, "{0} bus ([ and ] change it).", "{0} buses ([ and ] change it).", Buses);
                     what += " " + (LineKind.HasValue ? Translations.T(Core.Transit.LineKinds.Name(LineKind.Value)) : Translations.T("Kind of line: automatic, from the depot and the track."));
                     if (LineKind.HasValue && Core.Transit.LineNeeds.Hint(LineKind.Value) is string lineNeeds) what += "\n" + lineNeeds; // issue #829
+                    if (SuggestionsShown && m_Suggestions.Count > 0) what += "\n" + Translations.T("Or click a dashed line: many people commute that way and no line takes them."); // issue #716
                     string note = m_Depot.HasValue ? m_ChosenDepotNote : m_DepotNote;
                     if (!string.IsNullOrEmpty(note)) what += "\n" + note;
                     if (m_Depot.HasValue && m_CatchStops.Count > 0)

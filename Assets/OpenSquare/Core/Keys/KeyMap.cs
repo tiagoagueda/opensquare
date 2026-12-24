@@ -77,6 +77,9 @@ namespace OpenSquare.Core.Keys
         public const string DamMode = "dam.mode", DamGates = "dam.gates", DamCrestRoad = "dam.crestRoad", DamVillage = "dam.village",
             DamType = "dam.type", DamFlood = "dam.flood";
 
+        // Reference pictures (#700)
+        public const string ReferenceShow = "reference.show";
+
         // Parallel strands
         public const string ToolParallel = "tool.parallel", ParallelSave = "parallel.save", ParallelSelect = "parallel.select",
             ParallelMirror = "parallel.mirror", ParallelReverse = "parallel.reverse", ParallelPreset = "parallel.preset",
@@ -155,6 +158,7 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.Screenshot, Translations.Mark("Screenshot (with Shift, with the interface)"), G, "F12", anyShift: true);
             // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.PhotoMode, Translations.Mark("Photo mode"), G, "F11");
+            Add(KeyIds.ReferenceShow, Translations.Mark("Show or hide the reference pictures"), G, "F7", ctrl: true);
             Add(KeyIds.Follow, Translations.Mark("Follow what is under the cursor"), G, "F");
             Add(KeyIds.FollowView, Translations.Mark("Change the follow view"), G, "V");
             // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too

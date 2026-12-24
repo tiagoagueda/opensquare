@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Cameras;
+using OpenSquare.Simulation.Disasters;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -431,6 +433,7 @@ namespace OpenSquare.UI.Economy
                 // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "repairs": return id == "bridges" ? Translations.T("Bridge inspections and repairs") : Translations.T("Road resurfacing");
                 case "flood": return id == "roads" ? Translations.T("Flood repairs: streets") : Translations.T("Flood repairs: public buildings");
+                case "events" when id == "city": return Translations.T("City events: stalls and entries, stewards and stages");
                 case "events": return Translations.T("Sports events: tickets and running costs");
                 case "attractions": return Translations.T("Attractions: tickets bought by hotel guests");
                 case "assets": return id == "rents" ? Translations.T("Rents of the shops and restaurants in the city's landmarks") : line;
@@ -628,7 +631,7 @@ namespace OpenSquare.UI.Economy
                 take.name = "loan.take." + (a / 1_000_000_00L) + "m"; // for scripted runs (-osuiscript): loan.take.1m, .5m, .20m
                 take.Add(new Icon(IconKind.Plus));
                 take.Add(Ui.Raw(Money(a)));
-                take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);
+                take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight && !MunicipalBudget.NoLoans);
                 // TRANSLATORS: A tooltip in the economy panels. {0} is the count; {1} is an amount of money; {2} is a percentage
                 take.tooltip = Translations.N(years, "Borrow {1} over {0} year at {2} a year", "Borrow {1} over {0} years at {2} a year", Money(a), Percent(rate))
                     // TRANSLATORS: A tooltip in the economy panels. {0} is the letters
@@ -636,6 +639,7 @@ namespace OpenSquare.UI.Economy
                 // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
                 if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
                     take.tooltip += "\n" + Translations.T("A first small loan: no party opposes it on principle.");
+                if (MunicipalBudget.NoLoans) take.tooltip = MunicipalBudget.NoLoansReason; // #654
                 offers.Add(take);
             }
 
@@ -681,8 +685,20 @@ namespace OpenSquare.UI.Economy
                 }
             }
 
+            BuildReliefFund();
             BuildChallenges();
             BuildForecast(forecast);
+        }
+
+        /// <summary>The disaster relief fund's balance (issue #768), once it is on or holds anything; set on the repairs panel.</summary>
+        void BuildReliefFund()
+        {
+            ReliefFund fund = ReliefFundSession.Current;
+            if (fund.RatePercent == 0 && fund.BalanceCents == 0) return;
+            m_Body.Add(Section(IconKind.Savings, "Disaster relief fund: it pays the city's repairs while it lasts"));
+            // TRANSLATORS: A tooltip in the economy panels. {0} is a percentage; {1} is an amount of money
+            string tip = Translations.T("{0} % of each month's taxes goes in; {1} paid out so far", fund.RatePercent, Money(fund.PaidOutCents));
+            m_Body.Add(Line(new Icon(IconKind.Savings), tip, Cell(Money(fund.BalanceCents), "os-econ-strong")));
         }
 
         /// <summary>The credit rating (issue #747), with what moves it and what a small new loan would cost.</summary>

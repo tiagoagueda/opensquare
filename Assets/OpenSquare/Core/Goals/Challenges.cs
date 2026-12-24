@@ -51,8 +51,17 @@ namespace OpenSquare.Core.Goals
         /// <summary>Years before it is offered again after it is declined, missed or left to lapse.</summary>
         public int CooldownYears = 3;
 
-        /// <summary>The longest id a ruleset may give (it travels in commands and saves).</summary>
-        public const int MaxIdLength = 48;
+        /// <summary>Who offers it when not the ruleset (issue #811): a <see cref="ChallengeSources"/> name, such as "recovery"; empty for the ruleset.</summary>
+        public string Origin = string.Empty;
+
+        /// <summary>Offered at the next monthly check, whatever the gap since the last offer (issue #811); it still waits for a free place among the open offers.</summary>
+        public bool Urgent;
+
+        /// <summary>The longest id a ruleset may give.</summary>
+        public const int MaxRulesetIdLength = 48;
+
+        /// <summary>The longest id of any challenge (it travels in commands and saves): a plugin's has the plugin's own id before it.</summary>
+        public const int MaxIdLength = 160;
     }
 
     /// <summary>How far a goal is from being met.</summary>
@@ -399,8 +408,9 @@ namespace OpenSquare.Core.Goals
 
     /// <summary>
     /// The monthly check (issue #651): settles accepted challenges that are
-    /// met or past their deadline, lets unanswered offers lapse, then makes
-    /// at most one new offer. No randomness: rules are looked at in their
+    /// met or past their deadline, lets unanswered offers lapse, then offers
+    /// the urgent rules there is room for (issue #811) and, with none, makes
+    /// at most one other offer. No randomness: rules are looked at in their
     /// order, starting at the month number's place in the list, so the offers
     /// rotate. Unity-free; the system turns the actions into rules commands.
     /// </summary>
@@ -429,20 +439,32 @@ namespace OpenSquare.Core.Goals
             }
 
             if (rules.Count == 0 || offers >= ChallengeBook.MaxOffers) return actions;
+            bool urgent = false;
+            foreach (ChallengeRule rule in rules)
+            {
+                if (!rule.Urgent || offers >= ChallengeBook.MaxOffers || !Offerable(book, rule, month, read)) continue;
+                actions.Add(new ChallengeAction(rule.Id, ChallengeState.Offered, rule));
+                offers++;
+                urgent = true;
+            }
+
+            if (urgent) return actions;
             if (book.LastOfferMonth != int.MinValue && month < book.LastOfferMonth + ChallengeBook.OfferGapMonths) return actions;
             int start = (int)(((long)month % rules.Count + rules.Count) % rules.Count);
             for (int k = 0; k < rules.Count; k++)
             {
                 ChallengeRule rule = rules[(start + k) % rules.Count];
-                if (!book.MayOffer(rule.Id, month)) continue;
-                if (rule.OfferWhen != null && !rule.OfferWhen.Holds(read)) continue;
-                if (ChallengeProgress.Met(rule.Goal, read)) continue; // nothing to do for it: no free money
+                if (!Offerable(book, rule, month, read)) continue;
                 actions.Add(new ChallengeAction(rule.Id, ChallengeState.Offered, rule));
                 break;
             }
 
             return actions;
         }
+
+        static bool Offerable(ChallengeBook book, ChallengeRule rule, int month, Func<string, double?> read) =>
+            book.MayOffer(rule.Id, month) && (rule.OfferWhen == null || rule.OfferWhen.Holds(read))
+            && !ChallengeProgress.Met(rule.Goal, read); // nothing to do for it: no free money
 
         static ChallengeRule Find(IReadOnlyList<ChallengeRule> rules, string id)
         {

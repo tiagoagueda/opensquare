@@ -105,6 +105,32 @@ namespace OpenSquare.Tests
             Assert.IsNull(AssetPictures.Read(package, assets["lost"]), "missing: rendered instead");
         }
 
+        [TestCase("core.europe-airports", 24)]
+        [TestCase("core.vehicles-airport", 45)]
+        [TestCase("core.europe-vehicles", 5)]
+        public void ThePicturesOfTheAirportPackagesAreAllUsable(string packageId, int least)
+        {
+            using ModPackage package = ModPackage.Open(ShippedPackage(packageId));
+            List<AssetDefinition> named = AssetDefinition.ReadAll(package).Where(a => !string.IsNullOrEmpty(a.Picture)).ToList();
+            Assert.That(named.Count, Is.GreaterThanOrEqualTo(least), "render them: Tools/assets/render_pictures.py");
+            Assert.That(named.Where(a => AssetPictures.Read(package, a) == null).Select(a => a.Id), Is.Empty, "no usable picture");
+        }
+
+        static string ShippedPackage(string id)
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages", id);
+                    if (Directory.Exists(candidate)) return candidate;
+                }
+            }
+
+            Assert.Fail($"{id} not found");
+            return null;
+        }
+
         // --- the content hash ---
 
         [Test]

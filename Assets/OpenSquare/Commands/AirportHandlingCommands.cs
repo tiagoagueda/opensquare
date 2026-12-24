@@ -145,7 +145,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick) => Reason = AirportHandlingEditor.RemoveHandler(entityManager, Number, HandlerId);
     }
 
-    /// <summary>A ground handler's colour (0xRRGGBB): its vehicles' paint until the liveries of #1432.</summary>
+    /// <summary>A ground handler's colour (0xRRGGBB): its vehicles' livery (#1432).</summary>
     public sealed class SetAirportHandlerColourCommand : ISimCommand, IGovernedCommand
     {
         public readonly int Number;

@@ -467,8 +467,11 @@ return {
     commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 900, 685, 1100 } },
     heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 685, 900, 760 } },
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760 } },
-    metro = { heights = { 1100 } },
+    metro = { heights = { 1100 }, box_depth = 14 },   -- Lisbon's cut-and-cover stations have a concourse over the platforms (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    -- Fares (#1549): Lisbon's metro and suburban lines behind gates; long-distance trains open; Metro do Porto (light
+    -- rail) validators on the platforms; buses past the driver.
+    fares = { main_line = "validators", high_speed = "validators" },
   },
   -- Construction about 15 % under the EU average (Eurostat price levels), as the road prices above;
   -- equipment is bought at European prices.
@@ -536,6 +539,9 @@ return {
     min_driving_age = 18,
     blood_alcohol_limit = 0.5,            -- art. 81.º
     motorcycle_share = 0.04,              -- drivers on a motorcycle or moped (#926): a few in a hundred, estimated from the registered fleet
+    motorcycles_in_bus_lanes = false,     -- only where the lane is signed for them (#935)
+    motorcycle_parking = "car_bays",      -- their own bays and car bays; pavements are for people (art. 49.º)
+    motorcycle_filtering = "stopped",     -- past queues that stand
     novice_blood_alcohol_limit = 0.2,     -- first three years, and professional drivers
     -- JAE design norm: tightest curve per design speed.
     min_curve_radius = { [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
@@ -552,6 +558,26 @@ return {
       { id = "autoestrada", name = "Autoestrada",            owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
         link_max_grade = 0.08, link_design_speed = 60,   -- ramos de nó (#1244): about 8 %, designed for 60 km/h
         lorry_offside_ban_from = 3 },   -- pesados de mercadorias keep out of the leftmost lane with three or more each way
+    },
+  },
+
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
+  aerodrome_rules = {
+    regions = {
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
+      eu = {
+        countries = {
+          "PT",
+        },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
     },
   },
 

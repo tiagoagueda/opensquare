@@ -84,6 +84,15 @@ namespace OpenSquare.Scripting
                 ["shuttle_share"] = (StatUnit.ShareBp, "car shuttles' share of the through traffic that crossed in the last twelve months, the rest by ferry"),
                 ["shuttle_turned_away"] = (StatUnit.Count, "vehicles of the through traffic turned away at a car-shuttle terminal in the last twelve months"),
                 ["shuttle_wait_minutes"] = (StatUnit.Count, "average wait at the car-shuttle terminals in the worst of the last twelve months, in minutes"),
+                // Issue #659: how people live, not how many they are (docs/design/GOALS.md "Playing styles").
+                ["car_free_share"] = (StatUnit.ShareBp, "share of households with a home that own no car"),
+                ["transit_share"] = (StatUnit.ShareBp, "share of yesterday's trips made by public transport"),
+                ["walkability"] = (StatUnit.ShareBp, "everyday needs within a 15-minute walk of home, the residents' average share, worked out each month"),
+                ["green_space"] = (StatUnit.ShareBp, "green ground within 100 m of home, the residents' average share, worked out each month"),
+                // Issue #658: docs/design/GOALS.md "The score".
+                ["score"] = (StatUnit.Count, "the city's score, worked out on the first day of each month"),
+                // Issue #769: what the recovery goal reads.
+                ["rebuilt_share"] = (StatUnit.ShareBp, "share repaired of what the calamity of the recovery goal damaged"),
             };
 
         static readonly Dictionary<string, (StatUnit unit, Func<long> read)> s_Providers =

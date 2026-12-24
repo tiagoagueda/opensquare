@@ -125,8 +125,24 @@ namespace OpenSquare.Tests
             AssertSame(core.StationPartCosts, StationPartCosts.Default(), "station_part_costs");
             AssertSame(core.StreetStopCosts, StreetStopCosts.Default(), "street_stop_costs");
             AssertSame(core.SignallingCosts, SignallingCosts.Default(), "signalling_costs");
+            AssertSame(core.StationStaff, new StationStaffRules(), "station_staff"); // #1377
             Assert.That(core.PriceFactors.CivilBp, Is.EqualTo(10_000));
             Assert.That(core.PriceFactors.EquipmentBp, Is.EqualTo(10_000));
+        }
+
+        [Test]
+        public void AStationStaffTableSetsItsFieldsAndRefusesBadOnes()
+        {
+            using Ruleset r = Read("station_staff = { fte_hours = 1900, cleaning = 'contract', open_before_first = 15, skills = { basic = 500, skilled = 300, professional = 150, expert = 50 }, cooling = 2.5 }");
+            Assert.That(r.StationStaff.FteHours, Is.EqualTo(1900));
+            Assert.That(r.StationStaff.ContractCleaning, Is.True);
+            Assert.That(r.StationStaff.OpenBeforeFirstMinutes, Is.EqualTo(15));
+            Assert.That(r.StationStaff.SkillsMilli, Is.EqualTo(new[] { 500, 300, 150, 50 }));
+            Assert.That(r.StationStaff.CoolingFactorBp, Is.EqualTo(25_000));
+            Assert.That(r.StationStaff.CleaningM2PerPostOpen, Is.EqualTo(new StationStaffRules().CleaningM2PerPostOpen), "fields left out keep the code's");
+            Assert.That(() => Read("station_staff = { skills = { basic = 500 } }"), Throws.Exception, "a mix that does not add up to 1000");
+            Assert.That(() => Read("station_staff = { cleaning = 'maybe' }"), Throws.Exception);
+            Assert.That(() => Read("station_staff = { staff = 3 }"), Throws.Exception, "unknown entry");
         }
 
         [Test]
@@ -237,6 +253,26 @@ namespace OpenSquare.Tests
             Assert.That(r.SignallingCosts.DesignMarkupBp, Is.EqualTo(2_500));
         }
 
+        [Test]
+        public void UndergroundBoxSizesComeFromTheRuleset()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            Assert.That(core.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(12f));
+            Assert.That(core.Platforms.Kind(PlatformKind.Metro).BoxExtraWidth, Is.EqualTo(6f));
+            Assert.That(core.Platforms.Kind(PlatformKind.HighSpeed).BoxDepth, Is.EqualTo(15f));
+            Assert.That(core.Platforms.Kind(PlatformKind.Heavy).BoxExtraWidth, Is.EqualTo(7.5f).Within(1e-5));
+            using Ruleset portugal = LoadShipped("core.rules-portugal");
+            Assert.That(portugal.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(14f), "Lisbon's concourse over the platforms");
+            using Ruleset france = LoadShipped("core.rules-france");
+            Assert.That(france.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(10f), "Paris just under the street");
+            using Ruleset r = Read("platforms = { metro = { box_depth = 18, box_extra_width = 9.5 } }");
+            Assert.That(r.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(18f));
+            Assert.That(r.Platforms.Kind(PlatformKind.Metro).BoxExtraWidth, Is.EqualTo(9.5f));
+            Assert.That(StationBox.For(PlatformKind.Metro, 100f, 4f, r.Platforms).Depth, Is.EqualTo(18f), "the box takes it");
+        }
+
+        [TestCase("platforms = { metro = { box_depth = 1 } }", "a box too shallow to hold a platform")]
+        [TestCase("platforms = { metro = { box_extra_width = -1 } }", "a box narrower than its platform")]
         [TestCase("platforms = { wakway = 2 }", "an unknown field")]
         [TestCase("platforms = { trolley = { min_radius = 100 } }", "an unknown kind")]
         [TestCase("platforms = { metro = { min_radus = 100 } }", "an unknown kind field")]

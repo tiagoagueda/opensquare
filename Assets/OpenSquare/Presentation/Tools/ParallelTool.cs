@@ -239,7 +239,7 @@ namespace OpenSquare.Presentation.Tools
                 t.Name = name.Trim();
                 t.Id = ParallelTemplate.UserIdFor(t.Name);
             }
-            else if (t.IsBuiltIn)
+            else if (t.IsBuiltIn || t.IsFromPackage)
             {
                 // TRANSLATORS: A text in the parallel tool. {0} is the t
                 t.Name = Translations.T("{0} (mine)", Translations.T(t.Name));

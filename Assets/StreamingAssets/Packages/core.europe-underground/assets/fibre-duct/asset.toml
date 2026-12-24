@@ -12,6 +12,7 @@ depth_m = 1.0
 height_m = 0.11
 storeys = 1
 icon = "cable"
+props_menu = true
 available = "1985"
 
 [capacity]

@@ -29,6 +29,13 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A stop, a depot or a car park (issue #902).</summary>
         TransportFacility = 7,
+
+        /// <summary>A platform drawn or reshaped with the station tool (#1389).</summary>
+        Platform = 8,
+
+        /// <summary>A station part placed with the station tool's parts mode: stairs, a lift, a footbridge, a hall (#1390).</summary>
+        StationPart = 9,
+
         /// <summary>Pipes, cables or wires changed to another type or voltage from a line's card (issue #435).</summary>
         LineChange = 10,
 
@@ -53,11 +60,57 @@ namespace OpenSquare.Core.Undo
         /// <summary>A copy or a saved blueprint put down: its roads, lines, buildings and props together (issue #688).</summary>
         Blueprint = 18,
 
+        /// <summary>A station preset put down: its platforms, parts and units, with any track and buildings it brought (#1381; the number kept for it).</summary>
+        StationPreset = 12,
+
+        /// <summary>A street stop drawn along a lane with the street stop tool, or an old one drawn again (#1401).</summary>
+        StreetStop = 19,
+        // Freight terminals (#1363); 19 to 29 are other lanes'.
+
+        /// <summary>A freight yard's parallel tracks laid in one drag.</summary>
+        YardTracks = 30,
+
+        /// <summary>Tracks given a freight role, or freed of one.</summary>
+        TrackRole = 31,
+
+        /// <summary>A freight loading place drawn or reshaped.</summary>
+        LoadingPlace = 32,
+
+        /// <summary>A stack, a silo, a tank or a shed of a freight terminal.</summary>
+        FreightStorage = 33,
+
+        /// <summary>Another part of a freight terminal: its lorry gate.</summary>
+        TerminalPart = 34,
+
+        /// <summary>A ready-made freight terminal put down whole.</summary>
+        TerminalPreset = 35,
+
+        /// <summary>The loading places, stores and gates of freight terminals an area bulldoze took.</summary>
+        AreaClearFreight = 36,
+
         /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
         TelecomMast = 45,
 
         /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
         TelecomCable = 46,
+
+        /// <summary>A ready-made seaplane base (issue #1437).</summary>
+        SeaplaneBase = 80,
+
+        /// <summary>A part drawn at a seaplane base: a waterlane, a berth, a fuel dock (issue #1437).</summary>
+        SeaplanePart = 81,
+
+        /// <summary>A seaplane line opened between two bases (issue #1437).</summary>
+        SeaplaneLine = 82,
+
+        /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
+        SurfacePaint = 26,
+
+        /// <summary>A transit line opened, with the stops it brought (issue #715).</summary>
+        TransitLine = 24,
+
+        /// <summary>Props, trees or natural woodland swapped for another kind over an area (issue #692; roads there are a <see cref="SectionChange"/>).</summary>
+        AreaReplace = 25,
     }
 
     /// <summary>
@@ -208,6 +261,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.UtilityLine: return Translations.T("the utility line");
                 case UndoKind.UtilityFacility: return Translations.T("the utility building");
                 case UndoKind.TransportFacility: return Translations.T("the stop, depot or car park");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a platform drawn or reshaped (#1389)
+                case UndoKind.Platform: return Translations.T("the platform");
+                case UndoKind.StationPart: return Translations.T("the station part");
                 // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.LineChange: return Translations.N(count, "the change to {0} line", "the change to {0} lines");
                 // TRANSLATORS: A text in the undo text. {0} is the count
@@ -223,10 +279,40 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
+                case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
+                case UndoKind.StreetStop: return Translations.T("the street stop");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, freight tracks laid side by side in one drag (#1363). {0} is the count of tracks
+                case UndoKind.YardTracks: return Translations.N(count, "{0} yard track", "{0} yard tracks");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, what a freight track is used for (arrivals, loading, holding) (#1363). {0} is the count of tracks
+                case UndoKind.TrackRole: return Translations.N(count, "the role of {0} track", "the roles of {0} tracks");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a place where goods change between train and lorry (#1363)
+                case UndoKind.LoadingPlace: return Translations.T("the loading place");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a place where goods wait: a container stack, a silo, a tank, a shed (#1363)
+                case UndoKind.FreightStorage: return Translations.T("the freight store");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, the gate where lorries enter a freight terminal (#1363)
+                case UndoKind.TerminalPart: return Translations.T("the lorry gate");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a whole ready-made freight terminal (#1363). {0} is the count of tracks, places and stores
+                case UndoKind.TerminalPreset: return Translations.N(count, "the freight terminal ({0} piece)", "the freight terminal ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo puts back, parts of freight terminals the area bulldozer took: loading places, stores, lorry gates (#1363). {0} is the count
+                case UndoKind.AreaClearFreight: return Translations.N(count, "{0} cleared part of a freight terminal", "{0} cleared parts of freight terminals");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
+                case UndoKind.SeaplaneBase: return Translations.T("the seaplane base");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437), a waterlane, a berth or another part of a seaplane base. Short text: keep the translation short too
+                case UndoKind.SeaplanePart: return Translations.T("the part of the seaplane base");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
+                case UndoKind.SeaplaneLine: return Translations.T("the seaplane line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
+                case UndoKind.SurfacePaint: return Translations.T("the painted ground");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
+                case UndoKind.TransitLine: return Translations.T("the line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, trees, props or stands of woodland swapped for another kind (#692). {0} is the count
+                case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -244,6 +330,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.UtilityLine: return "utility-pole";
                 case UndoKind.UtilityFacility: return "factory";
                 case UndoKind.TransportFacility: return "bus";
+                case UndoKind.Platform: return "rows-3";
+                case UndoKind.StationPart: return "train-front";
                 case UndoKind.LineChange: return "cable";
                 case UndoKind.SectionChange: return "construction";
                 case UndoKind.AreaClear: return "square-dashed";
@@ -252,8 +340,23 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearCanals: return "waves";
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
+                case UndoKind.StationPreset: return "train-front";
+                case UndoKind.StreetStop: return "bus";
+                case UndoKind.YardTracks: return "rows-3";
+                case UndoKind.TrackRole: return "paintbrush";
+                case UndoKind.LoadingPlace: return "container";
+                case UndoKind.FreightStorage: return "warehouse";
+                case UndoKind.TerminalPart: return "door-open";
+                case UndoKind.TerminalPreset: return "warehouse";
+                case UndoKind.AreaClearFreight: return "warehouse";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.SeaplaneBase: return "ship";
+                case UndoKind.SeaplanePart: return "ship";
+                case UndoKind.SeaplaneLine: return "plane";
+                case UndoKind.SurfacePaint: return "paintbrush";
+                case UndoKind.TransitLine: return "waypoints";
+                case UndoKind.AreaReplace: return "repeat";
                 default: return "undo-2";
             }
         }

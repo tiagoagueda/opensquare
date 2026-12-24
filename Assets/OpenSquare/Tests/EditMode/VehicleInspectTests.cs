@@ -31,6 +31,7 @@ namespace OpenSquare.Tests
             Assert.That(VehicleFacts.OfDelivery(DeliveryVehicle.Van), Is.EqualTo(VehicleKind.Van));
             Assert.That(VehicleFacts.OfDelivery(DeliveryVehicle.RigidLorry), Is.EqualTo(VehicleKind.Lorry));
             Assert.That(VehicleFacts.OfDelivery(DeliveryVehicle.ArticulatedLorry), Is.EqualTo(VehicleKind.ArticulatedLorry));
+            Assert.That(VehicleFacts.OfDelivery(DeliveryVehicle.Motorcycle), Is.EqualTo(VehicleKind.Motorcycle));
             Assert.That(VehicleFacts.OfTransit(TransitMode.Bus), Is.EqualTo(VehicleKind.Bus));
             Assert.That(VehicleFacts.OfTransit(TransitMode.Trolleybus), Is.EqualTo(VehicleKind.Trolleybus));
             Assert.That(VehicleFacts.OfTransit(TransitMode.LightRail), Is.EqualTo(VehicleKind.Tram));

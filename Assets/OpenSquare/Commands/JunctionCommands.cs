@@ -224,8 +224,8 @@ namespace OpenSquare.Commands
     /// (the roundabout tool's command) centred on the junction, priced and paid the
     /// same way; this command only adds the junction's checks and permission. It
     /// refuses, with a <see cref="Reason"/>, when there is no junction of three or
-    /// more roads there, when the junction is already on a ring, or when the ring
-    /// does not fit (<see cref="RoundaboutPlan.Problem"/>). Addressed by position
+    /// more roads there, or when the ring does not fit; on a node of a ring the game
+    /// built it redesigns that roundabout (issue #737), unless it has the design already (<see cref="RoundaboutPlan.Problem"/>). Addressed by position
     /// so replays do not depend on entity ids.
     /// </summary>
     public sealed class SetJunctionRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand
@@ -308,7 +308,7 @@ namespace OpenSquare.Commands
             CostCents = build.CostCents;
             if (!Built)
             {
-                Reason = build.Reason ?? JunctionArms.RoundaboutProblem(Plan != null ? Plan.Issue : RoundaboutPlan.Problem.None);
+                Reason = build.Reason ?? JunctionArms.RoundaboutProblem(Plan);
             }
         }
     }
@@ -329,7 +329,7 @@ namespace OpenSquare.Commands
 
             if (OnRing(em, node))
             {
-                return Translations.Mark("This junction is already on a roundabout.");
+                return null; // that roundabout is redesigned (#737); its plan says whether it can be
             }
 
             if (!JunctionSettings.Allowed(IntersectionControl.Roundabout, VehicleArms(em, node)))
@@ -350,8 +350,16 @@ namespace OpenSquare.Commands
             RoundaboutPlan.Problem.ArmsTooClose => Translations.Mark("Two roads would join the ring too close together. Try a bigger size."),
             RoundaboutPlan.Problem.TramTrack => Translations.Mark("Tram track cannot run through a roundabout yet."),
             RoundaboutPlan.Problem.JunctionTooClose => Translations.Mark("A junction is too close to the ring."),
+            RoundaboutPlan.Problem.Platform => Simulation.Stations.PlatformGuard.PlatformOnTrack,   // #1388
+            RoundaboutPlan.Problem.SameDesign => Translations.Mark("This roundabout has that design already."),
+            RoundaboutPlan.Problem.BrokenRing => Translations.Mark("This roundabout is no longer a whole ring: take it away and build it again."),
+            RoundaboutPlan.Problem.RoadMoves => Translations.Mark("A road here would have to move too far to reach the smaller ring."),
             _ => null,
         };
+
+        /// <summary>The same for a plan, whose guard says which thing beside the track stands in its way (#1388, #1363).</summary>
+        public static string RoundaboutProblem(RoundaboutPlan plan) =>
+            plan == null ? null : plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? plan.PlatformRefusal : RoundaboutProblem(plan.Issue);
 
         /// <summary>True when one of the node's roads is a roundabout's ring.</summary>
         public static bool OnRing(EntityManager em, Entity node)

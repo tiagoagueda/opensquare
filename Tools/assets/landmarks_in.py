@@ -5,7 +5,7 @@
 
 core.landmarks-in: unique landmarks that stand for real structures in India, each placeable once per map ([landmark] unique)
 and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md,
-"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 190, 191, 194 and 196).
+"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 190 to 194 and 196).
 One pack for the country, one generator, built as landmarks_north_europe.py is; the models are original and stylised, true to the
 scale of the figures below, never traced from drawings or photographs.
 
@@ -60,7 +60,25 @@ snapping ordinary viaducts to the deck ends (#925).
   its base; on a real map they are inside the gorge's slopes. Asymmetric (the masts stand on one side): drawn in real axes and
   mirrored for the game. RIGHTS: a recent bridge whose designer is not recorded; the model is two plain grey ribs, a girder and
   columns within the published overall dimensions, not a replica; the owner must do the rights check before release.
-- Not built: none of the four.
+- Qutb Minar, Delhi (begun about 1199; Wikidata Q187635: 72.5 m high, 14 m wide). OSM way 369140381 (height 72.5, the same) is a
+  circle 14.1 m across, its middle the origin. UNESCO's World Heritage listing (whc.unesco.org/en/list/233): 14.32 m across at the
+  foot, 2.75 m at the top, alternating angular and rounded flutings; the foot is OSM's, the top UNESCO's. Five storeys: the first
+  with twelve angular and twelve rounded flutes in turn, the second with rounded ones, the third with angular ones, the fourth and
+  the fifth plain, marble with bands of sandstone. Estimated: the storeys' floors (29, 44.5, 57 and 64.5 m), the even taper from
+  the foot to the top, the balconies' depth, the bands' places, the doorway's size. Stylised: the brackets as rings with dark
+  niches, the inscriptions as plain bands, the colours. The doorway is drawn on the north (+Z, heading 0). The mosque and
+  the ruins round it (OSM relation of the complex, way 818709474) are not drawn. Its capacity and jobs are estimates.
+- India Gate, New Delhi (12 February 1931; Wikidata Q245347: 42 m high; architect Edwin Lutyens, died 1944). OSM way 361709652
+  (historic=monument, material=sandstone) and its building parts: four piers 9.2 by 5.9 m leaving a passage 8.6 m wide through the
+  middle and one 5.6 m wide across it (ways 1078065896 to 1078065899), the main block 27.3 by 17.6 m over them (way 1078065895,
+  from 26 to 38 m), the cornice 29.9 by 19.3 m (way 1078065894, to 40 m) and the two steps on it, 23.3 by 15 m (way 1078065893,
+  to 42 m) and 18.4 by 11.9 m (way 1078065892, to 45 m). OSM's parts stop at 45 m and Wikidata gives 42 m: the model keeps
+  OSM's plan and scales its levels by 42/45. The long sides bear 2.2 degrees: the heading is 272.2, +Z west down Kartavya Path;
+  the origin is the main block's middle. Estimated: the great arch as a half circle on the passage's width with its crown at
+  OSM's 26 m (24.3 m scaled), the side arches' crown (15 m), the mouldings, the two steps at the foot, the bowl on the top. Stylised:
+  INDIA, MCMXIV and MCMXIX in plain raised strokes, the suns of the cornice as discs, the colours; the names on the walls are
+  not drawn, nor the canopy to the east and the fence (way 1282142852). Its capacity and jobs are estimates.
+- Not built here: Bandra-Worli Sea Link, Pamban Bridge and the Lotus Temple (entries 195, 197 and 198), whose rights are open.
 """
 
 import argparse
@@ -69,6 +87,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lowpoly  # noqa: E402
 from landmark_kit import Kit, coord, lerp_table, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -85,6 +104,17 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
+
+# Colours of this pack (stylised: OSM gives only material=sandstone for the India Gate).
+lowpoly.MATERIALS.update({
+    "in_sandstone_red": (0.68, 0.36, 0.25, 0.0, 0.9),     # the red sandstone of Delhi
+    "in_sandstone_carved": (0.55, 0.28, 0.20, 0.0, 0.9),  # its carved bands and brackets, darker by their shadows
+    "in_sandstone_buff": (0.84, 0.70, 0.52, 0.0, 0.9),    # pale sandstone
+    "in_sandstone_trim": (0.76, 0.60, 0.43, 0.0, 0.9),    # mouldings of the same
+    "in_marble": (0.92, 0.89, 0.83, 0.0, 0.7),
+    "in_letters": (0.40, 0.28, 0.19, 0.0, 0.9),
+    "in_shadow": (0.17, 0.12, 0.10, 0.0, 0.9),            # the dark of a doorway or a niche
+})
 
 LIGHTS = {}
 EXTRA = {}
@@ -116,6 +146,12 @@ def attraction(capacity, open_h, close_h, ticket, stay, outdoor, days="daily"):
         f"close = {close_h}", f'days = "{days}"', f"ticket = {ticket}", f"stay = {stay}",
         f"outdoor = {'true' if outdoor else 'false'}", "",
     ])
+
+
+def sight(capacity, stay):
+    """The [attraction] of a sight in the open whose hours and ticket no source gives: free, always open."""
+    return "\n".join([
+        "[attraction]", 'kind = "landmark"', 'points = "auto"', f"capacity = {capacity}", f"stay = {stay}", "outdoor = true", ""])
 
 
 # ---- places on the globe ------------------------------------------------------------------------------------------
@@ -640,6 +676,283 @@ def chenab_tables():
 
 
 EXTRA[CHENAB_ID] = chenab_tables()
+
+
+# =============================================================================
+# Qutb Minar, Delhi
+# =============================================================================
+
+QUTB_ID = "qutb-minar"
+QM_LAT, QM_LON = 28.5244171, 77.1854504      # the middle of the OSM outline (way 369140381), a circle
+QM_H = 72.5                                  # Wikidata and OSM
+QM_R0, QM_R1 = 6.95, 1.375                   # OSM: 14.1 m across at the foot (with the kerb); UNESCO: 2.75 m at the top
+QM_STOREYS = [0.0, 29.0, 44.5, 57.0, 64.5, QM_H]    # the storeys' floors (estimate)
+
+
+def qm_r(y):
+    return QM_R0 + (QM_R1 - QM_R0) * y / QM_H
+
+
+def flutes(kind, n=24):
+    """The plan of a fluted shaft: (angle, share of the radius) round the circle. kind "wedge" (angular flutes), "round"
+    (rounded ones), "both" (one of each in turn) or "plain" (a circle)."""
+    out = []
+    for k in range(n):
+        a, step = 2 * math.pi * k / n, 2 * math.pi / n
+        if kind == "plain":
+            out.append((a, 1.0))
+        elif kind == "wedge" or (kind == "both" and k % 2 == 0):
+            out += [(a, 0.89), (a + step * 0.5, 1.0)]
+        else:
+            out += [(a, 0.89), (a + step * 0.2, 0.965), (a + step * 0.5, 1.0), (a + step * 0.8, 0.965)]
+    return out
+
+
+def fluted(m, plan, profile):
+    """A shaft of that plan about the origin through a [(y, r, material up to the next row), ...] profile, each face turned
+    out by the profile's own slope; its foot and its top are left open for what covers them."""
+    n = len(plan)
+    for (y0, r0, mat), (y1, r1, _) in zip(profile, profile[1:]):
+        slope = math.hypot(y1 - y0, r1 - r0)
+        if slope < 1e-9:
+            continue
+        out, up = (y1 - y0) / slope, (r0 - r1) / slope
+        for i in range(n):
+            (a, fa), (b, fb) = plan[i], plan[(i + 1) % n]
+            mid = a + (((b - a) % (2 * math.pi)) / 2)
+            pts = [(r * f * math.cos(t), y, r * f * math.sin(t)) for y, r, f, t in
+                   ((y0, r0, fa, a), (y0, r0, fb, b), (y1, r1, fb, b), (y1, r1, fa, a))]
+            c = [math.fsum(p[j] for p in pts) / 4 for j in range(3)]
+            m.face(mat, pts, (c[0] - out * math.cos(mid), c[1] - up, c[2] - out * math.sin(mid)))
+
+
+def qm_storey(m, plan, y0, y1, mat, bands):
+    """One storey's shaft with its bands [(from, to, material), ...], each standing 12 cm proud of it."""
+    prof = [(y0, qm_r(y0), mat)]
+    for b0, b1, bmat in bands:
+        prof += [(b0, qm_r(b0), bmat), (b0, qm_r(b0) + 0.12, bmat), (b1, qm_r(b1) + 0.12, bmat), (b1, qm_r(b1), mat)]
+    prof.append((y1, qm_r(y1), mat))
+    fluted(m, plan, prof)
+
+
+def qm_balcony(m, y, mat, rail):
+    """A balcony whose floor is at y: tiers of stalactite brackets under it, the slab and its parapet."""
+    r = qm_r(y)
+    circle = flutes("plain", 32)
+    d = 0.55 + 0.11 * r                      # how far it stands out
+    fluted(m, circle, [(y - 2.1, r * 0.9, mat), (y - 1.9, r + d * 0.25, mat), (y - 1.4, r + d * 0.3, mat), (y - 1.3, r + d * 0.55, mat),
+                       (y - 0.9, r + d * 0.6, mat), (y - 0.8, r + d * 0.88, mat), (y - 0.3, r + d * 0.9, mat), (y - 0.3, r + d, rail),
+                       (y, r + d, rail), (y, r * 0.8, rail)])
+    for k in range(32):                      # the niches between the brackets
+        a = 2 * math.pi * (k + 0.5) / 32
+        rr = r + d * 0.6
+        m.beam("in_shadow", (rr * math.cos(a), y - 1.35, rr * math.sin(a)), (rr * math.cos(a), y - 0.95, rr * math.sin(a)), min(0.3, r * 0.08))
+    if y < QM_H - 1.0:
+        qm_parapet(m, y, r + d - 0.12, rail)
+
+
+def qm_parapet(m, y, r, mat, h=1.0):
+    circle = flutes("plain", 32)
+    fluted(m, circle, [(y, r + 0.1, mat), (y + h, r + 0.1, mat), (y + h, r - 0.1, mat)])
+    for i in range(32):                      # its inner face
+        a, b = circle[i][0], circle[(i + 1) % 32][0]
+        q = r - 0.1
+        pts = [(q * math.cos(a), y, q * math.sin(a)), (q * math.cos(b), y, q * math.sin(b)),
+               (q * math.cos(b), y + h, q * math.sin(b)), (q * math.cos(a), y + h, q * math.sin(a))]
+        t = a + math.pi / 32
+        m.face(mat, pts, ((q + 1.0) * math.cos(t), y + h / 2, (q + 1.0) * math.sin(t)))
+
+
+def qutb_real(m):
+    red, dark, pale, marble = "in_sandstone_red", "in_sandstone_carved", "in_sandstone_buff", "in_marble"
+    m.frustum("in_sandstone_carved", 0.0, 0.0, 7.05, 7.05, 0.0, 0.5, seg=32)            # the kerb, OSM's 14.1 m
+    s = QM_STOREYS
+    # the first storey: twelve angular flutes and twelve rounded ones in turn, five bands of carved inscriptions
+    qm_storey(m, flutes("both"), 0.4, s[1] - 1.0, red,
+              [(2.6, 3.8, dark), (8.4, 9.8, pale), (14.0, 15.4, dark), (19.4, 20.8, pale), (24.4, 25.6, dark)])
+    qm_storey(m, flutes("round"), s[1], s[2] - 1.0, red, [(33.6, 34.6, pale), (39.0, 40.0, dark)])        # rounded flutes
+    qm_storey(m, flutes("wedge"), s[2], s[3] - 1.0, red, [(48.4, 49.2, pale), (52.8, 53.6, dark)])        # angular flutes
+    qm_storey(m, flutes("plain", 32), s[3], s[4] - 1.0, marble, [(58.8, 59.9, red), (61.6, 62.2, red)])   # marble
+    qm_storey(m, flutes("plain", 32), s[4], QM_H - 1.4, marble, [(65.9, 67.6, red), (68.9, 70.2, red)])
+    for y in s[1:3]:
+        qm_balcony(m, y, dark, red)
+    qm_balcony(m, s[3], dark, red)
+    qm_balcony(m, s[4], red, red)
+    # the top: a cornice, the floor and its parapet to 72.5 m
+    fluted(m, flutes("plain", 32), [(QM_H - 1.4, qm_r(QM_H), marble), (QM_H - 1.1, 1.62, marble), (QM_H - 0.9, 1.62, marble), (QM_H - 0.9, 0.0, marble)])
+    qm_parapet(m, QM_H - 0.9, 1.5, marble, h=0.9)
+    # the doorway at the foot, in its projecting frame, and a door on to each balcony above it
+    m.box(red, -1.9, 1.9, 0.0, 5.4, 5.6, 7.05)
+    m.box(pale, -1.5, 1.5, 0.5, 5.0, 7.05, 7.1)
+    m.box("in_shadow", -0.8, 0.8, 0.5, 3.3, 7.1, 7.14)
+    wedge_x(m, "in_shadow", [(-0.8, 3.3), (0.8, 3.3), (0.0, 4.2)], 7.1, 7.14)
+    for y in s[1:5]:
+        r = qm_r(y)
+        w = min(0.55, r * 0.22)
+        m.box(pale, -w - 0.2, w + 0.2, y, y + 2.7, r * 0.8, r + 0.14)
+        m.box("in_shadow", -w, w, y, y + 2.3, r + 0.14, r + 0.18)
+    for y in (6.6, 12.2, 17.6, 22.8, 37.0, 51.0):                              # the slits that light the stair
+        r = qm_r(y)
+        for turn in range(3):
+            a = 2 * math.pi * turn / 3 + y * 0.35
+            m.beam("in_shadow", (r * 0.99 * math.cos(a), y, r * 0.99 * math.sin(a)), (r * 0.985 * math.cos(a), y + 1.1, r * 0.985 * math.sin(a)), 0.34)
+
+
+def qutb_build(m):
+    qutb_real(m)
+    finish(m, QUTB_ID)
+
+
+QM_LAT2, QM_LON2 = origin_at(qutb_build, QUTB_ID, QM_LAT, QM_LON, 0.0)
+
+
+@landmark(
+    QUTB_ID, "Qutb Minar",
+    "The great minaret of the first sultans of Delhi, begun about 1199: five tapering storeys divided by balconies on "
+    "stalactite brackets, the lower three of fluted red sandstone banded with carved inscriptions, the upper two faced "
+    "with white marble; 72.5 m high. A World Heritage Site.",
+    "Qutb Minar",
+    dict(latitude=QM_LAT2, longitude=QM_LON2, heading_deg=0.0, osm="way/369140381"),
+    jobs=20)
+def qutb_minar(m):
+    qutb_build(m)
+
+
+# Seen from outside (its stair is closed to visitors); no source here gives hours or a ticket, the capacity is an estimate.
+EXTRA[QUTB_ID] = sight(capacity=3000, stay=45)
+
+
+# =============================================================================
+# India Gate, New Delhi
+# =============================================================================
+
+INDIA_GATE_ID = "india-gate"
+IG_LAT, IG_LON = 28.6129327, 77.2294920      # the middle of the main block (OSM way 1078065895)
+IG_HEADING = 272.2                           # OSM: its long sides bear 2.2 degrees; the front looks west down Kartavya Path
+IG_H = 42.0                                  # Wikidata; OSM's parts reach 45 m
+IG_K = IG_H / 45.0                           # OSM's levels are scaled by this
+IG_X, IG_Z = 13.65, 8.8                      # the main block, 27.3 by 17.6 m (OSM way 1078065895)
+IG_ARCH, IG_CROWN = 4.3, 26.0 * IG_K         # the great arch: half its width between the piers, OSM's 26 m scaled
+IG_SIDE, IG_SIDE_CROWN = 2.8, 15.0           # the side arches: half the gap between the piers (OSM), their crown (estimate)
+IG_BODY = 38.0 * IG_K                        # under the cornice
+IG_TIERS = [(14.95, 9.65, 38.0, 40.0), (11.65, 7.5, 40.0, 42.0), (9.2, 5.95, 42.0, 45.0)]   # half sizes, OSM's levels
+LETTERS = {                                  # strokes in a cell 0.7 wide and 1 high
+    "I": [((0.35, 0), (0.35, 1))], "N": [((0, 0), (0, 1)), ((0, 1), (0.7, 0)), ((0.7, 0), (0.7, 1))],
+    "D": [((0, 0), (0, 1)), ((0, 1), (0.45, 1)), ((0.45, 1), (0.7, 0.7)), ((0.7, 0.7), (0.7, 0.3)), ((0.7, 0.3), (0.45, 0)), ((0.45, 0), (0, 0))],
+    "A": [((0, 0), (0.35, 1)), ((0.35, 1), (0.7, 0)), ((0.15, 0.38), (0.55, 0.38))],
+    "M": [((0, 0), (0, 1)), ((0, 1), (0.35, 0.35)), ((0.35, 0.35), (0.7, 1)), ((0.7, 1), (0.7, 0))],
+    "C": [((0.7, 1), (0.2, 1)), ((0.2, 1), (0, 0.75)), ((0, 0.75), (0, 0.25)), ((0, 0.25), (0.2, 0)), ((0.2, 0), (0.7, 0))],
+    "X": [((0, 0), (0.7, 1)), ((0, 1), (0.7, 0))], "V": [((0, 1), (0.35, 0)), ((0.35, 0), (0.7, 1))],
+}
+
+
+def lettering(m, mat, text, cx, y, h, z, t, gap=0.45):
+    """Raised letters centred on cx, h high, on the face at z: read from outside it, on the front (z > 0) or the back."""
+    side = -1.0 if z > 0 else 1.0            # the viewer's right, in real axes
+    pitch = (0.7 + gap) * h
+    start = -(len(text) * pitch - gap * h) / 2
+    for i, ch in enumerate(text):
+        for (u0, v0), (u1, v1) in LETTERS[ch]:
+            x0, x1 = (cx + side * (start + i * pitch + u * h) for u in (u0, u1))
+            m.beam(mat, (x0, y + v0 * h, z), (x1, y + v1 * h, z), t)
+
+
+def arch_head(half, spring, crown, n):
+    """The points of a round arch from one springing to the other, over an opening 2*half wide."""
+    return [(-half * math.cos(math.pi * k / n), spring + (crown - spring) * math.sin(math.pi * k / n)) for k in range(n + 1)]
+
+
+def wedge_z(m, mat, pts_zy, x0, x1):
+    """A convex polygon in the z-y plane (z, y corners in order) from x0 to x1."""
+    n = len(pts_zy)
+    p = [(x0, y, z) for z, y in pts_zy] + [(x1, y, z) for z, y in pts_zy]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def india_gate_real(m):
+    buff, red, trim = "in_sandstone_buff", "in_sandstone_red", "in_sandstone_trim"
+    # two low steps of red stone round it, within the cornice's outline
+    m.box(red, -14.95, 14.95, 0.0, 0.3, -9.65, 9.65)
+    m.box(red, -14.4, 14.4, 0.3, 0.6, -9.3, 9.3)
+    # four piers, and what is over the arches between them
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * IG_ARCH, sx * IG_X))
+        for sz in (-1, 1):
+            z0, z1 = sorted((sz * IG_SIDE, sz * IG_Z))
+            m.box(buff, x0, x1, 0.6, IG_BODY, z0, z1)
+            m.box(trim, x0 - 0.2, x1 + 0.2, 0.6, 2.2, z0 - 0.2, z1 + 0.2)               # the pier's foot
+        side = arch_head(IG_SIDE, IG_SIDE_CROWN - IG_SIDE, IG_SIDE_CROWN, 8)
+        for (za, ya), (zb, yb) in zip(side, side[1:]):
+            wedge_z(m, buff, [(za, ya), (zb, yb), (zb, IG_BODY), (za, IG_BODY)], x0, x1)
+        for (za, ya), (zb, yb) in zip(side, side[1:]):                                   # its arch stones
+            m.beam(trim, (sx * IG_X, ya * 1.015, za * 1.12), (sx * IG_X, yb * 1.015, zb * 1.12), 0.5)
+    great = arch_head(IG_ARCH, IG_CROWN - IG_ARCH, IG_CROWN, 14)
+    for (xa, ya), (xb, yb) in zip(great, great[1:]):
+        wedge_x(m, buff, [(xa, ya), (xb, yb), (xb, IG_BODY), (xa, IG_BODY)], -IG_Z, IG_Z)
+    spring = IG_CROWN - IG_ARCH
+    big = arch_head(IG_ARCH + 0.45, spring, IG_CROWN + 0.45, 14)
+    for s in (-1, 1):
+        for (xa, ya), (xb, yb) in zip(big, big[1:]):                                     # the great arch's stones
+            m.beam(trim, (xa, ya, s * IG_Z), (xb, yb, s * IG_Z), 0.7)
+        m.box(trim, -0.7, 0.7, IG_CROWN - 0.1, IG_CROWN + 1.6, s * IG_Z - 0.45, s * IG_Z + 0.45)             # the keystone
+    # the moulding at the springing, round each pier pair, and the string course over the arch
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * (IG_ARCH - 0.2), sx * (IG_X + 0.25)))
+        m.box(trim, x0, x1, spring - 0.9, spring, -IG_Z - 0.25, IG_Z + 0.25)
+        x0, x1 = sorted((sx * (IG_ARCH - 0.15), sx * (IG_X + 0.15)))
+        for sz in (-1, 1):                                                               # ... and at the side arches'
+            z0, z1 = sorted((sz * (IG_SIDE - 0.15), sz * (IG_Z + 0.15)))
+            m.box(trim, x0, x1, IG_SIDE_CROWN - IG_SIDE - 0.6, IG_SIDE_CROWN - IG_SIDE, z0, z1)
+        # the tall sunk panel over each side arch
+        m.box(trim, min(sx * IG_X, sx * (IG_X + 0.12)), max(sx * IG_X, sx * (IG_X + 0.12)), 16.6, 18.6, -4.6, 4.6)
+    m.box(trim, -IG_X - 0.45, IG_X + 0.45, 27.0, 27.9, -IG_Z - 0.45, IG_Z + 0.45)
+    # the attic's lettering, on the front and the back: INDIA between the war's dates
+    for s in (-1, 1):
+        z = s * (IG_Z + 0.02)
+        lettering(m, "in_letters", "INDIA", 0.0, 30.0, 2.2, z, 0.32)
+        left = 1.0 if s > 0 else -1.0                                                    # the viewer's left
+        lettering(m, "in_letters", "MCMXIV", left * 10.1, 30.5, 0.95, z, 0.2, gap=0.3)
+        lettering(m, "in_letters", "MCMXIX", -left * 10.1, 30.5, 0.95, z, 0.2, gap=0.3)
+    # the brackets and the suns of the cornice, the stepped top and its shallow bowl
+    (cx, cz, c0, c1) = IG_TIERS[0]
+    for hx, hz, y0, y1 in IG_TIERS[:2]:
+        m.box(buff, -hx, hx, y0 * IG_K, y1 * IG_K, -hz, hz)
+        m.box(trim, -hx - 0.05 if hx < 14 else -hx, hx + 0.05 if hx < 14 else hx, y1 * IG_K, y1 * IG_K + 0.2, -hz, hz)
+    m.box(trim, -cx + 0.5, cx - 0.5, IG_BODY - 0.7, IG_BODY, -cz + 0.4, cz - 0.4)
+    y = (c0 + c1) / 2 * IG_K
+    for k in range(-5, 6):
+        for s in (-1, 1):
+            m.tube(trim, (k * 2.6, y, s * (cz - 0.05)), (k * 2.6, y, s * cz), 0.62, 0.62, seg=10)
+    for k in range(-3, 4):
+        for s in (-1, 1):
+            m.tube(trim, (s * (cx - 0.05), y, k * 2.5), (s * cx, y, k * 2.5), 0.62, 0.62, seg=10)
+    hx, hz, y0, _ = IG_TIERS[2]
+    m.box(buff, -hx, hx, y0 * IG_K, 41.0, -hz, hz)
+    m.frustum(trim, 0.0, 0.0, 3.6, 4.4, 41.0, IG_H, seg=20)
+
+
+def india_gate_build(m):
+    india_gate_real(m)
+    finish(m, INDIA_GATE_ID)
+
+
+IG_LAT2, IG_LON2 = origin_at(india_gate_build, INDIA_GATE_ID, IG_LAT, IG_LON, IG_HEADING)
+
+
+@landmark(
+    INDIA_GATE_ID, "India Gate",
+    "The war memorial at the eastern end of Kartavya Path in New Delhi, by Edwin Lutyens, unveiled in 1931: a sandstone arch "
+    "42 m high for the soldiers of the Indian Army who died in the First World War and after it, INDIA and the war's dates "
+    "carved over the great arch and a stepped top above the cornice.",
+    "India Gate",
+    dict(latitude=IG_LAT2, longitude=IG_LON2, heading_deg=IG_HEADING, osm="way/361709652"),
+    jobs=5)
+def india_gate(m):
+    india_gate_build(m)
+
+
+# In the open; no source here gives hours or a ticket, the capacity is an estimate.
+EXTRA[INDIA_GATE_ID] = sight(capacity=6000, stay=30)
 
 
 # =============================================================================

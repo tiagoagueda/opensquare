@@ -52,6 +52,11 @@ namespace OpenSquare.Simulation.Traffic
             return m_LiftSpans == null || !OpenSquare.Core.Transit.StreetLifts.SameSpans(m_LiftSpans, Transport.StreetLiftEditor.Spans(EntityManager));
         }
 
+        /// <summary>The surface layer's <see cref="Core.Surfaces.SurfaceLayer.WalkableVersion"/> the running network was built with: plazas are part of it (#701).</summary>
+        uint m_PlazaVersion;
+
+        uint PlazaVersion() => Surfaces.SurfaceLayerState.Find(EntityManager)?.WalkableVersion ?? 0u;
+
         /// <summary>Road segment of each traffic lane of the running network (Entity.Null for none).</summary>
         Entity[] m_LaneSegment;
 
@@ -148,6 +153,8 @@ namespace OpenSquare.Simulation.Traffic
             // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
             Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>
                 !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
+            // Lorries to and from beyond the map by rolling road (#1363, CarShuttleSystem.TakeRollingRoad).
+            Freight.RollingRoad = (shipment, vehicle, handling, tick) => !DemoActive && TakeRollingRoad(shipment, vehicle, handling, tick);
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {
@@ -161,6 +168,17 @@ namespace OpenSquare.Simulation.Traffic
 
             // As boats (#955) they come in and go out where that lane leaves the map.
             Freight.SeaExit = SeaLaneExit;
+        }
+
+        /// <summary>Asks the car shuttles for a train past the map edge for one lorry of a shipment (#1363), by the good it carries and the end of it that is a firm.</summary>
+        bool TakeRollingRoad(Shipment shipment, Core.Transport.DeliveryVehicle vehicle, float handlingSeconds, ulong tick)
+        {
+            OpenSquare.Simulation.Transport.CarShuttleSystem shuttles = OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World);
+            System.Collections.Generic.IReadOnlyList<GoodDef> goods = EconomySession.Current?.Catalog?.Goods;
+            if (shuttles == null || goods == null || shipment.Good < 0 || shipment.Good >= goods.Count) return false;
+            bool import = shipment.FromFirm < 0;
+            return shuttles.TakeRollingRoad(shipment.Id, vehicle, handlingSeconds, goods[shipment.Good], import ? shipment.To : shipment.From, import ? shipment.From : shipment.To,
+                import ? Core.Freight.FreightDirection.Import : Core.Freight.FreightDirection.Export, TravelTimes, tick);
         }
 
         /// <summary>Where a sea link's lane leaves the map (#223), or null when the connections do not say.</summary>
@@ -209,6 +227,7 @@ namespace OpenSquare.Simulation.Traffic
             ApplyStreetWater();
             ApplyRoadSnow();
             ApplyRoadWear();
+            ApplyRoadPaint(); // boxes and stretches kept clear: TrafficSystem.Paint.cs (#1406)
             ApplyTerritory(); // TrafficSystem.Territory.cs
             ApplyWeather();
             if (Sim != null)
@@ -512,7 +531,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             LaneNetwork lanes = LaneNetworkSystem.Get(EntityManager)?.Network;
             TrafficPriorityRules rules = TrafficPriorityRules.Current;
-            if (lanes == m_Lanes && rules.Equals(m_Rules) && !LiftsChanged())
+            if (lanes == m_Lanes && rules.Equals(m_Rules) && !LiftsChanged() && m_PlazaVersion == PlazaVersion())
             {
                 return;
             }
@@ -520,6 +539,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Lanes = lanes;
             m_Rules = rules;
             m_LiftVersion = Transport.StreetLiftEditor.Version;
+            m_PlazaVersion = PlazaVersion();
             if (lanes == null)
             {
                 Sim = null;
@@ -546,10 +566,13 @@ namespace OpenSquare.Simulation.Traffic
         {
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
-                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap());
+                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap(),
+                Surfaces.SurfaceLayerState.Find(EntityManager)?.Walkable()); // #701
+            m_PlazaVersion = PlazaVersion();
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
+            m_TrafficLane = built.TrafficLane; // #1406
             LaneControlSystem.ApplyWaits(EntityManager, singleton, built); // issue #926: the expected wait at roads taken in turns
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;
@@ -734,6 +757,11 @@ namespace OpenSquare.Simulation.Traffic
             if (services.Freight != Freight)
             {
                 services.Freight = Freight;
+            }
+
+            if (services.Terminals != Freight.Rooms)
+            {
+                services.Terminals = Freight.Rooms; // #1363
             }
 
             if (services.Travel != TravelTimes)

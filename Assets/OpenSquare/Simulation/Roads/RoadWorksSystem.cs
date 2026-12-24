@@ -242,6 +242,24 @@ namespace OpenSquare.Simulation.Roads
                 closures[e] = w.Phased ? ClosedStrips(SegmentCrossSection.Read(em, e), w.Phase) : null;
             }
 
+            // Streets shut to vehicles for a city event (issue #761); on foot they stay open.
+            foreach (Entity e in OpenSquare.Simulation.Services.CityEventSystem.ClosedRoads(em))
+            {
+                bool shutAlready = closures.TryGetValue(e, out bool[] works);
+                if (shutAlready && works == null)
+                {
+                    continue;
+                }
+
+                bool[] strips = OpenSquare.Simulation.Services.CityEventStreets.ClosedStrips(SegmentCrossSection.Read(em, e));
+                for (int i = 0; shutAlready && i < strips.Length && i < works.Length; i++)
+                {
+                    strips[i] |= works[i];
+                }
+
+                closures[e] = strips;
+            }
+
             return closures;
         }
 

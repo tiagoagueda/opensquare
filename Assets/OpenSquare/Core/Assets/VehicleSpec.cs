@@ -164,6 +164,8 @@ namespace OpenSquare.Core.Assets
         public double CargoCubicMetres;
         /// <summary>What kind of cargo it takes (<see cref="CargoKinds"/>); empty without cargo.</summary>
         public string CargoKind = string.Empty;
+        /// <summary>Its tank is for food liquids only (<c>food_grade</c>, #1363): it never carries fuel or chemicals, and milk goes in nothing else.</summary>
+        public bool FoodGrade;
         /// <summary>
         /// Passenger doorways on the platform or kerb side (#1371): one doorway, whatever its leaves; how
         /// many people pass it side by side comes from its width (<see cref="BoardingChannels"/>, #1382).
@@ -220,19 +222,26 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>
         /// Boarding channels on one side (#1382, X15): every door group's count times its channels, or
-        /// <see cref="Doors"/> times the channels of <see cref="DoorWidthMm"/>. Data for the boarding model of
-        /// #1368 and #1393; today's dwell still counts <see cref="Doors"/>.
+        /// <see cref="Doors"/> times the channels of <see cref="DoorWidthMm"/>. The dwell model
+        /// (#1368, #1393) takes its door streams from here.
         /// </summary>
         public int BoardingChannels
         {
             get
             {
+                if (ChannelsOfTrain > 0) return ChannelsOfTrain;
                 if (DoorGroups.Length == 0) return Math.Max(0, Doors) * ChannelsOf(DoorWidthMm);
                 int channels = 0;
                 foreach (VehicleDoorGroup g in DoorGroups) channels += g.Count * ChannelsOf(g.WidthMm);
                 return channels;
             }
         }
+
+        /// <summary>
+        /// The channels of a whole train or coupled set (#1368): its cars' <see cref="BoardingChannels"/> added up, set by
+        /// <c>TransitVehicleType.Consist</c> and <c>Coupled</c>; 0 for a single vehicle, which counts its own doors.
+        /// </summary>
+        public int ChannelsOfTrain;
 
         /// <summary>The floor a step-free rider boards at: an accessible door group's, else the lowest group's, else <see cref="FloorMm"/>.</summary>
         public int StepFreeFloorMm
@@ -483,10 +492,10 @@ namespace OpenSquare.Core.Assets
         public double WearPercentPerYear;
         public double WearPercentPer100kKm;
 
-        /// <summary>The kinds of cargo vehicles carry; these decide where they can load. "timber": logs and sawn timber, on stanchion wagons and timber lorries (#939).</summary>
+        /// <summary>The kinds of cargo vehicles carry; these decide where they can load. "timber": logs and sawn timber, on stanchion wagons and timber lorries (#939); "trailer": semi-trailers without their tractor, on low wagons (#1363).</summary>
         public static readonly string[] CargoKinds =
         {
-            "general", "parcels", "container", "liquid", "gas", "bulk", "chilled", "livestock", "vehicles", "refuse", "water", "mail", "timber",
+            "general", "parcels", "container", "liquid", "gas", "bulk", "chilled", "livestock", "vehicles", "refuse", "water", "mail", "timber", "trailer",
         };
 
         public int Passengers => Seats + Standing;
@@ -701,6 +710,12 @@ namespace OpenSquare.Core.Assets
             if (s.CargoKind.Length > 0 && !CargoKinds.Contains(s.CargoKind))
             {
                 throw new ModException($"{id}: unknown cargo_kind '{s.CargoKind}' (expected {string.Join(", ", CargoKinds)})");
+            }
+
+            if (vehicle.TryGetValue("food_grade", out object foodGrade))
+            {
+                s.FoodGrade = foodGrade as bool? ?? throw new ModException($"{id}: \"food_grade\" must be true or false");
+                if (s.FoodGrade && s.CargoKind != "liquid") throw new ModException($"{id}: only vehicles with cargo_kind = \"liquid\" are food_grade");
             }
 
             s.Doors = (int)num(id, vehicle, "doors", s.Doors);
@@ -1004,6 +1019,7 @@ namespace OpenSquare.Core.Assets
             w.Set("crew", Crew);
             w.Set("cargo_m3", AssetDefinition.Round(CargoCubicMetres));
             if (CargoKind.Length > 0) w.Set("cargo_kind", CargoKind);
+            if (FoodGrade) w.Set("food_grade", FoodGrade);
             w.Set("doors", Doors);
             w.Set("boarding_s", BoardingSeconds);
             w.Set("step_free", StepFree);

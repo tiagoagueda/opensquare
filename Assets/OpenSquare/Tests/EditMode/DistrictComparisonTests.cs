@@ -31,6 +31,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheHomeStandardIsAHomeEach()
+        {
+            DistrictComparison c = City();
+            c.AddHomeStandard(1, 10, 5);
+            c.AddHomeStandard(1, 30, 1);
+            c.AddHomeStandard(2, 40, 0);
+            Assert.That(c.Row(1, "One")[DistrictMeasure.HomeStandard], Is.EqualTo(2).Within(1e-9));
+            Assert.That(c.Total("All")[DistrictMeasure.HomeStandard], Is.EqualTo(1).Within(1e-9));
+            Assert.That(City().Row(1, "One")[DistrictMeasure.HomeStandard], Is.NaN, "nothing to measure it by");
+            var rows = new List<DistrictRow> { c.Row(1, "One"), c.Row(2, "Two") };
+            Assert.That(DistrictComparison.Extremes(rows, DistrictMeasure.HomeStandard), Is.EqualTo(((byte)1, (byte)2)), "the more the better");
+        }
+
+        [Test]
         public void ARowAveragesWhatStandsAndLivesInItsDistrict()
         {
             DistrictRow one = City().Row(1, "One");

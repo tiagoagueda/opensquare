@@ -11,6 +11,7 @@ width_m = 4.33
 depth_m = 3.57
 height_m = 2.23
 storeys = 1
+props_menu = true
 available = "1960"
 regions = ["europe"]
 countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]

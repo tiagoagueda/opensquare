@@ -134,7 +134,14 @@ namespace OpenSquare.Tests
 
         /// <summary>Commands that build or remove by their names but are heard by nobody.</summary>
         // Map pins and airspace are notes, not building; withdrawing a ground handler's licence (#1417) is paperwork.
-        static readonly string[] Silent = { "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand" };
+        static readonly string[] Silent =
+        {
+            // Added, but nothing is built: a contract, money, test trips and homes, an area on the map, a kept view.
+            "AddAirportHandlerCommand", "AddMoneyCommand", "AddRandomTripsCommand", "AddRestrictedAreaCommand", "AddStubHomesAndJobsCommand", "AddViewpointCommand",
+            // A freight track's role and a terminal's train and name (#1363) build nothing.
+            "SetTrackRoleCommand", "SetTerminalTrainCommand", "RenameTerminalCommand",
+            "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand",
+        };
 
         static string Root()
         {
@@ -171,7 +178,7 @@ namespace OpenSquare.Tests
                 Assert.That(sounds.ContainsKey((string)pair.Value), Is.True, $"{pair.Key} plays the unknown sound {pair.Value}");
             }
 
-            string[] unheard = classes.Where(c => Regex.IsMatch(c, "^(Build|Place|Paint|Remove|Demolish|Bulldoze|Dig|Lay)[A-Z]"))
+            string[] unheard = classes.Where(c => Regex.IsMatch(c, "^(Add|Build|Place|Paint|Remove|Demolish|Bulldoze|Dig|Lay)[A-Z]"))
                 .Where(c => !commands.ContainsKey(c) && !Silent.Contains(c)).OrderBy(c => c, StringComparer.Ordinal).ToArray();
             Assert.That(unheard, Is.Empty, "give these a sound in core.audio's [commands], or list them as silent here: " + string.Join(", ", unheard));
 

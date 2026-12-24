@@ -78,6 +78,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var lanes = new List<NetLane>();
             var segmentStart = new int[input.Segments.Count + 1];
             var stopShapes = new Transit.TramStopShape[input.Segments.Count];
+            var parkingTaken = new Transit.ParkingTaken[input.Segments.Count][]; // #1403
+            var busTracks = new Transit.BusTrack[input.Segments.Count][]; // #1558
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -166,6 +168,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         CurveSpeed = spec.Type.IsTrack() ? float.PositiveInfinity : curveSpeed,
                         Tunnel = seg.Tunnel,
                         OnSurface = seg.OnSurface, // #1329
+                        StairPace = seg.Section.IsStairs ? StairRules.PaceOn(math.max(0.1f, curve.Length()), StairRules.ClimbOf(curve)) : 0f, // #701
                         Class = seg.Section.Class, // issue #431
                         DangerousGoods = seg.DangerousGoods, // issue #235
                         FromJunction = backward ? seg.End : seg.Start,
@@ -177,6 +180,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 // Turn pockets before its junctions, after the segment's own lanes (LaneNetworkBuilder.Pockets.cs).
                 AddPockets(input, s, sketch, lanes, segmentStart[s]);
                 stopShapes[s] = StopShapeOf(input, seg, t0, math.max(t0, t1), lanes, segmentStart[s]); // round its tram stops (#1286)
+                parkingTaken[s] = seg.ParkingTaken != null && seg.ParkingTaken.Count > 0 ? seg.ParkingTaken.ToArray() : null; // #1403
+                busTracks[s] = seg.BusTracks != null && seg.BusTracks.Count > 0 ? seg.BusTracks.ToArray() : null; // #1558
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
@@ -254,11 +259,12 @@ namespace OpenSquare.Core.Roads.Lanes
                         Direction = a.Direction,
                         Class = a.Section.Class,
                         TurnOnRed = settings != null ? settings.Arm(a.Segment).TurnOnRed : default, // #563
+                        StopBack = settings != null ? settings.Arm(a.Segment).StopBackMetres : 0f, // #1406
                     });
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side);
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side, input.Nodes[n].Hatched);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -384,6 +390,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 Stages = stages.ToArray(),
                 SegmentLaneStart = segmentStart,
                 StopShapes = stopShapes,
+                ParkingTaken = parkingTaken,
+                BusTracks = busTracks, // #1558
             };
         }
 
@@ -526,7 +534,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right, List<float2[]> hatched = null)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -685,6 +693,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
+            chosen = OffHatching(chosen, lanes, hatched); // #1406: LaneNetworkBuilder.Hatching.cs
             chosen = MarkSwitches(chosen, lanes, switchSize, armList); // #1147: the player's size, else the line's (#1002: not a restriction's)
             foreach (var t in chosen)
             {

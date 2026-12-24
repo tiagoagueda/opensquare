@@ -5,11 +5,11 @@
 
 core.landmarks-br: unique landmarks that stand for real structures in Brazil, each placeable once per map ([landmark] unique)
 and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md,
-"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the list (entries 133, 134 and 135). Built as
+"Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the list (entries 133, 134, 135, 140 and 141). Built as
 landmarks_north_europe.py is (its helpers are copied here, not imported, so the two packs stay independent); the models are
 original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
-Sources: OpenStreetMap (the OSM API, read on 8 December 2026) for the geometry (every position, heading, outline and length) and
+Sources: OpenStreetMap (the OSM API, read on 8 December 2026; the stadium and the theatre on 23 December) for the geometry (every position, heading, outline and length) and
 for lane counts and speed limits, and Wikidata (its SPARQL endpoint, the same day) for heights, and for spans where OSM has none.
 Where the two disagree, OSM's geometry and Wikidata's heights are used and the disagreement is noted below. Everything marked
 "estimated" or "stylised" is in neither. Approach viaducts and interchange ramps are not built: they are built in the game by
@@ -62,6 +62,20 @@ snapping ordinary viaducts to the deck ends (issue #925).
   anchorages, 12 and 14 m at the ends), the towers' legs and bracing, the eyebar chains' sag (down to the deck at mid-span, where
   they become the stiffening truss's top chord, as in Steinman's design), the truss's diagonals, the approach trusses and
   their piers (about 40 m apart). Drawn in real axes and mirrored (the bend and the two different paths make it asymmetric).
+- Estádio do Maracanã, Rio de Janeiro (Wikidata Q155174, opened 1950, no height; OSM relation 4587734, capacity 78 838). OSM: the
+  bowl (relation 5588917) is an ellipse 319.2 by 284 m, its long axis on a bearing of 30.9 degrees, with a pitch of 104.9 by 68 m
+  (way 1361281074); its four stands (relations 5597035 to 5597038, height 32 m) end at an inner edge of 158.6 by 115 m. The front
+  is the west side (heading 300.9), that of the west stand and of Access A (relation 5588896), across the pitch: which side is the
+  front is an estimate. The 32 m are taken as the roof's top. The roof of 2013 is kept a plain ring: about 298 by 260 m outside
+  (Detail magazine; schlaich bergermann partner give 295 by 258 m), a pleated white membrane on one compression ring and inner
+  tension rings, as its engineers publish it. Estimated or stylised: the rim's height (24.5 m), the ring's opening (165 by 124 m), its
+  levels, the 60 ribs and bays, the two rings of seats and their mosaic of colours, the gates. Not built: the ramps (OSM's Rampa
+  A to F) and the bridges to the stations. Symmetric but for the seats' colours; drawn in real axes and mirrored like the rest.
+- Teatro Amazonas, Manaus (Wikidata Q1434444, 1896, no height; OSM way 794449274, no height either). The OSM outline is 30.3 m wide
+  and 62 m long on an axis bearing 93 degrees, with a porch 17.6 m wide that reaches 6.9 m further east, towards the Largo de São
+  Sebastião: the front, so the heading is 93. OSM: fee=yes, open Tuesday to Saturday 09:00-17:00, Sunday and Monday 09:00-14:00.
+  Estimated: every height (the terrace 3.6 m, the cornice 17.6 m, the dome's top 36 m; none is published that we found), the dome's
+  place on the axis and its size (19 m across). Stylised: the bays, the columns, the pattern of the dome's glazed tiles, the steps.
 """
 
 import argparse
@@ -110,16 +124,15 @@ def lamp_light(light_id, x, y, z):
     LIGHTS.setdefault(light_id, []).append(("warm", round(x, 2) + 0.0, round(y, 2), round(z, 2) + 0.0))
 
 
-def attraction(capacity, open_h, close_h, ticket, stay, outdoor):
+def attraction(capacity, open_h, close_h, ticket, stay, outdoor, kind="landmark"):
+    """The [attraction] table; hours or a ticket of None are left out (not known)."""
+    hours = [] if open_h is None else [f"open = {open_h}", f"close = {close_h}", 'days = "daily"']
     return "\n".join([
         "[attraction]",
-        'kind = "landmark"',
+        f'kind = "{kind}"',
         'points = "auto"',
         f"capacity = {capacity}",
-        f"open = {open_h}",
-        f"close = {close_h}",
-        'days = "daily"',
-        f"ticket = {ticket}",
+    ] + hours + ([] if ticket is None else [f"ticket = {ticket}"]) + [
         f"stay = {stay}",
         f"outdoor = {'true' if outdoor else 'false'}",
         "",
@@ -598,6 +611,382 @@ register_piece(
     "down to the deck at mid-span and form the top of its stiffening truss. Closed for decades and reopened in 2019, it carries "
     "a two-lane road at 40 km/h between two paths for walking and cycling.",
     "Hercílio Luz Bridge", "way/376367899", HL_LINE, 0.0, HL_END, hl_real, hl_tables, dict(road_speed_kmh=40, datum="sea"))
+
+
+# ---- walls and openings --------------------------------------------------------------------------------------------
+
+def plate(m, mat, side, at, pts, proud=0.12, back=0.02):
+    """A convex outline of (u, y) points standing on a wall that faces `side` ('+z', '-z', '+x' or '-x') in the plane `at`;
+    u runs along x on the z walls and along z on the x walls."""
+    s = 1.0 if side[0] == "+" else -1.0
+    a, b = at - s * back, at + s * proud
+    if side[1] == "z":
+        p = [(u, y, a) for u, y in pts] + [(u, y, b) for u, y in pts]
+    else:
+        p = [(a, y, u) for u, y in pts] + [(b, y, u) for u, y in pts]
+    n = len(pts)
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def slab(m, mat, side, at, u0, u1, y0, y1, proud=0.12):
+    """A rectangle on a wall (see plate)."""
+    plate(m, mat, side, at, [(u0, y0), (u1, y0), (u1, y1), (u0, y1)], proud)
+
+
+def arch(c, w, y0, y1, pointed=False, n=6):
+    """The outline of an arched opening w wide about c, its sill at y0 and its crown at y1: a round or a pointed head."""
+    if pointed:
+        ys = y1 - w * math.sqrt(3) / 2
+        right = [(c - w / 2 + w * math.cos(math.pi / 3 * k / 3), ys + w * math.sin(math.pi / 3 * k / 3)) for k in range(4)]
+        head = right + [(2 * c - x, y) for x, y in reversed(right[:-1])]
+    else:
+        ys = y1 - w / 2
+        head = [(c + w / 2 * math.cos(math.pi * k / n), ys + w / 2 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    return [(c - w / 2, y0), (c + w / 2, y0)] + head
+
+
+def opening(m, side, at, c, w, y0, y1, pointed=False, mat="window", trim=None, edge=0.35):
+    """An arched window or door, on a wider surround of `trim`."""
+    if trim:
+        plate(m, trim, side, at, arch(c, w + 2 * edge, y0 - 0.02, y1 + edge, pointed), 0.12)
+    plate(m, mat, side, at, arch(c, w, y0, y1, pointed), 0.2 if trim else 0.12)
+
+
+def middles(u0, u1, n):
+    """The middles of n equal bays between u0 and u1."""
+    return [u0 + (u1 - u0) * (k + 0.5) / n for k in range(n)]
+
+
+def square_spire(m, mat, x, z, half0, half1, y0, y1):
+    """A pyramid or a tapering square stage with its sides on the axes."""
+    m.frustum(mat, x, z, half0 * math.sqrt(2), half1 * math.sqrt(2), y0, y1, seg=4)
+
+
+# =============================================================================
+# Estádio do Maracanã, Rio de Janeiro (1950; the roof of 2013 a plain ring)
+# =============================================================================
+
+MAR_ID = "maracana-stadium"
+MAR_LAT, MAR_LON, MAR_HEADING = -22.9121558, -43.2301777, 300.9    # the bowl's middle (OSM); the front, the west side, across the pitch
+MAR_RIM = (159.6, 142.0)                       # half the bowl's OSM outline, along the pitch (x) and across it (z)
+MAR_INNER = (79.3, 57.5)                       # half the stands' inner edge (OSM)
+MAR_TOP = 32.0                                 # OSM: the stands' height, taken as the roof's top
+MAR_PITCH = (105.0, 68.0)                      # OSM: 104.9 by 68.0 m
+MAR_BAYS = 60                                  # stylised
+MAR_RIM_Y = 24.5                               # estimate: the concrete rim
+MAR_ROOF_OUT, MAR_ROOF_MID, MAR_ROOF_IN = 0.135, 0.55, 0.96     # the ring roof's edges, from the rim (0) to the inner edge (1)
+
+
+def mar_pt(k, s, y):
+    """A point of the bowl at bay k (0 to MAR_BAYS, from the right side), s from the rim (0) to the stands' inner edge (1)."""
+    a = 2 * math.pi * k / MAR_BAYS
+    rx = MAR_RIM[0] + (MAR_INNER[0] - MAR_RIM[0]) * s
+    rz = MAR_RIM[1] + (MAR_INNER[1] - MAR_RIM[1]) * s
+    return (rx * math.cos(a), y, rz * math.sin(a))
+
+
+def mar_strip(m, mat, k0, k1, s0, y0, s1, y1, out, up, dy=(0.0, 0.0, 0.0, 0.0)):
+    """The skin of one bay between the ellipses (s0, y0) and (s1, y1), in two triangles facing `out` (outwards) and `up`.
+    dy lifts its four corners: (s0, k0), (s0, k1), (s1, k0), (s1, k1)."""
+    a, b = mar_pt(k0, s0, y0 + dy[0]), mar_pt(k1, s0, y0 + dy[1])
+    c, d = mar_pt(k0, s1, y1 + dy[2]), mar_pt(k1, s1, y1 + dy[3])
+    ang = 2 * math.pi * (k0 + k1) / 2 / MAR_BAYS
+    way = (out * math.cos(ang) * 50.0, up * 50.0, out * math.sin(ang) * 50.0)
+    for tri in ((a, b, d), (a, d, c)):
+        mid = tuple(math.fsum(p[i] for p in tri) / 3 for i in range(3))
+        m.face(mat, tri, (mid[0] - way[0], mid[1] - way[1], mid[2] - way[2]))
+
+
+def mar_rib(m, mat, k, pts, half):
+    """An upright rib at k: a convex outline of (s, y) points, 2 * half thick along the bowl."""
+    a = 2 * math.pi * k / MAR_BAYS
+    tx, tz = -math.sin(a) * half, math.cos(a) * half
+    p = [mar_pt(k, s, y) for s, y in pts]
+    p = [(x - tx, y, z - tz) for x, y, z in p] + [(x + tx, y, z + tz) for x, y, z in p]
+    n = len(pts)
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def mar_pitch(m):
+    m.frustum("concrete", 0.0, 0.0, MAR_INNER[0] + 1.0, MAR_INNER[0] + 1.0, -0.6, 0.05, seg=60, rz0=MAR_INNER[1] + 1.0, rz1=MAR_INNER[1] + 1.0)
+    m.cbox("grass", 0.0, 0.0, 114.0, 76.0, 0.05, 0.12)
+    lx, lz = MAR_PITCH[0] / 2, MAR_PITCH[1] / 2
+    for k in range(14):                                                    # the mown stripes
+        if k % 2:
+            m.box("leaf_light", -lx + 2 * lx * k / 14, -lx + 2 * lx * (k + 1) / 14, 0.12, 0.16, -lz, lz)
+    t, y0, y1 = 0.15, 0.12, 0.2
+    for s in (-1, 1):
+        m.box("paint_white", -lx, lx, y0, y1, s * lz - t, s * lz + t)
+        m.box("paint_white", s * lx - t, s * lx + t, y0, y1 + 0.01, -lz, lz)
+        for depth, half in ((16.5, 20.15), (5.5, 9.15)):                   # the penalty and the goal areas
+            m.box("paint_white", s * (lx - depth) - t, s * (lx - depth) + t, y0, y1 + 0.01, -half, half)
+            for zz in (-half, half):
+                x0, x1 = sorted((s * lx, s * (lx - depth)))
+                m.box("paint_white", x0, x1, y0, y1, zz - t, zz + t)
+        for zz in (-3.66, 3.66):                                           # the goals
+            m.cbox("paint_white", s * lx, zz, 0.3, 0.3, y1, 2.6)
+        m.box("paint_white", s * lx - 0.15, s * lx + 0.15, 2.44, 2.74, -3.66, 3.66)
+    m.box("paint_white", -t, t, y0, y1, -lz, lz)
+    ring = [(9.15 * math.cos(math.pi * k / 12), 9.15 * math.sin(math.pi * k / 12)) for k in range(25)]
+    for (xa, za), (xb, zb) in zip(ring, ring[1:]):
+        m.beam("paint_white", (xa, 0.11, za), (xb, 0.11, zb), 0.22)
+
+
+def maracana_real(m):
+    """x along the pitch (its right towards bearing 30.9), z across it to the west side."""
+    mar_pitch(m)
+    seats = ("sign_yellow", "blue_paint", "sign_white", "blue_paint", "sign_yellow", "sign_white", "blue_paint")
+    rows_ = 7
+    for k in range(MAR_BAYS):
+        k1 = k + 1
+        # the outside: a wall of dark galleries behind the ribs, two floors' edges, the rim over them
+        mar_strip(m, "concrete_dark", k, k1, 0.105, -0.6, 0.105, 17.0, 1, 0)
+        for y in (5.6, 11.4):
+            mar_strip(m, "concrete_light", k, k1, 0.07, y, 0.07, y + 1.3, 1, 0)
+            mar_strip(m, "concrete_light", k, k1, 0.07, y + 1.3, 0.105, y + 1.3, 0, 1)
+            mar_strip(m, "concrete", k, k1, 0.07, y, 0.105, y, 0, -1)
+        mar_strip(m, "concrete", k, k1, 0.105, 17.0, 0.0, 19.0, 0, -1)
+        mar_strip(m, "concrete_light", k, k1, 0.0, 19.0, 0.0, MAR_RIM_Y, 1, 0)
+        mar_strip(m, "concrete_light", k, k1, 0.0, MAR_RIM_Y, 0.015, MAR_RIM_Y, 0, 1)
+        mar_strip(m, "concrete", k, k1, 0.015, MAR_RIM_Y, 0.015, MAR_RIM_Y - 1.2, -1, 0)
+        # the stands: a lower and an upper ring of seats, a walk and a wall between them
+        for (s0, y0, s1, y1), first in (((1.0, 1.7, 0.56, 11.6), 0), ((0.53, 14.2, 0.015, MAR_RIM_Y - 1.2), 3)):
+            for r in range(rows_):
+                fa, fb = r / rows_, (r + 1) / rows_
+                for h in range(2):                                         # half a bay at a time, a mosaic of colours
+                    mat = seats[((2 * k + h) * 3 + r * 2 + first) % 7]
+                    if (first and r >= rows_ - 2) or (k % 5 == 0 and h == 0 and r % 3 == 1):
+                        mat = "concrete"                                   # the rim's walk outside the roof, and the stairs
+                    mar_strip(m, mat, k + h / 2, k + (h + 1) / 2, s0 + (s1 - s0) * fa, y0 + (y1 - y0) * fa,
+                              s0 + (s1 - s0) * fb, y0 + (y1 - y0) * fb, -0.4, 1)
+        mar_strip(m, "concrete_light", k, k1, 1.0, 0.0, 1.0, 1.7, -1, 0)
+        mar_strip(m, "concrete_light", k, k1, 0.56, 11.6, 0.53, 11.6, 0, 1)
+        mar_strip(m, "concrete_dark", k, k1, 0.53, 11.6, 0.53, 14.2, -1, 0)
+        # the ribs: a column that spreads into an arm out to the rim
+        mar_rib(m, "concrete_light", k, [(0.055, -0.6), (0.105, -0.6), (0.105, 13.0), (0.055, 13.0)], 0.6)
+        mar_rib(m, "concrete_light", k, [(0.055, 13.0), (0.105, 13.0), (0.105, 17.4), (0.004, 19.3), (0.004, 17.9)], 0.6)
+        # the roof's compression ring on its posts
+        mar_rib(m, "paint_white", k, [(0.15, 20.4), (0.12, 20.4), (0.12, 26.4), (0.15, 26.4)], 0.35)
+    # The ring roof: a pleated white membrane from the compression ring up to its crown and down to the tension ring.
+    out_y, mid_y, in_y, pleat = 27.2, MAR_TOP - 0.7, 29.6, 0.7
+    half = 2 * MAR_BAYS
+    for j in range(half):
+        k, k1 = j / 2, (j + 1) / 2
+        a, b = (pleat, 0.0) if j % 2 == 0 else (0.0, pleat)
+        for s0, y0, s1, y1, d0, d1 in ((MAR_ROOF_OUT, out_y, MAR_ROOF_MID, mid_y, 0.0, 1.0), (MAR_ROOF_MID, mid_y, MAR_ROOF_IN, in_y, 1.0, 0.5)):
+            dy = (a * d0, b * d0, a * d1, b * d1)
+            mar_strip(m, "paint_white", k, k1, s0, y0, s1, y1, 0, 1, dy)
+            mar_strip(m, "concrete_light", k, k1, s0, y0 - 0.15, s1, y1 - 0.15, 0, -1, dy)
+    for k in range(MAR_BAYS):
+        for s, y, t in ((MAR_ROOF_OUT, out_y - 0.4, 1.3), (MAR_ROOF_IN, in_y - 0.1, 1.0), (MAR_ROOF_MID, 26.4, 0.6)):
+            m.beam("paint_silver" if s != MAR_ROOF_OUT else "paint_white", mar_pt(k, s, y), mar_pt(k + 1, s, y), t)
+        m.beam("steel", mar_pt(k, MAR_ROOF_OUT, out_y - 0.6), mar_pt(k, MAR_ROOF_MID, 26.4), 0.25)      # the lower cables
+        m.beam("steel", mar_pt(k, MAR_ROOF_MID, 26.4), mar_pt(k, MAR_ROOF_IN, in_y - 0.3), 0.25)
+        m.beam("steel", mar_pt(k, MAR_ROOF_MID, 26.4), mar_pt(k, MAR_ROOF_MID, mid_y), 0.4)            # the flying struts
+        if k % 4 == 2:                                                      # floodlights on the inner ring
+            x, y, z = mar_pt(k, MAR_ROOF_IN, in_y - 1.2)
+            m.cbox("light_warm", x, z, 2.4, 2.4, y - 0.4, y + 0.6)
+            lamp_light(MAR_ID, x, y, z)
+    # The gates to the four stands, on the axes, with the main one on the west side (the front).
+    for sx, sz, w in ((0, 1, 26.0), (0, -1, 26.0), (1, 0, 20.0), (-1, 0, 20.0)):
+        r = (MAR_RIM[1] if sz else MAR_RIM[0]) - 4.0
+        side = ("+" if sx + sz > 0 else "-") + ("z" if sz else "x")
+        a0, a1 = sorted(((sx + sz) * (r - 7.0), (sx + sz) * r))
+        if sz:
+            m.box("concrete_light", -w / 2, w / 2, -0.6, 8.6, a0, a1)
+        else:
+            m.box("concrete_light", a0, a1, -0.6, 8.6, -w / 2, w / 2)
+        for c in middles(-w / 2 + 1.0, w / 2 - 1.0, 5):
+            slab(m, "window", side, (sx + sz) * r, c - 1.5, c + 1.5, 0.0, 5.0)
+        slab(m, "blue_paint", side, (sx + sz) * r, -w / 2 + 1.0, w / 2 - 1.0, 5.8, 7.8)
+
+
+def maracana_build(m):
+    maracana_real(m)
+    finish(m, MAR_ID)
+
+
+MAR_LAT2, MAR_LON2 = origin_at(maracana_build, MAR_ID, MAR_LAT, MAR_LON, MAR_HEADING)
+
+
+@landmark(
+    MAR_ID, "Maracanã Stadium",
+    "Rio de Janeiro's great football stadium, opened in 1950 for that year's World Cup, whose deciding match it held, and again "
+    "the scene of the final in 2014 and of the ceremonies of the 2016 Olympic Games: an oval concrete bowl 319 by 284 m on a "
+    "ring of ribs, 78 838 seats in blue, yellow and white, and since 2013 a light white ring roof over all of them, open above "
+    "the pitch.",
+    "Maracana Stadium",
+    dict(latitude=MAR_LAT2, longitude=MAR_LON2, heading_deg=MAR_HEADING, osm="relation/4587734"),
+    storeys=5, jobs=300, basement_levels=0, depth_m=6.0)
+def maracana(m):
+    maracana_build(m)
+
+
+EXTRA[MAR_ID] = attraction(78838, None, None, None, 150, True, kind="venue")    # OSM's capacity; the stay is an estimate
+
+
+# =============================================================================
+# Teatro Amazonas, Manaus (1896)
+# =============================================================================
+
+TA_ID = "teatro-amazonas"
+TA_LAT, TA_LON, TA_HEADING = -3.1302724, -60.0233331, 93.0     # a point on the axis of the OSM outline; the front to the Largo de São Sebastião
+TA_HALF, TA_BACK, TA_FRONT, TA_PORCH = 15.3, -42.4, 19.6, 26.5  # the OSM outline: half the width, the back, the front, the porch
+TA_PORCH_HALF = 8.8                                            # OSM
+TA_BASE, TA_FLOOR2, TA_CORNICE = 3.6, 10.6, 17.6               # estimates
+TA_DOME_Z, TA_DOME_R, TA_TOP = -7.0, 9.6, 36.0                 # estimates
+TA_TILES = ("green_paint", "sign_yellow", "blue_paint", "sign_green")
+
+
+def ta_dome(m):
+    """The tiled dome: 32 gores between yellow ribs, green with a diamond of blue in each of the eight panels, on a low drum."""
+    z, r = TA_DOME_Z, TA_DOME_R
+    m.cbox("render_pink", 0.0, z, 2 * r + 2.0, 2 * r + 2.0, TA_CORNICE, 20.6)
+    m.cbox("trim_white", 0.0, z, 2 * r + 2.8, 2 * r + 2.8, 20.6, 21.2)
+    m.frustum("render_pink", 0.0, z, r + 0.2, r + 0.2, 21.2, 23.6, seg=32)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        x0, z0 = (r + 0.2) * math.cos(a), z + (r + 0.2) * math.sin(a)
+        m.beam("trim_white", (x0, 21.2, z0), (x0, 23.6, z0), 0.6)
+    m.frustum("trim_white", 0.0, z, r + 0.7, r + 0.7, 23.6, 24.2, seg=32)
+    seg, rings, y0, rise = 32, 8, 24.2, 8.6
+
+    def at(i, j):
+        phi = math.pi / 2 * j / rings
+        # a dome a little pointed at its top, ending under the lantern
+        rr = 1.3 + (r - 1.3) * math.cos(phi) ** 0.85 if j < rings else 1.3
+        a = 2 * math.pi * i / seg
+        return (rr * math.cos(a), y0 + rise * math.sin(phi), z + rr * math.sin(a))
+
+    for i in range(seg):
+        for j in range(rings):
+            p = i % 4
+            if p == 0:
+                mat = "sign_yellow"
+            elif j == 0:
+                mat = "awning_red" if p == 2 else "blue_paint"
+            elif (p == 2 and 2 <= j <= 5) or (p in (1, 3) and j in (3, 4)):
+                mat = "blue_paint" if (p, j) not in ((2, 3), (2, 4)) else "sign_yellow"
+            else:
+                mat = "sign_green" if (i // 4 + j) % 2 else "green_paint"
+            pts = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
+            m.face(mat, pts, (0.0, y0 - 2.0, z))
+    y = y0 + rise
+    m.frustum("trim_white", 0.0, z, 1.7, 1.7, y - 0.2, y + 0.2, seg=8)
+    m.frustum("window", 0.0, z, 1.0, 1.0, y + 0.2, y + 1.5, seg=8)
+    m.frustum("sign_yellow", 0.0, z, 1.5, 0.15, y + 1.5, y + 2.4, seg=8)
+    m.cbox("steel", 0.0, z, 0.16, 0.16, y + 2.4, TA_TOP)
+
+
+def ta_real(m):
+    w = TA_HALF
+    # The terrace the theatre stands on (the ground floor's rusticated walls), with its balustrade.
+    m.box("concrete_light", -w, w, -1.0, TA_BASE, TA_BACK, TA_FRONT)
+    m.box("trim_white", -w - 0.2, w + 0.2, TA_BASE - 0.4, TA_BASE, TA_BACK - 0.2, TA_FRONT + 0.2)
+    # The body, set back behind the side galleries.
+    b, zb, zf = w - 3.4, TA_BACK + 0.6, TA_FRONT - 0.8
+    m.box("render_pink", -b, b, TA_BASE, TA_CORNICE, zb, zf)
+    zs = middles(TA_BACK + 1.4, TA_FRONT - 1.4, 13)
+    pitch = zs[1] - zs[0]
+    for s in (-1, 1):
+        side = "+x" if s > 0 else "-x"
+        for zc in zs:                                                      # the doors of both floors
+            opening(m, side, s * b, zc, 1.7, TA_BASE, TA_BASE + 4.8, mat="door", trim="trim_white", edge=0.3)
+            opening(m, side, s * b, zc, 1.6, TA_FLOOR2 + 0.8, TA_FLOOR2 + 4.9, trim="trim_white", edge=0.3)
+        for k in range(14):                                                # the gallery's columns
+            zc = zs[0] - pitch / 2 + pitch * k
+            m.frustum("trim_white", s * (w - 0.6), zc, 0.36, 0.3, TA_BASE + 0.5, TA_FLOOR2 - 1.0, seg=8)
+            m.cbox("trim_white", s * (w - 0.6), zc, 0.9, 0.9, TA_BASE, TA_BASE + 0.5)
+            m.cbox("trim_white", s * (w - 0.6), zc, 0.9, 0.9, TA_FLOOR2 - 1.0, TA_FLOOR2 - 0.6)
+        x0, x1 = sorted((s * (b - 0.05), s * w))
+        m.box("render_pink", x0, x1, TA_FLOOR2 - 0.6, TA_FLOOR2 + 0.2, TA_BACK + 0.6, TA_FRONT - 0.8)   # the gallery's terrace roof
+        x0, x1 = sorted((s * (w - 0.35), s * (w + 0.1)))
+        m.box("trim_white", x0, x1, TA_FLOOR2 + 0.2, TA_FLOOR2 + 1.2, TA_BACK + 0.6, TA_FRONT - 0.8)
+    m.box("trim_white", -b - 0.6, b + 0.6, TA_CORNICE - 0.7, TA_CORNICE, zb - 0.4, zf + 0.4)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (b - 0.2), s * (b + 0.2)))
+        m.box("trim_white", x0, x1, TA_CORNICE, TA_CORNICE + 1.0, zb, zf)
+    # The front: two floors of round arches between columns, wider than the body, and the curved gable in the middle.
+    f = TA_FRONT
+    m.box("render_pink", -w + 0.6, w - 0.6, TA_BASE, TA_CORNICE - 0.7, f - 5.0, f - 0.4)
+    m.box("trim_white", -w + 0.1, w - 0.1, TA_CORNICE - 0.7, TA_CORNICE, f - 5.5, f + 0.1)
+    m.box("trim_white", -w + 0.4, w - 0.4, TA_FLOOR2 - 0.4, TA_FLOOR2 + 0.2, f - 5.0, f)
+    m.box("trim_white", -w + 0.6, w - 0.6, TA_CORNICE, TA_CORNICE + 1.0, f - 0.8, f - 0.4)
+    for s in (-1, 1):
+        for c in (s * 11.8,):
+            opening(m, "+z", f - 0.4, c, 2.2, TA_BASE, TA_BASE + 5.2, mat="door", trim="trim_white")
+            opening(m, "+z", f - 0.4, c, 2.2, TA_FLOOR2 + 1.0, TA_FLOOR2 + 5.4, trim="trim_white")
+        for c in (s * 9.4, s * 14.1):
+            for y0, y1 in ((TA_BASE, TA_FLOOR2 - 0.4), (TA_FLOOR2 + 0.2, TA_CORNICE - 0.7)):
+                m.box("trim_white", c - 0.35, c + 0.35, y0, y1, f - 0.6, f)
+    # The porch: three arches below, a columned loggia above, its pediment.
+    h, p = TA_PORCH_HALF, TA_PORCH
+    m.box("concrete_light", -h, h, -1.0, TA_BASE, f, p)
+    m.box("render_pink", -h, h, TA_BASE, TA_FLOOR2 - 0.4, f - 0.5, p - 0.4)
+    m.box("trim_white", -h - 0.2, h + 0.2, TA_FLOOR2 - 0.4, TA_FLOOR2 + 0.2, f - 0.5, p)
+    for c in (-5.6, 0.0, 5.6):
+        opening(m, "+z", p - 0.4, c, 3.2, TA_BASE, TA_BASE + 5.4, mat="door", trim="trim_white")
+        opening(m, "+z", f - 0.4, c, 3.0, TA_FLOOR2 + 0.2, TA_FLOOR2 + 5.4, trim="trim_white")
+    for s in (-1, 1):
+        opening(m, "+x" if s > 0 else "-x", s * h, (f + p) / 2, 2.8, TA_BASE, TA_BASE + 5.2, mat="door", trim="trim_white")
+    for c in (-8.2, -3.4, -2.2, 2.2, 3.4, 8.2):
+        m.frustum("trim_white", c, p - 0.9, 0.42, 0.36, TA_FLOOR2 + 0.2, TA_CORNICE - 0.7, seg=8)
+        m.box("trim_white", c - 0.35, c + 0.35, TA_BASE, TA_FLOOR2 - 0.4, p - 0.5, p - 0.1)
+    for c in middles(-h, h, 3):
+        m.box("trim_white", c - 2.0, c + 2.0, TA_FLOOR2 + 0.2, TA_FLOOR2 + 1.2, p - 0.7, p - 0.5)
+    m.box("render_pink", -h, h, TA_CORNICE - 0.7, TA_CORNICE + 0.1, f - 0.6, p - 0.3)
+    m.box("trim_white", -h - 0.3, h + 0.3, TA_CORNICE + 0.1, TA_CORNICE + 0.6, f - 1.0, p)
+    top = [(-h, TA_CORNICE + 0.6), (h, TA_CORNICE + 0.6), (h, TA_CORNICE + 1.6), (6.0, TA_CORNICE + 2.6), (3.4, TA_CORNICE + 4.4),
+           (0.0, TA_CORNICE + 5.2), (-3.4, TA_CORNICE + 4.4), (-6.0, TA_CORNICE + 2.6), (-h, TA_CORNICE + 1.6)]
+    plate(m, "trim_white", "+z", p - 1.6, top, 1.2)
+    plate(m, "render_pink", "+z", p - 0.4, [(x * 0.86, TA_CORNICE + 0.9 + (y - TA_CORNICE - 0.6) * 0.8) for x, y in top], 0.1)
+    m.ellipsoid("trim_white", 0.0, TA_CORNICE + 2.7, p - 0.3, 1.1, 1.4, 0.25, seg=10, rings=6)
+    # The steps up to the porch, and one flight at each side of the terrace's front.
+    for k in range(6):
+        y = TA_BASE * (6 - k) / 6
+        m.box("paving", -h + 0.6, h - 0.6, -1.0, y - 0.01, p + 0.45 * k - 0.05, p + 0.45 * (k + 1))
+        for s in (-1, 1):
+            x0, x1 = sorted((s * (h + 0.8), s * (w - 0.8)))
+            m.box("paving", x0, x1, -1.0, y - 0.01, f + 0.45 * k - 0.05, f + 0.45 * (k + 1))
+    # The roofs: terracotta over the foyer and the stage house behind the dome.
+    m.gable_roof("terracotta", -b + 0.2, b - 0.2, TA_DOME_Z + TA_DOME_R + 1.0, zf - 0.2, TA_CORNICE, 2.8, along="z", hip=3.0)
+    zs1 = TA_DOME_Z - TA_DOME_R - 1.0
+    m.box("render_pink", -b + 1.0, b - 1.0, TA_CORNICE, 21.4, zb + 1.0, zs1)
+    m.box("trim_white", -b + 0.7, b - 0.7, 21.4, 21.9, zb + 0.7, zs1)
+    m.gable_roof("terracotta", -b + 0.8, b - 0.8, zb + 0.8, zs1, 21.9, 3.6, along="z", hip=4.0)
+    for s in (-1, 1):
+        for zc in middles(zb + 1.0, zs1, 5):
+            slab(m, "window", "+x" if s > 0 else "-x", s * (b - 1.0), zc - 0.7, zc + 0.7, 18.4, 20.4)
+    # The back wall.
+    for c in middles(-b, b, 5):
+        opening(m, "-z", zb, c, 1.7, TA_BASE, TA_BASE + 4.8, mat="door", trim="trim_white", edge=0.3)
+        opening(m, "-z", zb, c, 1.6, TA_FLOOR2 + 0.8, TA_FLOOR2 + 4.9, trim="trim_white", edge=0.3)
+    ta_dome(m)
+
+
+def ta_build(m):
+    ta_real(m)
+    finish(m, TA_ID)
+
+
+TA_LAT2, TA_LON2 = origin_at(ta_build, TA_ID, TA_LAT, TA_LON, TA_HEADING)
+
+
+@landmark(
+    TA_ID, "Amazon Theatre",
+    "The opera house of Manaus, in the middle of the Amazon rainforest, opened in 1896 with the wealth of the rubber boom: pink "
+    "walls and white columns on a high terrace, and a dome of glazed tiles in the green, yellow and blue of Brazil's flag, "
+    "brought from Alsace with much else of the building. It looks east over the Largo de São Sebastião.",
+    "Amazon Theatre",
+    dict(latitude=TA_LAT2, longitude=TA_LON2, heading_deg=TA_HEADING, osm="way/794449274"),
+    storeys=3, jobs=80, basement_levels=0, depth_m=4.0)
+def teatro_amazonas(m):
+    ta_build(m)
+
+
+# OSM: Tuesday to Saturday 09:00-17:00, Sunday and Monday 09:00-14:00 (the longer days taken); fee=yes with no price. Capacity and
+# stay are estimates.
+EXTRA[TA_ID] = attraction(700, 9, 17, None, 60, False)
 
 
 # =============================================================================

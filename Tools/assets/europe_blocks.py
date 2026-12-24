@@ -636,12 +636,7 @@ def write_pack(out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), a["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            text = asset_toml(a, lo, hi, SCRIPT)
-            if a["placement"]:
-                # A top-level key: before the first table.
-                cut = text.index("\n[") + 1
-                text = text[:cut] + f'placement = "{a["placement"]}"\n' + text[cut:]
-            f.write(text)
+            f.write(asset_toml(a, lo, hi, SCRIPT))
         if listing:
             print(f"{a['id']:32} {a['type']:12} {hi[0]-lo[0]:5.1f} x {hi[2]-lo[2]:5.1f} x {hi[1]-max(0, lo[1]):5.1f} m  "
                   f"{a['households']:3d} homes {a['jobs']:3d} jobs  {m.triangles():5d} tris  {','.join(a['zones'])}")

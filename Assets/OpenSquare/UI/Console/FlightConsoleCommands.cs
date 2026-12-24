@@ -25,6 +25,8 @@ namespace OpenSquare.UI
             var sb = new StringBuilder();
             // TRANSLATORS: Console output in the flight console commands. {0} is the count; {1} is the take offs; {2} is the landings
             sb.Append(Translations.T("{0} planes; {1} take-offs and {2} landings so far.", traffic.Aircraft.Count, traffic.TakeOffs, traffic.Landings)).Append('\n');
+            // TRANSLATORS: Console output of the flights command: planes that could not land in bad weather and flew elsewhere. {0} is how many flew to another airport of the city; {1} how many left the map
+            sb.Append(Translations.T("{0} diverted to another airport here and {1} off the map.", traffic.Diversions - traffic.DivertedAway, traffic.DivertedAway)).Append('\n');
             foreach (Airfield f in AirTrafficSession.Airfields)
             {
                 AirTraffic.AirfieldState state = traffic.StateOf(f.Id);
@@ -78,6 +80,8 @@ namespace OpenSquare.UI
                 case FlightPhase.Stack: return Translations.T("holding off the map's edge");
                 // TRANSLATORS: what a plane is doing in the console's list of planes: aborting its landing and climbing away to try again (an aviation go-around).
                 case FlightPhase.GoAround: return Translations.T("going around");
+                // TRANSLATORS: what a plane is doing in the console's list of planes: flying to another airport because the weather here stayed too bad to land.
+                case FlightPhase.Diverting: return Translations.T("diverting to another airport");
                 // TRANSLATORS: Console output in the flight console commands. Short text: keep the translation short too
                 default: return Translations.T("climbing out");
             }

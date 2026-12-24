@@ -289,7 +289,8 @@ namespace OpenSquare.Presentation.Thumbnails
             foreach (string key in s_Waiting.Keys) s_Requests.Request(key);
         }
 
-        static string Key(string id, int size) => id + "#" + PictureCacheNames.ClampSize(size);
+        // An asset drawn in its region's look (#962) is shown, and cached, by the look's own picture.
+        static string Key(string id, int size) => RegionLooks.Of(id) + "#" + PictureCacheNames.ClampSize(size);
 
         static void SplitKey(string key, out string id, out int size)
         {

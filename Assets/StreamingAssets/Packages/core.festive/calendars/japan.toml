@@ -1,0 +1,44 @@
+# Japan (issues #761 and #785): winter illuminations, lanterns for the cherry blossom, summer night festivals.
+id = "japan"
+
+[[festive]]
+name = "Winter illuminations"
+from = "11-15"
+to = "02-14"
+motifs = ["core.festive/motif-snowflake", "core.festive/motif-star"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Cherry blossom lanterns"
+from = "03-25"
+to = "04-10"
+motifs = ["core.festive/motif-flower", "core.festive/motif-lantern"]
+strings = "core.festive/string-lantern-"
+
+[[festive]]
+name = "Summer festival lanterns"
+from = "07-20"
+to = "08-16"
+motifs = ["core.festive/motif-lantern"]
+strings = "core.festive/string-lantern-"
+
+[[event]]
+id = "town-fair"
+name = "Summer night festival"
+kind = "festival"
+day = "rest"
+season = "summer"
+week_of_season = 10
+start = "16:00"
+hours = 6
+stay = 120
+draw = 130
+visitors = 15
+capacity = 30000
+population = 500
+places = ["park", "square"]
+closes = 200
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1.2

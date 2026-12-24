@@ -302,8 +302,52 @@ which still loads).
   (`TrafficNetworkAdapter.OwnClosedTo`). Every closure, turn ban and modal
   filter for cars applies to motorcycles too (`ClassesOf`).
 
-**Open:** motorcycles park in car bays, filter between queues and ride bus
-lanes nowhere yet; motorcycles from beyond the map and in freight are not made.
+#### Motorcycles as motorcycles (issue #935, 23 December 2026)
+
+How they are treated goes by country, from four ruleset keys
+([RULESETS.md](../RULESETS.md), `traffic`), each picked as `motorcycle_share`
+is; nothing of it runs without a ruleset or a rider.
+
+- **Filtering** (`TrafficSim.Filtering.cs`, arithmetic in
+  `Core/Traffic/MotorcycleFiltering.cs`). On a lane with another beside it the
+  same way a motorcycle rides along the line between them past vehicles going
+  no faster than the rule's speed, itself no more than the rule's difference
+  faster than they are: not at all in Germany, the United States and Canada, up
+  to 50 km/h and 20 km/h faster in Belgium and France, past any speed in South
+  and South-East Asia, and past standing or creeping traffic (up to 5 km/h)
+  where the ruleset names no rule. Not on turns, in turn pockets, on the narrowed
+  stretch by a tram stop, past a crash or an emergency vehicle, nor past a
+  vehicle already let go at the line.
+  Two vehicles beside each other stand in the lane's queue by their tails: a
+  motorcycle whose tail has passed the car's takes its place, and the car's
+  request at the junction is dropped, so motorcycles gather at the front of a
+  red light and leave first. Beside a car that speeds up beyond the rule (and
+  7 km/h more, so a pass does not stop and start) it eases back in. A driver
+  whom one comes in ahead of eases off rather than braking hard. Moved by
+  events, a motorcycle that reaches a standing queue takes its place at the
+  front at once. A vehicle that appears on such a lane or changes into it checks
+  everyone in its queue, not only the two next to its place, since a car may
+  stand beside the motorcycle there. It all follows from where vehicles are, so nothing is saved.
+  The car table leaves a motorcycle that may filter, and the vehicle behind one,
+  to the managed step; all others stay in the job, and with no motorcycle about
+  every vehicle moves as before. They are drawn up to 1.4 m off the middle of
+  their lane while beside others (`TrafficSim.DrawnAside`, drawing only).
+- **Bus lanes.** Open to them where a lane is signed so (the lane editor's road
+  users: a bus lane's now include motorcycles) or where the country opens them
+  all (Britain). Such a lane is closed to cars still; a motorcycle may change
+  into it and turn from it.
+- **Parking** as motorcycles, below ("Motorcycle parking").
+- **Couriers.** A load of 100 kg or less goes by motorcycle instead of a van
+  for the share in `courier_motorcycle_share`, or the riders' share without it
+  ([TRANSIT.md](../TRANSIT.md), "Freight: loading and unloading").
+- **Visitors** and commuters from beyond the map who drive in ride at the same
+  share as citizens, each always the same.
+
+**Open:** visitors ride at the open map's share, not their own country's;
+rules by state (California lets motorcycles filter) are not modelled; a turn ban
+for cars does not bind a motorcycle that turns out of a bus lane; the lane
+beside is not checked for a wide vehicle, and motorcycles do not ride between
+the lanes through a junction.
 
 **Open:** weight limits on bridges and hauliers as agents (#301). Kerbside
 loading (#182): a van or lorry unloading at the kerb with no loading bay
@@ -342,8 +386,13 @@ Where a ban comes from:
   state's roads `state.roads`). Kept by the road's persistent id with the map
   (`TerrainMap.LorryBans`), saved in `traffic.lorry_bans`. In the junction
   panel each road that carries lorries has a lorry button (none, no through
-  lorries, no lorries). A road split in two loses its ban (the halves are new
-  roads); a road taken away drops it at the next save.
+  lorries, no lorries, lorry route). A road split in two keeps its order on both
+  pieces (#736); a road taken away drops it at the next save.
+- **The lorry routes** (#736, `LorryBan.Route`; docs/ROADS.md "Lorry routes"): once
+  any road is a lorry route, the municipality's other local streets and
+  collectors with no order of their own count as no through lorries
+  (`LorryBans.UnderRoutes`). A route is no ban: its lanes stay open, and a
+  district's ban on it still holds.
 - **A district** (a policy, issue #318): the `lorry_ban` policy
   (`PolicyMechanism.LorryBan`, 1 no through lorries, 2 no lorries), enacted
   through politics and saved with the policies. A road is in the district its
@@ -367,7 +416,8 @@ closed to the codes its ADR category keeps out; see "Dangerous goods" in
 docs/TUNNELS.md.
 
 **Open:** bans by time of day (night-time lorry bans) and by weight or axle
-load (bridges, #301); signs drawn at a banned road's ends; the coarse freight
+load (bridges, #301); OpenStreetMap's `hgv=designated` roads read as lorry
+routes at import; the coarse freight
 routing between towns (the economy's road links) does not see bans.
 
 ### Cyclists (28 November 2026)
@@ -952,6 +1002,7 @@ tram track, and past an island a lane may run over the next. On such a
 `SharedStretch` a vehicle also follows, and never passes, the nearest one ahead in
 the other lanes; before it, it stops at the start while one that goes first is
 beside it: one that could hardly stop, then a tram about to arrive, then the nearer
+(and while a bus waits to come off a tram track with its tail beside it, #1558, until that has)
 (`Simulation/Traffic/TrafficSim.SharedStretches.cs`; docs/TRANSIT.md, "The street
 round its stops").
 
@@ -1450,7 +1501,36 @@ in no district has no rules.
   with too short a limit, cars that paid and how much, parkings on a permit,
   permits paid.
 - **Saved** as `transport.parking-rules` (the rules by district and the
-  statistics); a save without it has none.
+  statistics; version 2 adds the rules for motorcycles, #935); a save without
+  it has none.
+
+#### Motorcycle parking (issue #935, 23 December 2026)
+
+- **Where**: a district says one of three things, or leaves it to the country's
+  rule (`traffic.motorcycle_parking`): only in **bays for motorcycles**; in
+  those **and in car bays**, several to a bay (four along the kerb, three in
+  angled bays and car parks); or those **and pavements** at least 3 m wide, one
+  every 5 m of kerb (`ParkingSupply.PavementMinMetres`, `PavementBayMetres`),
+  which keeps room for people walking. The game's rule is car bays too;
+  pavements in South and South-East Asia.
+- **Bays for motorcycles** are a kerb supplement like the other reserved bays:
+  the motorcycle pictogram in the road tool and the lane editor, or `road bays
+  motorcycle <per 100 m>`, a metre of kerb each. Public car parks set aside
+  bays by the share of drivers who ride, which cars keep out of.
+- **Paying**: a motorcycle pays its share of the bay's hourly charge (a quarter
+  along the kerb and in its own kerb bays, a third elsewhere), nothing on a
+  pavement, and nothing at all where the district lets motorcycles park free.
+- **Choosing and standing**: a rider takes the cheapest place they may use as a
+  driver does, holds a place while on the way, and rides home what they came
+  on. A household's vehicles standing at home or away are cars or motorcycles
+  (`HouseholdTraffic.StandingCar`). Parked motorcycles are drawn in their bays,
+  on pavements and in surface car parks.
+- **Setting it**: the district panel's motorcycle row (pictures, names on
+  mouse-over) or `parking zone <district #> motorcycles ...` and
+  `motorcycle-fee share|free`, by `SetDistrictParkingCommand`.
+
+**Open:** bay markings on the road surface (no kind of kerb bay has any yet);
+bicycles and motorcycles sharing stands; theft.
 
 **Open:** fines for overstaying or parking in a residents' zone without a
 permit (with #176's enforcement; today drivers simply keep to the rules or

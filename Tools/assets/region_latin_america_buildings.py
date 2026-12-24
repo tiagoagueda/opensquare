@@ -41,14 +41,16 @@ BUILDINGS = []
 
 
 def building(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=(), available="1900", discontinued=None,
-             basement_levels=1, tower=False, icon=None, countries=(), transport=0, depth_m=None, footing=None, centred=False):
-    """Registers a builder. tower: a model taller than the default ruleset's high-density zones (60 m), listed for the
-    high-rise zones the gating lane adds (residential_tower, business_district), so the fit test skips it."""
+             basement_levels=1, tower=False, icon=None, countries=(), transport=0, depth_m=None, footing=None, centred=False,
+             props_menu=False):
+    """Registers a builder. tower: a model for the default ruleset's high-rise zones (residential_tower, business_district).
+    props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         BUILDINGS.append(dict(id=id, name=name, description=description, type=type, storeys=storeys, households=households, jobs=jobs,
                               visitors=visitors, zones=list(zones), available=available, discontinued=discontinued,
                               basement_levels=basement_levels, tower=tower, icon=icon, countries=list(countries), transport=transport,
-                              depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing, centred=centred, build=fn))
+                              depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing, centred=centred,
+                              props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -1195,7 +1197,7 @@ def pole_transformer(m):
 
 @building("lat-parada", "Bus stop with a shelter",
           "A roofed bus stop of painted steel on a concrete kerb with a bench, a route board and a bin, the parada of the region's streets, open at the sides for the breeze.",
-          "prop", icon="bus", available="1950", basement_levels=0, depth_m=0.6, footing=(4.0, 1.6), transport=1)
+          "prop", icon="bus", available="1950", basement_levels=0, depth_m=0.6, footing=(4.0, 1.6), transport=1, props_menu=True)
 def parada(m):
     m.box("concrete_light", -2.0, 2.0, 0.0, 0.12, -0.8, 0.8)
     for x in (-1.8, 1.8):
@@ -1210,7 +1212,7 @@ def parada(m):
 
 @building("lat-basurero", "Litter bin",
           "A round steel drum bin on a short post with a flap and a painted band, the public basurero.",
-          "prop", icon="trash-2", available="1950", basement_levels=0, depth_m=0.3, footing=(0.55, 0.55), centred=True)
+          "prop", icon="trash-2", available="1950", basement_levels=0, depth_m=0.3, footing=(0.55, 0.55), centred=True, props_menu=True)
 def basurero(m):
     m.frustum("lw_cobalt", 0, 0, 0.25, 0.28, 0.35, 0.95, seg=10)
     m.frustum("steel", 0, 0, 0.3, 0.28, 0.95, 1.05, seg=10)
@@ -1221,7 +1223,7 @@ def basurero(m):
 
 @building("lat-banca", "Plaza bench",
           "A concrete bench with a timber seat and a tiled back, the banca of the plazas.",
-          "prop", icon="armchair", available="1900", basement_levels=0, depth_m=0.3, footing=(1.9, 0.6), centred=True)
+          "prop", icon="armchair", available="1900", basement_levels=0, depth_m=0.3, footing=(1.9, 0.6), centred=True, props_menu=True)
 def banca(m):
     for sx in (-1, 1):
         m.box("concrete_light", sx * 0.85 - 0.1, sx * 0.85 + 0.1, 0.0, 0.45, -0.25, 0.25)
@@ -1232,7 +1234,7 @@ def banca(m):
 
 @building("lat-puesto", "Vendor stall with an umbrella",
           "A street vendor's stall with a counter, a bright umbrella and a cart of crates, selling fruit, snacks and phone credit at corners and bus stops.",
-          "prop", icon="store", available="1900", basement_levels=0, depth_m=0.4, footing=(2.6, 2.6), centred=True)
+          "prop", icon="store", available="1900", basement_levels=0, depth_m=0.4, footing=(2.6, 2.6), centred=True, props_menu=True)
 def puesto(m):
     m.box("timber", -1.0, 1.0, 0.0, 0.9, -0.5, 0.5)
     m.box("lw_yellow", -1.05, 1.05, 0.9, 1.0, -0.55, 0.55)
@@ -1247,7 +1249,7 @@ def puesto(m):
 
 @building("lat-hydrant", "Pillar hydrant",
           "A short red pillar hydrant with two outlets and a cap, standing at the kerb.",
-          "prop", available="1930", basement_levels=0, depth_m=0.4, footing=(0.5, 0.5), centred=True)
+          "prop", available="1930", basement_levels=0, depth_m=0.4, footing=(0.5, 0.5), centred=True, props_menu=True)
 def hydrant(m):
     m.frustum("red_paint", 0, 0, 0.16, 0.12, 0.0, 0.9, seg=8)
     m.frustum("red_paint", 0, 0, 0.15, 0.0, 0.9, 1.05, seg=8)
@@ -1258,7 +1260,7 @@ def hydrant(m):
 
 @building("lat-glorieta", "Plaza bandstand",
           "An octagonal bandstand with an iron roof, slim columns, a railing and steps, the kiosco or glorieta at the heart of the plaza.",
-          "prop", icon="music", available="1880", basement_levels=0, depth_m=0.8, footing=(7.0, 7.0), centred=True)
+          "prop", icon="music", available="1880", basement_levels=0, depth_m=0.8, footing=(7.0, 7.0), centred=True, props_menu=True)
 def glorieta(m):
     m.frustum("concrete_light", 0, 0, 3.5, 3.5, 0.0, 1.0, seg=8)
     m.frustum("concrete", 0, 0, 3.9, 3.9, 0.0, 0.4, seg=8)

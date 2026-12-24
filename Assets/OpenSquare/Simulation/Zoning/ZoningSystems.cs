@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Zoning
 
         static readonly PlotLayout s_Layout = new PlotLayout();
         static readonly List<Plot> s_Occupied = new List<Plot>();
-        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real) s_Built;
+        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas) s_Built;
 
         /// <summary>How many times the plots were rebuilt, for tests.</summary>
         public static int Rebuilds { get; private set; }
@@ -108,8 +108,9 @@ namespace OpenSquare.Simulation.Zoning
             IRoadFrontageSource roads = RoadsOverride ?? new EcsRoadFrontage(em);
             uint seed = TryGetClock(em, out SimClock clock) ? clock.WorldSeed : 0u;
             IReadOnlyList<(ulong key, Rect2 area)> real = RealOverride ?? RealParcels(MapSession.Folder);
+            Core.Surfaces.SurfaceLayer surfaces = Surfaces.SurfaceLayerState.Find(em);
             var key = (map, roads.Version, map.Zoning.Revision, BuildingPlacement.Version(em), (object)ZoneCatalog.Zones, seed,
-                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real);
+                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u);
             if (s_Built.Equals(key) && Rebuilds > 0)
             {
                 return s_Layout;
@@ -128,7 +129,19 @@ namespace OpenSquare.Simulation.Zoning
             s_Occupied.Sort((a, b) => a.Key.CompareTo(b.Key));
             MapDefinition d = map.Definition;
             s_Widths.Clear();
-            s_Layout.Build(roads, p => map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
+            List<Core.Surfaces.SurfaceItem> plazas = surfaces?.Walkable();
+            bool Paved(float2 p) // no house grows on a plaza (#701)
+            {
+                if (plazas == null) return false;
+                foreach (Core.Surfaces.SurfaceItem plaza in plazas)
+                {
+                    if (Core.Surfaces.SurfaceGeometry.Contains(plaza.World, p)) return true;
+                }
+
+                return false;
+            }
+
+            s_Layout.Build(roads, p => Paved(p) ? default : map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
             s_Built = key;
             Rebuilds++;
             return s_Layout;
@@ -224,16 +237,55 @@ namespace OpenSquare.Simulation.Zoning
         /// choosing freely, <see cref="DevelopmentSystem"/>) dear ground may also
         /// put them off: Entity.Null then too (issue #232).
         /// </summary>
-        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false)
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false) =>
+            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _);
+
+        /// <summary>
+        /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
+        /// there keeps (<see cref="PackBuildings.Choose"/>, the calendar and the regions, height limits, slopes, what lies
+        /// above and below), and from then on is one: a developer pays, the city takes the permit fee. Entity.Null, with
+        /// <paramref name="refusal"/>, when it does not go there.
+        /// </summary>
+        public static Entity PlaceChosen(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+        {
+            refusal = GrowableRefusal.NotGrowable;
+            return chosen == null ? Entity.Null : Place(em, plot, clock, map, 0f, false, chosen, out refusal);
+        }
+
+        /// <summary>
+        /// Whether <see cref="PlaceChosen"/> would find the model to fit the plot, by the zone's rules alone, for lighting
+        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed.
+        /// </summary>
+        public static GrowableRefusal FitsPlot(in Plot plot, long calendarMs, TerrainMap map, Core.Assets.CatalogAsset chosen)
+        {
+            if (chosen == null) return GrowableRefusal.NotGrowable;
+            if (!Core.Assets.AssetAvailability.IsAvailable(chosen, calendarMs)) return GrowableRefusal.NotOffered;
+            ZoneRules zone = QuietZone(plot, map, out bool loud);
+            if (zone == null) return loud ? GrowableRefusal.TooLoud : GrowableRefusal.NotGrowable;
+            var random = new Random(1u); // where across the plot does not matter here
+            GrowableRefusal fit = PackBuildings.Choose(plot, zone, ZoneCatalog.Construction, chosen, ref random, out _);
+            return loud && fit == GrowableRefusal.WrongUses ? GrowableRefusal.TooLoud : fit;
+        }
+
+        // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
+        // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing (null).
+        static ZoneRules QuietZone(in Plot plot, TerrainMap map, out bool loud)
         {
             ZoneRules zone = ZoneCatalog.FromValue(plot.Zone);
-            // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
-            // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing.
-            if (zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
-                Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow))
+            loud = zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
+                   Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow);
+            return loud ? zone.WithoutHousing() : zone;
+        }
+
+        static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
+            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+        {
+            refusal = GrowableRefusal.NoRoom; // unless told otherwise below
+            ZoneRules zone = QuietZone(plot, map, out bool loud);
+            if (loud && zone == null)
             {
-                zone = zone.WithoutHousing();
-                if (zone == null) return Entity.Null;
+                refusal = GrowableRefusal.TooLoud;
+                return Entity.Null;
             }
 
             Random random = SimRandom.ForEntity(clock.WorldSeed, GenerateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
@@ -253,8 +305,17 @@ namespace OpenSquare.Simulation.Zoning
             // Only models the calendar offers today grow (docs/ASSETS.md "Dates"); what stands already stays.
             IReadOnlyList<Core.Assets.CatalogAsset> growables = Core.Assets.AssetAvailability.FilterCached(Core.Assets.AssetCatalog.Current.Growables, clock.CalendarMs);
             // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger.
-            Building building;
-            if (replacesFloorArea > 0f
+            Building building = default;
+            if (chosen != null)
+            {
+                refusal = Core.Assets.AssetAvailability.IsAvailable(chosen, clock.CalendarMs)
+                    ? PackBuildings.Choose(plot, zone, ZoneCatalog.Construction, chosen, ref random, out building)
+                    : GrowableRefusal.NotOffered;
+                if (loud && refusal == GrowableRefusal.WrongUses) refusal = GrowableRefusal.TooLoud;
+                if (refusal != GrowableRefusal.None) return Entity.Null;
+                refusal = GrowableRefusal.NoRoom; // it fits the plot: only the ground, or what is above and below, can stop it now
+            }
+            else if (replacesFloorArea > 0f
                     ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building)
                     : !PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out building) &&
                       !BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out building))
@@ -293,6 +354,8 @@ namespace OpenSquare.Simulation.Zoning
             {
                 return Entity.Null;
             }
+
+            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint) != null) return Entity.Null; // #1363: on a freight terminal, or too near dangerous goods
 
             // Below the surface (issue #231): no basement cuts into a tunnel, car park or station.
             if (!OpenSquare.Simulation.Underground.UndergroundIndex.BasementClear(em, building, out _)) return Entity.Null;
@@ -361,6 +424,7 @@ namespace OpenSquare.Simulation.Zoning
                 em.AddComponentData(e, new FirmSiteSlot { Id = siteId, FirmId = -1 });
             }
 
+            refusal = GrowableRefusal.None;
             return e;
         }
 
@@ -781,8 +845,11 @@ namespace OpenSquare.Simulation.Zoning
                 if (broadband != null)
                 {
                     float2 c = plots[i].Area.Centre;
-                    chance = chance * broadband.FactorPermille(c.x, c.y, BroadbandSensitivity(zone), expected) / 1000f;
+                    chance = chance * broadband.FactorPermille(c.x, c.y, Core.Districts.DistrictFocus.BroadbandSensitivity(DistrictFocusSession.At(map, c), BroadbandSensitivity(zone)), expected) / 1000f;
                 }
+
+                // What the district specialises in (issue #751): more of one use, less of another.
+                chance = chance * DistrictFocusSession.DevelopmentPermille(map, plots[i].Area.Centre, Weights(zone)) / 1000f;
 
                 // Contaminated ground (issue #113) puts off developers of homes and farms, less those of shops and offices.
                 chance = chance * GroundContaminationSystem.DevelopmentPermille(map, zone, plots[i].Area.Centre) / 1000f;

@@ -331,8 +331,11 @@ return {
     commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 920, 550 } },
     heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
-    metro = { heights = { 1100 } },
+    metro = { heights = { 1100 }, box_depth = 10 },   -- Paris metro stations lie just under the street, ticket halls often beside (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    -- Fares (#1549): metro, RER and Transilien behind gates; TER and TGV open (validators, inspectors); Paris buses
+    -- past the driver, trams validating at every door.
+    fares = { main_line = "validators", high_speed = "validators" },
   },
 
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,
@@ -398,6 +401,9 @@ return {
     min_driving_age = 17,                   -- permis B at 17 since 1 January 2024
     blood_alcohol_limit = 0.5,              -- R234-1
     motorcycle_share = 0.03,                -- drivers on a motorcycle or moped (#926): a few in a hundred, estimated from the registered fleet
+    motorcycles_in_bus_lanes = false,       -- R412-7: only where the lane is signed for them (#935)
+    motorcycle_parking = "car_bays",        -- as other vehicles: bays, not pavements (R417-10)
+    motorcycle_filtering = { default = { up_to = 50, difference = 20 } }, -- the inter-file experiment, décret 2025-33
     novice_blood_alcohol_limit = 0.2,       -- permis probatoire (three years) and bus drivers
     -- Tightest curve per design speed: ARP (R60 120 m, R80 240 m, T100
     -- 425 m) and ICTAAL (L1 665 m); below 60 km/h as the game's defaults.
@@ -419,6 +425,26 @@ return {
       { id = "autoroute", name = "Autoroute",               owner = "state", game_class = "motorway", speed_limit = 130, heavy_speed_limit = 90, design_speed = 130, max_grade = 0.05, min_clearance = 4.75,
         link_max_grade = 0.07, link_design_speed = 60,   -- its bretelles (#1244): steeper and slower than the road
         lorry_offside_ban_from = 3 },   -- R412-25: over 3.5 t, not in the leftmost lane with three or more each way
+    },
+  },
+
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
+  aerodrome_rules = {
+    regions = {
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
+      eu = {
+        countries = {
+          "FR",
+        },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
     },
   },
 

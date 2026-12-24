@@ -13,6 +13,7 @@ height_m = 1.05
 storeys = 1
 available = "1950"
 icon = "trash-2"
+props_menu = true
 regions = ["oceania"]
 
 [capacity]

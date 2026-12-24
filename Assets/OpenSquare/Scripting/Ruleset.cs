@@ -112,6 +112,12 @@ namespace OpenSquare.Scripting
         /// <summary>The <c>public_holidays</c> list (issue #760), or null for the game's default (New Year's Day).</summary>
         public Core.People.PublicHolidayCalendar PublicHolidays { get; private set; }
 
+        /// <summary>The weekly rest days (<c>rest_days</c>, issue #773) where no region of it names the country; null for Saturday and Sunday.</summary>
+        public Core.Calendar.WeekShape RestDays { get; private set; }
+
+        /// <summary>The regions of <c>rest_days</c> by ISO country code; null when it has none.</summary>
+        public IReadOnlyDictionary<string, Core.Calendar.WeekShape> RestDaysByCountry { get; private set; }
+
         /// <summary>Factors on the disasters' frequency, overall and per kind, from the <c>disasters</c> table (issue #342); 1 where it says nothing.</summary>
         public Core.Disasters.DisasterRules Disasters { get; private set; } = new Core.Disasters.DisasterRules();
 
@@ -313,6 +319,7 @@ namespace OpenSquare.Scripting
                 r.ReadPlatformTables(reader); // #1384, #1385: platforms, price_factors and the part cost tables (RulesetPlatforms.cs)
                 r.SchoolCalendar = ReadSchoolCalendar(reader);
                 r.PublicHolidays = ReadPublicHolidays(reader);
+                r.ReadRestDays(reader); // issue #773
                 r.Disasters = ReadDisasters(reader);
                 r.Earthquakes = ReadEarthquakes(reader);
                 r.ReadChallenges(reader); // issue #651 (RulesetChallenges.cs)
@@ -826,6 +833,85 @@ namespace OpenSquare.Scripting
         }
 
         /// <summary>
+        /// How motorcycles are treated (issue #935): <c>motorcycles_in_bus_lanes</c>, <c>motorcycle_parking</c>
+        /// and <c>motorcycle_filtering</c>, each one rule for everywhere or a table of a <c>default</c> and
+        /// regions, each a <c>rule</c> and its <c>countries</c>; and <c>courier_motorcycle_share</c>, a number.
+        /// </summary>
+        static void ReadMotorcycleTreatment(LuaTableReader t, TrafficRules rules)
+        {
+            rules.MotorcyclesInBusLanes = ReadByCountry(t, "motorcycles_in_bus_lanes", false, (r, key) => r.Bool(key, false));
+            rules.MotorcycleParking = ReadByCountry(t, "motorcycle_parking", Core.Traffic.MotorcycleParking.CarBays, (r, key) =>
+            {
+                var rule = r.Enum<Core.Traffic.MotorcycleParking>(key);
+                return rule == Core.Traffic.MotorcycleParking.Region ? throw r.Error($"'{key}' must be bays_only, car_bays or pavements") : rule;
+            });
+            rules.MotorcycleFiltering = ReadByCountry(t, "motorcycle_filtering", Core.Traffic.FilteringRule.None, ReadFiltering);
+            rules.CourierMotorcyclePermille = t.Has("courier_motorcycle_share") ? (int)t.Fixed("courier_motorcycle_share", 1000, 0, 0, 1000) : (int?)null;
+        }
+
+        /// <summary>One filtering rule: "none", "stopped", or <c>{ up_to = 50, difference = 20 }</c>, km/h.</summary>
+        static Core.Traffic.FilteringRule ReadFiltering(LuaTableReader t, string key)
+        {
+            if (t.Raw(key).Type == LuaValueType.Table)
+            {
+                LuaTableReader rule = t.Table(key);
+                if (!rule.Has("up_to"))
+                {
+                    throw rule.Error("a filtering rule needs 'up_to', the fastest traffic motorcycles filter past in km/h");
+                }
+
+                int upTo = (int)rule.Integer("up_to", 0, Core.Traffic.FilteringRule.StoppedKmh, Core.Traffic.FilteringRule.MostKmh);
+                return Core.Traffic.FilteringRule.UpTo(upTo, (int)rule.Integer("difference", Core.Traffic.FilteringRule.UsualDifferenceKmh, 5, 50));
+            }
+
+            string word = t.String(key);
+            return word == "none" ? Core.Traffic.FilteringRule.None
+                : word == "stopped" ? Core.Traffic.FilteringRule.Stopped
+                : throw t.Error($"'{key}' must be none, stopped or a table with 'up_to', not '{word}'");
+        }
+
+        /// <summary>A rule that may differ by country: one value, or a table of a <c>default</c> and regions, each a <c>rule</c> and its <c>countries</c>.</summary>
+        static Core.Traffic.CountryRule<T> ReadByCountry<T>(LuaTableReader t, string name, T fallback, Func<LuaTableReader, string, T> read)
+        {
+            if (!t.Has(name))
+            {
+                return new Core.Traffic.CountryRule<T>(fallback);
+            }
+
+            if (t.Raw(name).Type != LuaValueType.Table)
+            {
+                return new Core.Traffic.CountryRule<T>(read(t, name));
+            }
+
+            LuaTableReader all = t.Table(name);
+            var rules = new Core.Traffic.CountryRule<T>(all.Has("default") ? read(all, "default") : fallback);
+            foreach ((string key, LuaValue value) in all.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = all.Child(value, key);
+                if (!region.Has("rule") || !region.Has("countries"))
+                {
+                    throw region.Error($"a region of '{name}' needs 'rule' and 'countries'");
+                }
+
+                T rule = read(region, "rule");
+                foreach (string code in region.Strings("countries"))
+                {
+                    if (!rules.Add(code, rule))
+                    {
+                        throw region.Error($"country '{code}' is in two regions of '{name}', or has no code");
+                    }
+                }
+            }
+
+            return rules;
+        }
+
+        /// <summary>
         /// <c>aerodrome_rules</c> (issue #1415): fields by their names (numbers, or
         /// true/false), and <c>regions</c>, each a table of <c>countries</c> and
         /// the fields that differ there. Wrong names and values are refused here.
@@ -1077,6 +1163,7 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
+            ReadMotorcycleTreatment(t, rules); // issue #935
             ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
@@ -1930,6 +2017,24 @@ namespace OpenSquare.Scripting
                 string name = p.String("name");
                 bool festival = p.Bool("festival", false);
                 Core.People.PublicHoliday holiday;
+                if (p.Has("dates")) // a day of each country's own, such as its national day (issue #773)
+                {
+                    foreach (string key in new[] { "date", "easter", "chinese_new_year", "diwali", "islamic", "weekday", "countries", "not_in", "region", "substitute" })
+                    {
+                        if (p.Has(key)) throw p.Error($"'{key}' does not go with 'dates'");
+                    }
+
+                    LuaTableReader dates = p.Table("dates");
+                    foreach ((string country, LuaValue _) in dates.Entries())
+                    {
+                        if (days.Count >= Core.People.PublicHolidayCalendar.Capacity) throw p.Error($"at most {Core.People.PublicHolidayCalendar.Capacity} public holidays");
+                        (int m, int d) = MonthDay(dates, country);
+                        days.Add(Core.People.PublicHoliday.OnDate(name, m, d, festival).InCountries(new[] { CountryCode(dates, country) }));
+                    }
+
+                    continue;
+                }
+
                 if (p.Has("easter"))
                 {
                     holiday = Core.People.PublicHoliday.FromEaster(name, (int)p.Integer("easter", 0, -120, 120), festival);
@@ -1937,6 +2042,10 @@ namespace OpenSquare.Scripting
                 else if (p.Has("chinese_new_year"))
                 {
                     holiday = Core.People.PublicHoliday.FromChineseNewYear(name, (int)p.Integer("chinese_new_year", 0, -20, 60), festival);
+                }
+                else if (p.Has("diwali")) // issue #785
+                {
+                    holiday = Core.People.PublicHoliday.FromDiwali(name, (int)p.Integer("diwali", 0, -60, 40), festival);
                 }
                 else if (p.Has("islamic"))
                 {
@@ -1970,11 +2079,80 @@ namespace OpenSquare.Scripting
                     holiday = holiday.InRegion(p.String("region"));
                 }
 
+                if (p.Has("countries") || p.Has("not_in")) // issue #773
+                {
+                    holiday = holiday.InCountries(CountryCodes(p, "countries"), CountryCodes(p, "not_in"));
+                }
+
                 days.Add(holiday);
             }
 
             List<string> regions = root.Has("holiday_regions") ? root.Strings("holiday_regions") : null;
             return new Core.People.PublicHolidayCalendar(days, regions);
+        }
+
+        /// <summary>
+        /// <c>rest_days</c> (issue #773): a list of weekdays, or a table of a
+        /// <c>default</c> list and regions, each a list of <c>days</c>, an optional
+        /// <c>main</c> day and its <c>countries</c> (each in one region only).
+        /// <c>main_rest_day</c> names the main one of the list or the default.
+        /// </summary>
+        void ReadRestDays(LuaTableReader root)
+        {
+            string main = root.String("main_rest_day", null);
+            if (!root.Has("rest_days"))
+            {
+                if (main != null) throw root.Error("'main_rest_day' needs 'rest_days'");
+                return;
+            }
+
+            LuaTableReader t = root.Table("rest_days");
+            if (t.IsList)
+            {
+                RestDays = Week(root, "rest_days", main);
+                return;
+            }
+
+            if (t.Has("default")) RestDays = Week(t, "default", main);
+            else if (main != null) throw root.Error("'main_rest_day' needs a 'default' in 'rest_days'");
+            var byCountry = new Dictionary<string, Core.Calendar.WeekShape>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key == "default") continue;
+                LuaTableReader region = t.Child(value, key);
+                if (!region.Has("days") || !region.Has("countries")) throw region.Error("a rest-day region needs 'days' and 'countries'");
+                Core.Calendar.WeekShape week = Week(region, "days", region.String("main", null));
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = CountryCode(region, code);
+                    if (byCountry.ContainsKey(country)) throw region.Error($"country '{country}' is in two rest-day regions");
+                    byCountry[country] = week;
+                }
+            }
+
+            RestDaysByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        /// <summary>A list of countries by ISO code; null when it is not there.</summary>
+        static List<string> CountryCodes(LuaTableReader t, string key)
+        {
+            if (!t.Has(key)) return null;
+            var codes = new List<string>();
+            foreach (string code in t.Strings(key)) codes.Add(CountryCode(t, code));
+            return codes;
+        }
+
+        static string CountryCode(LuaTableReader t, string code)
+        {
+            string c = (code ?? string.Empty).Trim().ToUpperInvariant();
+            if (c.Length != 2 || c[0] < 'A' || c[0] > 'Z' || c[1] < 'A' || c[1] > 'Z') throw t.Error($"'{code}' is not an ISO 3166 code of two letters");
+            return c;
+        }
+
+        static Core.Calendar.WeekShape Week(LuaTableReader t, string key, string main)
+        {
+            Core.Calendar.WeekShape week = Core.Calendar.WeekShape.Read(t.Strings(key), main, out string bad);
+            return week ?? throw t.Error($"'{key}': {bad}");
         }
 
         /// <summary>An Islamic "MM-DD" date of a holiday: month 1 to 12, day 1 to 30.</summary>

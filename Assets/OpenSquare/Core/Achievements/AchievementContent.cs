@@ -326,6 +326,14 @@ namespace OpenSquare.Core.Achievements
                     case AchievementStats.YearsPlayed: return Translations.N(whole, "after {0} year", "after {0} years");
                     // TRANSLATORS: A text in the unlock hints. {0} is a number
                     case "approval": return Translations.T("at {0}% approval", DisplayUnits.Number(c.Value * 100.0, "0.#"));
+                    // TRANSLATORS: A text in the unlock hints. {0} is a number
+                    case "transit_share": return Translations.T("with {0}% of trips by public transport", DisplayUnits.Number(c.Value * 100.0, "0.#"));
+                    // TRANSLATORS: A text in the unlock hints. {0} is a number
+                    case "car_free_share": return Translations.T("with {0}% of households without a car", DisplayUnits.Number(c.Value * 100.0, "0.#"));
+                    // TRANSLATORS: A text in the unlock hints. {0} is a number
+                    case "green_space": return Translations.T("with {0}% of the ground near homes green", DisplayUnits.Number(c.Value * 100.0, "0.#"));
+                    // TRANSLATORS: A text in the unlock hints. {0} is a number
+                    case "walkability": return Translations.T("with {0}% of everyday needs within a walk of home", DisplayUnits.Number(c.Value * 100.0, "0.#"));
                 }
             }
 

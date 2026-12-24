@@ -1,0 +1,43 @@
+# Latin America and the Caribbean (issues #761 and #785): long Christmas lights, and carnival before Lent.
+id = "latin-america"
+
+[[festive]]
+name = "Christmas lights"
+from = "12-01"
+to = "01-06"
+motifs = ["core.festive/motif-star", "core.festive/motif-bell", "core.festive/motif-flower"]
+strings = "core.festive/string-colour-"
+
+[[festive]]
+name = "Carnival decorations"
+easter = -54
+days = 8
+motifs = ["core.festive/motif-flower", "core.festive/motif-star"]
+strings = "core.festive/bunting-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 3
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/bunting-"
+
+[[event]]
+id = "carnival"
+name = "Carnival"
+kind = "festival"
+easter = -50
+days = 4
+start = "16:00"
+hours = 9
+stay = 210
+draw = 160
+visitors = 30
+capacity = 60000
+population = 500
+places = ["square", "park"]
+closes = 250
+needs = ["police", "health"]
+cost = 8000
+cost_per_head = 2
+income_per_head = 1.5

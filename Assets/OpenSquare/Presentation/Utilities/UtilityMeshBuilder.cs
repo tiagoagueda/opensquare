@@ -55,7 +55,7 @@ namespace OpenSquare.Presentation.Utilities
         static float Ground(float2 xz) => MapSession.GroundHeight(xz.x, xz.y);
 
         /// <summary>A flat ribbon from a to b, <paramref name="height"/> metres above the ground all along.</summary>
-        public void AddRibbon(int bucket, float3 a, float3 b, float halfWidth, float height)
+        public void AddRibbon(int bucket, float3 a, float3 b, float halfWidth, float height, float stepM = 8f)
         {
             float2 d = b.xz - a.xz;
             float length = math.length(d);
@@ -66,7 +66,7 @@ namespace OpenSquare.Presentation.Utilities
 
             float2 dir = d / length;
             float2 right = new float2(dir.y, -dir.x) * halfWidth;
-            int steps = math.clamp((int)math.ceil(length / 8f), 1, 512);
+            int steps = math.clamp((int)math.ceil(length / stepM), 1, 512);
             for (int i = 0; i < steps; i++)
             {
                 float2 p0 = a.xz + d * (i / (float)steps);

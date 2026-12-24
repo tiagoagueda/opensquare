@@ -72,7 +72,7 @@ namespace OpenSquare.Core.Setup
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
             new CareerMilestone("town", 3000, Translations.Mark("Town"), 300, "", "service.education_secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("large-town", 8000, Translations.Mark("Large town"), 500, "", "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives"),
+            new CareerMilestone("large-town", 8000, Translations.Mark("Large town"), 500, "", "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives", "policy.land"),
             new CareerMilestone("city", 20000, Translations.Mark("City"), 800, "", "tool.terraform", "transport.port", "policy.transport", "policy.general"),
             new CareerMilestone("big-city", 50000, Translations.Mark("Big city"), 1200, "", "transport.metro", "transport.monorail"),
             new CareerMilestone("metropolis", 100000, Translations.Mark("Metropolis"), 2000, "", "transport.airport"),

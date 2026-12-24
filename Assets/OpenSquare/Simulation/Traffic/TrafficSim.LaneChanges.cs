@@ -161,26 +161,26 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            if (!m_Network.ChangeOpenAt(lane, next, agent.Distance))
+            // Into a turn pocket only over its taper (#563), and not where the lanes are one path past a tram stop (#1286): it
+            // drives on until it gets there. Stopped at the line all the same, it runs out of patience like the others.
+            if (m_Network.ChangeOpenAt(lane, next, agent.Distance) && MayChangeBeside(agent, next))
             {
-                return; // into a turn pocket only over its taper (#563): it drives on until it gets there
-            }
+                float urgency = LaneChangeRules.Urgency(left);
+                if ((RoomOn(agent, next) || PushesOffTrack(agent, lane, next)) && Look(agent, next, out Beside beside) && Safe(agent, beside, urgency))
+                {
+                    if (beside.At == 0 && beside.Follower != null)
+                    {
+                        CancelRequest(beside.Follower); // it let a bus off the tram track in, and asks again from behind it (#1558)
+                    }
 
-            if (!MayChangeBeside(agent, next))
-            {
-                return; // not where the lanes are one path past a tram stop (#1286)
-            }
+                    DoChange(agent, lane, next, beside.At, beside.Distance);
+                    return;
+                }
 
-            float urgency = LaneChangeRules.Urgency(left);
-            if (RoomOn(agent, next) && Look(agent, next, out Beside beside) && Safe(agent, beside, urgency))
-            {
-                DoChange(agent, lane, next, beside.At, beside.Distance);
-                return;
-            }
-
-            if (SwapWithNeighbour(agent, next))
-            {
-                return;
+                if (SwapWithNeighbour(agent, next))
+                {
+                    return;
+                }
             }
 
             if (!agent.OnLastStep && agent.StoppedSince != ulong.MaxValue && Tick - agent.StoppedSince >= (ulong)LaneChangePatienceTicks)
@@ -210,7 +210,8 @@ namespace OpenSquare.Simulation.Traffic
             // Now: behind its leader, and the follower behind it.
             List<int> queue = m_Queues[lane];
             int index = QueueIndexOf(agent, lane);
-            TrafficAgent leader = index > 0 ? m_Agents[queue[index - 1]] : null;
+            int leading = index > 0 && m_Filter.Allowed ? FilterAhead(agent, lane, index) : index - 1; // not a motorcycle beside it (#935)
+            TrafficAgent leader = leading >= 0 ? m_Agents[queue[leading]] : null;
             TrafficAgent follower = index + 1 < queue.Count ? m_Agents[queue[index + 1]] : null;
             float leadGap = leader != null ? CurrentDistance(leader) - leader.Profile.Length - d : float.PositiveInfinity;
             float leadSpeed = leader != null ? LeaderSpeed(leader) : 0f;
@@ -227,7 +228,8 @@ namespace OpenSquare.Simulation.Traffic
 
             Turn turn = agent.OnLastStep ? null : m_Network.Turns[m_Network.TurnOf(agent.Route.Steps[agent.Step + 1].Traversable)];
             int routeLane = target >= 0 ? target : lane;
-            int hopsNow = Hops(lane, routeLane, agent.Mode);
+            VehicleClasses opened = p.ClassFor(agent.Mode) & m_Network.OpenedClasses; // onto the lanes beyond its mode's (motorcycles on bus lanes, #935)
+            int hopsNow = Hops(lane, routeLane, agent.Mode, opened);
             bool nearIsRight = m_Network.NearSideTurn == TurnKind.Right;
 
             int best = -1;
@@ -238,6 +240,7 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int to = side == 0 ? m_Network.Lanes[lane].LeftLane : m_Network.Lanes[lane].RightLane;
                 if (!m_Network.MayChange(lane, to, agent.Mode, p.ClassFor(agent.Mode)) || m_Network.IsPocketPair(lane, to) || // pockets only when the route needs them (#563)
+                    m_Network.IsBusTrackChange(lane, to) || // onto or off a tram track buses use only when the route calls there (#1558)
                     p.LaneFilter != null && !p.LaneFilter(m_Network.Lanes[to]) ||
                     m_Network.WetLanes > 0 && m_Network.IsFloodedFor(to, agent.Mode) || !RoomOn(agent, to) ||
                     !MayChangeBeside(agent, to)) // where the lanes are one path past a tram stop (#1286)
@@ -246,8 +249,8 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 // From the new lane: the same move onto the same lane if there is one, or back to the route's lane later.
-                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode) : -1;
-                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode);
+                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode, opened) : -1;
+                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode, opened);
                 if (hopsAfter > hopsNow && left < LaneChangeRules.MandatoryLookahead + LaneChangeRules.NoChoiceWithin)
                 {
                     continue; // no room left to come back before the turn
@@ -286,13 +289,13 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode, or -1.</summary>
-        int SameMoveFrom(int lane, Turn turn, TravelMode mode)
+        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode and class, or -1.</summary>
+        int SameMoveFrom(int lane, Turn turn, TravelMode mode, VehicleClasses vehicle)
         {
             foreach (int id in m_Network.Lanes[lane].TurnsAtEnd)
             {
                 Turn other = m_Network.Turns[id];
-                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode))
+                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode, vehicle))
                 {
                     return id;
                 }
@@ -302,12 +305,12 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Lane changes from one lane to another of the same carriageway (0 for the same lane; many when out of reach).</summary>
-        int Hops(int from, int to, TravelMode mode)
+        int Hops(int from, int to, TravelMode mode, VehicleClasses vehicle)
         {
             int hops = 0;
             for (int at = from; at != to; hops++)
             {
-                at = m_Network.ChangeToward(at, to, mode);
+                at = m_Network.ChangeToward(at, to, mode, vehicle);
                 if (at < 0 || hops > 16)
                 {
                     return 99;
@@ -337,7 +340,8 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// The gap on lane <paramref name="to"/> beside the agent: where it would join the
         /// queue, the vehicles ahead and behind and how each would accelerate. False when it
-        /// would join in front of a vehicle already asking for its turn at the junction.
+        /// would join in front of a vehicle already asking for its turn at the junction (a bus coming off
+        /// a tram track may, until that one has its turn: it has no other way, and those behind let it in).
         /// </summary>
         bool Look(TrafficAgent agent, int to, out Beside beside)
         {
@@ -349,19 +353,15 @@ namespace OpenSquare.Simulation.Traffic
             float d = math.clamp(lengthFrom > 0.01f ? distance * lengthTo / lengthFrom : distance, 0f, lengthTo);
 
             List<int> queue = m_Queues[to];
-            int at = queue.Count;
-            for (int i = 0; i < queue.Count; i++)
+            int at = PlaceInQueue(to, d, agent.Profile.Length); // TrafficSim.Filtering.cs
+            if (!ClearInQueue(to, d, d - agent.Profile.Length))
             {
-                if (CurrentDistance(m_Agents[queue[i]]) < d)
-                {
-                    at = i;
-                    break;
-                }
+                return false; // a car beside a motorcycle there, which the vehicles next to its place don't tell of (#935)
             }
 
             TrafficAgent leader = at > 0 ? m_Agents[queue[at - 1]] : null;
             TrafficAgent follower = at < queue.Count ? m_Agents[queue[at]] : null;
-            if (at == 0 && follower != null && follower.RequestedTurn >= 0)
+            if (at == 0 && follower != null && follower.RequestedTurn >= 0 && (follower.Granted || !LeavesBusTrack(agent, from, to)))
             {
                 return false; // never jump ahead of a vehicle already at the junction
             }
@@ -407,8 +407,22 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float reserved = m_Reserved[lane];
-            return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
+            return reserved <= 0f || RoomOf(lane) - reserved >= agent.Profile.Footprint;
         }
+
+        /// <summary>Whether a change is a bus's off the tram track it called on (#1558): it has no other way on.</summary>
+        bool LeavesBusTrack(TrafficAgent agent, int from, int to) =>
+            agent.Mode == TravelMode.Bus && m_Network.Lanes[from].TakesBuses && !m_Network.Lanes[to].TakesBuses;
+
+        /// <summary>
+        /// Whether a bus that has stood a few seconds at the end of a tram track may join the lane beside it though that is
+        /// promised to its last metre (<see cref="RoomOn"/>): shorter vehicles would take every metre that comes free. The
+        /// lane is promised for that much longer until as many have left it; nobody new is let in meanwhile.
+        /// </summary>
+        bool PushesOffTrack(TrafficAgent agent, int from, int to) =>
+            LeavesBusTrack(agent, from, to) && agent.StoppedSince != ulong.MaxValue &&
+            Tick - agent.StoppedSince >= (ulong)(SwapAfterSeconds * SimConstants.TicksPerSecond) &&
+            (!m_BarredLanes.Contains(to) || m_BarredLanes.Contains(from));
 
         /// <summary>IDM acceleration of <paramref name="who"/> on <paramref name="lane"/> at speed <paramref name="v"/> behind a gap.</summary>
         float Accel(TrafficAgent who, int lane, float v, float gap, float leaderSpeed)
@@ -530,7 +544,8 @@ namespace OpenSquare.Simulation.Traffic
 
                     int target = LaneChangeTarget(other);
                     float left = (other.OnLastStep ? other.Route.EndOffset : LengthOf(beside)) - other.Distance;
-                    if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane)
+                    if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
+                        !(agent.Granted && LeavesBusTrack(other, beside, lane))) // one with its turn already goes on past the bus
                     {
                         nearest = other;
                         nearestGap = gap;
@@ -592,7 +607,9 @@ namespace OpenSquare.Simulation.Traffic
                 List<int> mine = m_Queues[from];
                 int myIndex = QueueIndexOf(agent, from);
                 if (!ClearsFollower(queue, i, od - agent.Profile.Length) ||
-                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length))
+                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length) ||
+                    !ClearInQueue(to, od, od - agent.Profile.Length, other) || // nor onto one beside a motorcycle (#935)
+                    !ClearInQueue(from, myDistance, myDistance - other.Profile.Length, agent))
                 {
                     continue;
                 }
@@ -633,7 +650,8 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// A vehicle moved by events at the end of its free run, not in the lane it needs: it
         /// joins the back of the next lane's queue where there is room, and runs on along it.
-        /// With no room it looks again a second later, and after
+        /// With no room it looks again a second later (a bus coming off a tram track then
+        /// squeezes in: <see cref="PushesOffTrack"/>), and after
         /// <see cref="LaneChangeRules.PatienceSeconds"/> finds a way on from where it is.
         /// </summary>
         void ChangeLanesAtRunEnd(TrafficAgent agent, int target)
@@ -651,7 +669,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int lane = agent.CurrentStep.Traversable;
                 int next = m_Network.ChangeToward(lane, target, agent.Mode, agent.Profile.ClassFor(agent.Mode));
-                if (next < 0 || !RoomOn(agent, next) || !m_Network.ChangeOpenAt(lane, next, CurrentDistance(agent)))
+                bool pushes = next >= 0 && PushesOffTrack(agent, lane, next);
+                if (next < 0 || !pushes && !RoomOn(agent, next) || !m_Network.ChangeOpenAt(lane, next, CurrentDistance(agent)))
                 {
                     break;
                 }
@@ -667,7 +686,8 @@ namespace OpenSquare.Simulation.Traffic
 
                 if (d < 0f)
                 {
-                    break;
+                    if (!pushes) break;
+                    d = 0f;
                 }
 
                 DoChange(agent, lane, next, queue.Count, d);

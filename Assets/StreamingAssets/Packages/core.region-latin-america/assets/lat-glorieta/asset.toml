@@ -13,6 +13,7 @@ height_m = 7.2
 storeys = 1
 regions = ["latin-america"]
 icon = "music"
+props_menu = true
 available = "1880"
 
 [capacity]

@@ -43,18 +43,57 @@ namespace OpenSquare.Core.Air
         /// <summary>The day-only hours: lines fly between these minutes after midnight unless both their bases have night operations [E].</summary>
         public int DayOpenMinute = 7 * 60, DayCloseMinute = 19 * 60;
 
+        /// <summary>The current at the base, knots (issue #1439): over the preferred it warns, over the limit it refuses and flights stop: 3 and 6 (AC 1B 3.2.4). A craft's own <c>max_current_kt</c> replaces the limit for it.</summary>
+        public float CurrentPreferredKt = 3f, CurrentLimitKt = 6f;
+
+        /// <summary>The waves a craft works in when its asset names no <c>max_wave_m</c>, metres: 0.6 (AC 1B 3.2.5: 2 ft stops light seaplanes).</summary>
+        public float WaveLimitM = 0.6f;
+
+        /// <summary>The share of an open coast's tidal current a harbour or lagoon has [E].</summary>
+        public float TideCurrentShare = 0.3f;
+
+        /// <summary>The most open water upwind that counts for the waves, metres (the sea off the map goes on this far) [E].</summary>
+        public float OpenFetchM = 20_000f;
+
+        /// <summary>How far a lake or river falls below its usual level in a dry season, metres, for the depth check of a new base [E]. The tide's fall is the map's own.</summary>
+        public float LakeFallM = 0.3f;
+
+        /// <summary>Whether a base may be built where low water is too shallow, flying only while the tide is high enough; off: the depth must do at low water, as for a port's berths.</summary>
+        public bool TidalOps;
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults.</summary>
         public static SeaplaneRules Default { get; } = new SeaplaneRules();
 
-        static SeaplaneRules s_Current;
+        static SeaplaneRules s_Base, s_Current;
+        static string s_RulesetCountry = string.Empty, s_Country = string.Empty;
 
-        /// <summary>The rules in force for the city: the ruleset's with its region's fields applied; the defaults when none.</summary>
-        public static SeaplaneRules Current => s_Current ?? Default;
+        /// <summary>The rules in force for the city: the ruleset's with its region's fields applied (its country's, else the map's: <see cref="AerodromeRules.CountryInForce"/>); the defaults when none.</summary>
+        public static SeaplaneRules Current
+        {
+            get
+            {
+                if (s_Base == null) return Default;
+                string country = AerodromeRules.CountryInForce(s_RulesetCountry);
+                if (!string.Equals(country, s_Country, StringComparison.Ordinal))
+                {
+                    s_Current = s_Base.ForCountry(country);
+                    s_Country = country;
+                }
 
-        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for a country (empty: the base table).</summary>
-        public static void Set(SeaplaneRules rules, string country) => s_Current = rules?.ForCountry(country);
+                return s_Current;
+            }
+        }
+
+        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for the ruleset's country (empty: the game's).</summary>
+        public static void Set(SeaplaneRules rules, string country)
+        {
+            s_Base = rules;
+            s_RulesetCountry = (country ?? string.Empty).Trim().ToUpperInvariant();
+            s_Country = AerodromeRules.CountryInForce(s_RulesetCountry);
+            s_Current = rules?.ForCountry(s_Country);
+        }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
         public readonly List<AerodromeRegion> Regions = new List<AerodromeRegion>();
@@ -83,6 +122,7 @@ namespace OpenSquare.Core.Air
             "width_preferred_m", "width_limit_m", "length_factor_preferred", "length_factor_limit", "depth_preferred_m", "depth_limit_m",
             "taxi_channel_preferred_m", "taxi_channel_limit_m", "turning_basin_limit_m", "turning_basin_width_factor", "shipping_buffer_m",
             "berth_reach_m", "night_ops", "day_open_minute", "day_close_minute",
+            "current_preferred_kt", "current_limit_kt", "wave_limit_m", "tide_current_share", "open_fetch_m", "lake_fall_m", "tidal_ops",
         };
 
         /// <summary>Sets one field by its name from its text (a number in invariant culture, or true/false); throws <see cref="FormatException"/> for an unknown name or a value out of its range.</summary>
@@ -105,6 +145,13 @@ namespace OpenSquare.Core.Air
                 case "night_ops": NightOps = Bool(key, value); break;
                 case "day_open_minute": DayOpenMinute = (int)Num(key, value, 0, 1_439); break;
                 case "day_close_minute": DayCloseMinute = (int)Num(key, value, 1, 1_440); break;
+                case "current_preferred_kt": CurrentPreferredKt = (float)Num(key, value, 0.1, 30); break;
+                case "current_limit_kt": CurrentLimitKt = (float)Num(key, value, 0.1, 30); break;
+                case "wave_limit_m": WaveLimitM = (float)Num(key, value, 0.05, 10); break;
+                case "tide_current_share": TideCurrentShare = (float)Num(key, value, 0, 1); break;
+                case "open_fetch_m": OpenFetchM = (float)Num(key, value, 100, 50_000); break;
+                case "lake_fall_m": LakeFallM = (float)Num(key, value, 0, 30); break;
+                case "tidal_ops": TidalOps = Bool(key, value); break;
                 default: throw new FormatException($"aerodrome_rules.seaplane has no field '{key}' (one of: {string.Join(", ", Keys)})");
             }
         }
@@ -116,6 +163,7 @@ namespace OpenSquare.Core.Air
             if (LengthFactorPreferred < LengthFactorLimit) return "length_factor_preferred is below length_factor_limit";
             if (DepthPreferredM < DepthLimitM) return "depth_preferred_m is below depth_limit_m";
             if (TaxiChannelPreferredM < TaxiChannelLimitM) return "taxi_channel_preferred_m is below taxi_channel_limit_m";
+            if (CurrentPreferredKt > CurrentLimitKt) return "current_preferred_kt is above current_limit_kt";
             if (DayOpenMinute >= DayCloseMinute) return "day_open_minute must be before day_close_minute";
             return null;
         }

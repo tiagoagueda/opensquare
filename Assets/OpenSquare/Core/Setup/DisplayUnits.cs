@@ -137,6 +137,12 @@ namespace OpenSquare.Core.Setup
                 : Unit("{0} m²", squareMetres, "#,0");
         }
 
+        /// <summary>A small area with decimals, as room a person has (#1399): "0.45 m²" or "4.8 ft²".</summary>
+        public static string PersonArea(double squareMetres, UnitSystem? system = null) =>
+            (system ?? System) == UnitSystem.Imperial
+                ? Unit("{0} ft²", squareMetres / (MetresPerFoot * MetresPerFoot), "#,0.#")
+                : Unit("{0} m²", squareMetres, "#,0.##");
+
         public const double CubicFeetPerCubicMetre = 35.3146667;
         public const double GallonsPerMinutePerLitrePerSecond = 15.850323;
         public const double TonnesPerShortTon = 0.90718474;

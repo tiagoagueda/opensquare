@@ -128,13 +128,79 @@ namespace OpenSquare.Tests
             Assert.That(fr.PublicHolidays.On(Day(2026, 7, 14)).Festival, Is.True);
 
             using Ruleset def = LoadShipped("core.rules");
-            Assert.That(def.PublicHolidays, Is.Null, "the default ruleset keeps the game's New Year's Day");
+            Assert.That(InYear(def.PublicHolidays, 2026), Is.EqualTo(1), "a place of no known country keeps New Year's Day only");
+            Assert.That(def.PublicHolidays.IsHoliday(Day(2026, 1, 1)), Is.True);
 
             const string source = "return { id = \"x\", public_holidays = { { name = \"M\", month = 5, weekday = \"monday\", week = -1 } } }";
             using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
             Assert.That(mod.PublicHolidays.IsHoliday(Day(2026, 5, 25)), Is.True);
             Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod",
                 "return { id = \"x\", public_holidays = { { name = \"M\", date = \"02-30\" } } }", "r.lua", Clock()));
+        }
+
+        [Test]
+        public void TheDefaultRulesetKeepsEachCountrysHolidays()
+        {
+            int Day(int y, int m, int d) => (int)GameCalendar.DaysFromCivil(y, m, d);
+            using Ruleset def = LoadShipped("core.rules");
+            Core.People.PublicHolidayCalendar c = def.PublicHolidays;
+            try
+            {
+                void In(string country) => Core.Calendar.RestDays.Set(def.RestDays, def.RestDaysByCountry, country);
+                In("SA");
+                Assert.That(c.IsHoliday(Day(2026, 1, 1)), Is.False);
+                Assert.That(c.On(Day(2024, 4, 10)).Name, Is.EqualTo("Eid al-Fitr"));
+                Assert.That(c.On(Day(2026, 9, 23)).Festival, Is.True, "the national day");
+                In("JP");
+                Assert.That(c.On(Day(2026, 9, 21)).Name, Is.EqualTo("Respect for the Aged Day"));
+                Assert.That(c.IsHoliday(Day(2026, 9, 24)), Is.False);
+                In("BR");
+                Assert.That(c.On(Day(2026, 9, 7)).Name, Is.EqualTo("Independence Day"));
+                Assert.That(c.On(Day(2026, 7, 9)), Is.Null, "that is Argentina's");
+                In("CN");
+                Assert.That(c.On(Day(2024, 2, 10)).Name, Is.EqualTo("Lunar New Year"));
+                foreach (Core.People.PublicHoliday h in c.Days)
+                {
+                    if (h.Countries != null) Assert.That(h.Countries, Is.Unique, h.Name);
+                }
+
+                using Ruleset na = LoadShipped("core.rules-north-america");
+                Core.Calendar.RestDays.Set(na.RestDays, na.RestDaysByCountry, na.Country);
+                Assert.That(na.PublicHolidays.On(Day(2026, 7, 3)).Name, Is.EqualTo("Independence Day"), "the Friday before a Saturday");
+                Assert.That(na.PublicHolidays.On(Day(2026, 11, 26)).Name, Is.EqualTo("Thanksgiving"));
+            }
+            finally
+            {
+                Core.Calendar.RestDays.Reset();
+            }
+
+            foreach (string bad in new[]
+            {
+                "{ name = 'M', dates = { PT = '06-10' }, countries = { 'ES' } }", "{ name = 'M', dates = { Portugal = '06-10' } }",
+                "{ name = 'M', dates = { PT = '02-30' } }", "{ name = 'M', date = '06-10', countries = { 'Portugal' } }",
+            })
+            {
+                Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', public_holidays = { " + bad + " } }", "r.lua", Clock()), bad);
+            }
+        }
+
+        [Test]
+        public void ARulesetReadsRestDaysByCountry()
+        {
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(def.RestDays.RestMask, Is.EqualTo((1 << 5) | (1 << 6)));
+            Assert.That(def.RestDaysByCountry["SA"].Main, Is.EqualTo(4), "Friday");
+            Assert.That(def.RestDaysByCountry["IL"].Main, Is.EqualTo(5), "Saturday");
+            Assert.That(def.RestDaysByCountry.ContainsKey("PT"), Is.False);
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            Assert.That(pt.RestDays, Is.Null, "Saturday and Sunday");
+
+            using Ruleset list = Ruleset.FromSource("a.mod", "return { id = 'x', rest_days = { 'friday' } }", "r.lua", Clock());
+            Assert.That(list.RestDays.RestMask, Is.EqualTo(1 << 4));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', rest_days = { 'someday' } }", "r.lua", Clock()));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', main_rest_day = 'friday' }", "r.lua", Clock()));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod",
+                "return { id = 'x', rest_days = { a = { days = { 'friday' }, countries = { 'SA' } }, b = { days = { 'sunday' }, countries = { 'SA' } } } }", "r.lua", Clock()));
         }
 
         [Test]

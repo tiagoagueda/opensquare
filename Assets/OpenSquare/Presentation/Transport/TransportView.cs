@@ -53,6 +53,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>How far in from the cape's pavement end the furniture on it stands, metres.</summary>
         const float CapeFurnitureIn = 1.2f;
 
+        /// <summary>How long the furniture on a cape is (the kerbside stop's model), and the share of the cape's slab that is level between its ramps: on a short drawn cape it is made shorter to stand on it.</summary>
+        const float FurnitureMetres = 12f, CapeLevelShare = 0.8f;
+
         /// <summary>The road network the tram stops' forms were read on: a road edit can change them.</summary>
         uint m_FormRoads = uint.MaxValue;
 
@@ -73,6 +76,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Rail stations' platform sections and the canopies over them, laid along their track (#1121), and the road network and map they were laid on.</summary>
         readonly List<Matrix4x4> m_Platforms = new(), m_Canopies = new();
         uint m_PlatformRoads = uint.MaxValue;
+        int m_DrawnPlatforms = -1;
         TerrainMap m_PlatformMap;
 
         static readonly List<(float x, float z)> s_PlatformMiddles = new();
@@ -85,6 +89,7 @@ namespace OpenSquare.Presentation.Transport
 
         /// <summary>The car models parked cars are drawn as, for <see cref="m_CarsFor"/> and <see cref="m_CarsSide"/>.</summary>
         CatalogAsset[] m_CarModels = System.Array.Empty<CatalogAsset>();
+        CatalogAsset[] m_MotorcycleModels = System.Array.Empty<CatalogAsset>();
         int m_CarsFor = -1;
         Core.Setup.TrafficSide m_CarsSide;
 
@@ -104,7 +109,8 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             uint version = TransportEditor.Version(em);
             uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
-            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
+            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap
+                || PlatformView.Version != m_DrawnPlatforms; // the station tool's platforms (#1389)
             if (version != m_Version || roads != m_FormRoads)
             {
                 m_Version = version;
@@ -112,8 +118,11 @@ namespace OpenSquare.Presentation.Transport
                 m_Facilities.Clear();
                 m_TramStops.Clear();
                 Dictionary<Entity, float> trams = null; // the longest at each stop (#1322)
+                HashSet<Entity> converted = Simulation.Stations.LegacyStations.ConvertedFacilities(em); // old stations rebuilt from parts: no old building (#1396)
+                converted.UnionWith(Simulation.Freight.YardConversion.ConvertedFacilities(em)); // nor of old freight yards (#1363)
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
+                    if (converted.Contains(e)) continue;
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                     if (type != null && type.IsUndergroundStation)
                     {
@@ -152,6 +161,7 @@ namespace OpenSquare.Presentation.Transport
                 // The platforms follow the track: laid again when the railways change, or the map (#1121).
                 m_PlatformRoads = roads;
                 m_PlatformMap = MapSession.Current;
+                m_DrawnPlatforms = PlatformView.Version;
                 LayPlatforms(em);
             }
 
@@ -172,10 +182,12 @@ namespace OpenSquare.Presentation.Transport
         /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
         /// One longer than its model (#1322) has its raised paving stretched to <paramref name="length"/>:
         /// a cape is that paving, an island or a central platform keeps its model in the middle of it.
+        /// One drawn shorter than its model has the model shortened (<see cref="Core.Transit.TramStops.ModelShare"/>).
         /// </summary>
         static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth, float length, float lean)
         {
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, lean);
+            float share = Core.Transit.TramStops.ModelShare(length);
             switch (form)
             {
                 case Core.Transit.TramStopForm.Kerbside:
@@ -186,12 +198,12 @@ namespace OpenSquare.Presentation.Transport
                     Vector3 aside = turn * Vector3.forward * (half * 0.5f - UnderModel);
                     DrawLonger(position + aside, turn, half, length);
                     DrawLonger(position - aside, turn * Quaternion.Euler(0f, 180f, 0f), half, length);
-                    return DrawLeaning(CentralStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(CentralStopModel, position, turn, share) || DrawLeaning(TramStopModel, position, turn, share);
                 case Core.Transit.TramStopForm.Cape:
                     CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
                     if (slab == null || depth <= 0f)
                     {
-                        return DrawLeaning(TramStopModel, position, turn);
+                        return DrawLeaning(TramStopModel, position, turn, share);
                     }
 
                     if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(length / Core.Transit.TramStops.PlatformMetres, 1f, depth / CapeModelDepth))))
@@ -201,13 +213,13 @@ namespace OpenSquare.Presentation.Transport
 
                     // The shelter, totem and sign on the cape, near its pavement end.
                     Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + turn * Vector3.up * CapeHeight;
-                    DrawLeaning(KerbsideStopModel, back, turn);
+                    DrawLeaning(KerbsideStopModel, back, turn, math.min(1f, length * CapeLevelShare / FurnitureMetres));
                     return true;
                 case Core.Transit.TramStopForm.Pavement:
                     return AssetModels.Draw(TramStopModel, position, yaw);
                 default:
                     DrawLonger(position, turn, depth, length);
-                    return DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(TramStopModel, position, turn, share);
             }
         }
 
@@ -228,10 +240,11 @@ namespace OpenSquare.Presentation.Transport
         static float Lean(EntityManager em, Entity street, float along, float yaw, float length) =>
             math.degrees(math.atan(TransportEditor.SlopeAlong(em, street, along, yaw, length > Core.Transit.TramStops.PlatformMetres ? length : LeanOver)));
 
-        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn)
+        /// <summary>A model leaning with its street, drawn at <paramref name="share"/> of its length along it.</summary>
+        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn, float share = 1f)
         {
             CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
-            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, Vector3.one));
+            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, new Vector3(share, 1f, 1f)));
         }
 
         /// <summary>
@@ -278,6 +291,8 @@ namespace OpenSquare.Presentation.Transport
             var underground = new List<Core.Underground.UndergroundVolume>();
             Simulation.Underground.UndergroundStationEditor.AddPlatformVolumes(em, underground);
             s_PlatformMiddles.AddRange(Core.Underground.UndergroundStations.PlatformSectionMiddles(underground));
+            // And the platforms drawn with the station tool (#1389): every 20 m of them, as a section.
+            s_PlatformMiddles.AddRange(PlatformView.Middles);
 
             PlatformVersion++;
         }
@@ -384,12 +399,59 @@ namespace OpenSquare.Presentation.Transport
             m_Parked.Add(Matrix4x4.TRS(ground + Vector3.up * (size.y * 0.5f), heading, size));
         }
 
+        static readonly Vector3 MotorcycleSize = new(0.7f, 1.1f, 2.1f);
+
+        /// <summary>One parked motorcycle (issue #935), as <see cref="DrawCar"/>.</summary>
+        void DrawMotorcycle(long placeKey, int spot, Vector3 ground, Quaternion heading)
+        {
+            if (m_MotorcycleModels.Length > 0)
+            {
+                uint pick = math.hash(new int3((int)placeKey, (int)(placeKey >> 32), spot));
+                CatalogAsset model = m_MotorcycleModels[(int)(pick % (uint)m_MotorcycleModels.Length)];
+                if (AssetModels.Draw(model.Key, ground, heading.eulerAngles.y))
+                {
+                    return;
+                }
+            }
+
+            m_Parked.Add(Matrix4x4.TRS(ground + Vector3.up * (MotorcycleSize.y * 0.5f), heading, MotorcycleSize));
+        }
+
+        /// <summary>
+        /// The motorcycles of a kerb stretch (issue #935): side by side, nose to the kerb, in their own bays from the
+        /// start and in cars' bays from the far end; on a pavement one behind the other along its road side.
+        /// </summary>
+        void DrawMotorcycles(ParkingPlace place, TrafficNetwork network)
+        {
+            Lane lane = network.Lanes[place.KerbLane];
+            Polyline path = lane.Path;
+            int per = place.MotorcyclesPerBay;
+            for (int i = 0; i < place.MotorcyclesParked; i++)
+            {
+                int bay = place.Use == BayUse.Motorcycle ? i : place.Capacity - 1 - i / per;
+                float d = math.clamp(place.KerbStart + (bay + (i % per + 0.5f) / per) * place.BayMetres, 0f, path.Length);
+                float3 p = path.PointAt(d);
+                float3 ahead = math.normalizesafe(path.DirectionAt(d) * new float3(1f, 0f, 1f), new float3(0f, 0f, 1f));
+                if (place.Pavement && place.DriveLane >= 0 && place.DriveLane < network.Lanes.Count)
+                {
+                    float3 right = new float3(ahead.z, 0f, -ahead.x);
+                    float side = math.dot(network.Lanes[place.DriveLane].Path.PointAt(place.DriveDistance) - p, right) >= 0f ? 1f : -1f;
+                    p += right * side * math.max(0f, lane.PavementMetres * 0.5f - 0.6f);
+                }
+
+                p.y = MapSession.GroundHeight(p.x, p.z);
+                float turn = place.Pavement ? 0f : place.BayAngle > 0f && place.Use != BayUse.Motorcycle ? place.BayAngle : 90f;
+                DrawMotorcycle(place.Key, i, p, Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, turn, 0f));
+            }
+        }
+
         /// <summary>The private cars' models, as the traffic picks them (fitting the road traffic side), again when the catalog or the side changes.</summary>
         void RefreshCarModels()
         {
             Core.Setup.TrafficSide side = Core.Setup.GameSetup.Current?.TrafficSides.Road ?? Core.Setup.TrafficSide.Right;
             if (m_CarsFor == AssetCatalog.Generation && m_CarsSide == side) return;
             m_CarModels = Traffic.TrafficPresenter.ModelsFor(Simulation.Traffic.AgentProfile.Car);
+            m_MotorcycleModels = Traffic.TrafficPresenter.ModelsFor(Simulation.Traffic.AgentProfile.Motorcycle);
             m_CarsFor = AssetCatalog.Generation;
             m_CarsSide = side;
         }
@@ -444,6 +506,11 @@ namespace OpenSquare.Presentation.Transport
                     DrawTaxiRank(place, network);
                 }
 
+                if (place.MotorcyclesParked > 0 && place.Kind == ParkingPlaceKind.Kerb && place.KerbLane >= 0 && place.KerbLane < network.Lanes.Count)
+                {
+                    DrawMotorcycles(place, network);
+                }
+
                 if (place.Parked == 0)
                 {
                     continue;
@@ -489,6 +556,16 @@ namespace OpenSquare.Presentation.Transport
                     var local = new Vector3(side * 5.5f, 0f, -type.Depth * 0.5f + 1f + (bay + 0.5f) * 2.5f);
                     Vector3 world = (Vector3)f.Position + rotation * local;
                     DrawCar(place.Key, i, world, rotation * Quaternion.Euler(0f, 90f * side, 0f), size);
+                }
+
+                // Motorcycles fill the bays nearest the entrance, three to a bay (issue #935).
+                for (int i = 0; i < place.MotorcyclesParked; i++)
+                {
+                    int slot = i / place.MotorcyclesPerBay;
+                    int side = slot % 2 == 0 ? 1 : -1;
+                    float across = ((i % place.MotorcyclesPerBay + 0.5f) / place.MotorcyclesPerBay - 0.5f) * 2.5f;
+                    var local = new Vector3(side * 5.5f, 0f, -type.Depth * 0.5f + 1f + (slot / 2 + 0.5f) * 2.5f + across);
+                    DrawMotorcycle(place.Key, i, (Vector3)f.Position + rotation * local, rotation * Quaternion.Euler(0f, 90f * side, 0f));
                 }
             }
 

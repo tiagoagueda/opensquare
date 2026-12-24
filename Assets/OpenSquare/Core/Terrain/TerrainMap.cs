@@ -226,6 +226,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Heavy-traffic bans on roads and districts (issue #167), saved in their own section; a new map has none.</summary>
         public OpenSquare.Core.Traffic.LorryBans LorryBans { get; } = new OpenSquare.Core.Traffic.LorryBans();
 
+        /// <summary>The low-traffic neighbourhoods drawn on the map (issue #735), saved in their own section; a new map has none.</summary>
+        public OpenSquare.Core.Traffic.LowTrafficSchemes LowTrafficSchemes { get; } = new OpenSquare.Core.Traffic.LowTrafficSchemes();
+
         /// <summary>
         /// Geology units under the map (see <see cref="GeologyLayer"/>). Every
         /// map has it: imported from real data, or generated from the seed and terrain.
@@ -240,7 +243,19 @@ namespace OpenSquare.Core.Terrain
             {
                 // A plateau's uplands and mountains are reckoned from its base (#960), on maps made since.
                 Base = Source is ProceduralHeightSource invented && invented.Settings.Shape >= 3 ? Math.Max(0f, invented.Settings.BaseElevation) : 0f,
+                Landforms = LandformUnits(),
             };
+
+        /// <summary>Where the dunes, pans, volcanoes and other landforms of an invented map lie (issue #961); null on a map with none.</summary>
+        public LandformField Landforms => (Source as ProceduralHeightSource)?.LandformsFor(Definition);
+
+        // The rock of the landforms: dunes, pans, volcanoes and red earth. Null without any.
+        Func<float, float, float, OpenSquare.Core.Geology.GeologyUnit, OpenSquare.Core.Geology.GeologyUnit> LandformUnits()
+        {
+            LandformField field = Landforms;
+            if (field == null) return null;
+            return field.UnitAt;
+        }
 
         CategoryLayer m_Resources;
 

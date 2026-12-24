@@ -51,6 +51,12 @@ namespace OpenSquare.Presentation.Tools
 
             /// <summary>Paints a speed limit over an area (issue #734, RoadTool.SpeedZone.cs).</summary>
             SpeedZone,
+
+            /// <summary>Paints lorry routes and bans over roads (issue #736, RoadTool.LorryRoutes.cs).</summary>
+            LorryRoutes,
+
+            /// <summary>Draws a low-traffic neighbourhood round streets (issue #735, RoadTool.LowTraffic.cs).</summary>
+            LowTraffic,
         }
 
         /// <summary>A junction (or a point along a road) the junction tool picked, for the junction panel.</summary>
@@ -388,7 +394,7 @@ namespace OpenSquare.Presentation.Tools
         TunnelServices m_PlannedServices;
         bool m_HasPreviewCurve;
 
-        /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or null.</summary>
+        /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or be a motorway (#654), or null.</summary>
         string m_BridgeLocked;
         Entity m_HoverSegment;
         Entity m_HoverNode;
@@ -425,6 +431,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_DeckMesh != null) Destroy(m_DeckMesh);
             if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
+            m_LowTrafficStrips?.Destroy(); // #735
         }
 
         // ---------- A second deck in the preview (issue #569) ----------
@@ -477,6 +484,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mode = mode;
             m_PointCount = 0;
+            DropLowTraffic(); // the area drawn so far (#735)
             if (mode != Mode.Upgrade)
             {
                 PickingLanes = false;
@@ -524,6 +532,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Mode = Mode.None;
                 m_PointCount = 0;
+                DropLowTraffic();
                 if (Picked.Has)
                 {
                     ClearPick();
@@ -535,6 +544,7 @@ namespace OpenSquare.Presentation.Tools
         bool StepBack()
         {
             if (m_Mode == Mode.None && m_PointCount == 0) return false;
+            if (StepLowTrafficBack()) return true; // one corner at a time (#735)
             if (m_PointCount > 0) m_PointCount = 0;
             else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
             else SetMode(Mode.None);
@@ -679,6 +689,14 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Plan = null;
                 UpdateSpeedZone(em, ground, mouse, keyboard);
+                return;
+            }
+
+            if (m_Mode is Mode.LorryRoutes or Mode.LowTraffic)
+            {
+                m_Plan = null;
+                if (m_Mode == Mode.LorryRoutes) UpdateLorryRoutes(em, ground, mouse, keyboard); // #736
+                else UpdateLowTraffic(em, ground, mouse); // #735
                 return;
             }
 
@@ -847,7 +865,7 @@ namespace OpenSquare.Presentation.Tools
                 m_RoundaboutPlannedVersion = version;
             }
 
-            m_HoverSnapped = m_RoundaboutPlan.Junction != Entity.Null || m_RoundaboutPlan.Road != Entity.Null;
+            m_HoverSnapped = m_RoundaboutPlan.Junction != Entity.Null || m_RoundaboutPlan.Road != Entity.Null || m_RoundaboutPlan.Replaces != null;
         }
 
         void UpdatePreviewCurve(EntityManager em)
@@ -897,7 +915,8 @@ namespace OpenSquare.Presentation.Tools
                 m_PlannedVersion = version;
                 m_PlannedHalfWidth = Section.HalfWidth;
                 // A scenario's locked bridges (#652): said before the click, as the command refuses it.
-                m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, GameSession.TerraformContext == TerraformContext.ScenarioEditor);
+                bool author = GameSession.TerraformContext == TerraformContext.ScenarioEditor;
+                m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, author) ?? BuildRoadCommand.MotorwayRefusal(em, BuildSection, author); // and a challenge's motorways (#654)
             }
 
             m_PreviewValid = m_Plan.Valid && m_BridgeLocked == null;
@@ -982,6 +1001,13 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode == Mode.SpeedZone)
             {
                 DrawSpeedZone();
+                return;
+            }
+
+            if (m_Mode is Mode.LorryRoutes or Mode.LowTraffic)
+            {
+                if (m_Mode == Mode.LorryRoutes) DrawLorryRoutes(); // #736
+                else DrawLowTraffic(); // #735
                 return;
             }
 
@@ -1163,6 +1189,10 @@ namespace OpenSquare.Presentation.Tools
                     return GridHint();
                 case Mode.SpeedZone:
                     return SpeedZoneHint();
+                case Mode.LorryRoutes:
+                    return LorryRoutesHint();
+                case Mode.LowTraffic:
+                    return LowTrafficHint();
                 case Mode.Upgrade:
                     return PickingLanes
                         ? Translations.T("Click a road to take its lanes into the lane editor. Esc to stop.")
@@ -1198,7 +1228,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (!plan.Valid)
             {
-                return what + " " + RoundaboutProblem(plan.Issue);
+                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal) : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
             }
 
             if (RoundaboutStateRefusal(plan) is string states)
@@ -1206,7 +1236,9 @@ namespace OpenSquare.Presentation.Tools
                 return what + " " + Translations.T(states) + AskedLine(RoundaboutAsksTheState(plan));
             }
 
-            string where = plan.Junction != Entity.Null
+            string where = plan.Replaces != null
+                ? Translations.T("Click to rebuild this roundabout with this design.") // #737
+                : plan.Junction != Entity.Null
                 ? Translations.T("Click to turn this junction into a roundabout.")
                 : plan.Road != Entity.Null
                     ? Translations.T("Click to put a roundabout on this road.")
@@ -1241,6 +1273,10 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutPlan.Problem.ArmsTooClose => Translations.T("Two roads would join the ring too close together. Try a bigger size."),
             RoundaboutPlan.Problem.TramTrack => Translations.T("Tram track cannot run through a roundabout yet."),
             RoundaboutPlan.Problem.JunctionTooClose => Translations.T("A junction is too close to the ring."),
+            RoundaboutPlan.Problem.Platform => Translations.T(OpenSquare.Simulation.Stations.PlatformGuard.PlatformOnTrack),   // #1388
+            RoundaboutPlan.Problem.SameDesign => Translations.T("This roundabout has that design already."), // #737
+            RoundaboutPlan.Problem.BrokenRing => Translations.T("This roundabout is no longer a whole ring: take it away and build it again."),
+            RoundaboutPlan.Problem.RoadMoves => Translations.T("A road here would have to move too far to reach the smaller ring."),
             _ => string.Empty,
         };
 

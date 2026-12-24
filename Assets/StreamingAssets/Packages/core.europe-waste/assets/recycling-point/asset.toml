@@ -12,6 +12,7 @@ depth_m = 2.2
 height_m = 1.73
 storeys = 1
 icon = "recycle"
+props_menu = true
 available = "2000"
 
 [capacity]

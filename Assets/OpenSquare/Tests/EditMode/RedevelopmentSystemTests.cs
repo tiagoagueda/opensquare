@@ -154,6 +154,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFarmingDistrictsFarmBuildingsStay()
+        {
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            Building b = em.GetComponentData<Building>(e);
+            b.FarmingArea = b.HousingArea;
+            b.HousingArea = 0f;
+            em.SetComponentData(e, b);
+            ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
+            RedevelopmentSystem.ChanceScale = 1e6f;
+            TerrainMap map = MapSession.Current;
+            map.Districts.Create("Veiga", null, out byte veiga);
+            DistrictLayer.Paint(map, b.Footprint.Centre, 60f, veiga);
+            try
+            {
+                Core.Politics.Policies.PolicySession.Book.Enact(Core.Politics.Policies.PolicyDefaults.DistrictFocus, veiga, (int)Core.Districts.DistrictFocusKind.Farming, 0);
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), map), Is.Zero, "a farming district keeps its farms (#751)");
+                Core.Politics.Policies.PolicySession.Book.Repeal(Core.Politics.Policies.PolicyDefaults.DistrictFocus, veiga);
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), map), Is.EqualTo(1), "without the focus it goes like any other");
+            }
+            finally
+            {
+                Core.Politics.Policies.PolicySession.BeginGame();
+            }
+        }
+
+        [Test]
         public void EmptyHomesOrAYoungBuildingKeepDevelopersAway()
         {
             using var world = new World("Redevelopment test");

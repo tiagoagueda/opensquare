@@ -173,12 +173,14 @@ namespace OpenSquare.Core.Air
             HeliPadSize size = Size(pad, r);
             double half = size.Site * 0.5, height = HeightOf(pad), slope = r.SlopePct / 100.0, spread = r.DivergencePct / 100.0;
             (float px, float pz) = pad.At;
+            // The pad's square is turned with it (its heading), as it is drawn and marked.
+            double turn = pad.HeadingDeg * Math.PI / 180.0, sin = Math.Sin(turn), cos = Math.Cos(turn);
             bool vertiport = IsVertiport(pad);
             for (int i = 0; i < obstacles.Count; i++)
             {
                 (float x, float z, float top, float radius) = obstacles[i];
                 double dx = x - px, dz = z - pz;
-                if (Math.Abs(dx) - radius <= half && Math.Abs(dz) - radius <= half && top > height + SiteClearanceM)
+                if (Math.Abs(dx * cos - dz * sin) - radius <= half && Math.Abs(dx * sin + dz * cos) - radius <= half && top > height + SiteClearanceM)
                 {
                     hits.Add(i);
                     continue;
@@ -339,8 +341,35 @@ namespace OpenSquare.Core.Air
 
                 foreach (AirportPart s in plan.Of(AirportPartKind.HeliStand))
                 {
-                    if (s.Value != 0 && s.Value != pad.Id) continue;
+                    // Whichever pad it serves: a stand on another pad's area is as much in the way (issue #1444).
                     if (Dist(pad.At, s.At) < size.Site * 0.5) Refuse(Translations.Mark("A stand is on a pad's take-off or safety area."), s.Id);
+                }
+
+                // The fire cover and the chargers stand clear of it too (issue #1444); a roof pad's monitors are at its deck's edge.
+                foreach (AirportPart p in plan.Parts)
+                {
+                    if (p.Kind != AirportPartKind.HeliFireCover && p.Kind != AirportPartKind.HeliCharger) continue;
+                    // TRANSLATORS: Airport check shown to the player: the fire cover or an aircraft charger was placed where helicopters land.
+                    if (Dist(pad.At, p.At) < size.Site * 0.5) Refuse(Translations.Mark("The fire cover and the chargers stay off a pad's take-off and safety areas."), p.Id);
+                }
+            }
+
+            // Stands clear of each other, and nothing standing on one (issue #1444).
+            var parked = new List<AirportPart>(plan.Of(AirportPartKind.HeliStand));
+            for (int i = 0; i < parked.Count; i++)
+            {
+                double half = HeliportDesign.DOf(parked[i], r) * r.StandFactor * 0.5;
+                for (int j = i + 1; j < parked.Count; j++)
+                {
+                    double other = HeliportDesign.DOf(parked[j], r) * r.StandFactor * 0.5;
+                    if (Dist(parked[i].At, parked[j].At) < half + other) Refuse(Translations.Mark("Two helicopter stands overlap."), parked[j].Id);
+                }
+
+                foreach (AirportPart p in plan.Parts)
+                {
+                    if (p.Kind != AirportPartKind.HeliFireCover && p.Kind != AirportPartKind.HeliCharger) continue;
+                    // TRANSLATORS: Airport check shown to the player: the fire cover or an aircraft charger was placed on the circle where a helicopter parks.
+                    if (Dist(parked[i].At, p.At) < half) Refuse(Translations.Mark("The fire cover and the chargers stand beside a stand, not on it."), p.Id);
                 }
             }
 
@@ -377,6 +406,26 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
+        /// The class 1 rule at a pad (decision AH2): a craft that cannot fly performance class 1 at an elevated or
+        /// congested pad is refused or warned of as the region says; null when it may fly there. Asked of a new
+        /// line, and every day of the lines there are, since the town grows round a pad (issue #1444).
+        /// </summary>
+        public static AirportFinding? Class1Finding(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null)
+        {
+            HeliportRules r = rules ?? AerodromeRules.Current.Heliport;
+            if (type == null || type.Class1 || r.Class1 == RuleLevel.Off || !HeliportDesign.NeedsClass1(pad.HeightM, pad.Congested)) return null;
+            return new AirportFinding(r.Class1 == RuleLevel.Refuse ? FindingLevel.Refuse : FindingLevel.Warn,
+                Translations.Mark("A single-engine helicopter should not fly to a rooftop pad or over a congested area; a twin-engine one can."), 0);
+        }
+
+        /// <summary>
+        /// Whether the class 1 rule stops a line that is there from flying to a pad: only while the pad is in a
+        /// congested area. A rooftop was one when the line opened, so a line of an older save goes on flying to it.
+        /// </summary>
+        public static bool Grounds(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null) =>
+            pad.Congested && Class1Finding(pad, type, rules) is AirportFinding f && f.Level == FindingLevel.Refuse;
+
+        /// <summary>
         /// What using <paramref name="pad"/> with a shuttle of <paramref name="type"/> costs the pad
         /// (issue #1423): the craft longer than the pad's D (refused), a craft that cannot fly
         /// class 1 at an elevated or congested pad (the region's rule: refused, warned or
@@ -392,11 +441,7 @@ namespace OpenSquare.Core.Air
             double padD = pad.DesignDM > 0f ? pad.DesignDM : r.DefaultDM;
             if (type.DiameterM > 0f && type.DiameterM > padD + 0.05)
                 found.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The pad is too small for this craft."), 0));
-            if (!type.Class1 && HeliportDesign.NeedsClass1(pad.HeightM, pad.Congested) && r.Class1 != RuleLevel.Off)
-            {
-                found.Add(new AirportFinding(r.Class1 == RuleLevel.Refuse ? FindingLevel.Refuse : FindingLevel.Warn,
-                    Translations.Mark("A single-engine helicopter should not fly to a rooftop pad or over a congested area; a twin-engine one can."), 0));
-            }
+            if (Class1Finding(pad, type, r) is AirportFinding single) found.Add(single);
 
             int perHour = otherPerHour + HeliportDesign.LineMovementsPerHour(type);
             int limit = HeliportDesign.LimitFor(pad.CapPerHour, r), preferred = HeliportDesign.PreferredFor(pad.CapPerHour, r);

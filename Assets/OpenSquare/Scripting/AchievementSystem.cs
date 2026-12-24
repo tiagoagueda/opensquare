@@ -146,6 +146,9 @@ namespace OpenSquare.Scripting
                 return null;
             }
 
+            // A challenge modifier's lock is for the whole game (#654): nothing else about it matters.
+            if (FeatureGate.ModifierReason(featureId) is string modifier) return modifier;
+
             var parts = new List<string>();
             if (AchievementContent.Current.IsFeatureLocked(featureId))
             {

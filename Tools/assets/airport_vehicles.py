@@ -42,6 +42,7 @@ from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
 import asset_dates  # noqa: E402
 from infra import recentre  # noqa: E402
+from asset_pictures import with_picture  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
 
 PACKAGE_ID = "core.vehicles-airport"
@@ -98,6 +99,13 @@ def lights(m, w, y, z):
         m.box("light_warm", sx * (w / 2 - 0.3) - 0.15, sx * (w / 2 - 0.3) + 0.15, y, y + 0.12, z, z + 0.04)
 
 
+def front_chassis(m, w, y0, y1, z0, z1, bumper=0.0):
+    """What a cab stands on, ahead of a chassis that ends behind it: a frame between the front wheels, and a bumper."""
+    m.box("handler_livery", -w / 2, w / 2, y0, y1, z0, z1)
+    if bumper:
+        m.box("handler_livery", -bumper / 2, bumper / 2, y0, y1, z1 - 0.3, z1)
+
+
 def truck_chassis(m, w, z0, z1, y0=0.5, y1=0.85):
     m.box("paint_grey", -w / 2 + 0.15, w / 2 - 0.15, y0, y1, z0, z1)
 
@@ -150,7 +158,7 @@ def tbl_tug(m, e, w, length, h, wheel_r, cradle_w):
     wheel_pairs(m, w, (-hl + 1.5, hl - 3.0), wheel_r, 0.5)
     beacon(m, 0.0, h, -hl + 1.0)
     drive_mark(m, e, R * w / 2, wheel_r * 0.8, -hl + 3.6)
-    lights(m, w, wheel_r, hl - 0.05)
+    lights(m, cradle_w + 0.6, wheel_r, hl)                                       # on the ends of the arms
 
 
 @gse("gse-tug-towbarless", "Towbarless pushback tug", "A towbarless pushback tug that lifts the nose wheel into its cradle, for narrow-body airliners.", 32)
@@ -251,6 +259,7 @@ def belt_loader(m, e):
 @gse("gse-hold-loader", "Hold loader", "A lower-deck loader: a roller platform on a heavy chassis that rises to the hold door, to move containers and pallets between a dolly and an aircraft's hold.", 25)
 def hold_loader(m, e):
     m.box("handler_livery", -1.5, 1.5, 0.4, 1.0, -4.6, 2.0)
+    front_chassis(m, 1.8, 0.4, 1.0, 2.0, 3.6)
     cab(m, 1.8, 1.0, 2.0, 2.0, 3.6)
     wheel_pairs(m, 3.4, (-3.3, 2.4), 0.5, 0.4)
     for sx in (-1, 1):                                                               # the scissors, folded
@@ -264,12 +273,13 @@ def hold_loader(m, e):
     deck.box("paint_black", -1.6, 1.6, 0.0, 0.5, 1.2, 1.3)                           # bumper
     beacon(m, 0.0, 2.0, 2.4)
     drive_mark(m, e, R * 1.5, 0.5, -1.0)
-    lights(m, 3.0, 0.7, 3.6)
+    lights(m, 1.8, 0.7, 3.6)
 
 
 @gse("gse-main-deck-loader", "Main-deck loader", "A main-deck loader for freighters: a large roller platform on a scissor lift that rises to the main-deck cargo door, 3.6 to 5.6 m up.", 20)
 def main_deck_loader(m, e):
     m.box("handler_livery", -1.8, 1.8, 0.5, 1.2, -5.0, 3.5)
+    front_chassis(m, 2.0, 0.5, 1.2, 3.5, 5.0)
     cab(m, 2.0, 1.2, 2.5, 3.5, 5.0)
     wheel_pairs(m, 4.3, (-3.6, 3.4), 0.6, 0.5)
     for sx in (-1, 1):
@@ -283,7 +293,7 @@ def main_deck_loader(m, e):
     deck.box("paint_black", -2.1, 2.1, 0.0, 0.6, 3.0, 3.12)
     beacon(m, 0.0, 2.5, 4.0)
     drive_mark(m, e, R * 1.8, 0.6, -1.5)
-    lights(m, 3.6, 0.9, 5.0)
+    lights(m, 2.0, 0.9, 5.0)
 
 
 # =============================================================================
@@ -294,6 +304,7 @@ def catering(m, e, length, h, box_len, box_h):
     """A catering high-loader: a truck chassis and a box on a scissor lift, with its bridge to the aircraft door."""
     hl = length / 2
     m.box("handler_livery", -1.1, 1.1, 0.5, 1.2, -hl, hl - 2.6)
+    front_chassis(m, 1.7, 0.5, 1.2, hl - 2.6, hl - 0.4, bumper=2.2)
     cab(m, 2.2, 1.2, 2.5, hl - 2.6, hl - 0.4)
     wheel_pairs(m, 2.5, (-hl + 1.6, hl - 1.5), 0.5, 0.3)
     for sx in (-1, 1):                                                              # the scissor, folded
@@ -307,7 +318,7 @@ def catering(m, e, length, h, box_len, box_h):
     box.box("rubber", -1.2, 1.2, 0.0, box_h - 0.2, -hl + 0.2 + box_len, -hl + 0.2 + box_len + 0.3)   # the bridge's seal against the door
     beacon(m, 0.0, 2.5, hl - 1.4)
     drive_mark(m, e, R * 1.1, 0.5, -hl + 3.2)
-    lights(m, 2.4, 0.7, hl - 0.4)
+    lights(m, 2.2, 0.8, hl - 0.4)
 
 
 @gse("gse-catering-truck", "Catering truck", "A catering high-loader: a box on a scissor lift that rises to an aircraft's door sill, up to 6 m, to swap the galley trolleys.", 30)
@@ -365,6 +376,7 @@ def apron_bus(m, e):
 def ambulift(m, e):
     hl = 5.0
     m.box("handler_livery", -1.1, 1.1, 0.5, 1.2, -hl, hl - 2.6)
+    front_chassis(m, 1.7, 0.5, 1.2, hl - 2.6, hl - 0.4, bumper=2.2)
     cab(m, 2.2, 1.2, 2.5, hl - 2.6, hl - 0.4)
     wheel_pairs(m, 2.5, (-hl + 1.6, hl - 1.5), 0.5, 0.3)
     for sx in (-1, 1):
@@ -373,11 +385,11 @@ def ambulift(m, e):
     c = m.child("lift", (0.0, 1.9, 0.0))
     c.box("paint_white", -1.2, 1.2, 0.0, 1.9, -hl + 0.3, hl - 3.0)                    # the cabin
     c.box("glass", -1.22, 1.22, 0.8, 1.6, -hl + 0.6, hl - 3.3)
-    c.box("blue_paint", -1.23, 1.23, 1.7, 1.9, -hl + 0.3, hl - 3.0)                  # the PRM stripe
+    c.box("blue_paint", -1.23, 1.23, 1.68, 1.88, -hl + 0.28, hl - 3.02)              # the PRM stripe, just under the roof
     c.box("rubber", -1.2, 1.2, 0.0, 1.9, hl - 3.0, hl - 2.8)
     beacon(m, 0.0, 2.5, hl - 1.4)
     drive_mark(m, e, R * 1.1, 0.5, -hl + 3.0)
-    lights(m, 2.4, 0.7, hl - 0.4)
+    lights(m, 2.2, 0.8, hl - 0.4)
 
 
 # =============================================================================
@@ -636,7 +648,8 @@ def main():
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(ev.vehicle_toml(v, lo, hi, ev.moving_parts(m), ev.sections_toml(m)).replace("Tools/assets/europe_vehicles.py", "Tools/assets/airport_vehicles.py"))
+            toml = ev.vehicle_toml(v, lo, hi, ev.moving_parts(m), ev.sections_toml(m)).replace("Tools/assets/europe_vehicles.py", "Tools/assets/airport_vehicles.py")
+            f.write(with_picture(toml, PACKAGE_ID, v["id"]))
         if args.list:
             print(f"{v['id']:30} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
     write_metas(args.out)

@@ -76,6 +76,26 @@ def mirror_x(m):
             idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
 
 
+def lane_lines(m, stations, road, tm, solid, dashed, mat="paint_white", w=0.2, dash=6.0, gap=6.0, lift=0.02):
+    """The painted lines of a road on a landmark's deck, which the game does not draw there (docs/ASSETS.md, "Decks a
+    structure carries"). The road is flat between two stations (chainages); road(t) is its level, tm the chainage at the
+    model's z = 0. solid and dashed: the x of each line's middle; the dashes keep their step across the stations."""
+    for a, b in zip(stations, stations[1:]):
+        ya, yb = road(a), road(b)
+        level = lambda t: ya + (yb - ya) * (t - a) / (b - a) + lift
+        spans = [(x, a, b) for x in solid]
+        k = math.floor(a / (dash + gap))
+        while k * (dash + gap) < b:
+            t0, t1 = max(a, k * (dash + gap)), min(b, k * (dash + gap) + dash)
+            if t1 - t0 > 0.05:
+                spans += [(x, t0, t1) for x in dashed]
+            k += 1
+        for x, t0, t1 in spans:
+            y0, y1 = level(t0), level(t1)
+            m.face(mat, [(x - w / 2, y0, t0 - tm), (x + w / 2, y0, t0 - tm), (x + w / 2, y1, t1 - tm), (x - w / 2, y1, t1 - tm)],
+                   (x, y0 - 5.0, (t0 + t1) / 2 - tm))
+
+
 class Kit:
     """The helpers that keep a generator's lights (asset id -> [(kind, x, y, z)]) and the shifts
     finish() takes off (asset id -> (x, z)), bound to that generator's own tables."""

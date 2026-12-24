@@ -382,6 +382,9 @@ namespace OpenSquare.Simulation.Traffic
         internal float DrawDistance;
         internal long DrawStamp = -1;
 
+        /// <summary>For drawing, not saved: how far to the right of its lane's middle a motorcycle between two queues is, metres (#935, TrafficSim.Filtering.cs).</summary>
+        internal float DrawAside;
+
         /// <summary>
         /// Its place in the car table (<see cref="Cars"/>) while it is in a queue and the traffic works
         /// out car following in Burst (#565 round 5, TrafficSim.Cars.cs); -1 otherwise. Not saved.

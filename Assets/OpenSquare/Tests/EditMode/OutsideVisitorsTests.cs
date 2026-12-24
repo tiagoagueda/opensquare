@@ -59,6 +59,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheCountrysShareOfThemRidesAndTheSameOnesBothWays()
+        {
+            // Issue #935: a visitor rides a motorcycle as a citizen does, by the open map's share and their own id.
+            var trips = new List<VisitorTrip>();
+            OutsideVisitors.PlanCommuters(Thursday, 7, 1, Commuters(3000), new List<Gateway> { Road(1, -4000, 0) }, trips);
+            int riders = 0;
+            for (int i = 0; i < trips.Count; i += 2)
+            {
+                bool rides = Core.Traffic.MotorcycleRules.Rides(400, OutsideVisitors.HouseholdId, (ulong)trips[i].PersonId);
+                Assert.That(Core.Traffic.MotorcycleRules.Rides(400, OutsideVisitors.HouseholdId, (ulong)trips[i + 1].PersonId), Is.EqualTo(rides), "home again on what they came on");
+                if (rides) riders++;
+            }
+
+            Assert.That(riders / (trips.Count / 2.0), Is.EqualTo(0.4).Within(0.05));
+        }
+
+        [Test]
         public void FewerCommuteAtWeekends()
         {
             var gates = new List<Gateway> { Road(1, -4000, 0) };

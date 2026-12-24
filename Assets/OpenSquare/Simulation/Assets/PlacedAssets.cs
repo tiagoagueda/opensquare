@@ -118,7 +118,10 @@ namespace OpenSquare.Simulation.Assets
             return id;
         }
 
-        /// <summary>Removes placed assets whose position is within <paramref name="radius"/> of a point (all of them with a null key filter); returns how many.</summary>
+        /// <summary>
+        /// Removes placed assets whose position is within <paramref name="radius"/> of a point; returns how many. It
+        /// does not ask whether one is a unit of a placed blueprint (<see cref="PlacedBlueprints"/>): commands do.
+        /// </summary>
         public static int RemoveNear(EntityManager em, float2 centre, float radius)
         {
             using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAsset));
@@ -138,6 +141,7 @@ namespace OpenSquare.Simulation.Assets
 
             // A structure's decks go with it (issue #591), as a demolished road or railway.
             Simulation.Roads.RoadNetworkEditor.RemoveLandmarkDecks(em, ids);
+            PlacedBlueprints.Forget(em, ids); // a record never names what no longer stands (#1623)
             if (removed > 0) Bump(em);
             return removed;
         }
@@ -158,8 +162,35 @@ namespace OpenSquare.Simulation.Assets
             }
 
             Simulation.Roads.RoadNetworkEditor.RemoveLandmarkDecks(em, removed);
+            PlacedBlueprints.Forget(em, removed); // #1623
             if (removed.Count > 0) Bump(em);
             return removed.Count;
+        }
+
+        /// <summary>
+        /// Puts another asset in the place of the placed assets with these ids
+        /// (issue #692): each keeps its id, place, heading and size. Only for
+        /// assets without decks, which a structure would have to build again.
+        /// Returns how many changed.
+        /// </summary>
+        public static int Swap(EntityManager em, ICollection<int> ids, uint assetKey)
+        {
+            if (ids == null || ids.Count == 0) return 0;
+            var wanted = new HashSet<int>(ids);
+            using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAsset));
+            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+            int swapped = 0;
+            for (int i = 0; i < entities.Length; i++)
+            {
+                PlacedAsset a = em.GetComponentData<PlacedAsset>(entities[i]);
+                if (a.AssetKey == assetKey || !wanted.Contains(a.Id)) continue;
+                a.AssetKey = assetKey;
+                em.SetComponentData(entities[i], a);
+                swapped++;
+            }
+
+            if (swapped > 0) Bump(em);
+            return swapped;
         }
 
         /// <summary>
@@ -203,6 +234,7 @@ namespace OpenSquare.Simulation.Assets
             }
 
             em.DestroyEntity(q);
+            PlacedBlueprints.Clear(em); // with every asset gone, no blueprint stands (#1623)
             if (n > 0) Bump(em);
             return n;
         }

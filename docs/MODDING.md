@@ -30,6 +30,7 @@ policies = ["policies/transport.lua"]     # policy definitions (see POLITICS.md 
 plugins = ["plugins/hello.lua"]       # general Lua plugins, run in load order (see "Plugins")
 roads = ["roads/presets.toml"]       # road and railway presets (see "Road and rail presets")
 blueprints = ["blueprints"]          # blueprint files, or folders of them (see "Blueprint files")
+parallel_templates = ["parallel"]    # parallel-network templates, files or folders of them (see "Parallel template files")
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
@@ -937,6 +938,7 @@ charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (
 left_parking = "parallel"           # optional: the left kerb's own layout, bays and charger (#585);
 left_bays = ["loading 1"]           #   each one left out is the right kerb's
 bus_stops = false                   # optional: whether buses and trams may stop on it (left out, the ruleset's rule for its class)
+# steps = true                      # optional: outdoor stairs (#701); every lane must be a sidewalk
 
 ["someone.rail.heritage"]
 network = "rail"                    # a railway preset (default "road")
@@ -998,7 +1000,7 @@ middle of `lanes`) can have its own layout (#585): `left_parking`,
 the strips on the left only (so `left_bays = []` reserves none there), and
 the plain keys are then the right kerb's. `bays` reserves bays per 100 m
 of kerb for `disabled`, `ev-charging`, `loading`, `taxi`, `police` and
-`ambulance` drivers (each use once; the rest of the kerb is general bays);
+`ambulance` drivers and for `motorcycle` riders (#935; each use once; the rest of the kerb is general bays);
 `charger` is the charger at the charging bays. A bad word, a value out of
 range, a key that does not fit the lane, or a shallow strip leaves the preset
 out with the reason.
@@ -1054,6 +1056,18 @@ two players' roads of one name do not clash. Roads saved before keep the old id 
 package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
 replacing it. The custom mark also shows on custom vehicle models in the lines panel.
 
+**Parallel template files** (issue #708). A template lays several networks
+side by side along one path (a street, trees and a cycle track). A package
+lists its templates under `parallel_templates` in `manifest.toml`: a path
+ending in `.json` is one file, any other path a folder whose `.json` files
+(not those of its subfolders) are each one, at most 200 a package and 64 KB
+each. The format is that of the player's saved templates
+([PARALLEL.md](PARALLEL.md) "Templates"). The template's id is
+`<package id>/<file name>`, whatever the file's `id` says, so a package
+cannot replace the game's templates or another's; two files of one name in a
+package are one too many. A broken file is left out and reported in the log.
+`parallel reload` reads them again.
+
 **Blueprint files** (issue #688). A blueprint is a copy kept as a file:
 props, trees and placed buildings, roads and tracks with their
 cross-sections, utility lines and facilities, and service buildings, laid
@@ -1101,8 +1115,162 @@ props and 200 other pieces, positions within 2 km of the middle and
 heights within 1 km, names and ids at most 400 characters and a
 cross-section at most 32 KB. A piece that cannot be read is left out and
 said; a file of a newer format, or one that is not a blueprint, is refused
-with the reason. Zoned land, the buildings that grew on it, real
-landmarks and transit lines are not in blueprints.
+with the reason. Zoned land, the buildings that grew on it and transit
+lines are not in blueprints. A copy holds no real landmark; a blueprint a
+package ships may list landmark assets as its units ("Units and real
+places" below).
+
+**Station presets: blueprint format 3** (issues #1381, #1590). A blueprint may
+also hold a station: its transport facilities, platforms, stations and
+station parts, pre-modelled units among them. Such a file is written as
+`"format": 3`; one without them, and without a landmark block, is still written
+as format 1. Format 1 files load as before (any station keys in them are
+ignored), and so do files of format 2, which no release wrote. The props
+menu's blueprints row shows them beside the others; one held is put down
+on a railway, its platforms snapping to the track under the cursor.
+
+```json
+{
+  "format": 3,
+  "name": "Ordinary station",
+  "preset": {"tracks": "fit", "replaces": ["rail.station"]},
+  "stations": [{"name": ""}],
+  "platforms": [{"a": [-80, 0], "b": [80, 0], "side": 1, "width": 0, "end_width": 0,
+                 "height_mm": 0, "station": 0}],
+  "parts": [{"kind": "canopy", "platform": 0, "from": 60, "to": 100, "width": 3},
+            {"kind": "bench", "platform": 0, "along": 30, "out": 1.5, "yaw": 0},
+            {"kind": "underpass", "platform": 0, "on_track": true, "along": 80,
+             "level": -1, "length": 25, "width": 3, "links": [{"platform": 1}]},
+            {"kind": "unit_facade", "asset": "rail-station", "platform": 0,
+             "along": 80, "out": 7, "yaw": 180, "length": 13, "width": 18.8}]
+}
+```
+
+- `preset.tracks`: `fit` (the platforms snap to the railway it is put on:
+  a platform's `a` to `b` runs along the track, `side` +1 on the right of
+  that direction, −1 on the left; turned more than a quarter it runs the
+  other way, mirrored it swaps sides) or `own` (the file's `roads` bring
+  the track; not yet used by a shipped preset). `replaces` names the old station facility
+  types it stands for, so "convert to preset" finds it.
+- `transport`: transport facilities put down with it (`type`, `x`, `y`,
+  `z`, `yaw`, and `levels` for a car park), as the transport tool would.
+- `platforms`: ends in metres from the middle (along the track when
+  fitted), width and end width in metres and height in mm, 0 for the
+  rules' own (the width the track's speed needs), and the index of its
+  station in `stations`.
+- `parts`: `kind` is a `StationPartKind` key (`stairs`, `lift`,
+  `canopy`, `unit_facade`, …, as in the model); a unit (`unit_*`) needs an
+  `asset`. A part is placed on its `platform` by `from`/`to` (along it),
+  by `along` and `out` (metres out from the platform's back), by
+  `on_track` (over or under the track at `along`), or by `x`, `y`, `z`;
+  `level` is −1 below, 0 on and 1 above the platform, `rise` the height a
+  stair, escalator, lift or ramp climbs. `links` join it to other
+  platforms or parts.
+- A platform or part may have an `id` no other piece of the file has:
+  letters, digits, `-` and `_`, at most 60 characters. A part's `platform` and its `links` name a piece by its index (a
+  number, from 0) or by its `id`. The game writes indices.
+- No turnout, crossover or signal is ever in a preset (X4): the throat is
+  drawn and paid for separately, and a file with one is refused.
+
+**Landmark block and required features** (format 3, issue #1590). Any
+blueprint may say which real thing it is:
+
+```json
+"requires": ["landmark"],
+"landmark": {"real_name": "Estação do Rossio", "unique": true, "exempt": ["platforms"],
+             "location": {"latitude": 38.7143, "longitude": -9.1409, "elevation_m": 20, "osm": "way/1"},
+             "stands_in_for": [], "hold_from_release": "",
+             "since": "1890", "until": "", "attraction": {"kind": "landmark"}},
+"former_ids": []
+```
+
+- `exempt` lists the sets of limits it is free of. The game knows
+  `platforms`, the platform rules (X1), and keeps other names; `true` is
+  read as `["platforms"]`. It counts only
+  for a blueprint a package ships, never for one in the player's own
+  `blueprints/`. It is the only key the game acts on so far; the others are
+  read and written back unchanged.
+- The keys mean what they mean in an asset's `[landmark]` and `[location]`;
+  `since` and `until` are from when until when it stands, as asset dates are written (`"1998"`, `"1998-03"`). `attraction` is the visitor data of the
+  whole, an object of at most 16 KB.
+- `"preset": {"landmark": true}` of format 2 is read as `{"exempt": ["platforms"]}`.
+- `former_ids`, beside the block, lists the ids the blueprint was shipped
+  under before. It is read and written back too.
+- `requires` names the features the file cannot do without. This game knows
+  `landmark` and `units`; a file that names any other is refused, with the names.
+
+**Units and real places** (format 3, issues #1587 and #1623). A landmark
+in several pieces is one blueprint whose pieces are its *units*: assets
+of their own, each with its `asset.toml`, that belong to the whole and
+stay whole. The Vasco da Gama bridge ships this way
+(`core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`): eight
+assets, one landmark.
+
+```json
+"requires": ["landmark", "units"],
+"datum": "sea",
+"real_map": {"off_map": "clip"},
+"landmark": {"real_name": "Ponte Vasco da Gama", "unique": true,
+             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0}},
+"units": [
+  {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal",
+   "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
+  {"id": "pier", "asset": "my.package/a-pier", "x": 0, "z": -420, "yaw": 98.33}
+]
+```
+
+- A unit names an asset by its full id and gives its place: `x`, `z`
+  (metres east and north of the landmark's location) and `yaw`, or `at`
+  with its own latitude, longitude and heading from true north. `at` needs
+  the landmark's `location`. At most 256 units, within 50 km of the
+  location.
+- Units come only in a file a package ships. Pasted text holds none: they
+  are left out, and said.
+- **On a real map** a new game places a blueprint that has a `location` and
+  units by itself, as one. Each unit goes through the map's projection as a
+  located asset does, so it stands exactly where its asset would stand by
+  itself and its decks meet its neighbours'.
+- The blueprint **stands in** for the assets that are its units, and for
+  what its landmark lists under `stands_in_for` (assets or other
+  blueprints, by key): the map does not place those a second time. It does
+  so whether or not it fits the map. Two blueprints for the same thing: the
+  first in the catalogue's order is placed.
+- `real_map.off_map`: `refuse` (the default) places the blueprint only when
+  every unit is on the map. `clip` leaves out the units that are off it. A
+  unit is on the map when its centre is, or when one of its decks runs onto
+  it (#1110).
+- **All or nothing.** When a unit cannot stand (its asset is missing, is a
+  vehicle or a growing building, or already stands in the city) nothing is
+  placed and the reason is logged.
+- `datum` says what heights are measured from: `ground` (the default),
+  `origin` or `sea`. For now a unit stands as its asset stands by itself
+  (`[structure] datum`), and a unit with a `y` other than 0 refuses the
+  blueprint: placed assets keep no height of their own yet.
+- **Placed, it is one thing.** The game remembers the blueprint, its
+  package's version and its units. Nobody moves or removes one unit: the
+  removal tool on a unit, with nothing else under it, removes the whole,
+  and so does the console (`blueprint remove <number>`). Its card shows the
+  name of the whole. It draws its visitors once, at the unit that draws the
+  most; the `attraction` of the landmark block is not read yet.
+- A save from before the landmark shipped as one blueprint has its pieces
+  grouped when it is opened, if every one of them still stands at its
+  place. Nothing moves.
+- A check for package authors: the deck ends of neighbouring units must
+  meet within 10 cm (`Blueprint.DeckEndProblems`; the shipped packages are
+  tested for it).
+- Not built yet: putting a located blueprint down by hand, its keeper and
+  who may change it, undo of the whole, and the other sections of
+  [the format](design/BLUEPRINTS.md).
+
+At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
+preset put down costs the sum of its parts (platforms, structure, parts
+and facilities at the ruleset's prices) and is undone in one step. The
+shipped presets are in `core.stations`: the ordinary, main, high-speed,
+underground and vacuum-tube stations rebuilt from platforms and parts.
+
+The rest of format 3 (landmarks of several models, ground, water, layouts
+from parameters) is specified in
+[design/BLUEPRINTS.md](design/BLUEPRINTS.md). It is not built yet.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
@@ -1178,6 +1346,39 @@ rest in the public transport menu, ordered by `group`: `rail`,
 docs/UI.md). Left out, a type takes its kind's group (`TransportGroups.Of`).
 A facility's icon and the feature a scenario locks it with follow its `kind`.
 
+**Freight yard parts** (#1363). A `freight-yard` may say what it is made of,
+as two lists of inline tables. `parts` is the yard as it is, squeezed into its
+own ground: what it becomes when a player converts it into a freight terminal.
+Its places should have the counts of the yard's `cranes`, `hoppers`, `pumps`,
+`forklifts`, `ramps` and `lorry_gates`. `preset` is the same yard at its true
+size, a ready-made terminal, checked like any drawing. Inline tables may run
+over several lines and end in a comma.
+
+```toml
+parts = [
+    { kind = "track", role = "loading", x = 0, z = 8.5, length = 60 },
+    { kind = "container_pad", x = -20, z = 2.8, length = 20, width = 8, track = 1, count = 1 },
+    { kind = "container_stack", x = -20, z = -6.2, length = 20, width = 9, cap_tonnes = 960 },
+    { kind = "gate", x = 10, z = -11, count = 1 },
+    { kind = "ground_frame" },
+]
+```
+
+| Key | What it says |
+|---|---|
+| `kind` | `track`, `gate`, how the tracks join the line (`ground_frame` or `signalled`), or a loading place or store as named in the ruleset's `freight_places` ([RULESETS.md](RULESETS.md)) |
+| `x`, `z` | its middle, metres from the yard's middle: +x along the tracks, +z to the railway, -z to the road |
+| `length`, `width`, `yaw` | along x and along z, before a turn of `yaw` degrees clockwise |
+| `role` | of a track: `arrival`, `departure`, `loading`, `holding`, `siding`, `loop`, `bowl`, `hump`, `depot` |
+| `track` | of a place beside a track: which `track` of the list, from 1 |
+| `count` | positions, dock doors or gate lanes; left out, as many as the size gives |
+| `product` | of a tank or rack: `oil`, `chemicals`, `food`, `gas` |
+| `size` | of a silo (tonnes) or tank (m³): one of the ruleset's `steps` |
+| `cap_tonnes` | what a store holds, where its ground is too small to say so |
+
+At most 256 parts a list. `parts` must lie within the type's `width` and
+`depth`.
+
 A rail depot names the kinds of line its yards serve (issue #433): `yards =
 ["metro"]`, or a combined site's `yards = ["metro", "light_rail"]` with
 `yard_bays = [16, 8]` (the trains each yard holds; left out, they share
@@ -1231,6 +1432,7 @@ line_tool = true                      # the line tool offers it
 automatic_rank = 9                    # an automatic train line tries it after the base game's eight
 aliases = ["rx"]                      # other words for the console and scripts
 walk_reach_metres = 1500.0
+stop_spacing_metres = 3000.0         # how far apart the line wizard puts its stops (#715)
 timetable = "intercity"               # urban, frequent, suburban, intercity, high-speed
 icon = "train"                        # a HUD glyph: train, tram, coach, electric, freight, transport
 line_letter = "RX"
@@ -1345,7 +1547,7 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships two kits outside Europe,
+only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
@@ -1361,8 +1563,10 @@ packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the
 region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
+calendar = "core.festive/north-america"   # optional (#761, #785): its festive lights and city events, "Region calendars" below
 
-[signs]                          # speed limit signs (SpeedSignStyle)
+[signs]                          # speed limit signs of its own (SpeedSignStyle); or, above the first table,
+                                 # signs = "vienna" for a convention of a package ("Sign conventions" below)
 id = "us"                        # left out: the kit's id
 model_prefix = "core.europe-signs/speed-limit-mph-"   # the model of a limit is this plus its number
 limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
@@ -1380,7 +1584,13 @@ dash_length = 3.0                # metres; dash_gap, fast_dash_length, fast_dash
 parking_edge = "none"            # "none", "solid" or "dashed"; also shoulder_edge, buffer_edge, bike_edge, mouth_edge
 give_way_teeth = true            # also outer_edge_lines, compound_turn_lane_lines, solid_where_change_banned,
                                  # unmarked_crossing_edges, lane_arrows, zebra_bar, zebra_gap, zebra_length,
-                                 # stop_line_width, give_way_dash, give_way_gap, centre_line_from_width, double_line_spacing
+                                 # stop_line_width, give_way_dash, give_way_gap, centre_line_from_width, double_line_spacing,
+                                 # level_crossing_stop_line
+bus_lane_colour = "red"          # "none", "red", "green", "blue" or "yellow" (#1406); also tram_lane_colour, bike_lane_colour
+lane_symbols = true              # the word on bus lanes and the bicycle on cycle lanes; bus_lane_text = "BUS"
+bay_lines = true                 # lines between parking bays; taxi_text, police_text, loading_text for reserved ones
+box_colour = "yellow"            # "white" or "yellow": box junctions and stretches kept clear; hatch_colour the same
+words = "STOP, SLOW, LOOK RIGHT" # what the text tool offers: Latin capitals, digits and - / ! + .
 
 [currency]                       # money shown (Currency); display only, as the ruleset's currency table is
 code = "USD"
@@ -1392,7 +1602,9 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
 lamp = "core.kit-us/cobra-head-lamp"
 stop = "core.kit-us/stop-sign"
 # give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
-# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
+# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box,
+# lorry_route, no_through_lorries, no_lorries, road_works, no_entry,
+# traffic_cone, works_barrier, pedestrian_barrier
 ```
 
 The Canada kit, `core.region-north-america/regions/ca.toml`, sits beside the US kit. Both build
@@ -1407,12 +1619,12 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
   control character or a bad id leaves the kit out, and the reason is logged with the file and key.
   A kit that asks for a package that is not loaded is kept, and the missing package is logged.
-- **What a kit registers.** Its signs and markings are added ahead of the game's own for the same
-  units (`SpeedSignStyles.Register`, `RoadMarkingStyles.Register`) when content loads, and taken away
-  when it reloads. So are its rail speed boards (#1002, `RailBoardStyles.Register`): a speed with no
-  board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
-  plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
-  the built-in US style says in code, so loading it changes nothing.
+- **Signs, markings and boards are the kit in force's** (#962), whatever units the player reads: Japan's
+  signs stand in Japan and nowhere else. A kit without signs gets the default convention in its own units, and
+  one without `[markings]` the markings that go with its signs. A kit without `[rail_boards]` uses the game's
+  plain board for its units (#1002); a speed with no board of its own shows the highest board below it.
+  With no kit in force a real map is signed by the default convention, in km/h. On an invented one the
+  player's units choose: the Vienna signs in km/h, the United States' in mph.
 - **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
   with no countries (for an invented map), and `jp` (Japan, with its own speed
   signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
@@ -1422,21 +1634,114 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
   writes them from `Tools/assets/region_east_asia_data.py`.
 - **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
-  (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
-  else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and
+  (or the ruleset's), else the kit of the game's first home region (`id` equal to the region's,
+  else the last kit naming that region with no countries). Regions a sandbox player adds do not
+  count, and an invented map where every region is home has no kit. `RegionKitCatalog.InForce` holds it, and
   `CultureFor(country)` gives the culture to name things in.
 - **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
   `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
   the `distribution_pole` and the `pylon_132kv` and `pylon_400kv` towers, the `buffer_stop` and the
-  `signal_box`. The model must be in a loaded package; otherwise the game's own is placed. The
+  `signal_box`; the lorry signs `lorry_route`, `no_through_lorries` and `no_lorries` (#736); at
+  road works the `road_works` and `no_entry` signs, the `traffic_cone`, the `works_barrier` and the
+  `pedestrian_barrier` (#730). The model must be in a loaded package; otherwise the game's own is placed. The
   model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
   leaves the kit out.
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
   sides at their defaults. A save keeps its own sides.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
   names no countries.
-- **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
+- **Not in a kit yet:** rail gauges. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
+
+### Sign conventions
+
+A convention is a set of speed limit signs that several region kits can share (#962). A package adds one with
+a `signs/<id>.toml`; a later package's convention with the same id replaces an earlier one. A kit picks it with
+`signs = "<id>"`.
+
+```toml
+id = "vienna"
+name = "Vienna Convention"
+
+[metric]                         # the signs in km/h; [imperial] the ones in mph. At least one of the two
+model_prefix = "core.europe-signs/speed-limit-"   # the model of a limit is this plus its number
+limits = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
+zone_prefix = "core.europe-signs/zone-"           # optional: plates for entering a speed zone
+zone_limits = [20, 30, 40, 50]
+lane_signs = true                # optional: a sign for each lane signed otherwise than its road
+```
+
+The place picks the convention, and the player's units only choose between its two sets. A convention with
+one set shows it to every player: American signs are in mph for someone who reads km/h too. The game ships
+`vienna`, the default, `us`, and `uk` (the red ring in mph), all in `core.europe-signs`; its `gb` kit there names
+`uk` for the United Kingdom, Guernsey, Jersey and the Isle of Man, and says nothing else yet. A convention a kit names but no package has is
+reported, and the default is used.
+
+### Region calendars
+
+A region's festive lights (issue #785) and the events its cities hold (issue #761) are a file
+`calendars/<id>.toml` of a package; a kit names it with `calendar = "package/id"`. Rest days and
+public holidays are not in it: they are the ruleset's ([RULESETS.md](RULESETS.md)). The game's own
+are in `core.festive`, written by hand.
+
+id = "somewhere"
+countries = ["KW"]               # optional: countries with no region kit of their own
+
+[[festive]]                      # the first that covers a day is hung
+name = "Christmas lights"        # English, translated when shown
+from = "12-01"
+to = "01-06"
+motifs = ["core.festive/motif-star", "core.festive/motif-bell"]   # up to 6, in turn on the lamp columns
+strings = "core.festive/string-warm-"   # over the street: this and 10, 16, 22 or 30, metres between its posts
+
+[[event]]
+id = "market"                    # saves name it
+name = "Weekly market"
+kind = "market"                  # "festival", "market", "concert" or "race"
+day = "main_rest"
+start = "08:00"
+hours = 6                        # it must end by 02:00
+stay = 60                        # minutes one person stays; a concert's or run's whole length when left out
+draw = 40                        # thousandths of the residents in reach
+visitors = 5                     # from outside, per cent of the residents who come
+capacity = 4000
+catchment = 3000                 # metres; left out, the whole city
+population = 1000                # held from this many residents on
+places = ["square", "park"]      # the kinds of place that may hold it, the best first
+closes = 80                      # metres round the place shut to vehicles; left out, none
+# route = 10000                  # a race's length, metres; only a race has one
+needs = ["police", "health"]     # service categories; without one near, half the people come
+cost = 300                       # the simulation's money, each day
+cost_per_head = 0.3
+income_per_head = 0.5
+
+**When** is one of these, in either table:
+
+| Keys | Days |
+| --- | --- |
+| `date = "MM-DD"`, or `from` and `to` | A date, or a stretch, which may run over the new year |
+| `easter`, `chinese_new_year` or `diwali` = days | So many days from it (negative before) |
+| `islamic = "MM-DD"` | A date of the Islamic calendar |
+| `month`, `weekday` and `week` | The nth such weekday of a month, -1 the last |
+| `on = "festivals"`, with `before` | Every holiday of the ruleset with `festival = true`, and so many days before |
+| `day`, with `every_weeks`, `season` and `week_of_season` | A day of the week by its part: `main_rest`, `other_rest`, `rest`, `eve` (the last working day), `workday` or `any`. Seasons turn round south of the equator |
+
+`days` makes any of the dates (not a weekly day) a stretch of up to 120.
+
+- **Which one is in force:** the kit's of the place's country, else the one that lists the country,
+  else the region's, else `core.festive/world`. The world's events are held everywhere; one with
+  the same id in the region's calendar takes its place. Festive periods are the region's alone, or the
+  world's when it lists none.
+- **Where events are held:** a service type says so with `holds = "square"` or `holds = "park"`
+  ([design/SERVICES.md](design/SERVICES.md)).
+- **Your own motifs.** A motif is a prop as `Tools/assets/festive_lights.py` makes them: a figure
+  1.4 m deep in all, its brackets towards -Z, its bottom at 0, with `light_*` materials, which glow
+  at night in their own colour. A string runs along X between two posts of its own.
+- **Checked when loaded.** An unknown key, a value out of its range or an id used twice leaves the
+  file out, and the reason is logged. At most 40 periods and 40 events.
+
+Not yet: dates of the Hebrew calendar, of Holi and of Vesak, and a stretch that begins or ends
+relative to another holiday.
 
 ### Names per culture
 
@@ -1617,7 +1922,9 @@ main thread after player commands, every new day, month and year.
 A general Lua plugin is a file listed under `plugins` in the manifest. It
 runs in its own `LuaSandbox` with exactly what rulesets have (the libraries
 and `game.*` calls above); it can also add UI panels (see "Plugin panels"
-below), add toolbar tools (see "Plugin tools" below) and react to events (see "Plugin events" below). The plugin API
+below), add toolbar tools (see "Plugin tools" below), react to events (see "Plugin events" below) and
+list goals, challenges and new-game modifiers ([PLUGINS.md](PLUGINS.md) "Goals
+and challenges", #811). The plugin API
 proper, versioned and kept stable (what a plugin may read with
 `game.query`, which commands it may issue, the permissions it declares and
 whose office its commands need), is in [PLUGINS.md](PLUGINS.md). A tiny

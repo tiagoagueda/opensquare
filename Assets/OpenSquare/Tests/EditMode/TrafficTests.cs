@@ -1004,13 +1004,15 @@ namespace OpenSquare.Tests
                 builder.AddTurn(lanes[i], lanes[(i + 1) % 4]);
             }
 
-            // Only the cars at the front of lane 3 can take the bypass, to lane 1.
+            // Only the cars at the front of lane 3 can take the bypass, to lane 1. The corners have painted boxes: without
+            // them one car stands in a corner where the bypass joins, and the ring turns by itself (#1406).
             builder.AddTurn(lanes[3], out1);
             builder.AddTurn(out1, back1);
             builder.AddTurn(back1, lanes[1]);
 
             TrafficNetwork network = builder.Build();
             var sim = new TrafficSim(network);
+            sim.SetBoxes(nodes);
             for (int i = 0; i < 4; i++)
             {
                 foreach (float d in new[] { 28f, 21f, 14f, 7f })

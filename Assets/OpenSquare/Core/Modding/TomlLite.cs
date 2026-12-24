@@ -9,8 +9,8 @@ namespace OpenSquare.Core.Modding
     /// <summary>
     /// A small TOML reader, enough for mod manifests: comments, bare and quoted
     /// keys, basic and literal strings, integers, floats, booleans, arrays
-    /// (across lines too) and one level of [tables]. Dotted keys, dates and inline
-    /// tables are not supported and are reported as errors; arrays of tables are, one level
+    /// (across lines too), one level of [tables] and inline tables, <c>{ kind = "track", x = 1.5 }</c> (#1363; across
+    /// lines too). Dotted keys and dates are not supported and are reported as errors; arrays of tables are, one level
     /// deep: <c>[[section]]</c>, then <c>[[section.figures]]</c> under the last section (#673).
     ///
     /// Tables come back as <see cref="Dictionary{TKey,TValue}"/> of string to
@@ -29,7 +29,7 @@ namespace OpenSquare.Core.Modding
             }
         }
 
-        /// <summary>How deep arrays may nest; deeper is a <see cref="ParseException"/>.</summary>
+        /// <summary>How deep arrays and inline tables may nest; deeper is a <see cref="ParseException"/>.</summary>
         public const int MaxDepth = 64;
 
         public static Dictionary<string, object> Parse(string text)
@@ -288,11 +288,11 @@ namespace OpenSquare.Core.Modding
 
                 if (c == '{')
                 {
-                    throw Error("inline tables are not supported");
+                    return ReadInlineTable();
                 }
 
                 int start = m_Pos;
-                while (!AtEnd && Peek != ',' && Peek != ']' && Peek != '#' && Peek != '\n' && Peek != '\r' && Peek != ' ' && Peek != '\t')
+                while (!AtEnd && Peek != ',' && Peek != ']' && Peek != '}' && Peek != '#' && Peek != '\n' && Peek != '\r' && Peek != ' ' && Peek != '\t')
                 {
                     Advance();
                 }
@@ -339,6 +339,53 @@ namespace OpenSquare.Core.Modding
                 finally
                 {
                     m_Depth--;
+                }
+            }
+
+            Dictionary<string, object> ReadInlineTable()
+            {
+                if (m_Depth >= MaxDepth)
+                {
+                    throw Error($"inline tables nested deeper than {MaxDepth}");
+                }
+
+                m_Depth++;
+                Expect('{');
+                var table = new Dictionary<string, object>(StringComparer.Ordinal);
+                while (true)
+                {
+                    SkipWhitespaceAndComments(newlines: true);
+                    if (Peek == '}')
+                    {
+                        Advance();
+                        m_Depth--;
+                        return table;
+                    }
+
+                    if (AtEnd)
+                    {
+                        throw Error("unterminated inline table");
+                    }
+
+                    string key = ReadKey();
+                    SkipSpaces();
+                    Expect('=');
+                    SkipSpaces();
+                    if (table.ContainsKey(key))
+                    {
+                        throw Error($"key '{key}' defined twice");
+                    }
+
+                    table[key] = ReadValue();
+                    SkipWhitespaceAndComments(newlines: true);
+                    if (Peek == ',')
+                    {
+                        Advance();
+                    }
+                    else if (Peek != '}')
+                    {
+                        throw Error("expected ',' or '}' in inline table");
+                    }
                 }
             }
 

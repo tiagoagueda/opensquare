@@ -96,7 +96,13 @@ namespace OpenSquare.Simulation.Transport
             public bool EnRoute;
             public float2 FinalTo;
             public bool Strands;
+
+            /// <summary>Ridden on a motorcycle (issue #935): it holds and takes a motorcycle's place.</summary>
+            public bool Motorcycle;
         }
+
+        /// <summary>Set in a stay, and in a saved trip's stay, for a motorcycle's (issue #935): stays are never near it, so saves keep their layout and older ones read as cars'.</summary>
+        const ulong MotorcycleStay = 1UL << 63;
 
         /// <summary>An electric car's stay: plugged in or in an ordinary bay.</summary>
         sealed class EvStay
@@ -140,7 +146,97 @@ namespace OpenSquare.Simulation.Transport
         public System.Func<byte, ParkingZoneRules> RulesOf { get; set; }
 
         /// <summary>Gives the supply's places their districts and rules again: after the districts, their land, their rules or the policies changed.</summary>
-        public void RefreshZones() => Supply.ApplyZones(DistrictAt, RulesOf ?? Zones.Of);
+        public void RefreshZones()
+        {
+            if (WantsPavements())
+            {
+                AddPavements();
+            }
+
+            Supply.ApplyZones(DistrictAt, RulesOf ?? Zones.Of);
+        }
+
+        // ---------------------------------------------------------------- motorcycles on pavements (issue #935)
+
+        /// <summary>Whether the region or a district lets motorcycles park on wide pavements.</summary>
+        bool WantsPavements()
+        {
+            if (MotorcycleRules.Parking == MotorcycleParking.Pavements)
+            {
+                return true;
+            }
+
+            foreach (KeyValuePair<byte, ParkingZoneRules> zone in Zones.All)
+            {
+                if (zone.Value.Motorcycles == MotorcycleParking.Pavements) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Adds the places on pavements when <paramref name="key"/> is one of them and they are not there: a motorcycle
+        /// stands or is heading there although no rule asks for pavements any more (they stay until the supply is
+        /// built again, and take nobody new). Call before taking a remembered place, so a loaded game has what the running one had.
+        /// </summary>
+        public void EnsurePlace(long key)
+        {
+            if (!Supply.HasPavements && ParkingSupply.IsPavementKey(key))
+            {
+                AddPavements();
+                Supply.ApplyZones(DistrictAt, RulesOf ?? Zones.Of);
+            }
+        }
+
+        void AddPavements()
+        {
+            if (Supply.HasPavements || m_Sim == null || m_Locator == null)
+            {
+                return;
+            }
+
+            AddPavements(Supply, m_Sim.Network, m_Locator);
+        }
+
+        /// <summary>
+        /// Places for motorcycles on every sidewalk at least <see cref="ParkingSupply.PavementMinMetres"/> wide beside
+        /// a road, in lane order after every other place (so the others keep their order with and without them).
+        /// </summary>
+        public static void AddPavements(ParkingSupply supply, TrafficNetwork network, LaneLocator locator)
+        {
+            supply.HasPavements = true;
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind != LaneKind.Sidewalk || lane.PavementMetres < ParkingSupply.PavementMinMetres)
+                {
+                    continue;
+                }
+
+                int bays = (int)math.floor(lane.Length / ParkingSupply.PavementBayMetres);
+                int chunk = ParkingSupply.PavementChunk;
+                for (int first = 0; first < bays && chunk < ReservedChunk; first += ParkingSupply.KerbChunkSpaces, chunk++)
+                {
+                    int count = math.min(ParkingSupply.KerbChunkSpaces, bays - first);
+                    float3 at = lane.Path.PointAt(math.min((first + count * 0.5f) * ParkingSupply.PavementBayMetres, lane.Length));
+                    if (!locator.TryNearest(at.xz, TravelMode.Car, 15f, out int drive, out float along, out _) ||
+                        supply.ByKey(ParkingSupply.KerbKey(lane.RoadId, chunk)) != null)
+                    {
+                        continue; // a path away from any road, or a second lane with the same road key
+                    }
+
+                    ParkingPlace place = supply.Add(ParkingPlaceKind.Kerb, ParkingSupply.KerbKey(lane.RoadId, chunk), at.x, at.z, count);
+                    place.Use = BayUse.Motorcycle;
+                    place.Pavement = true;
+                    place.Municipal = true;
+                    place.KerbLane = lane.Id;
+                    place.KerbStart = first * ParkingSupply.PavementBayMetres;
+                    place.BayMetres = ParkingSupply.PavementBayMetres;
+                    place.DriveLane = drive;
+                    place.DriveDistance = along;
+                    Locate(place, locator, at.xz, 15f, 15f);
+                }
+            }
+        }
 
         /// <summary>Hours of a stay of <paramref name="ticks"/> on the movement clock.</summary>
         public static double Hours(ulong ticks) => ticks / (3600.0 * SimConstants.TicksPerSecond);
@@ -151,6 +247,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The electric cars: their batteries carry from one trip to the next.</summary>
         public EvFleet Fleet { get; private set; } = new EvFleet();
+
+        /// <summary>Whether a traffic agent is a motorcycle on a trip through parking (issue #935).</summary>
+        public bool IsMotorcycle(int agent) => m_Trips.TryGetValue(agent, out CarTrip t) && t.Motorcycle;
 
         /// <summary>Whether a traffic agent is an electric car on a trip through parking (to draw it as one).</summary>
         public bool IsElectric(int agent) => m_Trips.TryGetValue(agent, out CarTrip t) && t.Car != null;
@@ -253,22 +352,37 @@ namespace OpenSquare.Simulation.Transport
             if (m_SavedParked != null && sim != null)
             {
                 // A loaded game: the parked cars go back to the places they were saved in.
-                foreach ((long key, int parked) in m_SavedParked)
+                foreach ((long key, int both) in m_SavedParked)
                 {
+                    EnsurePlace(key);
                     ParkingPlace place = Supply.ByKey(key);
-                    int kept = 0;
+                    int parked = both & 0xFFFF, motorcycles = both >> 16; // issue #935: older saves have cars only
+                    int kept = 0, keptMotorcycles = 0;
                     while (kept < parked && Supply.Park(place, reserved: false))
                     {
                         kept++;
                     }
 
-                    Stats.Displaced += parked - kept;
+                    while (keptMotorcycles < motorcycles && Supply.Park(place, reserved: false, motorcycle: true))
+                    {
+                        keptMotorcycles++;
+                    }
+
+                    Stats.Displaced += parked - kept + motorcycles - keptMotorcycles;
                 }
 
                 m_SavedParked = null;
             }
             else
             {
+                if (old.HasPavements)
+                {
+                    foreach (ParkingPlace p in old.Places)
+                    {
+                        if (p.Pavement && p.MotorcyclesParked > 0) EnsurePlace(p.Key);
+                    }
+                }
+
                 Stats.Displaced += Supply.CarryFrom(old);
             }
 
@@ -290,9 +404,10 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                if (trip.HasBay && !Supply.Rereserve(trip.PlaceKey))
+                if (trip.HasBay)
                 {
-                    trip.HasBay = false;
+                    EnsurePlace(trip.PlaceKey);
+                    trip.HasBay = Supply.Rereserve(trip.PlaceKey, trip.Motorcycle);
                 }
             }
 
@@ -350,6 +465,7 @@ namespace OpenSquare.Simulation.Transport
                         reserved.BayAngle = angle;
                         reserved.Charger = kerb.Charger;
                         reserved.LaneKey = lane.RoadId;
+                        if (block.Use == BayUse.Motorcycle) reserved.FeePerHourCents = rules.StreetParkingFeePerHourCents; // they pay a share of a car's charge (issue #935)
                         Locate(reserved, locator, spot.xz, 15f, 15f);
                         continue;
                     }
@@ -383,6 +499,7 @@ namespace OpenSquare.Simulation.Transport
                 ParkingPlace place = supply.Add(ParkingPlaceKind.CarPark, key, entrance.x, entrance.y, type.Spaces(f.Levels));
                 place.Municipal = rules.ParkingOwner == TransportOwner.Municipal;
                 place.FeePerHourCents = rules.ParkingFeePerHourCents;
+                place.MotorcycleAside = ParkingSupply.AsideFor(place.Capacity, MotorcycleRules.ShareHere); // issue #935
                 Locate(place, locator, entrance, TransportEditor.EntranceReach, 60f);
             }
 
@@ -454,6 +571,8 @@ namespace OpenSquare.Simulation.Transport
                 return -1;
             }
 
+            // As many of these drivers ride as anywhere on the map (issue #935); electric cars are cars.
+            bool motorcycle = car == null && MotorcycleRules.Rides(MotorcycleRules.ShareHere, 0, (ulong)((long)Stats.TripsWithBay + Stats.NoBayFound));
             double range = car == null ? double.PositiveInfinity : car.RangeMetres;
             EvNeed need = car == null ? EvNeed.None : EvBattery.Need(car, math.distance(from, to) * EvBattery.DetourFactor);
             int agent;
@@ -515,7 +634,7 @@ namespace OpenSquare.Simulation.Transport
             bool skippedPermit = false, skippedLimit = false;
             bool Usable(ParkingPlace p)
             {
-                if (!p.Reachable || p.Free <= 0 || p.Use != BayUse.General || p.Private || tried.Contains(p.Key))
+                if (!p.Reachable || p.FreeFor(motorcycle) <= 0 || !p.Takes(motorcycle) || p.Private || tried.Contains(p.Key))
                 {
                     return false;
                 }
@@ -539,7 +658,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 tried.Add(place.Key);
-                agent = AddFrom(from, startAway, place.DriveLane, place.DriveDistance, departTick, range, out strands);
+                agent = AddFrom(from, startAway, place.DriveLane, place.DriveDistance, departTick, range, out strands, motorcycle);
             }
 
             if (skippedPermit) Zones.Stats.SkippedPermits++;
@@ -549,7 +668,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 place = null;
                 if (!m_Locator.TryNearest(to, TravelMode.Car, MaxRoadMetres, out int endLane, out float endDist, out _) ||
-                    (agent = AddFrom(from, startAway, endLane, endDist, departTick, range, out strands)) < 0)
+                    (agent = AddFrom(from, startAway, endLane, endDist, departTick, range, out strands, motorcycle)) < 0)
                 {
                     if (car != null)
                     {
@@ -568,7 +687,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (place != null)
             {
-                Supply.Reserve(place);
+                Supply.Reserve(place, motorcycle);
                 Stats.TripsWithBay++;
             }
             else
@@ -576,7 +695,7 @@ namespace OpenSquare.Simulation.Transport
                 Stats.NoBayFound++;
             }
 
-            m_Trips[agent] = new CarTrip { PlaceKey = place?.Key ?? 0, HasBay = place != null, Destination = to, StayTicks = stayTicks, Car = car, Strands = strands };
+            m_Trips[agent] = new CarTrip { PlaceKey = place?.Key ?? 0, HasBay = place != null, Destination = to, StayTicks = stayTicks, Car = car, Strands = strands, Motorcycle = motorcycle };
             return agent;
         }
 
@@ -584,13 +703,14 @@ namespace OpenSquare.Simulation.Transport
         /// A car trip from the lanes of the road nearest <paramref name="from"/> (the nearest may lead away into a dead end), or -1.
         /// When the route is longer than <paramref name="maxMetres"/> (an electric car's range), the trip ends where the car runs flat.
         /// </summary>
-        int AddFrom(float2 from, float startAway, int endLane, float endDist, ulong departTick, double maxMetres, out bool strands)
+        int AddFrom(float2 from, float startAway, int endLane, float endDist, ulong departTick, double maxMetres, out bool strands, bool motorcycle = false)
         {
             strands = false;
+            AgentProfile profile = motorcycle ? AgentProfile.Motorcycle : AgentProfile.Car;
             foreach ((int lane, float along, float _) in m_Locator.Nearby(from, TravelMode.Car, startAway + StartLaneSpread))
             {
                 // Ask the pathfinder first, so trips that will not be made do not count as trips without a route.
-                Route route = m_Sim.Pathfinder.Find(TravelMode.Car, AgentProfile.Car.MaxSpeed, lane, along, endLane, endDist);
+                Route route = m_Sim.Pathfinder.Find(TravelMode.Car, profile.MaxSpeed, lane, along, endLane, endDist, vehicle: profile.ClassFor(TravelMode.Car));
                 if (route == null)
                 {
                     continue;
@@ -606,7 +726,7 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                return m_Sim.AddTrip(TravelMode.Car, lane, along, endLane, endDist, departTick);
+                return m_Sim.AddTrip(TravelMode.Car, lane, along, endLane, endDist, departTick, motorcycle ? profile : null);
             }
 
             return -1;
@@ -727,7 +847,7 @@ namespace OpenSquare.Simulation.Transport
                 ParkingPlace place = trip.HasBay ? Supply.ByKey(trip.PlaceKey) : null;
                 if (!arrived)
                 {
-                    Supply.Unreserve(place);
+                    Supply.Unreserve(place, trip.Motorcycle);
                     if (trip.Car != null)
                     {
                         Fleet.Release(trip.Car, tick);
@@ -751,7 +871,7 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                if (!trip.HasBay || !Supply.Park(place, reserved: true))
+                if (!trip.HasBay || !Supply.Park(place, reserved: true, trip.Motorcycle))
                 {
                     if (trip.HasBay)
                     {
@@ -805,7 +925,7 @@ namespace OpenSquare.Simulation.Transport
                 }
                 else
                 {
-                    m_Stays.Add((tick + stay, m_Sequence++, place.Key, stay));
+                    m_Stays.Add((tick + stay, m_Sequence++, place.Key, trip.Motorcycle ? stay | MotorcycleStay : stay));
                 }
 
                 if (!trip.EnRoute)
@@ -828,11 +948,13 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                bool left = Supply.Leave(place);
+                bool motorcycle = (stay & MotorcycleStay) != 0;
+                ulong stayed = stay & ~MotorcycleStay;
+                bool left = Supply.Leave(place, motorcycle);
                 if (m_EvStays.TryGetValue(seq, out EvStay ev))
                 {
                     m_EvStays.Remove(seq);
-                    EndEvStay(ev, stay, tick);
+                    EndEvStay(ev, stayed, tick);
                 }
 
                 if (!left)
@@ -843,7 +965,9 @@ namespace OpenSquare.Simulation.Transport
                 Stats.Left++;
 
                 // Charging bays charge for the energy, not the time; a zoned kerb charges its district's price (issue #183).
-                long cents = place.Municipal && place.Use != BayUse.EvCharging ? place.HourlyFee(resident: false) * (long)stay / (3600L * SimConstants.TicksPerSecond) : 0;
+                long cents = !place.Municipal || place.Use == BayUse.EvCharging ? 0
+                    : motorcycle ? place.ChargeFor(resident: false, Hours(stayed), motorcycle: true) // a share of a car's (issue #935)
+                    : place.HourlyFee(resident: false) * (long)stayed / (3600L * SimConstants.TicksPerSecond);
                 if (cents > 0)
                 {
                     Stats.FeesCents += cents;
@@ -992,7 +1116,7 @@ namespace OpenSquare.Simulation.Transport
                 w.Write(t.HasBay);
                 w.Write(t.Destination.x);
                 w.Write(t.Destination.y);
-                w.Write(t.StayTicks);
+                w.Write(t.Motorcycle ? t.StayTicks | MotorcycleStay : t.StayTicks);
                 w.Write(t.Car?.Id ?? -1);
                 w.Write(t.EnRoute);
                 w.Write(t.FinalTo.x);
@@ -1044,7 +1168,8 @@ namespace OpenSquare.Simulation.Transport
                 parked = new List<(long key, int parked)>();
                 foreach (ParkingPlace p in Supply.Places)
                 {
-                    if (p.Parked > 0) parked.Add((p.Key, p.Parked));
+                    // Motorcycles in the upper half (issue #935): the count stays one number, as older saves have it.
+                    if (p.Parked + p.MotorcyclesParked > 0) parked.Add((p.Key, math.min(p.Parked, 0xFFFF) | math.min(p.MotorcyclesParked, 0x7FFF) << 16));
                 }
 
                 parked.Sort((a, b) => a.key.CompareTo(b.key));
@@ -1127,6 +1252,8 @@ namespace OpenSquare.Simulation.Transport
                 float x = r.ReadSingle();
                 t.Destination = new float2(x, r.ReadSingle());
                 t.StayTicks = r.ReadUInt64();
+                t.Motorcycle = (t.StayTicks & MotorcycleStay) != 0;
+                t.StayTicks &= ~MotorcycleStay;
                 t.Car = Fleet[r.ReadInt32()];
                 t.EnRoute = r.ReadBoolean();
                 x = r.ReadSingle();

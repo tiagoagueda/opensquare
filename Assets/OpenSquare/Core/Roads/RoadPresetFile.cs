@@ -78,6 +78,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Whether buses may stop on it (<c>bus_stops</c>), over its class's rule (issue #824).</summary>
         public BusStoppingRule BusStops;
 
+        /// <summary>Laid as steps (<c>steps</c>, issue #701): stairs for walking only.</summary>
+        public bool Steps;
+
         /// <summary>How the bays of its parking strips are laid out and reserved (the default: parallel, none reserved); with <see cref="KerbPerSide"/>, the right kerb's.</summary>
         public KerbParking Kerb;
 
@@ -109,6 +112,7 @@ namespace OpenSquare.Core.Roads
     /// left_parking = "parallel"          # optional: the left kerb's own layout, bays and charger (#585);
     /// left_bays = []                     #   each left out is the same as the right kerb's
     /// bus_stops = false                  # optional: whether buses may stop on it; left out, the ruleset's rule for its class
+    /// steps = true                       # optional: stairs (#701); every lane must be a sidewalk
     ///
     /// ["someone.rail.heritage"]
     /// network = "rail"
@@ -230,6 +234,17 @@ namespace OpenSquare.Core.Roads
             {
                 if (!(busStops is bool allowed)) throw new FormatException("\"bus_stops\" must be true or false");
                 preset.BusStops = allowed ? BusStoppingRule.Allowed : BusStoppingRule.Forbidden;
+            }
+
+            if (table.TryGetValue("steps", out object steps))
+            {
+                if (!(steps is bool stairs)) throw new FormatException("\"steps\" must be true or false");
+                foreach (PresetLane lane in preset.Lanes)
+                {
+                    if (stairs && lane.Type != LaneType.Sidewalk) throw new FormatException("\"steps\" is for walking only: every lane must be a sidewalk");
+                }
+
+                preset.Steps = stairs;
             }
 
             return preset;
@@ -456,7 +471,7 @@ namespace OpenSquare.Core.Roads
 
                     usersGiven = true;
                     users = ReadUsers(parts[i].Substring(UsersPrefix.Length), text);
-                    if ((users & LaneRules.KindVehicles(type)) == LaneVehicles.None)
+                    if (!LaneRules.CanSign(type, users))
                     {
                         throw new FormatException($"lane \"{text}\": a {Kebab(type.ToString())} lane carries none of those users");
                     }
@@ -750,6 +765,7 @@ namespace OpenSquare.Core.Roads
                     sb.Append("bus_stops = ").Append(road.BusStops == BusStoppingRule.Allowed ? "true" : "false").Append('\n');
                 }
 
+                if (road.Steps) sb.Append("steps = true\n");
                 KerbParking kerb = road.Kerb;
                 if (kerb.Layout != ParkingLayout.Parallel)
                 {

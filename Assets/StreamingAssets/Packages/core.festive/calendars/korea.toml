@@ -1,0 +1,43 @@
+# Korea (issues #761 and #785): winter lights, then lanterns for the Lunar New Year.
+id = "korea"
+
+[[festive]]
+name = "Lunar New Year lanterns"
+chinese_new_year = -3
+days = 7
+motifs = ["core.festive/motif-lantern"]
+strings = "core.festive/string-lantern-"
+
+[[festive]]
+name = "Winter lights"
+from = "12-01"
+to = "01-31"
+motifs = ["core.festive/motif-snowflake", "core.festive/motif-star"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 2
+motifs = ["core.festive/motif-flower"]
+strings = "core.festive/string-lantern-"
+
+[[event]]
+id = "lunar-new-year-fair"
+name = "Lunar New Year fair"
+kind = "festival"
+chinese_new_year = 0
+days = 2
+start = "11:00"
+hours = 8
+stay = 120
+draw = 80
+visitors = 10
+capacity = 25000
+population = 500
+places = ["park", "square"]
+closes = 100
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1

@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Terrain.Layers
 {
     /// <summary>
     /// The land-use plan an invented map starts with (issue #956): Natural where its land cover
-    /// (<see cref="LandCover"/>) is woods, heath, wetland or rock, unplanned elsewhere. Worked out from the seed,
+    /// (<see cref="LandCover"/>) is woods, heath, wetland, rock, sand or salt, unplanned elsewhere. Worked out from the seed,
     /// the ground, the geology and the map's climate whenever a tile is first read, so only the changes made since are
     /// saved, as with the geology. Forest stands, tree cover and wildfire then read it as they read a real map's.
     /// Natural land where <see cref="LandCover.ReserveAt"/> lays a reserve is planned Protected instead, and
@@ -20,6 +20,7 @@ namespace OpenSquare.Core.Terrain.Layers
         readonly object m_Lock = new object();
         volatile LandCoverGround m_Ground;
         CoverClimate m_Climate;
+        LandformField m_Landforms; // null for none (issue #961)
 
         public GeneratedLandUseSource(TerrainMap map, ProceduralHeightSource source)
         {
@@ -57,6 +58,7 @@ namespace OpenSquare.Core.Terrain.Layers
                 Climate climate = ClimateCatalog.ForMap(m_Map.Climate, m_Map.ClimateName,
                     geographic ? d.CentreLatitude : ClimateCatalog.DefaultLatitude, geographic ? d.CentreLongitude : ClimateCatalog.DefaultLongitude);
                 m_Climate = CoverClimate.From(climate);
+                m_Landforms = source.LandformsFor(d);
                 m_Ground = ground;
                 return ground;
             }
@@ -71,7 +73,10 @@ namespace OpenSquare.Core.Terrain.Layers
             GeologyUnit unit = m_Map.GeologyGenerator.UnitAt(x, z);
             float fertility = SoilFertility.ParentMaterial(unit) * SoilFertility.SlopeFactor(grade)
                               * SoilFertility.ClimateFactor(m_Climate.MeanTemperature - 0.0065f * (height - m_Climate.StationHeight), m_Climate.Precipitation);
-            return LandCover.At(x, z, s.Seed, s.Woods, m_Climate, height, grade, g.WaterDistanceAt(x, z), fertility, unit, g.WaterAt(x, z));
+            float water = g.WaterDistanceAt(x, z);
+            LandCoverKind kind = LandCover.At(x, z, s.Seed, s.Woods, m_Climate, height, grade, water, fertility, unit, g.WaterAt(x, z));
+            // Dunes, pans, young lava and swamps (issue #961) lie over what the climate alone would grow.
+            return m_Landforms == null ? kind : m_Landforms.CoverAt(x, z, height + m_Map.Definition.SeaLevel, grade, water, kind);
         }
 
         /// <summary>True where the land at a point is natural and lies in a nature reserve.</summary>

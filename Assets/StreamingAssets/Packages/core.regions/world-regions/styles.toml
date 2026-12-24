@@ -1,0 +1,35 @@
+# Which building tradition a country or a place builds in (#962), by the style's id: only where it
+# is finer than a world region, which is Europe. Everywhere else builds in its region's own style
+# (places.toml). A real map takes its centre's: the boxes first, then its time zone; an invented map
+# its ruleset's country. Borders are approximate, like the time zone table's.
+
+[countries]
+iberian = ["AD", "ES", "GI", "PT"]
+low-countries = ["BE", "LU", "NL"]
+british = ["GB", "GG", "IE", "IM", "JE", "UK"]
+nordic = ["AX", "DK", "FI", "FO", "GL", "IS", "NO", "SE"]
+mediterranean = ["AL", "CY", "GR", "HR", "IT", "MC", "ME", "MK", "MT", "SM", "TR", "VA"]
+central-europe = [
+  "AT", "BA", "BG", "BY", "CH", "CZ", "DE", "EE", "FR", "HU", "LI", "LT", "LV", "MD", "PL", "RO",
+  "RS", "SI", "SK", "UA", "XK",
+]
+
+[zones]
+iberian = ["Atlantic/Azores", "Atlantic/Canary", "Atlantic/Madeira", "Europe/Lisbon", "Europe/Madrid", "WET"]
+british = ["Europe/Dublin", "Europe/London"]
+nordic = [
+  "Arctic/Longyearbyen", "Atlantic/Faroe", "Atlantic/Reykjavik", "Europe/Copenhagen", "Europe/Helsinki",
+  "Europe/Oslo", "Europe/Stockholm",
+]
+mediterranean = ["Asia/Nicosia", "Europe/Athens", "Europe/Istanbul", "Europe/Rome", "Europe/Skopje", "Europe/Tirane"]
+central-europe = [
+  "CET", "EET", "Europe/Berlin", "Europe/Bucharest", "Europe/Chisinau", "Europe/Kaliningrad", "Europe/Kyiv",
+  "Europe/Minsk", "Europe/Paris", "Europe/Riga", "Europe/Sofia", "Europe/Tallinn", "Europe/Vilnius", "Europe/Warsaw",
+]
+
+[[box]]  # the time zone table folds the Low Countries into CET
+style = "low-countries"
+south = 50.7
+north = 53.6
+west = 2.55
+east = 7.2

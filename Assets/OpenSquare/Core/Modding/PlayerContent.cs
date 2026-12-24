@@ -493,7 +493,7 @@ namespace OpenSquare.Core.Modding
                 }
 
                 var read = new List<string>();
-                Blueprints.Blueprint old = Blueprints.Blueprint.Parse(File.ReadAllText(file), read);
+                Blueprints.Blueprint old = Blueprints.Blueprint.Parse(File.ReadAllText(file), read, fromPackage: true);
                 File.Delete(file);
                 if (old != null && old.Picture.Length > 0)
                 {

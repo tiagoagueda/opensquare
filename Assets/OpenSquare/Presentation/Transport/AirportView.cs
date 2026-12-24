@@ -34,7 +34,10 @@ namespace OpenSquare.Presentation.Transport
         static readonly Color PavementColor = new(0.42f, 0.42f, 0.41f), PlantColor = new(0.8f, 0.8f, 0.76f);
 
         readonly ModelSet m_Models = new ModelSet();
-        readonly List<Matrix4x4> m_Earth = new(), m_Fence = new(), m_Pavement = new(), m_Plant = new();
+        /// <summary>The runways' painted numbers (issue #1447).</summary>
+        static readonly Color PaintColor = new(0.92f, 0.92f, 0.88f);
+
+        readonly List<Matrix4x4> m_Earth = new(), m_Fence = new(), m_Pavement = new(), m_Plant = new(), m_Paint = new();
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
         readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
         uint m_Revision = uint.MaxValue;
@@ -55,7 +58,7 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            int stages = Stages(book);
+            int stages = Stages(book) * 2 + (TerminalView.Shown > 0 ? 1 : 0);   // the inside view draws the terminals itself (#1450)
             // Buildings, earthworks and fences stand on the ground: placed again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             if (book != m_Book || book.Revision != m_Revision || AssetCatalog.Current != m_Catalog || stages != m_Stages || terrain != m_Terrain)
@@ -70,6 +73,7 @@ namespace OpenSquare.Presentation.Transport
             Render(m_Fence, FenceColor);
             Render(m_Pavement, PavementColor);
             Render(m_Plant, PlantColor);
+            Render(m_Paint, PaintColor);
         }
 
         static AirportSiteStage StageOf(Airport a, long day) => AirportWorks.StageOn(day, a.OpensDay,
@@ -112,6 +116,7 @@ namespace OpenSquare.Presentation.Transport
             m_Fence.Clear();
             m_Pavement.Clear();
             m_Plant.Clear();
+            m_Paint.Clear();
             int speed = OpenSquare.Core.Setup.ConstructionSpeeds.Permille(OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
             foreach (Airport a in book.All)
             {
@@ -131,7 +136,7 @@ namespace OpenSquare.Presentation.Transport
                         continue;
                     }
 
-                    if (!AirportWorks.Shows(at, p.Kind)) continue;
+                    if (!AirportWorks.Shows(at, p.Kind) || (at == AirportSiteStage.Open && TerminalView.Hides(a, part))) continue;
                     Quaternion turn = Quaternion.Euler(0f, p.YawDeg, 0f);
                     uint key = Key(p.AssetId);
                     if (key == 0)
@@ -146,9 +151,27 @@ namespace OpenSquare.Presentation.Transport
                     m_Models.Add(key, Matrix4x4.TRS(new Vector3(p.X, y, p.Z), turn, new Vector3(p.ScaleX, 1f, p.ScaleZ)));
                 }
 
+                AddDesignators(a, layout, stage, book.Day, speed);
                 if (stage == AirportSiteStage.Open) continue;
                 if (stage == AirportSiteStage.Earthworks) AddEarthworks(a);
                 AddFence(a, layout);
+            }
+        }
+
+        /// <summary>Each runway end's number and letter painted on the runway (issue #1447, <see cref="RunwayMarks"/>), once the runway is paved.</summary>
+        void AddDesignators(Airport a, AirportLayout layout, AirportSiteStage stage, long day, int speed)
+        {
+            const float thick = 0.02f, above = 0.06f;
+            foreach (RunwayStroke s in RunwayMarks.Designators(layout))
+            {
+                LaidRunway r = layout.Runways[s.Runway];
+                AirportSiteStage at = r.Part != null ? AirportWorks.StageOf(r.Part, day, speed) : stage;
+                if (!AirportWorks.Shows(at, AirportPieceKind.RunwaySection)) continue;
+                var from = new float2(s.Line.X0, s.Line.Z0);
+                float2 d = new float2(s.Line.X1, s.Line.Z1) - from, middle = from + d * 0.5f;
+                // Each stroke half its width longer at both ends, so corners close.
+                m_Paint.Add(Matrix4x4.TRS(new Vector3(middle.x, s.Elevation + above, middle.y), Quaternion.Euler(0f, math.degrees(math.atan2(d.x, d.y)), 0f),
+                    new Vector3(s.WidthM, thick, math.length(d) + s.WidthM)));
             }
         }
 

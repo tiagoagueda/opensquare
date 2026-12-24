@@ -230,6 +230,13 @@ namespace OpenSquare.Presentation.Tools
             if (type == null || type.IsUndergroundStation && UndergroundView.Mode == UndergroundViewMode.Off) return;
             float yaw = f.Yaw;
             int levels = f.Levels;
+            // An old goods yard: the ready-made terminal that took its tile's place (#1363).
+            if (type.IsFreightYard && Core.Freight.TerminalLayouts.Preset(type).Count > 0 && FindAnyObjectByType<FreightTool>() is FreightTool freight)
+            {
+                Add(PickKind.TransportFacility, TransportEditor.DistanceToRect(f.Footprint(type), ground.xz), () => freight.PickPreset(id));
+                return;
+            }
+
             Add(PickKind.TransportFacility, TransportEditor.DistanceToRect(f.Footprint(type), ground.xz), () => tool.Pick(id, yaw, levels));
         }
 

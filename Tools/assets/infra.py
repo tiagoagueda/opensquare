@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from europe_city import asset_toml  # noqa: E402
+from asset_pictures import with_picture  # noqa: E402
 
 
 class Pack:
@@ -103,7 +104,7 @@ category = {self.category}
             os.makedirs(folder, exist_ok=True)
             write_glb(m, os.path.join(folder, "model.glb"), a["id"])
             with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-                f.write(asset_toml(a, lo, hi, self.script))
+                f.write(with_picture(asset_toml(a, lo, hi, self.script), self.id, a["id"]))
                 if a["port"]:
                     f.write("\n[port]\n" + "".join(f"{k} = {toml_value(v)}\n" for k, v in a["port"].items()))
                 if a.get("helipad"):

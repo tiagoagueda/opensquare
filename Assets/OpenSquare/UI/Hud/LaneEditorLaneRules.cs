@@ -120,7 +120,7 @@ namespace OpenSquare.UI
             foreach ((LaneVehicles vehicle, string icon, string name) in Users)
             {
                 if ((kind & vehicle) == 0) continue;
-                bool alone = on == vehicle;
+                bool alone = !LaneRules.CanSign(lane.Type, on ^ vehicle);
                 row.Add(LaneEditorHud.LaneButton(icon, name, (on & vehicle) != 0, !alone,
                     () => context.Edit(s => s.ToggleLaneVehicle(at, vehicle))));
             }

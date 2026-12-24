@@ -12,6 +12,7 @@ depth_m = 0.12
 height_m = 3.2
 storeys = 1
 icon = "bus"
+props_menu = true
 available = "1930"
 regions = ["north-america"]
 

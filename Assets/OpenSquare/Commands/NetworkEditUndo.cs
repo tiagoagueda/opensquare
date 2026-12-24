@@ -73,6 +73,8 @@ namespace OpenSquare.Commands
                     return Sections(feature.Edits, feature.Context, builtTick, now);
                 case SetLampChoiceCommand lamps when lamps.Edits != null && lamps.Edits.Count > 0:
                     return Sections(lamps.Edits, lamps.Context, builtTick, now); // #1146
+                case ReplaceRoadsCommand replaced when replaced.Edits != null && replaced.Edits.Count > 0:
+                    return Sections(replaced.Edits, replaced.Context, builtTick, now); // #692
                 default:
                     return null;
             }
@@ -202,7 +204,8 @@ namespace OpenSquare.Commands
             bool lines = Kind == UndoKind.LineChange;
             return CommandLimits.First(
                 lines || Kind == UndoKind.SectionChange ? null : $"Kind {(int)Kind} is not a network edit",
-                CommandLimits.Count("Points", Points, NetworkRuns.MaxPieces),
+                // A run or a dragged stretch, or the roads an area held (#692).
+                CommandLimits.Count("Points", Points, lines ? NetworkRuns.MaxPieces : System.Math.Max(NetworkRuns.MaxPieces, AreaSelection.MaxItems)),
                 (lines ? WasTypes?.Length == n && BecameTypes?.Length == n : WasSections?.Length == n && BecameSections?.Length == n)
                     ? null
                     : "The pieces' before and after differ in length",
@@ -334,6 +337,12 @@ namespace OpenSquare.Commands
                 float length = em.GetComponentData<RoadSegment>(segment).Length;
                 long road = Free ? 0 : math.min(math.max(0L, RoadPaid[i]), RoadCosts.Upgrade(WasSections[i], now, length).Total);
                 long utility = Free ? 0 : math.min(math.max(0L, UtilityPaid[i]), AddedLinesCents(em, segment, WasSections[i], now));
+                if (Simulation.Transport.TransportEditor.StopSectionRefusal(em, segment, WasSections[i]) is string stop)
+                {
+                    Reason ??= stop; // a street stop drawn since needs what the edit made (#1401)
+                    continue;
+                }
+
                 if (!RoadNetworkEditor.SetCrossSection(em, segment, WasSections[i], Context, out _)) continue;
 
                 Undone++;

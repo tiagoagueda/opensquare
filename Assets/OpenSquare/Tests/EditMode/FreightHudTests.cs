@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
+using OpenSquare.UI;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>What a freight terminal's card, an old yard's convert button and the freight console command say (#1363, <see cref="FreightTerminalFacts"/>). Plain .NET.</summary>
+    public class FreightHudTests
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            FreightFixtures.ResetRules();
+            FreightPlaceRules.Set(FreightFixtures.AllKinds());
+        }
+
+        [TearDown]
+        public void TearDown() => FreightFixtures.ResetRules();
+
+        static IEnumerable<StockClass> Classes() => Enumerable.Range(1, StockClasses.Count - 1).Select(i => (StockClass)i);
+
+        [Test]
+        public void EveryKindOfGoodsHasAPictureOfItsOwn()
+        {
+            List<StockClass> shown = Classes().Where(s => s != StockClass.Livestock).ToList();
+            Assert.That(shown.Select(FreightTerminalFacts.GlyphOf), Has.None.Empty);
+            Assert.That(shown.Select(FreightTerminalFacts.GlyphOf), Is.Unique);
+        }
+
+        [Test]
+        public void ABarIsAsLongAsTheRoomIsFull()
+        {
+            Assert.That(FreightTerminalFacts.ShareOf(new TerminalUse { Kg = 250, CapKg = 1_000 }), Is.EqualTo(0.25f));
+            Assert.That(FreightTerminalFacts.ShareOf(new TerminalUse { Kg = 3_000, CapKg = 1_000 }), Is.EqualTo(1f));
+            Assert.That(FreightTerminalFacts.ShareOf(new TerminalUse { Kg = 3_000 }), Is.EqualTo(1f), "goods without any room left for them");
+            Assert.That(FreightTerminalFacts.ShareOf(new TerminalUse { OnTheWayKg = 3_000 }), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void MoreThanTheRoomIsSaid()
+        {
+            var use = new TerminalUse { Stock = StockClass.Bulk, Kg = 1_000_000, CapKg = 1_000_000 };
+            Assert.That(FreightTerminalFacts.Over(use), Is.False, "full is not over");
+            Assert.That(FreightTerminalFacts.Use(use).Split('\n').Length, Is.EqualTo(1));
+            use.Kg++;
+            use.OnTheWayKg = 5_000;
+            Assert.That(FreightTerminalFacts.Over(use), Is.True);
+            Assert.That(FreightTerminalFacts.Use(use).Split('\n').Length, Is.EqualTo(3), "what lies there, what is on its way, and that it is too much");
+        }
+
+        [Test]
+        public void AKindNothingHaulsIsNamed()
+        {
+            var work = new TerminalModel();
+            work.Places.Add(new TerminalPlace { Kind = LoadingPlaceKind.ContainerPad, Positions = 2 });
+            work.Places.Add(new TerminalPlace { Kind = LoadingPlaceKind.TimberYard, Positions = 1 });
+            Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.Empty);
+            work.Wagons = 1u << (int)StockClass.Box;
+            Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.EqualTo(new[] { StockClass.Timber }), "not the kinds it does not work");
+        }
+
+        [Test]
+        public void TheHoursOfferedAreKeptAsTheyAre()
+        {
+            foreach (OpeningHours h in FreightTerminalFacts.Hours)
+            {
+                Assert.That(h.Days, Is.InRange(1, 127));
+                Assert.That(FreightTerminalFacts.Same(TerminalBudget.HoursOf(h.OpenMinute, h.CloseMinute % 65_536, h.Days), h), Is.True, "the choice is lit once taken");
+            }
+
+            Assert.That(FreightTerminalFacts.Hours.Select(FirmHours), Is.Unique);
+            Assert.That(FreightTerminalFacts.Same(FreightTerminalFacts.Hours[0], TerminalBudget.DefaultHours), Is.True);
+        }
+
+        static string FirmHours(OpeningHours h) => FirmFacts.HoursText(h);
+
+        [Test]
+        public void AConnectionSaysItsPriceOnlyWhenItHasOne()
+        {
+            Assert.That(FreightTerminalFacts.Connection(YardConnection.Signalled, 0), Does.Not.Contain("\n"));
+            Assert.That(FreightTerminalFacts.Connection(YardConnection.Signalled, 1_000_00), Does.Contain("\n"));
+            Assert.That(FreightTerminalFacts.Connection(YardConnection.Signalled, 0), Is.Not.EqualTo(FreightTerminalFacts.Connection(YardConnection.GroundFrame, 0)));
+        }
+
+        [Test]
+        public void AYardKeepsItsNumberWhenAnotherIsConverted()
+        {
+            Assert.That(FreightTerminalFacts.YardAt(new[] { true, true, true }, 3), Is.EqualTo(2));
+            Assert.That(FreightTerminalFacts.YardAt(new[] { true, false, true }, 3), Is.EqualTo(2));
+            Assert.That(FreightTerminalFacts.YardAt(new[] { true, false, true }, 2), Is.EqualTo(-1), "that one is a terminal now");
+            Assert.That(FreightTerminalFacts.YardAt(new[] { true }, 0), Is.EqualTo(-1));
+            Assert.That(FreightTerminalFacts.YardAt(new[] { true }, 2), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TheConsoleHasALineForEachKind()
+        {
+            var uses = new List<TerminalUse>
+            {
+                new TerminalUse { Stock = StockClass.Box, Kg = 9_000, OnTheWayKg = 1_000, CapKg = 5_000 }, new TerminalUse { Stock = StockClass.Bulk, CapKg = 5_000 },
+            };
+            Assert.That(FreightTerminalFacts.StockLines(uses).Split('\n').Length, Is.EqualTo(2));
+            Assert.That(FreightTerminalFacts.StockLines(new List<TerminalUse>()), Is.Not.Empty);
+        }
+
+        [Test]
+        public void OnlyGoodsThatStopAreNamed()
+        {
+            Assert.That(FreightTerminalFacts.Stops(new string[0]), Is.Null);
+            Assert.That(FreightTerminalFacts.Stops(new[] { "Coal", "Gas" }), Does.Contain("Coal, Gas"));
+        }
+    }
+}

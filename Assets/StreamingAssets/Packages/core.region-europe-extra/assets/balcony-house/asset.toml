@@ -3,7 +3,6 @@
 id = "balcony-house"
 name = "House with wooden balconies"
 description = "A three-storey house of stone with wooden glazed balconies hung over the street and a low roof, the old town houses of the Caucasus."
-placement = "middle"
 type = "residential"
 zones = ["mixed"]
 model = "model.glb"
@@ -15,6 +14,7 @@ storeys = 3
 available = "1800"
 regions = ["europe"]
 countries = ["AM", "AZ", "GE", "TR"]
+placement = "middle"
 
 [capacity]
 households = 6

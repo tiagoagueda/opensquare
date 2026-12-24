@@ -12,6 +12,7 @@ depth_m = 0.1
 height_m = 2.66
 storeys = 1
 icon = "signpost"
+props_menu = true
 available = "1985"
 regions = ["north-america"]
 

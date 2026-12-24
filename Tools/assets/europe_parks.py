@@ -111,13 +111,14 @@ VERSION = "1.0.0"
 SCRIPT = "Tools/assets/europe_parks.py"
 
 
-def prop(id, name, description, icon, depth_m=0.3, footing=None):
-    """Registers a builder fn(m) for a prop: its footing (w, d) is the underground footprint, or the whole footprint when None."""
+def prop(id, name, description, icon, depth_m=0.3, footing=None, props_menu=False):
+    """Registers a builder fn(m) for a prop: its footing (w, d) is the underground footprint, or the whole footprint when None.
+    props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth_m,
-            footing=footing, centred=True, icon=icon, build=fn))
+            footing=footing, centred=True, icon=icon, props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -355,7 +356,7 @@ seasonal("tree-cherry", "Ornamental cherry", "A spreading ornamental cherry, pla
 
 @prop("tree-cypress-row", "Row of cypresses",
       "Three tall Italian cypresses 4 m apart, as they line cemetery walks and country drives in the south. About 16 m.",
-      "tree-pine", 1.2, (10.0, 1.6))
+      "tree-pine", 1.2, (10.0, 1.6), props_menu=True)
 def cypress_row(m):
     for i, (x, h) in enumerate(((-4.0, 15.5), (0.0, 16.5), (4.0, 15.0))):
         m.frustum("bark", x, 0, 0.2, 0.16, 0.0, 1.0, seg=6)
@@ -365,7 +366,7 @@ def cypress_row(m):
 
 @prop("tree-umbrella-pine-old", "Old umbrella pine",
       "A centuries-old umbrella pine on two leaning trunks, its flat crown 20 m across, the landmark of a Mediterranean park. About 18 m.",
-      "tree-pine", 2.0, (4.0, 4.0))
+      "tree-pine", 2.0, (4.0, 4.0), props_menu=True)
 def umbrella_pine_old(m):
     for (tx, tz), top in (((-0.6, 0.2), (-3.5, 13.0, 1.0)), ((0.6, -0.2), (3.0, 14.0, -1.5))):
         m.tube("bark", (tx, 0, tz), top, 0.55, 0.32, seg=7)
@@ -402,7 +403,7 @@ def palm_crown(m, top, fronds, length, mat, droop, seed, width):
 
 @prop("tree-date-palm", "Canary date palm",
       "A stout palm with a thick trunk and a great crown of arching fronds, on southern promenades and squares. About 12 m.",
-      "trees", 1.5, (2.5, 2.5))
+      "trees", 1.5, (2.5, 2.5), props_menu=True)
 def date_palm(m):
     for k in range(5):  # a trunk of stacked, slightly swelling bands (old leaf bases)
         y0, y1 = k * 2.0, (k + 1) * 2.0
@@ -414,7 +415,7 @@ def date_palm(m):
 
 @prop("tree-fan-palm", "Fan palm",
       "A tall, slender fan palm with a small round head, lining seafront avenues. About 15 m.",
-      "trees", 1.2, (1.5, 1.5))
+      "trees", 1.2, (1.5, 1.5), props_menu=True)
 def fan_palm(m):
     m.frustum("bark_palm", 0, 0, 0.32, 0.22, 0.0, 13.5, seg=7)
     m.ellipsoid("leaf_russet", 0, 12.8, 0, 0.6, 1.2, 0.6, seg=7, rings=4)  # the skirt of dead fronds
@@ -520,7 +521,7 @@ def fountain(m):
 
 @prop("bandstand", "Bandstand",
       "An octagonal Victorian-style bandstand on a raised plinth, with slender iron columns, a railing and a pointed roof. 9 m across.",
-      "music", 1.0)
+      "music", 1.0, props_menu=True)
 def bandstand(m):
     R = 4.5
     m.frustum("stone", 0, 0, R, R, 0.0, 1.0, seg=8)
@@ -685,7 +686,7 @@ def tennis_court(m):
 
 @prop("skate-park", "Skate park",
       "A concrete skate park: two quarter pipes facing each other, a funbox, a pyramid, a ledge and a grind rail. 30 x 20 m.",
-      "trophy", 0.5)
+      "trophy", 0.5, props_menu=True)
 def skate_park(m):
     W, D = 30.0, 20.0
     m.box("skate_concrete", -W / 2, W / 2, 0.0, 0.05, -D / 2, D / 2)
@@ -773,7 +774,7 @@ def allotments(m):
 
 @prop("plaza-paving-granite", "Granite paving",
       "A 10 x 10 m piece of square paving in light and dark granite slabs, laid in courses. Lay several to pave a square.",
-      "layout-grid", 0.3)
+      "layout-grid", 0.3, props_menu=True)
 def plaza_granite(m):
     m.box("granite_dark", -5.0, 5.0, 0.0, 0.06, -5.0, 5.0)
     for row in range(10):
@@ -791,7 +792,7 @@ def plaza_granite(m):
 
 @prop("plaza-paving-wave", "Wave pavement",
       "A 10 x 10 m piece of hand-laid stone pavement, white limestone with black basalt waves, in the manner of Portuguese squares and promenades.",
-      "layout-grid", 0.3)
+      "layout-grid", 0.3, props_menu=True)
 def plaza_wave(m):
     m.box("limestone", -5.0, 5.0, 0.0, 0.06, -5.0, 5.0)
     # Two black waves crossing the piece along X; they meet the next piece's waves at the edges.
@@ -809,7 +810,7 @@ def plaza_wave(m):
 
 @prop("plaza-steps", "Plaza steps",
       "A 10 m flight of three granite steps between two levels of a square, 0.45 m in all.",
-      "layout-grid", 0.4)
+      "layout-grid", 0.4, props_menu=True)
 def plaza_steps(m):
     for k in range(3):
         m.box("granite_light", -5.0, 5.0, 0.0, 0.15 * (k + 1), -0.6 + 0.4 * k, 1.0)
@@ -818,7 +819,7 @@ def plaza_steps(m):
 
 @prop("plaza-planter-bench", "Planter bench",
       "A square concrete planter with a young lime tree, timber seats along two sides. 3 x 3 m.",
-      "leaf", 0.6, (3.0, 3.0))
+      "leaf", 0.6, (3.0, 3.0), props_menu=True)
 def planter_bench(m):
     m.box("concrete_light", -1.5, 1.5, 0.0, 0.45, -1.5, 1.5)
     m.box("soil", -1.3, 1.3, 0.45, 0.47, -1.3, 1.3)
@@ -833,7 +834,7 @@ def planter_bench(m):
 
 @prop("park-railing", "Park railing",
       "A 10 m length of park railing: iron bars with spear tops on a stone plinth, between posts with ball finials. 1.8 m high.",
-      "fence", 0.6)
+      "fence", 0.6, props_menu=True)
 def park_railing(m):
     m.box("stone", -5.0, 5.0, 0.0, 0.3, -0.2, 0.2)
     for x in (-5.0, -2.5, 0.0, 2.5, 5.0):
@@ -916,7 +917,7 @@ def pond(m):
 
 @prop("pond-edge", "Pond edge",
       "A 6 m straight stretch of pond or canal edge: a stone kerb, a strip of water and a clump of reeds. Lay several to edge a larger water.",
-      "waves", 0.8)
+      "waves", 0.8, props_menu=True)
 def pond_edge(m):
     m.box("water_dark", -3.0, 3.0, 0.0, 0.08, -1.2, 1.5)
     m.box("stone", -3.0, 3.0, 0.0, 0.25, -1.5, -1.0)

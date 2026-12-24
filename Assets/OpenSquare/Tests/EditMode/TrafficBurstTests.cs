@@ -230,6 +230,22 @@ namespace OpenSquare.Tests
             RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 2500, false, motorcycles: true);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RoundFiveMatchesTheManagedStepWithMotorcyclesFilteringBetweenTheQueues(bool halfCoarse)
+        {
+            // Motorcycles that change places with the cars beside them (issue #935): the table keeps the queues' new order.
+            MotorcycleRules.SetTreatment(null, null, new CountryRule<FilteringRule>(FilteringRule.UpTo(50)), null);
+            try
+            {
+                RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true, FourWayControl = IntersectionControl.Signal }, 1600, 9350, 2500, halfCoarse, motorcycles: true);
+            }
+            finally
+            {
+                MotorcycleRules.Clear();
+            }
+        }
+
         [Test]
         public void RoundFiveMatchesTheManagedStepWithLaneChanges()
         {

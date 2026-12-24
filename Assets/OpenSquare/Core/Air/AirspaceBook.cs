@@ -21,26 +21,30 @@ namespace OpenSquare.Core.Air
         /// <summary>The air route's bearing, thousandths of a degree.</summary>
         public readonly long Bearing;
 
-        public AirspacePathKey(long airfieldId, int runway, bool fromA, bool departure, double bearingDegrees)
+        /// <summary>How the approach is flown (issue #1449); a climb has only the one.</summary>
+        public readonly ApproachProcedure Procedure;
+
+        public AirspacePathKey(long airfieldId, int runway, bool fromA, bool departure, double bearingDegrees, ApproachProcedure procedure = ApproachProcedure.Instrument)
         {
             AirfieldId = airfieldId;
             Runway = runway;
             FromA = fromA;
             Departure = departure;
             Bearing = (long)Math.Round(bearingDegrees * 1000.0);
+            Procedure = departure ? ApproachProcedure.Instrument : procedure;
         }
 
         /// <summary>The path a plane flies now: its approach, or its climb from the holding point on.</summary>
         public static AirspacePathKey Of(Aircraft a) =>
-            new AirspacePathKey(a.AirfieldId, a.Runway, a.FromA, a.Phase != FlightPhase.Approach, a.RouteBearing);
+            new AirspacePathKey(a.AirfieldId, a.Runway, a.FromA, a.Phase != FlightPhase.Approach, a.RouteBearing, a.Procedure);
 
         public bool Equals(AirspacePathKey o) =>
-            AirfieldId == o.AirfieldId && Runway == o.Runway && FromA == o.FromA && Departure == o.Departure && Bearing == o.Bearing;
+            AirfieldId == o.AirfieldId && Runway == o.Runway && FromA == o.FromA && Departure == o.Departure && Bearing == o.Bearing && Procedure == o.Procedure;
 
         public override bool Equals(object obj) => obj is AirspacePathKey o && Equals(o);
 
         public override int GetHashCode() =>
-            (((AirfieldId.GetHashCode() * 31 + Runway) * 31 + (FromA ? 1 : 0)) * 31 + (Departure ? 1 : 0)) * 31 + Bearing.GetHashCode();
+            (((AirfieldId.GetHashCode() * 31 + Runway) * 31 + (FromA ? 1 : 0)) * 31 + (Departure ? 1 : 0)) * 31 + Bearing.GetHashCode() + (int)Procedure * 7919;
 
         public int CompareTo(AirspacePathKey o)
         {
@@ -51,7 +55,9 @@ namespace OpenSquare.Core.Air
             c = o.FromA.CompareTo(FromA); // from A first
             if (c != 0) return c;
             c = Departure.CompareTo(o.Departure); // the approach first
-            return c != 0 ? c : Bearing.CompareTo(o.Bearing);
+            if (c != 0) return c;
+            c = Bearing.CompareTo(o.Bearing);
+            return c != 0 ? c : ((byte)Procedure).CompareTo((byte)o.Procedure);
         }
 
         public override string ToString() => $"{AirfieldId}/{Runway}{(FromA ? "A" : "B")} {(Departure ? "climb" : "approach")} {Bearing / 1000.0:0.###}°";
@@ -360,12 +366,22 @@ namespace OpenSquare.Core.Air
             m_Signature = 0;
         }
 
-        /// <summary>Builds the book again when the airports' runways, air routes or the map's edge changed; true when it did.</summary>
-        public bool Update(IReadOnlyList<Airfield> airfields, FlightBounds bounds)
+        /// <summary>
+        /// Builds the book again when the airports' runways, approaches, air routes or the map's edge changed; true when it did.
+        /// <paramref name="flown"/>: approaches planes are still on that their airports no longer give (issue #1449).
+        /// </summary>
+        public bool Update(IReadOnlyList<Airfield> airfields, FlightBounds bounds, IReadOnlyList<AirspacePathKey> flown = null)
         {
             ulong signature = Signature(airfields, bounds);
+            if (flown != null && flown.Count > 0)
+            {
+                ulong sum = 0;
+                foreach (AirspacePathKey k in flown) sum += Mix(Mix(Mix(Mix(3UL, (ulong)k.AirfieldId), (ulong)(2 * k.Runway + (k.FromA ? 0 : 1))), (ulong)k.Bearing), (ulong)k.Procedure);
+                signature = Mix(signature, sum);
+            }
+
             if (m_Built && signature == m_Signature) return false;
-            Build(airfields, bounds);
+            Build(airfields, bounds, flown);
             m_Signature = signature;
             return true;
         }
@@ -392,6 +408,7 @@ namespace OpenSquare.Core.Air
                     ulong a = Mix(1UL, (ulong)f.Id);
                     foreach (Runway r in f.Runways) a = Mix(Mix(Mix(Mix(Mix(Mix(a, r.X0), r.Z0), r.X1), r.Z1), r.Elevation), r.Width);
                     foreach (double b in f.RouteBearings) a = Mix(a, b);
+                    foreach (ApproachProcedure p in f.Procedures) a = Mix(a, (ulong)p);
                     sum += a;
                     count++;
                 }
@@ -402,7 +419,7 @@ namespace OpenSquare.Core.Air
 
         // ------------------------------------------------------------ building
 
-        void Build(IReadOnlyList<Airfield> airfields, FlightBounds bounds)
+        void Build(IReadOnlyList<Airfield> airfields, FlightBounds bounds, IReadOnlyList<AirspacePathKey> flown)
         {
             Reset();
             m_Built = true;
@@ -446,26 +463,29 @@ namespace OpenSquare.Core.Air
                         {
                             for (int dep = 0; dep < 2; dep++)
                             {
-                                var key = new AirspacePathKey(f.Id, ri, fromA, dep == 1, b);
+                                ApproachProcedure procedure = f.ProcedureOf(ri, fromA);
+                                var key = new AirspacePathKey(f.Id, ri, fromA, dep == 1, b, procedure);
                                 if (!keys.Add(key)) continue;
-                                FlightPath raw = dep == 1 ? FlightPlans.Climb(r, fromA, typical, b, bounds) : FlightPlans.Approach(f, r, fromA, b, bounds);
+                                FlightPath raw = dep == 1 ? FlightPlans.Climb(r, fromA, typical, b, bounds) : ApproachPaths.Path(f, r, fromA, b, bounds, procedure);
                                 if (raw == null || raw.Count < 2) continue;
                                 var p = new AirspacePath { Key = key, Elevation = r.Elevation, RLift = rLift, Raw = raw, Path = raw };
-                                if (dep == 0)
-                                {
-                                    r.Direction(fromA, out double ux, out double uz);
-                                    FlightPoint start = r.Start(fromA);
-                                    FlightPoint aim = start.Moved(ux, uz, FlightPlans.AimPointM);
-                                    FlightPoint fix = start.Moved(ux, uz, -FlightPlans.FinalApproachM,
-                                        (FlightPlans.FinalApproachM + FlightPlans.AimPointM) * Math.Tan(FlightPlans.GlideSlopeDegrees * Math.PI / 180));
-                                    p.RFix = fix.DistanceTo(aim);
-                                }
-
+                                if (dep == 0) p.RFix = FinalLength(r, fromA, procedure);
                                 m_Paths.Add(p);
                             }
                         }
                     }
                 }
+            }
+
+            // The approaches planes are still on (issue #1449).
+            foreach (AirspacePathKey key in flown ?? Array.Empty<AirspacePathKey>())
+            {
+                Airfield f = m_Sorted.Find(o => o.Id == key.AirfieldId);
+                if (f == null || key.Departure || key.Runway < 0 || key.Runway >= f.Runways.Count || !keys.Add(key)) continue;
+                Runway r = f.Runways[key.Runway];
+                FlightPath raw = ApproachPaths.Path(f, r, key.FromA, key.Bearing / 1000.0, bounds, key.Procedure);
+                if (raw.Count < 2) continue;
+                m_Paths.Add(new AirspacePath { Key = key, Elevation = r.Elevation, RLift = rLift, Raw = raw, Path = raw, RFix = FinalLength(r, key.FromA, key.Procedure) });
             }
 
             m_Paths.Sort((a, b) => a.Key.CompareTo(b.Key));
@@ -494,6 +514,16 @@ namespace OpenSquare.Core.Air
             }
 
             IndexPieces();
+        }
+
+        /// <summary>The length of an approach's straight final, from its fix to the aiming point.</summary>
+        static double FinalLength(in Runway r, bool fromA, ApproachProcedure procedure)
+        {
+            r.Direction(fromA, out double ux, out double uz);
+            FlightPoint start = r.Start(fromA), aim = start.Moved(ux, uz, FlightPlans.AimPointM);
+            double final = ApproachPaths.FinalM(procedure);
+            FlightPoint fix = start.Moved(ux, uz, -final, (final + FlightPlans.AimPointM) * Math.Tan(FlightPlans.GlideSlopeDegrees * Math.PI / 180));
+            return fix.DistanceTo(aim);
         }
 
         /// <summary>Where crossing <paramref name="crossing"/> is on <paramref name="path"/>, as <c>r</c>.</summary>

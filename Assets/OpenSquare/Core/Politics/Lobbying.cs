@@ -129,6 +129,9 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         public int CityShareBp;
 
+        /// <summary>The city pays all of it, over the most a mayor may offer (<see cref="CityShareBp"/> is not read): the replanting fee of a woodland permit (issue #692).</summary>
+        public bool CityPaysAll;
+
         /// <summary>What the request stands for, for the national government's line (null: the kind's usual stance).</summary>
         public Ideology? Stance;
 
@@ -435,7 +438,7 @@ namespace OpenSquare.Core.Politics
                 return null;
             }
 
-            if (spec.CityShareBp < 0 || spec.CityShareBp > 9_000)
+            if (!spec.CityPaysAll && (spec.CityShareBp < 0 || spec.CityShareBp > 9_000))
             {
                 refusal = Translations.Mark("The city's share runs from 0 to 90 %.");
                 return null;
@@ -470,7 +473,7 @@ namespace OpenSquare.Core.Politics
                 Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : spec.Kind == LobbyKind.Transport ? "Big transport" : spec.Kind == LobbyKind.Line ? "A line of the state's" : "State works") : spec.Title,
                 Target = spec.Target,
                 CostCents = spec.CostCents,
-                CityShareBp = spec.CityShareBp,
+                CityShareBp = spec.CityPaysAll ? 10_000 : spec.CityShareBp,
                 Stance = spec.Stance ?? LobbyStance(spec.Kind, spec.Target),
                 HasLocation = spec.HasLocation,
                 Location = spec.Location,

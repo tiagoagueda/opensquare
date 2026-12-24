@@ -371,30 +371,14 @@ namespace OpenSquare.Core.Zoning
             return null;
         }
 
-        /// <summary>The region of a country (ISO 3166 alpha-2, any case); generic for an unknown or empty code.</summary>
+        /// <summary>
+        /// The region of a country (ISO 3166 alpha-2, any case): the style table's (<see cref="StylePlaces"/>,
+        /// Europe's finer traditions), else its world region's in the place table (#962); generic for an unknown or empty code.
+        /// </summary>
         public static BuildingRegion RegionOfCountry(string country)
         {
-            switch (country?.Trim().ToUpperInvariant())
-            {
-                case "PT": case "ES": case "AD": case "GI":
-                    return BuildingRegion.Iberian;
-                case "NL": case "BE": case "LU":
-                    return BuildingRegion.LowCountries;
-                case "GB": case "UK": case "IE": case "IM": case "JE": case "GG":
-                    return BuildingRegion.British;
-                case "NO": case "SE": case "DK": case "FI": case "IS": case "FO": case "AX": case "GL":
-                    return BuildingRegion.Nordic;
-                case "IT": case "GR": case "MT": case "CY": case "HR": case "AL": case "ME": case "MK": case "TR": case "SM": case "VA": case "MC":
-                    return BuildingRegion.Mediterranean;
-                case "US": case "CA":
-                    return BuildingRegion.NorthAmerica;
-                case "FR": case "DE": case "AT": case "CH": case "LI": case "CZ": case "SK": case "PL": case "HU": case "SI":
-                case "EE": case "LV": case "LT": case "RO": case "BG": case "RS": case "BA": case "XK": case "UA": case "BY": case "MD":
-                    return BuildingRegion.CentralEurope;
-                default:
-                    // The other world regions (#962): the country's region in the place table, when one is loaded.
-                    return OtherRegion(Regions.RegionPlaces.Current.RegionsOfCountry(country));
-            }
+            BuildingRegion style = StylePlaces.Current.OfCountry(country);
+            return style != BuildingRegion.Generic ? style : OtherRegion(Regions.RegionPlaces.Current.RegionsOfCountry(country));
         }
 
         /// <summary>The tradition of the first region outside Europe in a list (#962); generic for none.</summary>
@@ -411,43 +395,22 @@ namespace OpenSquare.Core.Zoning
         }
 
         /// <summary>
-        /// The region of a place, by latitude and longitude: the Low Countries
-        /// from a box of their own (the time zone table folds them into CET),
-        /// everywhere else from the place's time zone (<see cref="TimeZones.IdForPlace"/>).
+        /// The region of a place, by latitude and longitude: outside Europe its world region's (#962), so
+        /// Monterrey builds as Latin America; in Europe the style table's boxes (the Low Countries: the time
+        /// zone table folds them into CET), then its time zone (<see cref="TimeZones.IdForPlace"/>).
         /// Borders are approximate, like the zone table's.
         /// </summary>
         public static BuildingRegion RegionAt(double latitude, double longitude)
         {
             if (double.IsNaN(latitude) || double.IsNaN(longitude)) return BuildingRegion.Generic;
-            // Outside Europe, the place table's region (#962), so Monterrey builds as Latin America, not the US.
             BuildingRegion other = OtherRegion(Regions.RegionPlaces.Current.RegionsAt(latitude, longitude));
             if (other != BuildingRegion.Generic) return other;
-            if (latitude >= 50.7 && latitude <= 53.6 && longitude >= 2.55 && longitude <= 7.2) return BuildingRegion.LowCountries;
-            return RegionOfZone(TimeZones.IdForPlace(latitude, longitude));
+            BuildingRegion box = StylePlaces.Current.InBox(latitude, longitude);
+            return box != BuildingRegion.Generic ? box : RegionOfZone(TimeZones.IdForPlace(latitude, longitude));
         }
 
-        /// <summary>The region of a time zone name from <see cref="TimeZones"/>.</summary>
-        public static BuildingRegion RegionOfZone(string zoneId)
-        {
-            switch (zoneId)
-            {
-                case "Europe/Lisbon": case "Atlantic/Azores": case "Atlantic/Madeira": case "Europe/Madrid": case "Atlantic/Canary": case "WET":
-                    return BuildingRegion.Iberian;
-                case "Europe/London": case "Europe/Dublin":
-                    return BuildingRegion.British;
-                case "Europe/Oslo": case "Europe/Stockholm": case "Europe/Copenhagen": case "Europe/Helsinki":
-                case "Atlantic/Reykjavik": case "Atlantic/Faroe": case "Arctic/Longyearbyen":
-                    return BuildingRegion.Nordic;
-                case "Europe/Rome": case "Europe/Athens": case "Asia/Nicosia": case "Europe/Tirane": case "Europe/Skopje": case "Europe/Istanbul":
-                    return BuildingRegion.Mediterranean;
-                case "Europe/Paris": case "Europe/Berlin": case "Europe/Warsaw": case "CET": case "EET":
-                case "Europe/Tallinn": case "Europe/Riga": case "Europe/Vilnius": case "Europe/Kaliningrad": case "Europe/Minsk":
-                case "Europe/Kyiv": case "Europe/Chisinau": case "Europe/Bucharest": case "Europe/Sofia":
-                    return BuildingRegion.CentralEurope;
-                default:
-                    return zoneId != null && zoneId.StartsWith("America/", StringComparison.Ordinal) ? BuildingRegion.NorthAmerica : BuildingRegion.Generic;
-            }
-        }
+        /// <summary>The region of a time zone name from <see cref="TimeZones"/>, as the style table says (<see cref="StylePlaces"/>); generic for one it does not name.</summary>
+        public static BuildingRegion RegionOfZone(string zoneId) => StylePlaces.Current.OfZone(zoneId);
 
         /// <summary>
         /// The region a map builds in: a real map's place decides; an invented

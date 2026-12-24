@@ -22,6 +22,7 @@ namespace OpenSquare.Tests
         [TestCase("-osdemo")]
         [TestCase("-osgraphicsprobe")]
         [TestCase("-osmods")]
+        [TestCase("-oschallenge")]
         public void AScriptedLaunchStartsFromDefaults(string flag)
         {
             Assert.That(ScriptedLaunch.UsesDefaultSettings(new[] { "OpenSquare.exe", "-batchmode", flag, "value" }), Is.True);

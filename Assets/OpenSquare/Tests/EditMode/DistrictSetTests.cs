@@ -139,5 +139,18 @@ namespace OpenSquare.Tests
             Assert.That(tally.ResidentShare(1), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(new DistrictTally().ResidentShare(1), Is.EqualTo(0.0));
         }
+
+        [Test]
+        public void TheHomeStandardIsAveragedOverHomes()
+        {
+            var tally = new DistrictTally();
+            tally.AddHomeStandard(1, 30, 4);
+            tally.AddHomeStandard(1, 10, 0);
+            tally.AddHomeStandard(1, 0, 5); // no homes: not counted
+            tally.AddHomeStandard(DistrictSet.None, 40, 1);
+            Assert.That(tally[1].HomeStandard, Is.EqualTo(3.0).Within(1e-9), "a home each, not a building each");
+            Assert.That(tally[2].HomeStandard, Is.NaN);
+            Assert.That(tally.Total.HomeStandard, Is.EqualTo(2.0).Within(1e-9));
+        }
     }
 }

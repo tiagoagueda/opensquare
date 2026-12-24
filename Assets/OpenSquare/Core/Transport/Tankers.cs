@@ -336,6 +336,9 @@ namespace OpenSquare.Core.Transport
         /// <summary>Whether it sails the rivers and canals (a tank barge), not the sea.</summary>
         public bool Inland;
 
+        /// <summary>Its tanks are for food liquids only (#1363): it never carries oil or chemicals, and milk sails in nothing else.</summary>
+        public bool FoodGrade;
+
         /// <summary>
         /// Spills of some size per million port calls, and the tonnes one spills on
         /// average (ITOPF: a few per million calls since the 2000s, most under 7 t).
@@ -375,15 +378,15 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// The biggest class (by tonnes, then id) a line's berths take for a cargo,
-        /// sea-going or inland as asked; null when none.
+        /// sea-going or inland as asked; null when none. A food-grade tanker only when asked for (#1363), and then no other.
         /// </summary>
-        public static TankerType Largest(PortLine line, PortCargo cargo, IEnumerable<TankerType> types, bool inland = false)
+        public static TankerType Largest(PortLine line, PortCargo cargo, IEnumerable<TankerType> types, bool inland = false, bool foodGrade = false)
         {
             if (line == null || types == null) return null;
             TankerType best = null;
             foreach (TankerType t in types)
             {
-                if (t.Cargo != cargo || t.Inland != inland) continue;
+                if (t.Cargo != cargo || t.Inland != inland || t.FoodGrade != foodGrade) continue;
                 bool fits = false;
                 foreach (PortBerth b in line.Berths)
                 {
@@ -399,6 +402,25 @@ namespace OpenSquare.Core.Transport
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// Whether a jetty line takes sea-going tankers of a cargo (#1363), food liquids or the rest: food liquids need a tank
+        /// farm marked food-grade there, everything else one that is not, or none at all. <paramref name="farm"/>: that farm, null for none.
+        /// </summary>
+        public static TankerType TankerAt(PortFacilities ports, PortLine line, PortCargo cargo, IEnumerable<TankerType> types, bool foodGrade, out PortFacility farm)
+        {
+            farm = null;
+            if (ports == null || line == null) return null;
+            foreach (int id in line.Tanks)
+            {
+                PortFacility f = ports.Get(id);
+                if (f == null || f.Spec.FoodGrade != foodGrade) continue;
+                farm = f;
+                break;
+            }
+
+            return farm == null && (foodGrade || line.Tanks.Count > 0) ? null : Largest(line, cargo, types, false, foodGrade);
         }
 
         /// <summary>

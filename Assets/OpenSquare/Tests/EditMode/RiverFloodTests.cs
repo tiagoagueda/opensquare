@@ -265,6 +265,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADryBedFloodsWhenItRuns()
+        {
+            // Issue #961: a wadi stands under water while it runs, and is dry ground again after.
+            var g = new Grid();
+            RiverLine l = Line(25f, 200f, 1000f, Side, 1000f);
+            var flow = new RiverFlow(new List<RiverLine> { new RiverLine(l.Width, l.Xs, l.Zs, true) }, 0f, 0f, Side, Side, -100f, Ground);
+            var floods = new RiverFloods();
+            long now = 0;
+            void Hours3(double mmPerHour)
+            {
+                flow.Step(Weather(3, mmPerHour, 25), 1000, null, 2030);
+                now += 3 * Hour;
+                Look(floods, flow, g, now);
+            }
+
+            for (int k = 0; k < 8; k++) Hours3(0);
+            Assert.That(floods.Of(0).Dry, Is.True);
+            Assert.That(floods.Active, Is.False, "no flood in dry weather");
+            int flooded = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                Hours3(k < 2 ? 30 : 0);
+                flooded = Math.Max(flooded, floods.Flooding);
+            }
+
+            Assert.That(flooded, Is.GreaterThan(0), "a rare storm runs down it");
+            for (int k = 0; k < 120 && floods.Active; k++) Hours3(0);
+            Assert.That(floods.Active, Is.False);
+            Assert.That(FloodBodies(g.Water), Is.Zero);
+            Assert.That(RiverFloodDesign.BedRunsM3s(86.4e6), Is.EqualTo(8d).Within(1e-9), "8 mm a day off 86 km²");
+        }
+
+        [Test]
         public void TheGatesAreClosedOnTheWarningAndOpenedWhenItIsOver()
         {
             var g = new Grid();

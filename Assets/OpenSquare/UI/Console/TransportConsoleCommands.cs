@@ -24,24 +24,24 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "parking",
-                Usage = "[stats] | ev | list | place surface|garage|underground [levels] | remove | zones | zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] | zone <district #> off",
-                Help = "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit and residents' permits (the district panel does the same).",
+                Usage = "[stats] | ev | list | place surface|garage|underground [levels] | remove | zones | zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free] | zone <district #> off",
+                Help = "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit, residents' permits and where motorcycles park (the district panel does the same).",
                 Run = Parking,
             });
 
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "bus",
-                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | operator <line> <operator> | close <line> | outside <line> <x> <z> [km]|off | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
-                Help = "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms.",
+                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>] | suggest [open <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | platforms <line> | pin <line> <stop #> <platform #>|off [back] | operator <line> <operator> | close <line> | outside <line> <x> <z> [km]|off | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
+                Help = "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus platforms lists the drawn platform a train line stands at at each stop and the longest train it takes, bus pin chooses another (or off: the game's choice again); bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms.",
                 Run = Bus,
             });
 
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "transit",
-                Usage = "[stats] | yesterday | freight | import",
-                Help = "Public transport and deliveries: how today's trips were made, riders, fares and costs, and vans and lorries at loading bays; import opens the map's real lines (GTFS feeds in its gtfs folder, else OpenStreetMap routes).",
+                Usage = "[stats] | yesterday | freight | import | journey <x> <z> <x> <z> [no-car] [no-bike] | diagram",
+                Help = "Public transport and deliveries: how today's trips were made, riders, fares and costs, and vans and lorries at loading bays; import opens the map's real lines (GTFS feeds in its gtfs folder, else OpenStreetMap routes); journey says how residents would go from one point to another; diagram draws the lines as a metro map.",
                 Run = Transit,
             });
         }
@@ -74,7 +74,7 @@ namespace OpenSquare.UI
                 case "zone":
                     return ParkingZone(args);
                 default:
-                    return Translations.T("Use: parking stats, parking ev, parking list, parking place surface|garage|underground [levels], parking remove, parking zones or parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] | off.");
+                    return Translations.T("Use: parking stats, parking ev, parking list, parking place surface|garage|underground [levels], parking remove, parking zones or parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free] | off.");
             }
         }
 
@@ -103,6 +103,10 @@ namespace OpenSquare.UI
                 }
                 case "line":
                     return NewLine(args);
+                case "wizard":
+                    return LineWizardConsole.Wizard(World, args); // #715
+                case "suggest":
+                    return LineWizardConsole.Suggest(World, args); // #716
                 case "buses":
                 {
                     if (args.Length < 3 || !int.TryParse(args[1], out int line) || !int.TryParse(args[2], out int buses))
@@ -172,6 +176,10 @@ namespace OpenSquare.UI
                     return SellVehicles(args);
                 case "stops":
                     return SetStops(args);
+                case "platforms":
+                    return LinePlatformList(args);
+                case "pin":
+                    return PinPlatform(args);
                 case "outside":
                     return SetOutside(args);
                 case "operator":
@@ -536,6 +544,88 @@ namespace OpenSquare.UI
             return sb.ToString().TrimEnd();
         }
 
+        /// <summary>bus platforms &lt;line&gt;: the drawn platform of each call, numbered as at its station, and the longest train the line takes (#1392).</summary>
+        static string LinePlatformList(string[] args)
+        {
+            if (args.Length < 2 || !int.TryParse(args[1], out int number))
+            {
+                return Translations.T("Use: bus platforms <line>");
+            }
+
+            Entity line = TransportEditor.FindLine(Em, number);
+            if (line == Entity.Null)
+            {
+                return Translations.T("There is no such line.");
+            }
+
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in Em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
+            List<LineCall> calls = Simulation.Stations.LinePlatforms.Calls(Em, line, stops);
+            var text = new StringBuilder();
+            for (int i = 0; i < stops.Count; i++)
+            {
+                List<Entity> platforms = Simulation.Stations.LinePlatforms.PlatformsAt(Em, stops[i]);
+                if (platforms.Count == 0)
+                {
+                    // TRANSLATORS: Console output of bus platforms. {0} is the number of a stop on the line.
+                    text.AppendLine(Translations.T("Stop {0}: no drawn platforms", i + 1));
+                    continue;
+                }
+
+                string Name(Entity p, bool pinned) => p == Entity.Null ? "-" : "#" + (platforms.IndexOf(p) + 1).ToString(CultureInfo.InvariantCulture) + " (" +
+                    // TRANSLATORS: "pinned": the player chose this platform for the line's stop, so the game will not pick another. A short tag in a console list.
+                    DisplayUnits.Length(Em.GetComponentData<Simulation.Stations.Platform>(p).Length) + (pinned ? ", " + Translations.T("pinned") : string.Empty) + ")";
+                // TRANSLATORS: Console output of bus platforms. {0} is the number of a stop on the line; {1} its number of drawn platforms; {2} the platform the line's trains stand at; {3} the one on the way back.
+                text.AppendLine(Translations.T("Stop {0}, {1} platforms: {2}, way back {3}", i + 1, platforms.Count,
+                    Name(calls[i].Platform, calls[i].Pinned), Name(calls[i].PlatformBack != Entity.Null ? calls[i].PlatformBack : calls[i].Platform, calls[i].PinnedBack)));
+            }
+
+            LineTrainLimit limit = Simulation.Stations.LinePlatforms.Limit(Em, line);
+            if (limit.IsLimited)
+            {
+                // TRANSLATORS: Console output of bus platforms. {0} is the length of the longest train the line takes; {1} the stop that sets it.
+                text.AppendLine(Translations.T("Trains up to {0} long: stop {1} sets it.", DisplayUnits.Length(limit.Metres), limit.Call + 1));
+            }
+
+            return text.ToString().TrimEnd();
+        }
+
+        /// <summary>bus pin &lt;line&gt; &lt;stop #&gt; &lt;platform #&gt;|off [back]: pins the platform a line stands at at a stop (#1392, A1), numbered as bus platforms lists them.</summary>
+        static string PinPlatform(string[] args)
+        {
+            if (args.Length < 4 || !int.TryParse(args[1], out int number) || !int.TryParse(args[2].TrimStart('#'), out int stop) || stop < 1)
+            {
+                return Translations.T("Use: bus pin <line> <stop #> <platform #>|off [back], numbers from bus platforms.");
+            }
+
+            Entity line = TransportEditor.FindLine(Em, number);
+            if (line == Entity.Null || stop > Em.GetBuffer<BusLineStop>(line, true).Length)
+            {
+                return Translations.T("There is no such line.");
+            }
+
+            bool back = args.Length > 4 && args[4].ToLowerInvariant() == "back";
+            long id = 0;
+            if (args[3].ToLowerInvariant() != "off")
+            {
+                List<Entity> platforms = Simulation.Stations.LinePlatforms.PlatformsAt(Em, Em.GetBuffer<BusLineStop>(line, true)[stop - 1].Stop);
+                if (!int.TryParse(args[3].TrimStart('#'), out int k) || k < 1 || k > platforms.Count)
+                {
+                    // TRANSLATORS: Console output of bus pin. {0} is what was typed.
+                    return Translations.T("'{0}' is not a number from bus platforms.", args[3]);
+                }
+
+                id = (long)OpenSquare.Core.Saving.PersistentIds.Of(Em, platforms[k - 1]);
+            }
+
+            CommandQueue.Enqueue(new PinLinePlatformCommand(number, stop - 1, id, back));
+            return id == 0
+                // TRANSLATORS: Console output of bus pin. {0} is the line; {1} the stop.
+                ? Translations.T("Line {0} will stand where the game chooses at stop {1}.", number, stop)
+                // TRANSLATORS: Console output of bus pin. {0} is the line; {1} the stop; {2} the platform's number there.
+                : Translations.T("Line {0} will stand at platform {2} at stop {1}.", number, stop, args[3].TrimStart('#'));
+        }
+
         static string SetStops(string[] args)
         {
             if (args.Length < 4 || !int.TryParse(args[1], out int number))
@@ -720,6 +810,13 @@ namespace OpenSquare.UI
                     string road = Translations.T("{0} on the road · sent {1} vans, {2} rigid lorries, {3} articulated · handled at the kerb {4}, in yards {5}, at docks {6} · {7} at loading zones, {8} with none near · {9} double-parked · {10:0} min queuing for bays · {11} delivered, {12} by estimate",
                         carrier.TrucksOnTheRoad, st.Vehicles[0], st.Vehicles[1], st.Vehicles[2], st.Handled[0], st.Handled[1], st.Handled[2], st.AtLoadingZones, st.NoLoadingZone, st.DoubleParked,
                         st.BayWaitSeconds / 60.0, st.Delivered, st.Estimated);
+                    int couriers = st.Vehicles[(int)DeliveryVehicle.Motorcycle];
+                    if (couriers > 0)
+                    {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the number of small loads couriers took by motorcycle
+                        road += "\n" + Translations.T("{0} small loads by courier's motorcycle since the game was opened", couriers);
+                    }
+
                     if (st.KerbStands > 0 || st.WindowWaits > 0)
                     {
                         // TRANSLATORS: Console output in the transport console commands. {0} is the kerb stands; {1} is the kerb stand seconds; {2} is the window waits; {3} is the window wait seconds
@@ -740,8 +837,15 @@ namespace OpenSquare.UI
                 case "flows":
                     return CargoFlowLines();
 
+                case "journey":
+                    return JourneyConsole.Journey(World, args); // #717
+
+                case "diagram":
+                    NetworkDiagramPanel.Open(); // #675
+                    return string.Empty;
+
                 default:
-                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows or transit import.");
+                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows, transit import, transit journey or transit diagram.");
             }
         }
 
@@ -1033,13 +1137,15 @@ namespace OpenSquare.UI
 
             if (args.Length < 2 || !byte.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte district))
             {
-                return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>], or parking zone <district #> off.");
+                return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free], or parking zone <district #> off.");
             }
 
             ParkingZoneRules now = parking.Zones.Of(district);
             long fee = now.FeePerHourCents, permit = now.PermitCentsPerYear;
             int limit = now.MaxStayMinutes;
             ParkingPermits permits = now.Permits;
+            Core.Traffic.MotorcycleParking motorcycles = now.Motorcycles; // issue #935
+            bool motorcyclesFree = now.MotorcyclesFree;
             for (int i = 2; i < args.Length; i++)
             {
                 string key = args[i].ToLowerInvariant();
@@ -1051,6 +1157,8 @@ namespace OpenSquare.UI
                         limit = 0;
                         permits = ParkingPermits.None;
                         permit = 0;
+                        motorcycles = Core.Traffic.MotorcycleParking.Region;
+                        motorcyclesFree = false;
                         continue;
                     case "fee" when value == "city":
                         fee = ParkingZoneRules.CityFee;
@@ -1067,14 +1175,21 @@ namespace OpenSquare.UI
                     case "permit" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long yearly):
                         permit = yearly;
                         break;
+                    case "motorcycles" when value == "region" || value == "bays" || value == "car-bays" || value == "pavements":
+                        motorcycles = value == "region" ? Core.Traffic.MotorcycleParking.Region : value == "bays" ? Core.Traffic.MotorcycleParking.BaysOnly
+                            : value == "car-bays" ? Core.Traffic.MotorcycleParking.CarBays : Core.Traffic.MotorcycleParking.Pavements;
+                        break;
+                    case "motorcycle-fee" when value == "share" || value == "free":
+                        motorcyclesFree = value == "free";
+                        break;
                     default:
-                        return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>], or parking zone <district #> off.");
+                        return Translations.T("Use: parking zone <district #> [fee <cents>|city] [limit <min>] [permits none|exempt|only] [permit <cents a year>] [motorcycles region|bays|car-bays|pavements] [motorcycle-fee share|free], or parking zone <district #> off.");
                 }
 
                 i++;
             }
 
-            var rules = new ParkingZoneRules(fee, limit, permits, permit);
+            var rules = new ParkingZoneRules(fee, limit, permits, permit, motorcycles, motorcyclesFree);
             string check = rules.Check();
             if (check != null)
             {

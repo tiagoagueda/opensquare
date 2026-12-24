@@ -1,7 +1,8 @@
 # Transit planning: design note for #715, #716, #717, #718, #1134, #1144, #1145, #1151
 
-Phase 3 of the medium wave (#1161). Read at main 72eac80d. Nothing here is
-built yet. Agreed by the maintainer on 15 December 2026 (decisions at the end).
+Phase 3 of the medium wave (#1161). Read at main 72eac80d. Nothing here was
+built then; a section says so when it has been since. Agreed by the
+maintainer on 15 December 2026 (decisions at the end).
 
 Two halves that share little:
 
@@ -110,6 +111,11 @@ territory has a country (`MapStorage`, `territory.json`).
 
 ## #715 Line wizard
 
+**Built** (wave 13; [TRANSIT.md](../TRANSIT.md), "The line wizard"). Two things
+differ from the plan below: the player clicks the depot first, and only a
+suggested line starts from the nearest one; and there is no new command, as
+`AddBusLineCommand` carries the way back and the new stops itself.
+
 **What the player does.** In the line tool, with a kind chosen, the player
 clicks a start and an end anywhere on streets (or track, for rail kinds).
 The game draws the route the kind's vehicles would take. It puts a stop disc
@@ -160,6 +166,9 @@ a millisecond on a big map. Effort **M**.
 
 ## #716 Suggested lines
 
+**Built** (wave 13; [TRANSIT.md](../TRANSIT.md), "Suggested bus lines"), with the
+nearest connected depot chosen beforehand and changeable by a click.
+
 **What the player sees.** When the line tool is open and the player has
 clicked nothing yet, the three to five best suggestions show on the map as
 broad dashed corridors in a neutral colour. Each has a single number badge.
@@ -200,6 +209,8 @@ over frames (a slice of people a frame), run it once when the tool opens and
 again at most once a game day. Effort **M**. It depends on #715's `LineWizard`.
 
 ## #717 Journey planner
+
+**Built** (wave 13): docs/TRANSIT.md, "Journey planner".
 
 **What the player sees.** A tool with a route picture, in the toolbar's
 planning group beside Measure (UI.md, "Pick from the world, and measuring").

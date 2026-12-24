@@ -74,8 +74,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>Sea services' line numbers start here, above the freight trains' (<see cref="RailFreight.LineNumberBase"/>).</summary>
         public const int LineNumberBase = 1 << 25;
 
-        /// <summary>Whether a line number is a sea service's.</summary>
-        public static bool IsSeaLine(int number) => number >= LineNumberBase;
+        /// <summary>Whether a line number is a sea service's: planes' begin at twice the base (#1421).</summary>
+        public static bool IsSeaLine(int number) => number >= LineNumberBase && number < 1 << 26;
 
         /// <summary>The service's line number for a sea link: stable over saves and edits elsewhere.</summary>
         public static int LineNumberFor(int linkId) => LineNumberBase + (int)((uint)linkId % (1u << 23));
@@ -196,6 +196,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Lorries loaded or unloaded at once at its gate.</summary>
         public int LorryGates;
+
+        /// <summary>It works containers and neither general nor bulk goods, so only goods that go in containers use it (#1363, <see cref="GoodDef.Containerised"/>).</summary>
+        public bool ContainersOnly;
 
         /// <summary>Whether a ship of <paramref name="draughtMetres"/> can come alongside.</summary>
         public bool Takes(float draughtMetres) => DepthMetres <= 0f || DepthMetres >= draughtMetres + SeaFreight.UnderKeelMetres;
@@ -366,8 +369,8 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public sealed class SeaFreightFleet
     {
-        /// <summary>Layout of <see cref="Write"/>: 2 adds each ship's boat and place (#955).</summary>
-        public const byte SaveVersion = 2;
+        /// <summary>Layout of <see cref="Write"/>: 2 adds each ship's boat and place (#955), 3 the goods' ids and classes (#1363, <see cref="RailFreightBook.BookLayout"/> 2).</summary>
+        public const byte SaveVersion = 3;
 
         readonly List<SeaService> m_Services = new List<SeaService>();
         readonly List<CargoShip> m_Ships = new List<CargoShip>();
@@ -811,7 +814,7 @@ namespace OpenSquare.Core.Transit
 
         // ------------------------------------------------------------ saved games
 
-        /// <summary>Writes the services, the ships, the totals and the goods (<see cref="RailFreightBook.Write"/>), in a fixed order.</summary>
+        /// <summary>Writes the services, the ships, the totals and the goods (<see cref="RailFreightBook.Write(BinaryWriter, byte)"/>), in a fixed order.</summary>
         public void Write(BinaryWriter w)
         {
             w.Write(SaveVersion);
@@ -855,7 +858,7 @@ namespace OpenSquare.Core.Transit
                 w.Write(c.Slot);
             }
 
-            Book.Write(w);
+            Book.Write(w, 2);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote, in place of what there was.</summary>
@@ -917,7 +920,7 @@ namespace OpenSquare.Core.Transit
 
             SortShips();
             PublishRoutes();
-            Book.Read(r);
+            Book.Read(r, version >= 3 ? (byte)2 : (byte)1);
         }
     }
 }

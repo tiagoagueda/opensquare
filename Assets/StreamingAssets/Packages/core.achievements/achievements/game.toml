@@ -321,6 +321,63 @@ icon = "trophy"
 condition = "challenges_met >= 5"
 allows_mods = ["assets"]
 
+# Playing styles (#659): how the people live, not how many they are. Two steps each: a town
+# earns three pieces for its streets and squares, a city a landmark (core.style-rewards).
+
+[transit-town]
+name = "Transit town"
+description = "Have 30 % of all trips made by public transport in a town of at least 5 000. Unlocks an old tram on a plinth, a wheelset sculpture and a platform clock."
+icon = "tram-front"
+condition = "transit_share >= 0.3 and population >= 5000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/tram-monument", "asset:core.style-rewards/wheelset-sculpture", "asset:core.style-rewards/platform-clock"]
+
+[transit-city]
+name = "Transit city"
+description = "Have 45 % of all trips made by public transport in a city of at least 50 000. Unlocks the interchange hall."
+icon = "train-front"
+condition = "transit_share >= 0.45 and population >= 50_000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/interchange-hall"]
+
+[green-town]
+name = "Green town"
+description = "Have 35 % of the ground near homes green in a town of at least 5 000. Unlocks a flower clock, an insect hotel and a rain garden."
+icon = "leaf"
+condition = "green_space >= 0.35 and population >= 5000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/flower-clock", "asset:core.style-rewards/insect-hotel", "asset:core.style-rewards/rain-garden"]
+
+[green-city]
+name = "Green city"
+description = "Have 40 % of the ground near homes green in a city of at least 50 000. Unlocks the great glasshouse."
+icon = "trees"
+condition = "green_space >= 0.4 and population >= 50_000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/great-glasshouse"]
+
+[walkable-town]
+name = "Walkable town"
+description = "Have 75 % of everyday needs within a 15-minute walk of home in a town of at least 5 000. Unlocks compass paving, a pergola walk and chess tables."
+icon = "footprints"
+condition = "walkability >= 0.75 and population >= 5000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/compass-paving", "asset:core.style-rewards/pergola-walk", "asset:core.style-rewards/chess-tables"]
+
+[walkable-city]
+name = "Walkable city"
+description = "Have 85 % of everyday needs within a 15-minute walk of home in a city of at least 50 000. Unlocks the lookout spiral."
+icon = "footprints"
+condition = "walkability >= 0.85 and population >= 50_000"
+allows_mods = ["assets"]
+allows_cheats = ["god_mode_disasters", "any_era_assets"]
+unlocks = ["asset:core.style-rewards/lookout-spiral"]
+
 # Challenges: no cheats, no community packages
 
 [decade]
