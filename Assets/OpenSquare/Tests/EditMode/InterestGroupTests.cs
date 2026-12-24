@@ -436,7 +436,7 @@ namespace OpenSquare.Tests
             PoliticsWorld old = Load(v15, Services(new City(), new Places()), 15);
             Assert.That(old.Groups, Is.Empty);
             // As the save section upgrades it.
-            PoliticsWorld upgraded = Load(v15.Concat(new byte[4]).ToArray(), Services(new City(), new Places()));
+            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656)
             Assert.That(upgraded.Groups, Is.Empty);
             RunDays(upgraded, 1);
             Assert.That(upgraded.Groups.Count, Is.EqualTo(a.Groups.Count));
