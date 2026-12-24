@@ -1,0 +1,296 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Undo;
+using OpenSquare.Scripting;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
+using OpenSquare.Simulation.Transport;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Drawn platforms under the area bulldozer (#1580): they go with roads and tracks, a station's as one thing with the
+    /// track beside them; one cut by the rectangle, a landmark's and one lines stop at stay with their track; and one undo
+    /// brings back the track, the platforms, the station and its parts as they were, for what the clearing gave back.
+    /// </summary>
+    public class AreaBulldozePlatformTests
+    {
+        const float TrackLength = 600f, From = 300f, To = 450f, Width = 8f;
+        const sbyte Left = -1, Right = 1;
+
+        World m_World;
+        bool m_Editor;
+        EntityManager Em => m_World.EntityManager;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_World = new World("area platforms");
+            // The railways are the town's, whatever ruleset an earlier test left loaded.
+            Rules.Clear();
+            RailRules rail = RailRules.Default();
+            foreach (RailKind kind in System.Enum.GetValues(typeof(RailKind))) rail.SetOwner(kind, TransportOwner.Municipal);
+            RailRules.Current = rail;
+            RoadCostRules roads = RoadCostRules.Default();
+            for (int i = 0; i < roads.Owners.Length; i++) roads.Owners[i] = TransportOwner.Municipal;
+            RoadCostRules.Current = roads;
+            Entity clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(clock, SimClock.Create(1, GameCalendar.DefaultStartMs));
+            m_Editor = GameSession.IsScenarioEditor;
+            GameSession.IsScenarioEditor = false;
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget.Receive("grants:test", 1_000_000_000_00);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            GameSession.IsScenarioEditor = m_Editor;
+            EconomySession.Reset();
+            Rules.Clear();
+            m_World.Dispose();
+        }
+
+        static long Money => EconomySession.Current.Budget.BalanceCents;
+
+        ulong Tick
+        {
+            get
+            {
+                using EntityQuery q = Em.CreateEntityQuery(typeof(SimClock));
+                return q.GetSingleton<SimClock>().Tick;
+            }
+        }
+
+        Entity Track(float z)
+        {
+            CrossSection section = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current).Id).Clone();
+            section.SpeedLimit = 80f / 3.6f;
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(TrackLength, 0f, z)), section, TerraformContext.ScenarioEditor, out _),
+                Is.EqualTo(1), "the track was laid");
+            return RoadNetworkEditor.FindSegment(Em, new float3(375f, 0f, z), RoadSpec.SnapRadius, out _);
+        }
+
+        Entity Draw(float z, sbyte side)
+        {
+            Track(z);
+            var command = new DrawPlatformCommand(new float3(375f, 0f, z), From, To, side, Width);
+            command.Apply(Em, Tick);
+            Assert.That(command.Platform, Is.Not.EqualTo(Entity.Null), command.Reason);
+            return command.Platform;
+        }
+
+        /// <summary>Two tracks 40 m apart, a platform beside each on the sides facing each other, and a footbridge joining them into one station.</summary>
+        void Station(out Entity a, out Entity b, out Entity bridge)
+        {
+            a = Draw(0f, Left);
+            b = Draw(40f, Right);
+            float3 pa = StationPartPlacer.PointOn(Em, a), pb = StationPartPlacer.PointOn(Em, b);
+            var request = PartRequest.At(StationPartKind.Footbridge, (pa + pb) * 0.5f, pa, pb);
+            var place = new PlacePartCommand(request.Kind, request.Point, 0f, request.Along, 0f, 0f, float.NaN, request.Links, editor: true);
+            place.Apply(Em, Tick);
+            Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), place.Reason);
+            bridge = place.Placed;
+        }
+
+        static AreaSelection All => AreaSelection.Drag(-50f, -50f, 700f, 100f);
+
+        List<T> Commands<T>(AreaBulldoze.Found found, DemolitionFilter filter = DemolitionFilter.All) where T : class, ISimCommand
+        {
+            var list = new List<T>();
+            foreach (AreaBulldoze.Item item in found.Select(filter, out _))
+            {
+                if (item.Command is T c) list.Add(c);
+            }
+
+            return list;
+        }
+
+        int Count<T>()
+        {
+            using EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<T>());
+            return q.CalculateEntityCount();
+        }
+
+        Entity ById(ulong id) => PieceSave.Known(Em).TryGetValue(id, out Entity e) ? e : Entity.Null;
+
+        RestorePlatformsCommand UndoOf(ClearPlatformsCommand clear, ulong tick)
+        {
+            UndoLedger.Note(Em, clear, GovernanceActors.LocalPlayer);
+            UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(clear, 0, tick, 0.0);
+            Assert.That(entry?.Kind, Is.EqualTo(UndoKind.AreaClearPlatforms));
+            var undo = (RestorePlatformsCommand)entry.Inverse;
+            Assert.That(undo.Validate(), Is.Null);
+            undo.Issuer = GovernanceActors.LocalPlayer;
+            return undo;
+        }
+
+        [Test]
+        public void AStationGoesWithItsTrackAndOneUndoBringsItAllBack()
+        {
+            Station(out Entity a, out Entity b, out Entity bridge);
+            Entity station = Em.GetComponentData<Platform>(a).Station;
+            StationEditor.Rename(Em, station, "Rossio");
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (Em.GetComponentData<Platform>(b).Segment, 50f) });
+            Platform wasA = Em.GetComponentData<Platform>(a), wasB = Em.GetComponentData<Platform>(b);
+            Bezier3 curve = Em.GetComponentData<RoadSegment>(wasB.Segment).Curve;
+            ulong idA = PersistentIds.Of(Em, a), idB = PersistentIds.Of(Em, b), idBridge = PersistentIds.Of(Em, bridge), idStation = PersistentIds.Of(Em, station),
+                idTrack = PersistentIds.Of(Em, wasB.Segment);
+            int nodes = Count<RoadNode>();
+            long before = Money;
+
+            AreaBulldoze.Found found = AreaBulldoze.Find(Em, All);
+            Assert.That(Commands<BulldozeRoadCommand>(found), Is.Empty, "the tracks go with their platforms");
+            List<ClearPlatformsCommand> clears = Commands<ClearPlatformsCommand>(found, DemolitionFilter.Roads);
+            Assert.That(clears.Count, Is.EqualTo(1), "one station, one thing, with roads and tracks");
+            Assert.That(Commands<ClearPlatformsCommand>(found, DemolitionFilter.All & ~DemolitionFilter.Roads), Is.Empty);
+            Assert.That(found.Count(DemolitionFilter.Roads), Is.EqualTo(4), "two platforms, two tracks");
+            Assert.That(found.PlatformsStay, Is.EqualTo(0));
+
+            ClearPlatformsCommand clear = clears[0];
+            Assert.That(clear.Validate(), Is.Null);
+            clear.Apply(Em, Tick);
+            Assert.That(clear.PlatformsRemoved, Is.EqualTo(2), clear.Reason);
+            Assert.That(clear.TracksRemoved, Is.EqualTo(2), clear.Reason);
+            Assert.That(StationQueries.Any(Em), Is.False);
+            Assert.That(Count<Station>() + Count<StationPart>() + Count<RoadSegment>() + Count<RoadNode>(), Is.EqualTo(0));
+            Assert.That(Money, Is.EqualTo(before + clear.RefundCents));
+
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.Null);
+            Assert.That(undo.Undone, Is.EqualTo(2));
+            Assert.That(Money, Is.EqualTo(before), "what the clearing gave back is paid again");
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(2));
+            Assert.That(Count<RoadNode>(), Is.EqualTo(nodes));
+            Assert.That(Count<Station>(), Is.EqualTo(1));
+
+            Entity backA = ById(idA), backB = ById(idB), backBridge = ById(idBridge), backStation = ById(idStation);
+            Platform nowA = Em.GetComponentData<Platform>(backA), nowB = Em.GetComponentData<Platform>(backB);
+            Assert.That(nowA.Station, Is.EqualTo(backStation));
+            Assert.That(nowB.Station, Is.EqualTo(backStation));
+            Assert.That(Em.GetComponentData<Station>(backStation).Name.ToString(), Is.EqualTo("Rossio"));
+            Assert.That((nowB.From, nowB.To, nowB.Side, nowB.Width, nowB.CostCents), Is.EqualTo((wasB.From, wasB.To, wasB.Side, wasB.Width, wasB.CostCents)));
+            Assert.That((nowA.From, nowA.To, nowA.Side), Is.EqualTo((wasA.From, wasA.To, wasA.Side)));
+            Assert.That(PersistentIds.Of(Em, nowB.Segment), Is.EqualTo(idTrack));
+            Assert.That(math.distance(Em.GetComponentData<RoadSegment>(nowB.Segment).Curve.D, curve.D), Is.LessThan(1e-3f));
+            Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, nowB.Segment)), Is.EqualTo(50), "signed as it was");
+            Assert.That(StationEditor.LinksOf(Em, backBridge), Is.EquivalentTo(new[] { backA, backB }));
+            Assert.That(RoadNetworkEditor.FindSegment(Em, new float3(100f, 0f, 40f), 1f, out _), Is.EqualTo(nowB.Segment), "found on the map again");
+            RoadSegment laid = Em.GetComponentData<RoadSegment>(nowB.Segment);
+            Assert.That(Em.GetBuffer<NodeSegment>(laid.Start).Length, Is.EqualTo(1));
+
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours), "once only");
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void APlatformTheRectangleCutsStaysWithItsTrack()
+        {
+            Draw(0f, Left);
+            // All of the track, and the platform but for its back.
+            AreaBulldoze.Found found = AreaBulldoze.Find(Em, AreaSelection.Drag(-50f, -50f, 700f, 5f));
+            Assert.That(found.Items, Is.Empty);
+            Assert.That(found.PlatformsStay, Is.EqualTo(1));
+
+            // All of the platform, and part of its track: the platform goes, the track stays.
+            found = AreaBulldoze.Find(Em, AreaSelection.Drag(280f, -50f, 470f, 50f));
+            List<ClearPlatformsCommand> clears = Commands<ClearPlatformsCommand>(found);
+            Assert.That(clears.Count, Is.EqualTo(1));
+            Assert.That(clears[0].Tracks, Is.Empty);
+            clears[0].Apply(Em, Tick);
+            Assert.That(StationQueries.Any(Em), Is.False);
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(1));
+
+            UndoOf(clears[0], Tick).Apply(Em, Tick);
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void APlatformALineStopsAtStaysWithItsTrack()
+        {
+            Entity platform = Draw(0f, Left);
+            Entity station = Em.GetComponentData<Platform>(platform).Station;
+            Entity line = Em.CreateEntity(typeof(BusLine));
+            PersistentIds.Assign(Em, line);
+            Em.SetComponentData(line, new BusLine
+            {
+                Number = 7, Buses = 1, Shape = (byte)LineShape.Loop, VehicleType = new FixedString32Bytes(TransitVehicleCatalog.DefaultFor(TransitMode.HeavyRail).Id),
+                Operator = new FixedString32Bytes(TransitOperator.MunicipalId),
+            });
+            Em.AddBuffer<BusLineStop>(line).Add(new BusLineStop { Stop = station });
+            LinePlatforms.Refresh(Em, line);
+            Assert.That(LinePlatforms.LinesAt(Em, platform), Is.EqualTo(new[] { 7 }));
+
+            AreaBulldoze.Found found = AreaBulldoze.Find(Em, All);
+            Assert.That(found.Items, Is.Empty);
+            Assert.That(found.PlatformsStay, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ALandmarksPlatformStaysWithItsTrack()
+        {
+            StationEditor.CreatePlatform(Em, Track(0f), From, To, Left, Width, PlatformKind.Heavy, new PlatformOptions { Exempt = true });
+            AreaBulldoze.Found found = AreaBulldoze.Find(Em, All);
+            Assert.That(found.Items, Is.Empty);
+            Assert.That(found.PlatformsStay, Is.EqualTo(1));
+
+            // Even when the command names it.
+            var named = new ClearPlatformsCommand(new[] { PlatformBuilds.DeckMiddle(Em, StationQueries.Platforms(Em)[0]) }, new[] { new float3(100f, 0f, 0f) });
+            named.Apply(Em, Tick);
+            Assert.That(named.Taken, Is.Null);
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ATrackBuiltInItsPlaceSinceRefusesTheUndoWhole()
+        {
+            Draw(0f, Left);
+            ClearPlatformsCommand clear = Commands<ClearPlatformsCommand>(AreaBulldoze.Find(Em, All))[0];
+            clear.Apply(Em, Tick);
+            RestorePlatformsCommand undo = UndoOf(clear, Tick);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(200f, 0f, -80f), new float3(200f, 0f, 80f)), TerraformContext.ScenarioEditor, out _), Is.EqualTo(1));
+            long money = Money;
+            undo.Apply(Em, Tick);
+            Assert.That(undo.Reason, Is.EqualTo(RoadNetworkEditor.BuiltInTheWay));
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(1), "only the new road");
+            Assert.That(StationQueries.Any(Em), Is.False);
+            Assert.That(Money, Is.EqualTo(money));
+        }
+
+        [Test]
+        public void AnIslandGoesWholeAndComesBackWhole()
+        {
+            Track(0f);
+            Track(-14f);
+            var draw = new DrawIslandCommand(new float3(340f, 0f, 0f), new float3(340f, 0f, -14f), From, To, Right, 6f, 0, TerraformContext.ScenarioEditor, editor: true);
+            draw.Apply(Em, Tick);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            ulong near = PersistentIds.Of(Em, draw.Platform), far = PersistentIds.Of(Em, IslandFaces.Other(Em, draw.Platform));
+
+            List<ClearPlatformsCommand> clears = Commands<ClearPlatformsCommand>(AreaBulldoze.Find(Em, All));
+            Assert.That(clears.Count, Is.EqualTo(1));
+            clears[0].Apply(Em, Tick);
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(0), clears[0].Reason);
+            UndoOf(clears[0], Tick).Apply(Em, Tick);
+            Assert.That(ById(near), Is.Not.EqualTo(Entity.Null));
+            Assert.That(IslandFaces.Other(Em, ById(near)), Is.EqualTo(ById(far)));
+        }
+    }
+}

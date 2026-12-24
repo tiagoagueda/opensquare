@@ -2243,6 +2243,8 @@ platforms it links; its jobs, upkeep and noise come from its kind
   crossing over the platform itself, road or rail) is refused: "This would
   cross a platform on the level". A bridge or tunnel passes when it clears
   the platform's track by 4.5 m (`PlatformGuard.CrossingRefusal`).
+- The area bulldozer takes a station's platforms and their track in one go, and
+  its undo brings them back whole (#1580; [ROADS.md](ROADS.md), "Clearing an area").
 - Bulldozing track beside a platform is refused until the platform is
   removed, and so is every other edit that would take the track away: a
   roundabout laid over it, undoing the build of track a platform was drawn

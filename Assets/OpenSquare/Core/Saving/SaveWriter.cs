@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Saving
         /// <summary>The id of the section writing, named in a warning about a dropped reference.</summary>
         internal string Section;
 
+        /// <summary>When set, the only entities <see cref="Owned"/> gives: a few written on their own (<see cref="PieceSave"/>, #1580).</summary>
+        internal HashSet<Entity> Only;
+
         internal SaveWriter(EntityManager em, Stream stream, List<string> warnings)
         {
             EntityManager = em;
@@ -96,6 +99,7 @@ namespace OpenSquare.Core.Saving
             var order = new List<(ulong Id, Entity Entity)>(entities.Length);
             for (int i = 0; i < entities.Length; i++)
             {
+                if (Only != null && !Only.Contains(entities[i])) continue;
                 order.Add((ids[i].Value, entities[i]));
             }
 

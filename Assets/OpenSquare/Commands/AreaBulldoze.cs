@@ -35,12 +35,13 @@ namespace OpenSquare.Commands
     /// with it). Natural woodland is taken only with a state permit (M13
     /// wave 2, <see cref="WoodlandPermit"/>): it is one item for the whole
     /// rectangle, and the tool leaves it out, with the reason, for a player who
-    /// has no permit. A landmark's own deck and lines are left alone.
+    /// has no permit. A landmark's own deck and lines are left alone. Drawn
+    /// platforms go with the track beside them (<see cref="AreaBulldozePlatforms"/>, #1580).
     /// </summary>
     public static class AreaBulldoze
     {
         /// <summary>The point commands reach no further than this from the thing they name, metres.</summary>
-        const float PickRadius = 0.1f;
+        internal const float PickRadius = 0.1f;
 
         /// <summary>Where along a line to point at it: the middle first, then further along if something else is there.</summary>
         static readonly float[] s_PickAt = { 0.5f, 0.35f, 0.65f, 0.2f, 0.8f };
@@ -101,6 +102,10 @@ namespace OpenSquare.Commands
             /// <summary>Natural woodland inside the rectangle that stays because it is protected (a reserve), stands.</summary>
             public int ProtectedWoodland;
 
+            /// <summary>Drawn platforms that stay, with their track: lines stop at them, they are a landmark's, or they are not wholly inside (#1580).</summary>
+            public int PlatformsStay => Staying.Count;
+            internal readonly HashSet<Entity> Staying = new HashSet<Entity>();
+
             public int Count(DemolitionFilter kind)
             {
                 int n = 0;
@@ -137,7 +142,10 @@ namespace OpenSquare.Commands
             AddOilPipelines(area, found);
             AddTransport(em, area, found);
             AddWaterworks(area, found);
-            AddRoads(em, area, found);
+            var platforms = new HashSet<Entity>();
+            var tracks = new HashSet<Entity>();
+            AreaBulldozePlatforms.Add(em, area, found, ActsAsState, platforms, tracks); // before the roads: track goes once its platforms have (#1580)
+            AddRoads(em, area, found, platforms, tracks);
             AddBuildings(em, area, found);
             AddPlacedAssets(em, area, found);
             AddGalleries(em, area, found); // after the lines: a gallery goes once empty
@@ -178,37 +186,60 @@ namespace OpenSquare.Commands
 
         static Bezier3 Point(float3 p) => new Bezier3(p, p, p, p);
 
-        static void AddRoads(EntityManager em, in AreaSelection area, Found found)
+        /// <summary>Whether all of a curve is inside, looked at in five places.</summary>
+        internal static bool AllOf(in AreaSelection area, in Bezier3 curve)
         {
-            TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
+            for (int k = 0; k <= 4; k++)
+            {
+                if (!Inside(area, curve.Position(k / 4f))) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>A point that names this segment and no other lying on it; false when there is none.</summary>
+        internal static bool PointOn(EntityManager em, Entity segment, in Bezier3 curve, out float3 point)
+        {
+            point = default;
+            foreach (float t in s_PickAt)
+            {
+                point = curve.Position(t);
+                if (RoadNetworkEditor.FindSegment(em, point, PickRadius, out _) == segment) return true;
+            }
+
+            return false;
+        }
+
+        static void AddRoads(EntityManager em, in AreaSelection area, Found found, HashSet<Entity> platforms, HashSet<Entity> tracks)
+        {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             for (int i = 0; i < entities.Length; i++)
             {
                 Bezier3 curve = segments[i].Curve;
-                bool inside = true;
-                for (int k = 0; k <= 4 && inside; k++) inside = Inside(area, curve.Position(k / 4f));
-                if (!inside || RoadNetworkEditor.IsLandmarkDeck(em, entities[i])) continue;
+                if (tracks.Contains(entities[i]) || !AllOf(area, curve) || RoadNetworkEditor.IsLandmarkDeck(em, entities[i])) continue;
 
-                float3 middle = curve.Position(0.5f);
-                float ground = map != null ? map.HeightAt(middle.xz) : 0f;
-                bool tunnel = segments[i].InTunnelAt(0.5f, ground, UndergroundTunnels.TunnelFrom(em, entities[i]));
-                DemolitionFilter kind = tunnel ? DemolitionFilter.Underground : DemolitionFilter.Roads;
-
-                bool named = false;
-                foreach (float t in s_PickAt)
+                // Track beside a platform that stays cannot go (#1388, A8).
+                bool kept = false;
+                foreach (Entity p in Simulation.Stations.PlatformGuard.Guarded(em, entities[i]))
                 {
-                    float3 p = curve.Position(t);
-                    if (RoadNetworkEditor.FindSegment(em, p, PickRadius, out _) != entities[i]) continue;
-                    found.Items.Add(new Item(kind, new BulldozeRoadCommand(p, PickRadius) { AsState = ActsAsState }, curve,
-                        SegmentCrossSection.HalfWidth(em, entities[i])));
-                    named = true;
-                    break;
+                    if (platforms.Contains(p)) continue;
+                    kept = true;
+                    found.Staying.Add(p);
                 }
 
-                // A tunnel right under a road (or the other way round): the one a point finds goes first, the other next time.
-                if (!named) found.Hidden++;
+                if (kept) continue;
+                if (PointOn(em, entities[i], curve, out float3 point))
+                {
+                    found.Items.Add(new Item(AreaBulldozePlatforms.KindOf(em, entities[i]), new BulldozeRoadCommand(point, PickRadius) { AsState = ActsAsState }, curve,
+                        SegmentCrossSection.HalfWidth(em, entities[i])));
+                }
+                else
+                {
+                    // A tunnel right under a road (or the other way round): the one a point finds goes first, the other next time.
+                    found.Hidden++;
+                }
             }
         }
 

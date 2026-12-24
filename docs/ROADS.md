@@ -1439,6 +1439,7 @@ rectangle, then the tool.
 | Filter | What it takes | Command |
 | --- | --- | --- |
 | Roads | Roads and tracks on the ground or on structures, wholly inside | `BulldozeRoadCommand` |
+| Roads (drawn platforms) | Drawn platforms with their whole deck inside, an island both faces (#1580), each station's in one go with the track beside them that is wholly inside; those underground go with the Underground filter. They have no filter of their own | `ClearPlatformsCommand` |
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
@@ -1456,6 +1457,15 @@ confirmation removes at most 500 things (`AreaSelection.MaxItems`); drag again
 for the rest. Where one thing lies exactly on another (a tunnel under a road
 along the same line, a tree and a prop at one point), only the one a command
 can name goes, and the panel counts the other.
+
+**Drawn platforms** (#1580, `AreaBulldozePlatforms`). A platform lines stop at
+stays, as when it is removed by hand, and so does a landmark's and one the
+rectangle cuts; the track beside a platform that stays stays too, and the panel
+counts them. Where the platform goes and its track is not wholly inside, or is
+not the player's to take, only the platform goes. The parts on a platform go with
+it, and its station when it has none left. Platforms give nothing back; their
+track is refunded as any. Monorail stations' platforms and those of old stations
+go with their station (Stops and stations).
 
 The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
 roads give back, what buying back each facility under a project concession costs
@@ -1499,7 +1509,17 @@ stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 nothing: undo is free within the minute, like every undo. Taking them down gave
 no money back, so building them again for nothing leaves the city's money as it
 was before the bulldoze (the commands' `Free` flag; never sent); what hung on them does not come back (a stop's lines, a wall's
-gates, a canal's locks and gates). Each of the four is its own undo entry, so
+gates, a canal's locks and gates). A street stop drawn along its street comes
+back as drawn (#1552), with its stretch, layout, berths, boarding, price and own
+crossing: every machine keeps the drawing with the undo's proof as the stop goes
+(`StreetStopDrawings`, `UndoLedger`). Where its street has changed or another stop
+was drawn there since, it is an ordinary stop. Drawn platforms (kind 52, #1580,
+`RestorePlatformsCommand`), each station's as one entry, come back whole with the
+track that went with them: the track laid again as it was
+(`RoadNetworkEditor.LayAgain`), the station, its platforms, its parts and their
+links (`ClearedPlatforms`); what the track gave back is paid again, and it is
+refused where something was built in the track's way since. Each kind is its own
+undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed
 road or line is paid and refunded as a demolition. After the minute nothing
@@ -1508,7 +1528,7 @@ hand can be undone for a minute after building them, with their price back (see
 [UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
 cost. Roundabouts and the other road tools have no undo.
 
-Not yet: putting back roads, buildings and the rest.
+Not yet: putting back other roads and tracks, buildings and the rest.
 
 ## Roundabouts
 

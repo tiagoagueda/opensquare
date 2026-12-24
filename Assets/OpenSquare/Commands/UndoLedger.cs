@@ -85,6 +85,7 @@ namespace OpenSquare.Commands
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
+            || undo is RestorePlatformsCommand // cleared platforms (#1580): what they were is only in the undo
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
                 || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3); // an old stop drawn again (#1401): where it stood is only in the undo
