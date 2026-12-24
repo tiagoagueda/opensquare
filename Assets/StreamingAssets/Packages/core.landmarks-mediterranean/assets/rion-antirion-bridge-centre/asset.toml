@@ -29,8 +29,8 @@ unique = true
 real_name = "Γέφυρα Ρίου–Αντιρρίου"
 
 [location]
-latitude = 38.3204483
-longitude = 21.773325
+latitude = 38.3204476
+longitude = 21.7733254
 heading_deg = 336.69
 osm = "way/1313119980"
 

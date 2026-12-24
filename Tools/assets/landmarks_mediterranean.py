@@ -114,7 +114,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
+from landmark_kit import GAME_PER_DEGREE, Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -1243,10 +1243,11 @@ def rion_deck_y(s):
 
 
 def rion_place(s_mid):
-    """The lat/lon of the point s_mid metres from the Rio end along the bridge (its middle is the middle of the two ends)."""
+    """The lat/lon of the point s_mid metres from the Rio end along the bridge (its middle is the middle of the two ends): in
+    the game's metres and along the heading as the assets keep it, so that the pieces meet (#1594)."""
     d = s_mid - RION_TOTAL / 2
-    h = math.radians(RION_HEADING)
-    per = math.pi / 180 * 6371000.0
+    h = math.radians(round(RION_HEADING, 2))
+    per = GAME_PER_DEGREE
     return (RION_CENTRE[0] + d * math.cos(h) / per, RION_CENTRE[1] + d * math.sin(h) / (per * math.cos(math.radians(RION_CENTRE[0]))))
 
 

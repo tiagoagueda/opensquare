@@ -24,6 +24,10 @@ from europe_starter import num
 
 EARTH_R = 6371000.0
 PER_DEGREE = math.pi / 180 * EARTH_R   # metres in a degree of latitude, as the map importer projects
+GAME_PER_DEGREE = 111320.0             # and on the game's map (AssetLocation.MetresPerDegree)
+# A bridge in several pieces is laid out in the game's metres, 0.11 per cent longer than PER_DEGREE's, or two pieces
+# placed by their [location] stand up to 2.6 m apart where they join (#1594).
+GAME_SCALE = GAME_PER_DEGREE / PER_DEGREE
 
 
 def coord(v):
@@ -39,6 +43,18 @@ def rows(points):
 def move(lat, lon, east, north):
     """The point east and north metres from (lat, lon), by the map importer's projection."""
     return lat + north / PER_DEGREE, lon + east / (PER_DEGREE * math.cos(math.radians(lat)))
+
+
+def stretch(m, lights, by=GAME_SCALE):
+    """A piece of a bridge drawn along Z in PER_DEGREE's metres, made as long as it is on the game's map; its lights too."""
+    for pos, _, _ in m.parts.values():
+        pos[:] = [(x, y, round(z * by, 4) + 0.0) for x, y, z in pos]
+    lights[:] = [(k, x, y, round(z * by, 2) + 0.0) for k, x, y, z in lights]
+
+
+def game_origin(mid, at):
+    """What origin_at() gave for a piece about `mid`, its shift taken as the game's metres."""
+    return tuple(m + (o - m) / GAME_SCALE for m, o in zip(mid, at))
 
 
 def lerp_table(table, t):
