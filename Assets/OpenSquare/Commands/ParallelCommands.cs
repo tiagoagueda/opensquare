@@ -27,7 +27,7 @@ namespace OpenSquare.Commands
     /// All or nothing: if any strand cannot be built, nothing is.
     /// Rail strands wait for the rail network: they are counted, not built.
     /// </summary>
-    public sealed class BuildParallelCommand : ISimCommand, IIssuedCommand, IMultiGovernedCommand, IValidatedCommand
+    public sealed class BuildParallelCommand : ISimCommand, IIssuedCommand, IMultiGovernedCommand, IValidatedCommand, IOwnedCommand
     {
         /// <summary>
         /// The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500):
@@ -58,8 +58,37 @@ namespace OpenSquare.Commands
             }
 
             if (road) yield return Permissions.RoadsBuild;
-            if (utility) yield return Permissions.UtilitiesBuild;
+            // A regional layer's lines are the region's to build, as a line drawn on its own (issue #1408).
+            if (utility) yield return RegionalNetworks.Route(Permissions.UtilitiesBuild, () => OnRegionalLayer());
             if (props) yield return Permissions.PropsPlace;
+        }
+
+        bool OnRegionalLayer()
+        {
+            foreach (ParallelStrand s in Template.Strands)
+            {
+                if (s?.Kind == StrandKind.Utility && UtilityCatalog.Line(s.Preset) is LineType l && RegionalNetworks.IsRegional(l.Layer)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The concessionaires of the layers it lays lines in (issue #1410), when it lays nothing but lines, as a line
+        /// drawn on its own (a line that follows a road, issue #696).
+        /// </summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em)
+        {
+            var owners = new List<string>();
+            if (Template?.Strands == null) return owners;
+            foreach (ParallelStrand s in Template.Strands)
+            {
+                if (s == null) continue;
+                if (s.Kind != StrandKind.Utility) return System.Array.Empty<string>();
+                if (UtilityCatalog.Line(s.Preset) is LineType l) owners.AddRange(CommandOwners.UtilityLayer(em, l.Layer));
+            }
+
+            return owners;
         }
 
         /// <summary>Who asked: road strands of the state's roads are only built for the state's office.</summary>
@@ -81,6 +110,12 @@ namespace OpenSquare.Commands
         /// on it (offset 0) are not built again, the others go beside it.
         /// </summary>
         public readonly bool AlongExisting;
+
+        /// <summary>The two ends of every line span built, pair after pair, for undo (issue #696); used only when it laid nothing but lines.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
+        /// <summary>What the city paid for the line spans, cents.</summary>
+        public long LinesPaidCents { get; private set; }
 
         public int RoadSegments { get; private set; }
         public int LineSpans { get; private set; }
@@ -190,10 +225,11 @@ namespace OpenSquare.Commands
                     case StrandKind.Utility:
                         LineType type = UtilityCatalog.Line(p.Strand.Preset);
                         bool cityRuns = !Editor && UtilityEditor.OperatorOf(em, type.Layer) != UtilityOperator.Concession;
-                        for (int i = 1; i < p.Joints.Count; i++)
+                        List<float3> joints = LineJoints(em, type, p);
+                        for (int i = 1; i < joints.Count; i++)
                         {
-                            float3 a = Ground(p.Joints[i - 1]), b = Ground(p.Joints[i]);
-                            string why = UtilityEditor.CheckLine(em, type, a, b, Editor);
+                            float3 a = joints[i - 1], b = joints[i];
+                            string why = UtilityEditor.WithEndpointSnap(JointSnap, () => UtilityEditor.CheckLine(em, type, a, b, Editor));
                             if (why != null)
                             {
                                 // TRANSLATORS: A text in the build parallel command. {0} is the index; {1} is the t
@@ -303,18 +339,48 @@ namespace OpenSquare.Commands
         void BuildLineStrand(EntityManager em, StrandPlan p)
         {
             LineType type = UtilityCatalog.Line(p.Strand.Preset);
-            // The ends join what is near (not a sibling strand); the joints in between join only each other.
-            float ends = (float)System.Math.Min(p.SnapRadius, UtilityEditor.SnapRadius);
-            for (int i = 1; i < p.Joints.Count; i++)
+            List<float3> joints = LineJoints(em, type, p);
+            var ends = new List<float3>(UndoPoints);
+            for (int i = 1; i < joints.Count; i++)
             {
-                float3 a = Ground(p.Joints[i - 1]), b = Ground(p.Joints[i]);
-                float radius = i == 1 || i == p.Joints.Count - 1 ? ends : 0.05f;
+                float3 a = joints[i - 1], b = joints[i];
                 long cost = 0;
-                Entity line = UtilityEditor.WithEndpointSnap(radius, () => UtilityEditor.BuildLine(em, type, a, b, Editor, out _, out cost));
+                Entity line = UtilityEditor.WithEndpointSnap(JointSnap, () => UtilityEditor.BuildLine(em, type, a, b, Editor, out _, out cost));
                 if (line == Entity.Null) continue;
                 LineSpans++;
-                PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor);
+                long paid = PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor);
+                LinesPaidCents += paid;
+                NetworkBuilt.Stamp(em, line, paid); // its build day and price (#902)
+                UtilityLine built = em.GetComponentData<UtilityLine>(line);
+                ends.Add(em.GetComponentData<UtilityPoint>(built.A).Position);
+                ends.Add(em.GetComponentData<UtilityPoint>(built.B).Position);
             }
+
+            UndoPoints = ends.ToArray();
+        }
+
+        /// <summary>How near two joints are one, metres: the spans of a strand join each other and nothing beside them.</summary>
+        const float JointSnap = 0.05f;
+
+        /// <summary>
+        /// The joints of a line strand on the ground: its two ends moved onto what they join there (not a sibling
+        /// strand's), those in between as planned, so that a pole of another line beside them never takes one and
+        /// breaks the strand (issue #696). An end moves no further than leaves its span long enough to build.
+        /// </summary>
+        static List<float3> LineJoints(EntityManager em, LineType type, StrandPlan p)
+        {
+            var joints = new List<float3>(p.Joints.Count);
+            foreach (PlanarPoint j in p.Joints) joints.Add(Ground(j));
+            int last = joints.Count - 1;
+            if (last < 1) return joints;
+            float ends = (float)System.Math.Min(p.SnapRadius, UtilityEditor.SnapRadius);
+            float share = last == 1 ? 0.5f : 1f;
+            float3 a = joints[0], b = joints[last];
+            float first = (math.distance(a.xz, joints[1].xz) - UtilityEditor.MinLineLength) * share;
+            float final = (math.distance(b.xz, joints[last - 1].xz) - UtilityEditor.MinLineLength) * share;
+            joints[0] = UtilityEditor.JoinedEnd(em, type, a, math.clamp(first, JointSnap, ends));
+            joints[last] = UtilityEditor.JoinedEnd(em, type, b, math.clamp(final, JointSnap, ends));
+            return joints;
         }
 
         static float3 Ground(PlanarPoint p)

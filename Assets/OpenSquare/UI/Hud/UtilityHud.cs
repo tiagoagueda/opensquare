@@ -274,6 +274,21 @@ namespace OpenSquare.UI
                     ModulesAfter(family, group, order);
                 }
 
+                // A line clicked beside a road follows it (#696): the switch, while a line is in hand.
+                if (UtilityFamilies.Keys.Any(f => f != UtilityFamilies.Demand && GroupOf(UtilityFamilies.KindOf(f)) == group))
+                {
+                    var follow = new HudMenuOption
+                    {
+                        Id = "utility.follow." + remove.ToString().ToLowerInvariant(), Group = group, Row = "precision", Order = 100_000,
+                        // TRANSLATORS: A switch in the utility menus: a line drawn beside a road runs along it. Short text: keep the translation short too
+                        Name = "Follow roads", LucideIcon = "route",
+                        IsSelected = () => tool.FollowRoads, Select = () => tool.FollowRoads = !tool.FollowRoads,
+                        Shown = () => tool != null && tool.CurrentMode == UtilityTool.Mode.Line,
+                    };
+                    s_OptionIds.Add(follow.Id);
+                    HudRegistry.Register(follow);
+                }
+
                 if (group == power) Family(UtilityTool.GalleryFamily, "power.gallery", group, order);
                 if (group == water) Family(UtilityTool.GalleryFamily, "water.gallery", group, order);
 

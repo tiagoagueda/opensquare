@@ -216,6 +216,16 @@ goes 1 m beyond the road's edge. The parallel tool's snapping and its rule
 that a strand is all or nothing apply. Undo: the parallel command has none
 today, and v1 leaves that as it is. Effort S to M.
 
+**Built** (#696, wave 13): as above, with the verge path worked out in the tool
+(`RoadChain`, `RoadVerge`) and sent as the guide of a strand at offset 0, so
+that the line can also leave the road where the drag does. Undo takes the
+whole line back, as it does a line drawn from point to point (#902). See
+[PARALLEL.md](../PARALLEL.md), "Following a road".
+
+**#704 Placement along curves** (wave 13): rows of props along a curve or a
+road's kerb (ASSETS.md), and rows of service buildings by Shift-drag
+([SERVICES.md](SERVICES.md)), on the same `RoadChain` and `AlongPath`.
+
 ### #697 Connect to the nearest network (M)
 
 **The player** clicks "Connect" beside a missing network:

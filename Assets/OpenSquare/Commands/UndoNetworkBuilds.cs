@@ -48,7 +48,11 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Undo of a drawn utility line (<see cref="BuildUtilityLineCommand"/>): the line built then between its two ends, with the poles only it held.</summary>
+    /// <summary>
+    /// Undo of a drawn utility line (<see cref="BuildUtilityLineCommand"/>): the line built then between its two ends,
+    /// with the poles only it held. One that follows a road (issue #696, a <see cref="BuildParallelCommand"/> of nothing
+    /// but lines) names every span by its two ends, pair after pair, and goes as a whole.
+    /// </summary>
     sealed class UtilityLineUndo : IUndoKind
     {
         public UndoKind Kind => UndoKind.UtilityLine;
@@ -57,18 +61,24 @@ namespace OpenSquare.Commands
             command is BuildUtilityLineCommand line && line.Built != Entity.Null && line.UndoPoints.Length == 2
                 ? new UndoEntry<UndoBuildCommand>(UndoKind.UtilityLine, 1, now, line.CostCents,
                     UndoBuildCommand.ForPlaces(UndoKind.UtilityLine, builtMs, builtTick, line.UndoPoints))
+            : command is BuildParallelCommand along && along.LineSpans > 0 && along.RoadSegments == 0 && along.PropsPlaced == 0
+                ? new UndoEntry<UndoBuildCommand>(UndoKind.UtilityLine, 1, now, along.LinesPaidCents,
+                    UndoBuildCommand.ForPlaces(UndoKind.UtilityLine, builtMs, builtTick, along.UndoPoints))
                 : null;
 
-        /// <summary>The line built at the undo's millisecond with these two ends, or Entity.Null.</summary>
-        static Entity Find(EntityManager em, UndoBuildCommand undo, out NetworkBuilt built)
+        /// <summary>The most spans one build lays: every strand of a template, each as many as its path has pieces at most.</summary>
+        const int MaxSpans = 4096;
+
+        /// <summary>The lines built at the undo's millisecond between its pairs of ends, each once, in the order of the pairs.</summary>
+        static List<(Entity line, NetworkBuilt built)> Find(EntityManager em, UndoBuildCommand undo)
         {
-            built = NetworkBuilt.Unknown;
-            if (undo.Points == null || undo.Points.Length != 2)
+            var found = new List<(Entity, NetworkBuilt)>();
+            if (undo.Points == null || undo.Points.Length < 2 || undo.Points.Length % 2 != 0 || undo.Points.Length > 2 * MaxSpans)
             {
-                return Entity.Null;
+                return found;
             }
 
-            float3 p = undo.Points[0], q = undo.Points[1];
+            var then = new List<(Entity line, NetworkBuilt built, float3 a, float3 b)>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>(), ComponentType.ReadOnly<NetworkBuilt>());
             using NativeArray<Entity> lines = query.ToEntityArray(Allocator.Temp);
             foreach (Entity e in lines)
@@ -76,40 +86,54 @@ namespace OpenSquare.Commands
                 if (!NetworkUndo.BuiltThen(em, e, undo, out NetworkBuilt b)) continue;
                 UtilityLine l = em.GetComponentData<UtilityLine>(e);
                 if (!em.Exists(l.A) || !em.Exists(l.B)) continue;
-                float3 a = em.GetComponentData<UtilityPoint>(l.A).Position, c = em.GetComponentData<UtilityPoint>(l.B).Position;
-                if (BuildRecords.SameEnds(a.x, a.z, c.x, c.z, p.x, p.z, q.x, q.z))
-                {
-                    built = b;
-                    return e;
-                }
+                then.Add((e, b, em.GetComponentData<UtilityPoint>(l.A).Position, em.GetComponentData<UtilityPoint>(l.B).Position));
             }
 
-            return Entity.Null;
+            for (int i = 0; i + 1 < undo.Points.Length; i += 2)
+            {
+                float3 p = undo.Points[i], q = undo.Points[i + 1];
+                int at = then.FindIndex(t => BuildRecords.SameEnds(t.a.x, t.a.z, t.b.x, t.b.z, p.x, p.z, q.x, q.z));
+                if (at < 0) continue;
+                found.Add((then[at].line, then[at].built));
+                then.RemoveAt(at);
+            }
+
+            return found;
         }
 
         public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
         {
             // Another level's line needs that level's permission, as a bulldozer there.
-            Entity line = Find(em, undo, out _);
-            LineType type = line == Entity.Null ? null : UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
             // A regional layer's line is the region's to undo while it is played (issue #1409).
-            yield return Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid
-                : RegionalNetworks.Route(Permissions.UtilitiesRemove, () => type != null && RegionalNetworks.IsRegional(type.Layer));
+            var needed = new List<string>();
+            foreach ((Entity line, NetworkBuilt _) in Find(em, undo))
+            {
+                LineType type = UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
+                string permission = Transmission.StateOwns(UtilityRules.Current, type) ? Permissions.StateGrid
+                    : RegionalNetworks.Route(Permissions.UtilitiesRemove, () => type != null && RegionalNetworks.IsRegional(type.Layer));
+                if (!needed.Contains(permission)) needed.Add(permission);
+            }
+
+            if (needed.Count == 0) needed.Add(Permissions.UtilitiesRemove);
+            return needed;
         }
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
 
         public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
         {
-            Entity line = Find(em, undo, out NetworkBuilt built);
-            if (line == Entity.Null || !UtilityEditor.RemoveLine(em, line))
+            int undone = 0;
+            long refund = 0;
+            foreach ((Entity line, NetworkBuilt built) in Find(em, undo))
             {
-                return default;
+                if (!UtilityEditor.RemoveLine(em, line)) continue;
+                undone++;
+                refund += NetworkUndo.Refund(built, undo.Editor, "refund:utilities");
             }
 
-            long refund = NetworkUndo.Refund(built, undo.Editor, "refund:utilities");
+            if (undone == 0) return default;
             GameSession.UtilitySpent -= refund / 100.0;
-            return new UndoOutcome(1, refund);
+            return new UndoOutcome(undone, refund);
         }
     }
 

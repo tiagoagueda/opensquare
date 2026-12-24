@@ -984,7 +984,7 @@ take back by where it is and when it was built, never by entity ids:
 - zoning by cells, what each was and what was painted: a cell zoned again
   since stays;
 - props and service buildings by their ids, which every machine gives alike;
-- utility lines by their two ends, and utility buildings, stops, depots and
+- utility lines by their two ends (every span's, for one that follows a road, #696), and utility buildings, stops, depots and
   car parks by where they stand, with the calendar millisecond they were
   built (`NetworkBuilt`, saved; issue #902).
 - network piece edits (#435, `UndoNetworkEditCommand`) by each piece's

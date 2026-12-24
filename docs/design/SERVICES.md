@@ -199,8 +199,17 @@ clients taken at the month's assignment out of its room (capacity times
 staffing), staff at work, upkeep, reach, its effects, and a button to
 pull it down.
 
-Not yet: dragging a row of buildings, snapping to a road's edge (the
-building faces the road but is not moved onto it), the reach drawn as one
+**A row of them** (#704): Shift and drag puts up the building at regular
+spacing (its width and a gap of 4 m, `[` and `]` for 2 m less or more, at
+most 32, as many builds as undo keeps). A drag started on or beside a road runs along its kerb, on the
+cursor's side, 1.5 m clear of the road's edge, through junctions, each facing
+the road; elsewhere it runs straight. Each spot is checked and paid for on its
+own (`ServiceTool.Row.cs`): the ones that will not do are outlined red and
+left out, as are those the money does not reach. A service the state runs is
+placed one at a time. (#704)
+
+Not yet: snapping a single building to a road's edge (it faces the road but is
+not moved onto it), the reach drawn as one
 shape rather than overlapping rings, a forecast of who would get its
 places (the preview counts reach, not the capacity-limited assignment),
 and an upgrade or relocate action.
