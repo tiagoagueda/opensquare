@@ -242,6 +242,10 @@ namespace OpenSquare.Tests
                 @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
                 @"Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));",
             }),
+            ["Traffic/TrafficPresenter.StopSignals.cs"] = ("the steel of a tram stop signal's mast (#1561)", new[]
+            {
+                @"m_StopSignalSteel.Draw(new RenderParams(CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f)))",
+            }),
             ["Traffic/TrafficPresenter.TramSignals.cs"] = ("tram signal heads (#1259, #1297): a black plate, white, yellow or red lamps as in the street", new[]
             {
                 @"Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));",

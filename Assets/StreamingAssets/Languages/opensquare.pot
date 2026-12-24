@@ -33060,6 +33060,7 @@ msgid_plural "{0} stands of woodland on protected land stay."
 msgstr[0] ""
 msgstr[1] ""
 
+#. A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
 msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."

@@ -159,8 +159,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the area bulldoze hud. {0} is the count
             if (tool.Found.ProtectedWoodland > 0) lines.Add(Translations.N(tool.Found.ProtectedWoodland, "{0} stand of woodland on protected land stays.", "{0} stands of woodland on protected land stay.",
                 DisplayUnits.Count(tool.Found.ProtectedWoodland)));
+            // TRANSLATORS: A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
             if (tool.Found.PlatformsStay > 0) lines.Add(Translations.N(tool.Found.PlatformsStay,
-                // TRANSLATORS: A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
                 "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside.",
                 "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside.",
                 DisplayUnits.Count(tool.Found.PlatformsStay)));
