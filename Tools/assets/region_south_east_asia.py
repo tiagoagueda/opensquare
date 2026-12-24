@@ -63,24 +63,23 @@ MATERIALS.update({
 # =============================================================================
 
 ASSETS = []
-# Models for the high-rise zones (#1348 decisions, item 5): the default ruleset's residential_tower (200 m, plots 40-80 m,
-# coverage 0.5) and business_district (350 m, plots 40-90 m, coverage 0.7). europe_city's table stops at the old zones,
-# so towers are checked against these limits here.
-HIGH_RISE = {"residential": (200.0, 80.0, 0.5), "commercial": (350.0, 90.0, 0.7)}
-TOWERS = set()
+# The towers (#1348 decisions, item 5) are within the high-rise zones' height, plots and coverage, but not their floor
+# area ratio: the game counts a model's whole footprint, podium included, on every storey, which comes to 10.6 to 13.6
+# (residential_tower allows 10) and 15.04 to 15.6 (business_district allows 15) on the largest plot. So none grows until
+# it is slimmer or lower (#1475 found this: the check that stood here did not look at the ratio).
+GROWS_NOWHERE = {"sea-condo-tower", "sea-twin-condo", "sea-skygarden-tower", "sea-office-tower", "sea-crown-tower"}
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, available="1950",
           basement_levels=1, depth_m=None, footing=None, icon=None, countries=None, centred=False, discontinued=None,
-          tower=False):
+          props_menu=False):
+    """Registers a builder. props_menu: only the props menu puts it up (#1476)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                            households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing,
                            icon=icon, countries=countries, centred=centred, available=available,
-                           discontinued=discontinued, build=fn))
-        if tower:
-            TOWERS.add(id)
+                           discontinued=discontinued, props_menu=props_menu, build=fn))
         return fn
     return wrap
 
@@ -120,7 +119,9 @@ def asset_toml(a, lo, hi):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + region_lines(a["countries"]) + [
+    ] + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + (
+        ["props_menu = true"] if a["props_menu"] else []
+    ) + region_lines(a["countries"]) + [
         f'available = "{a["available"]}"',
     ] + ([f'discontinued = "{a["discontinued"]}"'] if a["discontinued"] else []) + [
         "",
@@ -481,7 +482,7 @@ def tower_glass(m, w, d, n, st, glass="sea_glass_blue", slab="concrete_light"):
 
 @asset("sea-condo-tower", "Residential tower",
        "A thirty-five-storey glazed residential tower on a podium with a swimming-pool deck, as rises over Bangkok, Jakarta, Manila and Kuala Lumpur.",
-       "residential", storeys=35, households=230, jobs=12, zones=["residential"], available="2000", icon="building-2", tower=True)
+       "residential", storeys=35, households=230, jobs=12, zones=["residential"], available="2000", icon="building-2")
 def condo_tower(m):
     w, d, st, n = 34.0, 34.0, 3.2, 35
     m.cbox("concrete_light", 0, 0, w + 10, d + 10, 0.0, 12.0)  # podium: parking and amenities
@@ -501,7 +502,7 @@ def condo_tower(m):
 
 @asset("sea-twin-condo", "Twin residential towers",
        "Two forty-storey residential towers on one podium, one capped flat and one with a raked crown, linked by a sky bridge, as in the new districts of Singapore and Jakarta.",
-       "residential", storeys=40, households=340, jobs=18, zones=["residential"], available="2005", icon="building-2", tower=True)
+       "residential", storeys=40, households=340, jobs=18, zones=["residential"], available="2005", icon="building-2")
 def twin_condo(m):
     w, d, st, n = 24.0, 24.0, 3.2, 40
     m.cbox("concrete_light", 0, 0, 62.0, 30.0, 0.0, 8.0)
@@ -517,7 +518,7 @@ def twin_condo(m):
 
 @asset("sea-skygarden-tower", "Sky-garden tower",
        "A forty-five-storey residential tower whose terraces, planted with trees every few floors, step across its glazed faces, in the manner of the green towers of Singapore.",
-       "residential", storeys=45, households=420, jobs=10, zones=["residential"], available="2012", icon="building-2", tower=True)
+       "residential", storeys=45, households=420, jobs=10, zones=["residential"], available="2012", icon="building-2")
 def skygarden_tower(m):
     w, d, st, n = 38.0, 38.0, 3.3, 45
     m.cbox("concrete_light", 0, 0, w + 6.0, d + 6.0, 0.0, 6.0)
@@ -736,7 +737,7 @@ def science_park(m):
 
 @asset("sea-office-tower", "Office tower",
        "A forty-five-storey glass office tower with a setback crown and a mast, in the manner of the business districts of Jakarta, Bangkok and Singapore.",
-       "office", storeys=45, jobs=3000, zones=["commercial"], available="1990", icon="building-2", tower=True)
+       "office", storeys=45, jobs=3000, zones=["commercial"], available="1990", icon="building-2")
 def office_tower(m):
     w, d, st, n = 40.0, 40.0, 4.0, 45
     m.cbox("concrete_light", 0, 0, w + 12.0, d + 12.0, 0.0, 10.0)  # podium
@@ -751,7 +752,7 @@ def office_tower(m):
 
 @asset("sea-crown-tower", "Crown tower",
        "A fifty-five-storey tower whose upper floors step in tier after tier to a crown with a golden lantern, a skyline landmark of the region's capitals.",
-       "office", storeys=55, jobs=4200, zones=["commercial"], available="1998", icon="building-2", tower=True)
+       "office", storeys=55, jobs=4200, zones=["commercial"], available="1998", icon="building-2")
 def crown_tower(m):
     w, d, st = 38.0, 38.0, 3.9
     m.cbox("concrete_light", 0, 0, w + 10.0, d + 10.0, 0.0, 12.0)
@@ -1228,7 +1229,7 @@ def utility_pole(m):
 
 @prop("sea-bus-stop", "Bus stop shelter",
       "A bench under a corrugated-tin roof on steel posts, open at the front, with a board for the route numbers.",
-      footing=(3.6, 1.8), icon="bus")
+      footing=(3.6, 1.8), icon="bus", props_menu=True)
 def bus_stop(m):
     for x in (-1.6, 1.6):
         for z in (-0.7, 0.7):
@@ -1241,7 +1242,7 @@ def bus_stop(m):
 
 @prop("sea-waste-bin", "Street bin",
       "A round bin with a hinged lid on a short stand, painted in the city's colour.",
-      footing=(0.6, 0.6), centred=True, icon="trash-2")
+      footing=(0.6, 0.6), centred=True, icon="trash-2", props_menu=True)
 def waste_bin(m):
     m.frustum("sea_vehicle_green", 0, 0, 0.28, 0.32, 0.25, 1.0, seg=8)
     m.frustum("paint_grey", 0, 0, 0.34, 0.34, 1.0, 1.08, seg=8)
@@ -1251,7 +1252,7 @@ def waste_bin(m):
 
 @prop("sea-bench", "Street bench",
       "A concrete bench with a timber seat and a back, for a pavement or a plaza.",
-      footing=(1.8, 0.6), icon="armchair")
+      footing=(1.8, 0.6), icon="armchair", props_menu=True)
 def bench(m):
     for x in (-0.8, 0.8):
         m.cbox("concrete_light", x, 0, 0.15, 0.5, 0.0, 0.45)
@@ -1261,7 +1262,7 @@ def bench(m):
 
 @prop("sea-food-cart", "Food cart",
       "A street-food cart on two wheels with a glass case, a gas burner, a bright umbrella and a few stools beside it.",
-      footing=(2.6, 1.8), icon="soup")
+      footing=(2.6, 1.8), icon="soup", props_menu=True)
 def food_cart(m):
     m.box("sea_teak", -1.0, 1.0, 0.7, 0.8, -0.5, 0.5)
     m.box("paint_silver", -1.0, 1.0, 0.8, 1.2, -0.5, 0.5)
@@ -1279,7 +1280,7 @@ def food_cart(m):
 
 @prop("sea-shrine", "Spirit house",
       "A small gilded house on a pillar by the roadside or a shopfront, with offerings of flowers and incense before it, a local fixture from Thailand to Indonesia.",
-      footing=(1.6, 1.6), centred=True, icon="home")
+      footing=(1.6, 1.6), centred=True, icon="home", props_menu=True)
 def shrine(m):
     m.cbox("concrete_light", 0, 0, 1.4, 1.4, 0.0, 0.25)
     m.cbox("concrete_light", 0, 0, 0.28, 0.28, 0.25, 1.7)
@@ -1294,7 +1295,7 @@ def shrine(m):
 
 @prop("sea-coconut-palm", "Coconut palm",
       "A tall, slightly leaning coconut palm with a crown of long fronds and a cluster of nuts, about 14 m.",
-      footing=(1.2, 1.2), icon="palmtree")
+      footing=(1.2, 1.2), icon="palmtree", props_menu=True)
 def coconut_palm(m):
     pts = [(0.0, 0.0), (0.25, 3.5), (0.55, 7.0), (0.95, 10.5), (1.35, 13.2)]
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -1311,7 +1312,7 @@ def coconut_palm(m):
 
 @prop("sea-rain-tree", "Rain tree",
       "A great spreading shade tree with a short trunk and a broad flat crown, the tree of avenues, markets and village squares across the region, about 16 m high and 22 m across.",
-      footing=(1.4, 1.4), centred=True, icon="tree-deciduous")
+      footing=(1.4, 1.4), centred=True, icon="tree-deciduous", props_menu=True)
 def rain_tree(m):
     m.frustum("bark", 0, 0, 0.9, 0.6, 0.0, 4.5, seg=8)
     for a in range(5):
@@ -1915,6 +1916,7 @@ def build_asset(a):
 def check_growth():
     """Every growable fits some plot of the default zones it lists, as europe_city.py checks its own."""
     import europe_city
+    from europe_workplaces import ZONES
     refused = []
     for a in ASSETS:
         if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
@@ -1922,14 +1924,12 @@ def check_growth():
         m = build_asset(a)
         lo, hi = m.bounds()
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
-        if a["id"] in TOWERS:
-            cap, plot, cover = HIGH_RISE[a["zones"][0]]
-            if h > cap or max(w, d) > plot or w * d > cover * plot * plot or h < 95.0:
-                refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m does not fit the high-rise zone (cap {cap} m, plots to {plot} m)")
-            continue
         share = europe_city.growth(a, w, d, h)
+        if a["id"] in GROWS_NOWHERE:
+            if any(share.values()):
+                refused.append(f"{a['id']}: grows now, so take it out of GROWS_NOWHERE")
+            continue
         for group in a["zones"]:
-            from europe_workplaces import ZONES
             if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group):
                 refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m, {a['storeys']} storeys, fits no plot of the '{group}' zones")
     if refused:

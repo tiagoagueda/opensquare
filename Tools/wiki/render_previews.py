@@ -2,11 +2,12 @@
 
 Run with Blender (4.2 or later), headless:
 
-    blender -b --factory-startup -P Tools/wiki/render_previews.py -- <out dir> [--only id,id] [--force]
+    blender -b --factory-startup -P Tools/wiki/render_previews.py -- <out dir> [--only id,id] [--force] [--format webp|png]
 
 For each Assets/StreamingAssets/Packages/core.*/assets/<id>/model.glb it writes
 <out dir>/<package>/<id>.webp (front three-quarter view) and <id>-rear.webp
-(rear three-quarter view). Existing images are kept unless --force, so a run
+(rear three-quarter view), the wiki's format; --format png writes .png files
+instead, for a review or an issue. Existing images are kept unless --force, so a run
 can be stopped and resumed. The views are orthographic and framed on the
 model's own bounds, so a bollard and an airport both fill the picture; the
 asset's real size is in the catalog text.
@@ -28,13 +29,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PACKAGES = os.path.join(ROOT, "Assets", "StreamingAssets", "Packages")
 
 WIDTH, HEIGHT = 640, 480
+FORMATS = {"webp": "WEBP", "png": "PNG"}  # extension -> Blender's name of it
 BACKGROUND = (0.62, 0.66, 0.70)  # linear; a mid-light grey-blue card, readable in light and dark wiki themes
 GROUND = (0.50, 0.52, 0.50)
 
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out, only, force = None, None, False
+    out, only, force, form = None, None, False, "webp"
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -43,12 +45,15 @@ def parse_args():
             i += 1
         elif a == "--force":
             force = True
+        elif a == "--format":
+            form = argv[i + 1].lower() if i + 1 < len(argv) else ""
+            i += 1
         else:
             out = a
         i += 1
-    if not out:
-        raise SystemExit("usage: blender -b -P render_previews.py -- <out dir> [--only id,id] [--force]")
-    return os.path.abspath(out), only, force
+    if not out or form not in FORMATS:
+        raise SystemExit("usage: blender -b -P render_previews.py -- <out dir> [--only id,id] [--force] [--format webp|png]")
+    return os.path.abspath(out), only, force, form
 
 
 def models(only):
@@ -62,7 +67,7 @@ def models(only):
                 yield pkg, aid, glb
 
 
-def setup_scene():
+def setup_scene(form):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     # Cycles on the CPU: renders the same on any machine, GPU or none (EEVEE needs
@@ -81,7 +86,7 @@ def setup_scene():
     scene.render.resolution_x, scene.render.resolution_y = WIDTH, HEIGHT
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = False
-    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.file_format = FORMATS[form]
     scene.render.image_settings.quality = 88
     scene.render.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "Standard"  # true material colours, no filmic wash
@@ -197,15 +202,15 @@ def place_ground(ground, bounds):
 
 
 def main():
-    out, only, force = parse_args()
-    scene, cam, ground = setup_scene()
+    out, only, force, form = parse_args()
+    scene, cam, ground = setup_scene(form)
     keep = set(bpy.data.objects)
     done = skipped = 0
     t0 = time.time()
     for pkg, aid, glb in models(only):
         folder = os.path.join(out, pkg)
-        front = os.path.join(folder, aid + ".webp")
-        rear = os.path.join(folder, aid + "-rear.webp")
+        front = os.path.join(folder, f"{aid}.{form}")
+        rear = os.path.join(folder, f"{aid}-rear.{form}")
         if not force and os.path.isfile(front) and os.path.isfile(rear):
             skipped += 1
             continue

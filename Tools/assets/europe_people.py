@@ -111,15 +111,16 @@ BIKE_CRANK_R = 0.17
 BENCH_SEAT_Y = 0.49
 
 
-def person(id, name, description, centre=True):
-    """Registers a builder fn(m) drawing one person (see the conventions above)."""
+def person(id, name, description, centre=True, props_menu=False):
+    """Registers a builder fn(m) drawing one person (see the conventions above).
+    props_menu: only the props menu puts them there (#1476); the game places the others."""
     def wrap(fn):
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             # The asset checks want every prop to declare a footing of at least 0.3 m (the
             # catalog's rule for street furniture); a person declares that minimum, a small one.
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=0.3,
-            footing=(0.3, 0.3), centred=True, icon=None, build=fn, centre=centre))
+            footing=(0.3, 0.3), centred=True, icon=None, props_menu=props_menu, build=fn, centre=centre))
         return fn
     return wrap
 
@@ -568,7 +569,7 @@ def rider_summer(m):
 # =============================================================================
 
 @person("waiting-standing", "Person waiting",
-        "A woman of 1.70 m standing still in a red coat with a shoulder bag, as at a stop.")
+        "A woman of 1.70 m standing still in a red coat with a shoulder bag, as at a stop.", props_menu=True)
 def waiting(m):
     look = Look("skin_3", "hair_black", "cloth_grey", "cloth_black", coat="cloth_red", hair_style="long")
     b = stander(m, look, 1.70, build=0.92)
@@ -579,7 +580,7 @@ def waiting(m):
 
 
 @person("waiting-phone", "Person looking at a phone",
-        "A man of 1.78 m standing still in a green jacket, looking at his phone.")
+        "A man of 1.78 m standing still in a green jacket, looking at his phone.", props_menu=True)
 def waiting_phone(m):
     look = Look("skin_1", "hair_brown", "cloth_green", "cloth_denim", shoes="shoe_white")
     b = stander(m, look, 1.78)
@@ -592,7 +593,7 @@ def waiting_phone(m):
 
 
 @person("waiting-older", "Older woman waiting",
-        "An older woman of 1.60 m in a purple coat with a shopping trolley, standing still.")
+        "An older woman of 1.60 m in a purple coat with a shopping trolley, standing still.", props_menu=True)
 def waiting_older(m):
     look = Look("skin_2", "hair_grey", "cloth_beige", "cloth_grey", coat="cloth_purple", shoes="shoe_brown", hair_style="bun")
     b = stander(m, look, 1.60, build=0.95)
@@ -608,7 +609,7 @@ def waiting_older(m):
 
 
 @person("seated-bench", "Person sitting",
-        "A man of 1.76 m sitting on a bench seat (0.49 m), hands on his knees.")
+        "A man of 1.76 m sitting on a bench seat (0.49 m), hands on his knees.", props_menu=True)
 def seated(m):
     look = Look("skin_4", "hair_black", "cloth_mustard", "cloth_navy", shoes="shoe_white")
     seat_y, seat_z = BENCH_SEAT_Y, -0.1
@@ -621,7 +622,7 @@ def seated(m):
 
 
 @person("seated-reading", "Person reading on a bench",
-        "A woman of 1.64 m sitting on a bench seat (0.49 m), reading a book.")
+        "A woman of 1.64 m sitting on a bench seat (0.49 m), reading a book.", props_menu=True)
 def seated_reading(m):
     look = Look("skin_1", "hair_auburn", "cloth_sky", "cloth_beige", shoes="shoe_brown", hair_style="bun")
     seat_y, seat_z = BENCH_SEAT_Y, -0.1

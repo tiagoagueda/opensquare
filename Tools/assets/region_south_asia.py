@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, quote, region_lines as region_lines_shared, write_metas  # noqa: E402
+from europe_starter import REPO, quote, region_lines, write_metas  # noqa: E402
 from europe_vehicles import (  # noqa: E402
     car, cab, check_doors, door, moving_parts, sections_toml, spin_wheel, split, wheels)
 import country_vehicles as cv  # noqa: E402
@@ -118,33 +118,25 @@ EXTRAS = set()   # tier-2 models, the ones to drop first when the pack must shri
 
 def building(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, basement_levels=1,
              depth_m=None, footing=None, icon=None, available="1900", tower=False, placement=None, extra=False,
-             transport=None):
-    """Registers a building or prop. `tower`: stands in a high-rise zone (`residential_tower`, `business_district`)."""
+             transport=None, props_menu=False):
+    """Registers a building or prop. `tower`: stands in a high-rise zone (`residential_tower`, `business_district`).
+    `props_menu`: only the props menu puts it up (#1476)."""
     def wrap(fn):
         BUILDINGS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                               households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
                               depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5, footing=footing,
                               icon=icon, centred=False, recentre=True, footing_at=None, available=available, tower=tower,
-                              placement=placement, transport=transport, build=fn))
+                              placement=placement, transport=transport, props_menu=props_menu, build=fn))
         if extra:
             EXTRAS.add(id)
         return fn
     return wrap
 
 
-def prop(id, name, description, icon=None, available="1900", extra=False, footing=(0.8, 0.8), transport=None):
+def prop(id, name, description, icon=None, available="1900", extra=False, footing=(0.8, 0.8), transport=None,
+         props_menu=False):
     return building(id, name, description, "prop", basement_levels=0, depth_m=1.0, footing=footing, icon=icon,
-                    available=available, extra=extra, transport=transport)
-
-
-def region_lines(lines):
-    """Puts `regions` after the size keys of an asset.toml's top table (the shared writers do not know the key yet)."""
-    out = []
-    for line in lines:
-        out.append(line)
-        if line.startswith("storeys = "):
-            out.append(f'regions = ["{REGION}"]')
-    return out
+                    available=available, extra=extra, transport=transport, props_menu=props_menu)
 
 
 # =============================================================================
@@ -2066,7 +2058,7 @@ def transformer_pole(m):
 
 
 @prop("in-bus-shelter", "Bus shelter", "A tin-roofed bus stop with a steel bench and a painted route board, a stop for the city buses.", icon="bus-front", footing=(2.6, 1.4),
-      transport=dict(stop_bays=1))
+      transport=dict(stop_bays=1), props_menu=True)
 def bus_shelter(m):
     for x in (-1.2, 1.2):
         m.box("steel", x - 0.05, x + 0.05, 0.0, 2.6, -0.65, -0.55)
@@ -2076,7 +2068,7 @@ def bus_shelter(m):
     m.box("wash_turquoise", 1.35, 1.5, 1.4, 2.6, 0.5, 0.65)
 
 
-@prop("in-dustbin", "Roadside bin", "A round steel drum on a post by the road.", icon="trash-2", footing=(0.6, 0.6))
+@prop("in-dustbin", "Roadside bin", "A round steel drum on a post by the road.", icon="trash-2", footing=(0.6, 0.6), props_menu=True)
 def dustbin(m):
     m.frustum("tank_blue", 0.0, 0.0, 0.28, 0.25, 0.1, 0.9, seg=8)
     m.frustum("steel", 0.0, 0.0, 0.3, 0.3, 0.9, 0.95, seg=8)
@@ -2084,14 +2076,14 @@ def dustbin(m):
         m.box("steel", x - 0.03, x + 0.03, 0.0, 0.1, -0.03, 0.03)
 
 
-@prop("in-stone-bench", "Stone bench", "A bench of cut stone slabs on two plinths, as along a ghat or a village square.", icon="armchair", footing=(1.8, 0.7))
+@prop("in-stone-bench", "Stone bench", "A bench of cut stone slabs on two plinths, as along a ghat or a village square.", icon="armchair", footing=(1.8, 0.7), props_menu=True)
 def stone_bench(m):
     for x in (-0.7, 0.7):
         m.box("sandstone_buff", x - 0.12, x + 0.12, 0.0, 0.42, -0.3, 0.3)
     m.box("sandstone_buff", -0.95, 0.95, 0.42, 0.52, -0.32, 0.32)
 
 
-@prop("in-chai-stall", "Tea stall", "A tiny roadside tea stall: a counter with a kettle on a brazier, glass jars of biscuits and a tarpaulin roof.", icon="coffee", footing=(2.6, 2.0))
+@prop("in-chai-stall", "Tea stall", "A tiny roadside tea stall: a counter with a kettle on a brazier, glass jars of biscuits and a tarpaulin roof.", icon="coffee", footing=(2.6, 2.0), props_menu=True)
 def chai_stall(m):
     m.box("timber", -1.0, 1.0, 0.0, 1.0, -0.6, 0.6)
     m.box("wash_turquoise", -1.05, 1.05, 0.9, 1.0, -0.65, 0.65)
@@ -2104,7 +2096,7 @@ def chai_stall(m):
     m.box("timber", -1.8, -1.2, 0.0, 0.45, -0.3, 0.3)
 
 
-@prop("in-hand-pump", "Hand pump", "A cast-iron hand pump on a small concrete plinth with a basin, the village's water point.", icon="droplets", footing=(1.2, 1.2))
+@prop("in-hand-pump", "Hand pump", "A cast-iron hand pump on a small concrete plinth with a basin, the village's water point.", icon="droplets", footing=(1.2, 1.2), props_menu=True)
 def hand_pump(m):
     m.box("concrete_light", -0.5, 0.5, 0.0, 0.3, -0.5, 0.5)
     m.frustum("steel", 0.0, 0.0, 0.1, 0.08, 0.3, 1.2, seg=8)
@@ -2112,7 +2104,7 @@ def hand_pump(m):
     m.box("steel", 0.1, 0.4, 0.7, 0.8, -0.05, 0.05)
 
 
-@prop("in-roadside-shrine", "Roadside shrine", "A little plastered shrine under a tree with a saffron flag, marigold garlands and an oil lamp, found at every junction.", icon="landmark", footing=(1.6, 1.6), extra=True)
+@prop("in-roadside-shrine", "Roadside shrine", "A little plastered shrine under a tree with a saffron flag, marigold garlands and an oil lamp, found at every junction.", icon="landmark", footing=(1.6, 1.6), extra=True, props_menu=True)
 def roadside_shrine(m):
     m.box("wash_cream", -0.5, 0.5, 0.0, 0.7, -0.5, 0.5)
     m.box("wash_cream", -0.4, 0.4, 0.7, 1.6, -0.4, 0.4)
@@ -2154,13 +2146,7 @@ def check_loading_gauge(v, m):
 def never_grows():
     """Every growable model must fit some plot of each zone group it lists under the default rules, as the game's
     own fit test says, the towers in the high-rise zones included."""
-    import europe_workplaces
-    ZONES = europe_workplaces.ZONES
-    # The high-rise zones of core.rules' default ruleset (wave 15, #962): not in europe_workplaces' copy yet.
-    ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                                               uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
-    ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                                               uses=dict(shops=(0, 1), offices=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
+    from europe_workplaces import ZONES
     refused = []
     for a in BUILDINGS:
         if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
@@ -2482,7 +2468,7 @@ def vehicle_toml(v, lo, hi, parts, sections):
     text = cv.vehicle_toml(v, lo, hi, parts, sections)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("storeys = "))
-    lines[at + 1:at + 1] = region_lines_shared([REGION])
+    lines[at + 1:at + 1] = region_lines([REGION])
     return "\n".join(lines)
 
 

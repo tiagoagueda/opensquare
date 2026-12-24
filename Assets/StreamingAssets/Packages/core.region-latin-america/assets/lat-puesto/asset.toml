@@ -13,6 +13,7 @@ height_m = 2.9
 storeys = 1
 regions = ["latin-america"]
 icon = "store"
+props_menu = true
 available = "1900"
 
 [capacity]

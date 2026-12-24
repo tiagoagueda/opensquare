@@ -12,6 +12,7 @@ depth_m = 8.97
 height_m = 14.24
 storeys = 1
 icon = "palmtree"
+props_menu = true
 regions = ["south-east-asia"]
 available = "1900"
 

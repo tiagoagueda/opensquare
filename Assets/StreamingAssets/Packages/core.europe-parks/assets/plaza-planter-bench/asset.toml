@@ -12,6 +12,7 @@ depth_m = 3.3
 height_m = 6.4
 storeys = 1
 icon = "leaf"
+props_menu = true
 
 [capacity]
 households = 0

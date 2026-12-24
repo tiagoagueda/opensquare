@@ -12,6 +12,7 @@ depth_m = 1.8
 height_m = 2.5
 storeys = 1
 icon = "bus"
+props_menu = true
 available = "1990"
 regions = ["europe"]
 countries = ["CA", "DK", "EE", "FI", "IS", "LT", "LV", "NO", "RU", "SE"]

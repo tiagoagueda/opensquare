@@ -113,7 +113,8 @@ def building_toml(a, lo, hi):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + region_lines([REGION], a["countries"]) + ([f"icon = {quote(a['icon'])}"] if a["icon"] else [])
+    ] + region_lines([REGION], a["countries"]) + ([f"icon = {quote(a['icon'])}"] if a["icon"] else []) + (
+        ["props_menu = true"] if a["props_menu"] else [])
     lines.append(f'available = "{a["available"]}"')
     if a["discontinued"]:
         lines.append(f'discontinued = "{a["discontinued"]}"')
@@ -135,24 +136,11 @@ def building_toml(a, lo, hi):
     return "\n".join(lines)
 
 
-# The high-rise zones of the default ruleset (default.lua, #962), in the shape of europe_workplaces.ZONES, so
-# the towers go through the same fit test as every other growable: residential towers up to 200 m and the
-# business district up to 350 m. The shared table does not hold them, so they are added here.
-HIGH_RISE_ZONES = {
-    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
-    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
-}
-
-
 def check_growth(a, w, d, h):
     """Refuses a growable model, towers included, that fits no plot of a zone group it lists."""
     if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
         return None
-    import europe_workplaces
-    europe_workplaces.ZONES.update(HIGH_RISE_ZONES)
-    ZONES = europe_workplaces.ZONES
+    from europe_workplaces import ZONES
     share = growth(dict(a, footing=None), w, d, h)
     bad = [g for g in a["zones"] if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == g)]
     if bad:

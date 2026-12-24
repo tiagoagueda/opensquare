@@ -219,7 +219,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | --- | --- |
 | `icon` | Optional: the pictogram the game's menus show for it, the name of a glyph such as `trees` or `lamp` (see "Glyphs" under "In the game"). A name no package ships a glyph for shows a package |
 | `picture` | Optional: the asset's own picture for the game's menus and cards, a PNG or JPEG in its folder (the path relative to it, such as `picture.png`), square, 64 to 512 pixels a side, at most 256 KB, best on a transparent background. Without one the game renders the model (see "Pictures" under "In the game"). Not `icon`, which names a pictogram. A missing or unusable picture is a warning in the asset editor, not an error: the game renders one instead |
-| `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). Placed so, it is scenery: it gives no service |
+| `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). It also marks a prop meant only for the props menu, such as street furniture, a tree or a sign, so the asset checks count it as used (#1476). Placed so, it is scenery: it gives no service |
 | `type` | `residential`, `commercial`, `office`, `industrial`, `agricultural`, `service`, `transport`, `utility`, `landmark`, `prop` (street furniture and trees) or `vehicle`. The first five grow on zoned land and need `zones` |
 | `zones` | Land-use groups it fits: `residential`, `commercial`, `industrial`, `mixed`, `agricultural`, `natural`, `protected` (the ruleset groups; a test keeps them in step) |
 | `placement` | Optional, for growables in zones of attached buildings (no side gap): where in a row it goes, left and right as seen from the street. `middle` (party walls both sides), `end-left`, `end-right` (the last of a row, its gable windowed on that side), `corner-left`, `corner-right` (a corner building, its second street front on that side). Empty: anywhere, detached or attached. Detached zones grow only models without one |
@@ -2963,7 +2963,7 @@ below.
 - **Street props:** a street lamp and a transformer pole (drawn in the frame of the game's own street light column and distribution pole, so a kit's `[models]` can set them in their place), a bus shelter with its stop bay, a bin, a stone bench, a tea stall, a hand pump and a roadside shrine.
 - **Name cultures** in `names/*.toml` (`in`, `pk`, `bd`, `lk`, `np`, `bt`, `mv`): invented pairings of common names, in Latin letters.
 - **Region kits** in `regions/*.toml`: one for each country, and `south-asia`, the region's own, for a map with no country. They set metric units, `traffic = "left"`, the building tradition `SouthAsia`, the country's currency and names, and the lamp and pole in `[models]`.
-- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`).
+- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`). With the Iberian 1668 mm they carry their last two figures, 00, 68 and 76, between the rails (#1488).
 
 Not built, and why: street cattle (the game has no animals on roads yet), a Kolkata 1676 mm metro, and the regional road signs (the kits keep the game's metric signs).
 
@@ -4642,7 +4642,7 @@ achievement that allows asset packages.
 | `Simulation/Assets/PlacedAssets.cs` | Hand-placed props: component, add and remove, save section |
 | `Commands/AssetCommands.cs` | `PlaceAssetsCommand`, `RemovePlacedAssetsCommand`, `ClearPlacedAssetsCommand` |
 | `Presentation/Assets/AssetModels.cs` | Loading models from packages and drawing them, instanced, in batches of one 256 m map chunk each, skipping batches out of every camera's view (with room for their shadows); `ModelSet` keeps the still parts of instances that stand for many frames in cached batches and poses only the moving parts each frame (#555) |
-| `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content) or listed as props-menu-only or not placed yet (#436) |
+| `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content), says `props_menu = true`, or is listed as found by a prefix or not placed yet (#436, #1476) |
 | `Presentation/Assets/PlacedAssetPresenter.cs` | Draws the placed props |
 | `Presentation/Tools/PropTool.cs`, `UI/Hud/PropsHud.cs` | The props tool, its menu and console commands |
 | `Core/Assets/ForestBrush.cs`, `RunPieces.cs`, `PlacedGroup.cs` | The forest brush's scatter and thinning, fences laid end to end, and copies that turn and mirror (Unity-free, tested in .NET) |

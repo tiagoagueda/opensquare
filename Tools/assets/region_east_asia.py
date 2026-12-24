@@ -54,29 +54,10 @@ PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
 # Zones: will each growable grow?
 # =============================================================================
 
-# The high-rise zones of decisions.md item 5, as the default ruleset has them
-# (core.rules/rulesets/default.lua, #962), for europe_workplaces.ZONES does
-# not list them. A tower lists its group: an asset's zones are groups.
-TOWER_ZONES = {
-    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
-                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
-    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
-                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
-}
-
-
-def zones():
-    from europe_workplaces import ZONES
-    merged = dict(ZONES)
-    for zid, zone in TOWER_ZONES.items():
-        merged.setdefault(zid, zone)
-    return merged
-
-
-def growth(a, w, d, h, table):
-    from europe_workplaces import fits
+def growth(a, w, d, h):
+    from europe_workplaces import ZONES, fits
     result = {}
-    for zid, zone in table.items():
+    for zid, zone in ZONES.items():
         if zone["group"] not in a["zones"]:
             continue
         f0, f1, d0, d1 = zone["plot"]
@@ -93,17 +74,17 @@ def growth(a, w, d, h, table):
 
 
 def refuse_what_never_grows(models, listing):
-    table = zones()
+    from europe_workplaces import ZONES
     refused = []
     for a, lo, hi in models:
         if a["type"] not in eb.GROWABLE:
             continue
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
-        share = growth(a, w, d, h, table)
+        share = growth(a, w, d, h)
         if listing:
             print(f"  {a['id']:26} " + "  ".join(f"{z} {v:.0%}" for z, v in share.items() if v > 0))
         for group in a["zones"]:
-            if not any(v > 0 for z, v in share.items() if table[z]["group"] == group):
+            if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == group):
                 refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m, {a['storeys']} storeys, fits no plot of the '{group}' zones")
     if refused:
         sys.exit("\n".join(refused))

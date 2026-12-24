@@ -83,12 +83,12 @@ def facility(id, name, description, storeys, jobs, depth_m, icon):
 
 
 def prop(id, name, description, depth_m=0.3, icon="trash-2"):
-    """A bin or container in the street."""
+    """A bin or container in the street, put there from the props menu (#1476)."""
     def wrap(fn):
         PACK["assets"].append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth_m,
-            footing=None, centred=False, icon=icon, build=fn))
+            footing=None, centred=False, icon=icon, props_menu=True, build=fn))
         return fn
     return wrap
 
