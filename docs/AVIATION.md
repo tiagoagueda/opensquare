@@ -866,10 +866,10 @@ gives most:
 - a **depot**: a tank farm or jetty that takes tankers of liquids;
 - the **map's edge**, within 40 m: its whole flow, from the supplier outside.
 
-A pipeline that reaches none of them, or a network nothing feeds, gets 25 % of
-its flow from an assumed distant supplier (`fuel.assumed_supplier_pct`), and
-the checks and the tool say so. A source that gives less than that is topped up
-to it. The fuel is not bought from the refinery in the economy. The links are
+A pipeline that reaches none of them, or joins a network nothing feeds, brings
+nothing, and the checks and the tool say so. A ruleset can assume a distant
+supplier that gives such a pipeline a share of its flow, and tops a weaker
+source up to it (`fuel.assumed_supplier_pct`, 0 by default). The fuel is not bought from the refinery in the economy. The links are
 worked out again each day and when something changes, not saved.
 
 **Road tankers** (issue #1442, `Core/Air/AirportFuelTankers.cs`). Each day a rack
@@ -930,7 +930,7 @@ site grows 30 m for each row.
 | `min_tanks`, `bund_share`, `tank_m3` | 3, 1.10, 3 000 | tanks a farm needs, the bund's share of the largest tank, a tank's storage when the part gives no count |
 | `public_distance_m` | 100 | the farm's distance from the terminal, homes and public places |
 | `road_distance_m` | 30 | the farm's distance from public roads and railways |
-| `assumed_supplier_pct` | 25 | share of its flow a pipeline gets when it reaches no source (0: none, 100: all) |
+| `assumed_supplier_pct` | 0 | share of its flow a pipeline gets when it reaches no source (0: none, 100: all) |
 | `rack_unload_min` | 45 | calendar minutes to unload a load at the rack |
 | `strikes_per_year`, `strike_days_min`, `strike_days_max` | 0.1, 2, 7 | tanker drivers' strikes and their days (0 a year: none) |
 | `pipeline_breaks_per_year`, `pipeline_break_days_min`, `pipeline_break_days_max` | 0.05, 3, 10 | breaks of an airport's pipeline and their days |

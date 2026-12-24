@@ -531,7 +531,7 @@ namespace OpenSquare.Core.Air
             bool supplied = false;
             foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
             {
-                if (OpenEnd(plan, p) is string open) Warn(open, p.Id);   // no source on the map at its far end (issue #1442)
+                if (OpenEnd(plan, p, r) is string open) Warn(open, p.Id);   // no source on the map at its far end (issue #1442)
                 bool joins = p.Points.Count >= 2 && (Joins(plan, p.Points[0], long.MaxValue, r) || Joins(plan, p.Points[p.Points.Count - 1], long.MaxValue, r));
                 supplied |= joins;
                 // TRANSLATORS: A check of the airport tool: a fuel pipeline's end does not reach a fuel farm.
@@ -560,12 +560,15 @@ namespace OpenSquare.Core.Air
             return found;
         }
 
-        /// <summary>What to say of a pipeline whose far end reaches no source on the map, so only the assumed supplier's share comes (issue #1442); null when it does, or the map was not looked at yet.</summary>
-        public static string OpenEnd(AirportPlan plan, AirportPart pipeline)
+        /// <summary>What to say of a pipeline whose far end reaches no source on the map, so nothing comes, or only the assumed supplier's share where the rules give one (issue #1442); null when it does, or the map was not looked at yet.</summary>
+        public static string OpenEnd(AirportPlan plan, AirportPart pipeline, AerodromeRules rules = null)
         {
             if (plan.Fuel.Links == null || !plan.Fuel.Links.TryGetValue(pipeline.Id, out FuelLink link)) return null;
             switch (link.Kind)
             {
+                case FuelSourceKind.Assumed when !((rules ?? AerodromeRules.Current).FuelAssumedSupplierPct > 0):
+                    // TRANSLATORS: A check of the airport tool: a fuel pipeline ends in the open, so no fuel comes through it.
+                    return Translations.Mark("This pipeline ends at no refinery, tank farm, oil products pipeline or map edge: it brings no fuel.");
                 case FuelSourceKind.Assumed:
                     // TRANSLATORS: A check of the airport tool: a fuel pipeline ends in the open, so only a little fuel comes from a supplier outside the map.
                     return Translations.Mark("This pipeline ends at no refinery, tank farm, oil products pipeline or map edge: a distant supplier sends little.");

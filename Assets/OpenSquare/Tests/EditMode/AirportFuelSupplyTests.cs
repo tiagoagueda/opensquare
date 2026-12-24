@@ -229,18 +229,20 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- the pipeline's source
 
         [Test]
-        public void APipelineToNowhereGetsTheAssumedSuppliersShare()
+        public void APipelineToNowhereBringsNothingUnlessTheRulesAssumeASupplier()
         {
             (_, Airport a, AirportPart farm) = Farm();
             AirportPart pipe = Pipe(a, farm);
             Assert.IsNull(AirportFuel.OpenEnd(a.Plan, pipe), "the map was not looked at yet");
             FuelLink link = LinkOf(new FuelMap(), a, pipe);
             Assert.AreEqual(FuelSourceKind.Assumed, link.Kind);
-            Assert.AreEqual(1_500_000, link.LitresPerDay, "a quarter of 250 m³ an hour");
-            Assert.AreEqual(1_500_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Pipeline, 10));
-            Assert.IsNotNull(AirportFuel.OpenEnd(a.Plan, pipe));
+            Assert.AreEqual(0, link.LitresPerDay);
+            Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Pipeline, 10));
+            StringAssert.Contains("no fuel", AirportFuel.OpenEnd(a.Plan, pipe));
             Assert.IsTrue(AirportReview.Check(a.Layout).Any(f => f.PartId == pipe.Id && f.Level == FindingLevel.Warn));
-            Assert.AreEqual(0, LinkOf(new FuelMap(), a, pipe, rules: Rules(("assumed_supplier_pct", "0"))).LitresPerDay);
+            AerodromeRules quarter = Rules(("assumed_supplier_pct", "25"));
+            Assert.AreEqual(1_500_000, LinkOf(new FuelMap(), a, pipe, rules: quarter).LitresPerDay, "a quarter of 250 m³ an hour");
+            StringAssert.Contains("sends little", AirportFuel.OpenEnd(a.Plan, pipe, quarter));
         }
 
         [Test]

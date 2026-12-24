@@ -44,9 +44,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// The share of its flow a pipeline gets, percent, from an assumed supplier far off when its far end reaches no source on
-        /// the map, or a source that gives less (issue #1442) [E]. 0: it must reach one; 100: as before #1442.
+        /// the map, or a source that gives less (issue #1442). 0, Tiago's choice of 24 Dec 2026: it must reach one; 100: as before #1442.
         /// </summary>
-        public double FuelAssumedSupplierPct = 25;
+        public double FuelAssumedSupplierPct = 0;
 
         /// <summary>Calendar minutes a road tanker takes to unload a load at the rack (40 m³ in 45 minutes [E]).</summary>
         public double FuelRackUnloadMin = 45;
