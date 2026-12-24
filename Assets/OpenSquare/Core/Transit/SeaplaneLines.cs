@@ -221,23 +221,24 @@ namespace OpenSquare.Core.Transit
             return why ?? SeaplaneReview.Refusal(to.Base, needs, day, depthAt, rules);
         }
 
+        /// <summary>Why the lines there are leave no room for this one (marked for translation), or null: as many as a city can run, or the same line already.</summary>
+        public string TakenRefusal(string typeId, int fromBase, int toBase)
+        {
+            if (m_Lines.Count >= MaxLines) return Translations.Mark("There are as many seaplane lines as a city can run.");
+            foreach (SeaplaneLine l in m_Lines.Values)
+            {
+                if (l.TypeId == typeId && ((l.FromBase == fromBase && l.ToBase == toBase) || (l.FromBase == toBase && l.ToBase == fromBase)))
+                    return Translations.Mark("A seaplane of that kind already flies between these bases.");
+            }
+
+            return null;
+        }
+
         /// <summary>Opens a line; its number, or 0 with why not (untranslated, marked by the caller).</summary>
         public int Add(string typeId, in SeaplaneStop from, in SeaplaneStop to, SeaplaneServiceType type, in SeaplaneNeeds needs, long day, Func<float, float, float> depthAt, out string reason,
             SeaplaneRules rules = null)
         {
-            reason = m_Lines.Count >= MaxLines ? Translations.Mark("There are as many seaplane lines as a city can run.") : Refusal(from, to, type, needs, day, depthAt, rules);
-            if (reason == null)
-            {
-                foreach (SeaplaneLine l in m_Lines.Values)
-                {
-                    if (l.TypeId == typeId && ((l.FromBase == from.Base.Id && l.ToBase == to.Base.Id) || (l.FromBase == to.Base.Id && l.ToBase == from.Base.Id)))
-                    {
-                        reason = Translations.Mark("A seaplane of that kind already flies between these bases.");
-                        break;
-                    }
-                }
-            }
-
+            reason = TakenRefusal(typeId, from.Base.Id, to.Base.Id) ?? Refusal(from, to, type, needs, day, depthAt, rules);
             if (reason != null) return 0;
             var line = new SeaplaneLine { Number = m_NextNumber++, TypeId = typeId, FromBase = from.Base.Id, ToBase = to.Base.Id, Flying = true };
             m_Lines[line.Number] = line;
@@ -301,12 +302,30 @@ namespace OpenSquare.Core.Transit
             l.OpenHours = 0;
         }
 
-        /// <summary>Take-offs and landings an hour a line asks of each of its bases: one each way a departure; a charter's as many as it was booked for on its last day.</summary>
-        static double AskedPerHour(SeaplaneLine l, HelicopterServiceType t)
+        /// <summary>A line that flies today: what its day is worked out from.</summary>
+        struct Flight
         {
-            double hours = Math.Max(1, t.CloseMinute - t.OpenMinute) / 60.0;
-            return t.Charter ? l.Stats.LastDay.Movements / 2 / hours : 2.0 * 60 / Math.Max(1, t.HeadwayMinutes);
+            public SeaplaneLine Line;
+            public HelicopterServiceType Shuttle;
+            public SeaplaneStop From, To;
+            public HeliRoute Route;
+            public float Drive;
+
+            public HeliShuttleDay Day(int residents) =>
+                HeliShuttles.Day(Shuttle, From.Pad, To.Pad, Drive, residents, From.AirportPassengersPerDay + To.AirportPassengersPerDay, Route);
+
+            /// <summary>
+            /// Take-offs and landings an hour it asks of each of its bases, before any cap: one each way a
+            /// departure; a charter's as many as are booked (never what a cap left it the day before).
+            /// </summary>
+            public double AskedPerHour(int residents) => Shuttle.Charter
+                ? Day(residents).Movements / 2 / (Math.Max(1, Shuttle.CloseMinute - Shuttle.OpenMinute) / 60.0)
+                : 2.0 * 60 / Math.Max(1, Shuttle.HeadwayMinutes);
         }
+
+        /// <summary>The headway, minutes, that lets a type leave this many times a day each way, at least once and no oftener than its own.</summary>
+        static int Headway(HelicopterServiceType t, int departures) =>
+            Math.Max(t.HeadwayMinutes, Math.Max(1, t.CloseMinute - t.OpenMinute) / Math.Max(1, departures) + 1);
 
         /// <summary>
         /// Flies every calendar day begun since the last update (at most <see cref="MaxDaysPerUpdate"/>):
@@ -334,42 +353,44 @@ namespace OpenSquare.Core.Transit
             m_LastDay = day;
             if (days <= 0) return;
             int year = GameCalendar.YearOf(calendarMs);
-            // What the lines ask of each base's air traffic control, together.
+            // Who flies today, and what they ask of each base's air traffic control, together.
+            var flights = new List<Flight>();
             var asked = new Dictionary<int, double>();
             foreach (SeaplaneLine l in m_Lines.Values)
             {
                 CloseDay(l);
                 SeaplaneServiceType type = typeOf?.Invoke(l.TypeId);
                 SeaplaneStop? a = stopOf?.Invoke(l.FromBase), b = stopOf?.Invoke(l.ToBase);
-                if (type == null || year < type.AvailableYear || !a.HasValue || !b.HasValue) continue;
-                double perHour = AskedPerHour(l, type.ToShuttle(Night(a.Value, b.Value), rules.DayOpenMinute, rules.DayCloseMinute));
+                l.Flying = type != null && a.HasValue && b.HasValue && year >= type.AvailableYear
+                    && Refusal(a.Value, b.Value, type, needsOf?.Invoke(type) ?? default, day, depthAt, rules) == null;
+                if (!l.Flying) continue;
+                HeliRoute route = routeOf?.Invoke(a.Value.Pad, b.Value.Pad) ?? HeliRoute.Straight(a.Value.Pad, b.Value.Pad);
+                l.Flying = route.Ok;
+                if (!l.Flying) continue;
+                // The water-taxi legs at both ends lengthen a flight, as the climb to a higher cruise does a helicopter's.
+                route.ExtraMinutes = WaterTaxiMinutes(a.Value.Base) + WaterTaxiMinutes(b.Value.Base);
+                var f = new Flight
+                {
+                    Line = l, From = a.Value, To = b.Value, Route = route,
+                    Shuttle = type.ToShuttle(Night(a.Value, b.Value), rules.DayOpenMinute, rules.DayCloseMinute),
+                    Drive = driveMinutes?.Invoke(a.Value.Pad, b.Value.Pad) ?? (float)(HeliShuttles.Km(a.Value.Pad, b.Value.Pad) * 1.3 / 30.0 * 60.0),
+                };
+                flights.Add(f);
+                double perHour = f.AskedPerHour(residents);
                 foreach (int id in new[] { l.FromBase, l.ToBase }) asked[id] = (asked.TryGetValue(id, out double n) ? n : 0) + perHour;
             }
 
             double Granted(in SeaplaneStop s) => s.CapPerHour <= 0 || !asked.TryGetValue(s.Base.Id, out double n) || n <= s.CapPerHour ? 1 : s.CapPerHour / n;
 
-            foreach (SeaplaneLine l in m_Lines.Values)
+            foreach (Flight f in flights)
             {
-                SeaplaneServiceType type = typeOf?.Invoke(l.TypeId);
-                SeaplaneStop? a = stopOf?.Invoke(l.FromBase), b = stopOf?.Invoke(l.ToBase);
-                l.Flying = type != null && a.HasValue && b.HasValue && year >= type.AvailableYear
-                    && Refusal(a.Value, b.Value, type, needsOf?.Invoke(type) ?? default, day, depthAt, rules) == null;
-                HeliRoute route = null;
-                if (l.Flying)
-                {
-                    route = routeOf?.Invoke(a.Value.Pad, b.Value.Pad) ?? HeliRoute.Straight(a.Value.Pad, b.Value.Pad);
-                    l.Flying = route.Ok;
-                }
-
-                if (!l.Flying) continue;
-                float drive = driveMinutes?.Invoke(a.Value.Pad, b.Value.Pad) ?? (float)(HeliShuttles.Km(a.Value.Pad, b.Value.Pad) * 1.3 / 30.0 * 60.0);
-                HelicopterServiceType shuttle = type.ToShuttle(Night(a.Value, b.Value), rules.DayOpenMinute, rules.DayCloseMinute);
-                // The water-taxi legs at both ends lengthen a flight, as the climb to a higher cruise does a helicopter's.
-                route.ExtraMinutes = WaterTaxiMinutes(a.Value.Base) + WaterTaxiMinutes(b.Value.Base);
-                double granted = Math.Min(Granted(a.Value), Granted(b.Value));
-                if (granted < 1) shuttle.HeadwayMinutes = (int)Math.Ceiling(shuttle.HeadwayMinutes / granted);
+                SeaplaneLine l = f.Line;
+                HelicopterServiceType shuttle = f.Shuttle;
+                double granted = Math.Min(Granted(f.From), Granted(f.To));
+                // A charter's flights are its bookings: those are cut to the share, not its timetable.
+                if (granted < 1) shuttle.HeadwayMinutes = shuttle.Charter ? Headway(shuttle, (int)(f.Day(residents).Departures / 2 * granted)) : (int)Math.Ceiling(shuttle.HeadwayMinutes / granted);
                 if (l.OpenShare < 1f) shuttle.CloseMinute = shuttle.OpenMinute + (int)((shuttle.CloseMinute - shuttle.OpenMinute) * l.OpenShare);
-                HeliShuttleDay d = HeliShuttles.Day(shuttle, a.Value.Pad, b.Value.Pad, drive, residents, a.Value.AirportPassengersPerDay + b.Value.AirportPassengersPerDay, route);
+                HeliShuttleDay d = f.Day(residents);
                 l.Stats.LastDay = d;
                 l.Stats.Days += days;
                 l.Stats.Flights += (long)d.Departures * days;
