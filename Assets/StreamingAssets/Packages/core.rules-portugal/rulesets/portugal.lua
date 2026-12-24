@@ -477,6 +477,9 @@ return {
   -- equipment is bought at European prices.
   price_factors = { civil = 0.85, equipment = 1.0 },
 
+  -- Station staff (#1519): 40 hours a week by law, less holidays, 22 days' leave and sickness (estimate).
+  station_staff = { fte_hours = 1700 },
+
   -- Earthquakes (issue #346): the Lisbon region's 475-year shaking on rock
   -- under the national annex of Eurocode 8 (NP EN 1998-1, about 1.5 m/s²),
   -- the offshore faults that made the 1755 quake, and the codes: the

@@ -44,6 +44,9 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public long Key;
         public float WaitingM2, ConcourseM2;
+
+        /// <summary>Where people come onto it (#1534): shares of its length from its start, one for each way in; null or empty when none is known.</summary>
+        public List<float> Accesses;
     }
 
     public sealed partial class BusService
@@ -117,7 +120,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (line.PlatformAt(i) is PlatformStop p && p.WaitingM2 > 0f)
                 {
-                    Queues.SetPlatform(line.Number, i, p.Key, p.WaitingM2, p.ConcourseM2, PlatformRules.Current.Crowding);
+                    Queues.SetPlatform(line.Number, i, p.Key, p.WaitingM2, p.ConcourseM2, PlatformCrowding.AtAccesses(PlatformRules.Current.Crowding, p.Accesses));
                 }
                 else
                 {

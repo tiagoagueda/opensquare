@@ -477,14 +477,19 @@ namespace OpenSquare.Tests
         public void TheDailyStatisticsComeBackFromASave()
         {
             var book = new TransitStatsBook();
-            book.Roll(100);
+            book.Roll(99);
             book.TripsPerRider = 24;
+            book.RecordStop(55, 1);
+            book.Roll(100);
             book.RecordCall(3, 8, new StopCall { Boarded = 5, Alighted = 2, Denied = 1, Load = 40 }, 90f, 30, 90, 800f);
             book.Line(3).VehicleKm = 12.5;
             book.Line(3).FaresCents = 1234;
             book.Modes.Add(TripMode.Car, 7);
             book.Modes.GaveUp = 2;
+            book.RecordStop(55, 7);
+            book.RecordTurnedAway(3, 55, 4);
             book.Roll(101);
+            book.RecordStop(56, 9);
             book.RecordCall(7, 17, new StopCall { Boarded = 9, Load = 9 }, 30f, 30, 90, 500f);
             book.Modes.Add(TripMode.Walk, 3);
 
@@ -510,17 +515,90 @@ namespace OpenSquare.Tests
             Assert.That(back.ModesYesterday.Car, Is.EqualTo(7));
             Assert.That(back.ModesYesterday.GaveUp, Is.EqualTo(2));
             Assert.That(back.Modes.Walk, Is.EqualTo(3));
+            Assert.That(y.TurnedAway, Is.EqualTo(4), "#1533");
+            Assert.That(back.ModesYesterday.TurnedAway, Is.EqualTo(4 * 24));
+            Assert.That(back.StopsYesterday[55].TurnedAway, Is.EqualTo(4));
+            Assert.That(back.StopsToday[56].Riders, Is.EqualTo(9), "#1519");
+            Assert.That(back.StopRidersPerDay(55), Is.EqualTo(7 * 24));
             var again = new MemoryStream();
             using (var w = new BinaryWriter(again, System.Text.Encoding.UTF8, true)) back.Write(w);
             Assert.That(again.ToArray(), Is.EqualTo(bytes), "written again, the same bytes");
 
             // Hostile: a huge line count is refused, not allocated.
             byte[] hostile = (byte[])bytes.Clone();
-            int linesAt = 1 + 4 + 4 + 2 * (4 + 13 * 8);
+            int linesAt = 1 + 4 + 4 + 2 * (4 + 14 * 8); // 14 figures of the mode split since #1533
             System.BitConverter.GetBytes(int.MaxValue).CopyTo(hostile, linesAt);
             Assert.Throws<InvalidDataException>(() => new TransitStatsBook().Read(new BinaryReader(new MemoryStream(hostile))));
             hostile[0] = 99;
             Assert.Throws<InvalidDataException>(() => new TransitStatsBook().Read(new BinaryReader(new MemoryStream(hostile))), "a newer format");
+        }
+
+        /// <summary>A book of format 2, before the riders turned away and the stops' counts, still reads (#1533).</summary>
+        [Test]
+        public void StatisticsOfFormat2StillRead()
+        {
+            var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+            {
+                w.Write((byte)2);
+                w.Write(40);
+                w.Write(24);
+                for (int split = 0; split < 2; split++)
+                {
+                    w.Write(13);
+                    for (int i = 0; i < 13; i++) w.Write((long)(i + 1));
+                }
+
+                w.Write(0);
+                w.Write(0);
+            }
+
+            stream.Position = 0;
+            var book = new TransitStatsBook();
+            book.RecordStop(1, 5);
+            using (var r = new BinaryReader(stream)) book.Read(r);
+            Assert.That(book.Day, Is.EqualTo(40));
+            Assert.That(book.Modes.CarShare, Is.EqualTo(13));
+            Assert.That(book.Modes.TurnedAway, Is.EqualTo(0));
+            Assert.That(book.StopsToday, Is.Empty);
+        }
+
+        /// <summary>Riders a full platform turns away are counted by line, stop and day, apart from those who gave up waiting (#1533).</summary>
+        [Test]
+        public void RidersTurnedAwayAreCountedApartFromThoseWhoGaveUp()
+        {
+            var book = new TransitStatsBook();
+            book.Roll(1);
+            book.TripsPerRider = 10;
+            book.RecordTurnedAway(4, 77, 3);
+            book.RecordTurnedAway(4, 77, 0);
+            Assert.That(book.Line(4).TurnedAway, Is.EqualTo(3));
+            Assert.That(book.StopsToday[77].TurnedAway, Is.EqualTo(3));
+            Assert.That(book.Modes.TurnedAway, Is.EqualTo(30), "real trips");
+            Assert.That(book.Modes.GaveUp, Is.EqualTo(0));
+            book.Roll(2);
+            Assert.That(book.StopsToday, Is.Empty);
+            Assert.That(book.StopsYesterday[77].TurnedAway, Is.EqualTo(3));
+        }
+
+        /// <summary>A stop's riders a day (#1519): none before the first whole day is over (the day it was first used began part-way), then smoothed over a week, and forgotten when nobody comes any more.</summary>
+        [Test]
+        public void AStopsRidersADayAreSmoothedOverAWeek()
+        {
+            var book = new TransitStatsBook();
+            book.Roll(1);
+            book.TripsPerRider = 10;
+            book.RecordStop(5, 40);
+            book.Roll(2);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0), "it opened that evening: not a whole day");
+            book.RecordStop(5, 700);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0), "the day is not over");
+            book.Roll(3);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(7000));
+            book.Roll(4);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(6000), "one empty day takes a seventh away");
+            for (int day = 5; day < 80; day++) book.Roll(day);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0));
         }
 
         /// <summary>A lorry that books a bay and then cannot set off (#541) gives the bay back, so the next one does not queue behind it.</summary>

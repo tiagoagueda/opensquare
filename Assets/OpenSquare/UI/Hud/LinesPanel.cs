@@ -1622,6 +1622,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the lines panel, beside the wait icon. {0} is a number
             Tile(tiles, IconKind.Wait, Translations.T("{0} min", DisplayUnits.Number(r.AverageWaitSeconds / 60.0, "0.#")), "Average wait at the stop");
             Tile(tiles, IconKind.Ban, DisplayUnits.Count((long)r.LeftBehind * scale), "Left behind by a full vehicle");
+            // Only where it happened: most lines never fill a platform (#1533).
+            if (r.TurnedAway > 0) Tile(tiles, IconKind.Ban, DisplayUnits.Count(r.TurnedAway * scale), "Turned away by a full platform").EnableInClassList("os-lines-warn", true);
             // TRANSLATORS: A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Ticket, MunicipalBudget.Money(r.FaresCents), "Fares");
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");

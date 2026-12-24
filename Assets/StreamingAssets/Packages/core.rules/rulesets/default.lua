@@ -839,6 +839,24 @@ return {
     cleaning_m2_open = 6000, cleaning_m2_enclosed = 2000, manager_from_posts = 4,
     passengers_per_counter = 20000, passengers_per_guard = 30000, legacy_underground_jobs = 10,
     kwh_m2_open = 20, kwh_m2_enclosed = 100, kwh_m2_underground = 200, cooling = 1.0,
+    -- A full-time job's hours a year by country (#1519): the usual contract hours less holidays, leave and sickness,
+    -- rounded to 50 (estimates). A country not listed keeps fte_hours.
+    regions = {
+      uk = { countries = { "GB" }, fte_hours = 1700 },
+      germany = { countries = { "DE" }, fte_hours = 1600 },
+      france = { countries = { "FR" }, fte_hours = 1550 },          -- 35 hours a week: 1,607 h a year by law, before sickness
+      iberia = { countries = { "ES", "PT" }, fte_hours = 1700 },
+      switzerland = { countries = { "CH" }, fte_hours = 1850 },     -- 41 to 42 hours a week
+      japan = { countries = { "JP" }, fte_hours = 1900 },
+      korea = { countries = { "KR" }, fte_hours = 1900 },
+      china = { countries = { "CN" }, fte_hours = 2100 },
+      india = { countries = { "IN" }, fte_hours = 2300 },           -- 48 hours a week
+      us = { countries = { "US" }, fte_hours = 1850 },
+      canada = { countries = { "CA" }, fte_hours = 1800 },
+      australia = { countries = { "AU" }, fte_hours = 1700 },       -- 38 hours a week, four weeks' leave
+      latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
+                        fte_hours = 2050 },                          -- 44 to 48 hours a week
+    },
   },
 
   -- Road code ---------------------------------------------------------------

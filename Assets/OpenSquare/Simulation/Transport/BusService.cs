@@ -606,7 +606,7 @@ namespace OpenSquare.Simulation.Transport
 
             rider.StartTick = tick;
             // A full platform (#1399, A14): they wait in the concourse, or, with none, go elsewhere.
-            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) Strand(new List<Rider> { rider }, tick);
+            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) TurnAway(line, rider, tick);
             return true;
         }
 
@@ -2750,7 +2750,7 @@ namespace OpenSquare.Simulation.Transport
                 else
                 {
                     r.LegIndex++;
-                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) Strand(new List<Rider> { r }, tick); // #1399
+                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) TurnAway(LineByNumber(r.Leg.Line), r, tick); // #1399
                 }
             }
 
@@ -2837,6 +2837,7 @@ namespace OpenSquare.Simulation.Transport
             NoteRiders(line, boarded, wait); // punctuality and share for the operator's company (#1411)
             float metres = includeLeg ? line.LegMetres[index] : 0f;
             Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres);
+            if (!CoachLinks.IsEdgeKey(line.Round[index].Key)) Book.RecordStop(line.Round[index].Key, call.Boarded + call.Alighted); // riders a day at the stop (#1519)
             // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
             Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late: !includeLeg);
         }
@@ -2917,6 +2918,14 @@ namespace OpenSquare.Simulation.Transport
                     run.Load.Riders.RemoveAt(i--);
                 }
             }
+        }
+
+        /// <summary>A rider finds the platform and the concourse full and leaves (#1399): their journey fails, counted apart from those who gave up waiting (#1533).</summary>
+        void TurnAway(Line line, Rider rider, ulong tick)
+        {
+            m_Finished.Add((rider, false, tick));
+            int at = rider.Leg.BoardAt;
+            if (line != null && at >= 0 && at < line.Round.Count) Book.RecordTurnedAway(line.Number, line.Round[at].Key, rider.Count);
         }
 
         void Strand(List<Rider> riders, ulong tick)

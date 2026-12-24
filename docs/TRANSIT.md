@@ -669,7 +669,7 @@ service and acts only through commands:
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
 | Timetable | Presets; weekday, Saturday and Sunday; the day as 24 hours shaded by frequency; per period: earlier or later, more or less often, split, join; same as weekdays; no service |
 | Stops | In order, with the distance to the next: show it, call earlier or later, call next at the bus stop nearest the middle of the screen, stop calling there |
-| Yesterday (or today so far) | Riders, load, average wait, left behind, fares, costs, the share fares cover (amber under 25 %), busiest hour, and the load hour by hour (amber where vehicles ran crowded) |
+| Yesterday (or today so far) | Riders, load, average wait, left behind, turned away by a full platform (where any were), fares, costs, the share fares cover (amber under 25 %), busiest hour, and the load hour by hour (amber where vehicles ran crowded) |
 | Fares (the ticket button; again for the lines) | Single ticket, monthly pass and the price per extra zone, each cheaper or dearer; fare zones: fewer or more rings, narrower or wider, centred where the camera looks, and the stops in each zone; apply, or back to the ruleset's prices. Read-only, with the reason, where another level runs the buses (`UI/Hud/LinesPanel.Fares.cs`) |
 | Robotaxi areas (the area button; again for the lines; #592) | Each robotaxi service's service area: the whole municipality, or its area and the rides refused outside it; "Whole municipality" gives a service with an area of its own the whole municipality again (`SetServiceAreaCommand`). The areas are drawn with the robotaxi tools (`UI/Hud/LinesPanel.Robotaxi.cs`) |
 
@@ -2288,12 +2288,17 @@ the `jobs` of a station's type were never hired or paid.
 the station is open (`station_part_costs.<part>.posts`: a staff point 1, a
 control room 1, a gate 0.1, so one post for a line of ten gates). The
 station's jobs are its posts × the hours it is open in a year ÷ the region's
-full-time hours (`station_staff.fte_hours`, default 1650, D1), rounded, with
+full-time hours (`station_staff.fte_hours`, default 1650, by country in
+`station_staff.regions` for the railway's country, #1519, D1), rounded, with
 one more job for a manager from four posts (`StationStaffing.Plan`). Cleaning
 posts come from the area (one post for 6 000 m² of open platform, 2 000 m² of
-hall); riders a day, where counted, add a counter post per 20 000 and a guard
-per 30 000. Cleaners and guards are city jobs; `cleaning = "contract"` makes
-them upkeep instead (D4). Signalling has no jobs (S8).
+hall); riders a day add a counter post per 20 000 and a guard
+per 30 000. They are the people getting on and off at the station, averaged
+over about a week (`TransitStatsBook.StopRidersPerDay`, #1519), none before the
+first whole day. Cleaners and guards are city jobs; `cleaning = "contract"` makes
+them upkeep instead (D4): each contract post is paid the labour market's basic
+wage for the jobs its hours need (`StationStaffing.CleaningPostCentsPerYear`),
+booked with the station's upkeep. Signalling has no jobs (S8).
 
 **Hours** come from the lines calling at the station: from 30 minutes before
 the earliest first departure to the latest end of service, for weekdays,
@@ -2347,9 +2352,9 @@ walk reads the state (assisted boarding only while `Staffed`) and the lines do
 
 Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Fare
 evasion counts `GatesChecked` and `EvasionBonusBp` since #1512 and #1549 ("Fare
-checks per line" below). Not yet: riders a day are not counted per station;
-freight yards' posts (D8, #1363); regional full-time hours beyond the
-ruleset's one figure.
+checks per line" below). The station's card shows the state, the jobs filled, the
+cost a month and the riders a day ("The station's card" below). Not yet:
+freight yards' posts (D8, #1363).
 
 ### Fare checks per line (#1549, #1512)
 
@@ -2751,8 +2756,22 @@ back that calls at a drawn station too still finds the stops across the
 street from its street stops (#1321), and calls at the station both ways, at
 the platform of each way (`LineCall.Platform` and `PlatformBack`).
 
-Not yet: a panel to pin a platform with the mouse (the console and the
-command do it).
+**The station's card** (#1576, #1511). A click on a drawn station's platform or on
+any of its parts opens the card a stop has (`TransitStopInspector`, with
+`StationCard` for what only a station has); so does a click on an old or converted
+station's platforms, whose card is its facility's. Underground platforms and parts
+answer a click only while the underground view is on; a monorail's station keeps its
+own card (`LineStationInspector`). The card shows, in pictures with the words on
+mouse-over: whether it is not open yet and why, its staff (staffed, unstaffed or closed,
+the jobs filled) and its cost a month, riders a day and those turned away, the
+accessibility mark, the crowding warning, each platform with its length (width,
+height and people waiting on mouse-over; amber or red when crowded), its parts
+with how many of each, the lines calling, departures and changes. Beside each
+line are the station's platforms as numbered buttons, once for each way
+(an arrow before each) on a there-and-back line: the lit one is where its trains stand, a click pins the line
+to a platform, and a click on the pinned one (a bookmark) lets the game choose
+again (`PinLinePlatformCommand`). A platform that does not take the line is greyed
+with the reason (`LinePlatforms.PinRefusal`). Tested by `LinePlatformTests` (Unity).
 
 **Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
 gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
@@ -2844,8 +2863,8 @@ the station; `StationWalks.RefreshMarks` at each rebuild): *step-free* when
 every platform has a step-free way from the street and level boarding for the
 vehicles calling there, *step-free, assisted* when some board assisted,
 *partly step-free* when some platforms do neither, *not step-free* when none
-does. A platform no line calls at yet counts its way only. The stop card shows
-the mark for an old station's facility (`StationAccessCard`). A part standing on
+does. A platform no line calls at yet counts its way only. The station's card shows
+the mark (`StationAccessCard`). A part standing on
 a platform reaches it only when it is a way off it (stairs, escalator, lift,
 ramp, a crossing, an end ramp), as the station's routes to the street count it
 (`StationPartPlacer.WalksFrom`); anything else reaches a platform by its links. Tested by
@@ -2854,9 +2873,7 @@ ramp, a crossing, an end ramp), as the station's routes to the street count it
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
 graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
 than refusing them; ticket gates' time on the way in; the wait for the ramp
-counted per door rather than added up; a card for a drawn station (clicking
-one shows nothing yet, so its mark is only on an old station's stop card:
-`StationAccessCard.Fill` is ready for it).
+counted per door rather than added up.
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional
@@ -2900,7 +2917,12 @@ Unity-free; tested by `PlatformCrowdingTests`). The waiting area is its length t
 mean width less the danger zone at its track's speed (`WaitingArea`); 35 % of the
 people waiting stand on the busiest 25 % of it, near the stairs
 (`platforms.crowding.busy_share`, `busy_length`), so that stretch sets the space a person has
-(`CrowdingRules.BusiestSpace`) and with it the band:
+(`CrowdingRules.BusiestSpace`) and with it the band. Those two figures are a platform's with
+one way in. Where its stairs, lifts, ramps, crossings and entrances really are
+(`StationWalk.AccessPoints`, `StationWalks.AccessesOf`) sets its own (#1534): a stretch of `busy_length`
+lies round each way in, overlaps counted once, and the people drawn to the ways in share
+themselves out over all of them (`PlatformCrowding.AtAccesses`). So stairs at both ends
+hold more people than two side by side, and with ways in all along the crowd is even:
 
 | m² a person on the busiest stretch | Band | What happens |
 | --- | --- | --- |
@@ -2916,15 +2938,15 @@ the queues' contents are saved as before and the capacity is worked out again). 
 at one platform share it. `StopQueues.TryEnqueue` decides where a rider waits: on the platform
 while it has room; then in the station's concourse (its concourse parts' area at 0.93 m²
 a person; they still board when their train comes); with none, or when that is full too,
-they are not queued and go as people who gave up (`BusService.Strand`). The dwell of a
+they are not queued and go as people turned away by a full platform (`BusService.TurnAway`, #1533): counted
+by line, by station and in the day's trips, apart from those who gave up waiting. The dwell of a
 stop grows by the band's seconds for each boarding (`StopBoarding.CrowdingSecondsPerBoarding`,
 `BusService.BoardingAt`). An old station's legacy platform has no area and no limit, and stops
 that are not platforms are not touched: they behave as before. The station's stop card shows
-"Crowded platform" or "Platform full" (`StationCrowdingCard`).
+"Crowded platform" or "Platform full" (`StationCrowdingCard`), and the riders turned away today, yesterday's on mouse-over.
 
 Not yet: crowding on the stairs and in the concourse itself (the concourse is a waiting room
-with a size, not a walk graph with flows); the busy stretch's place from the real stairs
-(it is a share of the length); an island platform's two sides counted apart.
+with a size, not a walk graph with flows); an island platform's two sides counted apart.
 
 ## Street stops drawn along a lane (#1401, #1404, C1–C11)
 
@@ -4043,7 +4065,9 @@ departures, boardings, alightings, people left behind, place-km and
 passenger-km (their ratio is the load factor), the highest load leaving a
 stop, crowded calls (above comfort load), and waits. Per line it also keeps
 bus-km, bus-hours and fares. The day's mode split counts every trip by mode,
-trips that found no public transport journey and riders who gave up.
+trips that found no public transport journey, riders who gave up and, apart from
+them, riders turned away by a full platform (#1533). Each stop keeps its riders
+(on and off) and those turned away, today and yesterday, and its riders a day.
 `bus lines` and `transit` show them.
 
 ## Money

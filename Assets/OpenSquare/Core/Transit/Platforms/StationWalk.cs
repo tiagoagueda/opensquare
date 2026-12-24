@@ -323,6 +323,36 @@ namespace OpenSquare.Core.Transit
             kind == StationPartKind.Stairs || kind == StationPartKind.Escalator || kind == StationPartKind.Lift || kind == StationPartKind.Ramp ||
             kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.EndRamp;
 
+        /// <summary>
+        /// Where people come onto a platform (#1534): the place of every part that brings them to it: its stairs, lifts,
+        /// ramps, crossings and entrances, and a space (a footbridge, a concourse) it opens onto by itself. A space whose
+        /// own stairs or lifts lead down to the platform counts at those, not at its middle.
+        /// </summary>
+        public static List<(float x, float z)> AccessPoints(IReadOnlyList<WalkPart> parts, int platform)
+        {
+            var points = new List<(float x, float z)>();
+            bool reaches(in WalkPart p) => p.Platforms != null && Array.IndexOf(p.Platforms, platform) >= 0;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                WalkPart part = parts[i];
+                if (!reaches(part)) continue;
+                if (IsSpace(part.Kind))
+                {
+                    bool byClimb = false;
+                    foreach (WalkPart climb in parts) byClimb |= IsClimb(climb.Kind) && reaches(climb) && climb.Parts != null && Array.IndexOf(climb.Parts, i) >= 0;
+                    if (byClimb) continue;
+                }
+                else if (!IsClimb(part.Kind) && !IsStreetEntrance(part.Kind) && part.Kind != StationPartKind.FootCrossing)
+                {
+                    continue;
+                }
+
+                points.Add((part.X, part.Z));
+            }
+
+            return points;
+        }
+
         /// <summary>Whether a climb of <paramref name="kind"/> is step-free (#1391): lifts always (D7: lifts stay open); ramps no steeper than the access ramp limit; stairs and escalators never.</summary>
         public static bool ClimbIsStepFree(StationPartKind kind, float rise, float length, PlatformRules rules)
         {
