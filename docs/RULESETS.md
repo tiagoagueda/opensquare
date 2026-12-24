@@ -1385,14 +1385,15 @@ public_holidays = {
   { name = "Christmas Day", date = "12-25", substitute = "next_monday" },  -- or "nearest_weekday"
   { name = "Eid al-Fitr", islamic = "10-01" },        -- Islamic "MM-DD": month 1 to 12, day 1 to 30
   { name = "Chinese New Year", chinese_new_year = 0 },  -- days from it, -20 to 60
+  { name = "Diwali", diwali = 0 },                    -- days from it, -60 to 40
   { name = "Saint Stephen's Day", date = "12-26", region = "Alsace-Moselle" },
 }
 holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the city lies in
 ```
 
-At most 64. Each needs a `name` (in English; the shipped rulesets' names are
+At most 400. Each needs a `name` (in English; the shipped rulesets' names are
 translated with the game) and one of `date`, `easter`, or `month`, `weekday`
-and `week`, or `islamic`, or `chinese_new_year`. `festival = true` marks a
+and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
 `"next_monday"` or `"nearest_weekday"`) also keeps a holiday that falls on a
@@ -1400,8 +1401,12 @@ weekend on a weekday. `region` ties a holiday to a region or municipality
 (a municipality's own day is one such); it counts only when `holiday_regions`
 lists it, and `holiday_regions` is empty when left out. `islamic` uses the
 tabular Islamic calendar, so a date can be a day or two off the announced one;
-`chinese_new_year` is known for 1900 to 2100. There are no years from which a
-holiday counts. What a holiday does is in
+`chinese_new_year` and `diwali` are known for 1900 to 2100. There are no years from which a
+holiday counts. `countries = { "SA", "KW" }` keeps a holiday
+in those countries only and `not_in` in all but those (ISO codes; the country is the
+ruleset's, else the map's, issue #773). A day each country has on a date of its own is one entry with
+`dates` instead of a rule: `{ name = "National Day", festival = true, dates = { CN = "10-01", SA = "09-23" } }`.
+What a holiday does is in
 [PEOPLE.md](PEOPLE.md), "Public holidays". School closures stay in
 `school_calendar`.
 
@@ -1412,6 +1417,37 @@ back), without the optional Carnival Tuesday and municipal days (art. 235.º);
 service-public.gouv.fr, F2405, lists them), and the two of Alsace-Moselle
 (art. L3134-13) for `holiday_regions = { "Alsace-Moselle" }`, without those
 overseas. 25 April and 14 July are festivals.
+
+The default ruleset has the main nationwide holidays of about 100 countries this way
+(issue #773), written from general knowledge and not complete; a map of no known country keeps New Year's
+Day only. The North America ruleset has the eleven federal holidays of the United States.
+
+### Rest days
+
+Which days of the week people have off (issue #773). One week for everywhere:
+
+```lua
+rest_days = { "friday", "saturday" }   -- one to three days
+main_rest_day = "friday"               -- the one that is like a Sunday
+```
+
+or regions by country (ISO codes, each in one region only), as `tram_signals`:
+
+```lua
+rest_days = {
+  default = { "saturday", "sunday" },
+  gulf = { days = { "friday", "saturday" }, main = "friday", countries = { "SA", "KW" } },
+}
+```
+
+The country is the ruleset's, else the map's. Left out, the rest days are
+Saturday and Sunday. Without a main day it is Sunday if that is a rest day,
+else Friday, else the first of them from Monday. The default ruleset
+has the weeks of the countries that keep others: Friday and Saturday in most
+Arab countries, Bangladesh and the Maldives; the same two with Saturday the
+main one in Israel; Friday only in Iran; Thursday and Friday in Afghanistan;
+Saturday only in Nepal; Friday and Sunday in Brunei. What follows from them is
+in [PEOPLE.md](PEOPLE.md), "Rest days".
 
 ### Calendar hooks
 

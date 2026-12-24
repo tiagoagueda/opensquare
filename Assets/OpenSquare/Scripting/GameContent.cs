@@ -163,6 +163,8 @@ namespace OpenSquare.Scripting
             Core.Zoning.StylePlaces.Current = Core.Zoning.StylePlaces.Load(resolution.LoadOrder, nameErrors);
             Core.Roads.SignConventions.Current = Core.Roads.SignConventions.Load(resolution.LoadOrder, nameErrors);
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
+            // The regions' calendars of festive lights and city events (#761, #785, calendars/*.toml), which kits name.
+            Core.Festivities.RegionCalendars.Use(Core.Festivities.RegionCalendars.Load(resolution.LoadOrder, nameErrors));
             // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
             Core.Terrain.VegetationCatalog.Current = Core.Terrain.VegetationCatalog.Load(resolution.LoadOrder, nameErrors);
             // The shapes of the ground each climate and rock makes on invented maps (#961, landforms/*.toml).

@@ -343,6 +343,7 @@ namespace OpenSquare.UI
 
             SaveConsoleCommands.Register();
             SkyConsoleCommands.Register();
+            CalendarConsoleCommands.Register(); // rest days, holidays, city events, festive lights (#761, #785)
             AudioConsole.Register();
             TrafficConsoleCommands.Register();
             TransportConsoleCommands.Register();

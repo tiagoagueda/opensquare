@@ -562,6 +562,11 @@ DATES = {
     "underground-containers": ("1995", None),
     "wheelie-bin": ("1970", None),
 
+    # --- core.festive (#785): light figures and strings of bulbs, and what hung before them -----
+    **{f"motif-{m}": ("1950", None) for m in ("star", "snowflake", "bell", "flower", "crescent", "lantern", "diya")},
+    **{f"string-{kind}-{span}": ("1900", None) for kind in ("warm", "colour", "lantern") for span in (10, 16, 22, 30)},
+    **{f"bunting-{span}": ("1850", None) for span in (10, 16, 22, 30)},
+
     # --- core.europe-parks ------------------------------------------------------
     "allotments": ("1850", None),
     "bandstand": ("1850", None),

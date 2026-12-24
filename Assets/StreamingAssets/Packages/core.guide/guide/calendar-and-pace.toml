@@ -7,12 +7,12 @@ title = "The calendar, speed and pace"
 summary = "How game time passes, and how to speed it up or pause."
 keywords = ["calendar", "pace", "speed", "pause", "time", "day", "month", "year", "fast", "construction speed", "run until"]
 panels = []
-related = ["growth-and-levels", "news", "getting-started"]
+related = ["calendar", "growth-and-levels", "news", "getting-started"]
 picture = "clock"
 
 [[section]]
 title = "Pace"
-text = "The pace is how much calendar passes in an hour of play: a day, a week or 30 days. A new game starts at 30 days an hour. Budgets, rents and growth follow the calendar. Press F6 or click the clock to step the pace. The clock's tooltip says how long a day takes to play."
+text = "The pace is how much calendar passes in an hour of play: a day, a week or 30 days. A new game starts at 30 days an hour. Budgets, rents and growth follow the calendar. Press F6 or click the pace beside the date to step it. Its tooltip says how long a day takes to play."
 
 [[section.figures]]
 label = "Paces"

@@ -43,6 +43,8 @@ YEAR_NOW = 2026  # the default start date's year (1 January 2026)
 GROUPS = [
     ("Buildings", "Homes, shops, offices, industry and farms that grow on zoned land, and the street blocks they make.",
      ["core.europe-starter", "core.europe-city", "core.europe-blocks", "core.europe-workplaces", "core.region-europe-extra"]),
+    ("Festive lights", "Lights for lamp columns and strings of lights, lanterns and bunting over the streets, hung by each region's calendar.",
+     ["core.festive"]),
     ("Public services and utilities", "Schools, health, safety, parks, waste, and the works behind power, water and sewage.",
      ["core.europe-services", "core.europe-parks", "core.europe-waste", "core.europe-utilities", "core.europe-underground"]),
     ("Landmarks", "Great buildings and unique real structures, some placed where they stand in the real world.",

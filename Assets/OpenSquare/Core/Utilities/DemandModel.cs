@@ -114,9 +114,9 @@ namespace OpenSquare.Core.Utilities
             };
         }
 
-        /// <summary>Monday is 0, Sunday 6.</summary>
+        /// <summary>The part a moment's day plays in the week: Monday is 0, Sunday 6 (<see cref="RestDays.Part"/>, issue #773).</summary>
         /// <remarks>Day 0, 1 January 1970, was a Thursday.</remarks>
-        public static int DayOfWeek(long calendarMs) => (int)(((GameCalendar.DayNumber(calendarMs) + 3) % 7 + 7) % 7);
+        public static int DayOfWeek(long calendarMs) => RestDays.Part(GameCalendar.DayNumber(calendarMs));
 
         public static bool IsWeekend(long calendarMs) => DayOfWeek(calendarMs) >= 5;
 

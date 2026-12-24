@@ -264,6 +264,9 @@ namespace OpenSquare.Core.Services
         /// <summary>The events its buildings hold (sports venues, issue #295: <see cref="SportsEvents"/>); empty for none.</summary>
         public List<SportsEventSpec> Events = new List<SportsEventSpec>();
 
+        /// <summary>The kind of place its buildings are for the city's events (<c>holds = "square"</c> or <c>"park"</c>, issue #761: <see cref="Festivities.EventPlaces"/>); empty for none.</summary>
+        public string Holds = string.Empty;
+
         /// <summary>What it does with waste (a landfill, recycling, composting, a transfer station, issue #284: <see cref="WasteFacilities"/>); null for none.</summary>
         public WasteFacilitySpec Waste;
 
@@ -330,6 +333,7 @@ namespace OpenSquare.Core.Services
             if (cruise != null) return cruise;
             string warning = Warning?.Check($"service '{Id}'");
             if (warning != null) return warning;
+            if (!string.IsNullOrEmpty(Holds) && !Festivities.EventPlaces.IsKnown(Holds)) return $"service '{Id}': holds must be \"square\" or \"park\"";
             foreach (SportsEventSpec ev in Events)
             {
                 string bad = ev == null ? $"service '{Id}': an event is missing" : ev.Check(Id);

@@ -874,6 +874,14 @@ control of the fixtures or ticket prices, and no team, league or results;
 events don't use the venue's opening hours (#272) and don't add noise or
 crime around the venue; transit lines get no extra services for a match.
 
+## Places for city events (#761)
+
+`holds = "square"` or `holds = "park"` in a service type makes its buildings places
+where the city's own events (markets, festivals, concerts, runs) may be held:
+`core.europe-parks` gives it to the town square and its parks. Left out, the type holds
+none. Unlike a venue's `events` above, the events themselves are the region's calendar's
+(docs/MODDING.md, "Region calendars"); how a day goes is in docs/PEOPLE.md, "City events".
+
 ## Courts and prisons (#286)
 
 `core.europe-services` declares them in `services/justice.lua`: two

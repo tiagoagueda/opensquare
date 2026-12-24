@@ -69,6 +69,8 @@ namespace OpenSquare.Core.Saving
                 ActiveRegions.Reset();
                 RegionKitCatalog.ChooseNone();
                 Assets.RegionLooks.Reset();
+                Calendar.RestDays.SetMapCountry(null); // issue #773
+                Festivities.RegionCalendars.Force(string.Empty); // issues #761, #785
                 return;
             }
 
@@ -77,6 +79,8 @@ namespace OpenSquare.Core.Saving
             string[] home = Home(setup, map);
             RegionKitCatalog.Choose(KitCountry(setup), home.Length < WorldRegions.Count ? home : Array.Empty<string>(), map != null && map.Definition.IsGeographic);
             Assets.RegionLooks.Set(home, RegionKitCatalog.RegionOf(RegionKitCatalog.InForce), KitCountry(setup));
+            Calendar.RestDays.SetMapCountry(setup.MapCountry); // issue #773
+            Festivities.RegionCalendars.Choose(KitCountry(setup), setup.Regions ?? Array.Empty<string>()); // issues #761, #785
         }
     }
 

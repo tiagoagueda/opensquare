@@ -329,6 +329,9 @@ A holiday can also be:
   `holiday_regions` names that region or municipality, so one ruleset lists
   Alsace-Moselle's extra days or a town's own day and the city takes the ones it
   lies in. The city does not choose its region in the game yet;
+- **of some countries** (`countries`, `not_in`, `dates`, issue #773): the default
+  ruleset lists the main holidays of about 100 countries, and a game keeps those of
+  its map's country (`RestDays.Country`); without a known country, New Year's Day only;
 - **lunar or lunisolar**: `islamic = "MM-DD"` follows the Islamic calendar
   (Eid al-Fitr is `"10-01"`, Eid al-Adha `"12-10"`, the Islamic New Year
   `"01-01"`), `chinese_new_year = days` follows the Chinese New Year (the
@@ -339,11 +342,32 @@ A holiday can also be:
   2100, computed from Meeus, "Astronomical Algorithms", with months by the
   traditional rules in China Standard Time; there is none outside those years.
 
-Not yet: Hindu (Diwali and others), Hebrew, Buddhist and Orthodox Easter
+`diwali = days` follows Diwali (issue #785), from a table computed the same
+way: the evening of the new moon day of Kartika in Indian Standard Time.
+
+Not yet: other Hindu holidays, Hebrew, Buddhist and Orthodox Easter
 holidays, and Chinese festivals other than those a fixed number of days from
 the New Year (the Mid-Autumn Festival); a city choosing its own region or a
-municipal day in the game; and no holiday brings parades or other events of
-its own.
+municipal day in the game. What the city itself does on its holidays is under
+"City events" below.
+
+**Rest days** (issue #773). The ruleset's `rest_days` say which days of the week
+are off ([RULESETS.md](RULESETS.md), "Rest days"; `RestDays.Current`,
+`Core/Calendar/RestDays.cs`). The rules above are written for a week that ends
+in a Saturday and a Sunday, so every day plays a *part* in such a week
+(`WeekShape.Part`): the main rest day the Sunday, another rest day the
+Saturday, the last working day the Friday and the first the Monday. In Riyadh
+Friday is the Sunday, Saturday the Saturday, Thursday the Friday and Sunday the
+Monday. Commuting, schools, shopping, timetables, opening hours ("Monday to
+Saturday" shops shut on Friday), power and water demand, day visitors, hotel
+bookings and matches all ask for the part, never the weekday. Nights out follow
+the evening (`WeekShape.NightPart`): the big nights are those before a day off.
+Holidays with `substitute` move to the first (or nearest) working day of the
+region's own week. A place with one rest day has no Saturday timetable, and
+matches held on Saturdays are held on that day. The firm card and the lines
+panel name the real days. Nothing is saved: the week follows from the ruleset
+and the map. Not yet: half days (Friday afternoon in the United Arab Emirates
+and Israel, Thursday in Iran), and weeks that change from a year on.
 
 **School holidays.** Schools and universities close on weekends and in the
 holidays of the ruleset's `school_calendar` (`SchoolCalendar.Current`, see
@@ -620,6 +644,45 @@ Not yet: rail commuters appear at the station rather than riding the train in
 (the trains carry their summed outside riders, `OutsideLinks`, besides);
 the summed in-commuters of the economy's labour
 market are not checked against how long the trip in takes.
+
+### City events (#761)
+
+The city holds markets, festivals, concerts and runs of its own. Which, when and
+how large is the region's calendar (`calendars/*.toml` of a package,
+[MODDING.md](MODDING.md), "Region calendars"); the rules are in
+`Core/Festivities/CityEvents.cs` (pure), the day in
+`Simulation/Services/CityEventSystem.cs`. Each new day, after `SportsEventSystem`
+and before `OutsideVisitorSystem`:
+
+- **Where.** A service type with `holds = "square"` or `"park"` (the town
+  square and the parks of `core.europe-parks`) may hold events. The game picks
+  the largest of the first kind the event asks for that is not taken that day.
+  A city with neither holds none.
+- **Who.** A share (`draw`) of the residents in reach aged 12 and over, fewer in
+  bad weather, half without the services the event `needs` near (police and
+  health for the big ones). They go as leisure trips there and back in the day's
+  schedule, by the ordinary mode choice, when they are not at work or already
+  going somewhere. To a market or a festival they come spread over its hours; to a
+  concert or a run in the half hour before it starts. Visitors come from outside
+  through `OutsideVisitorSystem`, as match fans do.
+- **Streets.** The streets within `closes` metres of the place, or along a run's
+  route (`RaceRoute`, a loop from the nearest corner), are shut to vehicles from an
+  hour before until half an hour after (`RoadWorksSystem.Closures`): routes
+  and bus lines go round, people walk and cycle through, and parked cars stay.
+  Motorways, trunk roads, tunnels and streets with tram or railway track stay
+  open, and arterials shut for a run only.
+- **Money.** `cost` and `cost_per_head` go out, `income_per_head` (stalls,
+  licences, entries) comes in, on the budget line `events:city`.
+- **The player** switches a kind of event off or picks another place for it in the
+  Calendar panel ([UI.md](UI.md), "Calendar"), through `SetCityEventCommand` and
+  `SetCityEventHostCommand` (permission `services.level`).
+
+The event log is saved in `events.city` ([SAVES.md](SAVES.md)). Tests:
+`CityEventsTests` and `RegionCalendarTests` (plain .NET), `CityEventSystemTests`.
+
+Not yet: events the player plans; stalls, stages and crowds drawn in the square;
+extra services on transit lines; noise for the neighbours; police and
+health staff drawn away from their work by an event.
 
 ## Homes, jobs and services (for zoning, economy and services)
 

@@ -4,6 +4,7 @@
 # whole country, its signs in English (Quebec's ARRÊT signs are not drawn yet).
 id = "ca"
 name = "Canada"
+calendar = "core.festive/north-america"
 countries = ["CA"]
 units = "metric"
 culture = "canada"              # names/canada.toml in this package
