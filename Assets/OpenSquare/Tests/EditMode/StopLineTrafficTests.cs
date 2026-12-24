@@ -156,6 +156,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OneThatHasItsTurnDoesNotStopForAVehicleThatCannotJoinAheadOfIt()
+        {
+            // Two lanes, the way on only from the first. One car waits there before a long stretch; another stands at the line of the lane beside, needing the first.
+            var b = new TrafficNetworkBuilder();
+            int west = b.AddIntersection(new float3(-110, 0, 0)), centre = b.AddIntersection(default), east = b.AddIntersection(new float3(210, 0, 0));
+            int lane = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 0), new float3(-8, 0, 0)), 13.9f);
+            int beside = b.AddLane(LaneKind.Driving, west, centre, new Polyline(new float3(-108, 0, 3.5f), new float3(-8, 0, 3.5f)), 13.9f);
+            int on = b.AddLane(LaneKind.Driving, centre, east, new Polyline(new float3(8, 0, 0), new float3(208, 0, 0)), 13.9f);
+            int turn = b.AddTurn(lane, on);
+            b.SetStopBack(lane, Back);
+            b.SetStopBack(beside, Back);
+            TrafficNetwork network = b.Build();
+            var plan = new SignalPlan();
+            plan.Stages.Add(new SignalStage { GreenTicks = 30 * SimConstants.TicksPerSecond });
+            var stage = new SignalStage { GreenTicks = 30 * SimConstants.TicksPerSecond };
+            stage.Protected.Add(turn);
+            plan.Stages.Add(stage);
+            network.SetSignals(centre, plan);
+            var sim = new TrafficSim(network);
+            sim.SetDetail(DetailMode.Everything, default);
+            sim.SetClearStretches(new[] { (lane, 32f, 92f) });
+            int waits = sim.AddTrip(TravelMode.Car, lane, 10f, on, 190f, 0);
+            int joins = sim.AddTrip(TravelMode.Car, beside, 85f, on, 190f, 15 * SimConstants.TicksPerSecond);
+            Run(sim, 0, 25);
+            Assert.That(sim.Agents[joins].CurrentStep.Traversable, Is.EqualTo(beside), "it may not join ahead of one that asked for its turn");
+            Run(sim, 25 * SimConstants.TicksPerSecond, 150);
+            Assert.That(sim.Agents[waits].Arrived && sim.Agents[joins].Arrived, Is.True);
+        }
+
+        [Test]
         public void ASaveMadeWhileTheyWaitGoesOnAlike([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values] bool stretch)
         {
             Crossing c = Make(Rule.Fixed, detail);
