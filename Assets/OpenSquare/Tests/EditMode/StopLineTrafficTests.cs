@@ -380,6 +380,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SmallRoundaboutsCloseTogetherDoNotLock([Values(Lanes.RoundaboutSize.SingleLane, Lanes.RoundaboutSize.Compact)] Lanes.RoundaboutSize size)
         {
             // Nine rings with 13 m between them: with lines there each link holds one car, not two, and the queues lock the rings behind.
