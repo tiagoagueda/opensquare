@@ -5035,14 +5035,16 @@ docks and may have a shed, and joins no terminal for whole goods.
 - **The share** (`ParcelTraffic`, `TerminalRooms.Parcels.cs`). When a firm trades
   over a rail link whose end has an open parcel terminal, the good's share for
   parcels is booked there, up to its room, and the rest goes where it would have
-  gone: one trade is two bookings at most. With no terminal for the whole goods
+  gone: the share is taken once a trade, however many goes the rest needs. With no terminal for the whole goods
   only the share travels by rail. A full or closed parcel terminal leaves the
   share with the rest, and nothing is split off what uses a firm's own siding.
   Room for less than 100 kg counts as none.
 - **The train** (`TerminalServiceKind.Parcels`, a line of its own for each
   terminal) is as long as the longest open stretch and never divided. It stops on
   the platform's own track (`FreightQueries.ParcelStop`), not in sidings, so other
-  trains wait for it; it takes 2 minutes and then 26 t an hour at each position.
+  trains wait for it; it takes 2 minutes and then 26 t an hour at each position,
+  and leaves once it is worked (`BusService.LeavesOnceWorked`): its trains wait for
+  their turn in the timetable beyond the map, not at the platform.
   Vans and lorries bring and fetch the cages through the gate.
 - There are no points to pay for. Belts, lifts and cages stand on the deck.
 
@@ -5098,6 +5100,9 @@ the lot of one building for firms with goods, is that firm's
   lot is refused as on anybody's land. Reshaped, it keeps half on the lot.
 - **What it needs**: no gate and no store. Its first place brings a ground frame,
   in its price. The city pays to build it.
+- **Its tracks** are those its places stand beside, and loading tracks and sidings
+  joined to them that no public terminal reaches (`YardTracks.TracksOf`). The
+  sorting and arrival tracks of a yard are never a firm's to pay for.
 - **Whose it is** follows from the building, whose persistent id is all that is
   kept (`FreightTerminal.FirmBuilding`): the firm is whichever is in there now.
   `TerminalModel.FirmSite` is the id of its premises, by which the economy names
@@ -6964,7 +6969,9 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   (`LoadingPlaceKind.RollingRoadRamp`) and a gate; dock doors do not let lorries
   in. The ramp is 30 m at the dead end of a straight loading track, and the tool
   puts it there wherever on the track the pointer is. It is refused at firms'
-  sidings, and no track can be built on from the end it stands at. A lorry
+  sidings, and no track can be built on from the end it stands at. Its own track
+  must reach the line (`TerminalModel.RampConnected`); the goods places may be on
+  another, which opens or stays closed by itself. A lorry
   waiting area (`FreightStorageKind.LorryPark`) adds a bay for
   each 125 m2. The terminal may work goods too.
 - **Figures** (`RollingRoads.Figures`): a check-in booth a gate lane, 200 m of

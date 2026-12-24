@@ -203,6 +203,13 @@ namespace OpenSquare.Simulation.Transport
             line.Freight && index == 0 && line.Round.Count > 0 && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) && yard.TrainsHeld > 0;
 
         /// <summary>
+        /// Whether a train leaves this place of its round as soon as it is worked, without a rest or its turn in the timetable:
+        /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track. Its trains are spaced
+        /// at the other end instead, beyond the map, where they hold no track.
+        /// </summary>
+        static bool LeavesOnceWorked(Line line, int index) => line.Service == TerminalServiceKind.Parcels && index == 0 && line.OutsideIndex > 0;
+
+        /// <summary>
         /// A freight train that has pulled in at its yard runs into the sidings
         /// when they have room (#208): off the running line, it lets go of the
         /// track it held (its platform and the single track beyond), so passenger
