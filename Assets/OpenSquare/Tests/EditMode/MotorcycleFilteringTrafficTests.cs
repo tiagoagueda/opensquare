@@ -185,5 +185,103 @@ namespace OpenSquare.Tests
             Assert.That(Run(FilteringRule.UpTo(50), false), Is.EqualTo(Run(FilteringRule.None, false)), "no motorcycle, no difference");
             Assert.That(Run(FilteringRule.UpTo(50), true), Is.EqualTo(Run(FilteringRule.UpTo(50), true)), "the same run twice, the same city");
         }
+
+        /// <summary>A busy grid of two lanes each way with signals, a third of its traffic motorcycles.</summary>
+        static TrafficSim BusyGrid(bool burst = true, DetailMode detail = DetailMode.Everything)
+        {
+            TrafficNetwork network = GridNetwork.Build(new GridNetwork.Options { Columns = 5, Rows = 5, TwoLanesEachWay = true, FourWayControl = IntersectionControl.Signal });
+            var sim = new TrafficSim(network) { BurstMovement = burst };
+            sim.SetDetail(detail, default);
+            var driving = new List<int>();
+            foreach (Lane l in network.Lanes)
+            {
+                if (l.Kind == LaneKind.Driving) driving.Add(l.Id);
+            }
+
+            for (int i = 0; i < 500; i++)
+            {
+                int from = driving[i * 37 % driving.Count], to = driving[(i * 53 + 11) % driving.Count];
+                sim.AddTrip(TravelMode.Car, from, network.Lanes[from].Length * 0.4f, to, network.Lanes[to].Length * 0.6f, (ulong)(1 + i * 6),
+                    i % 3 == 0 ? AgentProfile.Motorcycle : i % 10 == 1 ? AgentProfile.Truck : null);
+            }
+
+            return sim;
+        }
+
+        static byte[] Bytes(TrafficSim sim)
+        {
+            using var stream = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(stream)) sim.WriteState(w);
+            return stream.ToArray();
+        }
+
+        [Test]
+        public void ABusyGridWithFilteringFlowsAndOnlyMotorcyclesAreEverBesideAnother()
+        {
+            Filter(FilteringRule.UpTo(50));
+            TrafficSim sim = BusyGrid();
+            int beside = 0;
+            for (ulong tick = 1; tick <= 40 * 60 * SimConstants.TicksPerSecond && (tick < 3100 || sim.ActiveCount + sim.PendingCount > 0); tick++)
+            {
+                sim.Step(tick);
+                foreach (Lane lane in sim.Network.Lanes)
+                {
+                    IReadOnlyList<int> queue = sim.QueueOf(sim.Network.LaneTraversable(lane.Id));
+                    TrafficAgent car = null, last = null;
+                    foreach (int id in queue)
+                    {
+                        TrafficAgent a = sim.Agents[id];
+                        bool rides = a.Profile.Class == VehicleClasses.Motorcycle;
+                        TrafficAgent same = rides ? last != null && last.Profile.Class == VehicleClasses.Motorcycle ? last : null : car;
+                        if (same != null) Assert.That(a.Distance, Is.LessThanOrEqualTo(same.Distance - same.Profile.Length + 0.05f), $"tick {tick}, lane {lane.Id}: agent {a.Id} into {same.Id}");
+                        if (last != null && same != last && a.Distance > last.Distance - last.Profile.Length) beside++;
+                        if (!rides) car = a;
+                        last = a;
+                    }
+                }
+            }
+
+            TrafficStats stats = sim.Stats;
+            Assert.That(beside, Is.GreaterThan(100), "motorcycles did filter");
+            Assert.That(sim.ActiveCount + sim.PendingCount, Is.EqualTo(0), "every trip ends");
+            Assert.That(stats.Arrived, Is.GreaterThan((stats.TripsAdded - stats.NoRoute) * 9 / 10),
+                $"{stats.TripsAdded} trips, {stats.NoRoute} without a route, {stats.GridlocksFound} gridlocks, {stats.GridlockRemovals} removed in gridlock, {stats.StuckRemovals} when stuck");
+        }
+
+        [Test]
+        public void ABusyGridMovedByEventsFlowsToo()
+        {
+            Filter(FilteringRule.UpTo(50));
+            TrafficSim sim = BusyGrid(detail: DetailMode.Nothing);
+            for (ulong tick = 1; tick <= 40 * 60 * SimConstants.TicksPerSecond && (tick < 3100 || sim.ActiveCount + sim.PendingCount > 0); tick++) sim.Step(tick);
+            Assert.That(sim.ActiveCount + sim.PendingCount, Is.EqualTo(0), "every trip ends");
+            Assert.That(sim.Stats.Arrived, Is.GreaterThan((sim.Stats.TripsAdded - sim.Stats.NoRoute) * 9 / 10), "motorcycles riding up to the front strand nobody");
+        }
+
+        [Test]
+        public void TheCarTableAgreesWithTheManagedStepAndASavedGameGoesOnTheSame()
+        {
+            Filter(FilteringRule.UpTo(50));
+            TrafficSim table = BusyGrid(burst: true), managed = BusyGrid(burst: false);
+            ulong tick = 0;
+            while (tick < 2000)
+            {
+                table.Step(++tick);
+                managed.Step(tick);
+            }
+
+            byte[] saved = Bytes(table);
+            Assert.That(Bytes(managed), Is.EqualTo(saved), "car following from the table or from the agents");
+            using var r = new System.IO.BinaryReader(new System.IO.MemoryStream(saved));
+            TrafficSim back = TrafficSim.ReadState(r, table.Network);
+            Assert.That(back.LoadedExactly, Is.True);
+            while (tick < 3500)
+            {
+                table.Step(++tick);
+                back.Step(tick);
+            }
+
+            Assert.That(Bytes(back), Is.EqualTo(Bytes(table)), "saved with motorcycles beside cars, it goes on as it was");
+        }
     }
 }

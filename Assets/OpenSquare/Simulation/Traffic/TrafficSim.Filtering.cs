@@ -40,7 +40,7 @@ namespace OpenSquare.Simulation.Traffic
         float m_FilterCap = float.PositiveInfinity;
         bool m_FollowsRider;
 
-        /// <summary>At the start of a step: the rule in force (the country's cannot change within one).</summary>
+        /// <summary>At the start of a step, and of new traffic (whose vehicles take their places before one): the rule in force (the country's cannot change within one).</summary>
         void FindFiltering() => m_Filter = MotorcycleRules.Filtering;
 
         static bool IsRider(TrafficAgent agent) => (agent.Profile.Class & VehicleClasses.Motorcycle) != 0;
@@ -221,6 +221,45 @@ namespace OpenSquare.Simulation.Traffic
             CancelRequest(front);
             QueueRemoveAt(trav, index);
             QueueInsert(trav, index + 1, front.Id);
+        }
+
+        /// <summary>
+        /// Where a vehicle with its front at <paramref name="front"/> stands in the queue of <paramref name="trav"/>:
+        /// ahead of the first whose front is behind it; by their tails where motorcycles may be beside others.
+        /// </summary>
+        int PlaceInQueue(int trav, float front, float length)
+        {
+            List<int> queue = m_Queues[trav];
+            bool byTail = m_Filter.Allowed && CanFilterOn(trav);
+            for (int i = 0; i < queue.Count; i++)
+            {
+                TrafficAgent other = m_Agents[queue[i]];
+                float at = CurrentDistance(other);
+                if (byTail ? at - other.Profile.Length < front - length : at < front) return i;
+            }
+
+            return queue.Count;
+        }
+
+        /// <summary>
+        /// Whether nobody in a queue, but <paramref name="except"/>, stands between <paramref name="rear"/> and
+        /// <paramref name="front"/>. Asked only where motorcycles may be beside others: elsewhere the vehicles next to a place in the queue tell, and this says yes.
+        /// </summary>
+        bool ClearInQueue(int trav, float front, float rear, TrafficAgent except = null)
+        {
+            if (!m_Filter.Allowed || !CanFilterOn(trav))
+            {
+                return true;
+            }
+
+            foreach (int id in m_Queues[trav])
+            {
+                TrafficAgent other = m_Agents[id];
+                float at = CurrentDistance(other);
+                if (other != except && at > rear && at - other.Profile.Length < front) return false;
+            }
+
+            return true;
         }
 
         /// <summary>

@@ -325,7 +325,9 @@ is; nothing of it runs without a ruleset or a rider.
   7 km/h more, so a pass does not stop and start) it eases back in. A driver
   whom one comes in ahead of eases off rather than braking hard. Moved by
   events, a motorcycle that reaches a standing queue takes its place at the
-  front at once. It all follows from where vehicles are, so nothing is saved.
+  front at once. A vehicle that appears on such a lane or changes into it checks
+  everyone in its queue, not only the two next to its place, since a car may
+  stand beside the motorcycle there. It all follows from where vehicles are, so nothing is saved.
   The car table leaves a motorcycle that may filter, and the vehicle behind one,
   to the managed step; all others stay in the job, and with no motorcycle about
   every vehicle moves as before. They are drawn up to 1.4 m off the middle of

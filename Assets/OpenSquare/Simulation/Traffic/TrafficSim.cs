@@ -391,6 +391,7 @@ namespace OpenSquare.Simulation.Traffic
 
             FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
+            FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
@@ -1138,17 +1139,7 @@ namespace OpenSquare.Simulation.Traffic
             int insertAt = 0;
             if (agent.IsVehicle)
             {
-                List<int> queue = m_Queues[trav];
-                insertAt = queue.Count;
-                for (int i = 0; i < queue.Count; i++)
-                {
-                    if (CurrentDistance(m_Agents[queue[i]]) < d)
-                    {
-                        insertAt = i;
-                        break;
-                    }
-                }
-
+                insertAt = PlaceInQueue(trav, d, agent.Profile.Length); // TrafficSim.Filtering.cs
                 m_Reserved[trav] += agent.Profile.Footprint;
             }
 
@@ -1203,16 +1194,10 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 List<int> queue = m_Queues[trav];
-                insertAt = queue.Count;
-                for (int i = 0; i < queue.Count; i++)
+                insertAt = PlaceInQueue(trav, d, agent.Profile.Length); // TrafficSim.Filtering.cs
+                if (!ClearInQueue(trav, d, d - footprint))
                 {
-                    TrafficAgent other = m_Agents[queue[i]];
-                    float od = CurrentDistance(other);
-                    if (od < d)
-                    {
-                        insertAt = i;
-                        break;
-                    }
+                    return false; // beside a motorcycle there is a car (#935)
                 }
 
                 if (insertAt > 0)

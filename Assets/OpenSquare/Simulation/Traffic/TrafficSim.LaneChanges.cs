@@ -351,14 +351,10 @@ namespace OpenSquare.Simulation.Traffic
             float d = math.clamp(lengthFrom > 0.01f ? distance * lengthTo / lengthFrom : distance, 0f, lengthTo);
 
             List<int> queue = m_Queues[to];
-            int at = queue.Count;
-            for (int i = 0; i < queue.Count; i++)
+            int at = PlaceInQueue(to, d, agent.Profile.Length); // TrafficSim.Filtering.cs
+            if (!ClearInQueue(to, d, d - agent.Profile.Length))
             {
-                if (CurrentDistance(m_Agents[queue[i]]) < d)
-                {
-                    at = i;
-                    break;
-                }
+                return false; // a car beside a motorcycle there, which the vehicles next to its place don't tell of (#935)
             }
 
             TrafficAgent leader = at > 0 ? m_Agents[queue[at - 1]] : null;
@@ -594,7 +590,9 @@ namespace OpenSquare.Simulation.Traffic
                 List<int> mine = m_Queues[from];
                 int myIndex = QueueIndexOf(agent, from);
                 if (!ClearsFollower(queue, i, od - agent.Profile.Length) ||
-                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length))
+                    !ClearsFollower(mine, myIndex, myDistance - other.Profile.Length) ||
+                    !ClearInQueue(to, od, od - agent.Profile.Length, other) || // nor onto one beside a motorcycle (#935)
+                    !ClearInQueue(from, myDistance, myDistance - other.Profile.Length, agent))
                 {
                     continue;
                 }
