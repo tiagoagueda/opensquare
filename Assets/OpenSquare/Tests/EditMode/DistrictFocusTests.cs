@@ -5,6 +5,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Politics.Policies;
+using OpenSquare.Core.Services;
 
 namespace OpenSquare.Tests
 {

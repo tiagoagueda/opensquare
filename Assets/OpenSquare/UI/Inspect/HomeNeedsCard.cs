@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Utilities;

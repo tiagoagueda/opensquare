@@ -124,6 +124,8 @@ namespace OpenSquare.Simulation.Zoning
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(BuildingAgeingSystem))]
+    [UpdateAfter(typeof(Utilities.UtilitySystem))]      // a loaded game's first tick has its last solve and its lines back by then,
+    [UpdateAfter(typeof(Transport.TransportSystem))]    // or a month begun on that tick would be missed or judged without them
     public partial class HomeStandardSystem : SystemBase
     {
         /// <summary>Random stream id for improving homes. Never reuse it for something else.</summary>

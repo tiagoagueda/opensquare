@@ -102,11 +102,11 @@ namespace OpenSquare.Tests
             }),
             ["Buildings/HomeImprovementsView.cs"] = ("the leaves, flowers, wood, stone and railings of improved homes (#660)", new[]
             {
-                @"CityMaterials.Lit(new Color(0.24f, 0.40f, 0.18f)), // leaves",
-                @"CityMaterials.Lit(new Color(0.80f, 0.30f, 0.34f)), // flowers",
-                @"CityMaterials.Lit(new Color(0.42f, 0.32f, 0.24f)), // wood",
-                @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)), // stone",
-                @"CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f), 0.4f), // railings",
+                @"CityMaterials.Lit(new Color(0.24f, 0.40f, 0.18f)),",
+                @"CityMaterials.Lit(new Color(0.80f, 0.30f, 0.34f)),",
+                @"CityMaterials.Lit(new Color(0.42f, 0.32f, 0.24f)),",
+                @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)),",
+                @"CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f), 0.4f),",
             }),
             ["Debugging/CameraDemoTargets.cs"] = ("a debug scene's paint", new[]
             {

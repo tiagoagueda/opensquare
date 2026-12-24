@@ -19,16 +19,10 @@ namespace OpenSquare.UI
     /// </summary>
     public static class HomeStandardOverlay
     {
-        /// <summary>The map mode's id, which the building card opens.</summary>
-        public const string Id = "home-standard";
-
-        /// <summary>Real seconds a built map is used before it is built again.</summary>
-        const float RefreshSeconds = 5f;
-
         static LayerLens<HomeStandardMap> s_Lens;
         static HomeStandardMap s_Map;
         static World s_For;
-        static float s_BuiltAt = float.MinValue;
+        static (uint buildings, uint standards) s_Built;
 
         public static void Register()
         {
@@ -45,14 +39,15 @@ namespace OpenSquare.UI
             s_Lens.ListAs("Home standard");
         }
 
-        /// <summary>The city's homes by standard, counted again when the last count is older than <see cref="RefreshSeconds"/>.</summary>
+        /// <summary>The city's homes by standard, counted again only when a building or a level has changed.</summary>
         public static HomeStandardMap Current(EntityManager em)
         {
-            if (s_Map == null || s_For != em.World || Time.realtimeSinceStartup - s_BuiltAt >= RefreshSeconds)
+            var now = (BuildingPlacement.Version(em), HomeStandardSystem.Revision);
+            if (s_Map == null || s_For != em.World || now != s_Built)
             {
                 s_Map = new HomeStandardMap(Spots(em));
                 s_For = em.World;
-                s_BuiltAt = Time.realtimeSinceStartup;
+                s_Built = now;
             }
 
             return s_Map;
@@ -116,7 +111,7 @@ namespace OpenSquare.UI
             s_Lens = null;
             s_Map = null;
             s_For = null;
-            s_BuiltAt = float.MinValue;
+            s_Built = default;
         }
     }
 }
