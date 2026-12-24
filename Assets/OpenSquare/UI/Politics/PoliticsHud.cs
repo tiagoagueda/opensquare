@@ -36,6 +36,7 @@ namespace OpenSquare.UI
             Agreements,
             Permits,
             Groups,
+            Legacy,
         }
 
         const string PanelId = "politics.panel";
@@ -60,6 +61,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Agreements, Translations.Mark("Agreements")),
             (Tab.Permits, Translations.Mark("Permits and heritage")),
+            // TRANSLATORS: A tab of the politics panel: the record of the mayor's terms (issue #656). Short text: keep the translation short too
+            (Tab.Legacy, Translations.Mark("Legacy")),
         };
 
         PanelFrame m_Frame;
@@ -158,6 +161,8 @@ namespace OpenSquare.UI
                 SetOpen(!m_Open);
             }
 
+            WatchElections(); // the card after an election (issue #656)
+
             // Rebuild only when politics changed (a new day, news, proposals) or after the player acted,
             // so hovering and clicking are not interrupted.
             if (m_Open && (State() != m_ShownState || (m_RefreshAt >= 0f && Time.unscaledTime >= m_RefreshAt)))
@@ -221,6 +226,7 @@ namespace OpenSquare.UI
                 case Tab.Policies: PoliciesTab(page, w); break;
                 case Tab.Agreements: AgreementsTab(page, w); break;
                 case Tab.Permits: PermitsTab(page, w); break;
+                case Tab.Legacy: LegacyTab(page, w); break;
                 default: Campaign(page, w); break;
             }
 
@@ -825,6 +831,7 @@ namespace OpenSquare.UI
             top.Add(Stat(IconKind.Money, DisplayUnits.Money(w.PlayerParty.FundsCents / 100.0), "Party funds"));
             top.Add(Stat(IconKind.Trust, Percent(w.PlayerParty.TrustBp), "Trust in your party"));
             into.Add(top);
+            OppositionTab(into, w); // the way back to the office (issue #764)
 
             if (w.InCampaign)
             {

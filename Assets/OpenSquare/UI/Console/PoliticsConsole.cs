@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -11,15 +14,15 @@ namespace OpenSquare.UI
     /// <summary>The <c>politics</c> console command: proposals under way, interest groups (issue #756) and a consultation on the map (issue #757); see docs/COMMANDS.md.</summary>
     static class PoliticsConsole
     {
-        const string UsageText = "Usage: politics [groups | consult <proposal>]";
+        const string UsageText = "Usage: politics [groups | legacy | winback | consult <proposal>]";
 
         internal static void Register()
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "politics",
-                Usage = "[groups | consult <proposal>]",
-                Help = "Lists the proposals under way with their numbers; lists the interest groups with their mood, demands and endorsement; or shows on the map who supports and who objects to a proposal, with the count by area.",
+                Usage = "[groups | legacy | winback | consult <proposal>]",
+                Help = "Lists the proposals under way with their numbers; lists the interest groups with their mood, demands and endorsement, the mayor's terms or the opposition's goals; or shows on the map who supports and who objects to a proposal, with the count by area.",
                 Run = Run,
             });
         }
@@ -33,6 +36,8 @@ namespace OpenSquare.UI
             {
                 case "": return Proposals(w);
                 case "groups": return Groups(w);
+                case "legacy": return Legacy(w);
+                case "winback": return WinBack(w);
                 case "consult":
                     return args.Length == 2 && int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) ? Consult(w, id) : UsageText;
                 default: return UsageText;
@@ -40,6 +45,29 @@ namespace OpenSquare.UI
         }
 
         static string Percent(long bp) => DisplayUnits.Number(bp / 100.0, "0") + " %";
+
+        static string Legacy(PoliticsWorld w)
+        {
+            var b = new StringBuilder();
+            foreach (TermRecord t in w.LegacyTerms())
+            {
+                if (b.Length > 0) b.Append('\n');
+                string from = t.StartDay == TermRecord.UnknownDay ? "-" : GameDates.Day(t.StartDay * GameCalendar.MsPerDay);
+                // TRANSLATORS: Console output in the politics console. {0} is a party; {1} and {2} are dates; {3} is a percentage; {4} and {5} are numbers of promises
+                b.Append(Translations.T("{0}: {1} to {2}, approval {3}, kept {4}, broken {5}", w.Parties[t.PartyId].Name, from,
+                    GameDates.Day(t.EndDay * GameCalendar.MsPerDay), t.ApprovalBp < 0 ? "-" : Percent(t.ApprovalBp), t.Kept, t.Broken));
+            }
+
+            return b.ToString();
+        }
+
+        static string WinBack(PoliticsWorld w)
+        {
+            List<GoalCard> cards = OppositionGoals.Cards(w);
+            // TRANSLATORS: Console output in the politics console
+            return cards.Count == 0 ? Translations.T("You hold the mayor's office.")
+                : string.Join("\n", cards.Select(c => GoalCardViews.Words(c) + ": " + (c.State == GoalCardState.Met ? "100" : (c.ProgressBp / 100).ToString(CultureInfo.InvariantCulture)) + " %"));
+        }
 
         static string Proposals(PoliticsWorld w)
         {
