@@ -327,13 +327,13 @@ namespace OpenSquare.Tests
             // Issue #1414: the crossing table inside car_shuttles; without it nobody crosses.
             const string source = "return { id = 'x', transit = { car_shuttles = { crossing = { cars_per_year = 4000000, lorries_per_year = 3300000, ferry_minutes = 120, ferry_car_fare = 80, ferry_peak = 1.5, stay_home = 3 } } } }";
             using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
-            Core.Transit.CrossingRules c = mod.Transit.CarShuttles.Crossing;
+            Core.Transit.CrossingDemandRules c = mod.Transit.CarShuttles.Crossing;
             Assert.That(c.Any, Is.True);
             Assert.That((c.CarsAYear, c.CoachesAYear, c.LorriesAYear), Is.EqualTo((4_000_000, 0, 3_300_000)));
             Assert.That(c.FerryMinutes, Is.EqualTo(120));
             Assert.That(c.FerryFareCents(Core.Transit.ShuttleVehicle.Car, false), Is.EqualTo(8_000));
             Assert.That(c.FerryFareCents(Core.Transit.ShuttleVehicle.Car, true), Is.EqualTo(12_000));
-            Assert.That(c.FerryLorryCents, Is.EqualTo(new Core.Transit.CrossingRules().FerryLorryCents), "a key left out keeps its default");
+            Assert.That(c.FerryLorryCents, Is.EqualTo(new Core.Transit.CrossingDemandRules().FerryLorryCents), "a key left out keeps its default");
             Assert.That(c.HomePercent, Is.EqualTo(300));
             using Ruleset plain = Ruleset.FromSource("a.mod", "return { id = 'x', transit = { car_shuttles = { car_fare = 40 } } }", "r.lua", Clock());
             Assert.That(plain.Transit.CarShuttles.Crossing.Any, Is.False);

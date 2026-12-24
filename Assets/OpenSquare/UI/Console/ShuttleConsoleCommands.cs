@@ -90,7 +90,7 @@ namespace OpenSquare.UI
         // The through traffic over the crossing (#1414), when the rules have any: this month's and last month's vehicles, by kind.
         static void Crossing(CarShuttleSystem system, StringBuilder sb)
         {
-            CrossingRules rules = system.Shuttles.Rules.Crossing;
+            CrossingDemandRules rules = system.Shuttles.Rules.Crossing;
             if (rules == null || !rules.Any) return;
             // TRANSLATORS: in the shuttle console command's answer: vehicles of the through traffic on their way (driving to a terminal, queueing, aboard or driving on); each stands for {1} real ones.
             sb.Append(Translations.T("Through traffic: {0} on their way, each for {1} vehicles", system.Journeys.CountOf(ShuttleRider.Crossing), system.TimeScale)).Append('\n');

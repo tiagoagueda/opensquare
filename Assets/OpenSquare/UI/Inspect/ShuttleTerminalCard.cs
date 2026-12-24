@@ -106,7 +106,7 @@ namespace OpenSquare.UI
         // The through traffic (#1414): for each kind of vehicle, how much of what crossed took the shuttle rather than the ferry.
         static void Crossing(CarShuttleSystem system, ShuttleLine line, int end, InspectView view)
         {
-            CrossingRules rules = system.Shuttles.Rules.Crossing;
+            CrossingDemandRules rules = system.Shuttles.Rules.Crossing;
             CrossingDemand crossings = system.Crossings;
             if (rules == null || !rules.Any || crossings.EndAt(line, 0) < 0) return;
             foreach (ShuttleVehicle kind in new[] { ShuttleVehicle.Car, ShuttleVehicle.Coach, ShuttleVehicle.Lorry })

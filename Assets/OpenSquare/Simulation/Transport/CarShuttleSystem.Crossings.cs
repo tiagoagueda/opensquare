@@ -57,7 +57,7 @@ namespace OpenSquare.Simulation.Transport
             int scale = TimeScale;
             SettleCrossings(buses, scale);
             if (clock.Tick % (ulong)CrossingTicks != 0) return;
-            CrossingRules rules = Shuttles.Rules.Crossing;
+            CrossingDemandRules rules = Shuttles.Rules.Crossing;
             if (rules != null && rules.Any) KeepCrossingDay((int)clock.DayNumber);
             m_Moment.CalendarMs = clock.CalendarMs;
             m_Moment.TimeScale = scale;

@@ -1793,9 +1793,9 @@ namespace OpenSquare.Scripting
             LuaTableReader crossing = shuttles.Table("crossing");
             if (crossing != null)
             {
-                Core.Transit.CrossingRules c = d.Crossing;
-                const int most = Core.Transit.CrossingRules.MaxAYear;
-                rules.Crossing = new Core.Transit.CrossingRules
+                Core.Transit.CrossingDemandRules c = d.Crossing;
+                const int most = Core.Transit.CrossingDemandRules.MaxAYear;
+                rules.Crossing = new Core.Transit.CrossingDemandRules
                 {
                     CarsAYear = (int)crossing.Integer("cars_per_year", c.CarsAYear, 0, most),
                     CoachesAYear = (int)crossing.Integer("coaches_per_year", c.CoachesAYear, 0, most),

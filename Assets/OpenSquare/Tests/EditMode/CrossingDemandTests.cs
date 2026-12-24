@@ -28,12 +28,12 @@ namespace OpenSquare.Tests
         }
 
         // 8.76 million cars in a year of even days: 24 000 a day, 12 000 each way.
-        static CrossingRules Rules() => new CrossingRules { CarsAYear = 8_760_000 };
+        static CrossingDemandRules Rules() => new CrossingDemandRules { CarsAYear = 8_760_000 };
 
         static CrossingMoment At(long ms) =>
             new CrossingMoment { CalendarMs = ms, LeisureDay = 1, LorryDay = 1, LeisureYear = 365, LorryYear = 365, TimeScale = 168, TicksPerSecond = Tps };
 
-        static List<CrossingStart> AnHour(CrossingDemand demand, CarShuttles shuttles, CrossingRules rules)
+        static List<CrossingStart> AnHour(CrossingDemand demand, CarShuttles shuttles, CrossingDemandRules rules)
         {
             var starts = new List<CrossingStart>();
             demand.Step(shuttles, rules, At(Noon), null, starts);
@@ -139,8 +139,8 @@ namespace OpenSquare.Tests
         {
             (CarShuttles s, ShuttleLine line) = Line();
             var demand = new CrossingDemand();
-            Assert.That(new CrossingRules().Any, Is.False);
-            Assert.That(AnHour(demand, s, new CrossingRules()), Is.Empty);
+            Assert.That(new CrossingDemandRules().Any, Is.False);
+            Assert.That(AnHour(demand, s, new CrossingDemandRules()), Is.Empty);
             s.SetEnds(line, (6, 2_500, 2), (0, 0, 0), -1, 0);
             Assert.That(AnHour(new CrossingDemand(), s, Rules()), Is.Empty, "the far end is an ordinary station");
             Assert.That(demand.HasSides, Is.False);
@@ -153,7 +153,7 @@ namespace OpenSquare.Tests
             ShuttleLine lorries = s.Keep(9, new ShuttleTrain(new[] { new[] { Lorry }, new[] { Lorry } }), 41_000f, 500f, 800f, 0f, 120f, 120f, 600, 0);
             ShuttleLine elsewhere = s.Keep(12, Cars(), 0f, 30_000f, 40_000f, 30_000f, 120f, 120f, 600, 0);
             var demand = new CrossingDemand();
-            CrossingRules rules = Rules();
+            CrossingDemandRules rules = Rules();
             rules.LorriesAYear = 8_760_000;
             List<CrossingStart> starts = AnHour(demand, s, rules);
             Assert.That((demand.EndAt(line, 0), demand.EndAt(lorries, 0), demand.EndAt(lorries, 1), demand.EndAt(elsewhere, 0)), Is.EqualTo((0, 1, 0, -1)));

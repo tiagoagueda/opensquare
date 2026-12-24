@@ -12,7 +12,7 @@ namespace OpenSquare.Core.Transit
     /// ruleset's <c>car_shuttles.crossing</c> table. How many vehicles a year want to cross from beyond the map to beyond
     /// it, both ways together, and the ferry they may take instead. Without vehicles (the default) there is no such traffic.
     /// </summary>
-    public sealed class CrossingRules
+    public sealed class CrossingDemandRules
     {
         /// <summary>The most vehicles of a kind a year.</summary>
         public const int MaxAYear = 100_000_000;
@@ -336,7 +336,7 @@ namespace OpenSquare.Core.Transit
         /// vehicles driving there now and how many seconds such a drive takes; those the trains do not take away in that
         /// time will be ahead of it.
         /// </summary>
-        public (int line, int from, double cost) BestShuttle(CarShuttles shuttles, CrossingRules rules, int side, ShuttleVehicle kind,
+        public (int line, int from, double cost) BestShuttle(CarShuttles shuttles, CrossingDemandRules rules, int side, ShuttleVehicle kind,
             Func<int, int, (int vehicles, float seconds)> onTheWay, ulong tick, int ticksPerSecond)
         {
             (int line, int from, double cost) best = (0, -1, double.PositiveInfinity);
@@ -368,7 +368,7 @@ namespace OpenSquare.Core.Transit
         /// terminal now are added to <paramref name="starts"/>, one for each place on a train. The caller drives them there
         /// and says how it went (<see cref="CheckedIn"/>, <see cref="TurnedAway"/>).
         /// </summary>
-        public void Step(CarShuttles shuttles, CrossingRules rules, in CrossingMoment now, Func<int, int, (int vehicles, float seconds)> onTheWay, List<CrossingStart> starts)
+        public void Step(CarShuttles shuttles, CrossingDemandRules rules, in CrossingMoment now, Func<int, int, (int vehicles, float seconds)> onTheWay, List<CrossingStart> starts)
         {
             long month = GameCalendar.MonthNumber(now.CalendarMs);
             if (month != m_Month)
@@ -420,7 +420,7 @@ namespace OpenSquare.Core.Transit
         public static long Coming(int aYear, int dayWeight, long yearWeight, (int part, int all) hour, long elapsedMs)
         {
             if (aYear <= 0 || dayWeight <= 0 || yearWeight <= 0 || hour.all <= 0 || elapsedMs <= 0) return 0;
-            long day = Math.Min(aYear, CrossingRules.MaxAYear) * Million / yearWeight * dayWeight;
+            long day = Math.Min(aYear, CrossingDemandRules.MaxAYear) * Million / yearWeight * dayWeight;
             long inHour = day / hour.all * hour.part;
             return (long)(inHour * (elapsedMs / 3_600_000.0));
         }
