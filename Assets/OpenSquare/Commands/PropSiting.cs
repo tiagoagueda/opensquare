@@ -104,7 +104,7 @@ namespace OpenSquare.Commands
         public static string[] Previewed(EntityManager em, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
         {
             string[] refused = Previewed(em, asset?.Definition, points, yaws, exceptPlacedId);
-            if (refused != null || asset == null || points == null || !asset.Definition.Unique || Core.GameSession.IsScenarioEditor || PlaceAssetsCommand.GoesToItsRealPlace(asset.FullId, false, out _)) return refused;
+            if (refused != null || asset == null || points == null || !asset.Definition.Unique || Core.GameSession.IsScenarioEditor || PlaceAssetsCommand.GoesToItsRealPlace(em, asset.FullId, false, out _)) return refused;
             for (int i = 0; i < points.Count; i++)
             {
                 if (!(PlaceAssetsCommand.LandmarkRefusal(em, asset.Definition, points[i], yaws[i]) is string goods)) continue;

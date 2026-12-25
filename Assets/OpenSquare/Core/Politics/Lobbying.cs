@@ -204,6 +204,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Whether the national transport programme pays it rather than the state's yearly money for the town (issue #887).</summary>
         public bool FromProgramme => PoliticsWorld.PaidByProgramme(Kind, Target);
+
+        /// <summary>Whether it is a national project (#1665), which the state weighs by its politics and pays outside the town's yearly money.</summary>
+        public bool NationalProject => PoliticsWorld.IsNationalProject(Kind, Target);
     }
 
     /// <summary>
@@ -316,8 +319,23 @@ namespace OpenSquare.Core.Politics
             kind == LobbyKind.Transport || kind == LobbyKind.Line ||
             (kind == LobbyKind.Works && target != null && target.IndexOf("rail", StringComparison.OrdinalIgnoreCase) >= 0);
 
-        /// <summary>What is left this year of the money that pays a request: the programme's or the yearly money for the town.</summary>
-        public long MoneyLeftFor(LobbyRequest r) => r.FromProgramme ? National.Budget.ProgrammeLeftCents : National.Budget.LeftCents;
+        /// <summary>What a request for a real landmark of the state's is for (<see cref="LobbySpec.Target"/>, #1665): one that carries the state's roads.</summary>
+        public const string LandmarkTarget = "landmark";
+
+        /// <summary>As <see cref="LandmarkTarget"/>, for a landmark that carries the state's railways: the minister of the railways answers it.</summary>
+        public const string LandmarkRailTarget = "landmark-rail";
+
+        /// <summary>
+        /// Whether a request is a national project (#1665): a real landmark of the state's (a bridge on its motorway),
+        /// which the mayor asks the state to build. The state weighs it by its politics alone, and its share does not
+        /// come out of the town's yearly money or the programme's, so its size never keeps it from being granted.
+        /// </summary>
+        public static bool IsNationalProject(LobbyKind kind, string target) =>
+            kind == LobbyKind.Works && (target == LandmarkTarget || target == LandmarkRailTarget);
+
+        /// <summary>What is left this year of the money that pays a request: the programme's or the yearly money for the town; no end of it for a national project.</summary>
+        public long MoneyLeftFor(LobbyRequest r) =>
+            r.NationalProject ? long.MaxValue : r.FromProgramme ? National.Budget.ProgrammeLeftCents : National.Budget.LeftCents;
 
         /// <summary>This year's whole sum of the money that pays a request.</summary>
         long MoneyYearFor(LobbyRequest r) => r.FromProgramme ? National.Budget.ProgrammeYearCents : National.Budget.YearCents;
@@ -326,6 +344,14 @@ namespace OpenSquare.Core.Politics
         void Charge(LobbyRequest r, long cents)
         {
             StateBudget b = National.Budget;
+            if (r.NationalProject)
+            {
+                // Not the town's yearly money (#1665): only the sum of every year counts it.
+                if (r.FromProgramme) b.ProgrammeGrantedTotalCents = Math.Max(0, b.ProgrammeGrantedTotalCents + cents);
+                else b.GrantedTotalCents = Math.Max(0, b.GrantedTotalCents + cents);
+                return;
+            }
+
             if (r.FromProgramme)
             {
                 b.ProgrammeGrantedCents = Math.Max(0, b.ProgrammeGrantedCents + cents);
@@ -699,8 +725,9 @@ namespace OpenSquare.Core.Politics
             long year = Math.Max(1, MoneyYearFor(r));
 
             // Half a point for each hundredth of the town's yearly money; a quarter for the national transport
-            // programme's, which is there for works that each take a good part of it (#887).
-            score -= (int)Math.Min(200, r.StateShareCents * 100 / year / (r.FromProgramme ? 4 : 2));
+            // programme's, which is there for works that each take a good part of it (#887). A national project
+            // is not paid from either, so its size takes nothing off (#1665).
+            if (!r.NationalProject) score -= (int)Math.Min(200, r.StateShareCents * 100 / year / (r.FromProgramme ? 4 : 2));
             return score;
         }
 

@@ -20,6 +20,12 @@ namespace OpenSquare.Presentation.Thumbnails
 
         const string Prefix = "props.blueprint.";
 
+        /// <summary>The tool id of a real landmark's one tile on the dock (#1665): its key after the prefix, for scripts to name it.</summary>
+        public const string LandmarkPrefix = "props.landmark.";
+
+        /// <summary>The tool id of a landmark's one tile.</summary>
+        public static string LandmarkIdOf(BlueprintEntry entry) => LandmarkPrefix + entry?.Key;
+
         public bool Handles(string id) => Find(id) != null;
 
         public byte[] Shipped(string id) => Find(id)?.Picture;
@@ -38,7 +44,15 @@ namespace OpenSquare.Presentation.Thumbnails
 
         static BlueprintEntry Find(string id)
         {
-            if (!PictureIds.TryParse(id, out string kind, out string key) || kind != PictureIds.ToolKind || !key.StartsWith(Prefix, System.StringComparison.Ordinal)) return null;
+            if (!PictureIds.TryParse(id, out string kind, out string key) || kind != PictureIds.ToolKind) return null;
+            if (key.StartsWith(LandmarkPrefix, System.StringComparison.Ordinal))
+            {
+                // A landmark's tile goes by its key; one without a picture of its own shows its lead unit's (HudMenuOption.PictureAsset).
+                BlueprintEntry landmark = BlueprintCatalog.Current.Find(key.Substring(LandmarkPrefix.Length));
+                return landmark?.Picture != null ? landmark : null;
+            }
+
+            if (!key.StartsWith(Prefix, System.StringComparison.Ordinal)) return null;
             if (s_ByIdFor != BlueprintCatalog.Generation)
             {
                 s_ById.Clear();

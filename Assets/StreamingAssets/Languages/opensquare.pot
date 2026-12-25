@@ -1194,7 +1194,7 @@ msgstr ""
 
 #. Refusal of a tool that builds: the municipality has not enough money.
 #. Refusal of the airport tools: the part costs more than the city has.
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/BlueprintEarth.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/BlueprintEarth.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -1282,7 +1282,13 @@ msgstr ""
 msgid "That is off the map."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#. Why a real landmark was not moved (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "{0} is a real landmark: it is not moved."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "It stands only at its real place, on a map made from it."
 msgstr ""
 
@@ -1997,6 +2003,33 @@ msgstr ""
 msgid "Proposed: the building is sold once it is approved."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a request to the state for a landmark was not made (#1665): the landmark is the city's own to build
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Only the state's landmarks are asked of the state."
+msgstr ""
+
+#. Why a request to the state for a landmark was not made (#1665): its file has no build price
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Its file gives no build price."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "The state already has a request for this."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
+msgid "The works could not be built there."
+msgstr ""
+
+#. What the state could not build, in "The state could not build {0}" (#1665): a real landmark. Short text: keep the translation short too
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "a landmark"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
 msgid "That lane is not at this junction."
 msgstr ""
@@ -2123,10 +2156,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
 msgid "The road type asked for is gone."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
-msgid "The works could not be built there."
 msgstr ""
 
 #. A text in the state works command. {0} is the t
@@ -2457,8 +2486,22 @@ msgstr ""
 msgid "Every road has its lamps as its kind's default already."
 msgstr ""
 
+#. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
-msgid "That blueprint is not in the loaded packages."
+#, csharp-format
+msgid "{0} is the state's to build: ask the state for it."
+msgstr ""
+
+#. Why a landmark was not built (#1665): another package's landmark or asset takes its place. {0} is the landmark's name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: another package stands in for it."
+msgstr ""
+
+#. Why a landmark was not built (#1665): another landmark takes its place. {0} is the landmark's name; {1} is the name of the one in its place
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: {1} stands in for it."
 msgstr ""
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
@@ -2477,6 +2520,12 @@ msgstr ""
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} is not put down: its piece {1} already stands in this city."
+msgstr ""
+
+#. Why a landmark was not built when the player proposed it (#1665). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} cannot be proposed: its file gives no build price."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
@@ -13415,10 +13464,6 @@ msgid "The state co-funds projects the city pays at least 15 % of."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "The state already has a request for this."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The state already has five requests from us; wait for its answers."
 msgstr ""
 
@@ -21595,6 +21640,29 @@ msgstr ""
 msgid "no grid"
 msgstr ""
 
+#. Hint of the prop tool when a real landmark that already stands was picked in the dock (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} stands in this city, at its real place."
+msgstr ""
+
+#. A line of the prop tool's hint when the real landmark picked takes the place of one that stands (#1677): a package's own version of a bridge, built over the standing one
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "It is built over the one that stands, as an upgrade."
+msgstr ""
+
+#. Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} is the state's to build, at its real place, shown on the map. Click, then ask the state for it. Nothing is built until the state grants it."
+msgstr ""
+
+#. Hint of the prop tool when a real landmark was picked in the dock, before the click that opens its card (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} is built only at its real place, shown on the map. Click, then press the build button to build it there."
+msgstr ""
+
 #. A text in the prop tool. {0} is a name
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
@@ -27623,7 +27691,7 @@ msgstr ""
 #. "Open": A text in the waterworks inspector. Short text: keep the translation short too | "Close": A text in the waterworks inspector. Short text: keep the translation short too
 #. A button label in the mod set refusal view (element os-primary). Short text: keep the translation short too
 #. A button label in the preflight dialog (element os-primary). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
+#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
 msgid "Close"
 msgstr ""
 
@@ -40269,6 +40337,31 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
 msgid "Nothing near raises or lowers it much."
+msgstr ""
+
+#. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Build it"
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the state builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the city builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The city pays it when it is built."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the state builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the city builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The city pays it when it is built."
 msgstr ""
 
 #. A text in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
