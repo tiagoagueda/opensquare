@@ -90,7 +90,8 @@ namespace OpenSquare.Tests
         [Test]
         public void EachModelIsShippedAtItsSize()
         {
-            Dictionary<string, AssetDefinition> shipped = Shipped().Where(a => a.Type != BuildingType.Vehicle).ToDictionary(a => AssetDefinition.FullId(PackageId, a.Id));
+            Dictionary<string, AssetDefinition> shipped = Shipped().Where(a => a.Type != BuildingType.Vehicle && !a.Id.StartsWith("air-", StringComparison.Ordinal))   // the airports' (#1421): AirCargoModelsTests
+                .ToDictionary(a => AssetDefinition.FullId(PackageId, a.Id));
             Assert.That(FreightPartModels.All.Select(m => m.Id), Is.EquivalentTo(shipped.Keys), "the table is the package's parts");
             foreach (PartModel m in FreightPartModels.All)
             {

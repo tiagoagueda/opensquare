@@ -13,6 +13,7 @@ using CargoPort = OpenSquare.Core.Transit.CargoPort;
 using SeaFreight = OpenSquare.Core.Transit.SeaFreight;
 using SeaFreightFleet = OpenSquare.Core.Transit.SeaFreightFleet;
 using SeaFreightBoats = OpenSquare.Core.Transit.SeaFreightBoats;
+using AirFreightBook = OpenSquare.Core.Transit.AirFreightBook;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -146,11 +147,17 @@ namespace OpenSquare.Simulation.Traffic
         /// class, drawn as a tank lorry (<see cref="TankLorryAsset"/>, by its exact key) when it goes
         /// <see cref="InTank"/>. It drives as the plain vehicle does.
         /// </summary>
-        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo) => ProfileOf(v, adr, cargo, false);
+
+        /// <summary>
+        /// The same for goods that may be <paramref name="packed"/> in drums and boxes, as everything that flies is (#1421): never in a
+        /// tank, but kept out of the same tunnels.
+        /// </summary>
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed)
         {
             AgentProfile plain = ProfileOf(v);
             VehicleClasses bit = DangerousGoodsClasses.Of(adr);
-            bool tank = InTank(v, adr, cargo);
+            bool tank = !packed && InTank(v, adr, cargo);
             string timber = bit == VehicleClasses.None && !tank ? LorryLoads.TimberAsset(v, cargo) : null;
             if (timber != null)
             {
@@ -202,8 +209,9 @@ namespace OpenSquare.Simulation.Traffic
         /// (<see cref="LorryLoads.FoodTankAsset"/>), or while no such model is loaded in a plain one, never in the fuel tanker;
         /// everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
         /// </summary>
-        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false)
         {
+            if (packed) return ProfileOf(v, adr, cargo, true);
             if (good == null || !good.FoodGrade || !InTank(v, Core.Underground.AdrTunnelCode.None, cargo)) return ProfileOf(v, adr, cargo);
             string tank = LorryLoads.FoodTankAsset(Core.Assets.AssetCatalog.Current);
             if (tank == null) return adr == Core.Underground.AdrTunnelCode.None ? ProfileOf(v) : ProfileOf(v, adr, cargo);
@@ -287,6 +295,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Tick = tick;
             Rail.Goods = GoodOf; // #1363: explosives keep their distance in a train; a ship has holds, not wagons
             Rooms = new Freight.FreightTerminalRooms(this);
+            Air.Clock = tick; // #1421
         }
 
         /// <summary>The city's freight terminals as the economy asks them (#1363): what they take and have room for. Counted again each time the economy collects.</summary>
@@ -536,6 +545,9 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            // By air from an airport with a cargo shed (issue #1421): lorries at its truck docks and its planes; from any other, the estimate below.
+            if (shipment.Mode == TransportMode.Air && shipment.ByAir != null && DispatchByAir(shipment, now)) return;
+
             // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed, in one part.
             if (shipment.Mode == TransportMode.Pipeline)
             {
@@ -683,10 +695,10 @@ namespace OpenSquare.Simulation.Traffic
         /// estimate when there is no road. With <paramref name="thenByRail"/>, each
         /// vehicle's load is handed to the freight trains when unloaded at the yard,
         /// instead of being delivered. <paramref name="stock"/>: what the goods ride the train as, for lorries that leave or
-        /// fetch a trailer at the yard (#1363). Returns the vehicles sent.
+        /// fetch a trailer at the yard (#1363). <paramref name="packed"/>: air cargo, in no tank (#1421). Returns the vehicles sent.
         /// </summary>
         int Drive(long id, MapPoint from, int fromFirm, int fromLink, MapPoint to, int toFirm, int toLink, CargoClass cargo, long massKg, ulong start, Consignment? thenByRail,
-            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0)
+            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0, bool packed = false)
         {
             List<DeliveryLoad> loads = LoadsFor(massKg, from, to);
             foreach (DeliveryLoad load in loads)
@@ -704,7 +716,7 @@ namespace OpenSquare.Simulation.Traffic
                     ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock);
                     ulong handling = m_LastHandling;
                     int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo));
+                        ProfileWith(good, load.Vehicle, adr, cargo, packed));
                     if (agent < 0)
                     {
                         Unbook(booked); // it does not set off: its bay is free for the next one (#541)
@@ -785,7 +797,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 Consignment goods = thenByRail.Value;
                 goods.ReadyTick = tick;
-                BookFor(goods.Line).Consign(goods);
+                if (AirFreightBook.IsAirLine(goods.Line)) Air.HandIn(goods);
+                else BookFor(goods.Line).Consign(goods);
                 return;
             }
 
@@ -796,10 +809,10 @@ namespace OpenSquare.Simulation.Traffic
         Core.Freight.StockClass StockAboard(int agent) => Rail.TryLorry(agent, out Consignment goods) ? goods.Stock : Core.Freight.StockClass.None;
 
         Consignment? LorryGoods(int agent) =>
-            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
+            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) || Air.Landside.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
 
-        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), else the freight trains'.</summary>
-        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : Rail;
+        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), the lorries' to an airport's docks (#1421), else the freight trains'.</summary>
+        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : AirFreightBook.IsAirLine(line) ? Air.Landside : Rail;
 
         /// <summary>
         /// What came off the freight trains: exports at the map edge are delivered
@@ -1009,6 +1022,8 @@ namespace OpenSquare.Simulation.Traffic
             ulong now = m_Tick();
             UpdateSea(now);
             TakeFromTrains(now);
+            UpdateAir();
+            TakeOffPlanes(now);
             m_Arrivals.Sort((a, b) => a.tick != b.tick ? a.tick.CompareTo(b.tick) : a.sequence.CompareTo(b.sequence));
             int count = 0;
             while (count < m_Arrivals.Count && m_Arrivals[count].tick <= now)
@@ -1120,7 +1135,7 @@ namespace OpenSquare.Simulation.Traffic
                 return null;
             }
 
-            int gates = math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at));
+            int gates = math.max(math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at)), Air.Landside.LorryGatesAt(at));
             if (gates <= 0)
             {
                 return null;
@@ -1458,6 +1473,7 @@ namespace OpenSquare.Simulation.Traffic
             m_InTransit.Clear();
             m_Remaining.Clear();
             m_Arrivals.Clear();
+            Air.Clear(); // its own section comes later, and an older save has none (#1421)
             m_Bays.Clear();
             m_Zones.Clear();
             m_ZonesOf = null;
