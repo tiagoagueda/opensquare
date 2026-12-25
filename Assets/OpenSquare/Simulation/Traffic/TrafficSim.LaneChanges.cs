@@ -134,7 +134,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                float left = (agent.OnLastStep ? agent.Route.EndOffset : LengthOf(lane)) - agent.Distance;
+                float left = (agent.OnLastStep ? agent.Route.EndOffset : WaitPlace(agent, lane, agent.Distance)) - agent.Distance;
                 int target = LaneChangeTarget(agent);
                 if (target >= 0 && LooksToChange(agent, lane, left))
                 {
@@ -510,6 +510,9 @@ namespace OpenSquare.Simulation.Traffic
         /// on a neighbouring lane that has to change into its lane before the end of the street,
         /// treating it as the vehicle ahead, unless that would mean braking harder than
         /// <see cref="LaneChangeRules.ComfortDecel"/>. Positive infinity when there is nobody to let in.
+        /// One that has its turn lets nobody in, on any lane (#1625): it is the first on its lane and nobody may join ahead
+        /// of it (<see cref="Look"/>; not even a bus coming off a tram track, #1558), so it would stand there holding the
+        /// junction. Those beside it join behind it once it has gone past.
         /// </summary>
         float LetInAccel(TrafficAgent agent)
         {
@@ -519,7 +522,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int lane = agent.CurrentStep.Traversable;
-            if (IsTurn(lane))
+            if (IsTurn(lane) || agent.Granted)
             {
                 return float.PositiveInfinity;
             }
@@ -553,9 +556,8 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     int target = LaneChangeTarget(other);
-                    float left = (other.OnLastStep ? other.Route.EndOffset : LengthOf(beside)) - other.Distance;
-                    if (target >= 0 && LooksToChange(other, beside, left) && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane &&
-                        !(agent.Granted && LeavesBusTrack(other, beside, lane))) // one with its turn already goes on past the bus
+                    float left = (other.OnLastStep ? other.Route.EndOffset : WaitPlace(other, beside, other.Distance)) - other.Distance;
+                    if (target >= 0 && LooksToChange(other, beside, left) && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane)
                     {
                         nearest = other;
                         nearestGap = gap;

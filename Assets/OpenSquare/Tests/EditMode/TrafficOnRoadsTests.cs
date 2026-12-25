@@ -275,7 +275,16 @@ namespace OpenSquare.Tests
             var before = new Dictionary<int, float3>();
             foreach (int id in sim.Active)
             {
-                sim.GetPose(sim.Agents[id], out float3 p, out _);
+                TrafficAgent agent = sim.Agents[id];
+                sim.GetPose(agent, out float3 p, out _);
+                if (sim.Network.IsTurnTraversable(agent.CurrentStep.Traversable))
+                {
+                    // One on a turn is put at the start of the lane after it, which may be a whole junction further on.
+                    RouteStep next = agent.Route.Steps[agent.Step + 1];
+                    Polyline path = sim.Network.PathOf(next.Traversable);
+                    p = path.PointAt(next.Forward ? 0f : path.Length);
+                }
+
                 before[id] = p;
             }
 

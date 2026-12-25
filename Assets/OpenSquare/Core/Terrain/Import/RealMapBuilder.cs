@@ -190,8 +190,7 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 string folder = Path.Combine(CacheFolder, "osm");
                 Directory.CreateDirectory(folder);
-                landUse = Path.Combine(folder, string.Format(CultureInfo.InvariantCulture,
-                    "landuse_{0:0.0000}_{1:0.0000}_{2:0.0000}_{3:0.0000}.osm", bounds.x, bounds.y, bounds.z, bounds.w));
+                landUse = Path.Combine(folder, LandUseFeatures.CacheFileName(bounds.x, bounds.y, bounds.z, bounds.w));
                 if (!HaveOverpass(landUse))
                 {
                     Status?.Invoke("Downloading land use from OpenStreetMap");

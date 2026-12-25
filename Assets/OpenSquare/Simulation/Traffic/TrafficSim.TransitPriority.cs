@@ -181,7 +181,7 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            if (LengthOf(trav) - CurrentDistance(agent) > TransitPriority.QueueJumpMetres)
+            if (ToWaitPlace(agent, trav, CurrentDistance(agent)) > TransitPriority.QueueJumpMetres)
             {
                 return;
             }
@@ -397,7 +397,7 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!IsTurn(trav))
             {
-                float remaining = math.max(0f, LengthOf(trav) - CurrentDistance(agent));
+                float remaining = math.max(0f, ToWaitPlace(agent, trav, CurrentDistance(agent)));
                 float speed = math.max(MinGapSpeed, agent.Ticked && agent.Speed > MinGapSpeed ? agent.Speed : FreeSpeed(agent, trav));
                 float reach = math.max(PreemptMinMetres, speed * TransitPriority.LeadSeconds);
                 if (remaining > reach)

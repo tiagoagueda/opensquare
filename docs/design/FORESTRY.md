@@ -124,6 +124,12 @@ their land cover is woods, heath, wetland or rock ([MAPS.md](../MAPS.md),
 "Woods, heath and rock on invented maps"), so they get stands as real maps
 do; heath, wetland and rock get stands too, on their poorer soil.
 
+The beaches and dunes of a real map hold no stands (issue #1628): where its
+`cover` layer says sand at a stand's centre, the stands, the tree cover and
+the landslides' roots read the plan as unplanned (`TerrainMap.TreePlanAt`,
+`LandCover.TreePlan`). The dunes of an invented map (#961) still get stands,
+though they are drawn as sand.
+
 ## Not yet
 
 - Placed tree props do not age or grow; only the stands do. Since #956 the
