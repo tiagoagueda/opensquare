@@ -23,7 +23,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// way, or off the first having run it against its way; that track may then be run the other
         /// way from the node along the line, through each node where the line simply runs on (two
         /// arms, as many tracks each side, the track in the same place across the line and run the same
-        /// way), up to <see cref="WrongLineReachMetres"/>, until the line branches, ends, or the track
+        /// way), up to <see cref="WrongLineReachMetres"/> of it outside tunnels, until the line branches, ends, or the track
         /// beyond runs the train's way. Only exact rules count (the import's crossovers, the player's
         /// lane connections), never one for any lane. In segment and lane order, the same on every machine.
         /// </summary>
@@ -98,7 +98,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 if (!wrong.Add((segment, lane))) return; // reached already, from here or another crossover
                 NetworkInput.Segment s = input.Segments[segment];
-                run += s.Curve.Length();
+                if (!s.Tunnel) run += s.Curve.Length(); // in a tunnel as far as the next crossover, so one bore can carry both ways (#1679)
                 int node = s.Start == from ? s.End : s.Start;
                 if (run >= WrongLineReachMetres || node < 0 || node >= at.Length || at[node].Count != 2) return;
                 int next = at[node][0] == segment ? at[node][1] : at[node][0];
