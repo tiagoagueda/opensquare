@@ -131,6 +131,33 @@ namespace OpenSquare.Core.Underground
             return TunnelProfiles.Twin(s, twin ? 2 : 1, ground, rules);
         }
 
+        /// <summary>Headroom over a station's platforms below ground, metres (an estimate: three metres and the lamps and signs).</summary>
+        public const float MonorailStationHeadroom = 3.5f;
+
+        /// <summary>A monorail's platforms over the running surface: at the floor of a car on its beam, or of one that hangs.</summary>
+        public static float MonorailPlatform(bool suspended) => suspended ? -SuspendedFloor : StraddleFloor;
+
+        const float StraddleFloor = 0.75f;
+
+        /// <summary>
+        /// A monorail station below ground (#1679): both beams and a platform outside each, <paramref name="width"/> from wall
+        /// to wall; a concrete box, or in rock a cavern under a flat arch, whatever digs the tunnels either side.
+        /// </summary>
+        public static TunnelSection MonorailStation(bool suspended, float beamGauge, float width, TunnelShape shape, TunnelRules rules = null)
+        {
+            float half = width * 0.5f, offset = beamGauge * 0.5f, floor = MonorailPlatform(suspended);
+            var points = new List<(float x, float y)>
+            {
+                (offset + 1.2f, (suspended ? SuspendedBeamTop : StraddleRoof) + MonorailGap),
+                (half, floor + MonorailStationHeadroom),
+                (half, floor),
+                (offset + 0.6f, suspended ? -SuspendedFloor - SuspendedUnder : -StraddleBeamDepth - StraddleBeamFoot),
+            };
+            TunnelSection s = TunnelProfiles.Build(shape == TunnelShape.Box ? TunnelShape.Box : TunnelShape.FlatArch, points, 0f, rules ?? TunnelRules.Current);
+            s.PerBore = 2;
+            return s;
+        }
+
         // ---- canal ---------------------------------------------------------
         // References: Standedge (one way, boats to 2.08 m wide and 1.88 m high, no towpath); Blisworth (4.6 m wide, two narrow
         // boats pass); Rove (22 m wide for two-way working, its first plan of 18 m one way). Boat sizes: narrow boats and the

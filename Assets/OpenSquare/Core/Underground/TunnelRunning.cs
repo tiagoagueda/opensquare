@@ -14,6 +14,7 @@ namespace OpenSquare.Core.Underground
             "breakdowns_per_year", "breakdown_hours", "renewal_days_per_km", "renewal_days_least", "renewal_days_most", "tube_leaks", "tube_valve_spacing",
             "tube_repair_hours", "tube_pump_hours_per_km", "tube_repair_cost", "tube_pump_kw_per_km", "hot_train_km", "cooling_kw_per_km", "drag_from",
             "entrance_alter_share", "entrance_days", "hood_days_per_metre",
+            "rescue_platform_from", "rescue_platform_length", "rescue_platform_reach", "rescue_fire_share", "rescue_damage_share",
         };
 
         // Fires a hundred million train-kilometres in tunnels, and the share that damage the lining: after the Channel Tunnel,
@@ -36,6 +37,10 @@ namespace OpenSquare.Core.Underground
             2_000.0,    // drag is counted in tunnels at least this long, metres (estimate)
             0.15,       // changing an entrance: clearing the old one and working beside traffic, as a share of the new one's price (estimate)
             20.0, 1.0,  // days of works on an entrance, and more for each metre of hood (estimates)
+            // Rescue platforms are offered in tunnels longer than a burning train can run: 20 km (TSI SRT, trains of category B). The Gotthard
+            // base tunnel (57 km) has two pairs, 450 m long (AlpTransit); the Loetschberg base tunnel (35 km) one.
+            20_000.0, 450.0, 20_000.0,
+            0.5, 0.5,   // hours of closure and metres of lining left of a train's fire that is fought at a platform (estimates)
         };
 
         public static int IndexOf(string key) => Array.IndexOf(Keys, key);
@@ -74,6 +79,11 @@ namespace OpenSquare.Core.Underground
         public double EntranceAlterShare => m_Values[20];
         public double EntranceDays => m_Values[21];
         public double HoodDaysPerMetre => m_Values[22];
+        public float RescuePlatformFrom => (float)m_Values[23];
+        public float RescuePlatformLength => (float)Math.Max(100.0, m_Values[24]);
+        public double RescuePlatformReach => m_Values[25];
+        public double RescueFireShare => m_Values[26];
+        public double RescueDamageShare => m_Values[27];
 
         public TunnelRunningRules Clone()
         {

@@ -27,12 +27,14 @@ namespace OpenSquare.UI
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
-                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling>]",
+                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling>"
+                    + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
                     + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
                     + "hours sets when the foot or cycle tunnel there is shut at night. "
                     + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
-                    + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at.",
+                    + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
+                    + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
             });
         }
@@ -55,7 +57,9 @@ namespace OpenSquare.UI
                 "hoods" => Hoods(),
                 "entrance" => EntranceHere(args),
                 "fit" => Fit(args),
-                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]] or tunnel fit <ducts|cooling>."),
+                "stop" => Platforms(args, false),
+                "rescue" => Platforms(args, true),
+                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
             };
         }
 
@@ -348,6 +352,34 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new SetTunnelEntranceCommand(e.At, kind, hood));
             // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
             return Translations.T("Building the entrance for {0}, in {1} days.", Money(cents), days);
+        }
+
+        /// <summary>What platforms in the tunnel where the camera looks would take; with "build", builds them (#1679).</summary>
+        static string Platforms(string[] args, bool rescue)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return string.Empty;
+            TunnelHallKind kind = rescue ? TunnelHallKind.Rescue : TunnelHallKind.StopLanes;
+            float length = 0f;
+            bool build = false;
+            for (int i = 1; i < args.Length; i++)
+            {
+                string word = args[i].ToLowerInvariant();
+                if (word == "build") build = true;
+                else if (!rescue && word == "bays") kind = TunnelHallKind.StopBays;
+                else if (!rescue && word == "lanes") kind = TunnelHallKind.StopLanes;
+                else if (rescue || !float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out length)) return Translations.T("Use: tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build].");
+            }
+
+            float3 at = ViewCentre();
+            TunnelHallEditor.Site site = BuildTunnelPlatformsCommand.PlanAt(world.EntityManager, at, kind, length, null, Core.GameSession.TerraformContext);
+            if (!site.Valid) return Translations.T(site.Problem);
+            if (build) CommandQueue.Enqueue(new BuildTunnelPlatformsCommand(at, kind, length));
+            return build
+                // TRANSLATORS: Console output about platforms in a tunnel. {0} is a length; {1} is an amount of money; {2} is a number of days
+                ? Translations.T("Building platforms {0} long for {1}, in {2} days.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents), site.Plan.Days)
+                // TRANSLATORS: Console output about platforms that could be built in a tunnel. {0} is a length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
+                : Translations.T("Platforms here: {0} long, {1}, {2} days of works, {3} a year to keep.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents), site.Plan.Days, Money(site.Plan.UpkeepPerYearCents));
         }
 
         /// <summary>Fits relief ducts or cooling to the railway tunnel where the camera looks (#1679).</summary>

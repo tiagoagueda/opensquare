@@ -166,6 +166,21 @@ namespace OpenSquare.Presentation.Transport
                         m_Facilities[m_Facilities.Count - 1] = (on, math.degrees(f.Yaw), f.Type.ToString(), -1f);
                     }
                 }
+
+                // The stairs of stops in tunnels (#1679), as an underground station's.
+                string stairs = null;
+                foreach (TransportFacilityType t in TransportCatalog.Types)
+                {
+                    if (t.IsUndergroundStation) { stairs = t.Id; break; }
+                }
+
+                foreach (Entity hall in Simulation.Underground.TunnelHallEditor.All(em))
+                {
+                    foreach (Simulation.Underground.StationEntrance x in em.GetBuffer<Simulation.Underground.StationEntrance>(hall, true))
+                    {
+                        if (stairs != null) m_Facilities.Add((x.Position, math.degrees(x.Yaw), stairs, -1f));
+                    }
+                }
             }
 
             if (platforms)

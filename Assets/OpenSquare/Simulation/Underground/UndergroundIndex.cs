@@ -64,6 +64,7 @@ namespace OpenSquare.Simulation.Underground
             Register("70 underground malls", UndergroundMallEditor.AddVolumes, UndergroundKind.Station);
             Register("75 underground stations", UndergroundStationEditor.AddVolumes, UndergroundKind.Station);
             Register("76 drawn station boxes", Stations.StationBoxes.AddVolumes, UndergroundKind.Station);   // #1390
+            Register("77 tunnel halls", TunnelHallEditor.AddVolumes, UndergroundKind.Station);   // #1679
         }
 
         /// <summary>

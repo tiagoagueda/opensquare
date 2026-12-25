@@ -445,6 +445,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            Underground.TunnelHallEditor.AddStops(em, keys, null, berths, null); // stops in tunnels (#1679)
             Buses.SetBerths(berths);
 
             // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
@@ -495,6 +496,8 @@ namespace OpenSquare.Simulation.Transport
                 if (Buses.DrawnStations.ContainsKey(drawnKey) && !global::OpenSquare.Simulation.Stations.StationPartPlacer.IsOpen(em, drawnStation)) Buses.ClosedStops.Add(drawnKey);
             }
 
+            // Stops in tunnels (#1679): reached by their stairs, and closed until their hall is dug.
+            Underground.TunnelHallEditor.AddStops(em, keys, Buses.StopAccess, null, Buses.ClosedStops);
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
