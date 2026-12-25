@@ -157,7 +157,8 @@ namespace OpenSquare.UI
             {
                 element.AddToClassList("os-dock-tile");
                 const string assetPrefix = "props.asset.";
-                DockPictures.OfTool(element, o.Id, o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length)
+                DockPictures.OfTool(element, o.Id, o.PictureAsset != null ? o.PictureAsset // a landmark in pieces: its lead piece (#1665)
+                    : o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length)
                     : o.Id.StartsWith(ZoningHud.ModelPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(ZoningHud.ModelPrefix.Length) : null); // a building to put on a plot (#707)
                 element.tooltip = OptionTooltip(o);
                 MarkCustom(element, o.Id, o.Package); // over the picture; its package on mouse-over (M13 w2 B3)

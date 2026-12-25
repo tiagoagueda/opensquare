@@ -99,9 +99,42 @@ namespace OpenSquare.UI
             return true;
         }
 
-        /// <summary>The props and landmarks the menu offers: those for the traffic side that the calendar offers today.</summary>
+        /// <summary>
+        /// The props and landmarks the menu offers: those for the traffic side that the calendar offers today. A unit of a
+        /// real landmark that ships as one blueprint is left out: the landmark has one entry, for the whole
+        /// (<see cref="OfferedLandmarks"/>, #1665).
+        /// </summary>
         static System.Collections.Generic.List<CatalogAsset> Offered(TrafficSide side) =>
-            AssetCalendar.Offered(AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks).Where(a => AssetCatalog.FitsSide(a, side)));
+            AssetCalendar.Offered(Singles().Where(a => AssetCatalog.FitsSide(a, side)));
+
+        /// <summary>The props and landmarks that stand by themselves: not the units of a real landmark built as one.</summary>
+        static System.Collections.Generic.IEnumerable<CatalogAsset> Singles()
+        {
+            // In the scenario editor and in god mode a landmark goes by hand, so its assets are offered as any other.
+            if (PlaceBlueprintCommand.ByHandAllowed) return AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks);
+            Core.Blueprints.LandmarkBlueprints wholes = AssetCalendar.Landmarks();
+            return AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks).Where(a => !wholes.IsUnit(a.FullId));
+        }
+
+        /// <summary>
+        /// The real landmarks that ship as a blueprint, each once (#1665): those whose real place is on this map and
+        /// whose own dates say they stand today (built, and not destroyed). On a map that does not hold its place, or
+        /// before the day it was built, a landmark has no entry. One that stands keeps its entry, which goes to it.
+        /// </summary>
+        static System.Collections.Generic.List<Core.Blueprints.BlueprintEntry> OfferedLandmarks(TrafficSide side)
+        {
+            var offered = new System.Collections.Generic.List<Core.Blueprints.BlueprintEntry>();
+            if (PlaceBlueprintCommand.ByHandAllowed) return offered; // by hand there: its assets have their tiles
+            long? now = AssetCalendar.Now();
+            foreach (Core.Blueprints.BlueprintEntry e in AssetCalendar.Landmarks().Entries)
+            {
+                if (now.HasValue && !PlaceBlueprintCommand.StandsIn(e.Blueprint.Landmark, now.Value)) continue;
+                if (!PlaceBlueprintCommand.IsOnThisMap(e.Key)) continue;
+                if (Core.Blueprints.LandmarkBlueprints.AssetsOf(e, AssetCatalog.Current).All(a => AssetCatalog.FitsSide(a, side))) offered.Add(e);
+            }
+
+            return offered;
+        }
 
         /// <summary>Those only an achievement keeps back today: listed greyed, saying which (docs/ACHIEVEMENTS.md).</summary>
         static System.Collections.Generic.List<CatalogAsset> Locked(TrafficSide side)
@@ -109,13 +142,12 @@ namespace OpenSquare.UI
             long? now = AssetCalendar.Now();
             if (!now.HasValue) return new System.Collections.Generic.List<CatalogAsset>();
             Core.Calendar.CalendarDate today = Core.Calendar.GameCalendar.ToDate(now.Value);
-            return AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks)
-                .Where(a => AssetCatalog.FitsSide(a, side) && Core.Achievements.AchievementAssetRule.HidesOnly(a, today)).ToList();
+            return Singles().Where(a => AssetCatalog.FitsSide(a, side) && Core.Achievements.AchievementAssetRule.HidesOnly(a, today)).ToList();
         }
 
-        /// <summary>What the menu lists, to tell when to list again: the offered ids, then the locked ones marked.</summary>
+        /// <summary>What the menu lists, to tell when to list again: the offered ids, the real landmarks marked, then the locked ones marked.</summary>
         static System.Collections.Generic.IEnumerable<string> Listed(TrafficSide side) =>
-            Offered(side).Select(a => a.FullId).Concat(Locked(side).Select(a => "!" + a.FullId));
+            Offered(side).Select(a => a.FullId).Concat(OfferedLandmarks(side).Select(e => "@" + e.Key)).Concat(Locked(side).Select(a => "!" + a.FullId));
 
         void Register()
         {
@@ -180,8 +212,25 @@ namespace OpenSquare.UI
                     // With the forest brush, every tree of the mix is selected (#698).
                     IsSelected = () => tool.CurrentMode == PropTool.Mode.Brush
                         ? tool.InMix(fullId) || tool.Mix.Count == 0 && tool.AssetId == fullId
-                        : tool.AssetId == fullId && (tool.CurrentMode == PropTool.Mode.Single || tool.CurrentMode == PropTool.Mode.Line),
+                        : tool.AssetId == fullId && tool.Landmark == null && (tool.CurrentMode == PropTool.Mode.Single || tool.CurrentMode == PropTool.Mode.Line),
                     Select = () => tool.Pick(fullId),
+                });
+            }
+
+            // A real landmark that ships as a blueprint: one tile for the whole, among the landmarks (#1665). Its units'
+            // assets are not listed. It is not put down by hand: picking it goes to its real place and proposes it there.
+            foreach (Core.Blueprints.BlueprintEntry landmark in OfferedLandmarks(side))
+            {
+                Core.Blueprints.BlueprintEntry whole = landmark;
+                CatalogAsset lead = Core.Blueprints.LandmarkBlueprints.LeadAsset(whole, AssetCatalog.Current);
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = Presentation.Thumbnails.BlueprintThumbnails.LandmarkIdOf(whole), Group = Group, Row = "assets", Order = order++,
+                    Name = whole.Blueprint.Name, LucideIcon = lead != null ? IconOf(lead.Definition) : "landmark",
+                    PictureAsset = whole.Picture == null ? lead?.FullId : null,
+                    Package = whole.PackageId,
+                    IsSelected = () => tool.Landmark == whole && tool.CurrentMode == PropTool.Mode.Single,
+                    Select = () => tool.PickLandmark(whole),
                 });
             }
 
