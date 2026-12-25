@@ -100,7 +100,7 @@ FIGURES = {
     "eiffel-tower": ("1889-03", 450, None),
     "millau-viaduct": ("2004-12", 580, "394 million euros, 2004"),
     "mont-saint-michel": ("1523", 900, None),
-    "notre-dame-de-paris": ("1345", 850, None),
+    "notre-dame-de-paris": ("2024-12", 850, None),
     "phare-de-cordouan": ("1611", 60, None),
     "pont-du-gard": ("0050", 55, None),
     "strasbourg-cathedral": ("1439", 600, None),

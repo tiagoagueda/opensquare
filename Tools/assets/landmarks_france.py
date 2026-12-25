@@ -75,6 +75,15 @@ approximate; "stylised" is mine):
   tops (flat), the flèche's stages. Judged symmetric (the two towers and the sides
   are alike at this level), so there is no mirror. Free to enter (it is a
   place of worship; the estimate of 40,000 visitors a day is from 12 to 14 million a year).
+  Three stages (#1667; en.wikipedia.org/wiki/Notre-Dame_de_Paris and Notre-Dame_fire, fr.wikipedia.org/wiki/Fleche_de_Notre-Dame_de_Paris):
+  `notre-dame-de-paris-1864`, as the restoration of Lassus and Viollet-le-Duc left it (1844 to 1864, the fleche of 1859);
+  `notre-dame-de-paris-2019`, what the fire of 15 April 2019 left: no roof, no fleche, the hole of the crossing and one in the nave's
+  vault, the gables standing alone; the melted scaffolding over the crossing, the timber under the flying buttresses and the crane of
+  84 m are those of the months after it (drawn from the articles' text; their places, sizes and shapes are stylised); and today's,
+  reopened on 7 December 2024. The first and the last are the same model but for the cock on the fleche: the old one was of beaten
+  copper, green with age, the new one (16 December 2023) is gilded. The sixteen copper statues round the fleche's foot are drawn in
+  neither. The visitors before the fire: about 12 million a year (en.wikipedia), 33,000 a day. The restoration cost about 700 million
+  euros (Rebatir Notre-Dame de Paris, in the news of 2023 and 2024).
 - Millau Viaduct (Michel Virlogeux and Norman Foster, 2004): 2,460 m, spans 204 + 6 x 342 + 204 m,
   seven piers of 94.50, 244.96, 221.05, 144.21, 136.42, 111.94 and 77.56 m to the deck (P1 to
   P7, Wikipedia), seven masts of 87 m with eleven pairs of stays each (154 in all), a steel
@@ -145,7 +154,10 @@ approximate; "stylised" is mine):
   on the north side) and the abbey church (nave 36 by 13 m, transept 30 m, choir 26 m with an apse, a crossing tower
   and the spire): the church's size and layout are stylised, not read from a plan. Heading 176.5 degrees (a right
   angle to the island's long axis, bearing 86.5), +Z toward the mainland. Drawn in real axes and mirrored. The ticket (EUR
-  14) and the hours (9:30 to 18:00) are from memory; the capacity an estimate.
+  14) and the hours (9:30 to 18:00) are from memory; the capacity an estimate. Two pieces (#1682): the abbey on its rock, which
+  keeps the id, the ticket and the island's outline, and the village with its ramparts and the Porte du Roy (OSM way 41667871, the gate's
+  building), open day and night and free; together they are the one model they were. The 12,000 visitors a day are shared 5,000 and
+  7,000, the 250 jobs 80 and 170 (estimates). The footbridge of 2014 (en.wikipedia) and the car park are not drawn.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. For the Eiffel Tower it is the
 square's side (44.2); for the Arc, the Axe historique toward the Champs-Elysees (115.3); Notre-Dame and
@@ -173,7 +185,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
-from landmark_kit import Kit, coord, rows  # noqa: E402
+from landmark_kit import Kit, coord, game_origin, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
@@ -195,6 +207,8 @@ lowpoly.MATERIALS.update({
     "sandstone_pink": (0.78, 0.52, 0.42, 0.0, 0.95),  # the Vosges sandstone of Strasbourg
     "granite_grey": (0.52, 0.52, 0.50, 0.0, 0.95),
     "viaduct_white": (0.88, 0.89, 0.90, 0.1, 0.6),
+    "char_black": (0.13, 0.12, 0.11, 0.0, 0.95),      # burnt vaults and beams
+    "rust": (0.45, 0.27, 0.17, 0.2, 0.9),
 })
 
 # Where each landmark stands: latitude, longitude, heading (see the places section of the docstring).
@@ -669,6 +683,7 @@ EXTRA[ARC_ID] = attraction("landmark", 4000, 10, 22.5, 16, 45, True)
 # =============================================================================
 
 ND_ID = "notre-dame-de-paris"
+ND_1864_ID, ND_2019_ID = "notre-dame-de-paris-1864", "notre-dame-de-paris-2019"
 ND_L = 128.0            # length (friends of Notre-Dame, Wikipedia)
 ND_FRONT = ND_L / 2     # +z: the west front
 SPIRE_H = 96.0          # the rebuilt flèche, to the cross: 96 m
@@ -684,19 +699,130 @@ SPIRE_H = 96.0          # the rebuilt flèche, to the cross: 96 m
     dict(latitude=PLACES["nd"][0], longitude=PLACES["nd"][1], heading_deg=PLACES["nd"][2], osm=PLACES["nd"][3]),
     storeys=1, jobs=100, basement_levels=0, depth_m=6.0)
 def notre_dame(m):
+    nd_cathedral(m)
+
+
+@landmark(
+    ND_1864_ID, "Notre-Dame de Paris (1864)",
+    "The Gothic cathedral on the Ile de la Cite in Paris as Viollet-le-Duc's restoration left it in 1864, with his lead-covered flèche "
+    "of 1859 over the crossing and its copper cock, green with age: 128 m long, two towers of 69 m, flying buttresses, a roof of oak "
+    "from the 13th century. It stood so until the fire of April 2019. Free to enter.",
+    "Cathédrale Notre-Dame de Paris",
+    dict(latitude=PLACES["nd"][0], longitude=PLACES["nd"][1], heading_deg=PLACES["nd"][2], osm=PLACES["nd"][3]),
+    storeys=1, jobs=100, basement_levels=0, depth_m=6.0)
+def notre_dame_1864(m):
+    nd_cathedral(m, cock="copper_green")
+
+
+@landmark(
+    ND_2019_ID, "Notre-Dame de Paris (after the fire)",
+    "Notre-Dame as the fire of 15 April 2019 left it: the lead roof and the flèche gone, the vaults black and open over the crossing, "
+    "the gables standing alone, melted scaffolding where the flèche stood, timber under the flying buttresses and a crane beside the "
+    "choir. The towers and the west front were saved. Closed until it reopened in December 2024.",
+    "Cathédrale Notre-Dame de Paris",
+    dict(latitude=PLACES["nd"][0], longitude=PLACES["nd"][1], heading_deg=PLACES["nd"][2], osm=PLACES["nd"][3]),
+    storeys=1, jobs=150, basement_levels=0, depth_m=6.0)
+def notre_dame_2019(m):
+    nd_cathedral(m, burnt=True)
+
+
+def nd_burnt_vessels(m, nave_hw, z_apse, z_nave, tz0, tz1):
+    """The high vessels after the fire: open to the sky over the crossing and one bay of the nave, the vaults' backs black
+    between the tops of the walls, the four gables on their own."""
+    hz0, hz1 = 15.0, 21.0                          # the nave's fallen vault, a bay
+    for a, b in ((z_apse, tz0), (tz1, hz0), (hz1, z_nave)):
+        m.box("stone_cream", -nave_hw, nave_hw, 0.0, 32.0, a, b)
+        n = max(1, round((b - a) / 6.0))
+        for k in range(n):                         # a vault's back a bay
+            za, zb = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+            m.pyramid_roof("char_black", -nave_hw + 1.0, nave_hw - 1.0, za + 0.15, zb - 0.15, 32.0, 2.0)
+    for s in (-1, 1):                              # the walls' tops, bare since the roof is gone; they stand beside the hole too
+        x0, x1 = sorted((s * (nave_hw - 1.0), s * nave_hw))
+        for a, b in ((z_apse, tz0), (tz1, z_nave)):
+            m.box("stone_grey", x0, x1, 32.0, 34.2, a, b)
+        m.box("stone_cream", x0, x1, 0.0, 32.0, hz0, hz1)
+        # The transept's arms, their gables and what is left of their vaults.
+        x0, x1 = sorted((s * nave_hw, s * 24.0))
+        m.box("stone_cream", x0, x1, 0.0, 29.0, tz0, tz1)
+        for a, b in ((tz0, tz0 + 1.0), (tz1 - 1.0, tz1)):
+            m.box("stone_grey", x0, x1, 29.0, 31.0, a, b)
+        for k in range(2):
+            xa, xb = x0 + (x1 - x0) * k / 2, x0 + (x1 - x0) * (k + 1) / 2
+            m.pyramid_roof("char_black", xa + 0.2, xb - 0.2, tz0 + 1.0, tz1 - 1.0, 29.0, 1.8)
+        x0, x1 = sorted((s * 22.8, s * 24.2))
+        zc = (tz0 + tz1) / 2
+        m.solid("stone_cream", [(x, y, z) for x in (x0, x1) for y, z in ((29.0, tz0 - 0.4), (29.0, tz1 + 0.4), (43.0, zc))],
+                [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        m.tube("window", (s * 24.0, 34.5, zc), (s * 24.3, 34.5, zc), 2.4, 2.4, seg=12)
+        for dz in (-3.6, 3.6):                     # the gable's props
+            m.beam("timber", (s * 17.0, 30.0, zc + dz), (s * 22.9, 37.0, zc + dz * 0.6), 0.6)
+    m.box("char_black", -nave_hw, nave_hw, 0.0, 0.6, tz0, tz1)         # the floor under the crossing, and the wreck on it
+    m.box("char_black", -nave_hw + 1.0, nave_hw - 1.0, 0.0, 0.6, hz0, hz1)
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + 0.3
+        m.beam("char_black", (5.5 * math.cos(a), 0.8, -3.0 + 4.5 * math.sin(a)), (-3.0 * math.cos(a + 0.8), 4.0 + k % 3, -3.0 - 2.5 * math.sin(a + 0.8)), 0.7)
+    # The choir's round end: the wall's top and the half vault.
+    m.frustum("stone_cream", 0, z_apse, nave_hw, nave_hw, 0.0, 32.0, seg=12)
+    m.frustum("char_black", 0, z_apse, nave_hw - 0.9, 1.0, 32.0, 34.0, seg=12)
+    ring = [(nave_hw * math.cos(math.pi * (1 + k / 6)), z_apse + nave_hw * math.sin(math.pi * (1 + k / 6))) for k in range(7)]
+    for a, b in zip(ring, ring[1:]):
+        prism_between(m, "stone_grey", (a[0] * 0.95, 33.1, z_apse + (a[1] - z_apse) * 0.95), (b[0] * 0.95, 33.1, z_apse + (b[1] - z_apse) * 0.95), 0.9, 2.2)
+    # The scaffolding that stood round the flèche, melted together over the crossing.
+    legs = [(-10.6, tz0 - 1.8), (0.0, tz0 - 2.4), (10.6, tz0 - 1.8), (11.0, -3.0), (10.6, tz1 + 1.8), (0.0, tz1 + 2.4), (-10.6, tz1 + 1.8), (-11.0, -3.0)]
+    tops = [52.0, 47.0, 56.0, 50.0, 53.0, 45.0, 49.0, 55.0]
+    foot = [21.0, 32.5, 21.0, 30.0, 21.0, 32.5, 21.0, 30.0]
+    n = len(legs)
+    for i, (x, z) in enumerate(legs):
+        x1, z1 = legs[(i + 1) % n]
+        for j in range(3):                         # each corner is a tower of poles
+            dx, dz = ((0.0, 0.0), (0.9, 0.0), (0.0, 0.9))[j]
+            m.beam("steel", (x + dx, foot[i], z + dz), (x * 0.96 + dx, tops[i] - 2.2 * j, z * 0.96 + dz), 0.22)
+        for k, y in enumerate((36.0, 39.5, 43.0, 46.5, 50.0)):
+            if y < min(tops[i], tops[(i + 1) % n]):
+                m.beam("steel", (x, y, z), (x1, y - 0.8 * (i % 3), z1), 0.24)
+                if (i + k) % 2:
+                    m.beam("rust", (x, y - 3.5, z), (x1, y, z1), 0.2)
+        if i < 4:                                  # the bent tubes across the hole
+            xo, zo = legs[i + 4]
+            m.beam("rust", (x, 40.0 + i, z), (xo, 37.0 + 1.5 * i, zo), 0.3)
+    # The crane of 84 m, beside the choir on the south side.
+    cx, cz = 22.4, -17.5
+    h = 78.0
+    for dx in (-0.9, 0.9):
+        for dz in (-0.9, 0.9):
+            m.beam("trim_white", (cx + dx, 0.0, cz + dz), (cx + dx, h, cz + dz), 0.28)
+    for k in range(19):
+        y0, y1 = h * k / 19, h * (k + 1) / 19
+        e = 0.9 if k % 2 else -0.9
+        for a, b in (((-e, -0.9), (e, -0.9)), ((e, 0.9), (-e, 0.9)), ((-0.9, e), (-0.9, -e)), ((0.9, -e), (0.9, e))):
+            m.beam("trim_white", (cx + a[0], y0, cz + a[1]), (cx + b[0], y1, cz + b[1]), 0.18)
+    m.cbox("trim_white", cx, cz, 2.2, 2.2, h, h + 2.0)
+    m.beam("trim_white", (cx, h + 2.0, cz), (cx, 84.0, cz), 0.8)
+    m.beam("trim_white", (cx, h + 1.2, cz + 12.0), (cx, h + 1.2, cz - 38.0), 1.1)
+    m.box("concrete", cx - 1.1, cx + 1.1, h - 1.0, h + 1.4, cz + 9.0, cz + 12.2)
+    m.beam("iron", (cx, 84.0, cz), (cx, h + 1.6, cz - 26.0), 0.2)
+    m.beam("iron", (cx, 84.0, cz), (cx, h + 1.6, cz + 10.0), 0.2)
+    m.beam("iron", (cx, h + 1.0, cz - 22.0), (cx, 52.0, cz - 22.0), 0.14)
+
+
+def nd_cathedral(m, burnt=False, cock="gold"):
+    """The cathedral. burnt: as the fire of 2019 left it; cock: what the cock on the flèche is of."""
     z_front = ND_FRONT
     body_hw = 20.3                       # the double aisles on each side of the 13 m nave: 40.6 m across
     # The nave and choir body: the central vessel with its gable roof, and the apse.
     nave_hw = 8.5
     z_apse = -44.0
-    m.box("stone_cream", -nave_hw, nave_hw, 0.0, 33.0, z_apse, z_front - 12.0)
-    m.gable_roof("slate_roof", -nave_hw - 0.4, nave_hw + 0.4, z_apse, z_front - 12.0, 33.0, 10.0, along="z")
-    m.frustum("stone_cream", 0, z_apse, nave_hw, nave_hw, 0.0, 33.0, seg=12)
-    m.frustum("slate_roof", 0, z_apse, nave_hw + 0.4, 0.0, 33.0, 43.0, seg=12)
-    # The transept: 48 m across, 14 m wide, its ridge at the nave's level, and its rose end walls.
     tz0, tz1 = -10.0, 4.0
-    m.box("stone_cream", -24.0, 24.0, 0.0, 30.0, tz0, tz1)
-    m.gable_roof("slate_roof", -24.2, 24.2, tz0 - 0.4, tz1 + 0.4, 30.0, 13.0, along="x")
+    if burnt:
+        nd_burnt_vessels(m, nave_hw, z_apse, z_front - 12.0, tz0, tz1)
+    else:
+        m.box("stone_cream", -nave_hw, nave_hw, 0.0, 33.0, z_apse, z_front - 12.0)
+        m.gable_roof("slate_roof", -nave_hw - 0.4, nave_hw + 0.4, z_apse, z_front - 12.0, 33.0, 10.0, along="z")
+        m.frustum("stone_cream", 0, z_apse, nave_hw, nave_hw, 0.0, 33.0, seg=12)
+        m.frustum("slate_roof", 0, z_apse, nave_hw + 0.4, 0.0, 33.0, 43.0, seg=12)
+        # The transept: 48 m across, 14 m wide, its ridge at the nave's level, and its rose end walls.
+        m.box("stone_cream", -24.0, 24.0, 0.0, 30.0, tz0, tz1)
+        m.gable_roof("slate_roof", -24.2, 24.2, tz0 - 0.4, tz1 + 0.4, 30.0, 13.0, along="x")
     # The aisles: inner (22 m) and outer (14 m) bands each side, down the nave and round the choir.
     for s in (-1, 1):
         lo, hi = sorted((s * nave_hw, s * 14.4))
@@ -722,6 +848,9 @@ def notre_dame(m):
                 ya = 26.0 + 5.0 * math.sin(t0 * math.pi * 0.5) - 3.0 * t0 * t0
                 yb = 26.0 + 5.0 * math.sin(t1 * math.pi * 0.5) - 3.0 * t1 * t1
                 m.beam("stone_grey", (xa, ya, z), (xb, yb, z), 1.2)
+                if burnt:                          # the timber centring that kept the arches up
+                    m.beam("timber", (xa, ya - 1.3, z), (xb, yb - 1.3, z), 0.9)
+                    m.beam("timber", (xa, ya - 1.3, z), (s * 14.6, 23.0, z), 0.5)
             m.box("stone_grey", s * nave_hw - 0.7 if s > 0 else s * nave_hw - 0.7, s * nave_hw + 0.7, 22.0, 36.0, z - 0.9, z + 0.9)
     # The west front: the three portals' block, the gallery of kings, the great gallery, the rose, and the two towers.
     zb = z_front - 12.0
@@ -747,6 +876,8 @@ def notre_dame(m):
     m.tube("window", (0.0, 36.3, z_front), (0.0, 36.3, z_front + 0.15), 4.85, 4.85, seg=16)
     for k in (-1, 1):
         m.box("window", k * 5.0 - 1.0, k * 5.0 + 1.0, 30.5, 42.0, z_front, z_front + 0.1)
+    if burnt:
+        return
     # The flèche: an octagonal spire on the crossing, two swellings with pinnacles, 96 m to the cross.
     zc = (tz0 + tz1) / 2 - 3.0
     m.frustum("slate_roof", 0, zc, 6.0, 6.0, 30.0, 43.0, seg=8)
@@ -759,11 +890,22 @@ def notre_dame(m):
             a = 2 * math.pi * (i + 0.5) / 8
             r = 5.4 if y < 60 else 3.8
             m.frustum("lead_grey", r * math.cos(a), zc + r * math.sin(a), 0.5, 0.0, y, y + 4.0, seg=4)
-    m.frustum("gold", 0, zc, 0.6, 0.0, 93.0, SPIRE_H, seg=4)
-    m.beam("gold", (0.0, 93.0, zc), (0.0, 95.0, zc), 0.25)
+    m.frustum(cock, 0, zc, 0.6, 0.0, 93.0, SPIRE_H, seg=4)
+    m.beam(cock, (0.0, 93.0, zc), (0.0, 95.0, zc), 0.25)
 
 
 EXTRA[ND_ID] = attraction("landmark", 40000, 8, 18.5, None, 60, False)
+EXTRA[ND_1864_ID] = attraction("landmark", 33000, 8, 18.5, None, 60, False)
+EXTRA[ND_2019_ID] = "\n".join(["[attraction]", "none = true", ""])      # closed until December 2024
+PACK["stages"] = {ND_ID: {
+    "upgrade": 710,                                  # the restoration: about 700 million euros, 2024
+    "earlier": [
+        {"id": ND_1864_ID, "pieces": [ND_1864_ID], "since": "1864", "price": 850,
+         "description": "The cathedral as Viollet-le-Duc's restoration left it, with the flèche that fell in the fire of April 2019."},
+        {"id": ND_2019_ID, "pieces": [ND_2019_ID], "since": "2019-04", "loss": True, "rebuild": 850,
+         "description": "What the fire of 15 April 2019 left: the towers and the vaults, without the roof and the flèche."},
+    ],
+}}
 
 
 # =============================================================================
@@ -1348,6 +1490,7 @@ EXTRA[GA_ID] = attraction("landmark", 1000, 10, 19, 15, 60, True)
 # its altar at -X). Mirrored and recentred like the Sagrada Familia.
 
 MSM_ID = "mont-saint-michel"
+MSM_VILLAGE_ID = "mont-saint-michel-village"
 MSM_OSM = (48.6359697, -1.5114081)       # the middle of the outline's minimum box (86.5 degrees: 280.8 by 235.3 m)
 MSM_HEADING = 176.5
 MSM_CENTRE = (16.9, 9.4)                 # the outline's own middle in these axes: the rock's summit stands over it
@@ -1382,43 +1525,11 @@ def wall_between(m, mat, a, b, t, y0, y1):
     prism_between(m, mat, (a[0], y0 + (y1 - y0) / 2, a[1]), (b[0], y0 + (y1 - y0) / 2, b[1]), t, y1 - y0)
 
 
-def msm_real(m):
+def msm_abbey(m):
     # The rock, in five terraces narrowing to the abbey's platform.
     for y0, y1, s in MSM_LEVELS:
         msm_poly_prism(m, "granite_grey", msm_poly(s), y0, y1)
     msm_poly_prism(m, "stone_grey", msm_poly(0.25), MSM_SUMMIT - 0.4, MSM_SUMMIT)
-    # The ramparts round the foot: a wall 7 m high and its towers.
-    ring = msm_poly(0.985)
-    for a, b in zip(ring, ring[1:] + ring[:1]):
-        wall_between(m, "stone_cream", a, b, 2.6, 0.0, 7.0)
-    for i, p in enumerate(ring):
-        if i % 2 == 0:
-            m.frustum("stone_cream", p[0], p[1], 4.2, 3.8, 0.0, 11.0, seg=8)
-            m.frustum("slate_roof", p[0], p[1], 4.6, 0.0, 11.0, 15.0, seg=8)
-    # The gate at the south (+Z), the Porte du Roy: a pair of towers and a block over the entrance.
-    gz = msm_poly(0.985)[5][1]
-    gx = msm_poly(0.985)[5][0]
-    m.box("stone_cream", gx - 7.0, gx + 7.0, 0.0, 13.0, gz - 2.0, gz + 6.0)
-    for dx in (-8.0, 8.0):
-        m.frustum("stone_cream", gx + dx, gz + 2.0, 3.6, 3.2, 0.0, 14.0, seg=8)
-        m.frustum("slate_roof", gx + dx, gz + 2.0, 4.0, 0.0, 14.0, 18.0, seg=8)
-    m.box("door", gx - 2.0, gx + 2.0, 0.0, 5.5, gz + 5.9, gz + 6.1)
-    # The village: houses on each terrace, slate-roofed, packed along the rim. Deterministic, none on the north cliff (z < -60).
-    k = 0
-    for (y0, y1, s), (_, _, s_next) in zip(MSM_LEVELS[:-1], MSM_LEVELS[1:]):
-        count = 24 if y1 < 30 else 16
-        for i in range(count):
-            ang = 2 * math.pi * (i + 0.5 * (k % 2)) / count + 0.17 * k
-            r = 0.5 * (s + s_next)
-            # Where the ray from the middle meets the scaled outline: approximate by the nearest outline point's radius.
-            best = min(MSM_OUTLINE, key=lambda p: abs(((math.atan2(p[1] - MSM_CENTRE[1], p[0] - MSM_CENTRE[0]) - ang + math.pi) % (2 * math.pi)) - math.pi))
-            px, pz = msm_pt(best, r)
-            if pz < MSM_CENTRE[1] - 70.0 * s:
-                continue
-            w, d, h = 7.0 + (i * 7 + k) % 4, 6.0 + (i * 5 + k) % 3, 5.0 + (i + k) % 3
-            m.cbox("stone_cream", px, pz, w, d, y1, y1 + h)
-            m.gable_roof("slate_roof", px - w / 2 - 0.3, px + w / 2 + 0.3, pz - d / 2 - 0.3, pz + d / 2 + 0.3, y1 + h, 2.6 + (i % 2), along="x" if (i + k) % 2 else "z")
-        k += 1
     # La Merveille on the north face: three storeys of Gothic halls, 70 m long, stepping up the cliff to the cloister and refectory.
     xm0, xm1 = -28.0, 38.0
     zn = MSM_CENTRE[1] - 21.0
@@ -1465,24 +1576,84 @@ def msm_real(m):
     m.beam("gold", (tx, MSM_TOP - 1.0, tz), (tx, MSM_TOP, tz), 0.35)
 
 
-MSM_LAT, MSM_LON = origin_at(lambda m: (msm_real(m), finish(m, MSM_ID)), MSM_ID, MSM_OSM[0], MSM_OSM[1], MSM_HEADING)
+def msm_village(m):
+    # The ramparts round the foot: a wall 7 m high and its towers.
+    ring = msm_poly(0.985)
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        wall_between(m, "stone_cream", a, b, 2.6, 0.0, 7.0)
+    for i, p in enumerate(ring):
+        if i % 2 == 0:
+            m.frustum("stone_cream", p[0], p[1], 4.2, 3.8, 0.0, 11.0, seg=8)
+            m.frustum("slate_roof", p[0], p[1], 4.6, 0.0, 11.0, 15.0, seg=8)
+    # The gate at the south (+Z), the Porte du Roy: a pair of towers and a block over the entrance.
+    gz = msm_poly(0.985)[5][1]
+    gx = msm_poly(0.985)[5][0]
+    m.box("stone_cream", gx - 7.0, gx + 7.0, 0.0, 13.0, gz - 2.0, gz + 6.0)
+    for dx in (-8.0, 8.0):
+        m.frustum("stone_cream", gx + dx, gz + 2.0, 3.6, 3.2, 0.0, 14.0, seg=8)
+        m.frustum("slate_roof", gx + dx, gz + 2.0, 4.0, 0.0, 14.0, 18.0, seg=8)
+    m.box("door", gx - 2.0, gx + 2.0, 0.0, 5.5, gz + 5.9, gz + 6.1)
+    # The village: houses on each terrace, slate-roofed, packed along the rim. Deterministic, none on the north cliff (z < -60).
+    k = 0
+    for (y0, y1, s), (_, _, s_next) in zip(MSM_LEVELS[:-1], MSM_LEVELS[1:]):
+        count = 24 if y1 < 30 else 16
+        for i in range(count):
+            ang = 2 * math.pi * (i + 0.5 * (k % 2)) / count + 0.17 * k
+            r = 0.5 * (s + s_next)
+            # Where the ray from the middle meets the scaled outline: approximate by the nearest outline point's radius.
+            best = min(MSM_OUTLINE, key=lambda p: abs(((math.atan2(p[1] - MSM_CENTRE[1], p[0] - MSM_CENTRE[0]) - ang + math.pi) % (2 * math.pi)) - math.pi))
+            px, pz = msm_pt(best, r)
+            if pz < MSM_CENTRE[1] - 70.0 * s:
+                continue
+            w, d, h = 7.0 + (i * 7 + k) % 4, 6.0 + (i * 5 + k) % 3, 5.0 + (i + k) % 3
+            m.cbox("stone_cream", px, pz, w, d, y1, y1 + h)
+            m.gable_roof("slate_roof", px - w / 2 - 0.3, px + w / 2 + 0.3, pz - d / 2 - 0.3, pz + d / 2 + 0.3, y1 + h, 2.6 + (i % 2), along="x" if (i + k) % 2 else "z")
+        k += 1
+
+
+def msm_place(build, light_id):
+    """Where a piece's origin stands, its shift taken as the game's metres, so that the two pieces fit."""
+    return game_origin(MSM_OSM, origin_at(build, light_id, MSM_OSM[0], MSM_OSM[1], MSM_HEADING, finish_build=True))
+
+
+MSM_LAT, MSM_LON = msm_place(msm_abbey, MSM_ID)
+MSM_VILLAGE_LAT, MSM_VILLAGE_LON = msm_place(msm_village, MSM_VILLAGE_ID)
 
 
 @landmark(
-    MSM_ID, "Mont-Saint-Michel",
-    "The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite "
-    "rock about 80 m high crowned by the Benedictine abbey, whose Romanesque nave and Gothic choir stand under a spire of 1897 and "
-    "the gilded archangel, 156 m above the sea. The north face carries La Merveille, three storeys of Gothic halls. A World "
-    "Heritage Site with over three million visitors a year.",
-    "Mont-Saint-Michel",
+    MSM_ID, "Abbey of Mont-Saint-Michel",
+    "The Benedictine abbey on the granite rock of Mont-Saint-Michel, about 80 m high, in the bay between Normandy and Brittany: a "
+    "Romanesque nave and a Gothic choir under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries "
+    "La Merveille, three storeys of Gothic halls. The village and its ramparts stand round its foot.",
+    "Abbaye du Mont-Saint-Michel",
     dict(latitude=MSM_LAT, longitude=MSM_LON, heading_deg=MSM_HEADING, osm="way/211285890"),
-    storeys=1, jobs=250, basement_levels=0, depth_m=6.0)
+    storeys=1, jobs=80, basement_levels=0, depth_m=6.0)
 def mont_saint_michel(m):
-    msm_real(m)
+    msm_abbey(m)
     finish(m, MSM_ID)
 
 
-EXTRA[MSM_ID] = attraction("landmark", 12000, 9.5, 18, 14, 180, True)
+@landmark(
+    MSM_VILLAGE_ID, "Village and ramparts of Mont-Saint-Michel",
+    "The village on the slopes of Mont-Saint-Michel, its slate-roofed houses terrace over terrace below the abbey, and the ramparts "
+    "round the island's foot with their towers and the Porte du Roy, the gate towards the mainland. Open day and night.",
+    "Le Mont-Saint-Michel",
+    dict(latitude=MSM_VILLAGE_LAT, longitude=MSM_VILLAGE_LON, heading_deg=MSM_HEADING, osm="way/41667871"),
+    storeys=3, jobs=170, basement_levels=0, depth_m=6.0)
+def mont_saint_michel_village(m):
+    msm_village(m)
+    finish(m, MSM_VILLAGE_ID)
+
+
+EXTRA[MSM_ID] = attraction("landmark", 5000, 9.5, 18, 14, 90, True)
+EXTRA[MSM_VILLAGE_ID] = attraction("landmark", 7000, None, None, None, 120, True)
+PACK["sites"] = {MSM_ID: {
+    "name": "Mont-Saint-Michel", "real_name": "Mont-Saint-Michel", "main": MSM_ID,
+    "description": "The tidal island in the bay between Normandy and Brittany: the abbey on its rock, and the village and the ramparts round "
+                   "its foot. A World Heritage Site with over three million visitors a year.",
+    "pieces": [MSM_ID, MSM_VILLAGE_ID],
+    "ground": "pad",
+}}
 
 
 # __MORE__

@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Notre-Dame de Paris (1864)",
+  "author": "OpenSquare",
+  "description": "The cathedral as Viollet-le-Duc's restoration left it, with the flèche that fell in the fire of April 2019.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Paris", "unique": true, "location": {"latitude": 48.8528979, "longitude": 2.3498345, "osm": "way/201611261"}, "since": "1864", "build_price_eur": 850000000, "rebuild_price_eur": 850000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[50.01, -58.82], [77.05, -4.81], [-50.01, 58.82], [-77.05, 4.81]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/notre-dame-de-paris-1864", "at": {"latitude": 48.8528979, "longitude": 2.3498345, "heading_deg": 296.6}}
+  ]
+}

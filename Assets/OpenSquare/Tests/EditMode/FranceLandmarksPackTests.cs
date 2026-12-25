@@ -14,7 +14,8 @@ namespace OpenSquare.Tests
     /// Notre-Dame de Paris, the Millau Viaduct, the Pont du Gard, Strasbourg
     /// Cathedral, Mont-Saint-Michel, the Grande Arche de la Defense and the
     /// Cordouan lighthouse (docs/LANDMARKS.md entries 27, 77, 56, 42, 43, 57, 58, 92
-    /// and 98).
+    /// and 98). Notre-Dame has two earlier stages (#1667), before and after the fire;
+    /// Mont-Saint-Michel is a site of two pieces (#1682).
     /// </summary>
     public class FranceLandmarksPackTests
     {
@@ -22,12 +23,15 @@ namespace OpenSquare.Tests
         const string Eiffel = "eiffel-tower";
         const string Arc = "arc-de-triomphe";
         const string NotreDame = "notre-dame-de-paris";
+        const string NotreDame1864 = "notre-dame-de-paris-1864";
+        const string NotreDame2019 = "notre-dame-de-paris-2019";
         const string Millau = "millau-viaduct";
         const string Gard = "pont-du-gard";
         const string Strasbourg = "strasbourg-cathedral";
         const string Cordouan = "phare-de-cordouan";
         const string GrandeArche = "hollow-cube-arch";   // generic since #917: no real place, no real name
-        const string Michel = "mont-saint-michel";
+        const string Michel = "mont-saint-michel";       // the abbey on its rock; the village is a piece of its own
+        const string MichelVillage = "mont-saint-michel-village";
 
         static string PackageFolder(string id)
         {
@@ -86,7 +90,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(9));
+                Assert.That(count, Is.EqualTo(12));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -119,9 +123,28 @@ namespace OpenSquare.Tests
             Assert.That(a[Cordouan].WidthMetres, Is.EqualTo(41).Within(2.5));
             Assert.That(a[GrandeArche].WidthMetres, Is.EqualTo(106.8).Within(3));
             Assert.That(a[GrandeArche].DepthMetres, Is.EqualTo(112.1).Within(3));
-            Assert.That(a[Michel].WidthMetres, Is.EqualTo(280.8).Within(5));
-            Assert.That(a[Michel].DepthMetres, Is.EqualTo(235.3).Within(6));
+            Assert.That(a[MichelVillage].WidthMetres, Is.EqualTo(280.8).Within(5), "the ramparts round the island");
+            Assert.That(a[MichelVillage].DepthMetres, Is.EqualTo(235.3).Within(6));
+            Assert.That(a[Michel].WidthMetres, Is.EqualTo(260.3).Within(1), "the rock inside them");
+            Assert.That(a[Michel].DepthMetres, Is.EqualTo(217.7).Within(1));
             Assert.That(a[Michel].HeightMetres, Is.EqualTo(151).Within(1), "156 m above the sea, on sands 5 m up");
+        }
+
+        [Test]
+        public void NotreDameHasItsStagesBeforeAndAfterTheFire()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            Assert.That(a[NotreDame1864].HeightMetres, Is.EqualTo(96).Within(0.1), "with Viollet-le-Duc's fleche");
+            Assert.That(a[NotreDame2019].HeightMetres, Is.EqualTo(84).Within(0.5), "the crane is the highest: the fleche has fallen");
+            foreach (string id in new[] { NotreDame1864, NotreDame2019 })
+            {
+                Assert.That(a[id].WidthMetres, Is.EqualTo(48).Within(2), id);
+                Assert.That(a[id].DepthMetres, Is.EqualTo(128).Within(4), id);
+            }
+
+            Assert.That(a[NotreDame1864].Attraction.None, Is.False);
+            Assert.That(a[NotreDame1864].Attraction.Spec.TicketCents, Is.EqualTo(0), "free to enter");
+            Assert.That(a[NotreDame2019].Attraction.None, Is.True, "closed until December 2024");
         }
 
         [Test]
@@ -132,7 +155,9 @@ namespace OpenSquare.Tests
             {
                 (Eiffel, 48.8582606, 2.2944985, 44.2), (Arc, 48.8737788, 2.2950402, 115.3), (NotreDame, 48.8528979, 2.3498345, 296.6),
                 (Millau, 44.0799773, 3.022642, 173.6), (Gard, 43.947266, 4.5352948, 131.9), (Strasbourg, 48.5818538, 7.7510029, 240.4),
-                (Cordouan, 45.5863198, -1.1733254, 0.0), (Michel, 48.6359645, -1.5113856, 176.5),
+                (Cordouan, 45.5863198, -1.1733254, 0.0), (Michel, 48.6359588, -1.5114175, 176.5),
+                (MichelVillage, 48.6359645, -1.5113856, 176.5),
+                (NotreDame1864, 48.8528979, 2.3498345, 296.6), (NotreDame2019, 48.8528979, 2.3498345, 296.6),
             };
             foreach ((string id, double lat, double lon, double heading) in places)
             {
@@ -150,6 +175,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Cordouan].Location.Osm, Is.EqualTo("way/100219438"));
             Assert.That(a[GrandeArche].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Michel].Location.Osm, Is.EqualTo("way/211285890"));
+            Assert.That(a[MichelVillage].Location.Osm, Is.EqualTo("way/41667871"), "the Porte du Roy's building");
         }
 
         [Test]
@@ -212,7 +238,7 @@ namespace OpenSquare.Tests
         public void TheOpenOnesAreAttractionsAndCordouanSellsItsBoatTrip()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            foreach (string id in new[] { Eiffel, Arc, NotreDame, Gard, Strasbourg, Cordouan, GrandeArche, Michel })
+            foreach (string id in new[] { Eiffel, Arc, NotreDame, Gard, Strasbourg, Cordouan, GrandeArche, Michel, MichelVillage })
             {
                 Assert.That(a[id].Attraction, Is.Not.Null, id);
                 Assert.That(a[id].Attraction.None, Is.False, id);
@@ -223,6 +249,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Cordouan].Lights.Count(l => l.Kind == AssetLightKind.Warm), Is.EqualTo(1), "its lantern, at the focal plane");
             Assert.That(a[Cordouan].Lights.First().Y, Is.EqualTo(60).Within(3));
             Assert.That(a[NotreDame].Attraction.Spec.TicketCents, Is.EqualTo(0), "free to enter");
+            Assert.That(a[Michel].Attraction.Spec.TicketCents, Is.EqualTo(1400), "the abbey's ticket");
+            Assert.That(a[MichelVillage].Attraction.Spec.TicketCents, Is.EqualTo(0), "the village is free");
+            Assert.That(a[Michel].Attraction.Spec.CapacityPerDay + a[MichelVillage].Attraction.Spec.CapacityPerDay, Is.EqualTo(12000));
             Assert.That(a[Strasbourg].Attraction.Spec.TicketCents, Is.EqualTo(0), "free to enter (OSM fee = no)");
         }
     }
