@@ -41,6 +41,9 @@ namespace OpenSquare.Tests
             public long Kg;
         }
 
+        // Not the shared ones: a town's catalogue numbers its goods anew, and other tests go by the numbers.
+        static GoodsCatalog s_Own;
+
         public readonly GoodsCatalog Goods = new GoodsCatalog();
         public readonly EconomyWorld World;
         public readonly BookCarrier Carrier;
@@ -57,7 +60,8 @@ namespace OpenSquare.Tests
             m_Buys = buys;
             Work = work;
             Goods.Add(new GoodDef { Id = "product", Cargo = CargoClass.Vehicles, WorldPriceCents = 100_00 });
-            foreach (string id in sells.Concat(buys)) Goods.Add(Good(id));
+            s_Own ??= ReadGoods();
+            foreach (string id in sells.Concat(buys)) Goods.Add(s_Own.Good(id));
             foreach (string id in sells)
             {
                 var maker = new IndustryDef { Id = "make_" + id, LandUse = "industrial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
