@@ -521,11 +521,6 @@ msgstr "Kapanış, günün saati"
 msgid "Days: daily, weekdays, mon-sat, tue-sun or a list such as fri,sat"
 msgstr "Günler: daily, weekdays, mon-sat, tue-sun veya fri,sat gibi bir liste"
 
-#. A text in the asset editor app, beside the calendar icon. Short text: keep the translation short too
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "daily"
-msgstr "her gün"
-
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Ticket in euros; 0 for free"
 msgstr "Avro cinsinden bilet; ücretsiz için 0"
@@ -2073,6 +2068,11 @@ msgstr "Hat bağlantısı"
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
 msgid "That goods terminal is gone."
 msgstr "O yük terminali artık yok."
+
+#. why a terminal for parcels was given no points (where a track leaves the line): its trains stop at a station platform, on the line itself.
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
+msgid "Parcel trains stop on the line itself: there are no points to work"
+msgstr ""
 
 #. What a ready-made railway goods terminal is called in the city's list of projects.
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
@@ -4659,51 +4659,6 @@ msgstr "Şarj yeri çok az: {0} elektrikli araç boşta bekliyor."
 msgid "Above {0} million passengers a year the rules ask for at least {1} ground handlers."
 msgstr "Yılda {0} milyon yolcunun üzerinde kurallar en az {1} yer hizmetleri şirketi ister."
 
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "runway-threshold"
-msgstr "runway-threshold"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "runway-section"
-msgstr "runway-section"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "taxiway-section"
-msgstr "taxiway-section"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "aircraft-stand"
-msgstr "aircraft-stand"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "jet-bridge"
-msgstr "jet-bridge"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "control-tower"
-msgstr "control-tower"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "airport-fire-station"
-msgstr "airport-fire-station"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "hangar"
-msgstr "hangar"
-
-#. A text in the airport layout. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportLayout.cs
-msgid "windsock"
-msgstr "windsock"
-
 #. On the card by the cursor while homes are zoned near an airport: homes will not be built there
 #: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
 msgid "Aircraft noise here is too loud for new homes."
@@ -5333,18 +5288,8 @@ msgstr "Sis veya alçak bulut"
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "id"
-msgstr "id"
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "The asset id must be lower-case letters, digits, '-' or '_', such as \"corner-house\"."
 msgstr "Varlık kimliği küçük harf, rakam, '-' ya da '_' içermelidir; örneğin \"corner-house\"."
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "name"
-msgstr "name"
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -5353,20 +5298,9 @@ msgstr "Varlığın adı yok; oyuncular kimliğini görecek."
 
 #. "name_units": An asset check message in the asset checks. Short text: keep the translation short too | "The name writes "{0}", a unit ": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "name_units"
-msgstr "name_units"
-
-#. "name_units": An asset check message in the asset checks. Short text: keep the translation short too | "The name writes "{0}", a unit ": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The name writes \"{0}\", a unit the game cannot read: it shows as written, in every unit system."
 msgstr "Ad, oyunun okuyamadığı bir birim içeriyor (\"{0}\"): her birim sisteminde yazıldığı gibi görünür."
-
-#. "zones": An asset check message in the asset checks. Short text: keep the translation short too | "'{0}' is not a zone the game k": An asset check message in the asset checks. {0} is a value
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "zones"
-msgstr "zones"
 
 #. "zones": An asset check message in the asset checks. Short text: keep the translation short too | "'{0}' is not a zone the game k": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -5381,28 +5315,13 @@ msgstr "Bu tür bina imarlı arazide kendiliğinden yükselir: uyduğu en az bir
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "storeys"
-msgstr "storeys"
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A building has at least one storey."
 msgstr "Bir binanın en az bir katı olur."
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "capacity"
-msgstr "capacity"
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "Capacity cannot be negative."
 msgstr "Kapasite negatif olamaz."
-
-#. An asset check message in the asset checks. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "model"
-msgstr "model"
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -5416,30 +5335,15 @@ msgstr "Modelin sahnesinde hiç mesh yok."
 
 #. "extension": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs the glTF exten": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "extension"
-msgstr "extension"
-
-#. "extension": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs the glTF exten": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The model needs the glTF extension {0}, which the game cannot load. Export it without compression."
 msgstr "Model, oyunun yükleyemediği {0} glTF uzantısını gerektiriyor. Sıkıştırma olmadan dışa aktarın."
 
 #. "files": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs '{0}', which i": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "files"
-msgstr "files"
-
-#. "files": An asset check message in the asset checks. Short text: keep the translation short too | "The model needs '{0}', which i": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "The model needs '{0}', which is not next to it. Export as .glb to keep everything in one file."
 msgstr "Model yanında bulunmayan '{0}' dosyasını gerektiriyor. Her şeyi tek dosyada tutmak için .glb olarak dışa aktarın."
-
-#. "triangles": An asset check message in the asset checks. Short text: keep the translation short too | "{0} triangles is a lot for one": An asset check message in the asset checks. {0} is a value
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
-msgid "triangles"
-msgstr "triangles"
 
 #. "triangles": An asset check message in the asset checks. Short text: keep the translation short too | "{0} triangles is a lot for one": An asset check message in the asset checks. {0} is a value
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -8169,6 +8073,21 @@ msgstr "Çim"
 msgid "Clover ley"
 msgstr "Yonca otlağı"
 
+#. why a loading place cannot be drawn on this land: the firm there makes, uses and sells only services (an office, a hairdresser), so a railway siding would be of no use to it.
+#: Assets/OpenSquare/Core/Freight/FirmLots.cs
+msgid "The firm on this land sends and receives no goods"
+msgstr ""
+
+#. why a firm's railway siding cannot be made this size: too much of it would lie outside the firm's land.
+#: Assets/OpenSquare/Core/Freight/FirmLots.cs
+msgid "At least half of a firm's siding must lie on its land"
+msgstr ""
+
+#. a line of the city's budget: what its railway goods terminals cost a month
+#: Assets/OpenSquare/Core/Freight/FirmSidings.cs
+msgid "Freight terminals: upkeep and staff"
+msgstr "Yük terminalleri: bakım ve personel"
+
 #. why a store of a railway goods terminal cannot be built: this kind does not go there.
 #: Assets/OpenSquare/Core/Freight/FreightPartChecks.cs
 msgid "This cannot be built here"
@@ -8635,6 +8554,11 @@ msgstr "Dorseler"
 #: Assets/OpenSquare/Core/Freight/StockClasses.cs
 msgid "Parcels and mail"
 msgstr "Koli ve posta"
+
+#. why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.cs
+msgid "No firm with goods is in its building"
+msgstr ""
 
 #. what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
@@ -17531,18 +17455,8 @@ msgstr "Calçada"
 
 #. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "circle-dot"
-msgstr "circle-dot"
-
-#. A ground stamp (#702): a round iron cover over a sewer. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Manhole cover"
 msgstr "Rögar kapağı"
-
-#. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "rows-3"
-msgstr "rows-3"
 
 #. A ground stamp (#702): an iron grate rainwater runs into. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
@@ -17551,18 +17465,8 @@ msgstr "Yağmur suyu ızgarası"
 
 #. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "zap"
-msgstr "zap"
-
-#. A ground stamp (#702): cracks in the paving. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Cracks"
 msgstr "Çatlaklar"
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "droplet"
-msgstr "droplet"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
@@ -17571,18 +17475,8 @@ msgstr "Yağ lekesi"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "droplets"
-msgstr "droplets"
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Puddle"
 msgstr "Su birikintisi"
-
-#. A ground stamp (#702). Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "leaf"
-msgstr "leaf"
 
 #. A ground stamp (#702). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
@@ -17591,18 +17485,8 @@ msgstr "Dökülmüş yapraklar"
 
 #. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "footprints"
-msgstr "footprints"
-
-#. A ground stamp (#702): grass worn to bare earth. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
 msgid "Worn grass"
 msgstr "Aşınmış çim"
-
-#. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
-msgid "car"
-msgstr "car"
 
 #. A ground stamp (#702): black marks of braking tyres. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Surfaces/SurfaceStamps.cs
@@ -23812,6 +23696,11 @@ msgstr "Ne için olduklarını belirlemek için bir hatta tıklayın ya da birka
 msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
 msgstr "İnşa etmek için bırakın. Turuncu uyarır, kırmızı inşa edilemez. Vazgeçmek için sağ tıklayın."
 
+#. Hint of the tool that sets part of a station platform aside for parcels, which vans bring
+#: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
+msgid "Click or drag along a platform to load parcels there. Drag an end of one to change it. It needs a gate or lorry docks near it."
+msgstr ""
+
 #. Hint of the tool that draws docks for lorries at a goods terminal
 #: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
 msgid "Click or drag along a road to draw the docks. Drag an end or the back of one to change it. Ctrl and the wheel change the depth."
@@ -23851,6 +23740,17 @@ msgstr "İnşa etmek için tıklayın; en iyisi bir hattın ucudur. {0} döndür
 msgid "Click a loading place, a store or a gate to remove it."
 msgstr "Kaldırmak için bir yükleme yerine, depoya ya da kapıya tıklayın."
 
+#. By the cursor while a place for loading goods is drawn on a firm's land beside a railway track (#1363): it will be that firm's own. {0} is what the firm is, such as "Steelworks"
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
+#, csharp-format
+msgid "The firm's own siding: {0}. It pays the upkeep."
+msgstr ""
+
+#. By the cursor while a place for loading goods is drawn beside a railway track, on the land of an empty factory or shop (#1363)
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
+msgid "The own siding of the firm in that building. Closed, and kept up by the city, until a firm with goods moves in."
+msgstr ""
+
 #. What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
 #, csharp-format
@@ -23872,6 +23772,14 @@ msgstr[1] "aynı anda {0}"
 #, csharp-format
 msgid "Holds {0}"
 msgstr "Kapasite {0}"
+
+#. By the cursor, for a waiting area for lorries at a railway terminal (#1363). {0} is how many lorries can wait there.
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
+#, csharp-format
+msgid "Room for {0} lorry to wait"
+msgid_plural "Room for {0} lorries to wait"
+msgstr[0] ""
+msgstr[1] ""
 
 #. What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
@@ -25585,6 +25493,11 @@ msgstr "Bu sahanın yükleme yerleri yalnızca mevcut hatta uyuyor: önce onlar�
 msgid "This would put a switch or a crossing at a loading place: remove the place first, or join further along."
 msgstr "Bu, bir yükleme yerine makas ya da hat kesişimi getirir: önce yükleme yerini kaldırın ya da daha ileride bağlayın."
 
+#. why a track cannot be built on from the end of another: lorries drive onto trains there, over a ramp.
+#: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
+msgid "A lorry ramp stands at the end of this track: remove it first."
+msgstr ""
+
 #. why a road or track cannot be built: it would run through a part of a railway goods terminal.
 #: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
 msgid "This would run through a goods terminal: bridge over it or tunnel under it, or remove that part first."
@@ -25645,6 +25558,26 @@ msgstr "Orada hat yok"
 msgid "A loading place stands beside this track: remove it first"
 msgstr "Bu hattın yanında bir yükleme yeri var: önce onu kaldırın"
 
+#. why parcels are not loaded at a railway station any more: the platform they were loaded at has been removed.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
+msgid "Its platform is gone"
+msgstr ""
+
+#. why parcels are not loaded at a railway station any more: the platform was shortened, and a parcel train needs at least 20 m of it.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
+msgid "Too little of its platform is left"
+msgstr ""
+
+#. why parcels are not loaded at a railway station any more: its track now runs on a bridge or in a tunnel, where the vans cannot reach it.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
+msgid "Its platform is no longer at ground level"
+msgstr ""
+
+#. why a parcel platform cannot be drawn at the pointer: parcels are loaded on a passenger platform the player has drawn, and there is none.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
+msgid "Draw it along a platform"
+msgstr ""
+
 #. why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
 msgid "There is no ready-made terminal of this kind"
@@ -25655,11 +25588,6 @@ msgstr "Bu türde hazır terminal yok"
 #, csharp-format
 msgid "Freight terminal {0}"
 msgstr "Yük terminali {0}"
-
-#. a line of the city's budget: what its railway goods terminals cost a month
-#: Assets/OpenSquare/Simulation/Freight/FreightTerminalStaff.cs
-msgid "Freight terminals: upkeep and staff"
-msgstr "Yük terminalleri: bakım ve personel"
 
 #. why a building cannot be built: a part of a railway goods terminal (a loading place, a store, a lorry gate) stands there.
 #: Assets/OpenSquare/Simulation/Freight/FreightZones.cs
@@ -30960,13 +30888,13 @@ msgid "climbing out"
 msgstr "tırmanıyor"
 
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
-msgstr "Yük terminalleri: freight list her birini numarasıyla, ardından eski yük sahalarını kendi numaralarıyla gösterir; freight stock <number> bir terminalde ne bulunduğunu gösterir; freight convert <number|all> eski yük sahalarını terminale dönüştürür; freight zones tehlikeli madde yerlerini ve depolarını, bunlarla bırakılan mesafeleri listeler."
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
+msgstr ""
 
-#. console answer when the freight command is not understood; list, stock, convert, all and zones are typed as they are.
+#. console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Use: freight list, freight stock <number>, freight convert <number|all> or freight zones."
-msgstr "Kullanım: freight list, freight stock <number>, freight convert <number|all> veya freight zones."
+msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones."
+msgstr ""
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -30983,6 +30911,11 @@ msgstr "{0}: {1} · yükleme yeri {2} · depo {3} · kapı şeridi {4}"
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "Old freight yards, for freight convert:"
 msgstr "Eski yük sahaları, freight convert için:"
+
+#. console answer of the freight sidings command when no firm in the city has a railway siding of its own.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "No firm has a siding of its own."
+msgstr ""
 
 #. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -33169,8 +33102,8 @@ msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passenger
 msgstr "Hat {0}: {1}, {2} ile {3} numaralı üsler arası{4} · dün {5} sefer, {6} yolcu, {7} bilet geliri, {8} gider"
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
-msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried."
-msgstr "Araç taşıma trenlerini (trenleri karayolu araçlarını taşıyan demiryolu hatları) listeler: tren başına yer, her terminalde ve trende sıra bekleyen araçlar ve taşınanlar."
+msgid "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, and those carried."
+msgstr ""
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
@@ -33184,7 +33117,9 @@ msgid "Line {0}: {1} places a train; queueing {2} and {3}; aboard {4}; driven on
 msgstr "Hat {0}: tren başına {1} yer; sırada {2} ve {3}; trende {4}; binen {5}, inen {6}, geride kalan {7}{8}"
 
 #. added to a line of the shuttle console command when the shuttle does not run now; starts with a space.
+#. added to a line of the shuttle console command when the trains do not run now; starts with a space.
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid " (not running now)"
 msgstr " (şu an çalışmıyor)"
 
@@ -43569,11 +43504,6 @@ msgstr ""
 msgid "Busiest hour"
 msgstr "En yoğun saat"
 
-#. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "–"
-msgstr "–"
-
 #. A tooltip in the lines panel. {0} is the clock; {1} is a percentage; {2} is a number; {3} is the day
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -52235,6 +52165,82 @@ msgstr "son zamanlarda kullanılmadı"
 msgid "enough for {0} days"
 msgstr "{0} günlük yetecek"
 
+#. On the card of a firm's own railway siding whose building was pulled down.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "Closed: its building is gone. It opens for the firm of the next building on this land."
+msgstr ""
+
+#. On the card of a firm's own railway siding. The building it belongs to is empty.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "Closed: no firm is in its building. It opens for the next one there."
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is what the firm is, such as "Steelworks".
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "The own siding of: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is what the firm is, such as "Hairdresser".
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "Closed: the firm in its building has no goods ({0}). It opens for the next one that has."
+msgstr ""
+
+#. On the card of a firm's own railway siding: who pays for it.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "The firm pays its upkeep and its workers"
+msgstr ""
+
+#. On the card of a firm's own railway siding that is closed: who pays for it.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "The city pays its upkeep until a firm with goods is there"
+msgstr ""
+
+#. On the card of a firm's own railway siding: loading or unloading goods. {0} is money.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "Handling: {0} a tonne, and no lorry"
+msgstr ""
+
+#. On the card of a firm's own railway siding, under what loading a tonne costs there. {0} is money.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "At a goods terminal: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding: its loading places are for other goods than the firm's.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "It takes none of the firm's goods: draw a loading place for them"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of the firm's goods that go by train there.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "Takes: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of the firm's goods that no loading place there can handle.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#, csharp-format
+msgid "Not taken here: {0}"
+msgstr ""
+
+#. A row on the card of a firm or its building. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "Own railway siding"
+msgstr ""
+
+#. A row on the card of a firm or its building. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "Own railway siding, closed"
+msgstr ""
+
+#. Mouse-over of the row that says a firm has a railway siding.
+#: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+msgid "Click to look at the siding."
+msgstr ""
+
 #. A text in the fish ground inspector, beside the water icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FishGroundInspector.cs
 msgid "Stock"
@@ -52311,6 +52317,20 @@ msgstr "{0} yolda"
 msgid "More than there is room for: it takes no more until some has gone"
 msgstr "Yer olandan fazla: bir kısmı gidene kadar yenisini almaz"
 
+#. On the card of a railway terminal where parcels are loaded at a station platform. {0} is a length, such as "120 m".
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Parcels on {0} of the platform"
+msgstr ""
+
+#. On the card of a railway terminal where parcels are loaded at a station platform. {0} is the number of lines (not shown), {1} their numbers, such as "3 and 7"
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Line {1} stops at the same platform: its trains wait while parcels are loaded"
+msgid_plural "Lines {1} stop at the same platform: their trains wait while parcels are loaded"
+msgstr[0] ""
+msgstr[1] ""
+
 #. On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
@@ -52382,6 +52402,7 @@ msgstr[1] "{0} vagonlu tren"
 
 #. On a railway goods terminal's card: its train is longer than one loading track, so it is taken apart and stands on several. {0} is how many times it is divided.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Its train is divided {0} time over the loading tracks, which takes time"
 msgid_plural "Its train is divided {0} times over the loading tracks, which takes time"
@@ -52410,7 +52431,7 @@ msgstr[1] "Hatları günde {0} vagon ayırabilir. Henüz tekil vagon treni çal�
 msgid "Works at {0} of its speed"
 msgstr "Hızının {0} kadarıyla çalışıyor"
 
-#. On a railway goods terminal's card. {0} is the money its places, stores and gates cost the city each year, without wages.
+#. On a railway goods terminal's card. {0} is the money its places, stores and gates cost each year, without wages. The city pays it, or the firm at a firm's own siding, so do not say who pays.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 #, csharp-format
 msgid "Upkeep a year: {0}"
@@ -52420,10 +52441,6 @@ msgstr "Yıllık bakım gideri: {0}"
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 msgid "Trains reach it as they reached the old yard: no track to the line is needed"
 msgstr "Trenler buraya eski sahaya ulaştıkları gibi ulaşıyor: hatta bağlanan bir ray gerekmiyor"
-
-#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
-msgid "\n"
-msgstr "\n"
 
 #. Heading on an old freight yard's card: what changes when it is rebuilt from tracks, loading places and stores that can each be changed.
 #: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
@@ -54515,6 +54532,122 @@ msgstr "Yollar müdürlüğü tarafından kaplama yenilemesi zamanı geldi."
 msgid "Lines using it"
 msgstr "Onu kullanan hatlar"
 
+#. On the card of a railway terminal where lorries drive onto trains, outside its opening hours.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
+msgid "Closed now: lorries go by road until it opens, and those queueing wait."
+msgstr ""
+
+#. A row in the vehicle inspector, for a train that carries lorries with their drivers.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
+msgid "One lorry on each wagon; it runs between its terminal in town and the railway out of the map"
+msgstr ""
+
+#. Heading on the card of a railway terminal, and of a train: trains that carry whole lorries with their drivers.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
+msgid "Rolling road"
+msgstr ""
+
+#. On the card of a railway terminal with a ramp for lorries: its trains would carry the lorries out of the map.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid "No train for lorries runs from here: its track must reach a railway out of the map, and wagons for lorries must run on it"
+msgstr ""
+
+#. Console output of freight list, for a goods terminal where lorries drive onto trains that carry them out of the map.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid "lorries ride its trains"
+msgstr ""
+
+#. A tile on the card of a railway terminal where lorries drive onto trains. {0} is the count
+#. A tile on a car-shuttle terminal's card (#1197). {0} is the count
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "{0} lorry queueing"
+msgid_plural "{0} lorries queueing"
+msgstr[0] "{0} kamyon sırada"
+msgstr[1] "{0} kamyon sırada"
+
+#. Under the number of lorries queueing at a railway terminal. {0} is how many more are driving there.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "{0} lorry on its way here"
+msgid_plural "{0} lorries on their way here"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "Lorries check in at {0} gate lane"
+msgid_plural "Lorries check in at {0} gate lanes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
+msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "A train carries {0} lorry"
+msgid_plural "A train carries {0} lorries"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway terminal where lorries drive onto trains. {0} is a number of minutes.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "It stands {0} minute while they drive off and on"
+msgid_plural "It stands {0} minutes while they drive off and on"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many ramps it has, over which the lorries drive on and off.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "{0} ramp at the end of a track"
+msgid_plural "{0} ramps, each at the end of a track"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A train that carries lorries with their drivers. {0} is the lorries aboard, {1} the most it can carry.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "{0} of {1} lorry places taken"
+msgstr ""
+
+#. Under how full a train with lorries is: the lorries aboard come into the city.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid "on their way in"
+msgstr ""
+
+#. Under how full a train with lorries is: the lorries aboard go out of the map.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid "on their way out of the map"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains: how many drove on, drove off, and were left behind when it stopped running (their goods come by road).
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "Lorries driven on {0}, driven off {1}, left behind {2}"
+msgstr ""
+
+#. one line of the shuttle console command, for trains that carry lorries with their drivers out of the map: {0} the line's number, {1} lorry places a train, {2} lorries queueing at the terminal and {3} beyond the map, {4} aboard its trains, {5} driven on, {6} driven off at the other end, {7} left behind when it stopped, {8} empty or " (not running now)" or " (closed now)"
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "Rolling road {0}: {1} lorries a train; queueing {2} at the terminal and {3} beyond the map; aboard {4}; driven on {5}, off {6}, left behind {7}{8}"
+msgstr ""
+
+#. added to a line of the shuttle console command for trains that carry lorries, outside the terminal's opening hours; starts with a space.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid " (closed now)"
+msgstr ""
+
 #. The line under a seaplane base's name in its card. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/SeaplaneBaseInspector.cs
 msgid "Seaplane base"
@@ -55133,14 +55266,6 @@ msgid "{0} coach queueing"
 msgid_plural "{0} coaches queueing"
 msgstr[0] "{0} şehirlerarası otobüs sırada"
 msgstr[1] "{0} şehirlerarası otobüs sırada"
-
-#. A tile on a car-shuttle terminal's card (#1197). {0} is the count
-#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
-#, csharp-format
-msgid "{0} lorry queueing"
-msgid_plural "{0} lorries queueing"
-msgstr[0] "{0} kamyon sırada"
-msgstr[1] "{0} kamyon sırada"
 
 #. mouse-over on a car-shuttle terminal's card: {0} check-in booths, {1} and {2} the lengths of queueing lane taken and in all (with their units).
 #: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
@@ -55905,6 +56030,16 @@ msgstr "{0} yol kaldı"
 msgid "On its way for {0} min"
 msgstr "{0} dakikadır yolda"
 
+#. A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "Waiting for the points to be set by hand"
+msgstr "Makasların elle ayarlanması bekleniyor"
+
+#. A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "No other train can use the line here meanwhile"
+msgstr "Bu sırada buradaki hattı başka hiçbir tren kullanamaz"
+
 #. A text in the vehicle inspector, beside the freight icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "Freight train"
@@ -55932,16 +56067,6 @@ msgstr "Lokomotifinin arkasında {0} vagon; şehirdeki sahası ile harita dış�
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "Its wagons take only these goods; it is made up afresh at each end for what waits"
 msgstr "Vagonları yalnızca bu yükleri alır; tren her uçta bekleyen yüke göre yeniden düzenlenir"
-
-#. A row in the vehicle inspector, for a freight train standing at a goods terminal whose track switches are worked by hand
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-msgid "Waiting for the points to be set by hand"
-msgstr "Makasların elle ayarlanması bekleniyor"
-
-#. A row in the vehicle inspector, below "Waiting for the points to be set by hand". The line is the railway line outside the terminal
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-msgid "No other train can use the line here meanwhile"
-msgstr "Bu sırada buradaki hattı başka hiçbir tren kullanamaz"
 
 #. A row in a panel in the vehicle inspector, beside the bus depot icon. {0} is the next stop
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -84571,9 +84696,13 @@ msgstr "Bağımsızlık Hareketi Günü"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
-#: Assets/StreamingAssets/Packages/core.rules-north-america/rulesets/north-america.lua
-msgid "Memorial Day"
-msgstr "Anma Günü"
+msgid "Korean Memorial Day"
+msgstr ""
+
+#. name of a public holiday.
+#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
+msgid "Korean National Foundation Day"
+msgstr ""
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
@@ -84604,6 +84733,12 @@ msgstr "Ağustos Tatili"
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "October holiday"
 msgstr "Ekim Tatili"
+
+#. name of a public holiday.
+#: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
+#: Assets/StreamingAssets/Packages/core.rules-north-america/rulesets/north-america.lua
+msgid "Memorial Day"
+msgstr "Anma Günü"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
@@ -90845,6 +90980,105 @@ msgstr "Çift katlı konteyner çukur vagonu"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Üst üste iki konteyner taşıyan 40 fitlik çukur tabanlı vagon; üstteki 45 fite kadar olabilir: yalnızca büyük Kuzey Amerika yükleme gabarisi buna izin verir."
+
+#~ msgid "daily"
+#~ msgstr "her gün"
+
+#~ msgid "runway-threshold"
+#~ msgstr "runway-threshold"
+
+#~ msgid "runway-section"
+#~ msgstr "runway-section"
+
+#~ msgid "taxiway-section"
+#~ msgstr "taxiway-section"
+
+#~ msgid "aircraft-stand"
+#~ msgstr "aircraft-stand"
+
+#~ msgid "jet-bridge"
+#~ msgstr "jet-bridge"
+
+#~ msgid "control-tower"
+#~ msgstr "control-tower"
+
+#~ msgid "airport-fire-station"
+#~ msgstr "airport-fire-station"
+
+#~ msgid "hangar"
+#~ msgstr "hangar"
+
+#~ msgid "windsock"
+#~ msgstr "windsock"
+
+#~ msgid "id"
+#~ msgstr "id"
+
+#~ msgid "name"
+#~ msgstr "name"
+
+#~ msgid "name_units"
+#~ msgstr "name_units"
+
+#~ msgid "zones"
+#~ msgstr "zones"
+
+#~ msgid "storeys"
+#~ msgstr "storeys"
+
+#~ msgid "capacity"
+#~ msgstr "capacity"
+
+#~ msgid "model"
+#~ msgstr "model"
+
+#~ msgid "extension"
+#~ msgstr "extension"
+
+#~ msgid "files"
+#~ msgstr "files"
+
+#~ msgid "triangles"
+#~ msgstr "triangles"
+
+#~ msgid "circle-dot"
+#~ msgstr "circle-dot"
+
+#~ msgid "rows-3"
+#~ msgstr "rows-3"
+
+#~ msgid "zap"
+#~ msgstr "zap"
+
+#~ msgid "droplet"
+#~ msgstr "droplet"
+
+#~ msgid "droplets"
+#~ msgstr "droplets"
+
+#~ msgid "leaf"
+#~ msgstr "leaf"
+
+#~ msgid "footprints"
+#~ msgstr "footprints"
+
+#~ msgid "car"
+#~ msgstr "car"
+
+#~ msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
+#~ msgstr "Yük terminalleri: freight list her birini numarasıyla, ardından eski yük sahalarını kendi numaralarıyla gösterir; freight stock <number> bir terminalde ne bulunduğunu gösterir; freight convert <number|all> eski yük sahalarını terminale dönüştürür; freight zones tehlikeli madde yerlerini ve depolarını, bunlarla bırakılan mesafeleri listeler."
+
+#~ msgid "Use: freight list, freight stock <number>, freight convert <number|all> or freight zones."
+#~ msgstr "Kullanım: freight list, freight stock <number>, freight convert <number|all> veya freight zones."
+
+#~ msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried."
+#~ msgstr "Araç taşıma trenlerini (trenleri karayolu araçlarını taşıyan demiryolu hatları) listeler: tren başına yer, her terminalde ve trende sıra bekleyen araçlar ve taşınanlar."
+
+#~ msgid "–"
+#~ msgstr "–"
+
+#~ msgid "\n"
+#~ msgstr "\n"
 
 #~ msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
 #~ msgstr "Bilet gelirinin yılı karşılaması için bugünkü ortalama ücretle hafta içi bir günde gereken yolcu"
