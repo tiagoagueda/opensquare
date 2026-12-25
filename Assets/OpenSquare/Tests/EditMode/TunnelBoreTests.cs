@@ -955,5 +955,31 @@ namespace OpenSquare.Tests
             foreach (InsideVertex v in collar) Assert.IsFalse(narrow.Outline.Grown(-0.15f).Contains(v.Position.X, v.Position.Y), "the way on stays open");
             Assert.IsEmpty(Inside(narrow).FindAll(v => v.Normal.Z > 0.99f && Math.Abs(v.Position.Z - 100f) < 0.01f));
         }
+
+        [Test]
+        public void TheFreeCameraGoesThroughAStationAndOnIntoTheTunnel()
+        {
+            TunnelBore bore = Bore(0f, 400f);
+            var hall = new StationHall { Path = new[] { new Vector3(0f, 0f, 150f), new Vector3(0f, 0f, 250f) }, Left = -10f, Right = 10f, Floor = -0.3f, Roof = 8f, PlatformRight = 3f, PlatformHeight = 0.9f };
+            List<TunnelBore> rooms = StationRooms.Cut(new[] { bore }, new[] { hall });
+            Assert.AreEqual(1, rooms.Count);
+            Use(bore, rooms[0]);
+            List<HolePiece> doors = HolePiece.Into(rooms[0], TunnelBoreRegistry.All);
+            Assert.IsTrue(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, 150f))) && doors.Exists(h => h.Cuts(new Vector3(0f, 2f, 250f))), "both end walls are open");
+            TunnelBore now = bore;
+            var focus = new Vector3(0f, 1.6f, 100f);
+            bool within = false;
+            for (int i = 0; i < 50; i++)
+            {
+                float side = focus.Z > 190f && focus.Z < 210f ? 2f : focus.Z > 210f && focus.X > 0f ? -1f : 0f;
+                focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(side, 0f, 4f));
+                Assert.IsNotNull(now);
+                within |= now == rooms[0] && focus.X > 5.5f;
+            }
+
+            Assert.IsTrue(within, "about the hall, further than the bore is wide");
+            Assert.AreSame(bore, now);
+            Assert.That(focus.Z, Is.EqualTo(300f).Within(2f));
+        }
     }
 }

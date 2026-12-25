@@ -147,14 +147,12 @@ namespace OpenSquare.Core.Freight
         public static bool IsValid(LoadingPlaceKind kind) => (int)kind < Count;
 
         /// <summary>
-        /// Whether it can be drawn in this version of the game. Racks wait for their danger zones (phase 3),
-        /// livestock for #1365; airports report their own kinds.
+        /// Whether it can be drawn in this version of the game. Livestock
+        /// waits for #1365; airports report their own kinds.
         /// </summary>
         public static bool Enabled(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.None => false,
-            LoadingPlaceKind.TankRack => false,
-            LoadingPlaceKind.GasRack => false,
             LoadingPlaceKind.LivestockRamp => false,
             LoadingPlaceKind.CargoStand => false,
             LoadingPlaceKind.UldHall => false,
@@ -162,10 +160,10 @@ namespace OpenSquare.Core.Freight
         };
 
         /// <summary>
-        /// The flags that can be chosen in this version, for places and stores alike: dangerous goods wait for their danger
-        /// zones (phase 3), as the racks do. The rules carry it (<see cref="FreightPlaceRules.EnabledFlags"/>).
+        /// The flags that can be chosen in this version, for places and stores alike: all of them.
+        /// The rules carry it (<see cref="FreightPlaceRules.EnabledFlags"/>).
         /// </summary>
-        public const PlaceFlags EnabledFlags = PlaceFlags.Reefer | PlaceFlags.FoodGrade;
+        public const PlaceFlags EnabledFlags = PlaceFlags.Reefer | PlaceFlags.DangerousGoods | PlaceFlags.FoodGrade;
 
         public static LoadingHost Host(LoadingPlaceKind kind) => kind switch
         {

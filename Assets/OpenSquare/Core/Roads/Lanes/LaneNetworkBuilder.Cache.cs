@@ -449,7 +449,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         static bool SameLane(in NetLane a, in NetLane b) =>
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&
-            a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && a.Vehicles == b.Vehicles &&
+            a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && Same(a.MaxHeight, b.MaxHeight) && a.Vehicles == b.Vehicles &&
             a.Turns == b.Turns && a.Change == b.Change && a.Kerb.Equals(b.Kerb) && a.Overhead == b.Overhead && a.GaugeMm == b.GaugeMm &&
             a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.Trough == b.Trough && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) && SamePath(a.Path, b.Path) &&
             Same(a.Length, b.Length) && Same(a.Width, b.Width) && Same(a.SpeedLimit, b.SpeedLimit) && Same(a.HeavySpeedLimit, b.HeavySpeedLimit) &&

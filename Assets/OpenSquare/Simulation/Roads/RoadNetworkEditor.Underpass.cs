@@ -85,7 +85,7 @@ namespace OpenSquare.Simulation.Roads
                 Bezier3 piece = plan.Underpass.Count > 0 ? curve.Sub(t0, t1) : curve;
                 string refusal = Stations.PlatformGuard.CrossingRefusal(em, piece, y0, y1, separate) ??
                                  Freight.FreightGuard.CrossingRefusal(em, piece, y0, y1, separate, section) ??
-                                 Freight.FreightZones.RoadRefusal(em, piece, y0, y1, separate, section.HalfWidth);
+                                 (section.Network == TrackNetwork.Road ? Freight.FreightZones.RoadRefusal(em, piece, y0, y1, separate, section.HalfWidth) : null);
                 if (refusal != null) return refusal;
                 (t0, y0) = (t1, y1);
             }

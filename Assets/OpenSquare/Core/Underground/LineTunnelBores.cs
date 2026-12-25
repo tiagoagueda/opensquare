@@ -47,6 +47,18 @@ namespace OpenSquare.Core.Underground
             }
         }
 
+        /// <summary>A monorail station below ground as a hall (<see cref="StationRooms"/>): <paramref name="edge"/> metres from the middle to a platform's edge.</summary>
+        public static StationHall MonorailHall(in TunnelSection section, IReadOnlyList<Vector3> route, bool suspended, float edge)
+        {
+            BoreOutline o = BoreOutline.Of(section);
+            float platform = Math.Max(1f, o.HalfWidth - edge);
+            return new StationHall
+            {
+                Path = Beside(route, 0f), Left = -o.HalfWidth, Right = o.HalfWidth, Floor = o.Floor, Roof = o.Roof, Rise = o.RoofRise,
+                PlatformLeft = platform, PlatformRight = platform, PlatformHeight = TunnelLineProfiles.MonorailPlatform(suspended),
+            };
+        }
+
         /// <summary>The route moved <paramref name="right"/> metres to its right.</summary>
         public static Vector3[] Beside(IReadOnlyList<Vector3> route, float right)
         {

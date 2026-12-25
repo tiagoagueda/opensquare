@@ -57,6 +57,7 @@ namespace OpenSquare.Presentation.Underground
         EntityQuery m_RunningQuery;
         int m_BuiltWorks, m_WorksNow;
         float m_NextLook;
+        int m_BuiltHalls;
 
         /// <summary>The houses drawn as their models: where, and turned how far (degrees from +Z).</summary>
         readonly List<(string model, Vector3 at, float yaw)> m_Houses = new List<(string, Vector3, float)>();
@@ -158,12 +159,15 @@ namespace OpenSquare.Presentation.Underground
             uint version = m_NetworkQuery.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
             // Until a house's model has loaded it is a box: build again as models arrive.
             bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
+            // Stations change without the roads.
+            int halls = StationHalls.Signature(em);
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
-            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived || EntranceWorks(em) != m_BuiltWorks) && !waits)
+            bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && halls == m_BuiltHalls && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
+            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || halls != m_BuiltHalls || modelsArrived || EntranceWorks(em) != m_BuiltWorks) && !waits)
             {
                 m_BuiltWorks = m_WorksNow;
                 m_BuiltPower = TunnelPower.Version;
+                m_BuiltHalls = halls;
                 m_BuiltVersion = version;
                 m_BuiltOn = map;
                 m_Models = AssetModels.Version;

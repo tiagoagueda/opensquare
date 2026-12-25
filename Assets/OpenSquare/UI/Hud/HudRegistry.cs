@@ -38,6 +38,9 @@ namespace OpenSquare.UI
 
         public Func<bool> IsActive = () => false;
 
+        /// <summary>Whether what it does now puts up buildings, for a tool whose group does not tell (<see cref="Hud.Builds"/>, #1363); null otherwise.</summary>
+        public Func<bool> PutsUpBuildings;
+
         /// <summary>Called when the button is clicked: turn the tool on, or off when it is on.</summary>
         public Action Toggle = () => { };
 
@@ -133,6 +136,12 @@ namespace OpenSquare.UI
 
         /// <summary>A Lucide icon by name, used instead of <see cref="Icon"/> when set (content such as presets names its own).</summary>
         public string LucideIcon;
+
+        /// <summary>
+        /// The full id of the asset whose picture a tile shows when its id names none (#1665): a landmark in several
+        /// pieces shows its lead piece. Null for a tile whose id says what it pictures.
+        /// </summary>
+        public string PictureAsset;
 
         /// <summary>Feature id a scenario can lock, as on <see cref="HudTool.Feature"/>.</summary>
         public string Feature = string.Empty;

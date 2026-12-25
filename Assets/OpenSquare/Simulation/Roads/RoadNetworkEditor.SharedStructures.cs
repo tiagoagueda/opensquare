@@ -252,6 +252,13 @@ namespace OpenSquare.Simulation.Roads
                 return outcome;
             }
 
+            // A road's deck keeps its distance to dangerous goods below it, or beside its tunnel (#1363).
+            if (section.Network == TrackNetwork.Road && Freight.FreightZones.RoadRefusal(em, deck, deck.A.y, deck.D.y, true, section.HalfWidth) != null)
+            {
+                outcome.Problem = ShareProblem.NearDanger;
+                return outcome;
+            }
+
             // What passes under the new deck: roads, roofs, boats.
             float3[] profile = RoadGrading.CurveProfile(deck);
             if (map != null && !tunnel)

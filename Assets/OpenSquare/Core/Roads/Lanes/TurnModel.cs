@@ -101,6 +101,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public VehicleMask AccessOnly;
 
+        /// <summary>The tallest vehicle that fits, metres (#1679: a two-deck tunnel); 0 for no limit.</summary>
+        public float MaxHeight;
+
         /// <summary>
         /// The road users the lane is signed for (<see cref="LaneSpec.Vehicles"/>, issue #926), none for its
         /// kind's: a lane kept for motorcycles counts as a car lane in <see cref="Allowed"/> (motorcycles drive

@@ -93,10 +93,11 @@ namespace OpenSquare.Simulation.Freight
             return false;
         }
 
-        /// <summary>Why rebuilding a segment as another section is refused: its loading places could not stay.</summary>
+        /// <summary>Why rebuilding a segment as another section is refused: its loading places could not stay, or a wider road would be too near dangerous goods.</summary>
         public static string SectionRefusal(EntityManager em, Entity segment, CrossSection to)
         {
             if (segment == Entity.Null || to == null) return null;
+            if (FreightZones.WideningRefusal(em, segment, to) is string zone) return zone;
             List<Entity> places = On(em, segment);
             if (places.Count == 0 || PlatformGuard.SameTrack(SegmentCrossSection.Read(em, segment), to)) return null;
             PlatformTrack track = StationQueries.Track(em, segment);

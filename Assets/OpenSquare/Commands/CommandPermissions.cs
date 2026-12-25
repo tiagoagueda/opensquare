@@ -83,6 +83,7 @@ namespace OpenSquare.Commands
             { typeof(SplitStreetCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(BuildRoundaboutCommand), Permissions.RoadsBuild },
             { typeof(BuildTunnelCrossoverCommand), Permissions.RoadsBuild }, // issue #1679
+            { typeof(BuildTunnelPlatformsCommand), Permissions.RoadsBuild }, // issue #1679
             { typeof(AddStructureDeckCommand), Permissions.RoadsBuild },
             { typeof(BulldozeRoadCommand), Permissions.RoadsDemolish },
             { typeof(TerraformCommand), Permissions.TerrainShape },
@@ -321,6 +322,9 @@ namespace OpenSquare.Commands
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
             { typeof(StateRebuildCommand), Permissions.StateRoads },
             { typeof(StateRoadLineCommand), Permissions.StateGrid },
+            // #1665: a real landmark of the state's asked of the state; StateLandmarkCommand names its own (its railways' for a rail bridge).
+            { typeof(LobbyForLandmarkCommand), Permissions.PoliticsLobby },
+            { typeof(StateLandmarkCommand), Permissions.StateRoads },
             // Agreements with neighbours and the region (issue #336): the mayor's office negotiates;
             // signing agreed terms is what an approved agreement proposal carries out.
             { typeof(NegotiateAgreementCommand), Permissions.PoliticsAgreements },

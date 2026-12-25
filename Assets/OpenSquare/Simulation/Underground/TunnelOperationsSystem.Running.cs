@@ -741,8 +741,9 @@ namespace OpenSquare.Simulation.Underground
             double hours = TunnelFires.ClosureHours(rules, why), walk = 0.0;
             if (why == TunnelFireKind.Train)
             {
-                walk = TunnelEvacuation.Minutes(rules.For(t.Use), t.Length);
-                hours += walk / 60.0;
+                double covered = TunnelHallEditor.RescueCover(em, t, rules);
+                walk = RescuePlatforms.Minutes(rules, t.Use, t.Length, covered);
+                hours = RescuePlatforms.Lessened(hours, rules.Running.RescueFireShare, covered) + walk / 60.0;
             }
 
             Shut(em, t.Segments, why, nowMs, hours);

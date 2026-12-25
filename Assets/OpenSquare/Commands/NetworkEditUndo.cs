@@ -343,7 +343,21 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                if (!RoadNetworkEditor.SetCrossSection(em, segment, WasSections[i], Context, out _)) continue;
+                // Dangerous goods built since keep their distance to the wider road it was (#1363).
+                bool set;
+                Simulation.Freight.FreightZones.PuttingBack = true;
+                try
+                {
+                    string zone = Simulation.Freight.FreightZones.WideningRefusal(em, segment, WasSections[i]);
+                    Reason ??= zone;
+                    set = zone == null && RoadNetworkEditor.SetCrossSection(em, segment, WasSections[i], Context, out _);
+                }
+                finally
+                {
+                    Simulation.Freight.FreightZones.PuttingBack = false;
+                }
+
+                if (!set) continue;
 
                 Undone++;
                 lines |= !SameModules(WasSections[i], now);

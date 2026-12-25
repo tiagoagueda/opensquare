@@ -257,6 +257,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Its tunnels as planned (#1679), whoever plans it on the map sets them; null for none or for a layout read back.</summary>
         public Underground.LineTunnelPlan Tunnels;
 
+        /// <summary>The stairs and lifts down to its stations below ground, cents (#1679).</summary>
+        public long AccessCents;
+
         /// <summary>The open cuttings that lead into its tunnels, cents.</summary>
         public long CuttingCents;
 
@@ -393,7 +396,7 @@ namespace OpenSquare.Core.Transit
             CountSwitches(type, out int switches, out int loops);
             return (long)Math.Round(OwnBeamMetres) * type.BeamCentsPerMetre + OwnPiers * type.PierCents + (long)Math.Round(PierMetres) * type.PierCentsPerMetre
                 + OwnStations * type.StationCents + switches * type.SwitchCents + loops * MonorailJunctions.TerminusCents(type)
-                + Math.Max(0, trains) * type.TrainCents + (Tunnels?.CostCents ?? 0) + CuttingCents;
+                + Math.Max(0, trains) * type.TrainCents + (Tunnels?.CostCents ?? 0) + CuttingCents + AccessCents;
         }
 
         /// <summary>What it costs to keep a year, cents (the trains' running costs come on top, by the hour).</summary>
@@ -614,11 +617,14 @@ namespace OpenSquare.Core.Transit
         /// Lays out a line that goes into the ground between its stations (#1679, <see cref="MonorailTunnels"/>).
         /// <paramref name="depths"/>, for each pair of stations (the last counts for the rest): NaN stays above ground, 0 goes
         /// straight on through a hill, more dives so many metres under the lowest ground between them. It stands on beams of its own.
+        /// <paramref name="stationDepths"/>, for each station: NaN stands above ground, else metres below it (<see cref="MonorailTunnels.StationDepth"/>).
         /// </summary>
-        public static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, IReadOnlyList<float> depths) =>
-            Plan(type, points, ground, float.NaN, float.NaN, depths);
+        public static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, IReadOnlyList<float> depths,
+            IReadOnlyList<float> stationDepths = null) =>
+            Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths);
 
-        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY, IReadOnlyList<float> depths = null)
+        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY, IReadOnlyList<float> depths = null,
+            IReadOnlyList<float> stationDepths = null)
         {
             var layout = new MonorailLayout();
             if (type == null)
@@ -905,15 +911,23 @@ namespace OpenSquare.Core.Transit
 
             // In a section with a tunnel the beam need be no higher than its way down (#1679).
             MonorailDive dive = null;
-            if (depths != null && depths.Count > 0 && !open && !openEnd)
+            if (((depths != null && depths.Count > 0) || (stationDepths != null && stationDepths.Count > 0)) && !open && !openEnd)
             {
                 var stops = new List<float>();
                 foreach (int i in stationAt) stops.Add(path[i].S);
                 dive = MonorailDive.Of(type, depths, stops, s =>
                 {
                     (float x, float z) = PointAt(s);
+                    float past = s - path[path.Count - 1].S;
+                    if (past > 0f && path.Count > 1)   // straight on past the line's end: a station's hall reaches there
+                    {
+                        PathPoint a = path[path.Count - 2], b = path[path.Count - 1];
+                        float f = past / Math.Max(0.01f, b.S - a.S);
+                        (x, z) = (b.X + (b.X - a.X) * f, b.Z + (b.Z - a.Z) * f);
+                    }
+
                     return ground(x, z);
-                }, MonorailTunnels.TunnelFrom(type));
+                }, MonorailTunnels.TunnelFrom(type), stationDepths);
                 if (dive.Problem != null)
                 {
                     layout.Fail(dive.Problem, dive.ProblemSection);

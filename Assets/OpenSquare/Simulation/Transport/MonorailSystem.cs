@@ -173,6 +173,12 @@ namespace OpenSquare.Simulation.Transport
 
                     keys.Add(key);
                     g.AddStop(key, s.X, s.Z);
+                    // Below ground (#1679): down the stairs or the lift first.
+                    if (MonorailEditor.IsBelow(s))
+                    {
+                        float depth = Core.Terrain.MapSession.GroundHeight(s.X, s.Z) - s.Y;
+                        g.SetEntrances(key, new[] { new TransitGraph.StopEntrance(s.X, s.Z, Core.Underground.UndergroundStations.InsideSeconds(type.StationLength * 0.25f, depth)) });
+                    }
                 }
 
                 if (keys.Count < 2)

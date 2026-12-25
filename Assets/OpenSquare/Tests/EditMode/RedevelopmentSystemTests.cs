@@ -2,14 +2,18 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
@@ -179,6 +183,40 @@ namespace OpenSquare.Tests
             finally
             {
                 Core.Politics.Policies.PolicySession.BeginGame();
+            }
+        }
+
+        [Test]
+        public void AHouseByAnOilTankIsNotPulledDown()
+        {
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            Rect2 plot = em.GetComponentData<Building>(e).Plot;
+            ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
+            RedevelopmentSystem.ChanceScale = 1e6f;
+            FreightFixtures.ResetRules();
+            EconomySession.Reset();
+            EconomySession.Prepare(FreightFixtures.Goods, null);
+            try
+            {
+                // Of a converted yard, 3 m behind the plot.
+                Entity terminal = em.CreateEntity(typeof(FreightTerminal)), tank = em.CreateEntity(typeof(FreightStorage));
+                em.SetComponentData(tank, new FreightStorage
+                {
+                    Kind = FreightStorageKind.Tank, Product = TankProduct.Oil, Flags = PlaceFlags.Exempt | PlaceFlags.Legacy, Terminal = terminal, Step = 1_000,
+                    Centre = plot.Centre - plot.Forward * (plot.HalfSize.y + 10f), Size = new float2(14f, 14f), Yaw = math.degrees(math.atan2(plot.Forward.x, plot.Forward.y)),
+                });
+                Assert.That(FreightZones.BuildingRefusal(em, plot), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.Zero, "the bigger one could be refused, and the plot stay empty");
+                Assert.That(em.HasComponent<UnderDemolition>(e), Is.False);
+                em.DestroyEntity(tank);
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1), "without it, it goes like any other");
+            }
+            finally
+            {
+                EconomySession.Reset();
             }
         }
 

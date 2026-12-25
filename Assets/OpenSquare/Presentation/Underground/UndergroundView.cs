@@ -242,7 +242,7 @@ namespace OpenSquare.Presentation.Underground
                 }
 
                 Shown[(int)v.Kind]++;
-                if (v.Kind == UndergroundKind.Station && v.Owner.Detail == UndergroundStations.BoxDetail)
+                if (v.Kind == UndergroundKind.Station && (v.Owner.Detail == UndergroundStations.BoxDetail || v.Owner.Detail == TunnelHalls.Detail))
                 {
                     // A station box is drawn open, so its platforms and trains show inside it.
                     if (v.CrownRise > 0f) AddCavern(Bucket(v), v);
@@ -255,7 +255,8 @@ namespace OpenSquare.Presentation.Underground
             }
 
             m_Platforms.Clear();
-            UndergroundStationEditor.AddPlatformVolumes(em, m_Platforms);
+            // With the camera in a tunnel the stations' halls are drawn from inside, platforms and all (#1679).
+            if (!TunnelPresenter.CameraInside) UndergroundStationEditor.AddPlatformVolumes(em, m_Platforms);
             foreach (UndergroundVolume v in m_Platforms)
             {
                 Vector3 mid = (ToUnity(v.A) + ToUnity(v.B)) * 0.5f;

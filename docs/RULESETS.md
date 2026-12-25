@@ -1196,8 +1196,10 @@ A region has `countries` (ISO 3166 codes, each in one region only), may
 `us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
 
 **`freight_places`** has the loading places, the stores and what is around
-them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
-dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear of
+buildings and public roads around dangerous goods: under the first nothing is
+built, under the second a loading place is warned about; what stands already stays
+when a scenario changes them), `siding_handling` (euros a tonne on a firm's own siding),
 `trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
 `parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
 `fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
@@ -1273,6 +1275,17 @@ tunnels = {
   fire_repair_days = 30, fire_repair_days_per_metre = 0.2, fire_repair_per_metre = 30000,
   maintenance_interval_days = 365,          -- 0: no maintenance closures
   maintenance_days_per_km = 1,              -- closed this long a km (at least a day)
+  -- Forms, floating tunnels and fittings (issue #1679)
+  relief_duct_per_metre = 2000, cooling_per_metre = 4750,
+  rail_service_bore_from = 30000,           -- fast lines this long get a service bore
+  service_bore_inner = 4.8, service_cell_width = 3,
+  service_bore_setup = 10000000, service_bore_per_metre = 22000,
+  double_deck_clearance = 3, double_deck_per_metre = 8000, double_deck_speed_limit = 70,
+  flat_arch_max_span = 25, flat_arch_premium = 0.2,
+  immersed_max_water_depth = 60,
+  floating_from_water_depth = 100, floating_ship_depth = 25, floating_bed_clearance = 5,
+  floating_max_landfall = 400, floating_tether_max_water = 600,
+  floating_upkeep_per_metre = 3000,         -- euros a year
   hood_per_metre = 60000,                   -- a metre of entrance hood for fast trains, for a 12 m wide bore
   uses = {                                  -- rules of each other use; roads take the keys above
     metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
@@ -1289,6 +1302,22 @@ tunnels = {
 Money in euros, lengths in metres. Defaults follow the EU road tunnel
 directive (2004/54/EC) and the rail tunnel TSI; every key is optional. See
 [TUNNELS.md](TUNNELS.md) for what each one does.
+
+The table `tunnels.running` holds how tunnels run over the years; every key may be left out: `train_fires` (a hundred million train-km), `train_major_share`, `train_fire_hours`,
+`train_fire_damage` (m), `rail_maintenance_from` (m), `rail_maintenance_days_per_km`, `breakdowns_per_year` (for each year overdue), `breakdown_hours`,
+`renewal_days_per_km`, `renewal_days_least`, `renewal_days_most`, `tube_leaks` (a year in 100 km), `tube_valve_spacing` (m), `tube_repair_hours`,
+`tube_pump_hours_per_km`, `tube_repair_cost` (euros), `tube_pump_kw_per_km`, `hot_train_km`, `cooling_kw_per_km`, `drag_from` (m),
+`entrance_alter_share`, `entrance_days`, `hood_days_per_metre`. All are estimates; train fires are set after the Channel Tunnel's four.
+
+And its keys for rescue platforms:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `rescue_platform_from` | 20000 | Tunnel length from which they are offered, m |
+| `rescue_platform_length` | 450 | Platform length, m |
+| `rescue_platform_reach` | 20000 | How far a burning train still runs, m |
+| `rescue_fire_share` | 0.5 | Closure and evacuation time left where a platform is in reach |
+| `rescue_damage_share` | 0.5 | Chance of major damage left there |
 
 ### The road code
 

@@ -80,6 +80,9 @@ namespace OpenSquare.Simulation.Underground
             public TunnelPortalKind PortalStart, PortalEnd;
             public float HoodStart, HoodEnd;
 
+            /// <summary>What the slowest entrance holds trains to and the hood it lacks, km/h and metres (#1679); 0 where none slows them.</summary>
+            public float SlowKmh, NeedsHood;
+
             /// <summary>The form, mooring and extra equipment of the longest tunnel (#1679), as built.</summary>
             public TunnelForm Form;
             public TunnelMooring Mooring;
@@ -131,6 +134,8 @@ namespace OpenSquare.Simulation.Underground
                     PortalEnd = bLonger ? b.PortalEnd : a.PortalEnd,
                     HoodStart = bLonger ? b.HoodStart : a.HoodStart,
                     HoodEnd = bLonger ? b.HoodEnd : a.HoodEnd,
+                    SlowKmh = a.SlowKmh <= 0f ? b.SlowKmh : b.SlowKmh <= 0f ? a.SlowKmh : math.min(a.SlowKmh, b.SlowKmh),
+                    NeedsHood = math.max(a.NeedsHood, b.NeedsHood),
                     Form = bLonger ? b.Form : a.Form,
                     Mooring = bLonger ? b.Mooring : a.Mooring,
                     Fittings = bLonger ? b.Fittings : a.Fittings,
@@ -521,6 +526,20 @@ namespace OpenSquare.Simulation.Underground
             return InTunnel(map, profile, SegmentCrossSection.Read(em, segment));
         }
 
+        /// <summary>What an entrance chosen without the hood its line needs holds trains to (#1679), so the tool can say so before it is built.</summary>
+        static void SlowAt(ref Result run, TunnelUse use, float lineKmh, bool joinedStart, bool joinedEnd)
+        {
+            float area = run.Section.FreeArea, length = (float)run.Length;
+            for (int end = 0; end < 2; end++)
+            {
+                if (end == 0 ? joinedStart : joinedEnd) continue;
+                float slow = TunnelMouths.SlowTo(use, lineKmh, end == 0 ? run.HoodStart : run.HoodEnd, area, length);
+                if (slow <= 0f) continue;
+                run.SlowKmh = run.SlowKmh > 0f ? math.min(run.SlowKmh, slow) : slow;
+                run.NeedsHood = PressureWave.HoodLength(use, lineKmh, area, length);
+            }
+        }
+
         /// <summary>
         /// Whether a tunnel stretch comes out of the ground at one of its ends:
         /// no other tunnelled segment goes on from the node there (a stretch
@@ -772,6 +791,11 @@ namespace OpenSquare.Simulation.Underground
                         }
 
                         along += piece;
+                    }
+
+                    if (bores.Decks > 1)
+                    {
+                        WideMouths(owner, profile, first, last, cross, bores, first > 0 || PortalAtEnd(em, e, false), last < profile.Length - 1 || PortalAtEnd(em, e, true), into);
                     }
                 }
             }
@@ -1034,11 +1058,14 @@ namespace OpenSquare.Simulation.Underground
                     Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
                 };
 
+                if (design.Problem == null) SlowAt(ref run, UseOf(section), SpeedOf(section), joinedStart, joinedEnd);
                 if (priced && design.Problem == null)
                 {
                     run.Cost = design.CostCents / 100.0;
                     run.EquipmentCost = design.Equipment.CostCents / 100.0;
                     run.PortalsCost = design.Equipment.PortalsCents / 100.0;
+                    float wider = WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, null);   // two decks (#1679)
+                    if (wider > 0f && run.Length > 0.0) run.Cost += (run.Cost - run.EquipmentCost) / run.Length * wider;
                 }
 
                 // Joining a tunnel already built below ground: the junction's chamber (#1153).
@@ -1053,6 +1080,8 @@ namespace OpenSquare.Simulation.Underground
                 {
                     Volumes(owner, profile[k - 1], profile[k], design.Section, volumes);
                 }
+
+                WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, volumes);
 
                 // A railway through a station box at its rails' level, between its platforms, is the
                 // station's own track (#16): laid later, or extended from track ending there.

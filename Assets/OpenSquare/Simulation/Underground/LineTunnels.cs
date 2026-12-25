@@ -11,6 +11,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -322,14 +323,26 @@ namespace OpenSquare.Simulation.Underground
             DynamicBuffer<LineTunnel> tunnels = em.GetBuffer<LineTunnel>(e, true);
             DynamicBuffer<LineTunnelPoint> points = em.GetBuffer<LineTunnelPoint>(e, true);
             int first = 0;
+            // A monorail's stations below ground are rooms its bore runs through (StationRooms), not a wider bore.
+            MonorailType monorail = em.HasComponent<MonorailLine>(e) ? MonorailCatalog.Type(em.GetComponentData<MonorailLine>(e).TypeId) : null;
+            var halls = new List<StationHall>();
             foreach (LineTunnel t in tunnels)
             {
                 var route = new List<Vector3>(t.Points);
                 for (int k = first; k < first + t.Points && k < points.Length; k++) route.Add(new Vector3(points[k].At.x, points[k].At.y, points[k].At.z));
                 first += t.Points;
-                if (route.Count >= 2) LineTunnelBores.Add(t.Use, t.Section, t.Method, route, t.PortalStart, t.PortalEnd, t.Section.Bores > 1 ? id + 1 : 0, bores);
+                if (route.Count < 2) continue;
+                TunnelSection section = t.Section;
+                if (t.Wide && monorail != null)
+                {
+                    halls.Add(LineTunnelBores.MonorailHall(section, route, monorail.Suspended, MonorailPlatforms.EdgeOffset(monorail)));
+                    section = MonorailTunnels.Bore(monorail)(TunnelProfiles.ShapeOf(t.Method), DigClass.Soil);
+                }
+
+                LineTunnelBores.Add(t.Use, section, t.Method, route, t.PortalStart, t.PortalEnd, section.Bores > 1 ? id + 1 : 0, bores);
             }
 
+            if (halls.Count > 0) bores.AddRange(StationRooms.Cut(bores, halls));
             return bores;
         }
 

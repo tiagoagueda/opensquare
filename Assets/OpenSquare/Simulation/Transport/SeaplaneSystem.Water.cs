@@ -313,6 +313,7 @@ namespace OpenSquare.Simulation.Transport
             if (AirportEditor.OverlapsSurfaceRoad(em, footprint)) return Translations.Mark("A road or railway runs through it.");
             if (TransportEditor.OverlapsBuilding(em, footprint)) return Translations.Mark("Buildings are in the way.");
             if (TransportEditor.OverlapsUtility(em, footprint) || HeliportEditor.OverlapsPart(em, footprint)) return Translations.Mark("Something else stands here.");
+            if (Freight.FreightZones.BuildingRefusal(em, footprint) is string goods) return goods; // #1363
             foreach (Airport a in AirportEditor.Book(em).All)
             {
                 if (a.WholeLayout is AirportLayout layout && SeaplaneParts.OnField(AirportEditor.PlanOf(layout), part)) return Translations.Mark("Something else stands here.");

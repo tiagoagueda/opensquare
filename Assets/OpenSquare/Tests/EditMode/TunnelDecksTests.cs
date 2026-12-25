@@ -162,6 +162,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void FireEnginesGoRoundThoughTheyDriveAsCars()
+        {
+            LaneNetwork net = LaneNetworkBuilder.Build(Road(Motorway()));
+            TrafficNetwork traffic = TrafficNetworkAdapter.Build(net).Network;
+            Lane Of(int segment) => traffic.Lanes.First(l => l.RoadId == (long)Driving(net, segment, LaneDirection.Forward).First().Key);
+            Assert.That(Of(1).MaxHeight, Is.EqualTo(Bores().HeightLimit));
+            Assert.That(Of(1).FitsTall, Is.False);
+            Assert.That(Of(0).FitsTall, Is.True, "no limit outside");
+            var finder = new Pathfinder(traffic);
+            Assert.That(finder.Find(TravelMode.Car, 20f, Of(0).Id, 10f, Of(3).Id, 100f, null, lane => lane.FitsTall), Is.Null, "no other way here");
+        }
+
+        [Test]
         public void AHeightLimitKeepsOutWhatIsTaller()
         {
             const VehicleMask all = VehicleMask.RoadVehicles;

@@ -199,6 +199,7 @@ namespace OpenSquare.UI
             ToolCoordinator.GameUiShowsToolbar = false;
             ToolCoordinator.PointerOverUi = null;
             ToolCoordinator.ToolInHand = false;
+            ToolCoordinator.BuildsInHand = false;
             AudioSystem.CoveredByMenu = false;
             if (GameFlow.AskBeforeLeaving == (System.Action<System.Action>)AskToSave) GameFlow.AskBeforeLeaving = null;
             HudRegistry.Changed -= MarkToolbarDirty;
