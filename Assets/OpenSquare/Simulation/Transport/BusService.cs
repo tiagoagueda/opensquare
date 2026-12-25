@@ -81,6 +81,9 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Stops vehicles pull in at from either way: bays off the street (#1321).</summary>
         public readonly HashSet<long> EitherSide = new HashSet<long>();
 
+        /// <summary>The way buses run past stops drawn on a median, by key (#1579): they call from the lanes running that way. Null for none.</summary>
+        public Dictionary<long, float2> Ways;
+
         /// <summary>Whether the line picks the side of the street it calls from (#1321): buses and trams that stay in town. False: wherever its vehicles come to each stop.</summary>
         public bool ChoosesSides;
 
@@ -146,6 +149,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What each drawn station the line calls at offers its fare check, by stop key (#1549); stops not here are taken as fitted.</summary>
         public readonly Dictionary<long, StopFareEquipment> FareStops = new Dictionary<long, StopFareEquipment>();
+
+        /// <summary>The drawn street stops, by key, and whether each has validators (#1557); shared by the lines, and it covers their way back's stops too.</summary>
+        public Dictionary<long, bool> StreetValidators;
     }
 
     /// <summary>
@@ -618,7 +624,7 @@ namespace OpenSquare.Simulation.Transport
 
             rider.StartTick = tick;
             // A full platform (#1399, A14): they wait in the concourse, or, with none, go elsewhere.
-            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) Strand(new List<Rider> { rider }, tick);
+            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) TurnAway(line, rider, tick);
             return true;
         }
 
@@ -732,6 +738,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     bool served = ChooseCalls(sim, locator, input, ref ways);
                     Line line = Build(locator, input);
+                    PlanDwellsByFare(line); // #1556: BusService.Fares.cs
                     line.Powered = input.Powered || !NeedsFeed(line.Type);
                     FindRunRoundLoops(line);
                     if (input.OutsideGone && input.Outside.HasValue && input.Stops.Count > 0)
@@ -775,7 +782,7 @@ namespace OpenSquare.Simulation.Transport
 
                         for (int i = 0; i < before.LegSeconds.Count && i < line.LegSeconds.Count && before.OutsideSeconds == line.OutsideSeconds; i++)
                         {
-                            line.LegSeconds[i] = before.LegSeconds[i];
+                            line.LegSeconds[i] = CarriedLeg(before, line, i);
                         }
                     }
 
@@ -1346,14 +1353,13 @@ namespace OpenSquare.Simulation.Transport
             CentreOnPlatforms(line, input, locator); // trams (#1322): BusService.WayBack.cs
             CallAtTramStops(line, input, locator); // buses at tram islands and capes (#1558): BusService.TramStops.cs
             StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
-            float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
                 float metres = math.max(1f, math.distance(line.Round[i].Position, line.Round[(i + 1) % round.Count].Position) * StreetDetour);
                 line.LegMetres.Add(metres);
                 // A drawn platform's height and screen doors change the planned stop (#1392, #1393).
-                float planned = line.PlatformAt(i) is PlatformStop platform
-                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds, platform.AssistSecondsPerBoarding)) : dwell;
+                float planned = DwellModel.PlannedSeconds(type, PlannedBoarding(line, i)); // the fare check's part: PlanDwellsByFare (#1556)
+                line.PlannedDwells.Add(planned);
                 line.LegSeconds.Add(metres / RunningSpeed + planned);
             }
 
@@ -2452,6 +2458,8 @@ namespace OpenSquare.Simulation.Transport
                         continue;
                     }
 
+                    if (!line.Suspended && WaitsBehind(run, tick)) continue; // for a bus or tram ahead in the row (#1568)
+
                     Depart(line, run, tick, hour);
                 }
             }
@@ -2781,7 +2789,7 @@ namespace OpenSquare.Simulation.Transport
                 else
                 {
                     r.LegIndex++;
-                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) Strand(new List<Rider> { r }, tick); // #1399
+                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) TurnAway(LineByNumber(r.Leg.Line), r, tick); // #1399
                 }
             }
 
@@ -2868,6 +2876,7 @@ namespace OpenSquare.Simulation.Transport
             NoteRiders(line, boarded, wait); // punctuality and share for the operator's company (#1411)
             float metres = includeLeg ? line.LegMetres[index] : 0f;
             Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres);
+            if (!CoachLinks.IsEdgeKey(line.Round[index].Key)) Book.RecordStop(line.Round[index].Key, call.Boarded + call.Alighted); // riders a day at the stop (#1519)
             // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
             Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late: !includeLeg);
         }
@@ -2948,6 +2957,14 @@ namespace OpenSquare.Simulation.Transport
                     run.Load.Riders.RemoveAt(i--);
                 }
             }
+        }
+
+        /// <summary>A rider finds the platform and the concourse full and leaves (#1399): their journey fails, counted apart from those who gave up waiting (#1533).</summary>
+        void TurnAway(Line line, Rider rider, ulong tick)
+        {
+            m_Finished.Add((rider, false, tick));
+            int at = rider.Leg.BoardAt;
+            if (line != null && at >= 0 && at < line.Round.Count) Book.RecordTurnedAway(line.Number, line.Round[at].Key, rider.Count);
         }
 
         void Strand(List<Rider> riders, ulong tick)

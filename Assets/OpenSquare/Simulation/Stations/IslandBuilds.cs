@@ -254,6 +254,21 @@ namespace OpenSquare.Simulation.Stations
                         return;
                     }
                 }
+
+                // Nor a loading place (#1363): it stays where it is, beside the track it loads.
+                var places = new List<Entity>();
+                Freight.FreightQueries.PlacesOn(em, e, places);
+                foreach (Entity p in places)
+                {
+                    Freight.LoadingPlace data = em.GetComponentData<Freight.LoadingPlace>(p);
+                    float along = arc.DistanceAt(site.Base.ClosestT(curve.Position(own.TAt((data.From + data.To) * 0.5f))));
+                    float half = (data.To - data.From) * 0.5f;
+                    if (along + half > spread.MoveFrom && along - half < spread.MoveTo)
+                    {
+                        spread.Refuse(Freight.FreightGuard.PlaceOnTrack);
+                        return;
+                    }
+                }
             }
 
             spread.CheckObstacles(Obstacles(em, site, spread));
@@ -422,6 +437,8 @@ namespace OpenSquare.Simulation.Stations
             /// <summary>The new segment along the island of each track laid, in the order asked (empty when nothing was built).</summary>
             public List<Entity> Alongs;
             public List<Entity> Segments;
+            /// <summary>What is left of the old segment before and after the stretch laid again (null where the stretch reached its end).</summary>
+            public Entity Before, After;
             public TerraformResult Grading;
             public RoadGrading.StructureResult Structures;
             /// <summary>Why it could not be laid (English, marked for translation), or null.</summary>
@@ -449,9 +466,7 @@ namespace OpenSquare.Simulation.Stations
         public static Moved Split(EntityManager em, Entity segment, IslandPlan plan, TerraformContext context)
         {
             CrossSection twin = SegmentCrossSection.Read(em, segment);
-            List<TrackDirection> ways = TrackSplit.TrackDirections(twin);
-            CrossSection right = ways.Count == 2 ? TrackSplit.SectionWith(twin, 1, new[] { ways[1] }) : null;
-            CrossSection left = ways.Count == 2 ? TrackSplit.SectionWith(twin, 1, new[] { ways[0] }) : null;
+            CrossSection right = TrackSplit.Half(twin, right: true), left = TrackSplit.Half(twin, right: false);
             if (right == null || left == null || plan?.NearSpread == null || plan.FarSpread == null)
             {
                 return new Moved { Alongs = new List<Entity>(), Segments = new List<Entity>(), Refusal = TrackSplit.CannotSplit };
@@ -461,12 +476,15 @@ namespace OpenSquare.Simulation.Stations
             return Relay(em, segment, new[] { plan.NearSpread, plan.FarSpread }, new[] { right, left }, context);
         }
 
-        /// <summary>Lays each spread's pieces in place of the stretch of <paramref name="segment"/> they replace (all replace the same stretch).</summary>
+        /// <summary>
+        /// Lays each spread's pieces in place of the stretch of <paramref name="segment"/> they replace (all replace the same
+        /// stretch). They get what the player set on it (#1545: its speed restriction, name and the rest,
+        /// <see cref="TakenTrack"/>) and the drawn stops on it.
+        /// </summary>
         static Moved Relay(EntityManager em, Entity segment, IReadOnlyList<TrackSpread> spreads, IReadOnlyList<CrossSection> sections, TerraformContext context)
         {
             var moved = new Moved { Alongs = new List<Entity>(), Segments = new List<Entity>() };
             RoadSegment road = em.GetComponentData<RoadSegment>(segment);
-            CrossSection oldSection = SegmentCrossSection.Read(em, segment);
             var arc = new ArcLength(road.Curve);
             TrackSpread first = spreads[0];
             float3 a = road.Curve.Position(arc.TAt(first.MoveFrom)), b = road.Curve.Position(arc.TAt(first.MoveTo));
@@ -482,7 +500,9 @@ namespace OpenSquare.Simulation.Stations
                 return moved;
             }
 
-            RoadNetworkEditor.Bulldoze(em, old);
+            if (start != road.Start) moved.Before = RoadNetworkEditor.SegmentBetween(em, road.Start, start);
+            if (end != road.End) moved.After = RoadNetworkEditor.SegmentBetween(em, end, road.End);
+            var taken = new[] { TakenTrack.TakeUp(em, old) };
             for (int k = 0; k < spreads.Count; k++)
             {
                 TrackSpread spread = spreads[k];
@@ -506,7 +526,10 @@ namespace OpenSquare.Simulation.Stations
                         }
 
                         // The old stretch again, joining the cuts.
-                        RoadNetworkEditor.WithEndpointSnap(CutReach, () => RoadNetworkEditor.BuildRoad(em, oldCurve, oldSection, mode, context, out _, out _));
+                        var again = new List<Entity>();
+                        RoadNetworkEditor.WithEndpointSnap(CutReach,
+                            () => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                        TakenTrack.GiveTo(em, taken, again);
                         moved.Segments.Clear();
                         moved.Alongs.Clear();
                         return moved;
@@ -519,6 +542,7 @@ namespace OpenSquare.Simulation.Stations
                 }
             }
 
+            TakenTrack.GiveTo(em, taken, moved.Segments);
             return moved;
         }
 
@@ -607,9 +631,8 @@ namespace OpenSquare.Simulation.Stations
                 // The near face is the right-hand track's (IslandPlan.CheckSplit).
                 bool held = RightOf(em, line, p.Segment);
                 // No double track left at either end: made again from the two single tracks, each keeping its direction.
-                twin ??= TrackSplit.SectionWith(SegmentCrossSection.Read(em, p.Segment), 2,
-                    held ? new[] { WayAlong(em, line, q.Segment), WayAlong(em, line, p.Segment) }
-                        : new[] { WayAlong(em, line, p.Segment), WayAlong(em, line, q.Segment) });
+                twin ??= held ? TrackSplit.Twin(SectionAlong(em, line, q.Segment), SectionAlong(em, line, p.Segment))
+                    : TrackSplit.Twin(SectionAlong(em, line, p.Segment), SectionAlong(em, line, q.Segment));
                 b.Split = true;
                 b.NearTrack = TrackOf(em, line, twin, startNode, endNode, both);
                 b.NearMode = em.GetComponentData<RoadSegment>(p.Segment).Vertical;
@@ -651,15 +674,14 @@ namespace OpenSquare.Simulation.Stations
             return b;
         }
 
-        /// <summary>Which way trains run on a single track's <paramref name="segment"/>, looking along <paramref name="line"/>.</summary>
-        static TrackDirection WayAlong(EntityManager em, Bezier3 line, Entity segment)
+        /// <summary>A single track's cross-section, looking along <paramref name="line"/> (its direction, walls and pipes turned where <paramref name="segment"/> runs the other way).</summary>
+        static CrossSection SectionAlong(EntityManager em, Bezier3 line, Entity segment)
         {
-            List<TrackDirection> ways = TrackSplit.TrackDirections(SegmentCrossSection.Read(em, segment));
-            TrackDirection way = ways.Count == 1 ? ways[0] : TrackDirection.Both;
+            CrossSection section = SegmentCrossSection.Read(em, segment);
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             float3 middle = s.Curve.Position(0.5f);
             bool same = math.dot(s.Curve.Direction(0.5f), line.Direction(line.ClosestT(middle))) >= 0f;
-            return same ? way : TrackSplit.Reversed(way);
+            return same ? section : section.Reversed();
         }
 
         /// <summary>A face's track before the island: the line its moved pieces replaced, else its segment as it lies.</summary>
@@ -867,23 +889,19 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Lays <paramref name="chain"/> (the pieces of an earlier move, checked by the caller) again as one segment along
         /// <paramref name="line"/> with <paramref name="section"/>, joining the chain's outer nodes; the new segment, or null
-        /// with <paramref name="refusal"/> (the chain is then laid again as it was).
+        /// with <paramref name="refusal"/> (the chain is then laid again as it was). This is the one place the game joins
+        /// segments (#1553): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
+        /// does what the player set on them (#1545, <see cref="TakenTrack"/>). <paramref name="was"/>, when given, gets the
+        /// pieces, to sign each stretch as it was once the track is cut again (<see cref="TakenTrack.SignAgain"/>).
         /// </summary>
         public static Entity Restore(EntityManager em, IReadOnlyList<Entity> chain, in Bezier3 line, CrossSection section, RoadVerticalMode mode,
-            TerraformContext context, ref TerraformResult grading, ref RoadGrading.StructureResult structures, out string refusal)
+            TerraformContext context, ref TerraformResult grading, ref RoadGrading.StructureResult structures, out string refusal, List<TakenTrack> was = null)
         {
             refusal = null;
-            var was = new List<(Bezier3 curve, CrossSection section, RoadVerticalMode mode)>();
+            var taken = new List<TakenTrack>();
             foreach (Entity e in chain)
             {
-                if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
-                RoadSegment s = em.GetComponentData<RoadSegment>(e);
-                was.Add((s.Curve, SegmentCrossSection.Read(em, e), s.Vertical));
-            }
-
-            foreach (Entity e in chain)
-            {
-                if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+                if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) taken.Add(TakenTrack.TakeUp(em, e));
             }
 
             var created = new List<Entity>();
@@ -895,13 +913,19 @@ namespace OpenSquare.Simulation.Stations
             if (built == 0 || created.Count == 0)
             {
                 refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                foreach ((Bezier3 c, CrossSection sec, RoadVerticalMode m) in was)
+                foreach (TakenTrack t in taken)
                 {
-                    RoadNetworkEditor.WithEndpointSnap(CutReach, () => RoadNetworkEditor.BuildRoad(em, c, sec, m, context, out _, out _));
+                    var again = new List<Entity>();
+                    RoadNetworkEditor.WithEndpointSnap(CutReach,
+                        () => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                    TakenTrack.GiveTo(em, new[] { t }, again);
                 }
 
                 return Entity.Null;
             }
+
+            TakenTrack.GiveTo(em, taken, created);
+            was?.AddRange(taken);
 
             grading = new TerraformResult { Volume = grading.Volume + g.Volume, Cost = grading.Cost + g.Cost };
             structures.Cost += st.Cost;

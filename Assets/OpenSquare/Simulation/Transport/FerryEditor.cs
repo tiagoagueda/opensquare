@@ -356,6 +356,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLinePeriod.Write(em.AddBuffer<BusLinePeriod>(e), FerryService.DefaultTimetable(type));
+            MoverFares.SetDefault(em, e, TransitMode.Ferry); // #1554
             Bump(em);
             return e;
         }
@@ -491,7 +492,10 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                total += FerryService.YearCents(type, Route(em, e).SectionMetres, TimetableOf(em, e, type)) / 12;
+                IReadOnlyList<float> sections = Route(em, e).SectionMetres;
+                Timetable timetable = TimetableOf(em, e, type);
+                total += (FerryService.YearCents(type, sections, timetable)
+                    + MoverFares.YearlyCents(em, e, TransitMode.Ferry, FerryService.Vessels(type, sections, timetable))) / 12; // validators on board (#1554)
             }
 
             return total;

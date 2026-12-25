@@ -100,8 +100,12 @@ namespace OpenSquare.Core.Routing
         /// </summary>
         public readonly float StepFreeSeconds;
 
-        public RouteEdge(int from, int to, RouteEdgeKind kind, float seconds, float metres, float cents = 0f, int line = -1, int place = -1, float stepFreeSeconds = 0f)
+        /// <summary>Seconds more a traveller with luggage or a pram takes on the edge (#1520): stairs climbed slower, escalators stood on.</summary>
+        public readonly float LuggageSeconds;
+
+        public RouteEdge(int from, int to, RouteEdgeKind kind, float seconds, float metres, float cents = 0f, int line = -1, int place = -1, float stepFreeSeconds = 0f, float luggageSeconds = 0f)
         {
+            LuggageSeconds = float.IsNaN(luggageSeconds) || luggageSeconds < 0f ? 0f : luggageSeconds;
             StepFreeSeconds = float.IsNaN(stepFreeSeconds) || stepFreeSeconds < 0f ? 0f : stepFreeSeconds;
             From = from;
             To = to;

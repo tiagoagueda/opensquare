@@ -1199,7 +1199,7 @@ msgstr ""
 
 #. Refusal of a tool that builds: the municipality has not enough money.
 #. Refusal of the airport tools: the part costs more than the city has.
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -1239,7 +1239,7 @@ msgstr ""
 msgid "Too late to undo: it was built too long ago."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Nothing of it is left to undo."
 msgstr ""
 
@@ -1452,6 +1452,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/CityNameCommands.cs
 msgid "A city needs a name."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/StationCommands.cs
+msgid "There is no platform there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/CoastalFloodCommands.cs
@@ -2049,7 +2053,7 @@ msgstr ""
 msgid "The town's contract asks for more vehicles on this line."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LineContracts.cs Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/LineFares.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/Commands/LineContracts.cs Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/LineFares.cs Assets/OpenSquare/Simulation/Transport/MoverFares.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "There is no such line."
 msgstr ""
 
@@ -2966,10 +2970,6 @@ msgid "Platform"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
-msgid "There is no platform there."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "This platform belongs to a station as it was built: it cannot be reshaped."
 msgstr ""
 
@@ -3020,6 +3020,10 @@ msgstr ""
 #. What a bus or tram stop drawn along a street is called in the city's list of projects (#1401).
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
 msgid "Street stop"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
+msgid "Only a stop drawn along a lane takes ticket validators."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -17626,6 +17630,11 @@ msgstr ""
 msgid "Their couplers do not match."
 msgstr ""
 
+#. Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "The units have no power system in common."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
 msgstr ""
@@ -18060,6 +18069,10 @@ msgstr ""
 msgid "The beam would stand too high here: the ground falls away too far or too steeply."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/MoverFareChecks.cs
+msgid "These vehicles have no crew on board: check fares at every door."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "Only robotaxi services have a service area."
 msgstr ""
@@ -18192,6 +18205,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
+msgstr ""
+
+#. shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "Another road or railway is carried beside this track: the deck cannot be widened into it."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
@@ -18810,6 +18828,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: nobody can cross the road to this island any more"
+msgstr ""
+
+#. shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Not step-free: the junction's crossing is too far from this island now"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
@@ -19811,6 +19834,19 @@ msgstr ""
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the fibre cable"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared platform"
+msgid_plural "{0} cleared platforms"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the stop's ticket validators"
 msgstr ""
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
@@ -21412,6 +21448,20 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/AreaReplaceTool.cs
 #, csharp-format
 msgid "Press Enter or use the panel to replace what is lit. {0} turns the rectangle. Esc to drag again."
+msgstr ""
+
+#. Why track is not in a copy that holds a station, after "2 pieces left out: "
+#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
+msgid "a copied station goes onto track that is there, so track is not copied with it"
+msgstr ""
+
+#. The name of a copied drawn station until the player gives it one
+#. A text in the underground view. Short text: keep the translation short too
+#. A row in a panel in the underground hud. Short text: keep the translation short too
+#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
+#. A text in the line station inspector. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+msgid "Station"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
@@ -23189,14 +23239,6 @@ msgstr ""
 msgid "Road tunnel"
 msgstr ""
 
-#. A text in the underground view. Short text: keep the translation short too
-#. A row in a panel in the underground hud. Short text: keep the translation short too
-#. A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
-#. A text in the line station inspector. Short text: keep the translation short too
-#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
-msgid "Station"
-msgstr ""
-
 #. A text in the underground view. {0} is the what; {1} is a length; {2} is a length; {3} is the t
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 #, csharp-format
@@ -24667,6 +24709,10 @@ msgstr ""
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
+msgid "Something was built where the track lay."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
 msgid "Roads and streets"
 msgstr ""
@@ -24850,6 +24896,11 @@ msgstr ""
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr ""
 
+#. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
+#: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
+msgid "The track the platforms stood beside has changed."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
 msgstr ""
@@ -24928,6 +24979,31 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformGuard.cs
 msgid "A platform stands beside this track: it cannot become another kind of track until the platform is removed."
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: ". The copy tool copies what lies inside a rectangle or a circle.
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a station is copied only when all of it is inside"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a landmark's station stays with its landmark"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: ". Converting makes an old one-piece station into platforms and parts.
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "convert the old station first"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "a station with an island platform, a monorail beam or a street stop cannot be copied"
+msgstr ""
+
+#. Why a station is not in a copy, after "1 piece left out: "
+#: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
+msgid "there are too many platforms or parts for one copy"
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
@@ -32709,6 +32785,12 @@ msgstr ""
 msgid "{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now"
 msgstr ""
 
+#. Console output in the transport console commands. {0} is a number of trips
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "{0} trips turned away by a full platform"
+msgstr ""
+
 #. Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
@@ -36496,7 +36578,7 @@ msgstr ""
 #. A text in the area bulldoze hud. {0} is the count; {1} is the come back
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
-msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
+msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone."
 msgstr ""
 
 #. A text in the area bulldoze hud. {0} is the count
@@ -36510,6 +36592,14 @@ msgstr ""
 #, csharp-format
 msgid "{0} stand of woodland on protected land stays."
 msgid_plural "{0} stands of woodland on protected land stay."
+msgstr[0] ""
+msgstr[1] ""
+
+#. A text in the area bulldoze hud (#1580): drawn platforms, and the track beside them, that are not taken. {0} is how many
+#: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#, csharp-format
+msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."
+msgid_plural "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -40851,24 +40941,30 @@ msgstr ""
 msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
 msgstr ""
 
+#. A tooltip in the lines panel, on a line whose riders pay the driver but which also runs driverless vehicles. {0} is how many of its vehicles are driverless
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver"
+msgstr ""
+
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
-msgid "Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}"
+msgid "Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}"
 msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
-msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
+msgid "Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there"
 msgstr ""
 
 #. A tooltip in the lines panel: share of riders who do not pay
-#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)"
 msgstr ""
 
 #. A tooltip in the lines panel for a line from an older save: no fare check chosen yet
-#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Fares are checked as before: choose how, to plan gates, validators and evasion"
 msgstr ""
 
@@ -41098,6 +41194,28 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Monorails.cs
 #, csharp-format
 msgid "Riders: {0} this month, {1} last month. Fares {2}, running costs {3} this month."
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at ticket gates in its stations or on its piers
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+msgid "Ticket gates at the stations or piers: few ride without paying"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at validators at its stations or piers
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+msgid "Validators at the stations or piers: more ride without paying than through gates"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry or funicular: riders show their ticket to the crew. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#, csharp-format
+msgid "On board, past the crew: few evade. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: a validator at every door of the vehicles or cabins. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
+#, csharp-format
+msgid "On board, at every door: more evasion. Validators: {0} a year each vehicle or cabin"
 msgstr ""
 
 #. A text in the lines panel. {0} is the label
@@ -41808,6 +41926,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Left behind by a full vehicle"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Turned away by a full platform"
 msgstr ""
 
 #. A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
@@ -46830,6 +46952,14 @@ msgstr ""
 msgid "Trams only"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "With ticket validators"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "No ticket validators: fares on board"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Plaza: a paved square people walk across"
 msgstr ""
@@ -51557,13 +51687,13 @@ msgstr ""
 
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/StationCard.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "return"
 msgstr ""
 
 #. "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
 #. "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/StationCard.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "outbound"
 msgstr ""
 
@@ -53451,6 +53581,105 @@ msgstr ""
 msgid "Rebuild from station parts (free)"
 msgstr ""
 
+#. A warning on a station's card: no line can call there yet; the reason is on mouse-over. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Not open yet"
+msgstr ""
+
+#. Mouse-over of a station's staff state: {0} is how many of the station's jobs are filled, {1} how many jobs it has.
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "{0} of {1} jobs filled"
+msgstr ""
+
+#. A station's state on its card: somebody is on duty while it is open. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Staffed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Somebody is on duty while the station is open: gates are checked and people are helped on board"
+msgstr ""
+
+#. A station's state on its card: nobody is on duty. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Unstaffed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Nobody is on duty: ticket gates stand open, and only the train's crew can help people on board. Add a staff point"
+msgstr ""
+
+#. A station's state on its card: an underground station with nobody on duty is shut. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Closed: no staff"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "An underground station opens only with somebody on duty, or for trains without a driver: add a staff point"
+msgstr ""
+
+#. Mouse-over of an amount of money on an old station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Staff wages a month"
+msgstr ""
+
+#. Mouse-over of an amount of money on a station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Cost a month: upkeep, cleaning, energy and staff wages"
+msgstr ""
+
+#. Mouse-over of a number of people on a stop's or station's card
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Riders a day getting on and off here, on average over about a week"
+msgstr ""
+
+#. Mouse-over of a number of people on a station's card. {0} is yesterday's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Riders turned away by a full platform today; yesterday {0}. Widen it, add stairs elsewhere along it or run more trains"
+msgstr ""
+
+#. A heading on a station's card, over its platforms. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Platforms"
+msgstr ""
+
+#. Mouse-over of a platform on a station's card. {0} is its number; {1} its length, {2} its width and {3} its height above the rails, each with its unit
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Platform {0}: {1} long, {2} wide, {3} above the rails"
+msgstr ""
+
+#. Mouse-over of a platform on a station's card, under its size. {0} is how many people wait there now, {1} how many it holds
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "{0} waiting, room for {1}"
+msgstr ""
+
+#. A heading on a station's card, over pictures of its stairs, lifts, canopies and so on. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+msgid "Parts"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card; the player fixed the line to this platform. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Pinned to platform {0}: click to let the game choose"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card; the game chose this platform for the line. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Its trains stand at platform {0}: click to keep them there"
+msgstr ""
+
+#. Mouse-over of a platform's number beside a line on a station's card. {0} is the platform's number
+#: Assets/OpenSquare/UI/Inspect/StationCard.cs
+#, csharp-format
+msgid "Send its trains to platform {0}"
+msgstr ""
+
 #. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
 msgid "Crowded platform"
@@ -53509,6 +53738,17 @@ msgstr ""
 msgid "On board, at every door"
 msgstr ""
 
+#. A button's tooltip on a bus or tram stop's card (#1557): removes its ticket validators; no money back
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Ticket validators: take them off (nothing is paid back)"
+msgstr ""
+
+#. A button's tooltip on a bus or tram stop's card (#1557): puts ticket validators on it. {0} is money
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+#, csharp-format
+msgid "Put ticket validators here, one for each vehicle that stands at once: {0}"
+msgstr ""
+
 #. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "Fares unchecked"
@@ -53517,6 +53757,11 @@ msgstr ""
 #. The reason under "Fares unchecked"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "A line calling here checks fares at ticket gates, and the station has none: add gates"
+msgstr ""
+
+#. The reason under "Fares unchecked", on a bus or tram stop's card (#1557)
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at validators at the stop, and this stop has none: add validators"
 msgstr ""
 
 #. The reason under "Fares unchecked"
@@ -81863,7 +82108,17 @@ msgstr ""
 
 #. description of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
-msgid "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
+msgid "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
+msgstr ""
+
+#. name of the asset core.stations/station-part-canopy-column.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
+msgid "Canopy column"
+msgstr ""
+
+#. description of the asset core.stations/station-part-canopy-column.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
+msgid "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section."
 msgstr ""
 
 #. description of the asset core.stations/station-part-concourse.
@@ -81993,7 +82248,17 @@ msgstr ""
 
 #. description of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
-msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts."
+msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep."
+msgstr ""
+
+#. name of the asset core.stations/station-part-street-stair-well.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
+msgid "Flight of the stairs from the street"
+msgstr ""
+
+#. description of the asset core.stations/station-part-street-stair-well.
+#: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
+msgid "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round."
 msgstr ""
 
 #. name of the asset core.stations/station-part-support.

@@ -2648,9 +2648,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// Whether a vehicle on the traversable, <paramref name="beyond"/> metres more from
         /// its end to the node, reaches the node within the critical gap and goes on
-        /// through <paramref name="turn"/> there.
+        /// through <paramref name="turn"/> there; <paramref name="tramsOnly"/>: only a tram counts.
         /// </summary>
-        bool ApproachingWithin(int traversable, float length, float beyond, int turn)
+        bool ApproachingWithin(int traversable, float length, float beyond, int turn, bool tramsOnly = false)
         {
             foreach (int id in m_Queues[traversable])
             {
@@ -2667,6 +2667,7 @@ namespace OpenSquare.Simulation.Traffic
                     break; // the ones behind are further away
                 }
 
+                if (tramsOnly && q.Mode != TravelMode.Tram) continue;
                 if (q.Granted && q.RequestedTurn == turn || NextTurn(q, traversable) == turn)
                 {
                     return true;

@@ -237,6 +237,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AJunctionsCrossingCountsOnlyWithinItsDistance()
+        {
+            StreetStopRules rules = PlatformRules.Default().StreetStops;
+            Assert.That(IslandCrossings.DistanceTo(1, 200f, 240f, 3.6f, 300f, 12f, 10f), Is.EqualTo(300f - 10f - 243.6f).Within(0.001f), "from the ramp's foot to the junction's edge");
+            Assert.That(IslandCrossings.DistanceTo(-1, 40f, 80f, 3.6f, 300f, 12f, 10f), Is.EqualTo(40f - 3.6f - 12f).Within(0.001f));
+            Assert.That(IslandCrossings.DistanceTo(-1, 10f, 50f, 3.6f, 300f, 12f, 10f), Is.EqualTo(0f), "over it already");
+            Assert.That(IslandCrossings.Near(IslandCrossingKind.Junction, rules.JunctionCrossingDistance, rules), Is.True);
+            Assert.That(IslandCrossings.Near(IslandCrossingKind.Junction, rules.JunctionCrossingDistance + 1f, rules), Is.False);
+            Assert.That(IslandCrossings.Near(IslandCrossingKind.Signals, rules.JunctionCrossingDistance + 1f, rules), Is.True, "its own crossing, wherever it was built");
+        }
+
+        [Test]
         public void TheStopIsStepFreeOnlyWhileItsRampsAndItsCrossingHold()
         {
             Assert.That(IslandCrossings.StepFreeNow(3.6f, IslandCrossingKind.Signals, true), Is.True);

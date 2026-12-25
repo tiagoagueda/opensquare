@@ -1018,14 +1018,14 @@ The other sections:
 
 | Section | Fields |
 |---|---|
-| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14), `share` (the share of travellers who need step-free access and take only step-free routes, B2, #1391; 0.05) |
+| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14), `share` (the share of travellers who need step-free access and take only step-free routes, B2, #1391; 0.05), `luggage_share` (the share of the others with luggage or a pram, #1520; 0.08) and `luggage_stairs` (how many times as long they take on stairs, 1 to 10; 2; they stand on escalators). Both estimates |
 | `foot_crossing` | `max_speed` (no crossings on the level above this), `warning_min`, `preferred_warning`, `warning_min_gates` (seconds of warning before a train, with gates the last), `walk_speed`, `walk_speed_step_free` (m/s across the tracks), `margin` (seconds added to the walk) |
 | `ramp` | `preferred_max_grade`, `max_grade`, `end_max_grade` (the ramp at a platform's end), `landing_every`, `landing_length` |
 | `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |
 | `crowding` | `comfortable`, `slow`, `full` (m² a waiting person: the bands where boarding slows and stops), `busy_share`, `busy_length` (a share of the people wait on a share of the platform), `slower_extra_seconds`, `crowded_extra_seconds` (a boarding's extra time in each band) |
 | `structures` | what carries a drawn platform (#1398, A12): `cavern_below` (m of ground over the rails past which a platform on tunnel track gets a mined cavern, priced by `station_part_costs.cavern`, instead of a cut-and-cover box; 30), `max_cut` (the most ground above the rails a platform in a cutting may cut back, m; deeper is refused; 20). Estimates |
-| `street_stops` | `junction_crossing_distance` (#1402, C3: a signalled junction this many metres from an island stop's end gives it its crossing; 30), `pedestrian_max_wait` (the longest people wait for green at an island's new signalled crossing, s; 60), `clearance_walk_speed` (m/s its people's green is cleared at; 1.2, the US 1.07, Japan 1.0), `pedestrian_min_green` (#1402: people's shortest green there before the clearance, s; 7), `zebras` (the region allows a plain zebra to an island, C4), `zebra_max_speed` (a zebra on streets no faster, km/h; 30), `clear_footway` (metres left clear beside a kerbside ramp), `median_min_width`, `berth_gap` (metres between two vehicles at one stop), `stop_line_distance` (metres a drawn stop keeps from a junction's stop line, 15; #1403), `ramp_width` (a kerbside ramp's width beside the clear footway, 1.5 m; #1403) |
-| `fares` | where a new line's fares are checked (#1549; the player changes it per line): a word for each of `bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`, `commuter`, `main_line`, `high_speed`, `rack`, `maglev` and `vacuum_tube`: `gates` (ticket gates at the stations), `validators` (validators at the stops), `on_board_front` (on board, past the driver) or `on_board_all` (on board, a validator at every door); and the share of riders who do not pay under each, 0 to 1 (#1512): `evasion_gates`, `evasion_validators`, `evasion_on_board_front`, `evasion_on_board_all`, `evasion_unchecked` (a line checking at a station without the part it needs). Gates left open at an unstaffed station add 15 % (D5). core.rules: buses and coaches past the driver, trams at every door, light rail and rack lines validators, the rest gates (0.02, 0.06, 0.03, 0.10, 0.30); its `eu` region checks commuter, main-line and high-speed trains at validators, Spain's, Portugal's and France's commuter trains gates, the Netherlands' trains gates, Germany's and Austria's metros validators (Vienna's buses every door), Switzerland everything at validators, the UK's trains gates and trams validators, Japan's trams past the driver, the US's and Canada's commuter and main-line trains validators. Estimates. On-board validators are priced as `station_part_costs.validator` |
+| `street_stops` | `junction_crossing_distance` (#1402, C3: a signalled junction this many metres from an island stop's end gives it its crossing; 30), `pedestrian_max_wait` (the longest people wait for green at an island's new signalled crossing, s; 60), `clearance_walk_speed` (m/s its people's green is cleared at; 1.2, the US 1.07, Japan 1.0), `pedestrian_min_green` (#1402: people's shortest green there before the clearance, s; 7), `zebras` (the region allows a plain zebra to an island, C4), `zebra_max_speed` (a zebra on streets no faster, km/h; 30), `clear_footway` (metres left clear beside a kerbside ramp), `median_min_width`, `berth_gap` (metres between two vehicles at one stop), `stop_line_distance` (metres a drawn stop keeps from a junction's stop line, 15; #1403), `ramp_width` (a kerbside ramp's width beside the clear footway, 1.5 m; #1403), `raised_road_speed` (km/h of cars and buses over the road raised to a kerbside tram stop's platform; 30, an estimate; #1562); core.rules' regions set their own `stop_line_distance` and `ramp_width`, see the table below (#1563) |
+| `fares` | where a new line's fares are checked (#1549; the player changes it per line): a word for each of `bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`, `commuter`, `main_line`, `high_speed`, `rack`, `maglev`, `vacuum_tube`, `monorail`, `ferry`, `cable_car` and `funicular` (#1554: a funicular laid in the street is checked past its crew where this says gates): `gates` (ticket gates at the stations), `validators` (validators at the stops), `on_board_front` (on board, past the driver) or `on_board_all` (on board, a validator at every door); and the share of riders who do not pay under each, 0 to 1 (#1512): `evasion_gates`, `evasion_validators`, `evasion_on_board_front`, `evasion_on_board_all`, `evasion_unchecked` (a line checking at a station without the part it needs); and `gate_seconds` (seconds each rider takes at shut ticket gates on the way in, #1520; 4). Gates left open at an unstaffed station add 15 % (D5). core.rules: buses and coaches past the driver, trams at every door, light rail and rack lines validators, the rest gates (0.02, 0.06, 0.03, 0.10, 0.30); its `eu` region checks commuter, main-line and high-speed trains at validators, Spain's, Portugal's and France's commuter trains gates, the Netherlands' trains gates, Germany's and Austria's metros validators (Vienna's buses every door), Switzerland every bus and rail line at validators, the UK's trains gates and trams validators, Japan's trams past the driver, the US's and Canada's commuter and main-line trains validators. Estimates. On-board validators are priced as `station_part_costs.validator` |
 
 `regions` change any of these for some countries: each region names its
 `countries` (ISO codes) and may `inherits` another region, whose values it
@@ -1038,6 +1038,28 @@ region of its own for each EU country with its own heights, and regions for
 the UK, Japan, China, India, Korea, Taiwan, the CIS, the US, Canada,
 Australia and Latin America, with their sources in its comments. The
 Portuguese and French rulesets carry the EU values and their own heights.
+
+**A street stop's distance from the stop line, and its ramp's width, by region**
+(#1563; `street_stops.stop_line_distance` and `ramp_width`). Researched on
+23 December 2026. A cell marked "est." has no source of its own: it takes the
+game's general value.
+
+| Region | Stop line, m | Ramp, m | Source |
+|---|---|---|---|
+| general, `eu`, `switzerland`, `taiwan`, `cis` and the EU countries not below | 15 (est.) | 1.5 (est.) | the ramp: Italy's DM 236/1989 has 1.50 m for two people to pass (0.90 m for one) |
+| `germany` | 15 (est.) | 1.2 | DIN 18040, as the DGUV gives it: at least 120 cm usable |
+| `spain` | 15 (est.) | 1.8 | Orden TMA/851/2021, as the Basque government's sheet U11 gives it |
+| `portugal` | 15 (est.) | 1.2 | Decreto-Lei 163/2006, ramps; read in summaries, not in the decree |
+| `france` | 15 (est.) | 1.4 | arrêté of 15 January 2007: the clear path's width; no width for ramps found |
+| `uk` | 20 | 2.0 | TfL, Accessible Bus Stop Design Guidance (2017): national guidance asks for 20 m clear before traffic signals (40 m keeps their detectors free); Inclusive Mobility (2021), as Wakefield's design code gives it |
+| `japan` | 5 | 1.5 (est.) | the transport ministry's bus stop safety review lists stops whose bus stands within 5 m of a junction or crossing. Police forces ask for more where there is room (Shimane, 1961: 30 m) |
+| `china` | 30 (est.) | 1.5 (est.) | DB11/T 715-2010 (Beijing), 8.1.3, prefers stops 50 m or more from a junction; 30 m so that stops fit on shorter blocks |
+| `india` | 15 (est.) | 1.2 | Harmonised Guidelines (2021). IRC:80-1981's 60 m and 300 m are for roads outside towns |
+| `korea` | 15 (est.) | 1.2 | enforcement rules of the accessibility act, annex 1 |
+| `us` | 3 | 0.915 | NACTO, Transit Street Design Guide: 10 ft clear of the crosswalk at a stop in the lane; ADA Standards 405.5: 36 in |
+| `canada` | 3 (est., the US's) | 1.5 | CAN-ASC-2.3, kerb ramps |
+| `australia` | 20 | 1.2 | Queensland, Public Transport Infrastructure Manual (2020), table 5.3: 20 m at signals, 10 m elsewhere; standard drawings of Noosa and Tasmania: 1,200 mm clear; an estimate for the other states |
+| `latin_america` | 5 | 1.2 | São Paulo, CET Manual de Sinalização Urbana vol. 10: the clear end of a stop may shrink to 5 m at a stop line with a crossing; ABNT NBR 9050: 1.20 m at least, 1.50 m recommended; estimates outside Brazil |
 
 ### Price factors
 
@@ -1102,7 +1124,8 @@ signalling (X6): that is in `signalling_costs`.
 street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 `tram_platform`, `island_extra`, `signalled_crossing`, `zebra`, `ramp`,
 `dropped_kerb`, `raised_road`, `tram_stop_signal`, `bus_bay`, `bay_paving`,
-`canopy` and `markings`.
+`canopy`, `markings` and `validator` (#1557: a stop's ticket validators, one
+a berth).
 
 ### Signalling costs
 
@@ -1132,10 +1155,11 @@ parts' `posts` are in `station_part_costs`):
 
 | Field | What it sets |
 |---|---|
-| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650; UK 1700, Germany 1600, France 1550, Japan 1900, China 2100, India 2300, US 1850) |
+| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650) |
+| `regions` | the same by country (#1519): `name = { countries = { "GB" }, fte_hours = 1700 }`; the railway's country picks its region, a country in none keeps the table's `fte_hours`, and a country in two is refused. `core.rules` sets, as estimates rounded to 50 hours: France 1550, Germany 1600, UK, Spain, Portugal and Australia 1700, Canada 1800, US and Switzerland 1850, Japan and Korea 1900, Latin America 2050, China 2100, India 2300 |
 | `skills` | the staff's skill mix in thousandths: `basic`, `skilled`, `professional`, `expert` (450/400/120/30; adds up to 1000) |
 | `open_before_first` | minutes a station opens before its first call (30) |
-| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep, no jobs) |
+| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep at the basic wage, no city jobs) |
 | `cleaning_m2_open`, `cleaning_m2_enclosed` | m² of open platform and of enclosed hall one cleaning post covers |
 | `manager_from_posts` | posts from which a station has a manager |
 | `passengers_per_counter`, `passengers_per_guard` | riders a day per extra counter post and per security post |

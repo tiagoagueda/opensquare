@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
 using Unity.Entities;
@@ -121,6 +123,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void PartsOnTheTwoFacesDoNotStandOnEachOther()
+        {
+            Track(0f);
+            Track(-14f);
+            DrawIslandCommand draw = Draw(-14f, 6f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Entity far = IslandFaces.Other(Em, draw.Platform);
+
+            PlacePartCommand Lift(Entity face, float x)
+            {
+                float3 at = StationPartPlacer.PointOn(Em, face);
+                at.x = x;
+                var request = PartRequest.At(StationPartKind.Lift, at);
+                var command = new PlacePartCommand(request.Kind, request.Point, 0f, request.Along, 0f, 0f, request.FromEdge, request.Links, editor: true);
+                command.Apply(Em, 1);
+                return command;
+            }
+
+            PlacePartCommand first = Lift(draw.Platform, 340f);
+            Assert.That(first.Placed, Is.Not.EqualTo(Entity.Null), first.Reason);
+            Assert.That(Em.GetComponentData<StationPart>(first.Placed).Platform, Is.EqualTo(draw.Platform));
+            PlacePartCommand onIt = Lift(far, 341f);
+            Assert.That(onIt.Placed, Is.EqualTo(Entity.Null), "a lift stands there, on the other face");
+            Assert.That(onIt.Reason, Is.EqualTo(StationPartChecks.SomethingThere));
+            PlacePartCommand beyond = Lift(far, 370f);
+            Assert.That(beyond.Placed, Is.Not.EqualTo(Entity.Null), beyond.Reason);
+            Assert.That(Em.GetComponentData<StationPart>(beyond.Placed).Platform, Is.EqualTo(far));
+        }
+
+        [Test]
         public void AnIslandOnADoubleTrackSplitsItIntoTwoSingleTracks()
         {
             DoubleTrack();
@@ -188,6 +220,149 @@ namespace OpenSquare.Tests
             Assert.That(P(near).Length, Is.EqualTo(to - from).Within(1f));
             Assert.That(P(near).Width * 2f, Is.EqualTo(9f).Within(0.05f));
             Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
+        }
+
+        /// <summary>The speed restriction signed at x on the track nearest <paramref name="z"/>, km/h.</summary>
+        int RestrictedAt(float x, float z) =>
+            TrackRestrictions.Of(SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, z), RoadSpec.SnapRadius, out _)));
+
+        [Test]
+        public void ATracksSpeedRestrictionAndNameStayWhenItIsSplitOrMovedAndWhenTheIslandIsResized()
+        {
+            // #1545: on a double track split for the island.
+            DoubleTrack();
+            Entity whole = RoadNetworkEditor.FindSegment(Em, new float3(340f, 0f, 0f), RoadSpec.SnapRadius, out _);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (whole, 50f) });
+            StreetNameEditor.Set(Em, whole, "North line");
+            var draw = new DrawIslandCommand(new float3(340f, 0f, 0f), new float3(340f, 0f, 0f), From, To, Right, 8f, 0, TerraformContext.ScenarioEditor, editor: true);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            foreach (Entity face in new[] { draw.Platform, IslandFaces.Other(Em, draw.Platform) })
+            {
+                Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(face).Segment)), Is.EqualTo(50));
+                Assert.That(StreetNameEditor.Get(Em, P(face).Segment), Is.EqualTo("North line"));
+            }
+
+            // The stretch before the island restricted harder: each keeps its own when the tracks are laid again.
+            Entity before = RoadNetworkEditor.FindSegment(Em, new float3(40f, 0f, 0f), RoadSpec.SnapRadius, out _);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (before, 30f) });
+            IslandBase b = IslandBuilds.BaseOf(Em, draw.Platform);
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), b.From, b.To, 9f, TerraformContext.ScenarioEditor, editor: true);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Assert.That(RestrictedAt(40f, 0f), Is.EqualTo(30));
+            Assert.That(RestrictedAt(560f, 0f), Is.EqualTo(50));
+            foreach (Entity face in new[] { resize.Platform, IslandFaces.Other(Em, resize.Platform) })
+            {
+                Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(face).Segment)), Is.EqualTo(50));
+                Assert.That(StreetNameEditor.Get(Em, P(face).Segment), Is.EqualTo("North line"));
+            }
+        }
+
+        [Test]
+        public void ATrackMovedApartKeepsItsSpeedRestrictionAndTheOtherTrackHasNone()
+        {
+            Track(0f);
+            Track(-Close);
+            RoadNetworkEditor.SetTrackRestrictions(Em, new[] { (RoadNetworkEditor.FindSegment(Em, new float3(340f, 0f, 0f), 1f, out _), 40f) });
+            DrawIslandCommand draw = Draw(-Close, 8f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(draw.Platform).Segment)), Is.EqualTo(40));
+            Assert.That(TrackRestrictions.Of(SegmentCrossSection.Read(Em, P(IslandFaces.Other(Em, draw.Platform)).Segment)), Is.Zero);
+        }
+
+        Entity SegmentAt(float x, float z = 0f) => RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, z), RoadSpec.SnapRadius, out _);
+
+        /// <summary>Two tracks a kilometre and more long at 40 km/h, too close for an island, with room for a loading place well away from it.</summary>
+        void SlowTracks()
+        {
+            FreightFixtures.ResetRules();
+            CrossSection section = Single();
+            section.SpeedLimit = 40f / 3.6f;
+            foreach (float z in new[] { 0f, -Close })
+            {
+                Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(1200f, 0f, z)), section, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            }
+        }
+
+        /// <summary>A container pad left of the near track, away from the other one.</summary>
+        Entity Pad(float from, float to) => Pad(SegmentAt((from + to) * 0.5f), from, to, -1);
+
+        Entity Pad(Entity track, float from, float to, sbyte side)
+        {
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, From = from, To = to, Side = side, Width = 20f };
+            LoadingPlacePlan plan = FreightQueries.Check(Em, track, request);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            return FreightEditor.AddPlace(Em, track, plan, 1_000_00, 1_000_00);
+        }
+
+        DrawIslandCommand DrawFarAlong()
+        {
+            var draw = new DrawIslandCommand(new float3(860f, 0f, 0f), new float3(860f, 0f, -Close), 800f, 920f, Right, 8f, 0, TerraformContext.ScenarioEditor, editor: true);
+            draw.Apply(Em, 1);
+            return draw;
+        }
+
+        [Test]
+        public void ATrackMovedApartKeepsItsFreightRole()
+        {
+            SlowTracks();
+            Assert.That(FreightEditor.RestoreRole(Em, SegmentAt(860f), FreightTrackRole.Holding, out string reason), Is.True, reason);
+            DrawIslandCommand draw = DrawFarAlong();
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(FreightQueries.RoleOf(Em, P(draw.Platform).Segment), Is.EqualTo(FreightTrackRole.Holding), "#1363: the stretch laid again");
+            Assert.That(FreightQueries.RoleOf(Em, SegmentAt(40f)), Is.EqualTo(FreightTrackRole.Holding));
+            Assert.That(FreightQueries.RoleOf(Em, P(IslandFaces.Other(Em, draw.Platform)).Segment), Is.EqualTo(FreightTrackRole.None), "the other track had none");
+        }
+
+        [Test]
+        public void ATrackWithALoadingPlaceStaysAndTheOtherMovesTheWholeWay()
+        {
+            SlowTracks();
+            Entity pad = Pad(785f, 935f), track = SegmentAt(860f);
+            DrawIslandCommand draw = DrawFarAlong();
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(P(draw.Platform).Segment, Is.EqualTo(track), "the track with the loading place was not laid again");
+            Assert.That(Em.Exists(pad), Is.True);
+            Assert.That(Em.GetComponentData<LoadingPlace>(pad).Segment, Is.EqualTo(track));
+            RoadSegment far = Em.GetComponentData<RoadSegment>(P(IslandFaces.Other(Em, draw.Platform)).Segment);
+            Assert.That(far.Curve.Position(far.Curve.ClosestT(new float3(860f, 0f, -Close))).z, Is.LessThan(-Close - 0.5f), "the other one moved");
+        }
+
+        [Test]
+        public void LoadingPlacesBesideBothTracksRefuseTheIsland()
+        {
+            SlowTracks();
+            Entity farTrack = RoadNetworkEditor.FindSegment(Em, new float3(860f, 0f, -Close), 1f, out _);
+            Entity nearPad = Pad(785f, 935f), farPad = Pad(farTrack, 785f, 935f, Right);
+            DrawIslandCommand draw = DrawFarAlong();
+            Assert.That(draw.Platform, Is.EqualTo(Entity.Null));
+            Assert.That(draw.Reason, Is.EqualTo(FreightGuard.PlaceOnTrack));
+            Assert.That(Em.Exists(nearPad) && Em.Exists(farPad), Is.True);
+        }
+
+        [Test]
+        public void ALoadingPlaceFurtherAlongStaysWhenTheIslandIsBuiltAndResized()
+        {
+            SlowTracks();
+            Entity pad = Pad(300f, 450f);
+            ulong id = PersistentIds.Of(Em, pad);
+            DrawIslandCommand draw = DrawFarAlong();
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(Em.GetComponentData<LoadingPlace>(pad).Segment, Is.EqualTo(SegmentAt(375f)));
+
+            IslandBase b = IslandBuilds.BaseOf(Em, draw.Platform);
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), b.From, b.To, 9f, TerraformContext.ScenarioEditor, editor: true);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Assert.That(Em.Exists(pad), Is.True, "the track beside it was laid again");
+            LoadingPlace now = Em.GetComponentData<LoadingPlace>(pad);
+            Assert.That(PersistentIds.Of(Em, pad), Is.EqualTo(id));
+            Assert.That(now.Segment, Is.EqualTo(SegmentAt(375f)));
+            Assert.That((float)now.Side, Is.EqualTo(-1f));
+            Assert.That(now.From, Is.EqualTo(300f).Within(0.5f));
+            Assert.That(now.To, Is.EqualTo(450f).Within(0.5f));
+            Assert.That(FreightQueries.RoleOf(Em, now.Segment), Is.EqualTo(FreightTrackRole.Loading));
         }
 
         [Test]

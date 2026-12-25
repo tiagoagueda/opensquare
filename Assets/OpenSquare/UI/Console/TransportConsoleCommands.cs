@@ -521,7 +521,8 @@ namespace OpenSquare.UI
                 return Translations.T("There is no such line running.");
             }
 
-            LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, DwellModel.PlannedSeconds(line.Type), line.Termini.Count);
+            LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, line.PlannedDwell, line.Termini.Count);
+            g.Fare = line.Fare; // #1556
             var sb = new StringBuilder();
             // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the round km
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');
@@ -750,6 +751,8 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output in the transport console commands. {0} is the no transit journey; {1} is the gave up; {2} is the transit demand system
                     sb.Append(Translations.T("{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now",
                         m.NoTransitJourney, m.GaveUp, World.GetExistingSystemManaged<TransitDemandSystem>()?.Riding ?? 0)).Append('\n');
+                    // TRANSLATORS: Console output in the transport console commands. {0} is a number of trips
+                    if (m.TurnedAway > 0) sb.Append(Translations.T("{0} trips turned away by a full platform", m.TurnedAway)).Append('\n');
                     TaxiFleet taxis = TaxiSystem.Of(World)?.Fleet;
                     if (taxis != null)
                     {

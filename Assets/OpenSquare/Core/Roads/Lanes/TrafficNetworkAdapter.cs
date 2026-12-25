@@ -72,6 +72,7 @@ namespace OpenSquare.Core.Roads.Lanes
             Dictionary<int, Transport.KerbStretch[]> noParking = TramSweep.NoParking(lanes); // where a tram's body sweeps over the kerb lane (#1291)
             noParking = Transit.StreetStopParking.With(lanes, noParking); // and where a drawn stop took the parking lane (#1403)
             Dictionary<int, (float from, float to)> busTracks = Transit.StreetStopBuses.Lanes(lanes); // tram track buses use along island stops (#1558)
+            HashSet<int> busesLeave = Transit.StreetStopBuses.Beyond(lanes, busTracks); // and the track past their crossing they come off on (#1567)
             for (int i = 0; i < lanes.Lanes.Length; i++)
             {
                 NetLane lane = lanes.Lanes[i];
@@ -230,6 +231,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     builder.SetBusTrack(trafficLane[i], boarding.from, boarding.to);
                 }
+                else if (kind == LaneKind.Tram && busesLeave != null && busesLeave.Contains(i))
+                {
+                    builder.SetBusesLeaveOnly(trafficLane[i]); // past an island's crossing (#1567)
+                }
+
                 roadLane.Add(i);
             }
 
@@ -314,6 +320,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
+            SlowOverRaisedRoads(lanes, network, trafficLane, reverseLane); // the same file (#1562)
             SetStopLines(lanes, network, trafficLane, style ?? Markings.RoadMarkingStyles.Active); // TrafficNetworkAdapter.Lines.cs (#1625)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }

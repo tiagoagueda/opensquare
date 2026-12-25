@@ -308,7 +308,7 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, DwellModel.PlannedSeconds(info.Running.Type), info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
+                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
             }
             else
             {
@@ -322,6 +322,7 @@ namespace OpenSquare.UI
                 info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour);
             }
 
+            info.Geometry.Fare = LineFares.Get(em, e); // its planned stops by its fare check (#1556)
             return info;
         }
 
@@ -1638,7 +1639,7 @@ namespace OpenSquare.UI
                 : service.Book.Today.TryGetValue(m_Selected, out LineDayStats today) ? today : null;
             int scale = service?.Book.TripsPerRider ?? 1;
             LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses), scale);
-            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
+            if (day != null) r.CostCents += service.ValidatorYearlyCentsOf(m_Selected) / 365; // validators on board (#1549)
 
             // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too
             m_Stats.Add(SectionTitle(IconKind.Statistics, yesterday ? "Yesterday" : "Today so far"));
@@ -1649,6 +1650,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the lines panel, beside the wait icon. {0} is a number
             Tile(tiles, IconKind.Wait, Translations.T("{0} min", DisplayUnits.Number(r.AverageWaitSeconds / 60.0, "0.#")), "Average wait at the stop");
             Tile(tiles, IconKind.Ban, DisplayUnits.Count(r.RidersLeftBehind), "Left behind by a full vehicle");
+            // Only where it happened: most lines never fill a platform (#1533).
+            if (r.TurnedAway > 0) Tile(tiles, IconKind.Ban, DisplayUnits.Count(r.TurnedAway * scale), "Turned away by a full platform").EnableInClassList("os-lines-warn", true);
             // TRANSLATORS: A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Ticket, MunicipalBudget.Money(r.FaresCents), "Fares");
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");

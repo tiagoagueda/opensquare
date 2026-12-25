@@ -169,10 +169,13 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     // To where it waits (#1625, TrafficSim.StopLines.cs). One let go from before a stretch kept clear is on its way over it: the green stays for it.
-                    if (ToWaitPlace(q, trav, CurrentDistance(q)) > reach && !(q.Granted && HasClearStretch(trav)))
+                    float left = ToWaitPlace(q, trav, CurrentDistance(q));
+                    if (left > reach && !(q.Granted && HasClearStretch(trav)))
                     {
                         break; // the ones behind are further away
                     }
+
+                    if (q.Mode != TravelMode.Tram && reach > DetectorMetres && left > DetectorMetres) continue; // a bus on an island's track is no tram (#1568)
 
                     int turn = q.RequestedTurn >= 0 ? q.RequestedTurn : NextTurn(q, trav);
                     if (turn >= 0 && m_Network.Turns[turn].Intersection == d.Junction)
