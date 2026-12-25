@@ -1046,6 +1046,7 @@ def sungnyemun(m):
 
 
 EXTRA[SNM_ID] = attraction(capacity=5000, open_h=9, close_h=18, ticket=0, stay=30, outdoor=True, days="tue-sun")     # all estimates: OSM gives none
+EXTRA["sungnyemun-2008"] = "[attraction]\nnone = true\n"                                                             # fenced off until it was restored
 
 
 # ---- the city wall beside it, and its stages ----
