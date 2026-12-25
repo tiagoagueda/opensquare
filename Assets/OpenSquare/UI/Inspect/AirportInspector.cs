@@ -16,10 +16,12 @@ namespace OpenSquare.UI
     /// nothing in hand, shows its fuel as pictures — the tanks as full as they
     /// are, the days of cover lit out of those wanted, the day's demand beside what
     /// the pipelines and the road tankers bring (<see cref="AirportFuelPanel"/>) —
-    /// and its runways with how each pair works together. Numbers are on
+    /// its cargo (<see cref="AirportCargoPanel"/>, issue #1421), and its runways with
+    /// how each pair works together. Its truck docks and lorry yards, outside its
+    /// ground, open the same card. Numbers are on
     /// mouse-over. <see cref="InspectTarget.Id"/> is the airport's number. Read only.
     /// </summary>
-    public sealed class AirportInspector : IInspector
+    public sealed partial class AirportInspector : IInspector
     {
         public static readonly AirportInspector Instance = new AirportInspector();
 
@@ -35,7 +37,8 @@ namespace OpenSquare.UI
             distance = float.MaxValue;
             if (!MapSession.HasMap || float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
             Vector3 hit = ray.GetPoint(groundDistance);
-            if (AirportEditor.Book(em).FindAt(hit.x, hit.z) is not Airport a) return false;
+            AirportBook book = AirportEditor.Book(em);
+            if ((book.FindAt(hit.x, hit.z) ?? AirportCargoPlacing.LandsideAt(book, hit.x, hit.z)) is not Airport a) return false;
             target = new InspectTarget(Entity.Null, a.Number);
             // The ground itself: a plane, a vehicle or a station on it wins.
             distance = groundDistance + 0.5f;
@@ -54,6 +57,7 @@ namespace OpenSquare.UI
             view.GoTo(new float3(a.Runway.CentreX, a.Runway.Elevation, a.Runway.CentreZ));
             view.Lens(AirspaceOverlay.Id);
             if (a.Plan != null) Fuel(a, view);
+            if (a.Plan != null) Cargo(a, view);
             Runways(a, view);
         }
 
