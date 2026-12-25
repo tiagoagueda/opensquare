@@ -328,6 +328,12 @@ namespace OpenSquare.Commands
                 return Translations.T("{0} is the state's to build: ask the state for it.", Translations.T(blueprint.Name));
             }
 
+            if (paid && blueprint.Landmark?.Loss == true)
+            {
+                // TRANSLATORS: Why a landmark was not built (#1667): this is the state a fire or a war left it in, which nobody builds. {0} is its name
+                return Translations.T("{0} is what a loss left standing: nobody builds it.", Translations.T(blueprint.Name));
+            }
+
             // A landmark another stands in for is not built (#1665): a package's own version takes the shipped one's place.
             LandmarkBlueprints wholes = AssetCalendar.Landmarks(entityManager);
             if (wholes.GivesWay(Key, out BlueprintEntry instead))
