@@ -646,8 +646,8 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   `natural=dune` and `natural=beach` are sand in the cover, and Natural in
   the plan. A beach whose `surface` says something else than sand (pebbles,
   shingle, rock) is not, by the one rule the geology uses too
-  (`GeologyHints.IsSand`); it has no cover of its own and still counts as
-  woods. A forest planted on sand (`landuse=forest`) stays woods, also
+  (`GeologyHints.IsSand`): it is rock in the cover (issue #1652), drawn with a
+  boulder here and there. A forest planted on sand (`landuse=forest`) stays woods, also
   when it is an element of its own with the same outline; otherwise the
   smaller area wins where two overlap. Sand
   bears a bush here and there and no stand of trees
@@ -657,8 +657,14 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   changed, and land near it is worth more, as near other open land. An
   OSM beach draws no tourists by itself: only beach buildings of a package
   do ([ECONOMY.md](ECONOMY.md)).
-- **Maps imported before #1628** keep what they have: trees on their beaches
-  and dunes, until they are imported again. The game opens a finished map of
+- **Rock with and without trees** (issue #1652): a beach of pebbles holds no
+  stand of trees either. Its cells carry a mark (`LandCover.Treeless`) that
+  bare rock and scree do not: those keep thin stands on their poor soil, as
+  the rock of invented maps does, so games on maps imported before lose
+  none. Bare rock and scree mapped as multipolygon relations are imported
+  too; before, they stayed unplanned.
+- **Maps imported before #1628 or #1652** keep what they have: trees on their
+  beaches and dunes, or on those of pebbles, until they are imported again. The game opens a finished map of
   the same place as it is, so delete its folder first, or give the new one
   another name.
 
@@ -846,9 +852,12 @@ geological survey's map downloaded into `Cache/geology/` (EGDI 1:1 million
 for Europe, LNEG 1:500 000 for Portugal; `includeGeology: false` skips it). Lisbon builds this way in about three minutes on
 the first run; its land use alone is a 73 MB download, so very large maps
 will need the land-use query split into pieces. The answer is cached as
-`Cache/osm/landuse2_*.osm`; since #1628 it has the beaches, sand and dunes
+`Cache/osm/landuse3_*.osm`; since #1628 it has the beaches, sand and dunes
 mapped as multipolygon relations too (small: 1.2 MB over 45 by 50 km of
-Dubai, 32 kB round the Dune of Pilat). A `landuse_*.osm` from before is not
+Dubai, 32 kB round the Dune of Pilat), and since #1652 bare rock and scree
+(50 by 50 km of the Bernese Alps: 148 relations with 62,000 points, 7 % more
+than the 878,000 points of the land use and natural areas already asked for, about 3 MB).
+A `landuse_*.osm` or `landuse2_*.osm` from before is not
 read again and can be deleted, so the first import of its place afterwards
 downloads the land use anew, and with `-osoffline` needs `-osextract`. In game, the new-game
 screen's "A real place" tab does the same: point at a place, draw the

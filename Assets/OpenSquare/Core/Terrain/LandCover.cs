@@ -89,7 +89,8 @@ namespace OpenSquare.Core.Terrain
     {
         /// <summary>
         /// The layer a real map's import writes its land cover in (issue #956): a <see cref="LandCoverKind"/> + 1 a
-        /// cell, 0 where the map does not say. Maps imported before have none.
+        /// cell, 0 where the map does not say, with <see cref="Treeless"/> on beaches of pebbles (read it with
+        /// <see cref="KindOf"/>). Maps imported before have none.
         /// </summary>
         public const string LayerName = "cover";
 
@@ -115,12 +116,16 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Added to a cover cell whose ground bears no trees (issue #1651). Rock needs it: the rock of cliffs and cold
-        /// heights holds thin stands on its poor soil, fresh lava holds none. Sand never bears trees, with it or without.
+        /// heights, and what a real map calls bare rock or scree, holds thin stands on its poor soil; fresh lava and a
+        /// real map's beaches of pebbles (issue #1652) hold none. Sand never bears trees, with it or without.
         /// </summary>
         public const byte Treeless = 0x80;
 
         /// <summary>A cover cell of ground that bears no trees: its <see cref="LandCoverKind"/> + 1 and <see cref="Treeless"/>.</summary>
         public static byte TreelessCell(LandCoverKind kind) => (byte)(((byte)kind + 1) | Treeless);
+
+        /// <summary>What a cover cell shows, with or without <see cref="Treeless"/>; the cell must not be 0 (the map does not say).</summary>
+        public static LandCoverKind KindOf(byte cell) => (LandCoverKind)((cell & ~Treeless) - 1);
 
         /// <summary>
         /// The plan's class as trees see it (issue #1628), from the plan and a cell of the map's cover (a real map's

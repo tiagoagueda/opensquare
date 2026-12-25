@@ -93,7 +93,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ADuneFieldInAForestIsSandWithoutTrees()
         {
-            // Issue #1628: dunes mapped as a relation, the outline in two ways and a wooded hole in the middle, in a forest; a pebble beach apart.
+            // Issue #1628: dunes mapped as a relation, the outline in two ways and a wooded hole in the middle, in a forest; a pebble beach apart (#1652).
             MapDefinition d = Map();
             float2[] outer = Corners(float2.zero, 300f), inner = Corners(float2.zero, 100f);
             string body = Square(d, float2.zero, 800f, "<tag k=\"landuse\" v=\"forest\"/>") +
@@ -110,14 +110,33 @@ namespace OpenSquare.Tests
             Assert.That(cover.At(dunes), Is.EqualTo((byte)LandCoverKind.Sand + 1));
             Assert.That(cover.At(hole), Is.EqualTo((byte)LandCoverKind.Woods + 1));
             Assert.That(cover.At(forest), Is.EqualTo((byte)LandCoverKind.Woods + 1));
-            Assert.That(cover.At(pebbles), Is.EqualTo(0), "left out, as the geology leaves it out");
+            Assert.That(LandCover.KindOf(cover.At(pebbles)), Is.EqualTo(LandCoverKind.Rock));
             Assert.That(cover.At(beyond), Is.EqualTo(0));
 
             foreach (float2 p in new[] { dunes, hole, forest, pebbles }) Assert.That((LandUse)plan.At(p), Is.EqualTo(LandUse.Natural), "not building land");
             Assert.That(TerrainMap.TreePlanAt(plan, cover, dunes), Is.EqualTo((byte)LandUse.Unplanned), "no stand of trees on the sand");
+            Assert.That(TerrainMap.TreePlanAt(plan, cover, pebbles), Is.EqualTo((byte)LandUse.Unplanned), "nor on the pebbles");
             Assert.That(TerrainMap.TreePlanAt(plan, cover, hole), Is.EqualTo((byte)LandUse.Natural));
             Assert.That(TerrainMap.TreePlanAt(plan, cover, beyond), Is.EqualTo((byte)LandUse.Unplanned));
             Assert.That(TerrainMap.TreePlanAt(plan, null, dunes), Is.EqualTo((byte)LandUse.Natural), "a map imported without the layer stays as it was");
+        }
+
+        [Test]
+        public void ScreeMappedAsARelationIsRock()
+        {
+            // Issue #1652: a slope of scree mapped as a relation, with a wood in the hole. Its stands stay, as on scree mapped as a way.
+            MapDefinition d = Map();
+            string body = "<relation id=\"2\">" +
+                "<member type=\"way\" ref=\"3\" role=\"outer\">" + Nodes(d, Corners(float2.zero, 300f)) + "</member>" +
+                "<member type=\"way\" ref=\"5\" role=\"inner\">" + Nodes(d, Corners(float2.zero, 100f)) + "</member>" +
+                "<tag k=\"type\" v=\"multipolygon\"/><tag k=\"natural\" v=\"scree\"/></relation>" +
+                Square(d, float2.zero, 100f, "<tag k=\"natural\" v=\"wood\"/>");
+            using var plan = new CategoryLayer(LandUsePlan.LayerName, d, LandUsePlan.CellFactor, Load(d, body));
+            using var cover = new CategoryLayer(LandCover.LayerName, d, LandUsePlan.CellFactor, Load(d, body, cover: true));
+            float2 scree = new float2(200f, 0f);
+            Assert.That(cover.At(scree), Is.EqualTo((byte)LandCoverKind.Rock + 1));
+            Assert.That(cover.At(float2.zero), Is.EqualTo((byte)LandCoverKind.Woods + 1));
+            Assert.That(TerrainMap.TreePlanAt(plan, cover, scree), Is.EqualTo((byte)LandUse.Natural));
         }
 
         [Test]

@@ -124,8 +124,9 @@ their land cover is woods, heath, wetland or rock ([MAPS.md](../MAPS.md),
 "Woods, heath and rock on invented maps"), so they get stands as real maps
 do; heath, wetland and rock get stands too, on their poorer soil.
 
-The beaches and dunes of a real map hold no stands (issue #1628): where its
-`cover` layer says sand at a stand's centre, the stands, the tree cover and
+The beaches and dunes of a real map hold no stands (issue #1628, beaches of
+pebbles #1652): where its `cover` layer says sand, or rock marked
+`LandCover.Treeless`, at a stand's centre, the stands, the tree cover and
 the landslides' roots read the plan as unplanned (`TerrainMap.TreePlanAt`,
 `LandCover.TreePlan`).
 
