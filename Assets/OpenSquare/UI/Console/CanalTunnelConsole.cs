@@ -86,6 +86,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Console output of the canal tunnel command. {0} is its number; {1} metres of tunnel; {2}, {3} and {4} the largest boat's width, depth below and height above the water in metres
                 sb.AppendLine(Translations.T("Canal tunnel {0}: {1:0} m, for boats up to {2:0.0} m wide, {3:0.0} m deep and {4:0.0} m high.",
                     t.Number, LineTunnels.Total(em, e).metres, b.Beam, b.Draught, b.AirDraught)
+                    // TRANSLATORS: Console output after a canal tunnel's line: its works are still under way
                     + (LineTunnels.UnderConstruction(em, e) ? " " + Translations.T("Being dug.") : string.Empty));
             }
 
