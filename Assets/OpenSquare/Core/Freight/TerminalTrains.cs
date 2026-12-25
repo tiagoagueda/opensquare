@@ -35,11 +35,14 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// The train for a class. Goods of a class no wagon carries (their wagons or their place are gone) travel in the
-        /// service's own, so that none stay behind for good; but food never rides in a tank for anything else, nor anything
-        /// else in a food-grade tank: those go in containers.
+        /// service's own, so that none stay behind for good; but where that is a tank train only what its tanks are for: food
+        /// never rides in a tank for anything else, nor a liquid in a gas tank, nor boxes in any. Those go in containers.
         /// </summary>
         public TransitVehicleType Train(StockClass stock) =>
-            (StockClasses.IsValid(stock) ? m_Trains[(int)stock] : null) ?? (stock != StockClass.None && (stock == StockClass.FoodLiquid) != (Usual == StockClass.FoodLiquid) ? m_Spare : null) ?? Default;
+            (StockClasses.IsValid(stock) ? m_Trains[(int)stock] : null) ?? (stock == StockClass.None || SameTanks(stock, Usual) ? null : m_Spare) ?? Default;
+
+        static bool SameTanks(StockClass a, StockClass b) =>
+            StockClasses.WagonKind(a) == StockClasses.WagonKind(b) && (a == StockClass.FoodLiquid) == (b == StockClass.FoodLiquid);
 
         // The container train, for goods that may not ride in the service's own; null where the service's own has no tanks.
         TransitVehicleType m_Spare;

@@ -5643,7 +5643,8 @@ with these differences. Old yards keep everything above.
   the base game, so milk goes by road or rail. By road it is drawn in a
   food-grade tank lorry when one is loaded, else in a plain lorry. Food and
   other goods never use each other's tank wagons, not even for what is left
-  over when a wagon or a rack is gone: that goes in containers.
+  over when a wagon or a rack is gone: that goes in containers, as does
+  whatever else is left over where only tank trains run.
 - **Liquids and gas by rail** pass a rack of their product: oil and fuel,
   chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
   90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank

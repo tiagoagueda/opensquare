@@ -235,7 +235,12 @@ namespace OpenSquare.Tests
             Assert.That(oil.Usual, Is.EqualTo(StockClass.Oil));
             Assert.That(FreightTrains.CargoKindOf(oil.Default), Is.EqualTo("liquid"));
             Assert.That(FreightTrains.CargoKindOf(oil.Train(StockClass.FoodLiquid)), Is.EqualTo("container"), "milk goes in containers, not where fuel was");
-            Assert.That(oil.Train(StockClass.Livestock), Is.SameAs(oil.Default), "the rest as before");
+            Assert.That(FreightTrains.CargoKindOf(oil.Train(StockClass.Livestock)), Is.EqualTo("container"), "nor does anything else ride in a tank");
+            Assert.That(oil.Train(StockClass.None), Is.SameAs(oil.Default));
+            // The same where the trains are gas trains.
+            TerminalTrains gas = TerminalTrains.Of(m_Catalog, track, Racks(TankProduct.Gas), null, null, null);
+            Assert.That(gas.Usual, Is.EqualTo(StockClass.Gas));
+            Assert.That(FreightTrains.CargoKindOf(gas.Train(StockClass.Livestock)), Is.EqualTo("container"));
             // And what has no wagon of its own where the trains are milk trains.
             TerminalTrains milk = TerminalTrains.Of(m_Catalog, track, Racks(TankProduct.Food), null, null, null);
             Assert.That(milk.Usual, Is.EqualTo(StockClass.FoodLiquid));

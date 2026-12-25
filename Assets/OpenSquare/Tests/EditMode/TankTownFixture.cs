@@ -194,7 +194,7 @@ namespace OpenSquare.Tests
         public void CheckNothingLost() =>
             Assert.That(Carrier.OutKg + Carrier.ReleasedKg + AboardKg() + Carrier.Book.Waiting.Sum(c => c.MassKg) + Carrier.OnLorriesKg(), Is.EqualTo(Carrier.InKg));
 
-        /// <summary>No class is promised more than twice its cap, nor more lies there than its cap and one wagon load of rounding.</summary>
+        /// <summary>No class has more lying there and on its way than twice its cap.</summary>
         public void CheckRoom()
         {
             var uses = new List<TerminalUse>();
