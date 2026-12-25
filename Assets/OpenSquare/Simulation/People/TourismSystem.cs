@@ -166,11 +166,10 @@ namespace OpenSquare.Simulation.People
             List<float2> works = null;
             List<PlacedAsset> placed = PlacedAssets.All(em);
             // A landmark placed as one blueprint is one attraction, not one for each of its pieces (#1623).
-            HashSet<int> quiet = QuietUnits(em, catalog, placed);
+            Dictionary<int, AttractionSpec> wholes = WholeUnits(em, catalog, placed);
             foreach (PlacedAsset p in placed)
             {
-                if (quiet != null && quiet.Contains(p.Id)) continue;
-                AttractionSpec spec = LandmarkSpec(catalog, p.AssetKey);
+                if (wholes == null || !wholes.TryGetValue(p.Id, out AttractionSpec spec)) spec = LandmarkSpec(catalog, p.AssetKey);
                 if (spec == null) continue;
 
                 // Role interactions (#418): a structure closed for works (its roads under works across it) closes its visits too.
@@ -200,44 +199,48 @@ namespace OpenSquare.Simulation.People
             AssetAttraction.Of(catalog?.Find(assetKey)?.Definition);
 
         /// <summary>
-        /// The unit of a placed blueprint its visitors come to (#1623): the one whose asset draws the most
-        /// (<see cref="AttractionSpec.Points"/>), the first placed of equal ones; 0 when none of its units draws any.
-        /// The whole counts once, there; its other units' own visitor data counts for nothing while they are part of
-        /// it (docs/design/BLUEPRINTS.md, section 4.1).
+        /// A placed blueprint as the one attraction it is (#1623, <see cref="AssetAttraction.OfWhole"/>), with the unit
+        /// its visitors come to in <paramref name="lead"/> (0 for none). Its other units draw nobody by themselves while
+        /// they are part of it (docs/design/BLUEPRINTS.md, section 4.1).
         /// </summary>
-        public static int LeadUnit(AssetCatalog catalog, PlacedBlueprints.Record whole, List<PlacedAsset> placed)
+        public static AttractionSpec WholeSpec(AssetCatalog catalog, PlacedBlueprints.Record whole, List<PlacedAsset> placed, out int lead)
         {
-            int lead = 0;
-            double best = double.NegativeInfinity;
-            if (whole == null || placed == null) return 0;
+            lead = 0;
+            if (whole == null || placed == null) return null;
+            var ids = new List<int>();
+            var pieces = new List<AssetDefinition>();
             foreach (PlacedAsset p in placed) // by id
             {
                 if (!whole.Holds(p.Id)) continue;
-                AttractionSpec spec = LandmarkSpec(catalog, p.AssetKey);
-                if (spec == null || !(spec.Points > best)) continue;
-                best = spec.Points;
-                lead = p.Id;
+                ids.Add(p.Id);
+                pieces.Add(catalog?.Find(p.AssetKey)?.Definition);
             }
 
+            AttractionSpec spec = AssetAttraction.OfWhole(pieces, out int index);
+            if (index >= 0) lead = ids[index];
+            return spec;
+        }
+
+        /// <summary>The unit of a placed blueprint its visitors come to (<see cref="WholeSpec"/>); 0 when none of its units draws any.</summary>
+        public static int LeadUnit(AssetCatalog catalog, PlacedBlueprints.Record whole, List<PlacedAsset> placed)
+        {
+            WholeSpec(catalog, whole, placed, out int lead);
             return lead;
         }
 
-        /// <summary>The units of placed blueprints that are not their whole's <see cref="LeadUnit"/>; null when no blueprint is placed.</summary>
-        static HashSet<int> QuietUnits(EntityManager em, AssetCatalog catalog, List<PlacedAsset> placed)
+        /// <summary>Every unit of the placed blueprints with what it draws: the whole's terms at its lead, null at the others; null when no blueprint is placed.</summary>
+        static Dictionary<int, AttractionSpec> WholeUnits(EntityManager em, AssetCatalog catalog, List<PlacedAsset> placed)
         {
             List<PlacedBlueprints.Record> wholes = PlacedBlueprints.All(em);
             if (wholes.Count == 0) return null;
-            var quiet = new HashSet<int>();
+            var units = new Dictionary<int, AttractionSpec>();
             foreach (PlacedBlueprints.Record whole in wholes)
             {
-                int lead = LeadUnit(catalog, whole, placed);
-                foreach ((string _, int id) in whole.Units)
-                {
-                    if (id != lead) quiet.Add(id);
-                }
+                AttractionSpec spec = WholeSpec(catalog, whole, placed, out int lead);
+                foreach ((string _, int id) in whole.Units) units[id] = id == lead ? spec : null;
             }
 
-            return quiet;
+            return units;
         }
 
         /// <summary>The middle of every road segment closed whole for works (phased works leave it open), sorted for a stable answer.</summary>

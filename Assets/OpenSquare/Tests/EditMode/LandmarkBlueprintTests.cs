@@ -62,6 +62,42 @@ namespace OpenSquare.Tests
             OfLandmarks().Where(e => e.Blueprint.Landmark.StandsInFor.Contains(key)).OrderBy(e => e.Blueprint.Landmark.StandsInFor.Count).LastOrDefault()?.Key ?? key;
 
         [Test]
+        public void ThePiecesOpenToVisitorsSpeakForTheWhole()
+        {
+            // #1682: the bridge is the bigger draw by its size, but the viewpoint in its pier is what is visited.
+            static AssetDefinition Piece(string id, float height, string attraction)
+            {
+                string toml = "id = \"" + id + "\"\nname = \"" + id + "\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 40\ndepth_m = 400\nheight_m = " +
+                    height.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" + attraction;
+                return AssetDefinition.Parse(toml);
+            }
+
+            AssetDefinition bridge = Piece("bridge", 190f, "");
+            AssetDefinition viewpoint = Piece("viewpoint", 70f, "[attraction]\nkind = \"landmark\"\npoints = 60\ncapacity = 400\nopen = 10\nclose = 18\nticket = 6\nstay = 60\n");
+            AssetDefinition hall = Piece("hall", 10f, "[attraction]\nkind = \"museum\"\npoints = 20\ncapacity = 1200\nopen = 9\nclose = 17\nstay = 60\n");
+            AssetDefinition wall = Piece("wall", 30f, "[attraction]\nnone = true\n");
+
+            Core.Services.AttractionSpec one = AssetAttraction.OfWhole(new[] { bridge, viewpoint }, out int lead);
+            Assert.That(lead, Is.EqualTo(1));
+            Assert.That(one.CapacityPerDay, Is.EqualTo(400));
+            Assert.That(one.TicketCents, Is.EqualTo(600));
+
+            // Together they hold what each holds; the ticket is the average by places, the rest the lead's.
+            Core.Services.AttractionSpec both = AssetAttraction.OfWhole(new[] { wall, hall, bridge, viewpoint }, out lead);
+            Assert.That(lead, Is.EqualTo(3));
+            Assert.That(both.Points, Is.EqualTo(60));
+            Assert.That(both.CapacityPerDay, Is.EqualTo(1600));
+            Assert.That(both.TicketCents, Is.EqualTo(150));
+            Assert.That(AssetAttraction.Of(viewpoint).CapacityPerDay, Is.EqualTo(400), "the piece's own terms stay");
+
+            // Nobody says anything: by size. All shut: nobody comes.
+            Assert.That(AssetAttraction.OfWhole(new[] { wall, bridge }, out lead).Points, Is.EqualTo(AssetAttraction.Of(bridge).Points));
+            Assert.That(lead, Is.EqualTo(1));
+            Assert.That(AssetAttraction.OfWhole(new[] { wall }, out lead), Is.Null);
+            Assert.That(lead, Is.EqualTo(-1));
+        }
+
+        [Test]
         public void EveryLandmarkIsAUnitOfOneBlueprint()
         {
             var holds = new Dictionary<string, List<string>>();
