@@ -158,6 +158,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Surface = spec.Surface,
                         Allowed = allowed,
                         AccessOnly = Core.Traffic.LorryBans.AccessOnlyOn(allowed, seg.Lorries),
+                        MaxHeight = seg.Decks != null ? seg.Decks.HeightLimit : 0f, // #1679
                         Vehicles = spec.Vehicles, // issue #926
                         Turns = spec.Turns,
                         Change = spec.Change, // issue #566

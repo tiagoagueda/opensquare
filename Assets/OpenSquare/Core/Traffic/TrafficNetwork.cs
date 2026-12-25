@@ -378,6 +378,15 @@ namespace OpenSquare.Core.Traffic
         public VehicleClasses AccessOnlyFor { get; internal set; }
 
         /// <summary>
+        /// The tallest vehicle that fits on this lane, metres; 0 for no limit (#1679, a tunnel with two decks). Lorries and
+        /// buses are closed out of it by class; fire engines and other tall service vehicles, which drive as cars, by this.
+        /// </summary>
+        public float MaxHeight { get; internal set; }
+
+        /// <summary>Whether a fire engine or a refuse lorry fits: some 3.3 m high, with a little room over it.</summary>
+        public bool FitsTall => MaxHeight <= 0f || MaxHeight >= 3.5f;
+
+        /// <summary>
         /// Time gap road vehicles keep on this lane against the open road (1; longer in
         /// tunnels, from <c>TunnelRules.HeadwayBp</c>). Multiplies the weather's factor.
         /// </summary>
@@ -1488,6 +1497,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].AccessOnlyFor = accessOnly;
             m_Network.ClosedClasses |= accessOnly;
         }
+
+        /// <summary>Limits the height of the vehicles on a lane, metres (<see cref="Lane.MaxHeight"/>).</summary>
+        public void SetLaneMaxHeight(int lane, float metres) => m_Network.LaneList[lane].MaxHeight = metres;
 
         /// <summary>Keeps bicycles off a lane (<see cref="Lane.NoBikes"/>).</summary>
         public void SetNoBikes(int lane, bool noBikes = true) => m_Network.LaneList[lane].NoBikes = noBikes;

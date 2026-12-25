@@ -82,7 +82,7 @@ A plan is refused when the tunnel is too short or too steep for this at both end
 
 `DeckLayout` (`Core/Underground/TunnelDecks.cs`) holds the lines of both decks. `LaneNetworkBuilder` puts the lanes on them (`NetLane.Path`), once, when the lanes are rebuilt; traffic, picking, arrows and the drawn road read them from there. `LaneNetwork.Decks` has them by segment. A tunnel of several segments, as under a river, is laid out as one.
 
-Lorries and buses do not route through: their lanes are closed to them as by a lorry ban. Vans count as cars and fit. Every heavy vehicle is taken to be over the limit, fire engines too. `TunnelDecks.HeightLine` gives the line for a card; the road inspector and `tunnel` in the console show it.
+Lorries and buses do not route through: their lanes are closed to them as by a lorry ban. Vans count as cars and fit. Every heavy vehicle is taken to be over the limit; fire engines and refuse lorries, which drive as cars, go round by the lane's own height limit (`Lane.MaxHeight`). `TunnelDecks.HeightLine` gives the line for a card; the road inspector and `tunnel` in the console show it.
 
 ## A road built by the state
 
@@ -90,6 +90,6 @@ A request to the state keeps the whole tunnel wish, the dig method and the bore 
 
 ## Limits
 
-- The two mouths are priced as the rest of the tunnel, though they are wider while the carriageways are side by side, and the check against other tunnels does not know that width.
+- The mouths are wider while the carriageways are side by side: that width is priced and kept clear of other tunnels.
 - The median and the shoulders end at the mouths; inside, each deck has only its lanes.
 - There is no road sign for the height limit, only the line.

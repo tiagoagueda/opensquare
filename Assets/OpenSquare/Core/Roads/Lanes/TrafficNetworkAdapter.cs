@@ -172,6 +172,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         builder.SetLaneOpenTo(trafficLane[i], VehicleClasses.Motorcycle);
                     }
 
+                    if (lane.MaxHeight > 0f) builder.SetLaneMaxHeight(trafficLane[i], lane.MaxHeight); // #1679
+
                     // Lorries drive in only to reach a place on a road banned to through lorries (issue #167, LorryBans).
                     VehicleClasses accessOnly = ClassesOf(lane.AccessOnly & lane.Allowed) & ~VehicleClasses.Bike;
                     if (accessOnly != VehicleClasses.None)

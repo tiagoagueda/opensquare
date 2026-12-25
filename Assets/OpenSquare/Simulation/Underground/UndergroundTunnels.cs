@@ -773,6 +773,11 @@ namespace OpenSquare.Simulation.Underground
 
                         along += piece;
                     }
+
+                    if (bores.Decks > 1)
+                    {
+                        WideMouths(owner, profile, first, last, cross, bores, first > 0 || PortalAtEnd(em, e, false), last < profile.Length - 1 || PortalAtEnd(em, e, true), into);
+                    }
                 }
             }
         }
@@ -1039,6 +1044,8 @@ namespace OpenSquare.Simulation.Underground
                     run.Cost = design.CostCents / 100.0;
                     run.EquipmentCost = design.Equipment.CostCents / 100.0;
                     run.PortalsCost = design.Equipment.PortalsCents / 100.0;
+                    float wider = WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, null);   // two decks (#1679)
+                    if (wider > 0f && run.Length > 0.0) run.Cost += (run.Cost - run.EquipmentCost) / run.Length * wider;
                 }
 
                 // Joining a tunnel already built below ground: the junction's chamber (#1153).
@@ -1053,6 +1060,8 @@ namespace OpenSquare.Simulation.Underground
                 {
                     Volumes(owner, profile[k - 1], profile[k], design.Section, volumes);
                 }
+
+                WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, volumes);
 
                 // A railway through a station box at its rails' level, between its platforms, is the
                 // station's own track (#16): laid later, or extended from track ending there.

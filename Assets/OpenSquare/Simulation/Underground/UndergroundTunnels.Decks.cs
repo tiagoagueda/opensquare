@@ -111,6 +111,46 @@ namespace OpenSquare.Simulation.Underground
             return decked > 1 ? TunnelDecks.NoJunction : null;
         }
 
+        /// <summary>
+        /// The room a two-deck tunnel takes by its mouths, where the carriageways are still side by side (#1679): the
+        /// envelopes of the pieces of <paramref name="profile"/> there go into <paramref name="into"/> (null: none are
+        /// wanted), over the tunnel's own. Returns the metres of tunnel of the usual width that dig as much ground more.
+        /// </summary>
+        static float WideMouths(UndergroundOwner owner, float3[] profile, int first, int last, CrossSection road, in TunnelSection bores,
+            bool opensAtStart, bool opensAtEnd, List<UndergroundVolume> into)
+        {
+            if (bores.Decks < 2 || !opensAtStart && !opensAtEnd || !TunnelDecks.TryCarriageways(road, out Carriageways c)) return 0f;
+            var pieces = new List<(float Length, float Grade)>();
+            for (int k = first + 1; k <= last; k++)
+            {
+                float metres = math.distance(profile[k - 1].xz, profile[k].xz);
+                if (metres > 0.01f) pieces.Add((metres, (profile[k].y - profile[k - 1].y) / metres));
+            }
+
+            TunnelRules rules = TunnelRules.Current;
+            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, c, TunnelDecks.SpeedKmh(road, rules.DoubleDeckSpeedLimitKmh), rules.RoadMaxGrade);
+            float left = math.min(road.LaneEdges(c.LowerFirst).x, road.LaneEdges(c.UpperFirst).x), right = math.max(road.LaneEdges(c.LowerLast).y, road.LaneEdges(c.UpperLast).y);
+            float wide = right - left + 2f * bores.Lining, usual = bores.TotalWidth, middle = (left + right) * 0.5f;
+            if (wide <= usual) return 0f;
+            float start = opensAtStart ? runs.RiseStart + runs.Move : 0f, end = opensAtEnd ? runs.RiseEnd + runs.Move : 0f, along = 0f;
+            for (int k = first + 1; k <= last && into != null; k++)
+            {
+                float3 a = profile[k - 1], b = profile[k];
+                float metres = math.distance(a.xz, b.xz);
+                bool near = along < start || along + metres > runs.Length - end;
+                along += metres;
+                if (!near || metres <= 0.01f) continue;
+                float2 way = (b.xz - a.xz) / metres;
+                float2 o = new float2(way.y, -way.x) * middle;
+                into.Add(new UndergroundVolume(owner, new Vector3(a.x + o.x, a.y + bores.CentreAbove, a.z + o.y), new Vector3(b.x + o.x, b.y + bores.CentreAbove, b.z + o.y),
+                    wide * 0.5f, bores.OuterHeight * 0.5f));
+            }
+
+            // Moving across, it narrows evenly to the usual width.
+            float full = (opensAtStart ? runs.RiseStart + 0.5f * runs.Move : 0f) + (opensAtEnd ? runs.RiseEnd + 0.5f * runs.Move : 0f);
+            return math.min(full, runs.Length) * (wide / usual - 1f);
+        }
+
         /// <summary>The lengths and grades of a route, piece by piece.</summary>
         static List<(float Length, float Grade)> Pieces(List<Vector3> route)
         {

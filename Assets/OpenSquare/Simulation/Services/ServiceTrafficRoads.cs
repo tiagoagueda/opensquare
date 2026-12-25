@@ -75,6 +75,16 @@ namespace OpenSquare.Simulation.Services
             if (sim != null)
             {
                 sim.TripEnded += OnTripEnded;
+                // A lane filter is not saved: heavy vehicles on the road get theirs back (#1679).
+                for (int a = 0; a < sim.Agents.Count; a++)
+                {
+                    TrafficAgent agent = sim.Agents[a];
+                    if (!agent.Finished && agent.Profile.LaneFilter == null && agent.Profile.Length >= AgentProfile.HeavyFromLength && m_Dispatcher.VehicleOfAgent(agent.Id) != null)
+                    {
+                        agent.Profile.LaneFilter = FitsTall;
+                    }
+                }
+
                 sim.IsEmergency = m_Dispatcher.IsEmergency; // blue lights: signal pre-emption, others give way (issue #157)
             }
         }
@@ -125,6 +135,9 @@ namespace OpenSquare.Simulation.Services
             return -1;
         }
 
+        /// <summary>The lanes of fire engines and refuse lorries: they drive as cars, so no lorry rule keeps them out of a low tunnel (#1679).</summary>
+        static readonly System.Func<Lane, bool> FitsTall = lane => lane.FitsTall;
+
         /// <summary>The traffic profile of a service's vehicles: its length, top speed, role and model; heavy from 7.5 m.</summary>
         public AgentProfile ProfileOf(ServiceVehicles v)
         {
@@ -140,6 +153,7 @@ namespace OpenSquare.Simulation.Services
                 Headway = heavy ? 1.6f : 1.2f,
                 Role = string.IsNullOrEmpty(v.Kind) ? null : v.Kind,
                 AssetKey = string.IsNullOrEmpty(v.Asset) ? null : v.Asset,
+                LaneFilter = heavy ? FitsTall : null,
             };
             m_Profiles[v] = p;
             return p;
