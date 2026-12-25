@@ -39,7 +39,7 @@ warm = [[3.0, 1.0, 18.65], [-3.0, 1.0, 18.65], [0.0, 32.0, 16.65]]
 
 [attraction]
 kind = "landmark"
-points = 200
+points = 170
 capacity = 700
 open = 10.0
 close = 19.0

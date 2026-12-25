@@ -165,7 +165,13 @@ namespace OpenSquare.Tests
             var alone = assets.LocatedOn(Lat, Lon, Wide, Wide).Where(a => !stoodIn.Contains(a.Asset.Key)).Select(a => a.Asset.Definition.Id).ToList();
             Assert.That(alone, Is.Empty);
             Assert.That(standing.Select(s => s.Entry.Key), Does.Contain(Pack + "/blueprints/torre-vasco-da-gama"));
-            Assert.That(standing.Sum(s => s.Units.Count), Is.EqualTo(assets.LocatedOn(Lat, Lon, Wide, Wide).Count), "each located asset stands once");
+            List<uint> units = standing.SelectMany(s => s.Units).Select(u => u.Asset.Key).ToList();
+            Assert.That(units, Is.Unique, "each located asset stands once");
+
+            // What does not stand belongs to an earlier or later stage of something that does (#1682), as the bridge of 1966.
+            var left = assets.LocatedOn(Lat, Lon, Wide, Wide).Where(a => !units.Contains(a.Asset.Key)).Select(a => a.Asset.FullId).ToList();
+            Assert.That(left, Is.SubsetOf(standing.SelectMany(s => s.Entry.Blueprint.Landmark.StandsInFor)
+                .Select(blueprints.Find).Where(e => e != null).SelectMany(e => e.Blueprint.Units).Select(u => u.Asset)));
         }
 
         [Test]

@@ -87,8 +87,8 @@ struts, hangers, bents, terraces) is stylised.
   394608567, 357.2 m long on 134.7 degrees, start_date 1917), the two towers it ends in (ways 1016643613 and
   1016643614, 41.6 by 27.9 m and 44.3 by 27.1 m, their inner faces 302 m apart) and the tracks across it: the
   Northeast Corridor's two (ways 5700380 and 127843274: gauge 1435, electrified=contact_line, 12 500 V 60 Hz, 60 mph)
-  and CSX's Fremont Industrial Track beside them (way 340283559: gauge 1435, electrified=no, 10 mph). The model is the
-  arch and its towers, from one tower's outer face to the other's; the viaducts either side are left for #925. From
+  and CSX's Fremont Industrial Track beside them (way 340283559: gauge 1435, electrified=no, 10 mph). The main model is
+  the arch and its towers, from one tower's outer face to the other's; the viaducts either side are pieces of their own. From
   the engineering press: the trusses 60 ft apart, the floor 93 ft wide and a rise of 1 in 4.5 (Structure Magazine,
   structuremag.org, "Gustav Lindenthal's New York City Hell Gate Bridge"), 135 ft of clearance (Wikipedia), towers of
   76 m (Structurae; Amtrak's history says 220 ft, 67 m). OSM's tracks lie 2.3 m to one side of the outline's middle:
@@ -96,6 +96,17 @@ struts, hangers, bents, terraces) is stylised.
   the trusses' depth (12 m at the crown, 42 m at the towers), the towers' openings and mouldings, the colour
   (falu_red), the overhead line's portals. Disagreements: the span, OSM 302 m between the towers' faces, Wikidata 310
   m (OSM's taken); the year, OSM 1917, Wikidata 1916.
+  Its approaches (read 25 December 2026), five pieces to where the tracks reach an embankment in Queens and, in the Bronx,
+  where OSM's viaduct ends (4.9 km with the arch; the whole work is 17,000 ft, Wikipedia): the lines are OSM's tracks (ways
+  340283552, 5703514 and 127843299 in Queens; 5703125, 1025016754 to 1025016759, 5671149 and 127843340 the other way) and its
+  outline (way 1256780010). From Wikipedia and the Structure Magazine: the Wards Island viaduct of thirty girder spans of 86 to
+  93 ft on arched concrete piers up to 120 ft high; the Little Hell Gate Bridge, 1,154 ft in four inverted bowstring spans,
+  its trusses 52 ft apart and 50 ft deep, on pairs of round columns 25 ft thick; the Randalls Island viaduct of 24 spans of 80
+  to 87 ft; the Bronx Kill Bridge, two spans in 350 ft. Structurae: its trusses are subdivided Warrens, its end blocks of stone with
+  round-arched openings (drawn as recesses). Estimated: the rails' levels away from the arch (an even grade), the ground
+  (10 m elevation data), the piers' exact places (kept clear of OSM's streets, three spans of 45 to 57 m over the Grand Central
+  Parkway and wide crossings), the girders' depth (2.4 m), the freight track's place across the floor. The skew of the Little
+  Hell Gate's piers is left out. The first trains ran in March 1917. The fourth track, gone since, is not drawn.
 - Chrysler Building, New York (1930; Wikidata Q11274): 318.9 m to the spire's tip (Wikidata, which also gives 282 m,
   the roof). OSM: the outline (way 42500770, 63.1 by 63.8 m, building:use=office) and its building parts, whose
   outlines and heights give the setbacks: 15 m in front and behind, 50, 70, 80 and 90 m on each side (ways 260904071,
@@ -138,8 +149,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lerp_table, move, rows  # noqa: E402
-from track_sleepers import sleepers_z  # noqa: E402
+from lowpoly import Mesh  # noqa: E402
+from landmark_kit import GAME_PER_DEGREE, Kit, coord, lerp_table, move, rows  # noqa: E402
+from track_sleepers import sleepers, sleepers_z  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -152,6 +164,7 @@ PACK = dict(
     comment="Unique landmarks of the United States, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},
 )
 
 LIGHTS = {}
@@ -1301,6 +1314,588 @@ register_piece(
     "Northeast Corridor crosses it on two electrified tracks, with a freight track beside them.",
     "Hell Gate Bridge", "way/394608567", HG_LINE, 0.0, HG_LINE.length, hg_model, hg_tables,
     dict(rail_speed_kmh=97, datum="sea"), jobs=10)
+
+
+# ---- the viaducts either side ---------------------------------------------------------------------------------------
+# Curved, so each is swept along a line: drawn straight, one stretch between two nodes at a time, and each stretch laid
+# on the line's chord there. Everything is told by the station t: metres from the arch bridge's end, negative towards the
+# Bronx, positive into Queens; x is to the right of one who goes to Queens, as in the bridge's own model.
+# The lines are the tracks' (OSM), in metres right of HG_AT and along HG_HEADING, from the bridge's ends outwards.
+
+HV_WEST = [(-1.1, -185.8), (-1.3, -199.5), (-1.4, -222.5), (-5.0, -277.7), (-14.5, -333.6), (-28.2, -383.4), (-48.2, -436.5), (-71.3, -488.8),
+           (-98.0, -531.0), (-127.7, -566.5), (-163.0, -605.2), (-213.1, -648.8), (-257.3, -679.9), (-303.7, -706.2), (-361.0, -729.8),
+           (-418.1, -747.1), (-507.2, -764.2), (-671.9, -789.7), (-850.1, -820.4), (-985.8, -843.5), (-1044.3, -852.4), (-1103.4, -859.3),
+           (-1163.0, -864.3), (-1224.9, -867.4), (-1280.7, -868.4), (-1338.3, -867.1), (-1424.5, -862.7), (-1584.9, -852.2),
+           (-1870.2, -834.8), (-1932.6, -832.2), (-1971.7, -834.5), (-2215.3, -865.3), (-2312.9, -877.7), (-2408.8, -890.6)]
+HV_NEC = [(-1700.0, -851.0), (-1825.0, -842.9), (-1870.7, -840.6), (-1908.1, -843.0), (-1992.2, -853.5), (-2118.0, -870.3), (-2235.8, -884.8),
+          (-2343.9, -899.0), (-2405.6, -906.8)]     # the middle of the corridor's two tracks, where they leave the freight track's side
+HV_QUEENS = [(-1.0, 171.4), (-0.9, 200.3), (-2.6, 746.8), (-1.9, 774.3), (1.2, 866.1), (16.9, 1021.6), (33.7, 1126.0), (56.9, 1238.1),
+             (79.7, 1327.7), (116.2, 1449.3), (146.6, 1533.3), (209.7, 1699.2), (303.0, 1955.6)]
+HV_FREIGHT_X, HV_MAIN_X = -2.3, 4.1              # the tracks beside the structure's middle (OSM: the outline, way 1256780010)
+HV_HALF = 9.7                                    # the floor's half width (the outline: 18 to 20 m)
+HV_BLEND = 120.0                                 # from the bridge's axis to the viaduct's
+HV_LEVELS = [(-2763.3, 14.8), (-2215.0, 20.5), (-1866.0, 25.0), (-1759.0, 26.3), (-1160.0, 33.6), (-808.0, 37.3), (0.0, 44.5),
+             (1010.0, 37.0), (1830.0, 31.0)]     # the rails (estimate: an even grade over the known piers and streets)
+HV_GROUND = [(-2763.0, 6.0), (-2100.0, 6.0), (-1951.0, 4.0), (-1898.0, 0.0), (-1845.0, 4.0), (-1500.0, 6.0), (-1100.0, 6.0), (-850.0, 4.0),
+             (-800.0, 9.0), (-400.0, 8.0), (0.0, 6.0), (30.0, 12.0), (750.0, 14.0), (950.0, 21.0), (1650.0, 20.0), (1830.0, 23.0)]
+HV_LITTLE = (-1194.0, -842.0)                    # the bridge over the Little Hell Gate: four spans of 88 m
+HV_KILL = (-1951.0, -1845.0)                     # the bridge over the Bronx Kill: two spans of 53 m
+HV_FORK = -2266.0                                # where the two viaducts in the Bronx begin
+HV_GIRDER = 4.0                                  # from the rails to the plate girders' underside
+
+
+class HvLine:
+    """A line through points, smoothed over 25 m either way, by the distance s along them; way: -1 if s runs to the Bronx."""
+
+    def __init__(self, pts, way):
+        self.pts, self.way, self.cum = pts, way, [0.0]
+        for a, b in zip(pts, pts[1:]):
+            self.cum.append(self.cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+    def raw(self, s):
+        k = 0
+        while k < len(self.pts) - 2 and s > self.cum[k + 1]:
+            k += 1
+        a, b, f = self.pts[k], self.pts[k + 1], (s - self.cum[k]) / (self.cum[k + 1] - self.cum[k])
+        return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+
+    def at(self, s):
+        ps = [self.raw(s + 5.0 * k) for k in range(-5, 6)]
+        return math.fsum(p[0] for p in ps) / 11, math.fsum(p[1] for p in ps) / 11
+
+    def beside(self, s, off):
+        (xa, za), (xb, zb) = self.at(s - 2.0), self.at(s + 2.0)
+        d = math.hypot(xb - xa, zb - za) * self.way
+        x, z = self.at(s)
+        return x + off * (zb - za) / d, z - off * (xb - xa) / d
+
+
+def hv_ease(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3 - 2 * u)
+
+
+def hv_path(line, off, start, run):
+    """The structure's middle as a function of the distance from its start: from the point `start` in the direction `run`
+    (both in the frame of HG_AT) to `off` right of the line, eased over HV_BLEND."""
+    def f(s):
+        x, z = line.beside(s, off)
+        w = hv_ease(s / HV_BLEND)
+        jx, jz = start[0] + run[0] * s, start[1] + run[1] * s
+        return jx + (x - jx) * w, jz + (z - jz) * w
+    return f
+
+
+def hv_node(path, way, s, t, kind, first=None):
+    """A node: its place on the globe, the bearing the structure has there, and what stands under it."""
+    if first is not None and s == 0.0:
+        lat, lon, brg = first
+    else:
+        x, z = path(s)
+        (xa, za), (xb, zb) = path(max(s - 3.0, 0.0)), path(s + 3.0)
+        brg = HG_HEADING + math.degrees(math.atan2((xb - xa) * way, (zb - za) * way))
+        h = math.radians(HG_HEADING)
+        lat, lon = move(HG_AT[0], HG_AT[1], z * math.sin(h) + x * math.cos(h), z * math.cos(h) - x * math.sin(h))
+    return dict(lat=lat, lon=lon, brg=brg, t=t, kind=kind, y=lerp_table(HV_LEVELS, t), left=-HV_HALF, right=HV_HALF,
+                freight=HV_FREIGHT_X, main=HV_MAIN_X)
+
+
+def hv_game_point(node, x):
+    """The place on the game's map x metres right of a node."""
+    b = math.radians(node["brg"])
+    return (node["lat"] - x * math.sin(b) / GAME_PER_DEGREE,
+            node["lon"] + x * math.cos(b) / (GAME_PER_DEGREE * math.cos(math.radians(node["lat"]))))
+
+
+def hv_bridge_end(way):
+    """The end of the arch bridge's floor on the game's map, to start a viaduct from."""
+    loc = next(a for a in PACK["assets"] if a["id"] == HG_ID)["location"]
+    sx, sz = SHIFTS[HG_ID]
+    h, right, ahead = math.radians(loc["heading_deg"]), sx, way * HG_HALF_LEN - sz
+    return (loc["latitude"] + (ahead * math.cos(h) - right * math.sin(h)) / GAME_PER_DEGREE,
+            loc["longitude"] + (ahead * math.sin(h) + right * math.cos(h)) / (GAME_PER_DEGREE * math.cos(math.radians(loc["latitude"]))),
+            loc["heading_deg"])
+
+
+class Swept:
+    """A model drawn in stretches along nodes, in the axes of its own chord and the game's metres."""
+
+    def __init__(self, nodes, heading, mid, lat):
+        self.m, self.nodes = Mesh(), nodes
+        h, k = math.radians(heading), GAME_PER_DEGREE * math.cos(math.radians(lat))
+        self.p, self.n = [], []
+        for q in nodes:
+            e, n = (q["lon"] - mid[1]) * k, (q["lat"] - mid[0]) * GAME_PER_DEGREE
+            self.p.append((e * math.cos(h) - n * math.sin(h), e * math.sin(h) + n * math.cos(h)))
+            a = math.radians(q["brg"] - heading)
+            self.n.append((math.cos(a), -math.sin(a)))            # to the right of the structure there
+
+    def _lay(self, tmp, place):
+        for mat, (pos, nor, idx) in tmp.parts.items():
+            P, N, I = self.m.parts.setdefault(mat, ([], [], []))
+            base = len(P)
+            for (x, y, z), (a, b, c) in zip(pos, nor):
+                (px, pz), (nx, nz) = place(x, z)
+                P.append((round(px, 4) + 0.0, y, round(pz, 4) + 0.0))
+                N.append((round(a * nx - c * nz, 6) + 0.0, b, round(a * nz + c * nx, 6) + 0.0))
+            I.extend(base + i for i in idx)
+
+    def stretch(self, i, draw):
+        """draw(mesh, a, b, length): from node i (z = 0) to the next (z = length)."""
+        a, b = self.nodes[i], self.nodes[i + 1]
+        length = b["t"] - a["t"]
+        (ax, az), (bx, bz), (na, ma), (nb, mb) = self.p[i], self.p[i + 1], self.n[i], self.n[i + 1]
+        tmp = Mesh()
+        draw(tmp, a, b, length)
+
+        def place(x, z):
+            u = z / length
+            n, k = na + (nb - na) * u, ma + (mb - ma) * u
+            return (ax + (bx - ax) * u + x * n, az + (bz - az) * u + x * k), (n, k)
+        self._lay(tmp, place)
+
+    def stand(self, i, draw):
+        """draw(mesh, node): something that stands at node i, z along the structure."""
+        (px, pz), (n, k) = self.p[i], self.n[i]
+        tmp = Mesh()
+        draw(tmp, self.nodes[i])
+        self._lay(tmp, lambda x, z: ((px + x * n - z * k, pz + x * k + z * n), (n, k)))
+
+    def point(self, x, t):
+        ts = [q["t"] for q in self.nodes]
+        i = 0
+        while i < len(ts) - 2 and t > ts[i + 1]:
+            i += 1
+        u = (t - ts[i]) / (ts[i + 1] - ts[i])
+        f = lambda a, b: a + (b - a) * u
+        return (f(self.p[i][0], self.p[i + 1][0]) + x * f(self.n[i][0], self.n[i + 1][0]),
+                f(self.p[i][1], self.p[i + 1][1]) + x * f(self.n[i][1], self.n[i + 1][1]))
+
+
+def hv_register(pid, name, description, osm, nodes, draw, tables, structure):
+    """A piece of the viaducts between the first and the last of its nodes (t rising, towards Queens)."""
+    a, b = nodes[0], nodes[-1]
+    mid = ((a["lat"] + b["lat"]) / 2, (a["lon"] + b["lon"]) / 2)
+    heading = round(bearing((a["lat"], a["lon"]), (b["lat"], b["lon"])), 2)
+    h = math.radians(heading)
+
+    def make(m, lat):
+        s = Swept(nodes, heading, mid, lat)
+        draw(s)
+        m.parts.update(s.m.parts)
+        finish(m, pid)
+        return s
+
+    lat = mid[0]
+    for _ in range(2):                                   # the game measures by the latitude of the model's own place
+        s = make(Mesh(), lat)
+        sx, sz = SHIFTS[pid]
+        k = GAME_PER_DEGREE * math.cos(math.radians(lat))
+        lat, lon = mid[0] + (sz * math.cos(h) + sx * math.sin(h)) / GAME_PER_DEGREE, mid[1] + (sz * math.sin(h) - sx * math.cos(h)) / k
+
+    def at(x, t):
+        px, pz = s.point(x, t)
+        return -px - sx + 0.0, pz - sz
+
+    EXTRA[pid] = tables(at, nodes)
+    final = lat
+    PACK["assets"].append(dict(
+        id=pid, name=name, description=description, type="landmark", zones=[], storeys=1, households=0, jobs=0,
+        visitors=0, basement_levels=0, depth_m=10.0, footing=None, icon="landmark", centred=False, recentre=False,
+        build=lambda m: make(m, final) and None, real_name="Hell Gate Bridge",
+        location=dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm), broadcast=None, structure=structure))
+
+
+def hv_slab(m, mat, a, b, length, xa, xb, y0, y1):
+    """A box along a stretch: from xa[0] to xa[1] at its start and xb at its end, y0 to y1 above the rails."""
+    ya, yb = a["y"], b["y"]
+    p = [(xa[0], ya + y0, 0.0), (xa[1], ya + y0, 0.0), (xb[1], yb + y0, length), (xb[0], yb + y0, length),
+         (xa[0], ya + y1, 0.0), (xa[1], ya + y1, 0.0), (xb[1], yb + y1, length), (xb[0], yb + y1, length)]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def hv_tracks(q):
+    out = [] if q["freight"] is None else [q["freight"]]
+    return out if q["main"] is None else out + [q["main"] - 2.0, q["main"] + 2.0]
+
+
+def hv_floor(m, a, b, length):
+    """The ballasted floor with its parapets, railings, tracks and contact wires."""
+    red = "falu_red"
+    span = lambda da, db: ((a["left"] + da, a["right"] - db), (b["left"] + da, b["right"] - db))
+    hv_slab(m, "concrete_dark", a, b, length, *span(0.3, 0.3), -1.6, -0.5)
+    hv_slab(m, "gravel", a, b, length, *span(1.3, 1.3), -0.5, -0.2)
+    for side, s in (("left", 1), ("right", -1)):
+        strip = lambda d0, d1: (tuple(sorted((a[side] + s * d0, a[side] + s * d1))), tuple(sorted((b[side] + s * d0, b[side] + s * d1))))
+        hv_slab(m, "concrete", a, b, length, *strip(0.0, 0.4), -1.75, 0.0)
+        for h in (0.55, 1.05):
+            hv_slab(m, red, a, b, length, *strip(0.14, 0.24), h - 0.05, h + 0.05)
+        n = max(1, int(round(length / 9.0)))
+        for k in range(n):
+            u = (k + 0.5) / n
+            x, y = a[side] + (b[side] - a[side]) * u + s * 0.19, a["y"] + (b["y"] - a["y"]) * u
+            m.box(red, x - 0.06, x + 0.06, y, y + 1.1, u * length - 0.06, u * length + 0.06)
+    for ta, tb in zip(hv_tracks(a), hv_tracks(b)):
+        for r in (-0.7525, 0.7525):
+            hv_slab(m, "steel", a, b, length, (ta + r - 0.04, ta + r + 0.04), (tb + r - 0.04, tb + r + 0.04), -0.18, 0.0)
+        at = lambda s, x: (ta + (tb - ta) * s / length + x, a["y"] + (b["y"] - a["y"]) * s / length - 0.17, s)
+        sleepers(m, at, 0.0, length, 1.6)
+    if a["main"] is not None:
+        for d in (-2.0, 2.0):
+            for h in (5.6, 6.6):
+                hv_slab(m, "iron", a, b, length, (a["main"] + d - 0.03, a["main"] + d + 0.03), (b["main"] + d - 0.03, b["main"] + d + 0.03), h, h + 0.06)
+
+
+def hv_girders(m, a, b, length):
+    """The plate girders under the floor, tied by a cross frame at each end of the stretch."""
+    wide = a["right"] - a["left"] > 14.0
+    for u in (0.0, 1.0, 1 / 3, 2 / 3) if wide else (0.0, 1.0):
+        xa, xb = (q["left"] + 1.7 + u * (q["right"] - q["left"] - 3.4) for q in (a, b))
+        inner = 0.0 < u < 1.0                             # the inner ones without their flanges
+        hv_slab(m, "falu_red", a, b, length, (xa - 0.18, xa + 0.18), (xb - 0.18, xb + 0.18), -HV_GIRDER + (0.0 if inner else 0.15), -1.6)
+        if inner:
+            continue
+        hv_slab(m, "falu_red", a, b, length, (xa - 0.45, xa + 0.45), (xb - 0.45, xb + 0.45), -HV_GIRDER, -HV_GIRDER + 0.15)
+    for z in (length * 0.25, length * 0.75):
+        y = a["y"] + (b["y"] - a["y"]) * z / length
+        x0, x1 = (a[q] + (b[q] - a[q]) * z / length + d for q, d in (("left", 1.7), ("right", -1.7)))
+        m.box("falu_red", x0, x1, y - 3.2, y - 1.9, z - 0.15, z + 0.15)
+
+
+def hv_pier(m, q):
+    """A concrete pier of the viaduct: two tapering legs joined by a round arch, under a cap."""
+    c, w = (q["left"] + q["right"]) / 2, (q["right"] - q["left"]) / 2 - 0.9
+    top, ground = q["y"] - HV_GIRDER, lerp_table(HV_GROUND, q["t"])
+    high = top - ground
+    m.box("concrete_light", c - w, c + w, top - 1.4, top, -1.6, 1.6)
+    leg = 0.25 * (2 * w)
+    if high < 7.0:
+        m.taper("concrete", 2 * w - 0.6, 2 * w - 1.0, ground - 8.0, top - 1.4, -1.5, 1.5, -1.2, 1.2, cx=c)
+        return
+    spread, base = min(high, 30.0) * 0.03, 1.2 + min(high, 30.0) * 0.03
+    open_half = w - 0.3 - leg
+    for s in (-1, 1):
+        m.taper("concrete", leg + 1.2 * spread, leg, ground - 8.0, top - 1.4, -base, base, -1.2, 1.2,
+                cx=c + s * (w - 0.3 - leg / 2 + 0.6 * spread), cx1=c + s * (w - 0.3 - leg / 2))
+        m.cbox("concrete_light", c + s * (w - 0.3 - leg / 2 + 0.6 * spread), 0.0, leg + 1.2 * spread + 1.0, 2 * base + 1.0, ground - 8.0, ground + 0.8)
+    rise = min(open_half, high - 5.0)
+    arch_head(m, "concrete", c - open_half - 0.05, c + open_half + 0.05, top - 1.4 - rise - 0.8, rise, top - 1.4, -1.1, 1.1)
+
+
+def hv_stone_end(m, q, wide, deep, low, up, arched):
+    """A stone block at the end of a bridge's spans, with a tower on each side of the tracks: 19 m apart inside."""
+    y, ground = q["y"], lerp_table(HV_GROUND, q["t"])
+    m.box("concrete_light", -wide, wide, ground - 8.0, y - low, -deep, deep)
+    m.box("concrete", -wide - 0.4, wide + 0.4, ground - 8.0, ground + 1.5, -deep - 0.4, deep + 0.4)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (HV_HALF + 1.15), s * wide))
+        m.box("concrete_light", x0, x1, y - low, y + up, -deep, deep)
+        m.box("concrete", x0 - 0.35, x1 + 0.35, y + up, y + up + 0.8, -deep - 0.35, deep + 0.35)
+        m.pyramid_roof("concrete_light", x0 - 0.1, x1 + 0.1, -deep - 0.1, deep + 0.1, y + up + 0.8, 1.2)
+        x = s * wide
+        if arched:                                       # the round-arched recess of the tower's outer side
+            half, y0, ys = deep * 0.45, y - low - 6.0, y + up - 4.5
+            ring = [(-half, y0), (half, y0)] + [(half * math.cos(math.pi * k / 8), ys + half * math.sin(math.pi * k / 8)) for k in range(9)]
+            m.face("concrete_dark", [(x + s * 0.06, b, a) for a, b in ring], (0.0, (y0 + ys) / 2, 0.0))
+
+
+def hv_column_pier(m, q):
+    """A pier of the Little Hell Gate Bridge: two round columns under the trusses, joined at the top."""
+    top, ground = q["y"] - 5.2, lerp_table(HV_GROUND, q["t"])
+    for s in (-1, 1):
+        m.frustum("concrete", s * 7.9, 0.0, 4.0, 3.6, ground - 8.0, top - 1.5, seg=14)
+        m.frustum("concrete_light", s * 7.9, 0.0, 4.2, 4.2, top - 1.5, top, seg=14)
+        m.frustum("concrete_light", s * 7.9, 0.0, 4.7, 4.7, ground - 8.0, ground + 1.0, seg=14)
+    m.box("concrete", -7.9, 7.9, top - 5.0, top - 0.2, -1.4, 1.4)
+
+
+def hv_bow(t):
+    """How far below the rails the lower chord of the Little Hell Gate's inverted bowstrings hangs."""
+    u = (t - HV_LITTLE[0]) / ((HV_LITTLE[1] - HV_LITTLE[0]) / 4) % 1.0
+    return 4.6 + 12.4 * (1 - (2 * u - 1) ** 2)
+
+
+def hv_little(m, a, b, length):
+    """Two panels of the Little Hell Gate Bridge: the inverted bowstring trusses under the floor."""
+    red, n = "falu_red", 2
+    y = lambda z: a["y"] + (b["y"] - a["y"]) * z / length
+    # A pier's two sides meet in one point of the lower chord; the depth there is the chord's end, 4.6 m.
+    low = [(length * k / n, y(length * k / n) - hv_bow(round(a["t"] + length * k / n, 4))) for k in range(n + 1)]
+    middle = (HV_LITTLE[1] - HV_LITTLE[0]) / 4
+    for (z0, y0), (z1, y1) in zip(low, low[1:]):
+        falls = ((a["t"] + (z0 + z1) / 2 - HV_LITTLE[0]) / middle) % 1.0 < 0.5
+        for s in (-1, 1):
+            x = s * 7.9
+            m.beam(red, (x, y(z0) - 2.2, z0), (x, y(z1) - 2.2, z1), 1.1)
+            m.beam(red, (x, y0, z0), (x, y1, z1), 1.1)
+            m.beam(red, (x, y0, z0), (x, y(z0) - 2.2, z0), 0.7)
+            if falls:
+                m.beam(red, (x, y(z0) - 2.2, z0), (x, y1, z1), 0.55)
+            else:
+                m.beam(red, (x, y0, z0), (x, y(z1) - 2.2, z1), 0.55)
+        m.beam(red, (-7.9, y0, z0), (7.9, y1, z1), 0.4)
+        m.beam(red, (7.9, y0, z0), (-7.9, y1, z1), 0.4)
+        m.beam(red, (-7.9, y0, z0), (7.9, y0, z0), 0.55)
+        m.box(red, -9.2, 9.2, y(z0) - 3.0, y(z0) - 1.6, max(z0 - 0.3, 0.0), z0 + 0.3)
+        if y(z0) - y0 > 9.0:
+            m.beam(red, (-7.9, y0, z0), (7.9, y(z0) - 3.0, z0), 0.4)
+            m.beam(red, (7.9, y0, z0), (-7.9, y(z0) - 3.0, z0), 0.4)
+
+
+def hv_kill(m, a, b, length):
+    """A span of the Bronx Kill Bridge: two through trusses, Warren with sub-posts, braced over the trains."""
+    red, n, X, up = "falu_red", 6, HV_HALF + 0.6, 8.9
+    y = lambda z: a["y"] + (b["y"] - a["y"]) * z / length
+    z0, z1 = 1.0, length - 1.0
+    zs = [z0 + (z1 - z0) * k / n for k in range(n + 1)]
+    for s in (-1, 1):
+        x = s * X
+        m.beam(red, (x, y(z0) - 1.9, z0), (x, y(z1) - 1.9, z1), 1.0)
+        m.beam(red, (x, y(zs[1]) + up, zs[1]), (x, y(zs[-2]) + up, zs[-2]), 1.0)
+        for k in range(n):
+            p, q = zs[k], zs[k + 1]
+            (h0, h1) = (-1.9, up) if k % 2 == 0 else (up, -1.9)
+            m.beam(red, (x, y(p) + h0, p), (x, y(q) + h1, q), 0.8)
+        for k in range(1, n):
+            m.beam(red, (x, y(zs[k]) - 1.9, zs[k]), (x, y(zs[k]) + up, zs[k]), 0.5)
+    for k in range(1, n):
+        m.beam(red, (-X, y(zs[k]) + up, zs[k]), (X, y(zs[k]) + up, zs[k]), 0.6)
+    for p, q in zip(zs[1:], zs[2:-1]):
+        m.beam(red, (-X, y(p) + up, p), (X, y(q) + up, q), 0.35)
+        m.beam(red, (X, y(p) + up, p), (-X, y(q) + up, q), 0.35)
+    for z in zs:
+        m.box(red, -X, X, y(z) - 2.8, y(z) - 1.6, z - 0.35, z + 0.35)
+
+
+def hv_kill_pier(m, q):
+    top = q["y"] - 2.8
+    m.box("concrete", -11.6, 11.6, -9.0, top - 1.2, -1.9, 1.9)
+    m.box("concrete_light", -12.0, 12.0, top - 1.2, top, -2.3, 2.3)
+
+
+def hv_portal(m, q):
+    """A frame over the tracks, carrying the contact wires of the electrified two."""
+    y, x0, x1 = q["y"], q["left"] + 0.9, q["right"] - 0.9
+    if q["freight"] is None:
+        x0, x1 = q["main"] - 4.6, q["main"] + 4.6
+    for x in (x0, x1):
+        m.box("steel", x - 0.15, x + 0.15, y - 0.5, y + 7.8, -0.15, 0.15)
+    m.box("steel", x0 - 0.15, x1 + 0.15, y + 7.4, y + 7.8, -0.15, 0.15)
+    for d in (-2.0, 2.0):
+        m.box("insulator", q["main"] + d - 0.08, q["main"] + d + 0.08, y + 6.6, y + 7.4, -0.08, 0.08)
+
+
+def hv_abutment(m, q, way):
+    """The end of the viaduct against its embankment. way: 1 if the embankment lies beyond it towards Queens."""
+    y, x0, x1, ground = q["y"], q["left"], q["right"], lerp_table(HV_GROUND, q["t"])
+    ends = lambda a, b: sorted((-way * a, -way * b))
+    m.box("concrete", x0, x1, ground - 8.0, y - HV_GIRDER, *ends(0.0, 3.0))
+    m.box("concrete", x0 + 0.3, x1 - 0.3, y - HV_GIRDER, y - 1.6, *ends(0.0, 0.7))
+    for x in (x0 - 0.5, x1):
+        m.box("concrete_light", x, x + 0.5, ground - 8.0, y + 0.3, *ends(0.0, 4.0))
+
+
+def hv_draw(s):
+    """The whole of a piece from its nodes. The pier at a piece's end stands in the piece nearer the arch bridge."""
+    for i, (a, b) in enumerate(zip(s.nodes, s.nodes[1:])):
+        s.stretch(i, hv_floor)
+        t = (a["t"] + b["t"]) / 2
+        s.stretch(i, hv_little if HV_LITTLE[0] < t < HV_LITTLE[1] else hv_kill if HV_KILL[0] < t < HV_KILL[1] else hv_girders)
+    count = 0
+    for i, q in enumerate(s.nodes):
+        kind = q["kind"]
+        if kind in ("pier", "end", "little", "kill", "bridge", "stone-little", "stone-kill"):
+            count += 1
+        if kind == "pier":
+            s.stand(i, hv_pier)
+        elif kind == "little":
+            s.stand(i, hv_column_pier)
+        elif kind == "kill":
+            s.stand(i, hv_kill_pier)
+        elif kind == "stone-little":
+            s.stand(i, lambda m, q: hv_stone_end(m, q, 14.0, 3.6, 5.2, 7.0, False))
+            way = 1.0 if q["t"] == HV_LITTLE[1] else -1.0        # the girders' end of the block is a step higher
+            s.stand(i, lambda m, q: m.box("concrete_light", -9.0, 9.0, q["y"] - 5.2, q["y"] - HV_GIRDER, *sorted((way * 0.3, way * 3.0))))
+        elif kind == "stone-kill":
+            s.stand(i, lambda m, q: hv_stone_end(m, q, 15.0, 4.4, 4.0, 10.0, True))
+            way = 1.0 if q["t"] == HV_KILL[0] else -1.0          # and here the trusses' end
+            s.stand(i, lambda m, q: m.box("concrete_light", -11.0, 11.0, q["y"] - 4.0, q["y"] - 2.8, *sorted((way * 0.3, way * 3.8))))
+        elif kind == "abutment":
+            s.stand(i, lambda m, q: hv_abutment(m, q, 1 if q["t"] > 0 else -1))
+        elif kind == "bridge":                                   # a corbel on the arch bridge's tower
+            way = 1.0 if i == 0 else -1.0
+            s.stand(i, lambda m, q: m.box("concrete_light", -9.0, 9.0, q["y"] - HV_GIRDER - 2.6, q["y"] - HV_GIRDER, *sorted((-way * 0.65, way * 1.7))))
+        if q["main"] is not None and kind == "pier" and count % 2 == 0:
+            s.stand(i, hv_portal)
+
+
+def hv_tables(at, nodes):
+    solids, deck = [], []
+    for q in nodes:
+        t, y, c, w = q["t"], q["y"], (q["left"] + q["right"]) / 2, (q["right"] - q["left"]) / 2
+        if q["kind"] == "pier":
+            solids += [(c + s * (w - 3.2), t, 2.8, 2.8, y - HV_GIRDER) for s in (-1, 1)]
+        elif q["kind"] == "little":
+            solids += [(s * 7.9, t, 4.2, 4.2, y - 5.2) for s in (-1, 1)]
+        elif q["kind"] == "kill":
+            solids += [(x, t, 4.0, 2.4, y - 2.8) for x in (-8.0, 0.0, 8.0)]
+        elif q["kind"].startswith("stone"):
+            solids += [(s * 12.5, t, 2.6, 4.4, y + 8.0) for s in (-1, 1)] + [(x, t, 3.8, 4.0, y - 4.0) for x in (-6.4, 0.0, 6.4)]
+        elif q["kind"] == "abutment":
+            k = -2.0 if t > 0 else 2.0
+            solids += [(c + s * w * 0.62, t + k, w * 0.4, 2.0, y - HV_GIRDER) for s in (-1, 1)] + [(c, t + k, w * 0.4, 2.0, y - HV_GIRDER)]
+        little = HV_LITTLE[0] <= t <= HV_LITTLE[1]
+        deck.append((t, y - (hv_bow(t) + 0.6 if little else HV_GIRDER)))
+    heavy = ['network = "rail"', 'rail = "heavy"']
+    decks = []
+    if nodes[0]["main"] is not None:
+        decks.append(("rail-corridor", heavy + ["tracks = 2", 'electrification = "overhead"', 'power = "12.5kV 60Hz"', "gauge_mm = 1435"],
+                      [(q["main"], q["y"], q["t"]) for q in nodes]))
+    if nodes[0]["freight"] is not None:
+        decks.append(("rail-freight", heavy + ["tracks = 1", 'electrification = "none"', "gauge_mm = 1435", "speed_kmh = 16"],
+                      [(q["freight"], q["y"], q["t"]) for q in nodes]))
+    half = max(max(-q["left"], q["right"]) for q in nodes)
+    depth = 26.0 if any(q["kind"] == "little" for q in nodes) else 14.0
+    return bridge_tables(at, solids, deck, round(half, 2), depth, decks)
+
+
+def hv_even(a, b, n):
+    return [a + (b - a) * k / n for k in range(1, n + 1)]
+
+
+# The piers' places, metres from the arch bridge: spans of 26 to 30 m as the real ones (80 to 93 ft), clear of the streets
+# and roads underneath (OSM).
+HV_WARDS = hv_even(0.0, 356.0, 13) + hv_even(356.0, 592.0, 8) + [622.0] + hv_even(622.0, 842.0, 8)
+HV_RANDALLS = hv_even(1194.0, 1845.0, 24)
+HV_BRONX = hv_even(1951.0, 2235.0, 10) + [2266.0]
+HV_BRONX_OWN = [26.0, 52.0, 78.0, 107.0, 136.0, 162.0, 191.0, 220.0, 246.0, 273.0, 300.0, 326.0, 353.0, 380.0, 406.0, 435.0, 464.0, 497.0]
+HV_QUEENS_PIERS = (hv_even(0.0, 155.0, 6) + [181.0] + hv_even(181.0, 286.0, 4) + [312.0] + hv_even(312.0, 402.0, 3) + [428.0, 454.5, 481.0, 507.0,
+                   534.0, 561.0, 587.0, 613.5, 640.0, 666.0, 693.0, 720.0, 746.0, 773.0, 800.0, 826.0, 853.0, 880.0, 906.0, 935.0, 964.0, 993.0,
+                   1028.0] + hv_even(1028.0, 1127.0, 4) + [1153.0, 1175.5, 1198.0, 1247.0, 1273.0, 1299.0, 1325.0, 1356.0, 1387.0, 1413.0, 1444.0,
+                   1475.0, 1501.0, 1533.5, 1566.0, 1595.0, 1625.0, 1656.0, 1682.0, 1698.0, 1727.0, 1784.0, 1829.0])
+
+
+def hv_stations(places, start, kind="pier", halves=True):
+    """(distance, kind) of the piers and, where the line curves, of the middles of the spans between them."""
+    out, last = [], start
+    for s in places:
+        if halves:
+            out.append(((last + s) / 2, "bend"))
+        out.append((s, kind))
+        last = s
+    return out
+
+
+def hv_west_nodes():
+    first = hv_bridge_end(-1)
+    path = hv_path(HvLine(HV_WEST, -1), -HV_FREIGHT_X, (HG_AXIS_X, HG_Z0), (0.0, -1.0))
+    st = [(0.0, "bridge")] + hv_stations(HV_WARDS[:-1], 0.0) + [((HV_WARDS[-2] + 842.0) / 2, "bend"), (842.0, "stone-little")]
+    for k in range(1, 21):                                          # the four spans, two panels of the trusses to a stretch
+        s = 842.0 + 352.0 * k / 20
+        st.append((s, "stone-little" if k == 20 else "little" if k % 5 == 0 else "panel"))
+    st += hv_stations(HV_RANDALLS[:-1], 1194.0, halves=False) + [(1845.0, "stone-kill"), (1898.0, "kill"), (1951.0, "stone-kill")]
+    st += hv_stations(HV_BRONX, 1951.0)
+    out = [hv_node(path, -1, s, -s + 0.0, kind, first) for s, kind in st]
+    for q in out:
+        d = lerp_table([(HV_FORK, 4.4), (HV_FORK + 15.5, 2.5), (HV_FORK + 31.0, 0.9), (HV_FORK + 60.0, 0.0)], q["t"])
+        q["main"], q["right"] = HV_MAIN_X + d, HV_HALF + d            # the corridor leaves the freight track's side
+    a = out[0]                                                        # and at the arch bridge the tracks lie as on it
+    for q in out:
+        w = hv_ease(-q["t"] / HV_BLEND)
+        q["freight"] = HG_FREIGHT_X + (HV_FREIGHT_X - HG_FREIGHT_X) * w
+        q["main"] += (HG_MAIN_X - HV_MAIN_X) * (1 - w)
+    assert a["freight"] == HG_FREIGHT_X
+    return path, out[::-1]
+
+
+def hv_queens_nodes():
+    path = hv_path(HvLine(HV_QUEENS, 1), -HV_FREIGHT_X, (HG_AXIS_X, HG_Z1), (0.0, 1.0))
+    st = [(0.0, "bridge")] + hv_stations(HV_QUEENS_PIERS[:-1], 0.0, halves=False) + [(HV_QUEENS_PIERS[-1], "abutment")]
+    out = [hv_node(path, 1, s, s, kind, hv_bridge_end(1)) for s, kind in st]
+    for q in out:
+        w = hv_ease(q["t"] / HV_BLEND)
+        q["freight"] = HG_FREIGHT_X + (HV_FREIGHT_X - HG_FREIGHT_X) * w
+        q["main"] = HG_MAIN_X + (HV_MAIN_X - HG_MAIN_X) * w
+    return out
+
+
+def hv_own_nodes(fork, frame, line, off, track, left, right, key):
+    """One of the two viaducts in the Bronx, from the fork's node on: `track` is its track's place across the fork's floor,
+    `off` its structure's middle right of its line."""
+    x, z, brg = frame
+    b = math.radians(brg - HG_HEADING)
+    n = (math.cos(b), -math.sin(b))                                   # right of the fork, in the frame of HG_AT
+    middle = track + off
+    start = (x + middle * n[0], z + middle * n[1])
+    # The distance along the line of its point abreast of the start.
+    s0 = min((k * 0.5 for k in range(int(line.cum[-1] * 2) - 1)), key=lambda s: math.hypot(line.beside(s, off)[0] - start[0], line.beside(s, off)[1] - start[1]))
+    own = lambda s: line.beside(s0 + s, off)
+    run = (-math.sin(b), -math.cos(b))
+    end = line.cum[-1] - s0
+
+    def path(s):
+        px, pz = own(s)
+        w = hv_ease(s / 60.0)
+        jx, jz = start[0] + run[0] * s, start[1] + run[1] * s
+        return jx + (px - jx) * w, jz + (pz - jz) * w
+
+    lat, lon = hv_game_point(fork, middle)
+    st = [(0.0, "fork")] + hv_stations(HV_BRONX_OWN[:3], 0.0) + hv_stations(HV_BRONX_OWN[3:-1], HV_BRONX_OWN[2], halves=False)
+    st.append((min(HV_BRONX_OWN[-1], round(end, 1)), "abutment"))
+    out = [hv_node(path, -1, s, HV_FORK - s, kind, (lat, lon, brg)) for s, kind in st]
+    for q in out:
+        q["left"], q["right"], q["freight"], q["main"] = left, right, None, None
+        q[key] = -off
+    return out[::-1]
+
+
+def hv_register_all():
+    path, west = hv_west_nodes()
+    t = lambda a, b: [q for q in west if a <= q["t"] <= b]
+    plain = lambda ns: [dict(ns[0], kind="end")] + ns[1:-1] + [ns[-1]]
+    rail = dict(rail_speed_kmh=97, datum="sea")
+    tail = " The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch."
+    hv_register(
+        "hell-gate-bridge-queens", "Hell Gate Bridge, Queens viaduct",
+        "The long viaduct that brings the railway down from the Hell Gate Bridge across Astoria, built with it: 1.8 km of red plate "
+        "girders on tall arched piers of concrete, over some twenty streets, the elevated subway and the Grand Central Parkway, to the "
+        "embankment beyond." + tail,
+        "way/340283552", hv_queens_nodes(), hv_draw, hv_tables, rail)
+    wards = t(HV_LITTLE[0], 0.0)
+    hv_register(
+        "hell-gate-bridge-wards-island", "Hell Gate Bridge, Wards Island viaduct",
+        "The approach to the Hell Gate Bridge across Wards Island, built with it: thirty spans of red plate girders in a wide curve on "
+        "arched concrete piers up to 36 m high, and the bridge over the Little Hell Gate, since filled in: four spans whose trusses hang "
+        "under the floor like bows, on pairs of round piers between stone towers." + tail,
+        "way/1256780010", wards, hv_draw, hv_tables, rail)
+    rand = t(HV_FORK, HV_LITTLE[0])
+    hv_register(
+        "hell-gate-bridge-randalls-island", "Hell Gate Bridge, Randalls Island viaduct",
+        "The approach to the Hell Gate Bridge across Randalls Island, built with it: red plate girders on arched concrete piers, and the bridge "
+        "over the Bronx Kill, two spans of through trusses between blocks of stone. On the Bronx shore the viaduct forks in two." + tail,
+        "way/1256780010", rand[:-1] + [dict(rand[-1], kind="end")], hv_draw, hv_tables, rail)
+    fork = west[0]
+    frame = path(-HV_FORK) + (fork["brg"],)
+    hv_register(
+        "hell-gate-bridge-bronx", "Hell Gate Bridge, Bronx viaduct",
+        "The end of the Hell Gate Bridge's approaches in the Bronx: a viaduct of red plate girders over the streets of Port Morris, with the two "
+        "electrified tracks of the Northeast Corridor.",
+        "way/1025016756", hv_own_nodes(fork, frame, HvLine(HV_NEC, -1), 0.0, fork["main"], -5.6, 5.6, "main"), hv_draw, hv_tables, rail)
+    hv_register(
+        "hell-gate-bridge-bronx-freight", "Hell Gate Bridge, Bronx freight viaduct",
+        "The end of the Hell Gate Bridge's approaches in the Bronx: the viaduct of red plate girders that takes the freight track down over the "
+        "streets of Port Morris, beside that of the Northeast Corridor. Built for two tracks, it has one left.",
+        "way/5703125", hv_own_nodes(fork, frame, HvLine(HV_WEST, -1), -1.8, fork["freight"], -5.6, 5.2, "freight"), hv_draw, hv_tables,
+        dict(rail_speed_kmh=16, datum="sea"))
+
+
+hv_register_all()
+PACK["sites"][HG_ID] = {
+    "name": "Hell Gate Bridge", "real_name": "Hell Gate Bridge", "main": HG_ID,
+    "description": "New York's railway crossing of the Hell Gate as one landmark, 4.9 km long: the steel arch over the strait and the viaducts of its "
+                   "approaches, from Astoria in Queens across Wards and Randalls Islands to the Bronx.",
+    "pieces": ["hell-gate-bridge-queens", HG_ID, "hell-gate-bridge-wards-island", "hell-gate-bridge-randalls-island", "hell-gate-bridge-bronx",
+               "hell-gate-bridge-bronx-freight"], "ground": None}
 
 
 # =============================================================================

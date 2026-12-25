@@ -71,6 +71,14 @@ snapping ordinary viaducts to the deck ends (issue #925).
   tension rings, as its engineers publish it. Estimated or stylised: the rim's height (24.5 m), the ring's opening (165 by 124 m), its
   levels, the 60 ribs and bays, the two rings of seats and their mosaic of colours, the gates. Not built: the ramps (OSM's Rampa
   A to F) and the bridges to the stations. Symmetric but for the seats' colours; drawn in real axes and mirrored like the rest.
+  Two stages (read 25 December 2026). The first, maracana-stadium-1950: finished on 16 June 1950 (Structurae; Wikipedia: the first
+  match that day), two rings of bare concrete stands, the upper one over the lower, and a flat concrete roof cantilevered nearly 30 m
+  over the upper ring only (Detail magazine; Structurae); its capacity was put at 155 000 to over 200 000 (Wikipedia; the lowest
+  taken). Today's: the stands inside were pulled down for one bowl under the membrane (Wikipedia, Designing Buildings), used from a
+  test on 27 April 2013 (Rio Times), opened with Brazil against England on 2 June 2013 (Around the Rings; Wikipedia has 30 May),
+  for 1.14 thousand million reais (stadiumdb.com). The outer ring of ribs and galleries was kept. The seats put in and the terraces
+  closed between 2000 and 2007 are left out: nothing changed in its shape. Estimated in the first stage: the rakes and the levels of
+  the two rings, the roof's levels (28 m at the rim, 30 m at its edge), the pitch (110 by 75 m) and the moat round it, the lamps.
 - Teatro Amazonas, Manaus (Wikidata Q1434444, 1896, no height; OSM way 794449274, no height either). The OSM outline is 30.3 m wide
   and 62 m long on an axis bearing 93 degrees, with a porch 17.6 m wide that reaches 6.9 m further east, towards the Largo de São
   Sebastião: the front, so the heading is 93. OSM: fee=yes, open Tuesday to Saturday 09:00-17:00, Sunday and Monday 09:00-14:00.
@@ -666,17 +674,21 @@ def square_spire(m, mat, x, z, half0, half1, y0, y1):
 
 
 # =============================================================================
-# Estádio do Maracanã, Rio de Janeiro (1950; the roof of 2013 a plain ring)
+# Estádio do Maracanã, Rio de Janeiro (1950; the roof of 2013 a plain ring), and as it opened in 1950
 # =============================================================================
 
 MAR_ID = "maracana-stadium"
+MAR_1950 = "maracana-stadium-1950"
 MAR_LAT, MAR_LON, MAR_HEADING = -22.9121558, -43.2301777, 300.9    # the bowl's middle (OSM); the front, the west side, across the pitch
 MAR_RIM = (159.6, 142.0)                       # half the bowl's OSM outline, along the pitch (x) and across it (z)
 MAR_INNER = (79.3, 57.5)                       # half the stands' inner edge (OSM)
 MAR_TOP = 32.0                                 # OSM: the stands' height, taken as the roof's top
 MAR_PITCH = (105.0, 68.0)                      # OSM: 104.9 by 68.0 m
+MAR_PITCH_1950 = (110.0, 75.0)                 # estimate
 MAR_BAYS = 60                                  # stylised
 MAR_RIM_Y = 24.5                               # estimate: the concrete rim
+MAR_ROOF_1950 = (-0.004, 0.385)                # the concrete roof's edges: nearly 30 m beyond its supports (Detail, Structurae)
+MAR_TOP_1950 = 30.0                            # estimate
 MAR_ROOF_OUT, MAR_ROOF_MID, MAR_ROOF_IN = 0.135, 0.55, 0.96     # the ring roof's edges, from the rim (0) to the inner edge (1)
 
 
@@ -710,10 +722,14 @@ def mar_rib(m, mat, k, pts, half):
     m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
 
 
-def mar_pitch(m):
-    m.frustum("concrete", 0.0, 0.0, MAR_INNER[0] + 1.0, MAR_INNER[0] + 1.0, -0.6, 0.05, seg=60, rz0=MAR_INNER[1] + 1.0, rz1=MAR_INNER[1] + 1.0)
-    m.cbox("grass", 0.0, 0.0, 114.0, 76.0, 0.05, 0.12)
-    lx, lz = MAR_PITCH[0] / 2, MAR_PITCH[1] / 2
+def mar_pitch(m, first=False):
+    if first:                                                              # a dark moat round a wider field
+        m.frustum("concrete_dark", 0.0, 0.0, MAR_INNER[0] + 1.0, MAR_INNER[0] + 1.0, -0.6, 0.05, seg=60, rz0=MAR_INNER[1] + 1.0, rz1=MAR_INNER[1] + 1.0)
+        m.frustum("grass", 0.0, 0.0, MAR_INNER[0] - 2.4, MAR_INNER[0] - 2.4, 0.0, 0.12, seg=60, rz0=MAR_INNER[1] - 2.4, rz1=MAR_INNER[1] - 2.4)
+    else:
+        m.frustum("concrete", 0.0, 0.0, MAR_INNER[0] + 1.0, MAR_INNER[0] + 1.0, -0.6, 0.05, seg=60, rz0=MAR_INNER[1] + 1.0, rz1=MAR_INNER[1] + 1.0)
+        m.cbox("grass", 0.0, 0.0, 114.0, 76.0, 0.05, 0.12)
+    lx, lz = (v / 2 for v in (MAR_PITCH_1950 if first else MAR_PITCH))
     for k in range(14):                                                    # the mown stripes
         if k % 2:
             m.box("leaf_light", -lx + 2 * lx * k / 14, -lx + 2 * lx * (k + 1) / 14, 0.12, 0.16, -lz, lz)
@@ -735,9 +751,46 @@ def mar_pitch(m):
         m.beam("paint_white", (xa, 0.11, za), (xb, 0.11, zb), 0.22)
 
 
-def maracana_real(m):
-    """x along the pitch (its right towards bearing 30.9), z across it to the west side."""
-    mar_pitch(m)
+def mar_stands_1950(m, k, k1):
+    """One bay of the first stadium inside its rim: the low ring of stands, the high one that hangs over it, and the flat
+    concrete roof on its cantilevered beams over the high one."""
+    for (s0, y0, s1, y1), count in (((1.0, 1.2, 0.60, 6.6), 5), ((0.64, 10.6, 0.015, MAR_RIM_Y - 1.2), 9)):
+        for r in range(count):
+            fa, fb = r / count, (r + 1) / count
+            for h in range(2):
+                mat = "concrete_light" if r % 2 else "concrete"
+                if k % 5 == 0 and h == 0:
+                    mat = "concrete_dark"                                  # the stairs
+                mar_strip(m, mat, k + h / 2, k + (h + 1) / 2, s0 + (s1 - s0) * fa, y0 + (y1 - y0) * fa,
+                          s0 + (s1 - s0) * fb, y0 + (y1 - y0) * fb, -0.4, 1)
+    mar_strip(m, "concrete_light", k, k1, 1.0, 0.0, 1.0, 1.2, -1, 0)
+    mar_strip(m, "concrete_dark", k, k1, 0.60, 6.6, 0.60, 9.6, -1, 0)      # the shade under the high ring
+    mar_strip(m, "concrete", k, k1, 0.64, 9.6, 0.52, 9.6, 0, -1)
+    mar_strip(m, "concrete_light", k, k1, 0.64, 9.6, 0.64, 11.4, -1, 0)    # its parapet
+    mar_strip(m, "concrete_light", k, k1, 0.64, 11.4, 0.62, 11.4, 0, 1)
+    mar_strip(m, "concrete_light", k, k1, 0.62, 11.4, 0.62, 10.8, 1, 0)
+    # the roof: a post on the rim, the beam it holds, thin at its tip, and the slab over the beams
+    out, tip = MAR_ROOF_1950
+    mar_rib(m, "concrete", k, [(0.02, MAR_RIM_Y - 1.0), (0.05, MAR_RIM_Y - 1.0), (0.05, 27.0), (0.02, 27.0)], 0.45)
+    mar_rib(m, "concrete_light", k, [(out, 27.1), (0.03, 25.6), (0.06, 25.6), (tip, 29.2), (tip, 29.6), (out, 27.5)], 0.4)
+    mar_strip(m, "concrete_light", k, k1, out, 28.0, tip, MAR_TOP_1950, 0, 1)
+    mar_strip(m, "concrete", k, k1, out, 27.5, tip, MAR_TOP_1950 - 0.45, 0, -1)
+    mar_strip(m, "concrete_light", k, k1, out, 27.0, out, 28.0, 1, 0)
+    mar_strip(m, "concrete_light", k, k1, out, 27.0, out + 0.006, 27.0, 0, -1)
+    mar_strip(m, "concrete_light", k, k1, out + 0.006, 27.0, out + 0.006, 27.6, -1, 0)
+    mar_strip(m, "concrete_light", k, k1, tip, MAR_TOP_1950 - 0.45, tip, MAR_TOP_1950, -1, 0)
+    # the seams of the slab, over the beams
+    mar_rib(m, "concrete", k, [(out + 0.004, 27.9), (tip - 0.004, MAR_TOP_1950 - 0.1), (tip - 0.004, MAR_TOP_1950 + 0.12), (out + 0.004, 28.12)], 0.22)
+    if k % 4 == 2:
+        x, y, z = mar_pt(k, tip - 0.02, MAR_TOP_1950 - 1.6)
+        m.cbox("light_warm", x, z, 1.6, 1.6, y - 0.3, y + 0.5)
+        lamp_light(MAR_1950, x, y, z)
+
+
+def maracana_real(m, first=False):
+    """x along the pitch (its right towards bearing 30.9), z across it to the west side. first: as it opened in 1950, with two
+    rings of stands and the concrete roof."""
+    mar_pitch(m, first)
     seats = ("sign_yellow", "blue_paint", "sign_white", "blue_paint", "sign_yellow", "sign_white", "blue_paint")
     rows_ = 7
     for k in range(MAR_BAYS):
@@ -753,26 +806,31 @@ def maracana_real(m):
         mar_strip(m, "concrete_light", k, k1, 0.0, MAR_RIM_Y, 0.015, MAR_RIM_Y, 0, 1)
         mar_strip(m, "concrete", k, k1, 0.015, MAR_RIM_Y, 0.015, MAR_RIM_Y - 1.2, -1, 0)
         # the stands: a lower and an upper ring of seats, a walk and a wall between them
-        for (s0, y0, s1, y1), first in (((1.0, 1.7, 0.56, 11.6), 0), ((0.53, 14.2, 0.015, MAR_RIM_Y - 1.2), 3)):
+        for (s0, y0, s1, y1), shift in () if first else (((1.0, 1.7, 0.56, 11.6), 0), ((0.53, 14.2, 0.015, MAR_RIM_Y - 1.2), 3)):
             for r in range(rows_):
                 fa, fb = r / rows_, (r + 1) / rows_
                 for h in range(2):                                         # half a bay at a time, a mosaic of colours
-                    mat = seats[((2 * k + h) * 3 + r * 2 + first) % 7]
-                    if (first and r >= rows_ - 2) or (k % 5 == 0 and h == 0 and r % 3 == 1):
+                    mat = seats[((2 * k + h) * 3 + r * 2 + shift) % 7]
+                    if (shift and r >= rows_ - 2) or (k % 5 == 0 and h == 0 and r % 3 == 1):
                         mat = "concrete"                                   # the rim's walk outside the roof, and the stairs
                     mar_strip(m, mat, k + h / 2, k + (h + 1) / 2, s0 + (s1 - s0) * fa, y0 + (y1 - y0) * fa,
                               s0 + (s1 - s0) * fb, y0 + (y1 - y0) * fb, -0.4, 1)
-        mar_strip(m, "concrete_light", k, k1, 1.0, 0.0, 1.0, 1.7, -1, 0)
-        mar_strip(m, "concrete_light", k, k1, 0.56, 11.6, 0.53, 11.6, 0, 1)
-        mar_strip(m, "concrete_dark", k, k1, 0.53, 11.6, 0.53, 14.2, -1, 0)
+        if first:
+            mar_stands_1950(m, k, k1)
+        else:
+            mar_strip(m, "concrete_light", k, k1, 1.0, 0.0, 1.0, 1.7, -1, 0)
+            mar_strip(m, "concrete_light", k, k1, 0.56, 11.6, 0.53, 11.6, 0, 1)
+            mar_strip(m, "concrete_dark", k, k1, 0.53, 11.6, 0.53, 14.2, -1, 0)
         # the ribs: a column that spreads into an arm out to the rim
         mar_rib(m, "concrete_light", k, [(0.055, -0.6), (0.105, -0.6), (0.105, 13.0), (0.055, 13.0)], 0.6)
         mar_rib(m, "concrete_light", k, [(0.055, 13.0), (0.105, 13.0), (0.105, 17.4), (0.004, 19.3), (0.004, 17.9)], 0.6)
+        if first:
+            continue
         # the roof's compression ring on its posts
         mar_rib(m, "paint_white", k, [(0.15, 20.4), (0.12, 20.4), (0.12, 26.4), (0.15, 26.4)], 0.35)
     # The ring roof: a pleated white membrane from the compression ring up to its crown and down to the tension ring.
     out_y, mid_y, in_y, pleat = 27.2, MAR_TOP - 0.7, 29.6, 0.7
-    half = 2 * MAR_BAYS
+    half = 0 if first else 2 * MAR_BAYS
     for j in range(half):
         k, k1 = j / 2, (j + 1) / 2
         a, b = (pleat, 0.0) if j % 2 == 0 else (0.0, pleat)
@@ -780,7 +838,7 @@ def maracana_real(m):
             dy = (a * d0, b * d0, a * d1, b * d1)
             mar_strip(m, "paint_white", k, k1, s0, y0, s1, y1, 0, 1, dy)
             mar_strip(m, "concrete_light", k, k1, s0, y0 - 0.15, s1, y1 - 0.15, 0, -1, dy)
-    for k in range(MAR_BAYS):
+    for k in range(0 if first else MAR_BAYS):
         for s, y, t in ((MAR_ROOF_OUT, out_y - 0.4, 1.3), (MAR_ROOF_IN, in_y - 0.1, 1.0), (MAR_ROOF_MID, 26.4, 0.6)):
             m.beam("paint_silver" if s != MAR_ROOF_OUT else "paint_white", mar_pt(k, s, y), mar_pt(k + 1, s, y), t)
         m.beam("steel", mar_pt(k, MAR_ROOF_OUT, out_y - 0.6), mar_pt(k, MAR_ROOF_MID, 26.4), 0.25)      # the lower cables
@@ -826,6 +884,32 @@ def maracana(m):
 
 
 EXTRA[MAR_ID] = attraction(78838, None, None, None, 150, True, kind="venue")    # OSM's capacity; the stay is an estimate
+
+
+def maracana_1950_build(m):
+    maracana_real(m, first=True)
+    finish(m, MAR_1950)
+
+
+MAR_LAT3, MAR_LON3 = origin_at(maracana_1950_build, MAR_1950, MAR_LAT, MAR_LON, MAR_HEADING)
+
+
+@landmark(
+    MAR_1950, "Maracanã Stadium (1950)",
+    "Rio de Janeiro's great football stadium as it opened in June 1950 for that year's World Cup: an oval concrete bowl 319 by 284 m "
+    "on a ring of ribs, two rings of bare concrete stands, the high one hanging over the low one, and a flat concrete roof that "
+    "reaches out nearly 30 m over the high ring alone.",
+    "Maracana Stadium (1950)",
+    dict(latitude=MAR_LAT3, longitude=MAR_LON3, heading_deg=MAR_HEADING, osm="relation/4587734"),
+    storeys=5, jobs=300, basement_levels=0, depth_m=6.0)
+def maracana_1950(m):
+    maracana_1950_build(m)
+
+
+EXTRA[MAR_1950] = attraction(155000, None, None, None, 150, True, kind="venue")    # the lowest of the figures given (Wikipedia)
+PACK["stages"] = {MAR_ID: {
+    "upgrade": 360,                            # 1.14 thousand million reais, 2013 (stadiumdb.com)
+    "earlier": [{"id": MAR_1950, "pieces": [MAR_1950], "since": "1950-06", "price": 330}]}}      # estimate
 
 
 # =============================================================================

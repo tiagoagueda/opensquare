@@ -32,7 +32,7 @@ OSM's heights, the roofs' pitch and the backs of the buildings are estimates.
 Visitors: the square is free and never shuts; the arch's viewpoint sells a ticket (3.50 euros in a 2026 visitors' guide;
 daily, 10 to 19) and holds few people at a time, so its 700 a day is an estimate, taken out of the
 30 000 the one model had. A site is one attraction in the game, on the terms of the piece with the most points: the
-arch, which is the paid one. The wings are ministries, cafes and a post of the tourist board: no attraction of their own.
+square, so it never shuts. The wings are ministries, cafes and a post of the tourist board: no attraction of their own.
 """
 
 import math
@@ -503,11 +503,11 @@ def register(g):
 
     piece(SQUARE, square, "Praça do Comércio",
           "Lisbon's great waterfront square, laid out after the earthquake of 1755 where the royal palace had stood: a paved field of lozenges open to the Tagus, with Machado de Castro's bronze statue of King José I on horseback in the middle, unveiled in 1775.",
-          "Praca do Comercio", "way/677181958", 1, 4, 120, attraction(170, 29300, 40, True))
+          "Praca do Comercio", "way/677181958", 1, 4, 120, attraction(200, 29300, 40, True))
     piece(ARCH, rua_augusta_arch, "Rua Augusta Arch",
           "The triumphal arch between the Praça do Comércio and Rua Augusta, finished in 1873: six tall columns, the figures of Viriato, Vasco da Gama, Pombal and Nuno Álvares Pereira, the rivers Tagus and Douro at its sides and Glory on top, crowning Genius and Valour. A lift and a spiral stair lead to the viewpoint on its roof, open since 2013.",
           "Arco da Rua Augusta", "way/41683195", 6, 6, 20,
-          attraction(200, 700, 30, True, "open = 10.0", "close = 19.0", 'days = "daily"', "ticket = 3.5"))
+          attraction(170, 700, 30, True, "open = 10.0", "close = 19.0", 'days = "daily"', "ticket = 3.5"))
     for asset_id, s, side, real, osm in ((NORTH_WEST, 1, "west", "poente", "way/96313048"), (NORTH_EAST, -1, "east", "nascente", "relation/3282309")):
         piece(asset_id, lambda m, lights, s=s: north_block(m, s), f"Praça do Comércio, north wing ({side})",
               f"The part of the square's north wing {side} of the Rua Augusta Arch: ten bays of stone arcade under two yellow floors with balconies, a balustrade and a tiled roof, home to ministries and cafes.",

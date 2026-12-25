@@ -54,8 +54,11 @@ from landmark_kit import GAME_PER_DEGREE
 PACKAGES = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
 FOLDER = "blueprints"
 
-# Landmarks without a [structure] that span a gorge or a valley all the same: a pad would fill it.
-NO_PAD = {"pont-du-gard", "aqueduct-of-segovia", "santuario-de-las-lajas"}
+# Landmarks without a [structure] that span a gorge or a valley all the same: a pad would fill it. And the parts of
+# Brimstone Hill that stand on the slopes 15 to 95 m below its citadel, whose hill is the only ground its site shapes.
+NO_PAD = {"pont-du-gard", "aqueduct-of-segovia", "santuario-de-las-lajas",
+          "brimstone-hill-prince-of-wales-bastion", "brimstone-hill-lower-work", "brimstone-hill-west-walls",
+          "brimstone-hill-barracks", "brimstone-hill-pavilions"}
 
 # Built on a rock or a hill: asset id -> (the height it stands at, metres above the sea; the band in which its hill comes down
 # to the ground around, metres). From the survey: the median height under the landmark, and the narrowest band that meets the

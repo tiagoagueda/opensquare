@@ -95,9 +95,9 @@ Every figure was read on 8 December 2026:
 | 112 | Space Needle † | Seattle | US | 184 m | transmitter_tower | 1962 | — |
 | 113 | Golden Gate Bridge (suspension) ★ (done, `core.landmarks-us`; between the anchorages; the approach viaducts are left for #925) | San Francisco | US | 2 737 m (8 981 ft), main span 1 280 m, towers 227 m (746 ft) | bridge | 1937 | road: motorway 3 + 3 lanes; a shared walking and cycle path on the east side, a cycle track on the west (foot=no) (tagged cycleway) |
 | 114 | Brooklyn Bridge ★ (done, `core.landmarks-us`; between the anchorages; the approach ramps are not built) | New York | US | 1 825 m (5 989 ft), main span 486.3 m, towers 84 m | bridge | 1883 | road: 3 + 2 lanes (trunk); the raised promenade (footway) and a two-way cycle path |
-| 115 | Hell Gate Bridge (arch) ★ (done, `core.landmarks-us`; the arch and its towers; the viaducts are left for #925) | New York | US | arch 310 m, 93 m high | bridge | 1916 | rail: Northeast Corridor, 2 tracks, 1435 mm, 12.5 kV 60 Hz overhead; 1 freight track (Fremont Industrial Track), 1435 mm, not electrified |
-| 116 | Quebec Bridge (cantilever) ★ (done, `core.landmarks-north-america`) | Quebec City | CA | 987 m, main span 549 m, 104 m high | bridge | 1917 | road: Route 175, 3 lanes, 1 + 1 and a reversible middle lane; rail: 1 track, 1435 mm, not electrified; a footway |
-| 117 | Lions Gate Bridge (suspension) ★ (done, `core.landmarks-north-america`; to the end of the north side span; the viaduct is left for #925) | Vancouver | CA | 1 823 m, main span 472 m, 111 m high | bridge | 1938 | road: 3 lanes, 1 + 1 and a reversible middle lane; a shared walking and cycle path each side |
+| 115 | Hell Gate Bridge (arch) ★ (done, `core.landmarks-us`; six pieces: the arch and its towers, and the viaducts of the approaches in Queens, on Wards and Randalls Islands and in the Bronx) | New York | US | arch 310 m, 93 m high | bridge | 1916 | rail: Northeast Corridor, 2 tracks, 1435 mm, 12.5 kV 60 Hz overhead; 1 freight track (Fremont Industrial Track), 1435 mm, not electrified |
+| 116 | Quebec Bridge (cantilever) ★ (done, `core.landmarks-north-america`; three stages: 1917, 1929, today) | Quebec City | CA | 987 m, main span 549 m, 104 m high | bridge | 1917 | road: Route 175, 3 lanes, 1 + 1 and a reversible middle lane; rail: 1 track, 1435 mm, not electrified; a footway |
+| 117 | Lions Gate Bridge (suspension) ★ (done, `core.landmarks-north-america`; two pieces, the bridge and its north viaduct) | Vancouver | CA | 1 823 m, main span 472 m, 111 m high | bridge | 1938 | road: 3 lanes, 1 + 1 and a reversible middle lane; a shared walking and cycle path each side |
 | 118 | Empire State Building † | New York | US | 443.2 m (OSM; Wikidata 453 m) | modern | 1931 | — |
 | 119 | Chrysler Building ★ (done, `core.landmarks-us`) | New York | US | 318.9 m | modern | 1931 | — |
 | 120 | Statue of Liberty ★ (done, `core.landmarks-us`) | New York | US | statue 46 m on a 47 m pedestal | infrastructure | 1886 | — |
@@ -110,19 +110,19 @@ Every figure was read on 8 December 2026:
 | 127 | Torre Latinoamericana † | Mexico City | MX | 182 m | modern | 1956 | — |
 | 128 | El Castillo (Temple of Kukulcan), Chichén Itzá ★ (done, `core.landmarks-north-america`) | Tinúm | MX | 24 m (OSM 30 m) | historic | ? | — |
 | 129 | Mexico City Metropolitan Cathedral ★ (done, `core.landmarks-north-america`) | Mexico City | MX | 67 m, 128 m long | church | 1570 (begun) | — |
-| 130 | Bridge of the Americas ★ † (done, `core.landmarks-north-america`; the main span and one span either side; the approaches are left for #925) | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
+| 130 | Bridge of the Americas ★ † (done, `core.landmarks-north-america`; three pieces: the main span with one span either side, and the two approaches) | Panama City | PA | 1 654 m, main span 344 m, 106 m high | bridge | 1962 | road: 4 lanes (trunk; direction split ?); a footway each side |
 | 131 | El Capitolio † | Havana | CU | ? (OSM 30 m for the body, the dome not tagged) | historic | 1927 | — |
 | 132 | Morro Castle ★ (done, `core.landmarks-caribbean`) | Havana | CU | 15 m (OSM), the lighthouse on it 25 m (OSM) | historic | ? | — |
 | 270 | Castillo San Felipe del Morro ★ (done, `core.landmarks-caribbean`) | San Juan | PR (Wikidata: US) | ? | historic | 1539 (begun) | — |
 | 271 | Catedral Primada de América (Santa María de la Encarnación) ★ (done, `core.landmarks-caribbean`) | Santo Domingo | DO | 16 m | church | 1514 (begun) | — |
 | 272 | Faro a Colón † | Santo Domingo | DO | ? | modern | 1992 | — |
 | 273 | Citadelle Laferrière ★ (done, `core.landmarks-caribbean`) | Milot | HT | ? | historic | 1820 | — |
-| 274 | Brimstone Hill Fortress ★ (done, `core.landmarks-caribbean`; the citadel, Fort George, with its bastions, west outwork and east wall) | Saint Kitts | KN | ? | historic | ? | — |
+| 274 | Brimstone Hill Fortress ★ (done, `core.landmarks-caribbean`; the citadel, Fort George, with its bastions, west outwork and east wall; the Prince of Wales Bastion, a lower work, the west walls, the barracks' ruins and the visitors' pavilions) | Saint Kitts | KN | ? | historic | ? | — |
 | 275 | Queen Emma Bridge (swing bridge) ★ (done, `core.landmarks-caribbean`; fixed, the swing is not modelled; the short fixed span at the north-west end is left for #925) | Willemstad | CW | ? | bridge | 1888 | path: one shared walking and cycling way (highway=pedestrian, bicycle=yes) |
 | 276 | Queen Juliana Bridge † | Willemstad | CW | 500 m, 56.4 m high | bridge | 1974 | road: lanes ? (not read) |
 | 277 | Havana Cathedral ★ (done, `core.landmarks-caribbean`) | Havana | CU | 34 m long, height ? | church | 1777 | — |
 | 278 | Gran Teatro de La Habana ★ (done, `core.landmarks-caribbean`) | Havana | CU | ? | historic | 1915 | — |
-| 279 | Parliament Buildings ★ (done, `core.landmarks-caribbean`; both buildings) | Bridgetown | BB | ? | historic | 1874 | — |
+| 279 | Parliament Buildings ★ (done, `core.landmarks-caribbean`; both buildings, each a piece) | Bridgetown | BB | ? | historic | 1874 | — |
 | 280 | The Red House ★ (done, `core.landmarks-caribbean`) | Port of Spain | TT | 34 m high, 152 m long | historic | 1907 | — |
 
 ## South America
@@ -136,7 +136,7 @@ Every figure was read on 8 December 2026:
 | 137 | Catedral de Brasília † | Brasília | BR | ? | church | 1970 | — |
 | 138 | Palácio do Congresso Nacional † | Brasília | BR | ? | modern | ? | — |
 | 139 | Torre de TV de Brasília † | Brasília | BR | 224 m | lattice_tower | 1965 | — |
-| 140 | Estádio do Maracanã ★ (done, `core.landmarks-br`) | Rio de Janeiro | BR | 319 × 284 m, 32 m (OSM) | modern | 1950 | — |
+| 140 | Estádio do Maracanã ★ (done, `core.landmarks-br`; two stages: 1950, today) | Rio de Janeiro | BR | 319 × 284 m, 32 m (OSM) | modern | 1950 | — |
 | 141 | Teatro Amazonas ★ (done, `core.landmarks-br`) | Manaus | BR | 31 × 69 m (OSM), height ? | historic | 1896 | — |
 | 142 | Itaipu Dam | Foz do Iguaçu / Hernandarias | BR/PY | 7 700 m long, height ? | infrastructure | 1982 | road on the crest ? |
 | 143 | Obelisco de Buenos Aires ★ † (done, `core.landmarks-south-america`) | Buenos Aires | AR | 67.5 m | historic | 1936 | — |
@@ -466,11 +466,11 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 115 | Hell Gate Bridge | span | 302 m (between the towers) | 310 m | OSM |
 | 115 | Hell Gate Bridge | opened | 1917 | 1916 | Wikidata |
 | 117 | Lions Gate Bridge | main span | 455.2 m | 472 m | OSM |
-| 117 | Lions Gate Bridge | length | 1 553.7 m | 1 823 m (with its viaduct) | OSM (885 m of it built) |
+| 117 | Lions Gate Bridge | length | 1 553.7 m | 1 823 m (with its viaduct) | OSM (all of it built, in two pieces) |
 | 124 | Washington Monument | height | 169.294 m | 169.046 m | Wikidata |
 | 125 | United States Capitol | height | 87.6 m | 88 m | Wikidata |
 | 125 | United States Capitol | plan | 229.1 × 107.8 m | 500 × 400 m | OSM |
-| 130 | Bridge of the Americas | length | 1 676.3 m | 1 654 m | OSM (574 m of it built) |
+| 130 | Bridge of the Americas | length | 1 676.3 m | 1 654 m | OSM (all of it built, in three pieces) |
 | 151 | Basílica del Voto Nacional | height of the towers | 115 m (crossing 74 m) | 83 m | Wikidata, OSM's proportions kept (crossing 53.4 m) |
 | 258 | Story Bridge | length | 444.4 m (the steel structure) | 777 m (with approaches) | OSM |
 | 179 | Penang Bridge | length | 7 985 m (what is mapped as bridge) | 13.5 km (with the roads on land) | OSM |
@@ -567,11 +567,12 @@ power or coverage could be sourced for either, and none is estimated
   not 175 m: the game's elevation data smooths the narrow gorge away, and at
   48 m the road meets both rims. The rock under its towers goes down to that
   ground and stands inside the slopes on a real map.
-- **274 (Brimstone Hill)**: only the citadel, Fort George, is built, with the
-  outwork and the wall that OSM maps beside it. The bastion 100 m to the
-  south-west (way 670829576), the barracks and the western walls stand well
-  below it on the hillside; one flat model cannot hold both levels, so they
-  would be assets of their own.
+- **274 (Brimstone Hill)**: the citadel, Fort George, stands on its hilltop;
+  the Prince of Wales Bastion, a lower work, the west walls, the barracks'
+  ruins and the visitors' pavilions are pieces of their own on the slopes
+  below, on the ground as it lies. OSM names only the barracks; the Prince of
+  Wales Bastion is known by its shape. The Magazine Bastion, the road's gates
+  and the lime kiln are not mapped under those names and are left out.
 - **305 (Pyramids of Meroë)**: built as the 38 pyramid footprints
   OpenStreetMap maps inside the site's outline (way 313649889); OSM does
   not number them and tags no heights. No height per pyramid is published
