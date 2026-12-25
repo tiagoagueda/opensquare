@@ -393,6 +393,8 @@ namespace OpenSquare.Simulation.Roads
             Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(em);
             // Road tunnels' dangerous-goods categories (issue #235): their lanes keep out the loads each forbids.
             Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(em);
+            // Two-deck tunnels (#1679): each carriageway on its deck, and nothing over the height limit.
+            Dictionary<Entity, Core.Underground.DeckLayout> decks = Underground.UndergroundTunnels.DeckLayouts(em);
             // Tram stops standing in the street: the lanes are built round them (issue #1286).
             Dictionary<Entity, List<Core.Transit.StopOnStreet>> stops = Transport.TransportEditor.StopsInStreets(em);
             stopStamp = Transport.TransportEditor.StreetStopStamp(stops, em);
@@ -428,6 +430,7 @@ namespace OpenSquare.Simulation.Roads
                     // Heavy-traffic bans on the road or its district (issue #167).
                     Lorries = LorryBanOf(em, segment, section, lorryRoutes),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
+                    Decks = decks.TryGetValue(segment, out Core.Underground.DeckLayout deck) ? deck : null,
                     FilterAtStart = filterAtStart,
                     FilterAtEnd = filterAtEnd,
                     // A landmark deck's advisory speed (issue #591).
