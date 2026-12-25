@@ -1,15 +1,19 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "Leaning Tower of Pisa",
+  "name": "Leaning Tower and Cathedral Square of Pisa",
   "author": "OpenSquare",
+  "description": "Pisa's cathedral square as one landmark: the Leaning Tower, the cathedral it is the bell tower of, the Baptistery in front of the facade and the long marble wall of the Camposanto along the north side.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre pendente di Pisa", "unique": true, "location": {"latitude": 43.7229986, "longitude": 10.3966324, "osm": "relation/12982355"}, "since": "1372", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
+  "landmark": {"real_name": "Piazza dei Miracoli", "unique": true, "location": {"latitude": 43.7229986, "longitude": 10.3966324, "osm": "relation/12982355"}, "since": "1464", "build_price_eur": 490000000, "rebuild_price_eur": 490000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[15.14, 16.04], [-15.14, 16.03], [-15.14, -16.04], [15.14, -16.03]], "blend_m": 6.0}
+    {"id": "pad", "mode": "level", "outline": [[24.24, 155.79], [-230.48, 155.79], [-230.48, -25.14], [24.24, -25.13]], "blend_m": 15.1}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-mediterranean/leaning-tower-of-pisa", "at": {"latitude": 43.7229986, "longitude": 10.3966324, "heading_deg": 180.0}}
+    {"id": "leaning-tower-of-pisa", "asset": "core.landmarks-mediterranean/leaning-tower-of-pisa", "at": {"latitude": 43.7229986, "longitude": 10.3966324, "heading_deg": 180.0}},
+    {"id": "pisa-cathedral", "asset": "core.landmarks-mediterranean/pisa-cathedral", "at": {"latitude": 43.7232851, "longitude": 10.3957162, "heading_deg": 270.0}},
+    {"id": "pisa-baptistery", "asset": "core.landmarks-mediterranean/pisa-baptistery", "at": {"latitude": 43.7232678, "longitude": 10.3941964, "heading_deg": 90.0}},
+    {"id": "camposanto-of-pisa", "asset": "core.landmarks-mediterranean/camposanto-of-pisa", "at": {"latitude": 43.7239931, "longitude": 10.3949837, "heading_deg": 185.7}}
   ]
 }
