@@ -24,10 +24,11 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Adds the bends (curve parameter, height) that take the piece of the road
-        /// between two stops under the water it would otherwise run through.
+        /// between two stops under the water it would otherwise run through; a
+        /// floating tunnel (#1679) under the ships instead of under the bed.
         /// </summary>
         public static void Plan(TerrainMap map, in Bezier3 curve, (float t, float height) a, (float t, float height) b, CrossSection section,
-            float maxGrade, List<(float t, float height)> into)
+            float maxGrade, List<(float t, float height)> into, DigMethod? dig = null, TunnelForm form = TunnelForm.Auto)
         {
             if (map == null || b.t - a.t < 1e-4f)
             {
@@ -57,8 +58,9 @@ namespace OpenSquare.Simulation.Underground
             float steepest = use == TunnelUse.Road ? TunnelRules.Current.RoadMaxGrade : TunnelRules.Current.For(use).MaxGrade;
             float grade = steepest > 0f ? math.min(maxGrade, steepest) : maxGrade;
             var bends = new List<(float s, float height)>();
-            if (!TunnelDive.Bends(samples, a.height, b.height, UndergroundTunnels.TunnelFrom(section), RoadEngineering.ViaductFrom,
-                    grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends))
+            if (!TunnelDive.Bends(samples, a.height, b.height, UndergroundTunnels.TunnelFrom(section, form), RoadEngineering.ViaductFrom,
+                    grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends,
+                    dig == DigMethod.Floating ? UndergroundTunnels.FloatTop(section) : float.NaN, TunnelRules.Current.FloatingShipDepth))
             {
                 return;
             }
@@ -112,7 +114,7 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>Assesses the group's tunnels into the plan, records their stretches and portals, and empties it.</summary>
             public void Assess(TerrainMap map, RoadPlan plan, CrossSection section, DigMethod? dig, TunnelLayout layout,
-                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced)
+                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced, in TunnelWish wish = default)
             {
                 if (m_Points.Count < 2 || map == null)
                 {
@@ -123,8 +125,8 @@ namespace OpenSquare.Simulation.Underground
                 float3[] profile = m_Points.ToArray();
                 bool[] tunnel = m_Tunnel.ToArray();
                 var runs = new List<UndergroundTunnels.Result>();
-                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs);
-                float from = UndergroundTunnels.TunnelFrom(section);
+                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs, wish);
+                float from = UndergroundTunnels.TunnelFrom(section, wish.Form);
                 List<(int first, int last)> found = UndergroundTunnels.Runs(tunnel);
                 for (int j = 0; j < found.Count && j < runs.Count; j++)
                 {

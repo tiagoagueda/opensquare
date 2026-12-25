@@ -210,6 +210,61 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public long CoolingPerMetreCents = 475_000;
 
+        // ---- forms and floating tunnels (#1679) -----------------------------
+
+        /// <summary>
+        /// Main and high-speed lines at least this long get a service bore when the form is left to the game. The
+        /// Channel Tunnel (50 km) has one; Gotthard, Lötschberg and Guadarrama (28 to 57 km) went without, with
+        /// cross-passages alone: the choice of 30 km is the game's.
+        /// </summary>
+        public float RailServiceBoreFrom = 30_000f;
+
+        /// <summary>Inside of the service bore: 4.8 m in the Channel Tunnel, beside running bores of 7.6 m.</summary>
+        public float ServiceBoreInner = 4.8f;
+
+        /// <summary>Inside width of the service passage between the cells of a box.</summary>
+        public float ServiceCellWidth = 3f;
+
+        /// <summary>The service bore's own machine and shafts, and each metre dug and fitted out: estimates, at the price of soft rock for its 5.4 m outside.</summary>
+        public long ServiceBoreSetupCents = 1_000_000_000;
+        public long ServiceBorePerMetreCents = 2_200_000;
+
+        /// <summary>
+        /// Clear height over each deck of a two-deck tunnel, and how much lower the vehicles let in are: Istanbul's
+        /// Eurasia Tunnel lets in 2.8 m; the A86 Duplex west of Paris, with 2.55 m clear, only 2 m.
+        /// </summary>
+        public float DoubleDeckClearance = 3f;
+        public float DoubleDeckMargin = 0.2f;
+
+        /// <summary>The upper deck, stairs between the decks and doubled systems, a metre of tunnel: an estimate.</summary>
+        public long DoubleDeckPerMetreCents = 800_000;
+
+        /// <summary>Speed limit with two decks (both real ones have 70 km/h).</summary>
+        public int DoubleDeckSpeedLimitKmh = 70;
+
+        /// <summary>Widest flat arch inside, and what its support adds to the digging, basis points: estimates.</summary>
+        public float FlatArchMaxSpan = 25f;
+        public int FlatArchPremiumBp = 2_000;
+
+        /// <summary>Deepest water an immersed tube is sunk in (Marmaray, 60 m: the deepest built).</summary>
+        public float ImmersedMaxWaterDepth = 60f;
+
+        /// <summary>Floating tunnels are for water at least this deep: the Eurasia Tunnel is bored 106 m under the surface.</summary>
+        public float FloatingFromWaterDepth = 100f;
+
+        /// <summary>Water left over a floating tunnel for ships (Norway's studies put it 20 to 30 m under the surface), and between it and the bed.</summary>
+        public float FloatingShipDepth = 25f;
+        public float FloatingBedClearance = 5f;
+
+        /// <summary>Longest piece between the ground a tunnel is bored in and open water, supported on the bed: an estimate.</summary>
+        public float FloatingMaxLandfall = 400f;
+
+        /// <summary>Deepest water cables are anchored in; deeper, it hangs from floats. An estimate.</summary>
+        public float FloatingTetherMaxWater = 600f;
+
+        /// <summary>Divers, cables, floats and their renewal, a metre afloat a year: an estimate.</summary>
+        public long FloatingUpkeepPerMetreYearCents = 300_000;
+
         // ---- prices and running -------------------------------------------
 
         /// <summary>Fit-out of every metre of bore: lighting, drainage, cables, fire main, signs.</summary>

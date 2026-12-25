@@ -73,7 +73,9 @@ namespace OpenSquare.Core.Underground
             {
                 case TunnelUse.VacuumTube: return TunnelPortalKind.TubeCollar;
                 case TunnelUse.Canal: return TunnelPortalKind.Arch;
-                case TunnelUse.Tram when s.InStreet: return TunnelPortalKind.StreetRamp;
+                case TunnelUse.Tram when s.InStreet:
+                case TunnelUse.LightRail when s.InStreet:
+                case TunnelUse.BusRoad when s.InStreet: return TunnelPortalKind.StreetRamp;
             }
 
             float hood = PressureWave.HoodLength(s.Use, s.SpeedKmh, s.FreeArea, s.Length);
@@ -98,6 +100,44 @@ namespace OpenSquare.Core.Underground
                 default: return use != TunnelUse.VacuumTube;
             }
         }
+
+        /// <summary>
+        /// The entrance and hood built at one end (#1679): the player's own choice where it is allowed, else the
+        /// one the game picks. False when the choice is not allowed for what runs inside; the game's is given then.
+        /// </summary>
+        public static bool Choose(in PortalSite s, TunnelPortalKind asked, float askedHood, out TunnelPortalKind kind, out float hood)
+        {
+            bool allowed = Allows(s.Use, asked);
+            float needed = PressureWave.HoodLength(s.Use, s.SpeedKmh, s.FreeArea, s.Length);
+            kind = Suggested(s);
+            hood = needed;
+            if (allowed && askedHood > 0f && Allows(s.Use, TunnelPortalKind.Hood) && (asked == TunnelPortalKind.Auto || IsHood(asked)))
+            {
+                hood = Math.Min(PressureWave.MaxHood, askedHood);
+                kind = hood > PlainHoodMax ? TunnelPortalKind.VentedHood : TunnelPortalKind.Hood;
+            }
+
+            if (allowed && asked != TunnelPortalKind.Auto)
+            {
+                if (!IsHood(asked))
+                {
+                    kind = asked;
+                    hood = 0f;
+                }
+                else
+                {
+                    hood = Math.Max(hood, MinHood);
+                    kind = hood > PlainHoodMax ? TunnelPortalKind.VentedHood : asked;   // a long hood is always vented
+                }
+            }
+
+            return allowed;
+        }
+
+        /// <summary>Shortest hood built where a player asks for one that is not needed.</summary>
+        public const float MinHood = 15f;
+
+        static bool IsHood(TunnelPortalKind kind) => kind == TunnelPortalKind.Hood || kind == TunnelPortalKind.VentedHood;
 
         /// <summary>
         /// Price of one entrance: the kind's share of the rules' portal (which is a road's or main line's

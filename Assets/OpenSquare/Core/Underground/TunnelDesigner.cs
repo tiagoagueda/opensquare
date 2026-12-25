@@ -19,6 +19,12 @@ namespace OpenSquare.Core.Underground
 
         public TunnelEquipment Equipment;
 
+        /// <summary>The form of the bores (#1679): the one asked for, or the one the game picks.</summary>
+        public TunnelForm Form;
+
+        /// <summary>What holds a floating tunnel; None for the others.</summary>
+        public TunnelMooring Mooring;
+
         /// <summary>Digging plus equipment, cents.</summary>
         public long CostCents;
 
@@ -56,6 +62,12 @@ namespace OpenSquare.Core.Underground
             ? new DigShape(s.TotalWidth, s.OuterHeight, 1, s.CentreAbove)   // one box with a cell per bore
             : new DigShape(s.OuterWidth, s.OuterHeight, s.Bores, s.CentreAbove);
 
+        /// <summary>A mouth counts as dug from the surface when the box reaches at least this far in, metres (#1679).</summary>
+        public const float BoxMouth = 50f;
+
+        /// <summary>The ground's slope at a mouth is read this far in, metres.</summary>
+        const float SlopeReach = 20f;
+
         /// <summary>
         /// How far below the ground the road surface or the rails must run to be
         /// in a tunnel (#1096): the top of the box dug from the surface where the
@@ -81,11 +93,16 @@ namespace OpenSquare.Core.Underground
         /// Designs a tunnel. <paramref name="route"/> runs along the road
         /// surface or the rails (absolute heights); <paramref name="surface"/>
         /// is the ground (the bed under water) and <paramref name="water"/> the
-        /// open water's surface (NaN where dry, or null).
+        /// open water's surface (NaN where dry, or null). <paramref name="wish"/> is
+        /// what the player asks of it besides (#1679); for two decks the
+        /// <paramref name="sections"/> given have them already
+        /// (<see cref="TunnelProfiles.DoubleDeck"/>). <paramref name="joinedStart"/>
+        /// and <paramref name="joinedEnd"/>: that end goes on into a tunnel already there.
         /// </summary>
         public static TunnelDesign Design(IReadOnlyList<Vector3> route, SectionFor sections, DigMethod? method, bool rail, bool twoWayBore,
             bool hardShoulder, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
-            DigRates rates = null, TunnelRules rules = null, TunnelUse use = TunnelUse.Road, float speedKmh = 0f)
+            DigRates rates = null, TunnelRules rules = null, TunnelUse use = TunnelUse.Road, float speedKmh = 0f,
+            in TunnelWish wish = default, bool joinedStart = false, bool joinedEnd = false)
         {
             rules ??= TunnelRules.Current;
             ground ??= GroundModel.Current;
@@ -94,13 +111,31 @@ namespace OpenSquare.Core.Underground
             // The ground most of it runs through decides the pillar between twin bores.
             DigClass main = MainGround(route, ground, surface);
             var all = new TunnelSection[DigRates.Methods];
+            var forms = new TunnelForm[all.Length];
+            var refused = new string[all.Length];
+            float along = FlatLength(route);
+            TunnelUse inside = rail && TunnelUses.IsRoad(use) ? TunnelUse.MainLine : use;
             for (int m = 0; m < all.Length; m++)
             {
-                all[m] = sections(TunnelProfiles.ShapeOf((DigMethod)m), main);
+                var dig = (DigMethod)m;
+                forms[m] = TunnelForms.Resolve(wish.Form, inside, dig, along, rules);
+                all[m] = sections(TunnelForms.ShapeOf(dig, forms[m]), main);
+                var site = new FormSite { Use = inside, Method = dig, Section = all[m], Divided = all[m].Decks > 1 };
+                refused[m] = TunnelForms.Problem(forms[m], site, rules);
+                if (refused[m] == null) all[m] = TunnelForms.Dress(all[m], forms[m], main, rules);
             }
 
-            design.Dig = DigPlanner.Plan(route, Shapes(all), ground, surface, water, rates, rules);
+            DigShape[] shapes = Shapes(all);
+            if (all[(int)DigMethod.DrillAndBlast].Shape == TunnelShape.FlatArch) shapes[(int)DigMethod.DrillAndBlast].PremiumBp = rules.FlatArchPremiumBp;
+            design.Dig = DigPlanner.Plan(route, shapes, ground, surface, water, rates, rules, wish.Mooring);
+            for (int m = 0; m < all.Length; m++)
+            {
+                if (refused[m] != null) design.Dig.Refuse((DigMethod)m, refused[m]);
+            }
+
             design.Method = method ?? design.Dig.Recommended;
+            design.Form = forms[(int)(design.Method ?? DigMethod.TunnelBoring)];
+            design.Mooring = design.Method == DigMethod.Floating ? design.Dig.Mooring : TunnelMooring.None;
             design.Section = all[(int)(design.Method ?? DigMethod.TunnelBoring)];
 
             // Length, depth and grade, as the equipment rules read them.
@@ -112,16 +147,31 @@ namespace OpenSquare.Core.Underground
                 Rail = rail,
                 Use = use,
                 SpeedKmh = speedKmh,
-                TwoWayBore = twoWayBore && design.Section.Bores < 2,
+                TwoWayBore = twoWayBore && design.Section.Bores < 2 && design.Section.Decks < 2,
                 HardShoulder = hardShoulder,
                 Grade = SteepestGrade(route),
+                Fittings = wish.Fittings,
+                Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
+                HasEnds = true,
             };
+            int by = (int)(design.Method ?? DigMethod.TunnelBoring);
+            brief.Start = End(route, false, design.Dig.BoxFromStart[by], ground, surface);
+            brief.End = End(route, true, design.Dig.BoxFromEnd[by], ground, surface);
+            brief.Start.Joined = joinedStart;
+            brief.End.Joined = joinedEnd;
+            brief.Start.InStreet = wish.InStreetStart;
+            brief.End.InStreet = wish.InStreetEnd;
+            brief.Start.Asked = wish.PortalStart;
+            brief.End.Asked = wish.PortalEnd;
+            brief.Start.AskedHood = wish.HoodStart;
+            brief.End.AskedHood = wish.HoodEnd;
             Depths(route, surface, water, out brief.MeanDepth, out brief.MaxDepth);
             design.Equipment = TunnelSafety.Equip(brief, rules);
 
             if (design.Method == null)
             {
-                design.Problem = Translations.Mark("No dig method can build this tunnel here.");
+                // A form no method can build says why itself.
+                design.Problem = OneReason(refused) ?? Translations.Mark("No dig method can build this tunnel here.");
                 return design;
             }
 
@@ -131,6 +181,39 @@ namespace OpenSquare.Core.Underground
             design.Problem = !e.Feasible ? e.Reason : design.Equipment.Problem;
             return design;
         }
+
+        /// <summary>The ground, the slope and the digging at one end of a route.</summary>
+        static TunnelEnd End(IReadOnlyList<Vector3> route, bool atEnd, float box, IGroundModel ground, Func<float, float, float> surface)
+        {
+            var end = new TunnelEnd();
+            if (route.Count < 2) return end;
+            int i = atEnd ? route.Count - 1 : 0, step = atEnd ? -1 : 1;
+            Vector3 mouth = route[i], inward = mouth;
+            float left = SlopeReach;
+            for (int k = i + step; k >= 0 && k < route.Count && left > 1e-3f; k += step)
+            {
+                float piece = new Vector2(route[k].X - inward.X, route[k].Z - inward.Z).Length();
+                inward = piece > left ? Vector3.Lerp(inward, route[k], left / piece) : route[k];
+                left -= Math.Min(piece, left);
+            }
+
+            float top = surface != null ? surface(mouth.X, mouth.Z) : 0f;
+            float run = SlopeReach - left;
+            if (run > 1f && surface != null) end.GroundSlope = (surface(inward.X, inward.Z) - top) / run;
+            end.Ground = ground.DigClassAt(mouth.X, mouth.Z, Math.Max(0f, top - mouth.Y));
+            end.Box = box >= Math.Min(BoxMouth, FlatLength(route) * 0.5f);
+            return end;
+        }
+
+        static float FlatLength(IReadOnlyList<Vector3> route)
+        {
+            float length = 0f;
+            for (int i = 1; i < route.Count; i++) length += new Vector2(route[i].X - route[i - 1].X, route[i].Z - route[i - 1].Z).Length();
+            return length;
+        }
+
+        /// <summary>The boring machine's reason (the most general) when every method is refused for the form.</summary>
+        static string OneReason(string[] refused) => Array.TrueForAll(refused, r => r != null) ? refused[(int)DigMethod.TunnelBoring] : null;
 
         static DigClass MainGround(IReadOnlyList<Vector3> route, IGroundModel ground, Func<float, float, float> surface)
         {

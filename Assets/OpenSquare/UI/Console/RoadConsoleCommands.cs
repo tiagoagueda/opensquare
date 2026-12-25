@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed] | bores [auto|one|twin] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -164,6 +164,19 @@ namespace OpenSquare.UI
             if (word == "dig")
             {
                 return Dig(args.Length > 1 ? args[1].ToLowerInvariant() : null);
+            }
+
+            // The tunnels' form, mooring, extra equipment and entrances (#1679).
+            if (word is "form" or "mooring")
+            {
+                string arg = args.Length > 1 ? args[1].ToLowerInvariant() : null;
+                return word == "form" ? Form(arg) : Mooring(arg);
+            }
+
+            if (word is "fittings" or "portals")
+            {
+                string[] rest = args.Skip(1).Select(a => a.ToLowerInvariant()).ToArray();
+                return word == "fittings" ? Fittings(rest) : Portals(rest);
             }
 
             if (word == "list")
@@ -386,11 +399,122 @@ namespace OpenSquare.UI
                 case "immersed" or "tube":
                     RoadTool.Dig = Core.Underground.DigMethod.ImmersedTube;
                     break;
+                case "floating" or "float":
+                    RoadTool.Dig = Core.Underground.DigMethod.Floating;
+                    return RoadTool.DigName(RoadTool.Dig) + ". " + Translations.T(Core.Underground.TunnelForms.NeverBuilt);
                 default:
-                    return Translations.T("Dig methods: auto, cut, tbm, blast, immersed.");
+                    // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                    return Translations.T("Dig methods: auto, cut, tbm, blast, immersed, floating.");
             }
 
             return RoadTool.DigName(RoadTool.Dig);
+        }
+
+        /// <summary>Shows or sets the form of the road tool's tunnels (#1679).</summary>
+        static string Form(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            Core.Underground.TunnelForm? form = word switch
+            {
+                null => wish.Form,
+                "auto" => Core.Underground.TunnelForm.Auto,
+                "plain" => Core.Underground.TunnelForm.Plain,
+                "service" => Core.Underground.TunnelForm.ServiceBore,
+                "decks" or "double" => Core.Underground.TunnelForm.DoubleDeck,
+                "arch" or "flat" => Core.Underground.TunnelForm.FlatArch,
+                _ => null,
+            };
+            if (form == null)
+            {
+                // TRANSLATORS: Console output: the words after the first colon are typed as they are, do not translate them. "structure add" is a command
+                return Translations.T("Tunnel forms: auto, plain, service, decks, arch. For a shared box use: structure add");
+            }
+
+            wish.Form = form.Value;
+            RoadTool.Tunnel = wish;
+            return Translations.T(Core.Underground.TunnelForms.Name(wish.Form));
+        }
+
+        /// <summary>Shows or sets what holds the road tool's floating tunnels (#1679).</summary>
+        static string Mooring(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            Core.Underground.TunnelMooring? mooring = word switch
+            {
+                null => wish.Mooring,
+                "auto" => Core.Underground.TunnelMooring.None,
+                "cables" or "tethers" => Core.Underground.TunnelMooring.Tethers,
+                "floats" or "pontoons" => Core.Underground.TunnelMooring.Pontoons,
+                _ => null,
+            };
+            if (mooring == null)
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Floating tunnels are held by: auto, cables, floats.");
+            }
+
+            wish.Mooring = mooring.Value;
+            RoadTool.Tunnel = wish;
+            return Translations.T(Core.Underground.TunnelForms.Name(wish.Mooring));
+        }
+
+        /// <summary>Shows or sets the extra equipment of the road tool's railway tunnels (#1679).</summary>
+        static string Fittings(string[] words)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            if (words.Length > 0)
+            {
+                wish.Fittings = Core.Underground.TunnelFittings.None;
+                foreach (string word in words)
+                {
+                    switch (word)
+                    {
+                        case "none": break;
+                        case "ducts": wish.Fittings |= Core.Underground.TunnelFittings.ReliefDucts; break;
+                        case "cooling": wish.Fittings |= Core.Underground.TunnelFittings.Cooling; break;
+                        default:
+                            // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                            return Translations.T("Extra tunnel equipment: none, ducts, cooling.");
+                    }
+                }
+
+                RoadTool.Tunnel = wish;
+            }
+
+            return wish.Fittings.ToString();
+        }
+
+        /// <summary>Shows or sets the entrances of the road tool's tunnels, where the road starts and ends, each with a hood's length if wanted (#1679).</summary>
+        static string Portals(string[] words)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            if (words.Length > 0)
+            {
+                if (!Entrance(words[0], out Core.Underground.TunnelPortalKind start, out float startHood) ||
+                    !Entrance(words[words.Length > 1 ? 1 : 0], out Core.Underground.TunnelPortalKind end, out float endHood))
+                {
+                    // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them. {0} is a list of them
+                    return Translations.T("Entrances, one for both ends or one for each, a hood with its metres as hood:40: {0}",
+                        string.Join(", ", Enum.GetNames(typeof(Core.Underground.TunnelPortalKind)).Select(n => n.ToLowerInvariant())));
+                }
+
+                wish.PortalStart = start;
+                wish.HoodStart = startHood;
+                wish.PortalEnd = end;
+                wish.HoodEnd = endHood;
+                RoadTool.Tunnel = wish;
+            }
+
+            return $"{wish.PortalStart} {wish.HoodStart:0} m · {wish.PortalEnd} {wish.HoodEnd:0} m";
+        }
+
+        static bool Entrance(string word, out Core.Underground.TunnelPortalKind kind, out float hood)
+        {
+            string[] parts = word.Split(':');
+            hood = 0f;
+            return Enum.TryParse(parts[0], true, out kind) && Enum.IsDefined(typeof(Core.Underground.TunnelPortalKind), kind)
+                && (parts.Length == 1 || (float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hood)
+                    && hood >= 0f && hood <= Core.Underground.PressureWave.MaxHood));
         }
 
         /// <summary>Shows or sets how the bores of the road tool's tunnels are laid out.</summary>
