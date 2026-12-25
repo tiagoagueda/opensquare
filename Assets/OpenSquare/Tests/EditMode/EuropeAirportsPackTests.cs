@@ -119,7 +119,7 @@ namespace OpenSquare.Tests
             {
                 "ils-localiser", "ils-glide-path", "papi", "approach-lights", "vor-beacon", "surveillance-radar", "ground-radar",
                 "met-station", "rvr-sensor", "adsb-mlat-mast", "windsock-mast", "afis-hut", "control-tower-small", "remote-tower-mast",
-                "airport-fire-station-small", "fuel-tank", "fuel-farm", "hydrant-pit", "bowser-bay", "cargo-shed", "terminal-pier",
+                "airport-fire-station-small", "fuel-tank", "fuel-farm", "hydrant-pit", "bowser-bay", "cargo-shed", "cargo-shed-manual", "cargo-shed-automated", "terminal-pier",
                 "terminal-pier-wide", "gse-chocks-cones", "gse-tail-stand",
             })
             {

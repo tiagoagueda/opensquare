@@ -1031,11 +1031,11 @@ The planning classes (core.transport's `aircraft.toml`):
 
 Models and data for what is to come (#1425): `core.europe-vehicles` also has a code E
 `wide-body-airliner` (350 seats, 64.8 m span, 18.5 m tail) and `air-freighter` (the same airframe, about
-100 t), a `floatplane` and a `flying-boat`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
+100 t), a `narrow-body-freighter` (the narrow-body's airframe, 22 t, #1421), a `floatplane` and a `flying-boat`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
 letter, main gear span band, tail height, approach speed, wake category, length and width, doors, holds, fuel
 per km; helicopters `d_m`, `rd_m` and the performance class; seaplanes `tod50_water_m`, `min_depth_m` and
 `amphibian`), with the key names and units in [ASSETS.md](ASSETS.md) "Aircraft data". The apron's vehicles are
-`core.vehicles-airport`; navigation aids, the tower tiers, fuel parts, the cargo shed and the piers are in
+`core.vehicles-airport`; navigation aids, the tower tiers, fuel parts, the cargo sheds and the piers are in
 `core.europe-airports` ([ASSETS.md](ASSETS.md) "The base game's airport vehicles").
 
 
@@ -1489,6 +1489,13 @@ Buildings come in bays of 18 by 18 m, at least 36 m deep (`AirportTerminals.Snap
 a shed is 90 by 36 m unless drawn otherwise, a sort hub 126 by 72, 216 by 108
 or 342 by 180 m. A dock door takes 3.75 m of wall and 4 m before it. A lorry
 bay with its lanes takes 100 m².
+
+The models: a shed's follows its grade (`cargo-shed-manual`, `cargo-shed`,
+`cargo-shed-automated`), the others are `core.freight-parts`' `air-...`; each
+is stretched from exactly its own size to the drawn part, a long shed in lengths
+of about 90 m. A room's model is its tool's picture, for the room is inside; the
+lorry yard is a paved slab. The stands' loaders and dollies are
+`core.vehicles-airport`'s. Glyphs: `AirCargoGlyphs`.
 
 **The checks** (`AirportCargo.Check`). Refused: a building off its bays, or over
 a stand or another building; a room outside a shed, or more rooms and racks
