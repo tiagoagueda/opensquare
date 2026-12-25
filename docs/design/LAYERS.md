@@ -235,7 +235,8 @@ Made from:
   rising as the trees grow, gone where they are felled, bare where land was
   newly left to nature. Rebuilt whenever the stands grow (every 30 days).
   The beaches and dunes of a real map (its `cover` layer's sand, #1628) have
-  neither canopy nor green, whatever the plan.
+  neither canopy nor green, whatever the plan; nor have the dunes, salt pans
+  and fresh lava of an invented map made since #1651.
 - **Trees**: every placed prop whose id says `tree` or `palm`, or whose icon
   starts with `tree` (`GreenCover.IsTree`): its crown is the ellipse inside
   its footprint (width x depth, turned to its heading), counted on a 4x4

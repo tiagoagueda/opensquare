@@ -114,12 +114,22 @@ namespace OpenSquare.Core.Terrain
             || kind == LandCoverKind.Sand || kind == LandCoverKind.Salt ? (byte)6 : (byte)0;
 
         /// <summary>
-        /// The plan's class as trees see it (issue #1628), from the plan and a cell of a real map's cover layer
-        /// (<see cref="LayerName"/>): natural or protected land the layer says is sand counts as unplanned (0), so it
-        /// holds no stand of trees, no canopy and nothing green. The plan itself keeps it natural.
+        /// Added to a cover cell whose ground bears no trees (issue #1651). Rock needs it: the rock of cliffs and cold
+        /// heights holds thin stands on its poor soil, fresh lava holds none. Sand never bears trees, with it or without.
+        /// </summary>
+        public const byte Treeless = 0x80;
+
+        /// <summary>A cover cell of ground that bears no trees: its <see cref="LandCoverKind"/> + 1 and <see cref="Treeless"/>.</summary>
+        public static byte TreelessCell(LandCoverKind kind) => (byte)(((byte)kind + 1) | Treeless);
+
+        /// <summary>
+        /// The plan's class as trees see it (issue #1628), from the plan and a cell of the map's cover (a real map's
+        /// layer, <see cref="LayerName"/>, or an invented map's bare ground, <see cref="LandformField.BareCell"/>):
+        /// natural or protected land that is sand, or <see cref="Treeless"/>, counts as unplanned (0), so it holds no
+        /// stand of trees, no canopy and nothing green. The plan itself keeps it natural.
         /// </summary>
         public static byte TreePlan(byte plan, byte coverCell) =>
-            (plan == 6 || plan == 7) && coverCell == (byte)LandCoverKind.Sand + 1 ? (byte)0 : plan;
+            (plan == 6 || plan == 7) && (coverCell == (byte)LandCoverKind.Sand + 1 || (coverCell & Treeless) != 0) ? (byte)0 : plan;
 
         /// <summary>
         /// Whether natural land at a point of a map (its corner <paramref name="minX"/>, <paramref name="minZ"/> and its

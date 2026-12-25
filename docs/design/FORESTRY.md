@@ -127,8 +127,22 @@ do; heath, wetland and rock get stands too, on their poorer soil.
 The beaches and dunes of a real map hold no stands (issue #1628): where its
 `cover` layer says sand at a stand's centre, the stands, the tree cover and
 the landslides' roots read the plan as unplanned (`TerrainMap.TreePlanAt`,
-`LandCover.TreePlan`). The dunes of an invented map (#961) still get stands,
-though they are drawn as sand.
+`LandCover.TreePlan`).
+
+The bare ground of an invented map's landforms (#961) holds none either
+(issue #1651): dunes, salt pans and fresh lava, just where they are drawn so
+(`LandformField.BareAt`). `TerrainMap.CoverForTrees` gives `TreePlanAt` that
+ground as a layer on the plan's cells, kept and never saved. It is found in
+the same pass as the plan's tiles, so a new game starts as fast as before;
+worked out on its own it would take 3 to 5 s more on a map of 24 km all of
+volcanic rock, and minutes on one of 100 km. Rock on cliffs and cold heights keeps its thin
+stands: only the lava is bare.
+
+**Only maps made since #1651.** The map says so itself: `TreelessGround` in
+the `Landforms` block of its `map.json`, which every save carries, so all
+players of a game read the same. A map made before does not have it, and its
+games, also new ones started on it, keep the stands and the timber they had
+on dunes, pans and lava.
 
 ## Not yet
 

@@ -514,8 +514,11 @@ moves a shore.
 **Kept with the map.** `map.json` keeps a copy of the landforms the map
 was made with and the climate they came from (`"Landforms"`), so a package
 changed later never moves the ground of a map made before. Such a map is
-version 5, which older games refuse; one with none stays as it was. Maps made
-before have the choice off, and `-osnewmap` maps have none unless its
+version 5, which older games refuse; one with none stays as it was. Since
+#1651 the block also says that the dunes, salt pans and fresh lava bear no
+trees in the simulation (`"TreelessGround"`,
+[design/FORESTRY.md](design/FORESTRY.md)); a map made before keeps its woods
+there. Maps made before landforms have the choice off, and `-osnewmap` maps have none unless its
 `landforms` part says `on`; its `climate` part picks the climate
 ([COMMANDS.md](COMMANDS.md)). The console's `landforms` lists them and where
 the volcanoes, dry beds and pans lie.
@@ -666,7 +669,8 @@ as tiles load; nothing a frame.
 Not yet: a tint of autumn and winter for broadleaf woods seen from afar
 (their models change with the season, the tint does not); region kits' own
 biomes (#962). Sand and salt are covers of their own since #961, natural land
-in the plan: a bush here and there on sand, nothing on salt.
+in the plan: a bush here and there on sand, nothing on salt, and no stands
+of trees on either (#1628, #1651).
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
