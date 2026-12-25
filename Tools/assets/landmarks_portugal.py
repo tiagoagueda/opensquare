@@ -131,16 +131,8 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
   the Cruz Alta (node 2455728197) and the viewpoint at the head of the
   esplanade (node 1678405217) stand 70 and 96 m due north of the lift (node
   256838200), on a bearing of 359.5. The statue faces along it, over the river.
-- Praça do Comércio and the Arco da Rua Augusta (way 677181958 for the square;
-  the arch is way 41683195): the U-shaped arcaded square, its OSM outline
-  194 x 187 m of ground (Wikipedia gives 175 x 175 m, rounded), arcades 4.7 m
-  deep inside it, wings 16.5 m deep as the arch is (OSM outline 20.3 x 16.5 m,
-  passing through the north wing on the axis), the arch 30 m (about that to
-  its top, with the figures inside it). Wing heights, the end pavilions, the
-  arch's columns and the statue of D. José I (14 m) are estimates. Heading
-  162.8, the open side towards the Tagus. The origin is the middle of the
-  model's ground (the arch's back to the quay), 5.8 m towards the arch from the
-  square's outline centre.
+- Praça do Comércio and the Arco da Rua Augusta: a site of six buildings since
+  #1682, in landmarks_pt_praca.py with its own sources.
 - Ponte Luís I (way 835566871): Seyrig's two-deck iron arch, 385.25 m on the
   upper deck (Infraestruturas de Portugal gives about 395 m, the OSM way 413 m
   with its approaches), a 172.5 m arch (Wikipedia; its rise 44.6 m), the upper
@@ -1729,128 +1721,6 @@ def cristo_rei(m):
 
 
 # -----------------------------------------------------------------------------
-# Arco da Rua Augusta and the Praça do Comércio
-# -----------------------------------------------------------------------------
-
-PRACA = dict(
-    x_in=92.0, x_wall=96.7, x_out=108.5,        # the east and west wings: arcade front, the arcade's back wall, the outer wall
-    z_in=-88.8, z_wall=-93.5, z_out=-105.3,     # the north wing, the same way
-    z_end=52.5, z_quay=93.7, z_pavilion=36.0,   # where the side wings end (and their pavilions begin), the river's edge
-    arcade=8.0, eaves=19.0, bay=8.0, arch_h=30.0, arch_half=10.15, passage=3.5,
-    shift=5.8,                                   # the model's ground stands this far further north-west: its middle
-)
-PRACA_LOCATION = dict(latitude=38.7076025, longitude=-9.1364842, heading_deg=162.8)
-PRACA_LAT, PRACA_LON = offset_location(PRACA_LOCATION, 0.0, -PRACA["shift"])
-
-
-def north_wing(m, xa, xb):
-    p = PRACA
-    zf, zb, zo = p["z_in"], p["z_wall"], p["z_out"]
-    a, e = p["arcade"], p["eaves"]
-    m.box("render_ochre", xa, xb, 0.0, a + 1.0, zo, zb)                           # the mass behind the gallery
-    m.box("render_ochre", xa, xb, a + 1.0, e, zo, zf)                            # the upper floors, over the gallery
-    m.box("concrete_dark", xa, xb, 0.0, 0.15, zb, zf)
-    m.box("trim_white", xa - 0.2, xb + 0.2, e, e + 0.8, zo - 0.6, zf + 0.6)
-    m.gable_roof("terracotta", xa - 0.2, xb + 0.2, zo - 0.6, zf + 0.6, e + 0.8, 4.5, along="x", hip=3.0)
-    k0 = math.ceil((xa + 2.0) / p["bay"])
-    k1 = math.floor((xb - 2.0) / p["bay"])
-    for k in range(k0, k1 + 1):
-        x = k * p["bay"]
-        m.box("render_cream", x - 1.2, x + 1.2, 0.0, a + 1.0, zf - 2.4, zf)      # the gallery's piers
-        if k < k1:
-            xc = x + p["bay"] / 2
-            m.box("window", xc - 0.8, xc + 0.8, a + 3.5, a + 7.5, zf, zf + 0.12)
-            m.box("window", xc - 1.5, xc + 1.5, 1.0, a - 0.5, zb, zb + 0.12)      # the doors and shops at the back of the gallery
-
-
-def side_wing(m, s):
-    p = PRACA
-    xf, xb, xo = s * p["x_in"], s * p["x_wall"], s * p["x_out"]
-    a, e = p["arcade"], p["eaves"]
-    z0, z1 = p["z_in"], p["z_end"]
-    lo, hi = sorted((xb, xo))
-    m.box("render_ochre", lo, hi, 0.0, a + 1.0, z0, z1)
-    m.box("render_ochre", *sorted((xf, xo)), a + 1.0, e, z0, z1)
-    m.box("concrete_dark", *sorted((xf, xb)), 0.0, 0.15, z0, z1)
-    m.box("trim_white", *sorted((xf - s * 0.6, xo + s * 0.2)), e, e + 0.8, z0 - 0.2, z1 + 0.2)
-    m.gable_roof("terracotta", *sorted((xf - s * 0.6, xo + s * 0.2)), z0 - 0.2, z1 + 0.2, e + 0.8, 4.5, along="z", hip=3.0)
-    n = int((p["z_pavilion"] - z0) // p["bay"])
-    for k in range(n + 1):
-        z = z0 + 4.0 + k * p["bay"]
-        if z > p["z_pavilion"] - 2.0:
-            break
-        m.box("render_cream", *sorted((xf, xf + s * 2.4)), 0.0, a + 1.0, z - 1.2, z + 1.2)
-        zc = z + p["bay"] / 2
-        if zc < p["z_pavilion"] - 3.0:
-            m.box("window", *sorted((xf, xf - s * 0.12)), a + 3.5, a + 7.5, zc - 0.8, zc + 0.8)
-            m.box("window", *sorted((xb, xb - s * 0.12)), 1.0, a - 0.5, zc - 1.5, zc + 1.5)
-    # The end pavilion, taller, with a pyramid roof.
-    zp0, zp1 = p["z_pavilion"], z1
-    m.box("render_cream", *sorted((xf, xo)), 0.0, 22.0, zp0, zp1)
-    m.box("trim_white", *sorted((xf - s * 0.5, xo + s * 0.5)), 22.0, 22.8, zp0 - 0.5, zp1 + 0.5)
-    m.pyramid_roof("terracotta", *sorted((xf - s * 0.5, xo + s * 0.5)), zp0 - 0.5, zp1 + 0.5, 22.8, 4.2)
-    for y in (4.0, 11.0, 17.0):
-        m.box("window", *sorted((xf, xf - s * 0.12)), y, y + 3.4, (zp0 + zp1) / 2 - 1.0, (zp0 + zp1) / 2 + 1.0)
-        m.box("window", (xf + xo) / 2 - 1.0, (xf + xo) / 2 + 1.0, y, y + 3.4, zp1, zp1 + 0.12)
-
-
-def rua_augusta_arch(m):
-    p = PRACA
-    h, e = p["arch_half"], p["arch_h"]
-    zf, zo = p["z_in"], p["z_out"]
-    ps = p["passage"]
-    top = e - 5.0                                                       # the cornice, under the figures
-    m.box("render_cream", -h, -ps, 0.0, top, zo, zf - 1.0)              # the two piers either side of the passage
-    m.box("render_cream", ps, h, 0.0, top, zo, zf - 1.0)
-    m.box("render_cream", -ps, ps, 12.5, top, zo, zf - 1.0)             # the attic over the passage
-    m.box("concrete_dark", -ps, ps, 0.0, 0.2, zo, zf - 1.0)
-    for x in (-8.6, -6.4, -4.2, 4.2, 6.4, 8.6):                         # six columns on the front
-        m.frustum("trim_white", x, zf - 1.0, 0.85, 0.75, 0.0, 11.5, seg=8)
-        m.cbox("render_cream", x, zf - 1.0, 2.0, 2.0, 11.5, 12.3)
-    m.box("render_cream", -h - 0.3, h + 0.3, 12.3, 14.3, zf - 2.2, zf + 0.2)   # the entablature
-    m.box("render_cream", -h - 0.5, h + 0.5, top, top + 1.0, zo - 0.4, zf + 0.4)  # the cornice
-    m.box("window", -1.8, 1.8, 17.0, 20.6, zf - 1.0, zf - 0.9)               # the clock
-    m.box("concrete_light", -h + 1.0, -2.6, 15.0, top - 0.5, zf - 1.0, zf - 0.85)
-    m.box("concrete_light", 2.6, h - 1.0, 15.0, top - 0.5, zf - 1.0, zf - 0.85)
-    # The sculpture on top: Glory between two figures, on a stepped plinth.
-    m.cbox("render_cream", 0.0, (zo + zf) / 2, 10.0, 8.0, top + 1.0, top + 2.2)
-    m.frustum("trim_white", 0.0, (zo + zf) / 2, 1.6, 0.7, top + 2.2, p["arch_h"], seg=6)
-    for x in (-3.6, 3.6):
-        m.frustum("trim_white", x, (zo + zf) / 2, 1.1, 0.5, top + 2.2, top + 4.8, seg=6)
-
-
-def statue_of_joseph(m):
-    z = 9.2
-    m.cbox("concrete", 0.0, z, 6.0, 11.0, 0.0, 6.0)
-    m.cbox("concrete_light", 0.0, z, 4.6, 8.4, 6.0, 8.6)
-    m.ellipsoid("copper_green", 0.0, 10.4, z, 0.9, 1.3, 2.2, seg=8, rings=4)               # the horse
-    m.beam("copper_green", (0.0, 10.8, z + 1.6), (0.0, 12.6, z + 2.6), 0.9)
-    m.ellipsoid("copper_green", 0.0, 12.9, z + 2.9, 0.45, 0.55, 0.8, seg=6, rings=3)
-    for sx in (-0.5, 0.5):
-        m.beam("copper_green", (sx, 9.4, z + 1.2), (sx, 8.7, z + 1.5), 0.3)
-        m.beam("copper_green", (sx, 9.4, z - 1.2), (sx, 8.7, z - 1.4), 0.3)
-    m.frustum("copper_green", 0.0, z - 0.2, 0.55, 0.4, 11.4, 13.2, seg=6)                    # the king
-    m.ellipsoid("copper_green", 0.0, 13.7, z - 0.1, 0.35, 0.4, 0.35, seg=6, rings=3)
-
-
-@landmark("praca-do-comercio", "Praça do Comércio and Rua Augusta Arch",
-          "Lisbon's great waterfront square, rebuilt after the 1755 earthquake: a U of ochre arcaded buildings round about 190 m of open ground, its open side on the Tagus, with the equestrian statue of King José I in the middle and, in the north wing, the 30 m triumphal Arco da Rua Augusta over the street that leads to the Rossio. The model is a ground piece and stands on the square.",
-          "Praça do Comércio e Arco da Rua Augusta",
-          dict(latitude=PRACA_LAT, longitude=PRACA_LON, heading_deg=162.8, osm="way/677181958"),
-          storeys=5, jobs=40, visitors=200, basement_levels=0, depth_m=2.0, icon="landmark")
-def praca_do_comercio(m):
-    p = PRACA
-    m.box("paving", -p["x_wall"], p["x_wall"], 0.0, 0.25, p["z_wall"], p["z_quay"])
-    north_wing(m, -p["x_out"], -p["arch_half"])
-    north_wing(m, p["arch_half"], p["x_out"])
-    side_wing(m, -1)
-    side_wing(m, 1)
-    rua_augusta_arch(m)
-    statue_of_joseph(m)
-    shift_z(m, p["shift"])
-
-
-# -----------------------------------------------------------------------------
 # Ponte Luís I
 # -----------------------------------------------------------------------------
 
@@ -2056,8 +1926,6 @@ TABLES["torre-de-belem"] = "\n".join([
 TABLES["cristo-rei"] = "\n".join([
     "[attraction]", 'kind = "landmark"', 'points = "auto"', "capacity = 4000", "open = 10.0", "close = 18.0",
     'days = "daily"', "ticket = 10", "stay = 60", "outdoor = true", ""])
-TABLES["praca-do-comercio"] = "\n".join([
-    "[attraction]", 'kind = "landmark"', 'points = "auto"', "capacity = 30000", "stay = 40", "outdoor = true", ""])
 
 
 # =============================================================================
@@ -2627,7 +2495,7 @@ aq_tables()
 # transit_*.py do: each defines register(g), called with this file's globals (landmark, Mesh, LIGHTS,
 # TABLES, to_game_axes, rows, deck_table, hull, span...), and adds its assets to this pack in the same run.
 # A module that is not there yet is skipped.
-for _module in ("landmarks_pt_25_de_abril", "landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_vasco_da_gama"):
+for _module in ("landmarks_pt_25_de_abril", "landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_praca", "landmarks_pt_vasco_da_gama"):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _module + ".py")):
         importlib.import_module(_module).register(globals())
 
