@@ -105,7 +105,7 @@ Case studies the format was checked against: a player's copy, station presets, a
   "stands_in_for": ["core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal"],
   "hold_from_release": "",
   "since": "1998-03", "until": "",
-  "build_price_eur": 897000000, "rebuild_price_eur": 897000000,
+  "build_price_eur": 1540000000, "rebuild_price_eur": 1540000000,
   "attraction": {"points": 40, "capacity": 0, "hours": "", "ticket": 0}
 }
 ```
@@ -115,7 +115,7 @@ Case studies the format was checked against: a player's copy, station presets, a
 - **`exempt`** lists the sets of limits the landmark is free of, so a file cannot waive more than it declares. Sets (t): `platforms` (the region's platform limits, X1 of #1362), `waterworks` (cutting and embankment depth, chamber size, wall and dam heights), `tunnels`. `true` is read as `["platforms"]`. It is honoured only for a file a package ships, never the player's own. That last rule rests on the package id (`player.*.my-content`): it is a convention, not a guard.
 - **`stands_in_for`** names assets or blueprints. A located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. It does so whether or not it fits the map, so a file that asks for all of it (`off_map`) is not replaced by loose pieces at a map's edge. Two blueprints for one place: the first in load order is placed, as for assets. An asset of another package that stands in for one of its units (#977) wins: that asset is placed, and the blueprint is not.
 - **`since`, `until`**: the date the real thing was built and, for one that no longer stands (the Twin Towers), the date it was destroyed, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before the date it was built a landmark is absent, from the map and from the props dock; when the date comes it is offered to its keeper, who proposes it (section 8.2). A new game dated after it was destroyed does not have it. What happens to one standing when that date comes in play is open (section 18).
-- **`build_price_eur`, `rebuild_price_eur`**: what building it costs and what rebuilding the whole after damage costs, euros, from 0 to 10^12. The build price is what a proposed landmark is paid for (section 8.2); the rebuild price is for its repair (section 8.8). These two are a landmark's own figures and not worked out by the game (section 6).
+- **`build_price_eur`, `rebuild_price_eur`**: what building it costs and what rebuilding the whole after damage costs, euros, from 0 to 10^12. The build price is what a proposed landmark is paid for (section 8.2); the rebuild price is for its repair (section 8.8). These two are a landmark's own figures and not worked out by the game (section 6). The shipped landmarks give them in euros of 2025, from `Tools/assets/landmark_figures.py` (#1669).
 - **Every real landmark with units holds** `build_price_eur`, `since` and `rebuild_price_eur`. A file without them is said to lack them (`Blueprint.LandmarkGaps`; the shipped packages are tested for it), and a landmark without a build price cannot be proposed.
 - **`attraction`** is the visitor data of the whole. Its units' own visitor data is ignored while they are part of it. Upkeep and damage stay per unit (section 8.8).
 - **`hold_from_release`**: the hold stays on each unit's asset, which is the file that must not ship. A blueprint is held when any of its units is; the key here holds a whole whose units are free.

@@ -538,12 +538,12 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
                 Assert.That(e.Blueprint.LandmarkGaps(), Is.Empty, e.Key + " lacks " + string.Join(", ", e.Blueprint.LandmarkGaps()));
             }
 
-            // The bridge opened in March 1998 and cost 897 million euros.
+            // The bridge opened in March 1998 ; its file prices it at 1,540 million euros of 2025 (#1669).
             LandmarkInfo bridge = blueprints.Find(Key).Blueprint.Landmark;
             Assert.That(bridge.Since.ToString(), Is.EqualTo("1998-03"));
             Assert.That(bridge.Until, Is.Null, "it stands");
-            Assert.That(bridge.BuildPriceEur, Is.EqualTo(897_000_000d));
-            Assert.That(bridge.RebuildPriceEur, Is.EqualTo(897_000_000d));
+            Assert.That(bridge.BuildPriceEur, Is.EqualTo(1_540_000_000d));
+            Assert.That(bridge.RebuildPriceEur, Is.EqualTo(1_540_000_000d));
         }
     }
 }

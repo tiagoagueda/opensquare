@@ -1213,7 +1213,7 @@ assets, one landmark.
 "real_map": {"off_map": "clip"},
 "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true,
              "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0},
-             "since": "1998-03", "build_price_eur": 897000000, "rebuild_price_eur": 897000000},
+             "since": "1998-03", "build_price_eur": 1540000000, "rebuild_price_eur": 1540000000},
 "units": [
   {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal",
    "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
@@ -1263,7 +1263,8 @@ assets, one landmark.
 - **What every such landmark holds** (#1665), in its `landmark` block:
   `since`, the date it was built (`"1998"` or `"1998-03"`);
   `build_price_eur`, what building it costs; `rebuild_price_eur`, what
-  rebuilding the whole after damage costs (sums of euros, 0 and up). One
+  rebuilding the whole after damage costs (sums of euros, 0 and up; the
+  shipped landmarks give them in euros of 2025, #1669). One
   that no longer stands also has `until`, the date it was destroyed. A
   file without the first three is said to lack them, and a landmark
   without a build price cannot be proposed.
