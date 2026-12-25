@@ -112,6 +112,7 @@ namespace OpenSquare.UI
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
             LineTunnelOptions(buses, tool);
+            TunnelPlatformTools(buses, AddPathTool);
             AirportOptions(buses);
             AirportPartTools(buses, AddPathTool);   // airports from parts (#1415)
             SeaplaneTools(buses, AddPathTool, PathHudTool);   // seaplane bases and lines (#1437)
@@ -442,7 +443,7 @@ namespace OpenSquare.UI
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
-                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout);
+                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops));
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
                 // #1400: a station on a tighter curve than its platforms should have (A16) is built, with the warning.
@@ -472,7 +473,7 @@ namespace OpenSquare.UI
             },
             // The switches, crossovers and loops already built: where a branch may and may not start.
             Overlay = (em, _) => MonorailSwitchMarks(em),
-            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor),
+            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor, MonorailStationDepths(stops)),
             // More than the city has: asked of the state's national transport programme (#887).
             Ask = (em, points, stops) =>
             {

@@ -25,11 +25,24 @@ namespace OpenSquare.UI
 
         static bool s_LineTunnel;
         static float s_LineDepthM;
+        /// <summary>A monorail's stations below ground: 0 none, 1 all but the two ends, 2 all.</summary>
+        static int s_StationsBelow;
         static int s_TunnelBoat = CanalTunnels.FirstClass;
         static bool s_TunnelTwoWay, s_TunnelTowpath;
 
         /// <summary>For each pair of a monorail's stations how deep it dives; null for a line above ground.</summary>
         static IReadOnlyList<float> MonorailDepths() => s_LineTunnel ? new[] { s_LineDepthM } : null;
+
+        /// <summary>How deep each of a monorail's stations lies; null for all of them above ground.</summary>
+        static IReadOnlyList<float> MonorailStationDepths(IReadOnlyList<bool> stops)
+        {
+            if (!s_LineTunnel || s_StationsBelow == 0 || stops == null) return null;
+            int stations = 0;
+            foreach (bool stop in stops) stations += stop ? 1 : 0;
+            var depths = new float[stations];
+            for (int i = 0; i < stations; i++) depths[i] = s_StationsBelow == 1 && (i == 0 || i == stations - 1) ? float.NaN : s_LineDepthM;
+            return depths;
+        }
 
         static FunicularDig FunicularDepth() =>
             s_LineTunnel ? new FunicularDig { Tunnel = true, BottomDepth = s_LineDepthM, TopDepth = s_LineDepthM } : default;
@@ -54,7 +67,42 @@ namespace OpenSquare.UI
                 Name = "How deep it runs: a monorail under the lowest ground between its stations, a funicular's stations below the ground. Click for the next",
                 Value = () => DisplayUnits.Length(s_LineDepthM), Select = () => s_LineDepthM = NextOf(s_LineDepths, s_LineDepthM), Shown = () => s_LineTunnel && Shown(),
             });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.line.stations", Group = group, Row = "line-tunnel", Order = 403, Icon = IconKind.Underground,
+                Name = "A monorail's stations below ground: none, all but the two at its ends, or all. Click for the next",
+                // TRANSLATORS: Beside the choice of which stations of a monorail lie below ground. Short texts: keep the translations short too
+                Value = () => s_StationsBelow == 0 ? Translations.T("none") : s_StationsBelow == 1 ? Translations.T("not the ends") : Translations.T("all"),
+                IsSelected = () => s_StationsBelow > 0, Select = () => s_StationsBelow = (s_StationsBelow + 1) % 3,
+                Shown = () => s_LineTunnel && tool.Spec != null && MonorailCatalog.Type(LineType(tool)) != null,
+            });
         }
+
+        /// <summary>Clicks along a tunnel that widen it for a stop or for rescue platforms (#1679).</summary>
+        static void TunnelPlatformTools(string group, PathToolAdder add)
+        {
+            add(TunnelPlatforms("transport.tunnel.stop", TunnelHallKind.StopLanes, Translations.Mark("Click over a road, bus or tram tunnel to widen it for a stop.")), group, 46,
+                "Stop in a tunnel, in the lane", IconKind.Underground);
+            add(TunnelPlatforms("transport.tunnel.bays", TunnelHallKind.StopBays, Translations.Mark("Click over a road or bus tunnel to widen it for a stop with bays, clear of the traffic.")), group, 46,
+                "Bus stop in a tunnel, with bays", IconKind.Underground);
+            add(TunnelPlatforms("transport.tunnel.rescue", TunnelHallKind.Rescue, Translations.Mark("Click over a very long railway tunnel to build rescue platforms, where a burning train stops and people leave.")), group, 46,
+                "Rescue platforms in a long railway tunnel", IconKind.Warning);
+        }
+
+        delegate void PathToolAdder(PathToolSpec spec, string group, int order, [Localised] string name, IconKind icon, string feature = null);
+
+        static PathToolSpec TunnelPlatforms(string id, TunnelHallKind kind, [Localised] string instructions) => PickSpec(id, instructions,
+            (em, p) =>
+            {
+                TunnelHallEditor.Site site = BuildTunnelPlatformsCommand.PlanAt(em, p, kind, 0f, null, OpenSquare.Core.GameSession.TerraformContext);
+                if (!site.Valid) return (site.Problem == null ? null : Translations.T(site.Problem), null);
+                // TRANSLATORS: By the cursor over a tunnel that can be widened for platforms. {0} is their length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
+                return (Translations.T("Platforms {0} long: {1}, {2} days of works, {3} a year to keep.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents),
+                    site.Plan.Days, Money(site.Plan.UpkeepPerYearCents)), new BuildTunnelPlatformsCommand(p, kind));
+            },
+            c => c is BuildTunnelPlatformsCommand b && (b.Built || b.Reason != null)
+                ? b.Reason != null ? Translations.T(b.Reason) : Translations.T("The platforms are being built.") + Cost(b.CostCents)
+                : null);
 
         const string TransportPrefix = "transport.";
 
