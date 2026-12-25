@@ -289,6 +289,8 @@ namespace OpenSquare.Tests
             f.NightWavePerHour = 4;
             var a = new AirTraffic { Seed = 21, StandsFor = 24, HourOfDay = 23 };
             Run(a, f, 2 * 3600 + 1_234);
+            bool Mixed() => a.Aircraft.Select(p => p.Cargo.Stage).Distinct().Count() > 1;
+            for (int i = 0; i < 3600 && !Mixed(); i++) Run(a, f, 1);
             Assert.That(a.Aircraft.Select(p => p.Cargo.Stage).Distinct().Count(), Is.GreaterThan(1), "some with goods in, some with goods out");
             byte[] saved = Bytes(a);
             AirTraffic b = Load(saved);

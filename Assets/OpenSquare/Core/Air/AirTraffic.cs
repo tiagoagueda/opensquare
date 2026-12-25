@@ -1779,7 +1779,7 @@ namespace OpenSquare.Core.Air
             {
                 // Stands are tried from a different one each time, so all get used.
                 int k = (stand + (int)(s.Draws % (ulong)f.Stands.Count)) % f.Stands.Count;
-                if (!StandFree(f.Id, f.StandId(k))) continue;
+                if (f.Stands[k].Use == StandUse.Freighters || !StandFree(f.Id, f.StandId(k))) continue;   // freighters come for goods (issue #1421)
                 // The runway with the earliest slot that has planes for the stand (issue #1419).
                 int runway = -1;
                 List<AircraftType> types = null;

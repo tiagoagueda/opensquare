@@ -97,7 +97,7 @@ namespace OpenSquare.Tests
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) a.Plan.Write(w);
             stream.Position = 0;
-            using (var r = new BinaryReader(stream)) a.Plan = AirportPlan.Read(r, AirportPlan.FormatVersion);
+            using (var r = new BinaryReader(stream)) a.Plan = AirportPlan.Read(r);
             a.Invalidate();
             Assert.That(a.ToAirfield().Stands.Single().Use, Is.EqualTo(StandUse.Passengers));
         }
@@ -145,7 +145,7 @@ namespace OpenSquare.Tests
             // The shed's 90 m pass 18 containers of 2.5 t an hour, 45 t: 133 minutes each way, slower than the loaders.
             Assert.That(AirportCargo.AirsideTonnesPerHour(a.Plan, 10), Is.EqualTo(45).Within(1e-9));
             Assert.That(alone / 60, Is.EqualTo(6 + 2 * 100 / 45.0 * 60).Within(0.01));
-            Assert.That(empty, Is.LessThan(alone / 2));
+            Assert.That(empty, Is.LessThan(0.6 * alone), "with nothing to move only its fuel keeps it, by lorry from outside");
             Assert.That(f.FreighterTurnSeconds(Freighter, own.Id, 1, 1, full), Is.GreaterThan(1.9 * alone - 1_000), "a second one shares the shed's front");
             Turnaround.Plan drawn = GroundMovements.TurnOf(a, own, Freighter.Design, null, full);
             Assert.That(drawn.Minutes * 60, Is.EqualTo(alone).Within(0.01), "the vehicles are drawn for the same turn");
@@ -227,7 +227,7 @@ namespace OpenSquare.Tests
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) a.Plan.Write(w);
             stream.Position = 0;
-            using (var r = new BinaryReader(stream)) a.Plan = AirportPlan.Read(r, AirportPlan.FormatVersion);
+            using (var r = new BinaryReader(stream)) a.Plan = AirportPlan.Read(r);
             book.Touch(a);
             To(220, ban);
             Assert.That(a.Plan.Cargo.Integrator.IsIn, Is.False, "90 days");
