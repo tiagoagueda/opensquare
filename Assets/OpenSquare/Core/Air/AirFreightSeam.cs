@@ -42,6 +42,9 @@ namespace OpenSquare.Core.Air
                 default: return null;
             }
         }
+
+        /// <summary>Whether a treatment's goods go in freighters only: outsize pieces, and dangerous goods, which passenger planes may not carry (goods.lua, <c>cargo_aircraft_only</c>).</summary>
+        public static bool ByFreighter(AirTreatment t) => t == AirTreatment.Outsize || t == AirTreatment.Dangerous;
     }
 
     /// <summary>Kilograms of air cargo by treatment: what waits, what a flight carries. Whole kilograms, never below 0.</summary>
@@ -149,8 +152,11 @@ namespace OpenSquare.Core.Air
     /// <summary>What an airport's cargo did (<see cref="IAirFreight.UseOf"/>): the last whole calendar day, and what waits now.</summary>
     public sealed class AirCargoUse
     {
-        /// <summary>Flown in and flown out over the last whole day.</summary>
+        /// <summary>Handled in and out over the last whole day: where drawn planes come more than a day apart, a day's part of what they carry.</summary>
         public readonly AirCargoLoad In = new AirCargoLoad(), Out = new AirCargoLoad();
+
+        /// <summary>What of them no plane took in time and went by road.</summary>
+        public long ByRoadKg;
 
         /// <summary>In the sheds waiting for a flight, and how much of it only a freighter can take.</summary>
         public readonly AirCargoLoad Waiting = new AirCargoLoad();
@@ -158,6 +164,9 @@ namespace OpenSquare.Core.Air
         public long WaitingForFreighterKg;
 
         public long KgPerDay => In.TotalKg + Out.TotalKg;
+
+        /// <summary>What of it flew.</summary>
+        public long FlownKgPerDay => Math.Max(0, KgPerDay - ByRoadKg);
     }
 
     /// <summary>

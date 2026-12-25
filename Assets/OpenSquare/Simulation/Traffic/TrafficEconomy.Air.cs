@@ -39,6 +39,7 @@ namespace OpenSquare.Simulation.Traffic
             EconomyWorld economy = EconomySession.Current;
             if (airports == null || economy == null) return;
             Air.KeepPlanes(FlyingPlane);
+            if (Calendar != null) Air.StandsFor = TransitSampling.Factor(Calendar().msPerTick, 1);   // as the flights' (AirTrafficSystem)
             Air.Refresh(airports, economy.Budget, Core.Calendar.GameCalendar.DayNumber(economy.NowMs));
         }
 
@@ -57,7 +58,7 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!Air.TryExport(shipment, good, out Consignment goods)) return false;
             m_Remaining[shipment.Id] = Drive(shipment.Id, shipment.From, shipment.FromFirm, shipment.LinkId, goods.Yard, -1, shipment.LinkId, goods.Cargo, goods.MassKg, now, goods,
-                good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, Core.Freight.StockClass.None);
+                good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, Core.Freight.StockClass.None, packed: true);
             return true;
         }
 
@@ -101,7 +102,7 @@ namespace OpenSquare.Simulation.Traffic
                 int before = m_Remaining.TryGetValue(goods.Shipment, out int l) ? l : parts;
                 GoodDef good = GoodOf(goods.Good);
                 int vehicles = Drive(goods.Shipment, off.Docks, -1, goods.LinkId, goods.To, goods.ToFirm, goods.LinkId, goods.Cargo, kg, start, null,
-                    good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, Core.Freight.StockClass.None);
+                    good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, Core.Freight.StockClass.None, packed: true);
                 m_Remaining[goods.Shipment] = before + vehicles - parts;
             }
         }

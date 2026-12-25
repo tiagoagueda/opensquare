@@ -162,7 +162,7 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public Airfield ToAirfield()
         {
-            var f = new Airfield(Number);
+            var f = new Airfield(Number) { NarrowFreighters = AirportCargo.WorksFreighters(Plan) };
             AirportLayout layout = Layout;
             if (layout == null) return f;
             double y = Runway.Elevation;

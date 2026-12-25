@@ -429,7 +429,7 @@ namespace OpenSquare.Core.Economy
             }
 
             // An airport no more than its sheds' rooms and floor take of the good (#1421).
-            if (room > 0 && ByAirport(l)) room = Math.Min(room, EconomyMath.MulDiv(AirRoomKg(l, good, wanted), EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
+            if (room > 0 && ByAirport(l)) room = Math.Min(room, EconomyMath.MulDiv(AirRoomKg(l, good, direction, wanted), EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
 
             int network = PipelineOfLink(l);
             return network < 0 ? room : Math.Min(room, PipelineRoomMu(network, good));
@@ -532,7 +532,7 @@ namespace OpenSquare.Core.Economy
             GoodDef g = Catalog.Goods[good];
             if (ByTerminal(l))
                 Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings, m_SharedOut.Contains(l.Id));
-            if (ByAirport(l)) m_Bookings.Add(BookByAir(l, g, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit)));
+            if (ByAirport(l)) m_Bookings.Add(BookByAir(l, g, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit)));
             if (m_Bookings.Exists(b => b.Stock == Freight.StockClass.Parcels)) m_SharedOut.Add(l.Id);
             for (int i = 0; i + 1 < m_Bookings.Count; i++)
             {

@@ -114,7 +114,7 @@ namespace OpenSquare.Tests
             Assert.IsTrue(book.Carries(1, Good("electronics"), false), "not over a border");
             Assert.IsFalse(book.Carries(1, Good("fish"), false));
             Assert.IsFalse(book.Carries(2, Good("electronics"), false), "no such airport");
-            Assert.AreEqual(980, book.RoomKg(1, Good("electronics"), false, 1_000, false), "all but the valuables, which need a vault");
+            Assert.AreEqual(980, book.RoomKg(1, Good("electronics"), false, false, 1_000, false), "all but the valuables, which need a vault");
             var rules = new AerodromeRules();
             rules.Cargo.NeedsBonded = false;
             AerodromeRules.Set(rules, null);
@@ -126,10 +126,10 @@ namespace OpenSquare.Tests
             full.Refresh(whole, null, Day);
             foreach (string id in new[] { "electronics", "medicines", "fish", "livestock", "chemicals", "machinery", "textiles", "paper" }) Assert.IsTrue(full.Carries(1, Good(id), true), id);
             foreach (string id in new[] { "grain", "fuel" }) Assert.IsFalse(full.Carries(1, Good(id), true), id);
-            Assert.AreEqual(1_000, full.RoomKg(1, Good("medicines"), true, 1_000, false));
-            Assert.AreEqual(220, full.RoomKg(1, Good("medicines"), true, 1_000, true), "only the listed shares");
-            Assert.AreEqual(1_000, full.RoomKg(1, Good("fish"), true, 10_000, false));
-            Assert.AreEqual(0, full.RoomKg(1, Good("fish"), true, 100, false), "10 kg are not worth a lorry");
+            Assert.AreEqual(1_000, full.RoomKg(1, Good("medicines"), true, false, 1_000, false));
+            Assert.AreEqual(220, full.RoomKg(1, Good("medicines"), true, false, 1_000, true), "only the listed shares");
+            Assert.AreEqual(1_000, full.RoomKg(1, Good("fish"), true, false, 10_000, false));
+            Assert.AreEqual(0, full.RoomKg(1, Good("fish"), true, false, 100, false), "10 kg are not worth a lorry");
         }
 
         [Test]
@@ -159,23 +159,23 @@ namespace OpenSquare.Tests
             long booked = 0;
             for (int i = 0; i < 100; i++)
             {
-                long room = book.RoomKg(1, fish, true, 50_000, false);
+                long room = book.RoomKg(1, fish, true, false, 50_000, false);
                 if (room == 0) break;
-                AirCargoLoad load = book.Book(1, fish, true, room, 50_000, false);
+                AirCargoLoad load = book.Book(1, fish, true, false, room, 50_000, false);
                 Assert.AreEqual(room, load[AirTreatment.Perishables]);
                 Assert.AreEqual(room, load.TotalKg);
                 booked += room;
             }
 
             Assert.That(booked, Is.InRange(c.PoolKg(AirCargoPool.ColdRoom) - AirFreightBook.LeastShareKg, c.PoolKg(AirCargoPool.ColdRoom)), "the cold room's day");
-            Assert.IsTrue(book.RoomKg(1, Good("electronics"), true, 1_000, false) > 0, "the general floor is free");
-            long all = book.RoomKg(1, Good("electronics"), true, 10_000_000, false);
+            Assert.IsTrue(book.RoomKg(1, Good("electronics"), true, false, 1_000, false) > 0, "the general floor is free");
+            long all = book.RoomKg(1, Good("electronics"), true, false, 10_000_000, false);
             Assert.LessOrEqual(all + booked, c.KgPerDay);
             AirFreightBook back = Copy(book);
             back.Refresh(airports, null, Day);
-            Assert.AreEqual(all, back.RoomKg(1, Good("electronics"), true, 10_000_000, false), "a loaded game has as much left today");
+            Assert.AreEqual(all, back.RoomKg(1, Good("electronics"), true, false, 10_000_000, false), "a loaded game has as much left today");
             book.Refresh(airports, null, Day + 1);
-            Assert.Greater(book.RoomKg(1, fish, true, 50_000, false), 0, "a new day");
+            Assert.Greater(book.RoomKg(1, fish, true, false, 50_000, false), 0, "a new day");
         }
 
         [Test]
@@ -186,7 +186,7 @@ namespace OpenSquare.Tests
             book.Refresh(airports, null, Day);
             foreach (long kg in new long[] { 1, 7, 333, 999, 1_000 })
             {
-                AirCargoLoad load = book.Book(1, Good("medicines"), true, kg, 1_000, false);
+                AirCargoLoad load = book.Book(1, Good("medicines"), true, false, kg, 1_000, false);
                 Assert.AreEqual(kg, load.TotalKg);
             }
         }
@@ -358,6 +358,9 @@ namespace OpenSquare.Tests
             tally.Take(book);
             Assert.AreEqual((1_000L, 0, 0), (tally.OffKg, tally.Released, tally.Parts[1]));
             Assert.AreEqual(1_000, book.Stats.KgByRoad);
+            book.Refresh(airports, null, Day + AirFreightBook.RoadFeederDays + 2);
+            AirCargoUse use = Copy(book).UseOf(1);
+            Assert.AreEqual((1_000L, 1_000L, 0L), (use.In.TotalKg, use.ByRoadKg, use.FlownKgPerDay), "the airport handled them, but no plane was heard");
         }
 
         [Test]

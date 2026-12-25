@@ -191,7 +191,8 @@ namespace OpenSquare.Core.Air
 
             // Along the plane, of its length from the nose: its front and rear doors, its holds, clear of the wing and of each other.
             float frontDoor = length * 0.12f, rearDoor = length * (wide ? 0.80f : 0.86f);
-            float frontHold = length * (wide ? 0.20f : 0.26f), rearHold = length * (wide ? 0.66f : 0.69f);
+            // A narrow freighter's front loader is a little further forward, for the main deck's loaders are wider and the fuel truck stands between them.
+            float frontHold = length * (wide ? 0.20f : d.Freighter ? 0.25f : 0.26f), rearHold = length * (wide ? 0.66f : 0.69f);
 
             // The passengers' side (left): stairs or buses at a stand without bridges. Only the crew leaves a freighter (issue #1421): one stair at the front, the whole turn.
             bool crewOnly = d.Freighter && (!bridged || stand.Bridges == 0);
@@ -242,7 +243,7 @@ namespace OpenSquare.Core.Air
                 // Along the plane under the wing, between the loaders.
                 GseType fueller = AirportFuelOf(ground, stand) == FuelSupply.Hydrant ? GroundVehicles.HydrantDispenser : GroundVehicles.FuelTruck;
                 float right = wide ? Math.Max(span * 0.3f, Lane(GroundVehicles.HoldLoader) + 2.8f) : span * 0.3f;
-                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : 0.475f), 0f);
+                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : d.Freighter ? 0.47f : 0.475f), 0f);
             }
 
             // Cabin service, drawn only (left side, clear of the stairs): the trucks backed up to the plane. A small plane

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Air;
@@ -13,7 +14,7 @@ namespace OpenSquare.Core.Transit
         public const int SaveVersion = 1;
 
         // The least bytes each kind of entry takes: they bound the counts of a damaged save.
-        const int DeskBytes = 60, GoodsBytes = 60;
+        const int DeskBytes = 76, GoodsBytes = 60;
 
         /// <summary>Writes the desks, the goods waiting, aboard and off, the splits not told yet, and the lorries to the docks, in a fixed order. What the sheds take is not saved: it comes from the airports.</summary>
         public void Write(BinaryWriter w)
@@ -46,6 +47,8 @@ namespace OpenSquare.Core.Transit
                 d.OutToday.Write(w);
                 d.InLast.Write(w);
                 d.OutLast.Write(w);
+                w.Write(d.RoadToday);
+                w.Write(d.RoadLast);
             }
 
             w.Write(m_RentDays.Count);
@@ -120,6 +123,8 @@ namespace OpenSquare.Core.Transit
                 d.OutToday = AirCargoLoad.Read(r);
                 d.InLast = AirCargoLoad.Read(r);
                 d.OutLast = AirCargoLoad.Read(r);
+                d.RoadToday = Math.Max(0, r.ReadInt64());
+                d.RoadLast = Math.Max(0, r.ReadInt64());
                 m_Desks[d.Airport] = d;
                 routes.Add(RouteOf(d));
             }

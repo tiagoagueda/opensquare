@@ -314,6 +314,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether it takes planes of that type (<see cref="Aircraft"/>, <see cref="Admits"/>).</summary>
         public bool Takes(AircraftType type)
         {
+            if (!NarrowFreighters && type.Design.Freighter && type.Design.Letter < CodeLetter.D) return false;
             if (Admits != null && !Admits(type)) return false;
             if (Aircraft.Count == 0) return true;
             foreach (string id in Aircraft)
@@ -1168,6 +1169,10 @@ namespace OpenSquare.Core.Air
             public double FreightDue, WaveDue;
 
             public ulong FreightDraws;
+
+            /// <summary>The share of its freighters' movements that carried goods (<see cref="AirportCargo.ShareFlown"/>) when the movement logs were last handed to the contours.</summary>
+            public double FreightFlown;
+
             public readonly List<RunwayState> Runways = new List<RunwayState>();
         }
 

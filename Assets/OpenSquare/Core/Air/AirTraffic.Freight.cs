@@ -68,6 +68,12 @@ namespace OpenSquare.Core.Air
         /// <summary>The most take-offs and landings an hour of freighters on stands of their own, both together, beside <see cref="MovementsPerHour"/>: they come only as goods wait. 0: none.</summary>
         public double FreighterMovementsPerHour;
 
+        /// <summary>
+        /// Whether freighters below code D come (issue #1421). Not to an airport of the city's until its first cargo shed or freighter
+        /// stand has opened: one without cargo parts has the planes it always had, large freighters among them.
+        /// </summary>
+        public bool NarrowFreighters = true;
+
         /// <summary>Whether it has stands for freighters only.</summary>
         public bool HasFreighterStands => Stands.Exists(s => s.Use == StandUse.Freighters);
 
@@ -153,7 +159,8 @@ namespace OpenSquare.Core.Air
                     List<AircraftType> types = Candidates(f, r, f.Stands[k]);
                     if (types.Count == 0) continue;
                     AircraftType type = types[(int)(DrawFreight(s) * types.Count) % types.Count];
-                    if (kind == MovementClass.Scheduled && DrawFreight(s) >= LoadShare(f.Id, type)) return interval * (0.6 + 0.8 * DrawFreight(s));
+                    // Too few goods for it now: looked at again sooner than a plane would have been, for more come in the meantime.
+                    if (kind == MovementClass.Scheduled && DrawFreight(s) >= LoadShare(f.Id, type)) return interval * 0.5 * (0.6 + 0.8 * DrawFreight(s));
                     double again = BringIn(s, f, k, r, type, kind, true);
                     if (double.IsNaN(again)) break;
                     return again > 0 ? again : interval * (0.6 + 0.8 * DrawFreight(s));
@@ -260,6 +267,7 @@ namespace OpenSquare.Core.Air
                 w.Write(s.FreightDue);
                 w.Write(s.WaveDue);
                 w.Write(s.FreightDraws);
+                w.Write(s.FreightFlown);
                 foreach (RunwayState rs in s.Runways)
                 {
                     rs.WaveLog.Write(w);
@@ -284,6 +292,7 @@ namespace OpenSquare.Core.Air
                 s.FreightDue = r.ReadDouble();
                 s.WaveDue = r.ReadDouble();
                 s.FreightDraws = r.ReadUInt64();
+                s.FreightFlown = r.ReadDouble();
                 foreach (RunwayState rs in s.Runways)
                 {
                     rs.WaveLog.Read(r);

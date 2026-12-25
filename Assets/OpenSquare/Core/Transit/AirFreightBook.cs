@@ -84,11 +84,20 @@ namespace OpenSquare.Core.Transit
         /// <summary>Airports' line numbers for the lorries to them start here, above the ships'.</summary>
         public const int LineNumberBase = 1 << 26;
 
-        /// <summary>The most goods the sheds hold for flights, in days of what they handle: beyond that they take no more.</summary>
+        /// <summary>
+        /// The most goods the sheds hold for flights out, in days of what they handle, and as many again waiting beyond the map for
+        /// flights in: beyond that they take no more. Where drawn planes come more days apart, as many days as those.
+        /// </summary>
         public const int StoreDays = 2;
 
-        /// <summary>Goods no plane took within these calendar days go by lorry to or from another airport (a road feeder service), so that none stay for ever.</summary>
+        /// <summary>
+        /// Goods no plane took within these calendar days go by lorry to or from another airport (a road feeder service), so that
+        /// none stay for ever; never before two planes that take them should have come (<see cref="StandsFor"/>).
+        /// </summary>
         public const int RoadFeederDays = 3;
+
+        /// <summary>Where freighters still come among the passenger planes, one flight in so many is one [E].</summary>
+        const int FlightsPerFreighter = 8;
 
         /// <summary>A share of a trade smaller than this is not sent by air on its own, kilograms.</summary>
         public const long LeastShareKg = 50;
@@ -110,13 +119,29 @@ namespace OpenSquare.Core.Transit
 
             // As of the last Refresh, not saved: every trade comes after one.
             public AirCargoCapacity Capacity = new AirCargoCapacity();
-            public long FreighterRoomKg, StoredKg;
+            public long FreighterRoomKg, StoredInKg, StoredOutKg;
+
+            /// <summary>Calendar days between the drawn planes that land for its goods, and between its freighters; 0: none come.</summary>
+            public double FlightDays, FreighterDays;
 
             // Taken today.
             public long Day = long.MinValue, UsedKg, UsedFreighterKg;
             public readonly long[] UsedPools = new long[AirCargoCapacity.Pools];
 
+            // Handled and not in a day's figures yet, and the last day's figures. A drawn plane brings the goods of many days at
+            // once, so where they come more than a day apart each day has its part of them (AverageDays).
             public AirCargoLoad InToday = new AirCargoLoad(), OutToday = new AirCargoLoad(), InLast = new AirCargoLoad(), OutLast = new AirCargoLoad();
+
+            /// <summary>What of the goods handled, and of the last day's, went by road.</summary>
+            public long RoadToday, RoadLast;
+
+            public int AverageDays => Math.Max(1, (int)Math.Ceiling(FlightDays - 1e-9));
+
+            /// <summary>The most it stores for one way, kilograms.</summary>
+            public long StoreKg => (long)Math.Round(Math.Max(StoreDays, FlightDays) * Capacity.KgPerDay);
+
+            /// <summary>The whole days goods wait for a plane before they go by road.</summary>
+            public int WaitDays(bool freighterOnly) => Math.Max(RoadFeederDays, (int)Math.Ceiling(2 * (freighterOnly ? FreighterDays : FlightDays) - 1e-9));
 
             /// <summary>Handled goods whose fee is not charged yet.</summary>
             public long FeeKg;
@@ -152,6 +177,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The movement tick now; null: 0.</summary>
         public Func<ulong> Clock;
+
+        /// <summary>
+        /// The real flights a drawn plane stands for (<see cref="AirTraffic.StandsFor"/>): the planes keep the movement clock, so at a
+        /// faster calendar they come more days apart, each with the goods of as many more. Not saved: whoever refreshes the book sets it.
+        /// </summary>
+        public int StandsFor = 1;
 
         ulong Now => Clock?.Invoke() ?? 0;
 
@@ -215,6 +246,7 @@ namespace OpenSquare.Core.Transit
                     d.Gates = Math.Max(1, d.Capacity.TruckDocks);
                     d.Concession = a.Plan.Ownership == AirportOwnership.Concession;
                     d.FreighterRoomKg = FreighterRoomOf(a);
+                    SetFlightDays(d, AirportCargo.LiftOf(a));
                 }
             }
 
@@ -243,17 +275,49 @@ namespace OpenSquare.Core.Transit
 
         static FreightRoute RouteOf(Desk d) => new FreightRoute { Line = LineNumberFor(d.Airport), YardKey = d.Airport, Yard = d.Docks, EdgeKey = -1L - d.Airport, Edge = d.Docks, LorryGates = d.Gates };
 
+        /// <summary>
+        /// How many calendar days lie between the drawn planes that carry an airport's goods: half its movements land, and each
+        /// drawn plane stands for <see cref="StandsFor"/> of them.
+        /// </summary>
+        void SetFlightDays(Desk d, in AirLift lift)
+        {
+            double each = 2.0 * Math.Max(1, StandsFor), passenger = lift.PassengerMovementsPerDay > 0 ? each / lift.PassengerMovementsPerDay : 0;
+            d.FreighterDays = lift.FreighterMovementsPerDay > 0 ? each / lift.FreighterMovementsPerDay : d.FreighterRoomKg > 0 ? passenger * FlightsPerFreighter : 0;
+            // Passenger planes and freighters by what they lift: many small holds take little of what the freighters come for.
+            d.FlightDays = lift.KgPerDay > 0 ? (passenger * lift.BellyKgPerDay + d.FreighterDays * lift.FreighterKgPerDay) / lift.KgPerDay : 0;
+        }
+
         static void NewDay(Desk d, long day)
         {
             if (d.Day == day) return;
-            bool next = d.Day == day - 1;
-            d.InLast = next ? d.InToday : new AirCargoLoad();
-            d.OutLast = next ? d.OutToday : new AirCargoLoad();
-            d.InToday = new AirCargoLoad();
-            d.OutToday = new AirCargoLoad();
+            // A day at a time; after a year without any, nothing is left to share out.
+            for (long passed = d.Day == long.MinValue || d.Day > day ? 1 : Math.Min(366, day - d.Day); passed > 0; passed--)
+            {
+                d.InLast = PartOf(d.InToday, d.AverageDays);
+                d.OutLast = PartOf(d.OutToday, d.AverageDays);
+                d.RoadLast = PartOf(d.RoadToday, d.AverageDays);
+                d.RoadToday -= d.RoadLast;
+            }
+
             d.UsedKg = d.UsedFreighterKg = 0;
             Array.Clear(d.UsedPools, 0, d.UsedPools.Length);
             d.Day = day;
+        }
+
+        static long PartOf(long kg, int days) => (kg + days - 1) / days;
+
+        /// <summary>Takes a day's part of the goods handled out of <paramref name="kept"/>.</summary>
+        static AirCargoLoad PartOf(AirCargoLoad kept, int days)
+        {
+            var part = new AirCargoLoad();
+            for (int i = 0; i < AirTreatments.Count; i++)
+            {
+                var t = (AirTreatment)i;
+                part[t] = PartOf(kept[t], days);
+                kept[t] -= part[t];
+            }
+
+            return part;
         }
 
         /// <summary>
@@ -353,9 +417,10 @@ namespace OpenSquare.Core.Transit
                 {
                     Release(g);
                 }
-                else if (m_Day - g.Day > RoadFeederDays)
+                else if (m_Day - g.Day > d.WaitDays(g.FreighterOnly))
                 {
                     Stats.KgByRoad += g.MassKg;
+                    d.RoadToday += g.MassKg;
                     Handled(d, g);
                 }
                 else
@@ -367,17 +432,15 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>What waits for planes, each way. Goods still on lorries are in no shed: the day's bookings hold them down.</summary>
         void CountStored()
         {
-            foreach (KeyValuePair<int, Desk> kv in m_Desks) kv.Value.StoredKg = 0;
+            foreach (KeyValuePair<int, Desk> kv in m_Desks) kv.Value.StoredInKg = kv.Value.StoredOutKg = 0;
             foreach (AirGoods g in m_Waiting)
             {
-                if (m_Desks.TryGetValue(g.Airport, out Desk d)) d.StoredKg += g.MassKg;
-            }
-
-            foreach (int agent in Landside.LorryAgents)
-            {
-                if (Landside.TryLorry(agent, out Consignment c) && m_Desks.TryGetValue(AirportOf(c), out Desk d)) d.StoredKg += c.MassKg;
+                if (!m_Desks.TryGetValue(g.Airport, out Desk d)) continue;
+                if (g.IsImport) d.StoredInKg += g.MassKg;
+                else d.StoredOutKg += g.MassKg;
             }
         }
 
@@ -424,15 +487,15 @@ namespace OpenSquare.Core.Transit
             return false;
         }
 
-        public long RoomKg(int airport, GoodDef good, bool abroad, long wantedKg, bool sharesOnly) => Ask(airport, good, abroad, wantedKg, sharesOnly, out _);
+        public long RoomKg(int airport, GoodDef good, bool abroad, bool import, long wantedKg, bool sharesOnly) => Ask(airport, good, abroad, import, wantedKg, sharesOnly, out _);
 
         /// <summary>Fills <see cref="m_Quotes"/> with what the sheds take of each slice of a trade; returns it together, 0 when it is not worth sending.</summary>
-        long Ask(int airport, GoodDef good, bool abroad, long wantedKg, bool sharesOnly, out Desk d)
+        long Ask(int airport, GoodDef good, bool abroad, bool import, long wantedKg, bool sharesOnly, out Desk d)
         {
             m_Quotes.Clear();
             if (!Open(airport, abroad, out d) || wantedKg <= 0) return 0;
             AirCargoCapacity c = d.Capacity;
-            long left = Math.Min(c.KgPerDay - d.UsedKg, StoreDays * c.KgPerDay - d.StoredKg);
+            long left = Math.Min(c.KgPerDay - d.UsedKg, d.StoreKg - (import ? d.StoredInKg : d.StoredOutKg));
             long freighter = d.FreighterRoomKg - d.UsedFreighterKg, rest = wantedKg, sum = 0;
             bool whole = false;
             Array.Clear(m_Taken, 0, m_Taken.Length);
@@ -467,11 +530,11 @@ namespace OpenSquare.Core.Transit
             return kg;
         }
 
-        public AirCargoLoad Book(int airport, GoodDef good, bool abroad, long kg, long wantedKg, bool sharesOnly)
+        public AirCargoLoad Book(int airport, GoodDef good, bool abroad, bool import, long kg, long wantedKg, bool sharesOnly)
         {
             var load = new AirCargoLoad();
             if (kg <= 0) return load;
-            long sum = Ask(airport, good, abroad, wantedKg, sharesOnly, out Desk d), left = kg;
+            long sum = Ask(airport, good, abroad, import, wantedKg, sharesOnly, out Desk d), left = kg;
             // Less than was offered (the firm cannot pay for more): each slice in proportion, the odd kilograms to the first with room.
             var parts = new long[m_Quotes.Count];
             for (int i = 0; i < parts.Length; i++) left -= parts[i] = kg >= sum ? m_Quotes[i].Kg : EconomyMath.MulDiv(m_Quotes[i].Kg, kg, sum);
@@ -497,7 +560,8 @@ namespace OpenSquare.Core.Transit
             if (d != null)
             {
                 d.UsedKg += kg;
-                d.StoredKg += kg;
+                if (import) d.StoredInKg += kg;
+                else d.StoredOutKg += kg;
             }
 
             return load;
@@ -723,6 +787,7 @@ namespace OpenSquare.Core.Transit
             {
                 use.In.Add(d.InLast);
                 use.Out.Add(d.OutLast);
+                use.ByRoadKg = d.RoadLast;
             }
 
             foreach (AirGoods g in m_Waiting)

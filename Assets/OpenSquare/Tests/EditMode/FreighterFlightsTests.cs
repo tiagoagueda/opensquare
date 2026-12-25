@@ -348,7 +348,7 @@ namespace OpenSquare.Tests
 
         // ---------------------------------------------------------------- saves
 
-        /// <summary>The bytes version 6 added to a save (<see cref="AirTraffic.Write"/>): the freighters due, the waves' logs, each plane's class and goods.</summary>
+        /// <summary>The bytes version 6 added to a save (<see cref="AirTraffic.Write"/>): the freighters due, the share of the goods flown, the waves' logs, each plane's class and goods.</summary>
         static int BytesOfVersion6(AirTraffic t, Airfield f)
         {
             using var stream = new MemoryStream();
@@ -361,7 +361,7 @@ namespace OpenSquare.Tests
                 }
 
                 w.Flush();
-                return (int)stream.Length + 3 * 8 + t.Aircraft.Count * (1 + 1 + 4 + 8 + 1 + AirTreatments.Count * 8);
+                return (int)stream.Length + 4 * 8 + t.Aircraft.Count * (1 + 1 + 4 + 8 + 1 + AirTreatments.Count * 8);
             }
         }
 

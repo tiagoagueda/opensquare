@@ -26,11 +26,11 @@ namespace OpenSquare.Core.Economy
         /// Kilograms an airport takes of a trade; none once goods of it went by air, or each round would take a share of what
         /// is left, and what an airport has no room for would come back to it in crumbs.
         /// </summary>
-        long AirRoomKg(ExternalLink l, GoodDef good, long wantedMu)
+        long AirRoomKg(ExternalLink l, GoodDef good, Freight.FreightDirection direction, long wantedMu)
         {
             if (m_AirShared && !m_AirSharesOnly) return 0;
             m_AirWantedKg = EconomyMath.MulDiv(wantedMu, good.MassKgPerUnit, EconomyMath.MilliPerUnit);
-            return Services.Air.RoomKg(l.View.Airport, good, Abroad(l), m_AirWantedKg, m_AirSharesOnly);
+            return Services.Air.RoomKg(l.View.Airport, good, Abroad(l), direction == Freight.FreightDirection.Import, m_AirWantedKg, m_AirSharesOnly);
         }
 
         /// <summary>
@@ -88,13 +88,13 @@ namespace OpenSquare.Core.Economy
         }
 
         /// <summary>The booking of goods that go by an airport.</summary>
-        Freight.TerminalBooking BookByAir(ExternalLink l, GoodDef good, long kg)
+        Freight.TerminalBooking BookByAir(ExternalLink l, GoodDef good, Freight.FreightDirection direction, long kg)
         {
             m_AirShared = true;
             return new Freight.TerminalBooking
             {
                 Terminal = l.View.Airport, Kg = kg,
-                ByAir = Services.Air.Book(l.View.Airport, good, Abroad(l), kg, m_AirWantedKg, m_AirSharesOnly),
+                ByAir = Services.Air.Book(l.View.Airport, good, Abroad(l), direction == Freight.FreightDirection.Import, kg, m_AirWantedKg, m_AirSharesOnly),
             };
         }
     }

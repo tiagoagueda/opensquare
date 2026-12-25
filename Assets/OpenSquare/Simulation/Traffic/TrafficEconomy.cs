@@ -147,11 +147,17 @@ namespace OpenSquare.Simulation.Traffic
         /// class, drawn as a tank lorry (<see cref="TankLorryAsset"/>, by its exact key) when it goes
         /// <see cref="InTank"/>. It drives as the plain vehicle does.
         /// </summary>
-        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo) => ProfileOf(v, adr, cargo, false);
+
+        /// <summary>
+        /// The same for goods that may be <paramref name="packed"/> in drums and boxes, as everything that flies is (#1421): never in a
+        /// tank, but kept out of the same tunnels.
+        /// </summary>
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed)
         {
             AgentProfile plain = ProfileOf(v);
             VehicleClasses bit = DangerousGoodsClasses.Of(adr);
-            bool tank = InTank(v, adr, cargo);
+            bool tank = !packed && InTank(v, adr, cargo);
             string timber = bit == VehicleClasses.None && !tank ? LorryLoads.TimberAsset(v, cargo) : null;
             if (timber != null)
             {
@@ -203,8 +209,9 @@ namespace OpenSquare.Simulation.Traffic
         /// (<see cref="LorryLoads.FoodTankAsset"/>), or while no such model is loaded in a plain one, never in the fuel tanker;
         /// everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
         /// </summary>
-        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false)
         {
+            if (packed) return ProfileOf(v, adr, cargo, true);
             if (good == null || !good.FoodGrade || !InTank(v, Core.Underground.AdrTunnelCode.None, cargo)) return ProfileOf(v, adr, cargo);
             string tank = LorryLoads.FoodTankAsset(Core.Assets.AssetCatalog.Current);
             if (tank == null) return adr == Core.Underground.AdrTunnelCode.None ? ProfileOf(v) : ProfileOf(v, adr, cargo);
@@ -688,10 +695,10 @@ namespace OpenSquare.Simulation.Traffic
         /// estimate when there is no road. With <paramref name="thenByRail"/>, each
         /// vehicle's load is handed to the freight trains when unloaded at the yard,
         /// instead of being delivered. <paramref name="stock"/>: what the goods ride the train as, for lorries that leave or
-        /// fetch a trailer at the yard (#1363). Returns the vehicles sent.
+        /// fetch a trailer at the yard (#1363). <paramref name="packed"/>: air cargo, in no tank (#1421). Returns the vehicles sent.
         /// </summary>
         int Drive(long id, MapPoint from, int fromFirm, int fromLink, MapPoint to, int toFirm, int toLink, CargoClass cargo, long massKg, ulong start, Consignment? thenByRail,
-            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0)
+            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0, bool packed = false)
         {
             List<DeliveryLoad> loads = LoadsFor(massKg, from, to);
             foreach (DeliveryLoad load in loads)
@@ -709,7 +716,7 @@ namespace OpenSquare.Simulation.Traffic
                     ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock);
                     ulong handling = m_LastHandling;
                     int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo));
+                        ProfileWith(good, load.Vehicle, adr, cargo, packed));
                     if (agent < 0)
                     {
                         Unbook(booked); // it does not set off: its bay is free for the next one (#541)

@@ -119,11 +119,11 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Kilograms of a trade of <paramref name="wantedKg"/> it takes now: the good's shares, each with its room, and of a good
-        /// that flies whole the rest too, unless <paramref name="sharesOnly"/>.
+        /// that flies whole the rest too, unless <paramref name="sharesOnly"/>. <paramref name="import"/>: flown in, not out.
         /// </summary>
-        long RoomKg(int airport, GoodDef good, bool abroad, long wantedKg, bool sharesOnly);
+        long RoomKg(int airport, GoodDef good, bool abroad, bool import, long wantedKg, bool sharesOnly);
 
         /// <summary>Books <paramref name="kg"/> of what <see cref="RoomKg"/> answered for the same trade. Returns how they are handled, <paramref name="kg"/> together.</summary>
-        AirCargoLoad Book(int airport, GoodDef good, bool abroad, long kg, long wantedKg, bool sharesOnly);
+        AirCargoLoad Book(int airport, GoodDef good, bool abroad, bool import, long kg, long wantedKg, bool sharesOnly);
     }
 }

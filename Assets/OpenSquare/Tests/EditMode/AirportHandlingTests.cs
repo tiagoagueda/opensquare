@@ -433,7 +433,7 @@ namespace OpenSquare.Tests
         /// <summary>The planes the game ships, with the doors, holds and width their package gives (a turboprop of two doors has two stairs).</summary>
         [Test]
         public void TheVehiclesStandClearAtTheShippedPlanes(
-            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter")] string id,
+            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter", "narrow-body-freighter")] string id,
             [Values(StandKind.WalkOut, StandKind.Remote, StandKind.Contact, StandKind.Mars)] StandKind kind)
         {
             string file = Path.Combine(PackageFolder("core.europe-vehicles"), "assets", id, "asset.toml");

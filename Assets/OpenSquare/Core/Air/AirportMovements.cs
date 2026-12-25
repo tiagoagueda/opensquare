@@ -205,7 +205,7 @@ namespace OpenSquare.Core.Air
             }
 
             // Freighters on stands of their own (issue #1421) share those stands' movements, as much of them as carried goods; the others the rest.
-            double freight = f.FreighterMovementsPerHour > 0 ? f.FreighterMovementsPerHour / f.MovementsPerHourOrDefault : 0, flown = freight > 0 ? AirportCargo.ShareFlown(f) : 0;
+            double freight = f.FreighterMovementsPerHour > 0 ? f.FreighterMovementsPerHour / f.MovementsPerHourOrDefault : 0, flown = freight > 0 ? state?.FreightFlown ?? AirportCargo.ShareFlown(f) : 0;
             bool apart = freight > 0 || f.HasFreighterStands;   // none of the passengers' movements are freighters'
             int freighters = apart ? all.FindAll(t => t.Design.Freighter).Count : 0;
 
@@ -457,6 +457,8 @@ namespace OpenSquare.Core.Air
             LogsPublished++;
             foreach (AirfieldState s in m_States.Values)
             {
+                // As it is now, for the contours may be built at any time, on another machine or after a load (issue #1421).
+                s.FreightFlown = m_Airfields.TryGetValue(s.Id, out Airfield f) ? AirportCargo.ShareFlown(f) : 0;
                 foreach (RunwayState rs in s.Runways)
                 {
                     rs.Logged.Fold(rs.Log);

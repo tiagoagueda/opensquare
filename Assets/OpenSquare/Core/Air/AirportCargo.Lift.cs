@@ -52,8 +52,8 @@ namespace OpenSquare.Core.Air
                 break;
             }
 
-            // The runway's room beside the passenger flights, movements over the airside's hours (no rate known: enough).
-            double room = c.RunwayMovementsPerHour > 0 ? Math.Max(0, c.RunwayMovementsPerHour - c.MovementsPerHour) * r.Cargo.AirsideHours : double.PositiveInfinity;
+            // The runways' room beside the passenger flights, movements over the airside's hours.
+            double room = Math.Max(0, c.RunwayMovementsPerHour - c.MovementsPerHour) * r.Cargo.AirsideHours;
             foreach (AirportPart s in airport.Plan.Stands())
             {
                 if (!IsFreighterStand(s) || !OpenOn(s, airport.Today) || !(airport.Layout.Ground?.Opens(s, r) ?? true)) continue;
@@ -86,12 +86,13 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// The share of its freighters' movements an airport flies, 0 to 1, for the noise they are expected to make: the last whole
-        /// day's goods over what its freighters could carry. A day without goods brings no freighter.
+        /// day's goods that flew over what its freighters could carry. A day without goods brings no freighter. It changes with every
+        /// day, so the contours hear the one kept with the movement logs (<see cref="AirTraffic.AirfieldState.FreightFlown"/>).
         /// </summary>
         public static double ShareFlown(Airfield f)
         {
             if (f == null || f.FreighterKgPerDay <= 0 || f.Id <= 0 || f.Id > int.MaxValue) return 0;
-            return Math.Max(0, Math.Min(1, (AirFreight.Current.UseOf((int)f.Id)?.KgPerDay ?? 0) / (double)f.FreighterKgPerDay));
+            return Math.Max(0, Math.Min(1, (AirFreight.Current.UseOf((int)f.Id)?.FlownKgPerDay ?? 0) / (double)f.FreighterKgPerDay));
         }
     }
 }

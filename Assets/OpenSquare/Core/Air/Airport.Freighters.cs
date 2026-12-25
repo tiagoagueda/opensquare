@@ -47,9 +47,11 @@ namespace OpenSquare.Core.Air
                     if (l.Primary || l.Open) laid.Add(l);
                 }
 
+                // Of a freighter a runway asks what the runway itself takes. Which stands there are is Admits' to say: a freighter on its way
+                // when the last one that fits it closes, or when the first freighter stand opens (T13), must still land.
                 Func<AircraftType, int, bool> othersOn = f.AdmitsOn;
                 f.AdmitsOn = (t, i) => t.Design.Freighter
-                    ? (any && i >= 0 && i < laid.Count && AirportReview.AdmitsOn(laid[i].Part ?? runway, laid[i].Geometry, letter, fire, t.Design)) || (!own && othersOn(t, i))
+                    ? i >= 0 && i < laid.Count && AirportReview.AdmitsOn(laid[i].Part ?? runway, laid[i].Geometry, CodeLetter.F, fire, t.Design)
                     : othersOn(t, i);
             }
 

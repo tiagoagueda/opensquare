@@ -548,32 +548,8 @@ namespace OpenSquare.Core.Air
                 return c;
             }
 
-            FireCover fire = Fire(layout, day, r);
-            AircraftCategory aircraft = LargestAircraft(layout, day, fire.Category, climate, r);
-            AircraftDesign design;
-            if (aircraft != null)
-            {
-                design = AircraftDesign.Of(aircraft);
-                c.Aircraft = aircraft.Class;
-            }
-            else
-            {
-                // A field no airliner can use plans for light aircraft, if they can.
-                design = LightAircraft;
-                bool stand = false;
-                foreach (AirportPart s in plan.Stands()) stand |= Open(s) && !AirportCargo.IsFreighterStand(s);
-                if (!stand || !Admits(layout, runway, CodeLetter.F, Math.Max(2, fire.Category), design, climate, r))
-                {
-                    c.Limit = AirportLimit.Aircraft;
-                    return c;
-                }
-
-                c.Aircraft = AircraftClass.Light;
-            }
-
-            c.PassengersPerMovement = Math.Max(1, design.Seats * Airports.LoadFactorPct / 100);
-
             // The runways: each its own figure (decision AC7), together by how they work with each other (issue #1419, decision AC1).
+            // Before the aircraft, for they bound the freighters of an airport with no other planes too (issue #1421).
             var flight = new List<Runway>();
             var own = new List<double>();
             var laid = new List<LaidRunway>();
@@ -625,6 +601,31 @@ namespace OpenSquare.Core.Air
             }
 
             c.RunwayMovementsPerHour = runwayMovements;
+
+            FireCover fire = Fire(layout, day, r);
+            AircraftCategory aircraft = LargestAircraft(layout, day, fire.Category, climate, r);
+            AircraftDesign design;
+            if (aircraft != null)
+            {
+                design = AircraftDesign.Of(aircraft);
+                c.Aircraft = aircraft.Class;
+            }
+            else
+            {
+                // A field no airliner can use plans for light aircraft, if they can.
+                design = LightAircraft;
+                bool stand = false;
+                foreach (AirportPart s in plan.Stands()) stand |= Open(s) && !AirportCargo.IsFreighterStand(s);
+                if (!stand || !Admits(layout, runway, CodeLetter.F, Math.Max(2, fire.Category), design, climate, r))
+                {
+                    c.Limit = AirportLimit.Aircraft;
+                    return c;
+                }
+
+                c.Aircraft = AircraftClass.Light;
+            }
+
+            c.PassengersPerMovement = Math.Max(1, design.Seats * Airports.LoadFactorPct / 100);
 
             // The stands: each that takes the airliner turns it round in its own time.
             Turnaround.Setting setting = SettingOf(plan, day);
