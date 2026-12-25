@@ -69,7 +69,7 @@ namespace OpenSquare.Scripting
                 }
             }
 
-            c.After.AddRange(r.Strings("after"));
+            c.After.AddRange(r.Strings("after").Select(Core.Services.ServiceIds.Canonical));
             LuaTableReader date = r.Table("date");
             if (date != null)
             {
@@ -468,15 +468,19 @@ namespace OpenSquare.Scripting
                 }
 
                 var unlocks = new List<UnlockRule>();
+                var unlockNames = new List<string>();
                 foreach (LuaTableReader u in reader.List("unlocks"))
                 {
-                    var rule = new UnlockRule { Feature = u.String("feature"), Message = u.String("message", null), Condition = ScenarioCondition.Read(u) };
+                    string feature = u.String("feature");
+                    var rule = new UnlockRule { Feature = Core.Services.ServiceIds.Canonical(feature), Message = u.String("message", null), Condition = ScenarioCondition.Read(u) };
                     if (rule.Condition.IsEmpty)
                     {
                         throw u.Error("an unlock needs a condition: 'at_least', 'at_most', 'condition', 'after', 'date' or 'when'");
                     }
 
-                    unlocks.Add(rule);
+                    // An old name of a service is the same feature (#1583): listed under both names, it is one unlock.
+                    unlockNames.Add(feature);
+                    if (unlocks.All(other => other.Feature != rule.Feature)) unlocks.Add(rule);
                 }
 
                 var objectives = new List<Objective>();
@@ -503,7 +507,7 @@ namespace OpenSquare.Scripting
                     objectives.Add(obj);
                 }
 
-                Dup(unlocks.Select(u => u.Feature), "unlock of feature", reader.Where);
+                Dup(unlockNames, "unlock of feature", reader.Where);
                 Dup(objectives.Select(o => o.Id), "objective", reader.Where);
                 var locked = new HashSet<string>(unlocks.Select(u => u.Feature), StringComparer.Ordinal);
                 foreach (string after in unlocks.SelectMany(u => u.Condition.After).Concat(objectives.SelectMany(o => o.Condition.After)))

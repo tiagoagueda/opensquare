@@ -149,8 +149,11 @@ namespace OpenSquare.Scripting
         public RoadClassRule RoadClass(string id) => Traffic.RoadClasses.FirstOrDefault(c => c.Id == id);
 
         /// <summary>Who runs a service ("police", "health", ...). A service the ruleset does not name is the municipality's.</summary>
-        public ServiceRule Service(string id) =>
-            Services.FirstOrDefault(s => s.Id == id) ?? new ServiceRule { Id = id, Owner = GovernmentLevel.Municipality, MunicipalCostShareBp = 10_000 };
+        public ServiceRule Service(string id)
+        {
+            string name = Core.Services.ServiceIds.Canonical(id);
+            return Services.FirstOrDefault(s => s.Id == name) ?? new ServiceRule { Id = name, Owner = GovernmentLevel.Municipality, MunicipalCostShareBp = 10_000 };
+        }
 
         /// <summary>Who owns a part of a network: ("power", "transmission"), ("rail", "heavy"), ("water", "bulk"). Unnamed parts are the municipality's.</summary>
         public GovernmentLevel NetworkOwner(string network, string part) =>
@@ -676,7 +679,10 @@ namespace OpenSquare.Scripting
             LuaTableReader table = root.Table("services");
             foreach ((string id, LuaValue value) in root.Entries("services"))
             {
-                var s = new ServiceRule { Id = id };
+                // An old name of a service (#1583) is read as today's, which wins when a ruleset has both.
+                string name = Core.Services.ServiceIds.Canonical(id);
+                if (name != id && table.Has(name)) continue;
+                var s = new ServiceRule { Id = name };
                 if (value.TryRead(out string owner))
                 {
                     s.Owner = table.ParseEnum<GovernmentLevel>(owner, id);

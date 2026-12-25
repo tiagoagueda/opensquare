@@ -3376,7 +3376,8 @@ policies panel says "Opens at Town: 3 000 residents" on mouse-over
 (`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
 features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
-an old career save keeps what it had open and shows the new policy groups as open. Career
+an old career save keeps what it had open and shows the new policy groups as open (and
+schools, which were not really locked before #1583). Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
 Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
 Not covered here: the progress row and the celebration banner on the goal

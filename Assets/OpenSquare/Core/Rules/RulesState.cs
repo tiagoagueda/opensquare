@@ -95,6 +95,7 @@ namespace OpenSquare.Core.Rules
         /// </summary>
         public static bool IsUnlocked(EntityManager em, string featureId)
         {
+            featureId = Features.Canonical(featureId);
             if (Goals.GoalRunSession.Current.LockedBy(featureId) != null)
             {
                 return false;
@@ -118,7 +119,7 @@ namespace OpenSquare.Core.Rules
                 return false;
             }
 
-            var id = new FixedString64Bytes(featureId);
+            FixedString64Bytes id = Features.Key(featureId);
             bool locked = false;
             foreach (LockedFeature l in em.GetBuffer<LockedFeature>(e, true))
             {
@@ -192,7 +193,7 @@ namespace OpenSquare.Core.Rules
 {
     /// <summary>
     /// Ids of features a scenario can lock, by family: "service.*" (one per
-    /// service id of the ruleset), "transport.*", "utility.*", "zone.*" (one
+    /// service category id, as in the ruleset's services), "transport.*", "utility.*", "zone.*" (one
     /// per land-use class id), "policy.*" and "tool.*". Systems check them with
     /// <see cref="RulesStateAccess.IsUnlocked"/> before offering a tool or
     /// building. Mods may use new ids in the same style.
@@ -209,8 +210,8 @@ namespace OpenSquare.Core.Rules
         public const string Police = "service.police";
         public const string Fire = "service.fire";
         public const string Health = "service.health";
-        public const string EducationPrimary = "service.education_primary";
-        public const string EducationSecondary = "service.education_secondary";
+        public const string EducationPrimary = "service.education.primary";
+        public const string EducationSecondary = "service.education.secondary";
         public const string Garbage = "service.garbage";
         public const string Parks = "service.parks";
         public const string Deathcare = "service.deathcare";
@@ -237,6 +238,12 @@ namespace OpenSquare.Core.Rules
 
         /// <summary>Motorways the player builds (#654): locked by the challenge modifier "No motorways".</summary>
         public const string Motorway = "tool.motorway";
+
+        /// <summary>The feature id in use today for one a mod, a scenario or a save may write with an old name (<see cref="Services.ServiceIds"/>).</summary>
+        public static string Canonical(string featureId) => Services.ServiceIds.Canonical(featureId);
+
+        /// <summary>A feature id as the rules state holds it, whichever name it was written with.</summary>
+        public static FixedString64Bytes Key(string featureId) => new FixedString64Bytes(Canonical(featureId));
 
         public static string Service(string serviceId) => ServicePrefix + serviceId;
         public static string Zone(string landUseClassId) => ZonePrefix + landUseClassId;

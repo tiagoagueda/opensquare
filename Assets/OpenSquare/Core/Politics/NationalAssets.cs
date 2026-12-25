@@ -208,6 +208,7 @@ namespace OpenSquare.Core.Politics
                     break;
                 case "services":
                 case "service":
+                    rest = ServiceIds.Canonical(rest);
                     if (rest.Length > 0 && (ServiceRegistry.Current?.FindCategory(rest) != null || (ServiceOwnership.Current?.Names(rest) ?? false)))
                     {
                         key = ServiceKey(rest);
@@ -468,7 +469,7 @@ namespace OpenSquare.Core.Politics
             int count = i.ReadInt32();
             for (int n = 0; n < count; n++)
             {
-                string key = i.ReadString();
+                string key = ServiceIds.Canonical(i.ReadString());
                 a.m_Holders[key] = (AssetHolder)i.ReadByte();
             }
 
@@ -480,7 +481,7 @@ namespace OpenSquare.Core.Politics
                 a.m_Deals.Add(new AssetDeal
                 {
                     CalendarMs = i.ReadInt64(),
-                    Key = i.ReadString(),
+                    Key = ServiceIds.Canonical(i.ReadString()),
                     From = (AssetHolder)i.ReadByte(),
                     To = (AssetHolder)i.ReadByte(),
                     PriceCents = i.ReadInt64(),
