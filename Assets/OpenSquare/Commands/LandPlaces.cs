@@ -29,11 +29,13 @@ namespace OpenSquare.Commands
             {
                 Entity segment = RoadNetworkEditor.FindSegment(em, place.TrackPoint, RoadSpec.SnapRadius, out _, TrackNetwork.Rail);
                 stretch = FreightQueries.PlacesOf(em, segment, place.From, place.To, place.Side, place.Width);
+                FreightQueries.LotPlaces(em, segment, place.Request, stretch);
             }
             else if (command is ResizeLoadingPlaceCommand resize)
             {
                 Entity found = FreightQueries.At<LoadingPlace>(em, resize.Point, FreightLimits.Reach);
                 if (found != Entity.Null) stretch = FreightQueries.PlacesOf(em, found, resize.From, resize.To, resize.Width);
+                if (found != Entity.Null) FreightQueries.LotPlaces(em, found, stretch);
             }
 
             IEnumerable<float2> named = Of(command);

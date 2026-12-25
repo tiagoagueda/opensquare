@@ -23,6 +23,12 @@ namespace OpenSquare.Tests
         public long InKg, OutKg, ReleasedKg;
         public ulong Now;
 
+        /// <summary>The town it carries for: its firms' own sidings need no lorry, and their goods go on by another terminal when one closes.</summary>
+        public EconomyWorld World;
+
+        /// <summary>Loads that needed a lorry to or from a terminal.</summary>
+        public int Lorries;
+
         /// <summary>Exports are on a lorry of their own until it is there, as in the game; else they wait for its time in the book.</summary>
         public bool ByLorry;
         readonly SortedDictionary<int, ulong> m_Lorries = new SortedDictionary<int, ulong>();
@@ -53,10 +59,18 @@ namespace OpenSquare.Tests
             }
 
             Consignment goods = RailDispatch.Goods(s, good, good.Cargo, route, Now);
-            if (!goods.IsImport) goods.ReadyTick = Now + LorryTicks;
             InKg += goods.MassKg;
             m_Remaining[s.Id] = 1;
-            if (ByLorry && !goods.IsImport)
+            if (goods.IsImport || goods.AtSiding) Book.Consign(goods);
+            else ToYard(goods);
+        }
+
+        // An export goes to its terminal by lorry.
+        void ToYard(Consignment goods)
+        {
+            Lorries++;
+            goods.ReadyTick = Now + LorryTicks;
+            if (ByLorry)
             {
                 m_Lorries[m_NextLorry] = Now + LorryTicks;
                 Book.AddLorry(m_NextLorry++, goods);
@@ -97,9 +111,19 @@ namespace OpenSquare.Tests
             foreach (long id in splits) m_Remaining[id]++;
             foreach (FreightUnloaded u in off)
             {
+                if (u.Released && u.Goods.AtSiding && RailDispatch.TryEnds(World, u.Goods, out MapPoint firm, out MapPoint link)
+                    && RailDispatch.TryOnward(Book, u.Goods, FreightCity.Catalog.Good(u.Goods.Good), firm, link, Now, out Consignment onward))
+                {
+                    if (onward.IsImport) Book.Consign(onward);
+                    else ToYard(onward);
+                    continue;
+                }
+
                 if (u.Released) ReleasedKg += u.Goods.MassKg;
                 else OutKg += u.Goods.MassKg;
-                Arrive(u.Goods.Shipment, Math.Max(Now, u.Tick) + (u.Goods.IsImport ? LorryTicks : 0ul));
+                bool lorry = u.Goods.IsImport && !(!u.Released && u.Goods.AtSiding && RailDispatch.AtItsDoor(Book, u.Goods, World.Firms[u.Goods.Firm].SiteId));
+                if (lorry) Lorries++;
+                Arrive(u.Goods.Shipment, Math.Max(Now, u.Tick) + (lorry ? LorryTicks : 0ul));
             }
 
             m_Arrivals.Sort();
@@ -218,6 +242,7 @@ namespace OpenSquare.Tests
             {
                 Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
             }, 3, Start);
+            Carrier.World = World;
             sites.TryFindSite("natural", 0, 100, null, new MapPoint(0, 0), out FirmSite unused);
             sites.Occupy(unused.Id, 99); // a site whose id is not 0
             Farm = Open(sites, "farm", "agricultural", saved != null);

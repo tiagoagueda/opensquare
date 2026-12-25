@@ -45,7 +45,8 @@ namespace OpenSquare.Core.Freight
         /// room (<paramref name="roomKg"/>, by terminal key; null: no caps); ties by the lowest key. Other firms' sidings and
         /// parcel terminals are passed over, and so are terminals not open yet (<see cref="TerminalModel.Missing"/>); an old yard always has room. -1: none takes it, or none has room.
         /// </summary>
-        public static int Choose(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, long building, FreightDirection direction, Func<long, GoodDef, long> roomKg)
+        /// <param name="site">The firm's premises (<see cref="Firm.SiteId"/>), whose own siding comes first; -1: no firm's.</param>
+        public static int Choose(IReadOnlyList<RouteCandidate> atEnd, GoodDef good, MapPoint firm, long site, FreightDirection direction, Func<long, GoodDef, long> roomKg)
         {
             int best = -1;
             bool bestOwn = false;
@@ -56,7 +57,7 @@ namespace OpenSquare.Core.Freight
                 bool own = false;
                 if (c.Work != null)
                 {
-                    own = c.Work.Firm != 0 && c.Work.Firm == building;
+                    own = c.Work.IsOwnOf(site);
                     if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || !c.Work.Takes(good, direction)) continue;
                     if (roomKg != null && roomKg(c.Key, good) <= 0) continue;
                 }
@@ -152,11 +153,12 @@ namespace OpenSquare.Core.Freight
         static bool GoodsOpen(TerminalModel t) => t.HasGoodsPlaces && t.Missing == null;
 
         /// <summary>The trains of one service of a terminal (<see cref="Trains"/>), with the usual container train's sizes.</summary>
-        public static int TrainsOf(TerminalModel t, TerminalServiceKind kind, FreightTrackRules rules)
+        /// <param name="lorries">False where its rolling road has no line, for want of a train or a way: its goods trains then share with none.</param>
+        public static int TrainsOf(TerminalModel t, TerminalServiceKind kind, FreightTrackRules rules, bool lorries = true)
         {
             TerminalFigures goods = t.Figures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres);
             if (t.Parcels) return Trains(goods.TrainsHeld, goods.UsableMetres, 0f).goods;
-            TerminalFigures rolling = t.RollingRoadOpen ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
+            TerminalFigures rolling = lorries && t.RollingRoadOpen ? t.RollingRoadFigures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres) : default;
             bool open = GoodsOpen(t);
             int held = open ? goods.TrainsHeld : rolling.TrainsHeld;
             (int forGoods, int forRolling) = Trains(held, open ? goods.UsableMetres : 0f, rolling.UsableMetres);

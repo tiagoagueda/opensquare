@@ -19,7 +19,7 @@ namespace OpenSquare.Simulation.Freight
     /// Changes to freight terminals (#1363): yards, roles, places, stores and parts, and what the road editor does to track
     /// that has them. The commands check first (<see cref="FreightQueries"/>); nothing here asks for money.
     /// </summary>
-    public static class FreightEditor
+    public static partial class FreightEditor
     {
         /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
         public const string NotBuilt = "not built yet";
@@ -125,6 +125,7 @@ namespace OpenSquare.Simulation.Freight
                 place.Side = r.Side;
                 place.Width = FreightSpans.Round(r.Width);
                 FreightQueries.Strip(Stations.StationQueries.Track(em, segment), r.From, r.To, r.Side, r.Width, ground);
+                if (r.Host == LoadingHost.Platform) FreightQueries.PutOnPlatform(em, ref place, segment, r.Side);
             }
             else
             {
@@ -133,8 +134,8 @@ namespace OpenSquare.Simulation.Freight
             }
 
             bool parcels = r.Kind == LoadingPlaceKind.ParcelPlatform;
-            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: !track);
-            YardConnection connection = track && firmBuilding == 0 && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
+            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: !track);
+            YardConnection connection = firmBuilding != 0 ? FreightQueries.SidingConnection(terminal) : track && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
             if (terminal == Entity.Null) terminal = NewTerminal(em, firmBuilding);
             if (terminal == Entity.Null) return Entity.Null;
             place.Terminal = terminal;
@@ -235,6 +236,7 @@ namespace OpenSquare.Simulation.Freight
                 p.From = FreightSpans.Round(r.From);
                 p.To = FreightSpans.Round(r.To);
                 p.Width = FreightSpans.Round(r.Width);
+                if (p.Host == LoadingHost.Platform) FreightQueries.PutOnPlatform(em, ref p, FreightQueries.TrackUnder(em, em.GetComponentData<LoadingPlace>(e)), r.Side);
             }
 
             Restore(em, e, p);
@@ -245,7 +247,8 @@ namespace OpenSquare.Simulation.Freight
         {
             LoadingPlace now = em.GetComponentData<LoadingPlace>(e);
             place.Terminal = now.Terminal;
-            place.Segment = now.Segment;
+            if (place.Host == LoadingHost.Platform) Followed(em, ref place);
+            else place.Segment = now.Segment;
             em.SetComponentData(e, place);
             Refresh(em, place.Terminal);
         }
@@ -403,7 +406,7 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.Changed();
         }
 
-        static Entity FirmsTerminal(EntityManager em, long firmBuilding)
+        internal static Entity FirmsTerminal(EntityManager em, long firmBuilding)
         {
             foreach (Entity e in FreightQueries.All<FreightTerminal>(em))
             {

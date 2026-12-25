@@ -77,7 +77,7 @@ namespace OpenSquare.Core.Freight
         public static TerminalModel Model(IReadOnlyList<DeclaredPart> parts, MapPoint gate, long key, IReadOnlyList<GoodDef> goods = null)
         {
             FreightPlaceRules rules = FreightPlaceRules.Current;
-            var m = new TerminalModel { Key = key, Gate = gate, Facility = key, LegacyAccess = true, Connected = true };
+            var m = new TerminalModel { Key = key, Gate = gate, Facility = key, LegacyAccess = true, Connected = true, RampConnected = true };
             LoadingPlaceKind boxes = BoxesOf(parts);
             foreach (DeclaredPart p in parts)
             {

@@ -50,10 +50,12 @@ namespace OpenSquare.Simulation.Freight
             return null;
         }
 
-        /// <summary>Why a new road ending on a node is refused: the node would become a junction beside a loading place.</summary>
+        /// <summary>Why a new road ending on a node is refused: the node would become a junction beside a loading place, or track would run on from the end a lorry ramp stands at.</summary>
         public static string NodeRefusal(EntityManager em, Entity node)
         {
-            if (node == Entity.Null || !FreightQueries.Any(em) || StationQueries.Arms(em, node) < 2) return null;
+            if (node == Entity.Null || !FreightQueries.Any(em)) return null;
+            int arms = StationQueries.Arms(em, node);
+            if (arms < 2) return arms == 1 && RampAtEnd(em, node) ? TrackEndsAtRamp : null;
             foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, true))
             {
                 if (!em.HasComponent<RoadSegment>(s.Segment)) continue;
@@ -70,6 +72,25 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return null;
+        }
+
+        // Whether a lorry ramp (#1363) stands at the end of the one track of a node: lorries drive on over that end.
+        static bool RampAtEnd(EntityManager em, Entity node)
+        {
+            foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, true))
+            {
+                if (!em.HasComponent<RoadSegment>(s.Segment)) continue;
+                RoadSegment data = em.GetComponentData<RoadSegment>(s.Segment);
+                foreach (Entity e in On(em, s.Segment))
+                {
+                    LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
+                    if (p.Kind != LoadingPlaceKind.RollingRoadRamp) continue;
+                    float length = new ArcLength(data.Curve).Length;
+                    if (data.Start == node ? p.From <= LoadingPlaceChecks.EndReach : p.To >= length - LoadingPlaceChecks.EndReach) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Why rebuilding a segment as another section is refused: its loading places could not stay.</summary>
@@ -136,6 +157,8 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity e in parts)
             {
                 if (!FreightQueries.MayReach(em, e, reach, room)) continue;
+                // A parcel place lies on a platform, which keeps track and roads off by itself.
+                if (em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Host == LoadingHost.Platform) continue;
                 FreightStood.Part was = stood?.Of(em, e) ?? FreightStood.Part.New;
                 if (was == FreightStood.Part.Stood) continue;
                 ground.Clear();
@@ -218,7 +241,7 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity e in FreightQueries.All<LoadingPlace>(em))
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
-                if ((p.Flags & PlaceFlags.Exempt) != 0 || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<LandmarkDeck>(p.Segment)) continue;
+                if ((p.Flags & PlaceFlags.Exempt) != 0 || p.Host == LoadingHost.Platform || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<LandmarkDeck>(p.Segment)) continue;
                 if (assetIds.Contains(em.GetComponentData<LandmarkDeck>(p.Segment).AssetId)) return PlaceOnDeck;
             }
 
@@ -256,6 +279,8 @@ namespace OpenSquare.Simulation.Freight
         internal static readonly string OtherTrack = Translations.Mark("This yard's loading places fit only the track they have: remove or resize them first.");
         // TRANSLATORS: why a road or track cannot join or cross here: goods are loaded there.
         internal static readonly string JunctionAtPlace = Translations.Mark("This would put a switch or a crossing at a loading place: remove the place first, or join further along.");
+        // TRANSLATORS: why a track cannot be built on from the end of another: lorries drive onto trains there, over a ramp.
+        internal static readonly string TrackEndsAtRamp = Translations.Mark("A lorry ramp stands at the end of this track: remove it first.");
         // TRANSLATORS: why a road or track cannot be built: it would run through a part of a railway goods terminal.
         internal static readonly string CrossesPlace = Translations.Mark("This would run through a goods terminal: bridge over it or tunnel under it, or remove that part first.");
         // TRANSLATORS: why a passenger platform cannot be drawn: goods are loaded there.

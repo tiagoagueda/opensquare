@@ -83,7 +83,7 @@ namespace OpenSquare.Tests
         /// <summary>A connected terminal with a gate and one loading track.</summary>
         public static TerminalModel Terminal(long key, MapPoint gate, float track, params TerminalPlace[] places)
         {
-            var t = new TerminalModel { Key = key, Number = (int)key, Gate = gate, GateLanes = 1, Connected = true };
+            var t = new TerminalModel { Key = key, Number = (int)key, Gate = gate, GateLanes = 1, Connected = true, RampConnected = true };
             t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = track, HasPlace = true });
             t.Places.AddRange(places);
             return t;

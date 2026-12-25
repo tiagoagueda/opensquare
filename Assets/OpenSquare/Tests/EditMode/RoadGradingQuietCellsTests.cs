@@ -74,6 +74,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Timeout(TestTimeouts.Slow)]
         [Category(TestCategories.Slow)]
         public void TheGroundComesOutTheSameWithAndWithoutTheQuietCells()
         {

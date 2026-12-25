@@ -133,8 +133,13 @@ need no link (remote work).
 By rail, the drawn freight terminals at the link's railway end say what they
 take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
 not take a good does not carry it, and one whose terminals are full is passed
-over until there is room. A firm with a siding of its own saves the difference
-between `HandlingCentsPerTonne` and the siding's own handling, in and out. See
+over until there is room. Where that end has an open parcel terminal, the good's
+share for parcels and mail is booked there, once a trade and up to its room, and
+it is all that travels when no terminal there takes the good whole
+([TRANSIT.md](TRANSIT.md), "Parcels at a station platform"). Handling costs €5.00 a tonne (`HandlingCentsPerTonne`),
+and €2.50 at a firm's own siding (`siding_handling`), in and out, while it takes
+the good and has room. The firm pays its siding's upkeep and staff as the month
+closes, under its freight; without a firm there the city does (`IFirmSidings`). See
 [TRANSIT.md](TRANSIT.md), "Drawn freight terminals". Old yards take everything.
 
 Goods leave the seller when the buyer pays and reach the buyer when the
@@ -1346,6 +1351,7 @@ economy uses until the real systems plug in through
 | `IExternalConnections`: links out of the map, with mode, region and capacity | Networks | `RoadExternalConnections` (traffic): every road within 40 m of the map edge leads to the outside world, carrying freight and in-commuters by its class and lanes (`RoadLinkCapacity`, see [design/TRAFFIC.md](design/TRAFFIC.md) "Roads at the map edge"); a full link is passed over for the next one, and what none can take waits for another day |
 | `IPipelines`: the oil pipeline network premises are on for a good, its room today, its links at the map edge (issue #255, see "Oil pipelines") | The city's `OilPipelines` (`OilPipelineSession`, set by `EconomySystem`) | none (null): nothing goes by pipeline |
 | `IFreightTerminals`: whether a rail link takes a good for a firm, how much more its terminals have room for, the booking, and the handling a firm's own siding saves (#1363) | `FreightTerminalRooms` over the freight trains' book (`Core/Freight/TerminalRooms.cs`) | none (null): every rail link takes everything |
+| `IFirmSidings`: at the month's close, what the firm at a site pays for its own railway siding; the city's terminals line is set to the rest (#1363) | `FirmSidingBook` (`Core/Freight/FirmSidings.cs`) over the terminals' costs (`FirmSidingCosts`) | none (null): no firm has one |
 | `ISiteServices`: power, water and broadband at a site now | Utilities (`FirmSiteServices`, from each building's `UtilityService` after the last solve; a building off the water mains uses its own well) | `AllServices`: everything everywhere |
 | `IUtilityBilling`: a month's utility bill for a household or a site, with the lines the city collects | Utilities (`UtilityBilling`, from each building's `UtilityService.Meter` after the last solve) | `NoUtilityBills`: nobody is billed |
 | `IFiscalRules` | Rules | `RulesetFiscalRules` over the ruleset and its fiscal profile; `FixedFiscalRules` in tests |

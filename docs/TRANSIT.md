@@ -5223,6 +5223,36 @@ its last part.
   two halves are together as long, work as many positions and are worth as much
   as the whole. Roads cross a terminal on a bridge or in a tunnel only.
 
+**Parcels at a station platform.** A place of the kind `ParcelPlatform` is drawn
+along a platform of the player's own (`FreightQueries.CheckPlatform`): at least
+20 m of it, on heavy or commuter rail, at ground level. It is as wide as the
+platform, 6 m or more for choice and never under 4 m. A platform of an old
+station that was not converted is refused; passenger lines that stop there are a
+warning. It is always a terminal for parcels alone, which needs a gate or lorry
+docks and may have a shed, and joins no terminal for whole goods.
+
+- **It follows its platform** (`FreightQueries.ParcelsOn`). The place keeps its
+  two ends as points on the map. After an edit of the track or the platform
+  (`FreightEditor.FollowPlatforms`) they are brought onto the platform as it is
+  now and kept within its ends. With less than 20 m left the place is closed and
+  its card says why; it opens again when there is a platform there once more.
+  No other parcel place can be drawn on what is left of it until then.
+- **The share** (`ParcelTraffic`, `TerminalRooms.Parcels.cs`). When a firm trades
+  over a rail link whose end has an open parcel terminal, the good's share for
+  parcels is booked there, up to its room, and the rest goes where it would have
+  gone: the share is taken once a trade, however many goes the rest needs. With no terminal for the whole goods
+  only the share travels by rail. A full or closed parcel terminal leaves the
+  share with the rest, and nothing is split off what uses a firm's own siding.
+  Room for less than 100 kg counts as none.
+- **The train** (`TerminalServiceKind.Parcels`, a line of its own for each
+  terminal) is as long as the longest open stretch and never divided. It stops on
+  the platform's own track (`FreightQueries.ParcelStop`), not in sidings, so other
+  trains wait for it; it takes 2 minutes and then 26 t an hour at each position,
+  and leaves once it is worked (`BusService.LeavesOnceWorked`): its trains wait for
+  their turn in the timetable beyond the map, not at the platform.
+  Vans and lorries bring and fetch the cages through the gate.
+- There are no points to pay for. Belts, lifts and cages stand on the deck.
+
 **Converting an old yard** (`ConvertYardCommand`, `YardConversion`). Both old
 yards above can be made into a terminal, free and for good (no undo), in
 their place. Their type's `parts` list says what they become: real tracks and
@@ -5256,6 +5286,42 @@ one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
 stays closed until then.
+
+**A firm's own siding** (`FirmLots`, `FreightQueries.Sidings.cs`,
+`FirmSidingWatch`). A loading place beside a track, at least half of which lies on
+the lot of one building for firms with goods, is that firm's
+(`PlaceFlags.FirmOwned`), and a terminal of its own that no public one joins:
+
+- **Which buildings**: a factory, a mine, a farm, a warehouse or shops: 20 m² of
+  such floors at least, and not mostly homes. With a firm in it, that firm must
+  make, use or sell some good; the offices of such a firm count too. An empty
+  building may have a siding; it is closed until a firm comes. A real place's
+  building outside any zone may not, for no firm moves into it. Services and the
+  city's own buildings have none.
+- **Which places**: any kind beside a track but the trailer transfer and the lorry
+  ramp, on a track for loading, a firm's siding (`FreightTrackRole.Siding`) or
+  nothing yet, which becomes a loading track. It may stand on the lot, not on the
+  building; other lots are in its way as before. A place with less than half on the
+  lot is refused as on anybody's land. Reshaped, it keeps half on the lot.
+- **What it needs**: no gate and no store. Its first place brings a ground frame,
+  in its price. The city pays to build it.
+- **Its tracks** are those its places stand beside, and loading tracks and sidings
+  joined to them that no public terminal reaches (`YardTracks.TracksOf`). The
+  sorting and arrival tracks of a yard are never a firm's to pay for.
+- **Whose it is** follows from the building, whose persistent id is all that is
+  kept (`FreightTerminal.FirmBuilding`): the firm is whichever is in there now.
+  `TerminalModel.FirmSite` is the id of its premises, by which the economy names
+  them; it may change while the building stays, as after a disaster's repair.
+- **The firm leaves**, or a firm without goods moves in (`TerminalModel.FirmGone`):
+  the siding closes, and opens for the next firm with goods in the building.
+- **The building goes**: the siding stays, closed, until a building for firms with
+  goods stands under at least half of a place again; then the place is that
+  building's. A siding under two new buildings is shared out place by place, and a
+  place under none stays closed (`FreightEditor.FollowLots`).
+- `FreightQueries.Version` rises when one of these changes, and not otherwise: each
+  tick looks only at the premises of the buildings with a siding, and at the city's
+  other buildings only while a siding has none.
+- The player may take it away at any time, as any other place.
 
 **What stands there.** Nothing is built on a part (`FreightZones.BuildingRefusal`),
 and a road or track keeps its whole width off one on the level
@@ -5606,7 +5672,26 @@ with these differences. Old yards keep everything above.
   `transport.freight-terminals`. A converted yard no longer pays its flat
   upkeep; what its card said it would pay is summed by the same rules
   (`TerminalLayouts.BuiltUpkeepCents`). The tracks are kept with every other railway. A firm's own siding is
-  not in it.
+  paid by its firm (below).
+- **A firm's own siding** (`TerminalModel.Firm`: the building's persistent
+  id; `FirmSite`: the premises there, by which the economy asks for it): once open it has a line of its own with one train an hour, never a
+  railway end's, and only the firm in that building may use it.
+  - Its goods get on and off the train there, with no lorry at either end
+    (`Consignment.AtSiding`), at €2.50 a tonne for handling instead of €5.00
+    (`siding_handling`, `HandlingCentsPerTonne`). Goods it does not take, or
+    has no room for, go by lorry to a terminal at €5.00. Where the railway end
+    has no other terminal they wait for room.
+  - The city pays to build it. The firm in the building pays its upkeep and
+    its staff's wages, taken as the month closes and shown with its freight
+    (`FirmSidingBook`, `FirmSidingCosts`). Its staff are posts in the labour
+    market as at any terminal. Whoever is in the building when the month
+    closes pays for the whole month.
+  - When the firm leaves, the siding closes, its staff are let go and the city
+    pays the upkeep until another firm moves in.
+  - Goods on their way when it closes or is pulled down go by another terminal
+    of the same railway end, with a lorry (`RailDispatch.TryOnward`); with
+    none there, an estimate brings them. Goods for a firm that has moved go on
+    from the siding by lorry.
 
 ## Cargo ships
 
@@ -7073,6 +7158,66 @@ crossing, pier staff are not jobs in the employment model, and real
 ferry lines from GTFS (`route_type` 4) and OSM (`route=ferry`) are
 recognised but left out of the import (`RealLines.Supported`), not opened
 as ferry lines.
+
+## Rolling roads
+
+A rolling road (#1363) is a freight train that carries whole lorries with their
+drivers out of the map and in. It is road traffic on rails, not rail goods: it
+uses the code of the car shuttles (next section) and never enters the freight
+book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
+`RollingRoadLines.cs` (line, train, headway, ramp, lorry park), and the
+`*.RollingRoad.cs` parts of `TransportSystem`, `BusService` and
+`CarShuttleSystem`. Tests: `RollingRoadTests`, `RollingRoadLinesTests`,
+`RollingRoadTrafficTests`.
+
+- **The terminal** is a freight terminal with a lorry ramp
+  (`LoadingPlaceKind.RollingRoadRamp`) and a gate; dock doors do not let lorries
+  in. The ramp is 30 m at the dead end of a straight loading track, and the tool
+  puts it there wherever on the track the pointer is. It is refused at firms'
+  sidings, and no track can be built on from the end it stands at. Its own track
+  must reach the line (`TerminalModel.RampConnected`); the goods places may be on
+  another, which opens or stays closed by itself. A lorry
+  waiting area (`FreightStorageKind.LorryPark`) adds a bay for
+  each 125 m2. The terminal may work goods too.
+- **Figures** (`RollingRoads.Figures`): a check-in booth a gate lane, 200 m of
+  queueing lane and 20 m more a bay, a loading lane a ramp. The train is a
+  locomotive and as many rolling-road wagons as the tracks with a ramp hold
+  together, 500 m at most, one lorry a wagon.
+- **Its line** (`TerminalServiceKind.RollingRoad`) runs beside the terminal's
+  goods trains to the nearest railway end that its train reaches from the ramp,
+  under a number of its own. Goods lines do not change for it, but a terminal
+  with both shares its trains between them. The rolling road's trains share
+  an hour, but leave no more often than they come back from beyond the map
+  (`RollingRoadLines.HeadwaySeconds`).
+- **At the terminal** a train stands 45 minutes, or as long as its lorries take
+  to drive off and on when that is longer, 10 minutes more for each cut, and
+  longer when the terminal is short of staff. Outside its hours nobody
+  sets out for it and nobody boards; the lorries queueing wait (a night is under
+  a minute of their clock, and trains are an hour apart), and a train that comes
+  in is unloaded.
+- **Who rides**: rigid and articulated lorries (`RollingRoadLines.MayRide`) with
+  a load to or from beyond the map by road, both ways. Vans, motorcycles and
+  goods with a UN class drive, and so does the lorry between a port and a firm.
+- **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
+  the value of time, kilometres and the fare by train, against time and
+  kilometres by road, beyond the map too. The ride is the way to the map edge
+  and half of the train's trip beyond it, both ways
+  (`RollingRoadLines.RideSeconds`). A refused quote (full lanes, closed,
+  no train) means the lorry drives.
+- **The journey** is a car shuttle's (`CarShuttleJourneys.StartRollingRoad`): out,
+  the lorry drives to the gate and its load is delivered beyond the map; in, it is
+  booked there and drives from the gate to the firm. Each load counts once in its
+  shipment. When the line goes, lorries on it are left behind and their loads
+  still delivered.
+- **Money**: the railway keeps the fare. It only weighs in the choice
+  (`rolling_road.fare`, #1581), so no line and no budget gets it. The city pays the
+  ramp's, the waiting area's and the gate's upkeep and staff.
+- **Visitors' cars** never use it: `BeyondGates` and `TakeBeyond` pass over
+  trains without places for cars.
+- **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
+  bays as the queue fills it. The ramp's model stands beside the end of its track
+  and rises towards it; lorries are not drawn driving over it.
+- **Saves**: in the car shuttles' section and the trains' own, both unchanged.
 
 ## Car shuttles
 

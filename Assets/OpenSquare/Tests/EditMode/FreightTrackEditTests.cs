@@ -9,6 +9,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -133,6 +134,70 @@ namespace OpenSquare.Tests
             Assert.That(model.HasStop, Is.True);
             Assert.That(model.StopX, Is.EqualTo(375f).Within(0.1f));
             Assert.That(model.StopZ, Is.EqualTo(0f).Within(0.1f), "on the rails, not in the middle of the pad");
+        }
+
+        [Test]
+        public void NoTrackRunsOnFromTheEndALorryRampStandsAt()
+        {
+            Entity segment = Track();
+            RoadSegment data = Em.GetComponentData<RoadSegment>(segment);
+            Assert.That(FreightGuard.NodeRefusal(Em, data.End), Is.Null, "a free end");
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = TrackLength - 30f, To = TrackLength, Side = -1,
+                Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred };
+            LoadingPlacePlan plan = FreightQueries.Check(Em, segment, request);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            FreightEditor.AddPlace(Em, segment, plan, 1_000_00, 1_000_00);
+            Assert.That(FreightGuard.NodeRefusal(Em, data.End), Is.EqualTo(FreightGuard.TrackEndsAtRamp));
+            Assert.That(FreightGuard.NodeRefusal(Em, data.Start), Is.Null, "the line joins at the other end");
+        }
+
+        [Test]
+        public void ARampDoesNotComeBackWhereTheTrackGoesOnNow()
+        {
+            Entity segment = Track();
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = TrackLength - 30f, To = TrackLength, Side = -1,
+                Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred };
+            LoadingPlacePlan plan = FreightQueries.Check(Em, segment, request);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Entity ramp = FreightEditor.AddPlace(Em, segment, plan, 1_000_00, 1_000_00);
+            FreightTerminalState taken = FreightRecords.Taken(Em, ramp, out TransportFacility yard);
+            FreightEditor.Remove(Em, ramp);
+            Assert.That(FreightRecords.PutBack(Em, taken, yard, out string reason), Is.True, reason);
+            FreightEditor.Remove(Em, FreightQueries.All<LoadingPlace>(Em)[0]);
+
+            Track(0f, TrackLength, 900f);
+            Assert.That(Em.Exists(segment), Is.True, "the ramp's track is as it was, but for its end");
+            Assert.That(FreightRecords.PutBack(Em, taken, yard, out reason), Is.False);
+            Assert.That(reason, Is.EqualTo(LoadingPlaceChecks.NeedsEnd));
+            Assert.That(FreightQueries.Any(Em), Is.False);
+        }
+
+        [Test]
+        public void EachServiceNeedsItsOwnTrackToTheLine([Values] bool rampJoined)
+        {
+            var flat = new TerrainMap(MapDefinition.Create(1024f, 1024f, 8f), new FlatHeightSource(0f));
+            MapSession.Open(flat, "Two loading tracks");
+            try
+            {
+                // One runs in from the edge of the map at x = -500, the other lies beside it and joins nothing.
+                Entity goods = Track(0f, rampJoined ? -300f : -500f, 200f), lorries = Track(30f, rampJoined ? -500f : -300f, 200f);
+                float length = rampJoined ? 500f : 700f, rampLength = rampJoined ? 700f : 500f;
+                Pad(goods, length - 160f, length - 10f);
+                var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = rampLength - 30f, To = rampLength, Side = -1,
+                    Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred };
+                LoadingPlacePlan plan = FreightQueries.Check(Em, lorries, request);
+                Assert.That(plan.Allowed, Is.True, plan.Reason);
+                FreightEditor.AddPlace(Em, lorries, plan, 1_000_00, 1_000_00);
+                List<Entity> terminals = FreightQueries.All<FreightTerminal>(Em);
+                Assert.That(terminals.Count, Is.EqualTo(1));
+                Assert.That(FreightQueries.TryModel(Em, terminals[0], out TerminalModel model), Is.True);
+                Assert.That((model.Connected, model.RampConnected, model.HasRampStop), Is.EqualTo((!rampJoined, rampJoined, rampJoined)));
+                Assert.That(model.StopZ, Is.EqualTo(0f).Within(0.1f), "goods trains never stop at the ramp");
+            }
+            finally
+            {
+                MapSession.Close();
+            }
         }
 
         [Test]

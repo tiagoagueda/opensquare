@@ -2558,19 +2558,22 @@ namespace OpenSquare.Simulation.Transport
                         return;
                     }
 
-                    ulong due = TerminusQueue.Due(line.LastDeparture.TryGetValue(run.At, out ulong last) ? last : (ulong?)null,
-                        line.HeadwayNow, SimConstants.TicksPerSecond, tick);
-                    if (due > tick)
+                    if (!LeavesOnceWorked(line, run.At)) // a parcel train waits beyond the map (#1363): BusService.Freight.cs
                     {
-                        run.ReadyTick = due;
-                        return;
-                    }
+                        ulong due = TerminusQueue.Due(line.LastDeparture.TryGetValue(run.At, out ulong last) ? last : (ulong?)null,
+                            line.HeadwayNow, SimConstants.TicksPerSecond, tick);
+                        if (due > tick)
+                        {
+                            run.ReadyTick = due;
+                            return;
+                        }
 
-                    // The first to come is the first to leave (#1332).
-                    if (AnotherGoesFirst(line, run, tick))
-                    {
-                        run.ReadyTick = tick + (ulong)BlockWaitTicks;
-                        return;
+                        // The first to come is the first to leave (#1332).
+                        if (AnotherGoesFirst(line, run, tick))
+                        {
+                            run.ReadyTick = tick + (ulong)BlockWaitTicks;
+                            return;
+                        }
                     }
 
                     leavesTerminus = true;
@@ -2723,7 +2726,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (line.IsTerminus(index))
             {
-                ulong layover = (ulong)line.Plan.LayoverSeconds * (ulong)SimConstants.TicksPerSecond;
+                ulong layover = LeavesOnceWorked(line, index) ? 0 : (ulong)line.Plan.LayoverSeconds * (ulong)SimConstants.TicksPerSecond;
                 // A locomotive hauling its coaches runs round them at the terminus, longer with no loop there (#427, BusService.RunRound.cs).
                 layover += (ulong)line.RunRoundSecondsAt(index, run) * (ulong)SimConstants.TicksPerSecond;
 

@@ -25,7 +25,8 @@ namespace OpenSquare.Simulation.Freight
             if (em.HasComponent<LoadingPlace>(part))
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(part);
-                if ((p.Flags & PlaceFlags.Exempt) != 0 || p.Host == LoadingHost.Platform) return null;
+                if (p.Host == LoadingHost.Platform) return ParcelWarning(em, p);
+                if ((p.Flags & PlaceFlags.Exempt) != 0) return null;
                 var r = new LoadingPlaceRequest
                 {
                     Id = (long)PersistentIds.Of(em, part), Kind = p.Kind, Host = p.Host, Product = p.Product, From = p.From, To = p.To, Side = p.Side, Width = p.Width,

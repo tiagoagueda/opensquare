@@ -568,6 +568,7 @@ older city stays.
 | Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
 | What tracks are for | Click a track, or paint along several | The roles and ordinary track |
 | Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Parcels (a kind of loading place) | Drag along a station platform; a click builds the shortest. The ends of a built one can be dragged | Kind; it is as wide as the platform |
 | Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
 | Lorry gate | Click by a street | Lanes |
 | Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
@@ -579,9 +580,15 @@ older city stays.
 - The preview is green where it can be built, amber where it is warned about
   and red where it is refused, stretch by stretch. The card at the cursor has
   the size and the price, or the reason alone when it is refused.
+- A lorry ramp goes to the nearer dead end of the track under the pointer. A
+  lorry waiting area says how many lorries it holds.
 - `FreightToolDraft` holds the settings and the drag, without mouse or screen.
   It asks the checks the commands ask (`FreightQueries`) and keeps the command
   it asked about, so what is sent is what was shown.
+- A place that would be a firm's own siding outlines that firm's lot before the
+  click, and the card at the cursor says which firm's it is and who pays the
+  upkeep, which is left out of the price when the firm does
+  (`FreightToolDraft.Sidings.cs`).
 - While a freight tool is in hand, every track with a role shows the role's
   colour (`FreightRoleOverlay`).
 - Once a terminal was pointed at, the loading place and ready-made tools also
@@ -787,11 +794,24 @@ parts") opens on a click on any loading place, store or gate; the part clicked i
 picked. Everything is a picture, its name and figures on mouse-over:
 
 - what the terminal still needs, in amber;
+- for a firm's own siding (`FirmSidingCard`): the firm, or in amber why it is
+  closed (a click opens the firm's card), who pays the upkeep, what handling a
+  tonne costs there and at a public terminal, and which of the firm's goods it
+  takes and does not;
+- for parcels, how much of the platform each place has, in amber why it is closed,
+  and the passenger lines that stop at the same platform
+  (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, and the kinds its places work that no wagon carries;
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, the wagons its sorting tracks could sort (shown only: no trains of single
   wagons run yet), its staff and its upkeep;
+- with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
+  `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
+  its lanes (amber when full), what a train takes and how long it stands, each
+  train with how full it is and which way its lorries go, and what was carried; or
+  why no train runs, in amber. Where only lorries board, the rows of the goods
+  train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
   chosen, the price on mouse-over), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
@@ -805,7 +825,9 @@ trains, people and upkeep before and after (`YardConversion.Preview`, kept for t
 seconds at most), and the button that rebuilds it, off with the reason where it
 cannot be. Once it is rebuilt, by whichever player, the terminal's card opens in
 its place (`ISucceededInspector`). The texts of both are in `FreightTerminalFacts` (Unity-free,
-`FreightHudTests`). Not covered: naming a terminal, and hours other than the three.
+`FreightHudTests`), those of a firm's siding in `FirmSidingFacts` (`FirmLotsTests`).
+The cards of a firm and of its building have a row for its siding, amber while it is
+closed; a click opens the siding's card. Not covered: naming a terminal, and hours other than the three.
 
 ### Inspecting
 

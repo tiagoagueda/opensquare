@@ -201,13 +201,15 @@ namespace OpenSquare.UI
                 });
             }
 
+            // A parcel place is as wide as its platform.
+            bool Wide() => On() && LoadingPlaceKinds.Host(draft.Kind) != LoadingHost.Platform;
             const string width = "freight-width";
             // TRANSLATORS: Tooltip of a button of the tool that draws loading places at a goods terminal: narrower.
-            FreightOption(tool, PlaceId + ".narrower", width, 560, On, new HudMenuOption { Name = "Narrower", LucideIcon = "minus", Select = () => draft.NudgeWidth(-FreightDrawing.WidthStep) });
+            FreightOption(tool, PlaceId + ".narrower", width, 560, Wide, new HudMenuOption { Name = "Narrower", LucideIcon = "minus", Select = () => draft.NudgeWidth(-FreightDrawing.WidthStep) });
             // TRANSLATORS: Tooltip of the width new loading places at a goods terminal are drawn at.
-            FreightOption(tool, PlaceId + ".width", width, 561, On, new HudMenuOption { Name = "How wide new places are drawn", LucideIcon = "ruler", Value = () => DisplayUnits.StripWidth(draft.Width) });
+            FreightOption(tool, PlaceId + ".width", width, 561, Wide, new HudMenuOption { Name = "How wide new places are drawn", LucideIcon = "ruler", Value = () => DisplayUnits.StripWidth(draft.Width) });
             // TRANSLATORS: Tooltip of a button of the tool that draws loading places at a goods terminal: wider.
-            FreightOption(tool, PlaceId + ".wider", width, 562, On, new HudMenuOption { Name = "Wider", LucideIcon = "plus", Select = () => draft.NudgeWidth(FreightDrawing.WidthStep) });
+            FreightOption(tool, PlaceId + ".wider", width, 562, Wide, new HudMenuOption { Name = "Wider", LucideIcon = "plus", Select = () => draft.NudgeWidth(FreightDrawing.WidthStep) });
 
             // Places and stores both have these.
             bool Marks(PlaceFlags flag) => (On() || tool.Is(FreightToolMode.Storage)) && (draft.FlagsOnOffer & flag) != 0;

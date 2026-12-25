@@ -133,7 +133,7 @@ namespace OpenSquare.Presentation.Transport
 
         // ---- the terminal's points to the line --------------------------------------------------------------------
 
-        /// <summary>Whether a terminal was pointed at whose points to the line can be chosen: not a firm's, nor, as on its card, a converted yard's that trains still reach the old way.</summary>
+        /// <summary>Whether a terminal was pointed at whose points to the line can be chosen: not a firm's or one for parcels, nor, as on its card, a converted yard's that trains still reach the old way.</summary>
         public bool HasTerminal => Focused(out _);
 
         /// <summary>How the points of the terminal last pointed at are worked.</summary>
@@ -172,7 +172,7 @@ namespace OpenSquare.Presentation.Transport
             Entity e = FreightQueries.TerminalByNumber(em, Draft.Terminal);
             if (e == Entity.Null) return false;
             terminal = em.GetComponentData<FreightTerminal>(e);
-            return terminal.FirmBuilding == 0 && terminal.LegacyAccess == 0;
+            return terminal.FirmBuilding == 0 && terminal.LegacyAccess == 0 && !FreightQueries.IsParcels(em, e);
         }
 
         // ---- input --------------------------------------------------------------------------------------------------
@@ -279,6 +279,8 @@ namespace OpenSquare.Presentation.Transport
                     return Translations.T("Click a track, or drag over several, to say what they are for.");
                 case FreightToolMode.Place:
                     if (Draft.Busy) return Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
+                    // TRANSLATORS: Hint of the tool that sets part of a station platform aside for parcels, which vans bring
+                    if (LoadingPlaceKinds.Host(Draft.Kind) == LoadingHost.Platform) return Translations.T("Click or drag along a platform to load parcels there. Drag an end of one to change it. It needs a gate or lorry docks near it.");
                     // TRANSLATORS: Hint of the tool that draws docks for lorries at a goods terminal
                     if (LoadingPlaceKinds.Host(Draft.Kind) == LoadingHost.Ground) return Translations.T("Click or drag along a road to draw the docks. Drag an end or the back of one to change it. Ctrl and the wheel change the depth.");
                     // TRANSLATORS: Hint of the tool that draws places beside a railway track where goods are loaded

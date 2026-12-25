@@ -18,7 +18,7 @@ namespace OpenSquare.UI
             {
                 Name = "shuttle",
                 Usage = "",
-                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried.",
+                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, and those carried.",
                 Run = Run,
             });
         }
@@ -40,6 +40,12 @@ namespace OpenSquare.UI
             var sb = new StringBuilder();
             foreach (ShuttleLine l in system.Shuttles.Lines)
             {
+                if (system.IsRollingRoad(l.Number))
+                {
+                    sb.Append(RollingRoadFacts.Line(l, system.RollingRoadClosed(l.Number))).Append('\n');
+                    continue;
+                }
+
                 int places = l.Train?.Places ?? 0;
                 int aboard = 0;
                 foreach (ShuttleRun r in l.Runs) aboard += r.Aboard;

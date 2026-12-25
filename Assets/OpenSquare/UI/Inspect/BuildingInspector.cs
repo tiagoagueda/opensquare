@@ -343,6 +343,7 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A text in the building inspector, beside the jobs icon. {0} is the count
             view.Section(IconKind.Jobs, Translations.N(b.Jobs, "{0} job", "{0} jobs"));
+            FirmSidingCard.Link(em, e, view); // its own railway siding (#1363)
             if (!em.HasComponent<FirmSiteSlot>(e))
             {
                 return;

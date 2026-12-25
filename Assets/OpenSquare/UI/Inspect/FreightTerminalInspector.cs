@@ -28,7 +28,7 @@ namespace OpenSquare.UI
     /// picks it, and the bin takes that one away. Pictures; names, numbers and prices on mouse-over. The rows that are
     /// clicked are kept across refreshes and made again only when what they offer changes, so a click is never lost.
     /// </summary>
-    public sealed class FreightTerminalInspector : IInspector
+    public sealed partial class FreightTerminalInspector : IInspector
     {
         public static readonly FreightTerminalInspector Instance = new FreightTerminalInspector();
 
@@ -126,9 +126,13 @@ namespace OpenSquare.UI
             TerminalTrains trains = null;
             if (buses != null) buses.TryTerminalTrains(m_Model.Key, out trains);
 
-            if (m_Model.Missing != null) view.Row(IconKind.Warning, Translations.T(m_Model.Missing), null, FactTone.Warning);
+            string missing = RollingRoadLines.GoodsMissing(m_Model);
+            if (missing != null) view.Row(IconKind.Warning, Translations.T(missing), null, FactTone.Warning);
+            FirmSidingCard.Fill(em, terminal, work, view);
+            if (m_Model.Parcels) FillParcels(em, terminal, view);
             FillUses(em, work, view);
-            FillTrains(em, work, runs, yard, trains, view);
+            if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
+            RollingRoadCard.Fill(em.World, work, view);
             FillStaff(terminal, view);
 
             string shape = Shape(em, terminal, t, trains);
@@ -144,7 +148,7 @@ namespace OpenSquare.UI
         /// <summary>The terminal's model, its parts and what is said against them, once for each edit of a terminal or a road.</summary>
         void Learn(EntityManager em, Entity terminal)
         {
-            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            uint roads = unchecked(Simulation.Roads.RoadNetworkEditor.GetVersion(em) * 31 + TransportEditor.Version(em));
             if (m_Known == terminal && m_Version == FreightQueries.Version && m_Roads == roads) return;
             m_Known = terminal;
             m_Version = FreightQueries.Version;
@@ -228,7 +232,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card. {0} is the number of freight trains that serve it.
             string running = Translations.N(services, "{0} train serves it", "{0} trains serve it");
             // TRANSLATORS: On a railway goods terminal's card, under the number of trains that serve it. {0} is how many trains its tracks have room for at once.
-            running += "\n" + Translations.N(held, "Room for {0} train at once", "Room for {0} trains at once");
+            if (!work.Parcels) running += "\n" + Translations.N(held, "Room for {0} train at once", "Room for {0} trains at once");
             row.Add(Shown(null, IconKind.Train, running, services == 0));
             int wagons = train != null ? Math.Max(0, train.Cars - 1) : figures.Wagons;
             // TRANSLATORS: On a railway goods terminal's card: how long its train is. {0} is the number of wagons.
@@ -242,9 +246,13 @@ namespace OpenSquare.UI
                 row.Add(Shown(null, IconKind.Split, Translations.N(cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time"), false));
             }
 
-            int docks = work.LorryDocks;
-            // TRANSLATORS: On a railway goods terminal's card. {0} is the number of lorries that are loaded or unloaded at the same time.
-            row.Add(Shown(FreightGlyphs.Of(LoadingPlaceKind.GoodsDockRoad), IconKind.Freight, Translations.N(docks, "{0} lorry served at once", "{0} lorries served at once"), false));
+            // No lorry comes to a firm's own siding.
+            if (work.Firm == 0)
+            {
+                // TRANSLATORS: On a railway goods terminal's card. {0} is the number of lorries that are loaded or unloaded at the same time.
+                row.Add(Shown(FreightGlyphs.Of(LoadingPlaceKind.GoodsDockRoad), IconKind.Freight, Translations.N(work.LorryDocks, "{0} lorry served at once", "{0} lorries served at once"), false));
+            }
+
             if (figures.WagonsSortedPerDay > 0)
             {
                 // TRANSLATORS: On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
@@ -268,7 +276,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card, under its number of workers: short of staff it loads and unloads more slowly. {0} is a share, such as 60%.
             if (staff.Staffing < 1f) text += "\n" + Translations.T("Works at {0} of its speed", DisplayUnits.Permille((int)Math.Round(Math.Max(0.25f, staff.Staffing) * 100f) * 10));
             row.Add(Shown(null, IconKind.Work, text, staff.Workers >= 0 && staff.Workers < staff.Jobs));
-            // TRANSLATORS: On a railway goods terminal's card. {0} is the money its places, stores and gates cost the city each year, without wages.
+            // TRANSLATORS: On a railway goods terminal's card. {0} is the money its places, stores and gates cost each year, without wages. The city pays it, or the firm at a firm's own siding, so do not say who pays.
             row.Add(Shown(null, IconKind.Money, Translations.T("Upkeep a year: {0}", MunicipalBudget.Money(staff.UpkeepCentsPerYear)), false));
             view.Add(row);
         }
@@ -305,7 +313,11 @@ namespace OpenSquare.UI
             OpeningHours hours = TerminalBudget.HoursOf(t.OpenMinute, t.CloseMinute, t.Days);
 
             m_Page.Add(HoursRow(t.Number, loco, wagon, hours));
-            if (t.LegacyAccess == 0) m_Page.Add(ConnectionRow(t));
+            if (t.LegacyAccess == 0)
+            {
+                // A parcel terminal's trains stop on the running line: it has no points to work.
+                if (!m_Model.Parcels) m_Page.Add(ConnectionRow(t));
+            }
             else
             {
                 var old = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
@@ -320,8 +332,10 @@ namespace OpenSquare.UI
             TransitVehicleType standard = (loco.Length == 0 ? trains?.Default : null) ?? FreightTrains.DefaultTrain(AssetCatalog.Current, track, today) ?? RailFreight.Train;
             // The train goes with the hours in one command: the ones it has stay.
             void Send(string l, string w) => CommandQueue.Enqueue(new SetTerminalTrainCommand(t.Number, l, w, hours.OpenMinute, hours.CloseMinute, hours.Days));
-            m_Page.Add(FreightYardInspector.LocomotiveRow(standard, locos, loco, wagon, wagons, Send));
-            if (loco.Length > 0) m_Page.Add(FreightYardInspector.WagonRow(wagons, loco, wagon, Send));
+            // Where only lorries board there is no goods train to choose.
+            bool goods = !RollingRoadLines.OnlyRamp(m_Model);
+            if (goods) m_Page.Add(FreightYardInspector.LocomotiveRow(standard, locos, loco, wagon, wagons, Send));
+            if (goods && loco.Length > 0) m_Page.Add(FreightYardInspector.WagonRow(wagons, loco, wagon, Send));
 
             m_Page.Add(PartsRow(em, terminal, t, trains));
             PartOf picked = m_Parts.Find(p => p.Id == m_Picked);

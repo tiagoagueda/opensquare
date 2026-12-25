@@ -60,6 +60,17 @@ namespace OpenSquare.Core.Freight
             }
         }
 
+        /// <summary>Lifts the pieces placed from the <paramref name="first"/> on: those on the deck of a platform.</summary>
+        public static void Raise(List<PlacedPiece> pieces, int first, float metres)
+        {
+            for (int i = first; i < pieces.Count; i++)
+            {
+                PlacedPiece p = pieces[i];
+                p.Position.y += metres;
+                pieces[i] = p;
+            }
+        }
+
         /// <summary>
         /// Pieces on a rectangle whose front, the way <see cref="Rect2.Forward"/> points, is their +X.
         /// <paramref name="height"/> gives the ground's height; each piece stands on it, or with <paramref name="level"/>

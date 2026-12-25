@@ -53,6 +53,7 @@ namespace OpenSquare.Presentation.Transport
         readonly List<TerminalUse> m_Uses = new List<TerminalUse>();
         readonly TerminalStock m_Stock = new TerminalStock();
         Func<int, ModelPose> m_PoseOf;
+        int m_Lorries;   // waiting at the terminal being counted
         World m_World;
         AssetCatalog m_Catalog;
         int m_Version = int.MinValue;
@@ -168,6 +169,7 @@ namespace OpenSquare.Presentation.Transport
             BusService trains = TransportSystem.Of(world)?.Buses;
             m_Stock.Clear();
             rooms?.Recount(m_Stock, traffic.Tick);
+            CarShuttleSystem shuttles = CarShuttleSystem.Of(world);
             for (int i = 0; i < m_Yards.Count; i++)
             {
                 Yard y = m_Yards[i];
@@ -175,9 +177,12 @@ namespace OpenSquare.Presentation.Transport
                 m_Uses.Clear();
                 TerminalRooms.Uses(y.Work, m_Stock, m_Uses);
                 bool changed = all;
+                // The lorries waiting for the rolling road (#1363) stand on its lorry park.
+                m_Lorries = traffic != null && shuttles != null && shuttles.RollingRoadOf(y.Key, out ShuttleLine lorries, out int end, out RollingRoadFigures _)
+                    ? RollingRoadLines.Queue(lorries.Ends[end], traffic.Tick).here : 0;
                 foreach (Part p in y.Parts)
                 {
-                    int fill = FillOf(em, p.Entity, y.Work.Parcels);
+                    int fill = FillOf(em, p.Entity, y.Work);
                     changed |= fill != p.Fill;
                     p.Fill = fill;
                 }
@@ -186,13 +191,14 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        int FillOf(EntityManager em, Entity e, bool parcels)
+        int FillOf(EntityManager em, Entity e, TerminalModel work)
         {
             if (!em.Exists(e)) return 0;
             if (em.HasComponent<FreightStorage>(e))
             {
                 FreightStorage s = em.GetComponentData<FreightStorage>(e);
-                return FreightPartPoses.StoreFill(s.Kind, s.Product, parcels, m_Uses);
+                if (s.Kind == FreightStorageKind.LorryPark) return RollingRoadLines.ParkFill(m_Lorries, RollingRoadLines.Bays(work));
+                return FreightPartPoses.StoreFill(s.Kind, s.Product, work.Parcels, m_Uses);
             }
 
             if (!em.HasComponent<LoadingPlace>(e)) return 0;
@@ -229,19 +235,30 @@ namespace OpenSquare.Presentation.Transport
                     return;
                 }
 
-                // Parcels are worked on a drawn platform, which is not built yet (#1363, L4b).
-                if (p.Host != LoadingHost.Track) return;
+                float raised = 0f;
+                if (p.Host == LoadingHost.Platform)
+                {
+                    // Belts, lifts and cages stand on the deck of the platform, where the place is now; a closed one shows nothing.
+                    ParcelStretch on = FreightQueries.ParcelsOn(em, p);
+                    if (on.Closed != null) return;
+                    raised = PlatformView.Top(em.GetComponentData<Platform>(on.Platform), StationQueries.Track(em, on.Segment)?.Section);
+                    p = FreightQueries.Now(em, p);
+                }
+
+                int first = m_Placed.Count;
                 PlatformTrack track = StationQueries.Track(em, p.Segment);
                 float length = p.To - p.From;
                 FreightPartModels.Pieces(p.Kind, length, p.Width, PositionsOf(p, length), p.Flags, fill, m_Pieces);
                 FreightPartPoses.Masts(p.Kind, length, p.Width, m_Pieces);
                 if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
                 FreightPartPoses.Beside(track, p.From, p.To, p.Side, p.Width, m_Pieces, m_Placed);
+                FreightPartPoses.Raise(m_Placed, first, raised);
             }
             else if (em.HasComponent<FreightStorage>(e))
             {
                 FreightStorage s = em.GetComponentData<FreightStorage>(e);
                 FreightPartModels.Pieces(s.Kind, s.Size.x, s.Size.y, s.Step, s.Product, fill, m_Pieces);
+                if (s.Kind == FreightStorageKind.LorryPark) RollingRoadLines.Park(m_Pieces, fill);
                 // A shed is one building; stacks, cars and tanks each stand on their own ground.
                 FreightPartPoses.OnGround(FreightQueries.GroundOf(s.Centre, s.Size, s.Yaw), s.Kind == FreightStorageKind.Shed, s_Height, m_Pieces, m_Placed);
             }

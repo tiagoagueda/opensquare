@@ -85,6 +85,13 @@ namespace OpenSquare.Core.Freight
         /// <summary>The old yard it was made from, and the building of the firm whose siding it is; 0 for none.</summary>
         public long Facility;
         public long Firm;
+
+        /// <summary>No firm is in the building of a firm's siding (<see cref="Firm"/>): it is closed, nobody is hired there and the city pays its upkeep.</summary>
+        public bool FirmGone;
+
+        /// <summary>The premises in that building, as the economy names them (<see cref="Core.Economy.Firm.SiteId"/>); -1 for none. Never saved: <see cref="Firm"/> is the building's persistent id.</summary>
+        public int FirmSite = -1;
+
         public YardConnection Connection;
 
         /// <summary>
@@ -94,11 +101,18 @@ namespace OpenSquare.Core.Freight
         public bool HasStop;
         public float StopX, StopZ;
 
+        /// <summary>Where the rolling road's train stops, on the track of its first lorry ramp that reaches the line; false without one.</summary>
+        public bool HasRampStop;
+        public float RampX, RampZ;
+
         /// <summary>Trains still come in where the old yard's did.</summary>
         public bool LegacyAccess;
 
-        /// <summary>Its loading tracks reach a running line.</summary>
+        /// <summary>A track its goods or parcel trains are worked at reaches a running line.</summary>
         public bool Connected;
+
+        /// <summary>A track with a lorry ramp does: the rolling road's own way, for the ramp may stand on another track.</summary>
+        public bool RampConnected;
 
         /// <summary>Nobody has paid for the points to the line yet (a ready-made terminal's).</summary>
         public bool NeedsConnection;
@@ -121,6 +135,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>A parcel terminal: it takes parcels, nothing whole.</summary>
         public bool Parcels;
+
+        /// <summary>Why no stretch of platform is left for a parcel terminal's trains, English, translated when shown; null while it has one.</summary>
+        public string PlatformClosed;
 
         /// <summary>
         /// The classes a wagon exists for on its gauge, or that the player's chosen wagons carry, as bits
@@ -317,7 +334,7 @@ namespace OpenSquare.Core.Freight
             double usable = 0;
             foreach (TerminalTrack t in Tracks)
             {
-                if (FreightTrackRoles.HoldsTrains(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
+                if (Stands(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
             }
 
             return (int)Math.Floor(usable / trainMetres);
@@ -348,7 +365,7 @@ namespace OpenSquare.Core.Freight
                     longest = Math.Max(longest, metres);
                 }
 
-                if (FreightTrackRoles.HoldsTrains(t.Role) || (Firm != 0 && t.Role == FreightTrackRole.Siding)) standing += metres;
+                if (Stands(t.Role)) standing += metres;
                 if (t.Role == FreightTrackRole.Arrival) arrivals++;
                 if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
                 if (t.Role == FreightTrackRole.Bowl) bowls++;
@@ -403,6 +420,12 @@ namespace OpenSquare.Core.Freight
             return Math.Max(0, parts - 1);
         }
 
+        /// <summary>Whether it is the own siding of the firm at some premises (<see cref="Core.Economy.Firm.SiteId"/>, never the building's id); below 0: no firm in particular.</summary>
+        public bool IsOwnOf(long site) => Firm != 0 && site >= 0 && FirmSite == site;
+
+        // Whether its trains stand on a track of a role: a firm's own on its siding too.
+        bool Stands(FreightTrackRole role) => FreightTrackRoles.HoldsTrains(role) || (Firm != 0 && role == FreightTrackRole.Siding);
+
         // Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.
         bool WorkedAt(in TerminalTrack t, bool rolling) =>
             (rolling ? t.HasRamp : t.HasPlace) && (Parcels || t.Role == FreightTrackRole.Loading || (Firm != 0 && t.Role == FreightTrackRole.Siding));
@@ -411,9 +434,11 @@ namespace OpenSquare.Core.Freight
         {
             bool any = false;
             foreach (TerminalTrack t in Tracks) any |= WorkedAt(t, rolling);
-            return !any ? rolling ? NoRamp : NoPlace
+            return Firm != 0 && FirmGone ? NoFirm
+                : !any ? rolling ? NoRamp : Parcels && PlatformClosed != null ? PlatformClosed : NoPlace
                 : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
-                : LegacyAccess ? null : !Connected ? NotConnected : NeedsConnection ? NoConnection : null;
+                // The old yard's way in is for its goods trains; a ramp needs track of its own to the line, but no points are sold there.
+                : LegacyAccess && !rolling ? null : !(rolling ? RampConnected : Connected) ? NotConnected : NeedsConnection && !LegacyAccess ? NoConnection : null;
         }
 
         /// <summary>What it still needs before goods or parcel trains call, English, translated when shown; null when it is open (as <see cref="TerminalFigures.Missing"/>).</summary>
@@ -434,9 +459,15 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalModel t in terminals)
             {
                 Add(t.Key);
-                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0));
+                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0));
                 AddMetres(t.StopX);
                 AddMetres(t.StopZ);
+                if (t.HasRampStop)
+                {
+                    AddMetres(t.RampX);
+                    AddMetres(t.RampZ);
+                }
+
                 Add(t.Tracks.Count);
                 foreach (TerminalTrack track in t.Tracks)
                 {
@@ -449,6 +480,8 @@ namespace OpenSquare.Core.Freight
             return mark;
         }
 
+        // TRANSLATORS: why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
+        static readonly string NoFirm = Translations.Mark("No firm with goods is in its building");
         // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
         static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");
         // TRANSLATORS: what a railway terminal for lorries still needs before it opens: a ramp at the end of a track, over which lorries drive onto the train.
