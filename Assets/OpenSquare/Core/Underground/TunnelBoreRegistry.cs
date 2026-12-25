@@ -122,8 +122,8 @@ namespace OpenSquare.Core.Underground
                         Bore = b,
                         Low = low + new Vector3(-side, b.Outline.Floor - 1f, -side),
                         High = high + new Vector3(side, b.Outline.Roof + 1f, side),
-                        BeyondStart = b.Start.Open ? 0f : float.PositiveInfinity,
-                        BeyondEnd = b.End.Open ? 0f : float.PositiveInfinity,
+                        BeyondStart = b.Start.Open ? b.Start.Covered : float.PositiveInfinity,
+                        BeyondEnd = b.End.Open ? b.End.Covered : float.PositiveInfinity,
                     };
                     s_Entries.Add(e);
                     s_Bores.Add(b);
@@ -246,14 +246,39 @@ namespace OpenSquare.Core.Underground
             return next != null;
         }
 
-        /// <summary>Metres on from an end of a bore to the nearest daylight that way (0 at an open mouth, infinite when none).</summary>
+        /// <summary>Metres on from an end of a bore to the nearest daylight that way (0 at an open mouth, the length of its hood where it has one, infinite when none).</summary>
         public static float Beyond(TunnelBore bore, bool atEnd) =>
             s_ByBore.TryGetValue(bore, out Entry e) ? (atEnd ? e.BeyondEnd : e.BeyondStart)
-            : (atEnd ? bore.End.Open : bore.Start.Open) ? 0f : float.PositiveInfinity;
+            : !(atEnd ? bore.End.Open : bore.Start.Open) ? float.PositiveInfinity : atEnd ? bore.End.Covered : bore.Start.Covered;
 
         /// <summary>Metres from a place in a bore to the nearest daylight, through whatever bores lie between.</summary>
         public static float ToDaylight(TunnelBore bore, float along) =>
             Math.Min(Math.Max(0f, along) + Beyond(bore, false), Math.Max(0f, bore.Length - along) + Beyond(bore, true));
+
+        /// <summary>
+        /// The stretches of bores within <paramref name="metres"/> of a place in one, along the bores and through every joint:
+        /// what can be seen, and a little more, from there.
+        /// </summary>
+        public static void Reachable(TunnelBore bore, float along, float metres, List<(TunnelBore bore, float from, float to)> into)
+        {
+            into.Add((bore, Math.Max(0f, along - metres), Math.Min(bore.Length, along + metres)));
+            var open = new Queue<(TunnelBore bore, bool atEnd, float left)>();
+            var seen = new HashSet<TunnelBore> { bore };
+            if (metres > along) open.Enqueue((bore, false, metres - along));
+            if (metres > bore.Length - along) open.Enqueue((bore, true, metres - (bore.Length - along)));
+            while (open.Count > 0)
+            {
+                (TunnelBore from, bool atEnd, float left) = open.Dequeue();
+                if (atEnd ? from.End.Open : from.Start.Open) continue;
+                foreach ((Entry e, bool end) in Joined(from, atEnd).ToArray())
+                {
+                    TunnelBore b = e.Bore;
+                    if (!seen.Add(b)) continue;
+                    into.Add(end ? (b, Math.Max(0f, b.Length - left), b.Length) : (b, 0f, Math.Min(b.Length, left)));
+                    if (left > b.Length) open.Enqueue((b, !end, left - b.Length));
+                }
+            }
+        }
 
         // ---- Where a point is ---------------------------------------------------------
 

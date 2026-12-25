@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Cameras;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Tools;
 using Unity.Mathematics;
 using UnityEngine;
@@ -44,6 +45,8 @@ namespace OpenSquare.Presentation.Cameras
     ///
     /// It can follow any <see cref="ICameraTarget"/> (a vehicle, a citizen, a
     /// building) in three views: orbit, chase and through the target's eyes.
+    /// It goes through tunnels (#1679, <see cref="TunnelCamera"/>): behind or in what it follows,
+    /// and on its own when flown in low through an entrance; it stays within the bore there.
     /// Put it on the GameObject that holds the Camera.
     /// </summary>
     [DisallowMultipleComponent]
@@ -91,6 +94,18 @@ namespace OpenSquare.Presentation.Cameras
 
         // How far the camera is lifted above its orbit to stay clear of the ground.
         float m_Lift;
+
+        // Tunnels: the bore the free camera has gone into (null outside), whether the view is kept within a bore now,
+        // how far it stands from the focus there, how much of the flatter tunnel pitch it has, and when the focus was last in one.
+        TunnelBore m_Bore;
+        uint m_BoresSeen;
+        bool m_Within;
+        float m_WithinDistance;
+        float m_WithinBlend;
+        float m_LastWithin;
+
+        /// <summary>The camera's pitch in a tunnel before the player's own tilt, degrees: along the bore, not at its roof.</summary>
+        const float TunnelPitch = 7f;
 
         // Middle-drag: the ground point held under the pointer.
         bool m_Grabbing;
@@ -162,6 +177,7 @@ namespace OpenSquare.Presentation.Cameras
         public void JumpTo(float3 focus)
         {
             StopFollowing();
+            m_Bore = null;
             m_TargetFocus = Clamp(new float3(focus.x, m_TargetFocus.y, focus.z));
             CutIfReducedMotion();
         }
@@ -174,7 +190,7 @@ namespace OpenSquare.Presentation.Cameras
                 return;
             }
 
-            m_TargetFocus.y = MapSession.GroundHeight(m_TargetFocus.x, m_TargetFocus.z);
+            if (m_Bore == null) m_TargetFocus.y = MapSession.GroundHeight(m_TargetFocus.x, m_TargetFocus.z);
             m_Focus = m_TargetFocus;
             m_Yaw = m_TargetYaw;
             m_Distance = m_TargetDistance;
@@ -187,6 +203,7 @@ namespace OpenSquare.Presentation.Cameras
         {
             StopFollowing();
             m_TargetFocus = Clamp(view.Focus);
+            m_Bore = BoreAt(m_TargetFocus, view.Distance);
             m_TargetYaw = view.Yaw;
             m_TargetDistance = math.clamp(view.Distance, m_MinDistance, MaxDistance);
             m_TargetTilt = ClampTilt(view.Tilt);
@@ -201,6 +218,7 @@ namespace OpenSquare.Presentation.Cameras
         {
             StopFollowing();
             m_TargetFocus = m_Focus = Clamp(view.Focus);
+            m_Bore = BoreAt(m_TargetFocus, view.Distance);
             m_TargetYaw = m_Yaw = view.Yaw;
             m_TargetDistance = m_Distance = math.clamp(view.Distance, m_MinDistance, MaxDistance);
             m_TargetTilt = m_Tilt = ClampTilt(view.Tilt);
@@ -210,6 +228,7 @@ namespace OpenSquare.Presentation.Cameras
         public void SetView(float3 focus, float yaw, float distance)
         {
             StopFollowing();
+            m_Bore = null;
             m_TargetFocus = m_Focus = Clamp(new float3(focus.x, 0f, focus.z));
             m_Focus.y = m_TargetFocus.y = MapSession.GroundHeight(m_Focus.x, m_Focus.z);
             m_TargetYaw = m_Yaw = yaw;
@@ -229,6 +248,7 @@ namespace OpenSquare.Presentation.Cameras
             }
 
             m_Target = target;
+            m_Bore = null;
             m_PickMode = false;
             m_View = view ?? DefaultView(target);
             m_TargetTilt = 0f;
@@ -318,6 +338,7 @@ namespace OpenSquare.Presentation.Cameras
 
             m_Target = null;
             m_TargetFocus = m_Focus;
+            m_Bore = BoreAt(m_Focus, m_TargetDistance);   // let go in a tunnel: the free camera stays in it
             m_TargetTilt = 0f;
             FollowChanged?.Invoke(null);
         }
@@ -578,6 +599,10 @@ namespace OpenSquare.Presentation.Cameras
             {
                 FollowTarget(dt);
             }
+            else if (InBore())
+            {
+                m_Focus = F(TunnelCamera.Keep(N(math.lerp(m_Focus, m_TargetFocus, k)), 0.5f));
+            }
             else
             {
                 m_Focus.xz = math.lerp(m_Focus.xz, m_TargetFocus.xz, k);
@@ -667,7 +692,7 @@ namespace OpenSquare.Presentation.Cameras
             if (wheel != 0f && TryGround(pointer, out float3 anchor))
             {
                 float3 next = RtsCameraMath.ZoomFocusTowards(m_TargetFocus, anchor, before, after);
-                m_TargetFocus = Clamp(new float3(next.x, m_TargetFocus.y, next.z));
+                MoveFocus(new float3(next.x, m_TargetFocus.y, next.z));
             }
 
             m_TargetDistance = after;
@@ -749,7 +774,7 @@ namespace OpenSquare.Presentation.Cameras
             float3 move = RtsCameraMath.PanToWorld(pan, m_TargetYaw) * speed * dt;
             if (math.lengthsq(move) > 0f)
             {
-                m_TargetFocus = Clamp(m_TargetFocus + move);
+                MoveFocus(m_TargetFocus + move);
             }
 
             if (m_Grabbing && m_Camera != null)
@@ -770,7 +795,7 @@ namespace OpenSquare.Presentation.Cameras
                     }
 
                     float3 before = m_TargetFocus;
-                    m_TargetFocus = Clamp(m_TargetFocus + shift);
+                    MoveFocus(m_TargetFocus + shift);
                     m_Focus.xz += (m_TargetFocus - before).xz;
                 }
             }
@@ -820,6 +845,13 @@ namespace OpenSquare.Presentation.Cameras
             }
 
             Ray ray = m_Camera.ScreenPointToRay(screen);
+            if (m_Bore != null)
+            {
+                // In a tunnel: on the level of the road or rails.
+                return RtsCameraMath.RayPlane(ray.origin, ray.direction, m_Focus.y - TunnelCamera.FocusHeight, out point)
+                    && math.distance(point, (float3)ray.origin) < 200f;
+            }
+
             if (MapSession.HasMap && MapSession.Current.Raycast(ray.origin, ray.direction, m_Camera.farClipPlane, out point))
             {
                 return true;
@@ -837,15 +869,20 @@ namespace OpenSquare.Presentation.Cameras
         {
             if (m_Target != null && m_View == FollowView.Eyes)
             {
-                float3 eye = m_Target.Position + new float3(0f, m_Target.EyeHeight, 0f);
+                float3 eye = F(TunnelCamera.Keep(N(m_Target.Position + new float3(0f, m_Target.EyeHeight, 0f)), TunnelCamera.Clearance));
                 quaternion look = RtsCameraMath.CameraRotation(m_EyeHeading + m_LookYaw, m_LookPitch);
                 transform.SetPositionAndRotation(eye, look);
                 SetClipPlanes(0.05f, 12_000f);
                 return;
             }
 
+            if (ApplyInTunnel(dt)) return;
+
             float pitch = math.clamp(RtsCameraMath.AutoPitch(m_Distance) + m_Tilt, PhotoMode ? -20f : 1f, 89f);
-            float3 position = RtsCameraMath.CameraPosition(m_Focus, m_Yaw, pitch, m_Distance);
+            float3 focus = m_Focus;
+            // Followed into a tunnel from further away than the bore has room for: from over the hill, at the ground above it.
+            if (m_Target != null && TunnelBoreRegistry.TryLocate(N(focus), 0.5f, out _)) focus.y = math.max(focus.y, MapSession.GroundHeight(focus.x, focus.z));
+            float3 position = RtsCameraMath.CameraPosition(focus, m_Yaw, pitch, m_Distance);
 
             // Never inside a hill: lift the camera enough that it, and the line of sight to the
             // focus, clear the ground. Raising the camera by L raises a point a fraction s of the
@@ -855,7 +892,7 @@ namespace OpenSquare.Presentation.Cameras
             for (int i = 1; i < 4; i++)
             {
                 float s = i / 4f;
-                float3 p = math.lerp(m_Focus, position, s);
+                float3 p = math.lerp(focus, position, s);
                 float gap = MapSession.GroundHeight(p.x, p.z) + clearance * 0.5f - p.y;
                 need = math.max(need, gap / s);
             }
@@ -867,12 +904,84 @@ namespace OpenSquare.Presentation.Cameras
             position.y += m_Lift;
 
             quaternion rotation = m_Lift > 0.01f
-                ? quaternion.LookRotationSafe(m_Focus - position, new float3(0f, 1f, 0f))
+                ? quaternion.LookRotationSafe(focus - position, new float3(0f, 1f, 0f))
                 : RtsCameraMath.CameraRotation(m_Yaw, pitch);
             transform.SetPositionAndRotation(position, rotation);
 
             // Clip planes scale with zoom so depth precision holds from street level to the whole region.
             SetClipPlanes(math.clamp(m_Distance * 0.004f, 0.1f, 50f), math.max(12_000f, m_Distance * 6f));
+        }
+
+        // ---- Tunnels (#1679) ------------------------------------------------------------
+
+        static System.Numerics.Vector3 N(float3 p) => new System.Numerics.Vector3(p.x, p.y, p.z);
+        static float3 F(System.Numerics.Vector3 p) => new float3(p.X, p.Y, p.Z);
+        static readonly Func<float, float, float> s_Ground = MapSession.GroundHeight;
+
+        /// <summary>The bore a view looks into, when it is close enough to fit in it.</summary>
+        static TunnelBore BoreAt(float3 focus, float distance) =>
+            distance <= TunnelCamera.FreeFrom && TunnelBoreRegistry.TryLocate(N(focus), 0.3f, out BoreSpot spot) ? spot.Bore : null;
+
+        /// <summary>Moves what the free camera looks at: over the ground, in through a mouth when it is low before one, and along the bore while in it.</summary>
+        void MoveFocus(float3 to)
+        {
+            to = Clamp(to);
+            if (m_Target == null)
+            {
+                bool was = m_Bore != null;
+                if (!was) TunnelCamera.Enters(N(m_TargetFocus), N(to), N(transform.position), m_TargetDistance, out m_Bore);
+                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, N(to)));
+                if (was && m_Bore == null) to.y = MapSession.GroundHeight(to.x, to.z);
+            }
+
+            m_TargetFocus = to;
+        }
+
+        /// <summary>Whether the free camera is in a tunnel still: not when it zoomed out of it, nor when the tunnel is gone.</summary>
+        bool InBore()
+        {
+            if (m_Bore == null) return false;
+            if (m_BoresSeen != TunnelBoreRegistry.Version)
+            {
+                m_BoresSeen = TunnelBoreRegistry.Version;
+                m_Bore = BoreAt(m_TargetFocus, 0f);
+            }
+
+            if (m_TargetDistance > TunnelCamera.FreeFrom) m_Bore = null;
+            return m_Bore != null;
+        }
+
+        /// <summary>
+        /// Stands the camera in the bore with what it looks at: along it, nearer when there is no room, never through the lining
+        /// or the ground. Goes on for a moment after what it follows has come out, until the camera is out too.
+        /// </summary>
+        bool ApplyInTunnel(float dt)
+        {
+            bool near = m_Distance <= (m_Target != null ? TunnelCamera.ChaseFrom : TunnelCamera.FreeFrom * 1.2f);
+            bool inside = near && (m_Target != null || m_Bore != null) && TunnelBoreRegistry.All.Count > 0 && TunnelBoreRegistry.TryLocate(N(m_Focus), 0.2f, out _);
+            if (inside) m_LastWithin = Time.unscaledTime;
+            if (!inside && (!m_Within || !near || Time.unscaledTime - m_LastWithin > 4f))
+            {
+                m_Within = false;
+                m_WithinBlend = 0f;
+                return false;
+            }
+
+            m_WithinBlend = dt > 0f ? math.lerp(m_WithinBlend, inside ? 1f : 0f, RtsCameraMath.Damp(3f, dt)) : 1f;
+            float pitch = math.clamp(math.lerp(RtsCameraMath.AutoPitch(m_Distance), TunnelPitch, m_WithinBlend) + m_Tilt, PhotoMode ? -20f : 1f, 89f);
+            float3 wanted = RtsCameraMath.CameraPosition(m_Focus, m_Yaw, pitch, m_Distance);
+            float reach = TunnelCamera.Reach(N(m_Focus), N(wanted), s_Ground, out _) * m_Distance;
+            // Nearer at once, back out gently.
+            if (!m_Within) m_WithinDistance = reach;
+            m_WithinDistance = reach <= m_WithinDistance ? reach : math.lerp(m_WithinDistance, reach, RtsCameraMath.Damp(3f, dt));
+            m_Within = true;
+            m_Lift = 0f;
+            float3 position = math.lerp(m_Focus, wanted, math.saturate(m_WithinDistance / math.max(0.1f, m_Distance)));
+            transform.SetPositionAndRotation(position, RtsCameraMath.CameraRotation(m_Yaw, pitch));
+            SetClipPlanes(0.1f, 12_000f);
+            // Out, with room all the way back: the ordinary view takes over from the same place.
+            if (!inside && m_WithinDistance >= m_Distance * 0.98f && m_WithinBlend < 0.05f) m_Within = false;
+            return true;
         }
 
         void SetClipPlanes(float near, float far)

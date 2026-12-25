@@ -47,8 +47,8 @@ namespace OpenSquare.Core.Underground
             {
                 case TunnelShape.Circular: return Round(s.InnerWidth * 0.5f, s.CentreAbove);
                 case TunnelShape.Box: return Box(s.InnerWidth, s.InnerHeight, floor);
-                case TunnelShape.FlatArch: return Arched(s.InnerWidth, s.InnerHeight, floor, s.InnerWidth * FlatArchRise);
-                default: return Arched(s.InnerWidth, s.InnerHeight, floor, s.InnerWidth * 0.5f);
+                case TunnelShape.FlatArch: return Arched(s.InnerWidth, s.InnerHeight, floor, s.ArchRise > 0f ? s.ArchRise : s.InnerWidth * FlatArchRise);
+                default: return Arched(s.InnerWidth, s.InnerHeight, floor, s.ArchRise > 0f ? s.ArchRise : s.InnerWidth * 0.5f);
             }
         }
 
@@ -116,6 +116,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>Metres of hood standing out before the mouth, along the track.</summary>
         public float Hood;
 
+        /// <summary>Metres of hood over the track before the mouth, dark as the bore; 0 for an entrance without one.</summary>
+        public readonly float Covered => Kind == TunnelPortalKind.Hood || Kind == TunnelPortalKind.VentedHood ? Hood : 0f;
+
         public static TunnelMouth Opens(TunnelPortalKind kind, float hood = 0f) => new TunnelMouth { Open = true, Kind = kind, Hood = hood };
     }
 
@@ -153,6 +156,21 @@ namespace OpenSquare.Core.Underground
         /// <summary>A bored lining shows its rings, this many metres apart; 0 for a smooth wall.</summary>
         public float RingLength;
 
+        /// <summary>A second deck in it: its underside and its road surface, metres above the running surface; 0 for none.</summary>
+        public float DeckUnder, DeckTop;
+
+        /// <summary>The stretch the second deck reaches across, metres along the path; <see cref="DeckTo"/> 0 for all of it.</summary>
+        public float DeckFrom, DeckTo;
+
+        /// <summary>Whether there is a deck across the bore at a place along it.</summary>
+        public bool HasDeckAt(float along) => DeckTop > DeckUnder && DeckUnder > 0f && (!(DeckTo > 0f) || (along >= DeckFrom && along <= DeckTo));
+
+        /// <summary>
+        /// A chamber other bores run into (a junction, a cavern): its path is its middle line, its ends are walls, and all its
+        /// walls are opened where another bore ends or runs on inside it. Those bores leave their part in it out (<see cref="Gaps"/>).
+        /// </summary>
+        public bool Room;
+
         /// <summary>Stretches without lining, metres along the path: where it runs through a station box or a junction's chamber, drawn by others.</summary>
         public (float From, float To)[] Gaps;
 
@@ -187,6 +205,32 @@ namespace OpenSquare.Core.Underground
             forward = Level(Path[k] - Path[k - 1]);
             return Vector3.Lerp(Path[k - 1], Path[k], Math.Max(0f, Math.Min(1f, (along - a[k - 1]) / piece)));
         }
+
+        /// <summary>Whether two bores are drawn alike: the old object may then stay in use, with what is drawn of it.</summary>
+        public static bool Same(TunnelBore a, TunnelBore b)
+        {
+            if (a == null || b == null) return false;
+            if (a.Use != b.Use || a.Lining != b.Lining || a.Tunnel != b.Tunnel || a.FloorLevel != b.FloorLevel || a.WalkwayLeft != b.WalkwayLeft || a.WalkwayRight != b.WalkwayRight
+                || a.WalkwayWidth != b.WalkwayWidth || a.WalkwayHeight != b.WalkwayHeight || a.Lit != b.Lit || a.LampSpacing != b.LampSpacing || a.RingLength != b.RingLength
+                || a.DeckUnder != b.DeckUnder || a.DeckTop != b.DeckTop || a.DeckFrom != b.DeckFrom || a.DeckTo != b.DeckTo || a.Room != b.Room || !Same(a.Start, b.Start) || !Same(a.End, b.End)) return false;
+            BoreOutline o = a.Outline, p = b.Outline;
+            if (o.HalfWidth != p.HalfWidth || o.Floor != p.Floor || o.Roof != p.Roof || o.RoofRise != p.RoofRise || o.FloorSag != p.FloorSag || a.Path.Length != b.Path.Length) return false;
+            for (int i = 0; i < a.Path.Length; i++)
+            {
+                if (a.Path[i] != b.Path[i]) return false;
+            }
+
+            int gaps = a.Gaps?.Length ?? 0;
+            if (gaps != (b.Gaps?.Length ?? 0)) return false;
+            for (int i = 0; i < gaps; i++)
+            {
+                if (a.Gaps[i] != b.Gaps[i]) return false;
+            }
+
+            return true;
+        }
+
+        static bool Same(in TunnelMouth a, in TunnelMouth b) => a.Open == b.Open && a.Kind == b.Kind && a.Hood == b.Hood;
 
         internal static Vector2 Level(Vector3 v)
         {
