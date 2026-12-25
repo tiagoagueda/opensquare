@@ -47,6 +47,21 @@ namespace OpenSquare.Commands
 
             return tunnel;
         }
+
+        /// <summary>The tunnel of any use at a point, a town railway's stretch by itself (#1679), or null with the refusal.</summary>
+        public static TunnelOperationsSystem.Tunnel FindAny(EntityManager em, float3 point, out string refusal)
+        {
+            refusal = null;
+            if (!MapSession.HasMap)
+            {
+                refusal = Translations.Mark("There is no map.");
+                return null;
+            }
+
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.FindTunnel(em, point, Radius);
+            refusal = tunnel == null ? Translations.Mark("There is no tunnel there.") : tunnel.UnderConstruction ? Translations.Mark("The tunnel is still being built.") : null;
+            return refusal == null ? tunnel : null;
+        }
     }
 
     /// <summary>
@@ -157,7 +172,8 @@ namespace OpenSquare.Commands
 
     /// <summary>
     /// A fire in the road tunnel nearest a point (issue #235, <see cref="TunnelFires"/>): a car's,
-    /// a lorry's or a major one, as if it had broken out by itself. A scenario's or the console's
+    /// a lorry's or a major one, as if it had broken out by itself; or in a tunnel of any use a train's
+    /// fire, a vacuum tube's leak or a breakdown (#1679). A scenario's or the console's
     /// event, like a flood: needs no office.
     /// </summary>
     public sealed class StartTunnelFireCommand : ISimCommand
@@ -173,16 +189,25 @@ namespace OpenSquare.Commands
         public StartTunnelFireCommand(float3 point, TunnelFireKind kind)
         {
             Point = point;
-            Kind = kind == TunnelFireKind.None || kind > TunnelFireKind.Major ? TunnelFireKind.Car : kind;
+            Kind = kind == TunnelFireKind.None || kind > TunnelFireKind.Breakdown ? TunnelFireKind.Car : kind;
         }
 
         public void Apply(EntityManager em, ulong tick)
         {
             Applied = false;
-            TunnelOperationsSystem.Tunnel tunnel = TunnelCommandRules.Find(em, Point, out string refusal);
+            string refusal = null;
+            // A road tunnel first for a road's fires: a railway may run below it.
+            TunnelOperationsSystem.Tunnel tunnel = Kind <= TunnelFireKind.Major ? TunnelCommandRules.Find(em, Point, out refusal) : null;
+            if (tunnel == null && Kind >= TunnelFireKind.Major) tunnel = TunnelCommandRules.FindAny(em, Point, out refusal);
             Refusal = refusal;
             if (tunnel == null)
             {
+                return;
+            }
+
+            if (!TunnelOperationsSystem.CanHappen(tunnel.Use, Kind, TunnelRules.Current))
+            {
+                Refusal = Translations.Mark("That cannot happen in this tunnel.");
                 return;
             }
 

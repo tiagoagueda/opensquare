@@ -2,6 +2,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
@@ -197,7 +198,9 @@ namespace OpenSquare.UI
             }
             else if (tunnel.ClosedByFire)
             {
-                Line(Translations.T("Tunnel closed by a fire"), "os-econ-bad");
+                Line(tunnel.Fire == TunnelFireKind.PressureLoss ? Translations.T("Tube closed by an air leak")
+                    : tunnel.Fire == TunnelFireKind.Breakdown ? Translations.T("Tunnel closed: its equipment failed")
+                    : Translations.T("Tunnel closed by a fire"), "os-econ-bad");
             }
             else if (RoadWearSession.SpeedLossPermilleOf(segment) > 0)
             {

@@ -40,7 +40,9 @@ namespace OpenSquare.Simulation.Traffic
             float v = exit >= free ? free : math.min(free, RailBraking.ApproachSpeed(exit, left, decel));
 
             // Its last car keeps to a lower speed it has not yet left (#1002): a restriction, a switch or slower track behind its front.
-            if (FindTrainTail(agent, agent.Distance, v)) v = math.min(v, SpeedStretches.Allowed(m_TrainTail, agent.Distance, agent.Profile.Length, decel, v));
+            FindTrainTail(agent, agent.Distance, v);
+            if (m_HasMouths) AddMouths(agent, agent.Distance, v); // tunnel entrances ahead and under it (#1679)
+            if (m_TrainTail.Count > 0) v = math.min(v, SpeedStretches.Allowed(m_TrainTail, agent.Distance, agent.Profile.Length, decel, v));
             return v;
         }
 
@@ -123,7 +125,9 @@ namespace OpenSquare.Simulation.Traffic
             float target = Target(agent);
             float left = math.max(0f, target - distance);
             float exit = SpeedAtStepEnd(agent, free, 0f); // the whole step is run at one speed: what it must be down to by its end
-            if (FindTrainTail(agent, distance, free))
+            FindTrainTail(agent, distance, free);
+            if (m_HasMouths) AddMouths(agent, target, free); // tunnel entrances ahead and under it (#1679)
+            if (m_TrainTail.Count > 0)
             {
                 // Its tail still on slower track behind (#1002): the one speed that takes as long, its braking for the step's end counted in.
                 if (exit < free) m_TrainTail.Add(new SpeedStretch(target, float.MaxValue, math.max(0.5f, exit)));

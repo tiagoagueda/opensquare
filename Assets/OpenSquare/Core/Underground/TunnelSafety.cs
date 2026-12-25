@@ -139,7 +139,7 @@ namespace OpenSquare.Core.Underground
     public static class TunnelSafety
     {
         /// <summary>Upkeep of a metre of service bore, as a share of a metre of running bore: an estimate by its size.</summary>
-        public const float ServiceBoreUpkeep = 0.3f;
+        public const float ServiceBoreUpkeep = TunnelUpkeep.ServiceBoreShare;
 
         public static TunnelEquipment Equip(in TunnelBrief t, TunnelRules rules = null)
         {

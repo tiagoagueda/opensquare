@@ -20,6 +20,12 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Years since the equipment was new or last renewed.</summary>
         public double EquipmentAge;
+
+        /// <summary>A long, busy railway tunnel without cooling (<see cref="TunnelHeat"/>): the warm air wears everything in it.</summary>
+        public bool Hot;
+
+        /// <summary>What the way it was built adds a year, cents (a floating tunnel's moorings).</summary>
+        public long ExtraPerYearCents;
     }
 
     /// <summary>Upkeep by traffic, water, equipment and age, and the renewal of the equipment (#1679). Before energy.</summary>
@@ -33,6 +39,12 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Past its life, upkeep of the equipment grows by this share of itself a year, to at most three times.</summary>
         public const double OverdueGrowth = 0.10, OverdueMost = 3.0;
+
+        /// <summary>A metre of service bore costs this share of a running bore's to keep: an estimate by its size.</summary>
+        public const float ServiceBoreShare = 0.3f;
+
+        /// <summary>Heat without cooling adds this share (an estimate).</summary>
+        public const double HotExtra = 0.25;
 
         /// <summary>Traffic at which a bore costs half as much again to keep, by use; its share never passes 1.</summary>
         static double BusyPerDay(TunnelUse use) => use switch
@@ -53,9 +65,18 @@ namespace OpenSquare.Core.Underground
             double busy = Math.Min(2.0, Math.Max(0.0, t.PerDay) / BusyPerDay(t.Use));
             double wet = 1.0 + UnderWaterExtra * Math.Max(0f, Math.Min(1f, t.UnderWaterShare));
             double bore = t.BoreLength * (double)perMetreYearCents * (1.0 + 0.5 * busy) * wet;
+            double hot = t.Hot ? 1.0 + HotExtra : 1.0;
             double overdue = Math.Max(0.0, t.EquipmentAge - renewalYears);
             double equipment = t.EquipmentCents * EquipmentShare * Math.Min(OverdueMost, 1.0 + OverdueGrowth * overdue);
-            return (long)Math.Round(bore + equipment + t.PortalsCents * PortalShare);
+            return (long)Math.Round((bore + equipment) * hot + t.PortalsCents * PortalShare) + t.ExtraPerYearCents;
+        }
+
+        /// <summary>A metre of bore's upkeep a year for a use: a road's from the rules' own key, which scales the others too (as <see cref="TunnelSafety.Equip"/> prices it).</summary>
+        public static long PerMetreYearCents(TunnelRules rules, TunnelUse use)
+        {
+            if (use == TunnelUse.Road) return rules.UpkeepPerMetreYearCents;
+            long plain = TunnelUses.Defaults()[(int)TunnelUse.Road].UpkeepPerMetreYearCents;
+            return (long)Math.Round(rules.For(use).UpkeepPerMetreYearCents * ((double)rules.UpkeepPerMetreYearCents / plain));
         }
 
         /// <summary>The equipment's renewal, cents: the share of its price the use's rules say.</summary>

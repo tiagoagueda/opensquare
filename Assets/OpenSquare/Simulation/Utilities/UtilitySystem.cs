@@ -926,7 +926,9 @@ namespace OpenSquare.Simulation.Utilities
                     RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
                     RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
                     // A tunnel still being built draws nothing of its own yet (TunnelConstructionSystem).
-                    if (how.LoadKw <= 0f || how.UnderConstruction)
+                    // Its trains' extra traction, cooling and pumps, worked out each day (#1679).
+                    double kw = how.LoadKw + (em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment).ExtraKw : 0f);
+                    if (kw <= 0.0 || how.UnderConstruction)
                     {
                         continue;
                     }
@@ -937,7 +939,7 @@ namespace OpenSquare.Simulation.Utilities
                         node = power.Attach(seg.Curve.D, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
                     }
 
-                    long watts = math.max(1L, (long)math.round(how.LoadKw * 1000.0));
+                    long watts = math.max(1L, (long)math.round(kw * 1000.0));
                     tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
                 }
             }

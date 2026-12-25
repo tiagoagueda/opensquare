@@ -324,6 +324,7 @@ namespace OpenSquare.Core.Roads.Lanes
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
             SlowOverRaisedRoads(lanes, network, trafficLane, reverseLane); // the same file (#1562)
             SlowBeforeTunnelJunctions(lanes, network, trafficLane); // TunnelApproaches.cs (#1679)
+            SlowAtTunnelMouths(lanes, network, trafficLane, reverseLane); // the same file (#1679)
             SetStopLines(lanes, network, trafficLane, style ?? Markings.RoadMarkingStyles.Active); // TrafficNetworkAdapter.Lines.cs (#1625)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }

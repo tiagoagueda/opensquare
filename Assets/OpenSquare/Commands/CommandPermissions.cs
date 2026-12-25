@@ -485,7 +485,7 @@ namespace OpenSquare.Commands
             "CedeTerritoryCommand",
             // A storm surge or river flood (issue #38) is the scenario's or the console's event, like an outbreak.
             "StartHighWaterCommand",
-            // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
+            // A fire in a tunnel, a tube's leak or a breakdown (issues #235, #1679): the scenario's or the console's event too.
             "StartTunnelFireCommand",
             // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
             "DisruptAirportFuelCommand",

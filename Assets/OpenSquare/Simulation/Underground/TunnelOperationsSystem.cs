@@ -34,7 +34,13 @@ namespace OpenSquare.Simulation.Underground
         public static long LastDay { get; set; } = long.MinValue;
 
         /// <summary>Fires in the city's tunnels since the game started, by <see cref="TunnelFireKind"/>.</summary>
-        public static readonly int[] Fires = new int[4];
+        public static readonly int[] Fires = new int[(int)TunnelFireKind.Breakdown + 1];
+
+        /// <summary>Counts up each time the tunnels' upkeep was worked out again, so the roads' is added up again (<see cref="RoadUpkeepSystem"/>, #1679).</summary>
+        public static uint UpkeepVersion { get; set; }
+
+        /// <summary>A save from before entrances had hoods was opened: whether its fast lines slow down now is looked at once, and told (#1679).</summary>
+        public static bool CheckOldEntrances { get; set; }
 
         /// <summary>What repairs after fires have cost the city, cents.</summary>
         public static long RepairsPaidCents { get; set; }
@@ -54,6 +60,7 @@ namespace OpenSquare.Simulation.Underground
             LastDay = long.MinValue;
             Array.Clear(Fires, 0, Fires.Length);
             RepairsPaidCents = 0;
+            CheckOldEntrances = false;
             s_Map = MapSession.HasMap ? MapSession.Current : null;
         }
 
@@ -97,6 +104,12 @@ namespace OpenSquare.Simulation.Underground
             CompleteDependency();
             TunnelOperationsSession.FollowMap();
             Reopen(EntityManager, clock.CalendarMs);
+            if (TunnelOperationsSession.CheckOldEntrances)
+            {
+                TunnelOperationsSession.CheckOldEntrances = false;
+                TellOldEntrances(EntityManager, clock.CalendarMs, TunnelRules.Current); // TunnelOperationsSystem.Running.cs (#1679)
+            }
+
 
             long day = GameCalendar.DayNumber(clock.CalendarMs);
             long last = TunnelOperationsSession.LastDay;
@@ -111,7 +124,7 @@ namespace OpenSquare.Simulation.Underground
                 return; // the first day seen: nothing is rolled for the day already under way
             }
 
-            Step(EntityManager, clock.CalendarMs, clock.WorldSeed, TunnelRules.Current, EconomySession.Current?.Budget);
+            Step(EntityManager, clock.CalendarMs, clock.WorldSeed, TunnelRules.Current, EconomySession.Current?.Budget, last);
         }
 
         /// <summary>A road or rail tunnel: its segments joined end to end underground.</summary>
@@ -145,6 +158,13 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>The section's speed limit, km/h.</summary>
             public float SpeedKmh;
+
+            /// <summary>What runs in it, and its first segment's section (the first with road traffic where it has any) (#1679).</summary>
+            public TunnelUse Use;
+            public CrossSection Section;
+
+            /// <summary>The whole tunnel this is a stretch of (<see cref="Units"/>); null for a whole tunnel.</summary>
+            public Tunnel Whole;
         }
 
         /// <summary>Every tunnel, in key order.</summary>
@@ -195,14 +215,14 @@ namespace OpenSquare.Simulation.Underground
                     tunnel.Length += s.Length;
                     if (em.GetComponentData<RoadTunnel>(e).UnderConstruction) tunnel.UnderConstruction = true;
                     CrossSection section = SegmentCrossSection.Read(em, e);
+                    if (tunnel.Section == null) Describe(tunnel, section);
                     if (CarriesRoadTraffic(section))
                     {
                         if (!tunnel.Road)
                         {
                             tunnel.Road = true;
                             tunnel.At = s.Curve.Position(0.5f);
-                            tunnel.SpeedKmh = section.SpeedLimit * 3.6f;
-                            tunnel.Municipal = RoadCosts.OwnerOf(section) == TransportOwner.Municipal;
+                            Describe(tunnel, section);
                         }
 
                         tunnel.Twin |= LanesEachWay(section) > TunnelRules.Current.SingleBoreMaxLanesEachWay;
@@ -242,7 +262,10 @@ namespace OpenSquare.Simulation.Underground
         /// The road tunnel with a segment nearest <paramref name="point"/> (on the map, whatever
         /// the depth) within <paramref name="radius"/>, or null. Roads over it do not count.
         /// </summary>
-        public static Tunnel FindRoadTunnel(EntityManager em, float3 point, float radius)
+        public static Tunnel FindRoadTunnel(EntityManager em, float3 point, float radius) => TunnelOf(em, NearestSegment(em, point, radius, true));
+
+        /// <summary>The tunnelled segment nearest a point on the map within <paramref name="radius"/>, of a road or of any use; Entity.Null for none.</summary>
+        public static Entity NearestSegment(EntityManager em, float3 point, float radius, bool roadOnly)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadTunnel>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
@@ -252,14 +275,14 @@ namespace OpenSquare.Simulation.Underground
             {
                 Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
                 float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(curve.ClosestT(point)), point));
-                if (d <= bestDistance && (best == Entity.Null || d < bestDistance || RoadNetworkEditor.CompareOrder(em, e, best) < 0) && CarriesRoadTraffic(SegmentCrossSection.Read(em, e)))
+                if (d <= bestDistance && (best == Entity.Null || d < bestDistance || RoadNetworkEditor.CompareOrder(em, e, best) < 0) && (!roadOnly || CarriesRoadTraffic(SegmentCrossSection.Read(em, e))))
                 {
                     bestDistance = d;
                     best = e;
                 }
             }
 
-            return best == Entity.Null ? null : TunnelOf(em, best);
+            return best;
         }
 
         /// <summary>Whether a cross-section has lanes cars and lorries drive on (a railway in a tunnel has none).</summary>
@@ -299,16 +322,13 @@ namespace OpenSquare.Simulation.Underground
         /// Every road tunnel segment's category in force (<see cref="CategoryOf"/>), for the lane
         /// network: segments not listed are not in a road tunnel, or allow every load.
         /// </summary>
-        public static Dictionary<Entity, TunnelAdr> Categories(EntityManager em)
+        public static Dictionary<Entity, TunnelAdr> Categories(EntityManager em) => Categories(Tunnels(em));
+
+        /// <summary>As <see cref="Categories(EntityManager)"/>, of tunnels found already.</summary>
+        public static Dictionary<Entity, TunnelAdr> Categories(List<Tunnel> tunnels)
         {
             var categories = new Dictionary<Entity, TunnelAdr>();
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadTunnel>());
-            if (query.IsEmpty)
-            {
-                return categories;
-            }
-
-            foreach (Tunnel t in Tunnels(em))
+            foreach (Tunnel t in tunnels)
             {
                 TunnelAdr adr = CategoryOf(t);
                 if (adr <= TunnelAdr.A) continue;
@@ -340,10 +360,12 @@ namespace OpenSquare.Simulation.Underground
             int opened = 0;
             Entity node = Entity.Null;
             float3? at = null;
+            TunnelFireKind why = TunnelFireKind.None;
             foreach (Entity e in closed)
             {
                 RoadTunnel t = em.GetComponentData<RoadTunnel>(e);
                 if (nowMs < t.ClosedUntilMs) continue;
+                if (why == TunnelFireKind.None) why = t.Fire;
                 t.ClosedUntilMs = 0;
                 t.Fire = TunnelFireKind.None;
                 em.SetComponentData(e, t);
@@ -357,24 +379,34 @@ namespace OpenSquare.Simulation.Underground
             {
                 RoadNetworkEditor.Touch(em, node);
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Tunnel open again"),
-                    Translations.T("The fire is out and the tunnel has been cleaned and checked."), at);
+                    why == TunnelFireKind.PressureLoss ? Translations.T("The leak is mended and the air pumped out again.")
+                        : why == TunnelFireKind.Breakdown ? Translations.T("The tunnel's equipment works again.")
+                        : Translations.T("The fire is out and the tunnel has been cleaned and checked."), at);
             }
 
             return opened;
         }
 
         /// <summary>
-        /// One day's step: schedules and starts maintenance closures, rolls fires. Public for tests.
-        /// <paramref name="budget"/> null: nothing is paid.
+        /// One day's step: works on entrances that end, renewals and maintenance closures that start, fires, leaks and
+        /// breakdowns, the power tunnels draw; once a month their upkeep. Public for tests. <paramref name="budget"/> null:
+        /// nothing is paid. <paramref name="before"/>: the day last stepped, the one before when not given.
         /// </summary>
-        public static void Step(EntityManager em, long nowMs, uint seed, TunnelRules rules, MunicipalBudget budget)
+        public static void Step(EntityManager em, long nowMs, uint seed, TunnelRules rules, MunicipalBudget budget, long before = long.MinValue)
         {
             rules ??= TunnelRules.Current;
             long day = GameCalendar.DayNumber(nowMs);
-            Entity touched = Entity.Null;
-            foreach (Tunnel t in Tunnels(em))
+            if (before == long.MinValue) before = day - 1;
+            List<Tunnel> tunnels = Tunnels(em);
+            Entity touched = FinishWorks(em, tunnels, nowMs, rules);
+            List<Tunnel> units = Units(em, tunnels);
+            CountEquipment(em, tunnels, day, rules);
+            FollowTraffic(em, units, nowMs, before, day, rules);
+            TellRenewals(em, units, nowMs, before, day, rules);
+
+            foreach (Tunnel t in units)
             {
-                if (t.UnderConstruction || !t.Road)
+                if (t.UnderConstruction)
                 {
                     continue;
                 }
@@ -394,8 +426,16 @@ namespace OpenSquare.Simulation.Underground
                     }
                 }
 
+                // The planned renewal of its equipment (#1679).
+                if (!underWorks && !onFire && Renew(em, t, nowMs, day, rules, budget))
+                {
+                    underWorks = true;
+                    touched = t.Segments[0];
+                }
+
                 // Maintenance.
-                if (TunnelMaintenance.Needs(rules, t.Length))
+                bool road = TunnelUses.IsRoad(t.Use);
+                if (road ? TunnelMaintenance.Needs(rules, t.Length) : TunnelTrackMaintenance.Needs(rules, t.Length))
                 {
                     if (next == 0)
                     {
@@ -403,28 +443,29 @@ namespace OpenSquare.Simulation.Underground
                     }
                     else if (TunnelMaintenance.Due(next, day) && !underWorks && !onFire)
                     {
-                        if (CloseForWorks(em, t, TunnelMaintenance.ClosureDays(rules, t.Length), t.Twin))
+                        bool half = HalfOpen(em, t);
+                        if (CloseForWorks(em, t, road ? TunnelMaintenance.ClosureDays(rules, t.Length) : TunnelTrackMaintenance.ClosureDays(rules, t.Length), half))
                         {
                             underWorks = true;
                             touched = t.Segments[0];
                             NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Tunnel closed for maintenance"),
-                                t.Twin ? Translations.T("Half the lanes are closed while the tunnel is cleaned, its equipment tested and its lining inspected.")
-                                    : Translations.T("The tunnel is closed while it is cleaned, its equipment tested and its lining inspected."), t.At);
+                                !half ? Translations.T("The tunnel is closed while it is cleaned, its equipment tested and its lining inspected.")
+                                    : road ? Translations.T("Half the lanes are closed while the tunnel is cleaned, its equipment tested and its lining inspected.")
+                                    : Translations.T("One track is closed at a time while the tunnel is cleaned, its equipment tested and its lining inspected."), t.At);
                         }
 
                         SetNextMaintenance(em, t, TunnelMaintenance.NextDay(rules, day));
                     }
                 }
 
-                // Fires: none while it is closed or worked on.
+                // Fires, leaks and breakdowns: none while it is closed or worked on.
                 if (underWorks || onFire)
                 {
                     continue;
                 }
 
-                VehicleKm(t, rules, out double light, out double heavy);
-                TunnelFireKind fire = TunnelFires.Roll(rules, seed, day, t.Key, light, heavy, CategoryOf(t, rules));
-                if (fire != TunnelFireKind.None && Ignite(em, t, fire, nowMs, rules, budget))
+                TunnelFireKind incident = Incident(em, t, seed, day, rules);
+                if (incident != TunnelFireKind.None && Ignite(em, t, incident, nowMs, rules, budget, seed))
                 {
                     touched = t.Segments[0];
                 }
@@ -466,12 +507,12 @@ namespace OpenSquare.Simulation.Underground
         /// when works take no time: the instant-construction cheat, no calendar). The caller
         /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>).
         /// </summary>
-        public static bool CloseForWorks(EntityManager em, Tunnel t, int days, bool phased)
+        public static bool CloseForWorks(EntityManager em, Tunnel t, int days, bool phased, RoadWorksKind kind = RoadWorksKind.TunnelMaintenance)
         {
             bool any = false;
             foreach (Entity e in t.Segments)
             {
-                any |= RoadWorksSystem.Start(em, e, RoadWorksKind.TunnelMaintenance, days, phased, TerraformContext.Game);
+                any |= RoadWorksSystem.Start(em, e, kind, days, phased, TerraformContext.Game);
             }
 
             return any;
@@ -483,7 +524,7 @@ namespace OpenSquare.Simulation.Underground
         /// (the city on <see cref="RepairsLine"/>; the state's roads at the state's expense).
         /// Returns whether anything changed; the caller commits the road network.
         /// </summary>
-        public static bool Ignite(EntityManager em, Tunnel t, TunnelFireKind fire, long nowMs, TunnelRules rules, MunicipalBudget budget)
+        public static bool Ignite(EntityManager em, Tunnel t, TunnelFireKind fire, long nowMs, TunnelRules rules, MunicipalBudget budget, uint seed = 0)
         {
             if (t == null || fire == TunnelFireKind.None || t.Segments.Count == 0)
             {
@@ -493,6 +534,8 @@ namespace OpenSquare.Simulation.Underground
             rules ??= TunnelRules.Current;
             int kind = Math.Min((int)fire, TunnelOperationsSession.Fires.Length - 1);
             TunnelOperationsSession.Fires[kind]++;
+            if (fire == TunnelFireKind.PressureLoss) return Leak(em, t, nowMs, rules, budget, seed);
+            if (fire == TunnelFireKind.Train || fire == TunnelFireKind.Breakdown) return CloseForHours(em, t, fire, nowMs, rules);
             if (fire != TunnelFireKind.Major)
             {
                 long until = nowMs + (long)Math.Round(TunnelFires.ClosureHours(rules, fire) * GameCalendar.MsPerHour);
@@ -512,7 +555,8 @@ namespace OpenSquare.Simulation.Underground
             }
 
             bool ventilated = t.Length >= rules.MechanicalVentilationFrom;
-            float damaged = TunnelFires.DamagedLength(rules, t.Length, ventilated);
+            bool road = TunnelUses.IsRoad(t.Use);
+            float damaged = road ? TunnelFires.DamagedLength(rules, t.Length, ventilated) : math.min(t.Length, rules.Running.TrainFireDamage);
             int days = TunnelFires.RepairDays(rules, damaged);
             long cost = TunnelFires.RepairCostCents(rules, damaged);
             if (t.Municipal && budget != null && cost > 0)
@@ -521,9 +565,10 @@ namespace OpenSquare.Simulation.Underground
                 TunnelOperationsSession.RepairsPaidCents += cost;
             }
 
+            bool phased = !road && HalfOpen(em, t); // trains go on in the other bore
             foreach (Entity e in t.Segments)
             {
-                if (RoadWorksSystem.Start(em, e, RoadWorksKind.TunnelFireRepair, days, phased: false, TerraformContext.Game))
+                if (RoadWorksSystem.Start(em, e, RoadWorksKind.TunnelFireRepair, days, phased, TerraformContext.Game))
                 {
                     RoadTunnel rt = em.GetComponentData<RoadTunnel>(e);
                     rt.Fire = TunnelFireKind.Major;
@@ -532,8 +577,11 @@ namespace OpenSquare.Simulation.Underground
             }
 
             NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Critical, Translations.T("Major fire in a tunnel"),
+                !road
+                    // TRANSLATORS: A notice about a railway tunnel. {0} is a length; {1} is a number of days
+                    ? Translations.T("A train burnt in a tunnel and damaged {0} of its lining. Its people left by the exits. Repairs take {1} days.", DisplayUnits.Length(damaged), days)
                 // TRANSLATORS: A text in the tunnel operations system. {0} is a length; {1} is the days
-                Translations.T("A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs.",
+                : Translations.T("A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs.",
                     DisplayUnits.Length(damaged), days), t.At);
             return true;
         }

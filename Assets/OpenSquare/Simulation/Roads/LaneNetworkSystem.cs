@@ -392,7 +392,10 @@ namespace OpenSquare.Simulation.Roads
             // rebuilds and repairs, all or half at a time) keep their lanes as roadworks.
             Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(em);
             // Road tunnels' dangerous-goods categories (issue #235): their lanes keep out the loads each forbids.
-            Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(em);
+            List<Underground.TunnelOperationsSystem.Tunnel> tunnels = Underground.TunnelOperationsSystem.Tunnels(em);
+            Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(tunnels);
+            // Entrances trains slow down for: too short a hood for the line's speed (#1679).
+            Dictionary<Entity, List<Core.Underground.SlowMouth>> mouths = Underground.TunnelOperationsSystem.Mouths(em, tunnels);
             // Tram stops standing in the street: the lanes are built round them (issue #1286).
             Dictionary<Entity, List<Core.Transit.StopOnStreet>> stops = Transport.TransportEditor.StopsInStreets(em);
             stopStamp = Transport.TransportEditor.StreetStopStamp(stops, em);
@@ -412,6 +415,7 @@ namespace OpenSquare.Simulation.Roads
                 CrossSection section = WithSpeedPolicy(SegmentCrossSection.Read(em, segment), data); // issue #319
                 section = LaneControlEditor.WithAppliedDirections(em, segment, section); // issue #926: reversible lanes run their way now
                 (VehicleMask filterAtStart, VehicleMask filterAtEnd) = ModalFilterEditor.ReadInput(em, segment); // issue #168
+                bool works = closed.TryGetValue(segment, out bool[] strips);
                 input.Segments.Add(new NetworkInput.Segment
                 {
                     Key = SegmentKey(em, segment),
@@ -420,7 +424,9 @@ namespace OpenSquare.Simulation.Roads
                     Curve = data.Curve,
                     StartTrim = data.StartTrim,
                     EndTrim = data.EndTrim,
-                    Section = closed.TryGetValue(segment, out bool[] strips) ? ClosedForWorks(section, strips) : section,
+                    Section = works ? ClosedForWorks(section, strips) : section,
+                    Built = works && strips != null ? section : null, // issue #1679
+                    Mouths = mouths.TryGetValue(segment, out List<Core.Underground.SlowMouth> on) ? on : null, // issue #1679
                     // A tunnelled road: traffic keeps its lane and longer gaps (TunnelRules), the whole segment for now.
                     Tunnel = data.Vertical.Tunnels(),
                     // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
