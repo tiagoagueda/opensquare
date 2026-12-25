@@ -71,6 +71,12 @@ namespace OpenSquare.Commands
         public float[] Frames { get; set; }
 
         /// <summary>
+        /// Placed by a new game where it stands in reality (<see cref="EnqueueRealWorld"/>): already built, so a unit of
+        /// a real landmark whose whole is not placed stands by itself and is not proposed for a price (#1665).
+        /// </summary>
+        public bool AsBuilt { get; set; }
+
+        /// <summary>
         /// Each copy's size against its model's (issue #698): the forest brush
         /// draws its trees 15 % smaller or larger (<see cref="ForestBrush.MinSize"/>
         /// to <see cref="ForestBrush.MaxSize"/>), kept to a hundredth; null for
@@ -125,7 +131,7 @@ namespace OpenSquare.Commands
         bool AtItsRealPlace(out PlaceBlueprintCommand whole)
         {
             whole = null;
-            if (Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
+            if (AsBuilt || Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
             Core.Blueprints.BlueprintEntry own = Core.Blueprints.LandmarkBlueprints.Current.Of(AssetId);
             if (own?.Blueprint == null) return false;
             whole = new PlaceBlueprintCommand(own.Key, true);
@@ -151,7 +157,7 @@ namespace OpenSquare.Commands
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(d.CentreLatitude, d.CentreLongitude, d.Width, d.Length))
             {
                 if (stoodIn.Contains(asset.Key)) continue;
-                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading);
+                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading) { AsBuilt = true };
                 // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
                 PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
                 if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };

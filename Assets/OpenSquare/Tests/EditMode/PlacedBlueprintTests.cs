@@ -96,10 +96,12 @@ longitude = {Lon + 0.01}
         World m_World;
         ModPackage m_Package;
         EntityManager Em => m_World.EntityManager;
+        Core.Setup.GameSetup m_Setup;
 
         [SetUp]
         public void SetUp()
         {
+            m_Setup = Core.Setup.GameSetup.Current;
             m_World = new World("Placed Blueprint Test World");
             MapDefinition d = MapDefinition.Create(4096f, 4096f, 8f);
             d.CentreLatitude = Lat;
@@ -134,11 +136,18 @@ longitude = {Lon + 0.01}
         {
             BlueprintCatalog.Current = null;
             Core.Economy.EconomySession.Reset();
+            Core.Setup.GameSetup.Current = m_Setup;
             AssetCatalog.Use(null);
             m_Package.Dispose();
             MapSession.Close();
             m_World.Dispose();
         }
+
+        /// <summary>
+        /// God mode: the only game in which a real landmark, or one of its pieces, goes by hand (#1665). The scenario
+        /// editor is the other place, where its ground is free.
+        /// </summary>
+        static void GodMode() => Core.Setup.GameSetup.Current = new Core.Setup.GameSetup { Cheats = Core.Setup.Cheats.GodModeGovernment };
 
         PlaceAssetsCommand PlaceByHand(float2 at, float yaw = 0f)
         {
@@ -147,10 +156,19 @@ longitude = {Lon + 0.01}
             return place;
         }
 
+        /// <summary>A piece standing by itself, as a game before blueprints placed it.</summary>
+        PlaceAssetsCommand Loose(string asset, float2 at, float yaw)
+        {
+            var place = new PlaceAssetsCommand(asset, at, yaw) { AsBuilt = true };
+            place.Apply(Em, 1);
+            return place;
+        }
+
         [Test]
         public void ALandmarkInOnePieceBringsItsGroundWhereverItIsPutDown()
         {
             TowerOnAHill(TowerPad);
+            GodMode();
             var at = new float2(300f, 200f); // the hillside stands at 60 m here
             Assert.That(PlaceAssetsCommand.GroundCents(Em, "test.spans/tower", at, 45f), Is.GreaterThan(0L));
             PlaceAssetsCommand place = PlaceByHand(at, 45f);
@@ -184,6 +202,7 @@ longitude = {Lon + 0.01}
         public void MovedALittleItsOldPlaceIsNotInItsWay()
         {
             TowerOnAHill(TowerPad);
+            GodMode();
             PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f));
             var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 260f), 0f);
             move.Apply(Em, 2);
@@ -196,9 +215,17 @@ longitude = {Lon + 0.01}
         public void ALandmarkWithShapedGroundStandsAtItsRealPlaceWhereverThePlayerPoints()
         {
             TowerOnAHill(@"{""mode"": ""shape"", ""datum"": ""sea"", ""x"": -40, ""z"": -40, ""spacing_m"": 4, ""columns"": 21, ""rows"": 21, ""blend_m"": 20, ""absolute"": true, ""heights"": """ +
-                Convert.ToBase64String(GroundPatch.Encode(Enumerable.Repeat(30f, 441).ToArray())) + "\"}");
+                Convert.ToBase64String(GroundPatch.Encode(Enumerable.Repeat(30f, 441).ToArray())) + "\"}", Prices);
+
+            // A real landmark is proposed, never put down (#1665): without the money it does not stand, with it the city pays its build price.
+            Core.Economy.MunicipalBudget budget = City(1_000_000_00);
+            PlaceAssetsCommand poor = PlaceByHand(new float2(300f, 200f), 45f);
+            Assert.That(poor.Placed, Is.EqualTo(0));
+            Assert.That(Core.Economy.WaysOut.IsMoneyRefusal(poor.Reason), Is.True, poor.Reason);
+            budget.Receive("grants:test", 2_000_000_00);
             PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f), 45f);
             Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+            Assert.That(budget.BalanceCents, Is.EqualTo(500_000_00), "its build price, its ground in it");
             PlacedAsset stands = PlacedAssets.All(Em).Single();
             Assert.That(math.length(stands.Position), Is.LessThan(0.1f));
             Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(30f).Within(0.03f));
@@ -207,7 +234,7 @@ longitude = {Lon + 0.01}
             var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 200f), 0f);
             move.Apply(Em, 2);
             Assert.That(move.Moved, Is.False);
-            Assert.That(move.Reason, Is.Not.Null);
+            Assert.That(move.Reason, Does.Contain("real landmark"));
         }
 
         [Test]
@@ -272,14 +299,14 @@ longitude = {Lon + 0.01}
         const string TowerKey = "test.spans/blueprints/tower";
 
         /// <summary>The tower as a blueprint with ground of its own, on a hillside.</summary>
-        void TowerOnAHill(string ground)
+        void TowerOnAHill(string ground, string landmark = null)
         {
             MapDefinition d = MapSession.Current.Definition;
             MapSession.Open(new TerrainMap(d, new Ramp()), "Real");
             var problems = new List<string>();
             Blueprint blueprint = Blueprint.Parse(FormattableString.Invariant($@"{{
   ""format"": 3, ""requires"": [""landmark"", ""units"", ""ground""], ""name"": ""Tower"",
-  ""landmark"": {{""real_name"": ""Tower"", ""unique"": true, ""location"": {{""latitude"": {Lat}, ""longitude"": {Lon}}}}},
+  ""landmark"": {{""real_name"": ""Tower"", ""unique"": true, ""location"": {{""latitude"": {Lat}, ""longitude"": {Lon}}}{(landmark == null ? "" : ", " + landmark)}}},
   ""units"": [{{""id"": ""tower"", ""asset"": ""test.spans/tower"", ""x"": 0, ""z"": 0, ""yaw"": 0}}],
   ""ground"": [{ground}]
 }}"), problems, fromPackage: true);
@@ -470,8 +497,7 @@ longitude = {Lon + 0.01}
         [Test]
         public void APieceAlreadyStandingRefusesTheWhole()
         {
-            var piece = new PlaceAssetsCommand("test.spans/b", new float2(500f, 500f), 0f);
-            piece.Apply(Em, 1);
+            PlaceAssetsCommand piece = Loose("test.spans/b", new float2(500f, 500f), 0f);
             Assert.That(piece.Placed, Is.EqualTo(1));
 
             PlaceBlueprintCommand place = Place();
@@ -644,7 +670,7 @@ longitude = {Lon + 0.01}
             // As a game before blueprints placed them: each asset by itself at its real place.
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(Lat, Lon, 4096, 4096))
             {
-                new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading).Apply(Em, 1);
+                Loose(asset.FullId, new float2((float)x, (float)z), (float)heading);
             }
 
             Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(3));
@@ -679,7 +705,7 @@ longitude = {Lon + 0.01}
             // Loose, each span is an attraction of its own.
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(Lat, Lon, 4096, 4096))
             {
-                if (asset.Definition.Id != "tower") new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading).Apply(Em, 1);
+                if (asset.Definition.Id != "tower") Loose(asset.FullId, new float2((float)x, (float)z), (float)heading);
             }
 
             Assert.That(TourismSystem.Attractions(Em).Count(a => a.Source == AttractionSource.Landmark), Is.EqualTo(2));
