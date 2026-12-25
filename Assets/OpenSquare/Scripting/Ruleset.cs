@@ -2253,6 +2253,7 @@ namespace OpenSquare.Scripting
             rules.EscapeGalleryPerMetreCents = Cents(K("escape_gallery_per_metre"), rules.EscapeGalleryPerMetreCents);
             rules.LayByCents = Cents(K("lay_by"), rules.LayByCents);
             rules.PortalCents = Cents(K("portal"), rules.PortalCents);
+            rules.HoodPerMetreCents = Cents(K("hood_per_metre"), rules.HoodPerMetreCents);
             rules.UpkeepPerMetreYearCents = Cents(K("upkeep_per_metre"), rules.UpkeepPerMetreYearCents);
             rules.LightingKwPerMetre = Kw(K("lighting_kw_per_metre"), rules.LightingKwPerMetre);
             rules.ThresholdZoneKw = Kw(K("threshold_zone_kw"), rules.ThresholdZoneKw);
@@ -2299,6 +2300,8 @@ namespace OpenSquare.Scripting
             rules.MaintenanceIntervalDays = (int)t.Integer(K("maintenance_interval_days"), rules.MaintenanceIntervalDays, 0, 36_500);
             rules.MaintenanceDaysPerKm = t.Fixed(K("maintenance_days_per_km"), 1000, (long)Math.Round(rules.MaintenanceDaysPerKm * 1000.0), 0, 365_000) / 1000f;
 
+            ReadTunnelUses(t.Table(K("uses")), rules);
+
             foreach (var (key, _) in t.Entries())
             {
                 if (!known.Contains(key))
@@ -2308,6 +2311,50 @@ namespace OpenSquare.Scripting
             }
 
             return rules;
+        }
+
+        /// <summary>What <c>tunnels.uses</c> calls each use (#1679). Roads take the table's own keys.</summary>
+        static readonly (string key, Core.Underground.TunnelUse use)[] s_TunnelUses =
+        {
+            ("bus_road", Core.Underground.TunnelUse.BusRoad), ("tram", Core.Underground.TunnelUse.Tram), ("light_rail", Core.Underground.TunnelUse.LightRail),
+            ("metro", Core.Underground.TunnelUse.Metro), ("main_line", Core.Underground.TunnelUse.MainLine), ("high_speed", Core.Underground.TunnelUse.HighSpeed),
+            ("rack", Core.Underground.TunnelUse.Rack), ("maglev", Core.Underground.TunnelUse.Maglev), ("vacuum_tube", Core.Underground.TunnelUse.VacuumTube),
+            ("monorail", Core.Underground.TunnelUse.Monorail), ("funicular", Core.Underground.TunnelUse.Funicular), ("foot_cycle", Core.Underground.TunnelUse.FootCycle),
+            ("canal", Core.Underground.TunnelUse.Canal),
+        };
+
+        static readonly string[] s_TunnelUseKeys = { "max_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
+
+        /// <summary>The rules of each use of tunnels (#1679): what is left out keeps the game's defaults.</summary>
+        static void ReadTunnelUses(LuaTableReader uses, Core.Underground.TunnelRules rules)
+        {
+            if (uses == null) return;
+            foreach (var (key, _) in uses.Entries())
+            {
+                if (!Array.Exists(s_TunnelUses, u => u.key == key))
+                {
+                    throw uses.Error($"unknown use '{key}' (expected {string.Join(", ", Array.ConvertAll(s_TunnelUses, u => u.key))})");
+                }
+            }
+
+            foreach ((string name, Core.Underground.TunnelUse use) in s_TunnelUses)
+            {
+                LuaTableReader u = uses.Table(name);
+                if (u == null) continue;
+                foreach (var (key, _) in u.Entries())
+                {
+                    if (Array.IndexOf(s_TunnelUseKeys, key) < 0) throw u.Error($"unknown entry '{key}' (expected {string.Join(", ", s_TunnelUseKeys)})");
+                }
+
+                Core.Underground.TunnelUseRules r = rules.For(use);
+                r.MaxGrade = u.Fixed("max_grade", 10_000, (long)Math.Round(r.MaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // funiculars pass 100 %
+                r.ExitsFrom = u.Fixed("exits_from", 1000, (long)Math.Round(r.ExitsFrom * 1000.0), 0, 50_000_000) / 1000f;
+                r.ExitSpacing = Math.Max(50f, u.Fixed("exit_spacing", 1000, (long)Math.Round(r.ExitSpacing * 1000.0), 0, 10_000_000) / 1000f);
+                r.FitOutPerMetreCents = u.Fixed("fit_out_per_metre", 100, r.FitOutPerMetreCents, 0, 100_000_000_000);
+                r.UpkeepPerMetreYearCents = u.Fixed("upkeep_per_metre", 100, r.UpkeepPerMetreYearCents, 0, 100_000_000_000);
+                r.RenewalYears = (int)u.Integer("renewal_years", r.RenewalYears, 0, 200);
+                r.RenewalShareBp = (int)u.Fixed("renewal_share", 10_000, r.RenewalShareBp, 0, 20_000);
+            }
         }
 
         static readonly string[] s_TelecomOperatorKeys =

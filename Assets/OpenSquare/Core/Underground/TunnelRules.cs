@@ -29,6 +29,52 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>An arched horseshoe sprayed with concrete: drill and blast in rock.</summary>
         Horseshoe,
+
+        /// <summary>A wide, flattened arch for many lanes or for stations in rock (#1679).</summary>
+        FlatArch,
+    }
+
+    /// <summary>What a tunnel's cross-section carries besides its lanes and tracks, or how it stacks them (#1679). Part of the save format: append only.</summary>
+    public enum TunnelForm : byte
+    {
+        /// <summary>The game picks: a service bore for very long railways, plain bores otherwise.</summary>
+        Auto,
+
+        /// <summary>Bores for the road or track alone.</summary>
+        Plain,
+
+        /// <summary>A small third bore between or beside the others, for rescue, ventilation and maintenance (Channel Tunnel).</summary>
+        ServiceBore,
+
+        /// <summary>A wide box shared with other lines beside it (road and rail, Øresund).</summary>
+        SharedBox,
+
+        /// <summary>One bore with a carriageway over the other (A86 Duplex, Eurasia Tunnel).</summary>
+        DoubleDeck,
+
+        /// <summary>One wide flattened arch.</summary>
+        FlatArch,
+    }
+
+    /// <summary>What keeps a floating tunnel in place (#1679). Part of the save format: append only.</summary>
+    public enum TunnelMooring : byte
+    {
+        None,
+        /// <summary>Lighter than water, held down by cables anchored in the sea floor.</summary>
+        Tethers,
+        /// <summary>Heavier than water, hung from floats at the surface.</summary>
+        Pontoons,
+    }
+
+    /// <summary>Equipment beyond the standard set (#1679). Part of the save format: append only.</summary>
+    [Flags]
+    public enum TunnelFittings : byte
+    {
+        None = 0,
+        /// <summary>Ducts between twin bores that let the air pushed by trains across.</summary>
+        ReliefDucts = 1,
+        /// <summary>Chilled water pipes along long, busy railway tunnels.</summary>
+        Cooling = 2,
     }
 
     /// <summary>
@@ -279,6 +325,7 @@ namespace OpenSquare.Core.Underground
             var copy = (TunnelRules)MemberwiseClone();
             copy.PillarDiameters = (float[])PillarDiameters.Clone();
             copy.RailFreeArea = (float[,])RailFreeArea.Clone();
+            copy.Uses = Array.ConvertAll(Uses, u => u.Clone());
             return copy;
         }
     }

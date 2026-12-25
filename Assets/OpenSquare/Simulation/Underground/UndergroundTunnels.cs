@@ -71,6 +71,11 @@ namespace OpenSquare.Simulation.Underground
             /// <summary>Of <see cref="Cost"/>, the fit-out and safety works.</summary>
             public double EquipmentCost;
 
+            /// <summary>Of <see cref="EquipmentCost"/>, the entrances with their hoods (#1679); their kind and each hood's length, of the longest tunnel.</summary>
+            public double PortalsCost;
+            public TunnelPortalKind Portal;
+            public float HoodLength;
+
             /// <summary>Electric load while open (kW) and upkeep a year (euros) of all the road's tunnels.</summary>
             public double LoadKw, UpkeepPerYear;
 
@@ -107,6 +112,9 @@ namespace OpenSquare.Simulation.Underground
                     Portals = a.Portals + b.Portals,
                     EscapeGallery = a.EscapeGallery + b.EscapeGallery,
                     EquipmentCost = a.EquipmentCost + b.EquipmentCost,
+                    PortalsCost = a.PortalsCost + b.PortalsCost,
+                    Portal = bLonger ? b.Portal : a.Portal,
+                    HoodLength = bLonger ? b.HoodLength : a.HoodLength,
                     LoadKw = a.LoadKw + b.LoadKw,
                     UpkeepPerYear = a.UpkeepPerYear + b.UpkeepPerYear,
                     SpeedLimitKmh = a.SpeedLimitKmh == 0 ? b.SpeedLimitKmh : b.SpeedLimitKmh == 0 ? a.SpeedLimitKmh : math.min(a.SpeedLimitKmh, b.SpeedLimitKmh),
@@ -809,12 +817,15 @@ namespace OpenSquare.Simulation.Underground
                     LoadKw = design.Equipment.LoadKw,
                     UpkeepPerYear = design.Equipment.UpkeepPerYearCents / 100.0,
                     SpeedLimitKmh = design.Equipment.SpeedLimitKmh,
+                    Portal = design.Equipment.Portal,
+                    HoodLength = design.Equipment.HoodLength,
                 };
 
                 if (priced && design.Problem == null)
                 {
                     run.Cost = design.CostCents / 100.0;
                     run.EquipmentCost = design.Equipment.CostCents / 100.0;
+                    run.PortalsCost = design.Equipment.PortalsCents / 100.0;
                 }
 
                 // Joining a tunnel already built below ground: the junction's chamber (#1153).

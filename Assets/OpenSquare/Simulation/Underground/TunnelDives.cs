@@ -52,7 +52,10 @@ namespace OpenSquare.Simulation.Underground
                 });
             }
 
-            float grade = section.Network == TrackNetwork.Road ? math.min(maxGrade, TunnelRules.Current.RoadMaxGrade) : maxGrade;
+            // The steepest its use allows below ground (#1679); 0 leaves it to the line's own rules.
+            TunnelUse use = UndergroundTunnels.UseOf(section);
+            float steepest = use == TunnelUse.Road ? TunnelRules.Current.RoadMaxGrade : TunnelRules.Current.For(use).MaxGrade;
+            float grade = steepest > 0f ? math.min(maxGrade, steepest) : maxGrade;
             var bends = new List<(float s, float height)>();
             if (!TunnelDive.Bends(samples, a.height, b.height, UndergroundTunnels.TunnelFrom(section), RoadEngineering.ViaductFrom,
                     grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends))

@@ -1452,19 +1452,28 @@ namespace OpenSquare.Simulation.Roads
                 {
                     // Each piece of the tunnel carries its share of the tunnel's upkeep and load.
                     RoadPlan.TunnelStretch s = checkedPlan.TunnelStretches[stretch];
-                    double share = math.saturate(Overlap(s, t0, t1) / math.max(s.To - s.From, 1e-6f));
+                    double range = math.max(s.To - s.From, 1e-6f);
+                    double from = math.saturate((t0 - s.From) / range), to = math.saturate((t1 - s.From) / range);
+                    bool opensAtStart = s.From > 1e-4f || !JoinsTunnel(em, n0, segment), opensAtEnd = s.To < 1f - 1e-4f || !JoinsTunnel(em, n1, segment);
                     // Built over the days its design takes, closed to traffic meanwhile (TunnelConstructionSystem).
                     TunnelConstructionSystem.Schedule(em, context, s.Run.Days, out long worksStart, out int worksDays);
-                    em.AddComponentData(segment, new RoadTunnel
+                    var whole = new RoadTunnel
                     {
                         Method = s.Run.Method ?? DigMethod.TunnelBoring,
                         Layout = layout,
-                        UpkeepPerYearCents = (long)math.round(s.Run.UpkeepPerYear * 100.0 * share),
-                        LoadKw = (float)(s.Run.LoadKw * share),
+                        UpkeepPerYearCents = (long)math.round(s.Run.UpkeepPerYear * 100.0),
+                        LoadKw = (float)s.Run.LoadKw,
                         Stretch = true,
                         WorksStartMs = worksStart,
                         WorksDays = worksDays,
-                    });
+                        PortalStart = opensAtStart ? s.Run.Portal : TunnelPortalKind.Auto,
+                        PortalEnd = opensAtEnd ? s.Run.Portal : TunnelPortalKind.Auto,
+                        HoodStart = opensAtStart ? s.Run.HoodLength : 0f,
+                        HoodEnd = opensAtEnd ? s.Run.HoodLength : 0f,
+                        EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
+                        PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
+                    };
+                    em.AddComponentData(segment, whole.Part(from, to));
                 }
                 else if (worksSegments != null)
                 {
@@ -2448,13 +2457,20 @@ namespace OpenSquare.Simulation.Roads
         {
             float total = leftLength + rightLength;
             double share = total > 1e-3f ? leftLength / total : 0.5;
-            RoadTunnel a = tunnel, b = tunnel;
-            a.UpkeepPerYearCents = (long)math.round(tunnel.UpkeepPerYearCents * share);
-            b.UpkeepPerYearCents = tunnel.UpkeepPerYearCents - a.UpkeepPerYearCents;
-            a.LoadKw = (float)(tunnel.LoadKw * share);
-            b.LoadKw = tunnel.LoadKw - a.LoadKw;
-            em.AddComponentData(left, a);
-            em.AddComponentData(right, b);
+            em.AddComponentData(left, tunnel.Part(0.0, share));
+            em.AddComponentData(right, tunnel.Part(share, 1.0));
+        }
+
+        /// <summary>Whether another tunnelled segment meets this one at the node: the tunnel does not open there.</summary>
+        static bool JoinsTunnel(EntityManager em, Entity node, Entity segment)
+        {
+            if (!em.HasBuffer<NodeSegment>(node)) return false;
+            foreach (NodeSegment at in em.GetBuffer<NodeSegment>(node, true))
+            {
+                if (at.Segment != segment && em.HasComponent<RoadTunnel>(at.Segment)) return true;
+            }
+
+            return false;
         }
 
         static void RemoveSegment(EntityManager em, Entity segment, HashSet<Entity> touched, bool removeOrphanNodes)

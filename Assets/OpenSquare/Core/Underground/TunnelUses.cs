@@ -63,6 +63,8 @@ namespace OpenSquare.Core.Underground
         /// <summary>The equipment's life, and the share of the fit-out its renewal costs, basis points.</summary>
         public int RenewalYears = 20;
         public int RenewalShareBp = 6_000;
+
+        public TunnelUseRules Clone() => (TunnelUseRules)MemberwiseClone();
     }
 
     /// <summary>

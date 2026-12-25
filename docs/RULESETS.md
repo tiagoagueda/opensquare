@@ -1273,6 +1273,16 @@ tunnels = {
   fire_repair_days = 30, fire_repair_days_per_metre = 0.2, fire_repair_per_metre = 30000,
   maintenance_interval_days = 365,          -- 0: no maintenance closures
   maintenance_days_per_km = 1,              -- closed this long a km (at least a day)
+  hood_per_metre = 60000,                   -- a metre of entrance hood for fast trains, for a 12 m wide bore
+  uses = {                                  -- rules of each other use; roads take the keys above
+    metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
+      max_grade = 0,                        -- steepest grade inside; 0 leaves it to the line's own rules
+      exits_from = 600, exit_spacing = 600, -- metres
+      fit_out_per_metre = 4000,             -- euros a metre of bore; scaled with the table's own fit_out_per_metre
+      upkeep_per_metre = 200,               -- euros a year a metre of bore, likewise
+      renewal_years = 20, renewal_share = 0.6, -- the equipment's life, and the share of its price a renewal costs
+    },
+  },
 }
 ```
 

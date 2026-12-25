@@ -4,6 +4,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
@@ -468,7 +469,6 @@ namespace OpenSquare.Simulation.Roads
 
                 // None of the tunnel is inside the ring, so the pieces kept share all its upkeep and load.
                 float keptRange = 0f, sharedRange = 0f;
-                long upkeepShared = 0;
                 foreach ((float t0, float t1) in OutsidePieces(cut))
                 {
                     keptRange += t1 - t0;
@@ -498,12 +498,14 @@ namespace OpenSquare.Simulation.Roads
                     if (underWorks) em.AddComponentData(kept, works);   // still being built or worked on (RoadWorksSystem)
                     if (tunnelled)
                     {
+                        // By share of what is kept, so the pieces add up to the whole; entrances where the segment's own ends are kept.
+                        float before = sharedRange;
                         sharedRange += t1 - t0;
-                        long upkeepSoFar = (long)math.round(tunnel.UpkeepPerYearCents * (double)(sharedRange / keptRange));
-                        RoadTunnel share = tunnel;
-                        share.UpkeepPerYearCents = upkeepSoFar - upkeepShared;
-                        share.LoadKw = tunnel.LoadKw * ((t1 - t0) / keptRange);
-                        upkeepShared = upkeepSoFar;
+                        RoadTunnel share = tunnel.Part(before / keptRange, math.min(1f, sharedRange / keptRange));
+                        if (t0 <= 0f) (share.PortalStart, share.HoodStart) = (tunnel.PortalStart, tunnel.HoodStart);
+                        else (share.PortalStart, share.HoodStart) = (TunnelPortalKind.Auto, 0f);
+                        if (t1 >= 1f) (share.PortalEnd, share.HoodEnd) = (tunnel.PortalEnd, tunnel.HoodEnd);
+                        else (share.PortalEnd, share.HoodEnd) = (TunnelPortalKind.Auto, 0f);
                         em.AddComponentData(kept, share);
                     }
 
