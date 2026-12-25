@@ -9,7 +9,7 @@ model = "model.glb"
 model_units = "m"
 width_m = 44.2
 depth_m = 102.8
-height_m = 18.0
+height_m = 7.8
 storeys = 1
 icon = "landmark"
 available = "0001"
@@ -21,7 +21,7 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 18.0
+depth_m = 26.0
 footprint = [[-22.1, -51.4], [22.1, -51.4], [22.1, 51.4], [-22.1, 51.4]]
 
 [landmark]

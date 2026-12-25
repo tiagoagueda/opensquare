@@ -1245,15 +1245,20 @@ def lwk_real(m):
                 wall_box(m, "render_cream", w, t0, t1, 0.4 + 1.5 * i, 1.2 + 1.5 * i, -0.1, 0.07)
 
 
-# The walls across the road up, on the west side (OSM way 683564480), and the ground under each of their corners, metres above the sea.
-WWK_AT, WWK_HEADING, WWK_SEA = (-255.0, 42.0), 270.0, 142.0
-WWK_PLAN = [(-205.0, 57.4, 155.0), (-240.6, 46.4, 146.0), (-244.5, 62.4, 146.0), (-305.1, 62.3, 131.0), (-270.2, 23.5, 139.0), (-237.7, 20.9, 145.0)]
+# The walls across the road up, on the west side (OSM way 683564480), and the ground under each of their corners, metres above the
+# sea as the game's own map has it, WWK_SEA in their middle, where the game stands them. The point without a pier is where the
+# slope steepens on a straight wall.
+WWK_AT, WWK_HEADING, WWK_SEA = (-255.0, 42.0), 270.0, 147.9
+WWK_PLAN = [(-205.0, 57.4, 150.5), (-240.6, 46.4, 147.4), (-244.5, 62.4, 146.8), (-265.7, 62.4, 147.2), (-305.1, 62.3, 127.7), (-270.2, 23.5, 144.6),
+            (-237.7, 20.9, 150.7)]
+WWK_NO_PIER = 3
+WWK_FOOT = 5.0                                      # how far the walls go into the ground
 
 
 def wwk_real(m):
     pts = brim_xz([p[:2] for p in WWK_PLAN], WWK_AT, WWK_HEADING)
     closed = area2(pts) > 0
-    for k in range(5):
+    for k in range(len(pts) - 1):
         a, b, ya, yb = pts[k], pts[k + 1], WWK_PLAN[k][2] - WWK_SEA, WWK_PLAN[k + 1][2] - WWK_SEA
         w = wall(a, b) if closed else wall(b, a)
         if not closed:
@@ -1262,13 +1267,15 @@ def wwk_real(m):
         for i in range(n):                          # stepping down the slope
             t0, t1 = w[3] * i / n, w[3] * (i + 1) / n
             y = ya + (yb - ya) * (i + 0.5) / n
-            wall_box(m, "concrete_dark", w, t0, t1, y - 7.0, y + 3.6, -1.4, 0.0)
+            wall_box(m, "concrete_dark", w, t0, t1, y - WWK_FOOT, y + 3.6, -1.4, 0.0)
             wall_box(m, "stone_masonry", w, t0, t1, y + 3.6, y + 3.9, -1.5, 0.1)
             if i % 2 == 0:
                 panel(m, SHADE, w, (t0 + t1) / 2, 0.5, y + 1.7, y + 2.7)
-    for (x, z), p in zip(pts, WWK_PLAN):            # the corners' piers, their stones pale
+    for k, ((x, z), p) in enumerate(zip(pts, WWK_PLAN)):   # the corners' piers, their stones pale
+        if k == WWK_NO_PIER:
+            continue
         y = p[2] - WWK_SEA
-        m.cbox("concrete_dark", x, z, 2.4, 2.4, y - 7.0, y + 4.6)
+        m.cbox("concrete_dark", x, z, 2.4, 2.4, y - WWK_FOOT, y + 4.6)
         m.cbox("render_cream", x, z, 2.7, 2.7, y + 4.6, y + 5.0)
 
 
@@ -1306,7 +1313,8 @@ def brk_real(m):
 
 # The buildings at the head of the road, today for the visitors (OSM ways 670829573, 1426224242 and 670829575).
 PAV_AT, PAV_HEADING = (9.0, 12.0), 173.3
-PAV_PLANS = [([(-5.6, 25.8), (-4.6, 17.0), (16.8, 19.4), (15.8, 28.3)], 1.4),
+# Each with its floor's height over the ground in the middle of the three: the first stands on the foot of the citadel's hill.
+PAV_PLANS = [([(-5.6, 25.8), (-4.6, 17.0), (16.8, 19.4), (15.8, 28.3)], 7.5),
              ([(-12.2, 7.6), (-8.2, -2.4), (4.8, 2.8), (0.8, 12.8)], 0.0),
              ([(14.6, 5.5), (19.8, -3.8), (31.5, 2.6), (26.3, 11.9)], 0.4)]
 
@@ -1352,7 +1360,7 @@ site_piece(
 site_piece(
     "brimstone-hill-west-walls", "West Walls of Brimstone Hill",
     f"The walls across the road that climbs to {_PARK}: black volcanic stone with loopholes, stepping down the slope beside the hairpin bends.",
-    "Brimstone Hill west walls", "way/683564480", brim_about(*WWK_AT), WWK_HEADING, wwk_real, depth=18.0)
+    "Brimstone Hill west walls", "way/683564480", brim_about(*WWK_AT), WWK_HEADING, wwk_real, depth=26.0)
 site_piece(
     "brimstone-hill-barracks", "Barracks of Brimstone Hill",
     f"The ruins of a barracks of {_PARK}: broken walls of dark stone with round arches, open to the sky and the sea.",
