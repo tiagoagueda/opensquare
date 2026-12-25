@@ -602,7 +602,12 @@ namespace OpenSquare.Tests
                                   + " { feature = 'service.fire', after = { 'service.education_primary' } } } }";
             using Scenario s = Scenario.FromSource("a.mod", source, "s.lua", Clock());
             Assert.That(s.LockedFeatures, Is.EqualTo(new[] { "service.education.primary", "service.fire" }), "both names are one feature");
-            Assert.That(s.Unlocks[1].Condition.After, Is.EqualTo(new[] { "service.education.primary" }));
+
+            RuleStats.Register("population", () => 0);
+            RulesQueries.IsUnlocked = _ => false;
+            Assert.That(s.Evaluate(DayStart(2026, 2, 1), _ => null).OfType<UnlockFeatureCommand>(), Is.Empty, "the school is locked, and so is what comes after it");
+            RulesQueries.IsUnlocked = id => id == "service.education.primary";
+            Assert.That(s.Evaluate(DayStart(2026, 2, 2), _ => null).OfType<UnlockFeatureCommand>().Select(c => c.FeatureId), Is.EqualTo(new[] { "service.fire" }), "after the school, by its old name");
         }
 
         [Test]
