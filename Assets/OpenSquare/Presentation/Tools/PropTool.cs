@@ -77,10 +77,79 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// The real landmark picked in the dock (#1665), null for none. A landmark is not put down by hand: it is
-        /// shown at its real place, and a click proposes it there (<see cref="PlaceBlueprintCommand"/>), for the build
-        /// price its file holds. One that already stands is only gone to.
+        /// shown at its real place, and a click opens its card (<see cref="LandmarkCard"/>), whose button proposes it
+        /// there (<see cref="PlaceBlueprintCommand"/>) for the build price its file holds. One that already stands is
+        /// only gone to.
         /// </summary>
         public Core.Blueprints.BlueprintEntry Landmark { get; private set; }
+
+        /// <summary>
+        /// The tool whose landmark card is open, null for none (decided 25 Dec 2026, #1665): a click on the map with
+        /// a landmark picked spends nothing, it opens a card by the hint with the landmark's picture, its price and
+        /// a build button (UI/Hud/LandmarkProposalHud.cs). Only that button sends the proposal. For a landmark of
+        /// the state's that this player may only lobby for, the card shows the price and the button beside it asks
+        /// the state (<see cref="StateAsks"/>). This machine's only.
+        /// </summary>
+        public static PropTool LandmarkCard
+        {
+            get
+            {
+                if (s_LandmarkCard == null) return null;
+                PropTool tool = s_LandmarkCard;
+                if (tool.CurrentMode != Mode.Single || tool.Landmark == null) return s_LandmarkCard = null;
+                tool.RefreshLandmark();
+                return tool.m_LandmarkStands ? s_LandmarkCard = null : tool;
+            }
+        }
+
+        static PropTool s_LandmarkCard;
+
+        /// <summary>Closes the landmark card without building anything.</summary>
+        public static void CloseLandmarkCard() => s_LandmarkCard = null;
+
+        /// <summary>What proposing the landmark picked costs, cents: the city's to pay, or the state's when it is the state's (<see cref="LandmarkIsTheStates"/>).</summary>
+        public long LandmarkCents => m_LandmarkCents;
+
+        /// <summary>Why the landmark picked would not be built now, translated; null when it would.</summary>
+        public string LandmarkRefusal => m_LandmarkRefusal;
+
+        /// <summary>Whether the landmark picked carries the state's roads or railways, so the state builds it and pays it.</summary>
+        public bool LandmarkIsTheStates => m_LandmarkStates != null;
+
+        /// <summary>Whether the landmark picked is asked of the state rather than proposed: it is the state's and this player's office may only lobby for it.</summary>
+        public bool LandmarkAsksTheState =>
+            Landmark != null && m_LandmarkStates != null && StateAsks.MayAsk && !Core.Politics.GovernanceSession.LocalMay(m_LandmarkStates);
+
+        /// <summary>The asset whose picture stands for the landmark picked when it has none of its own: its lead unit's. Null for none.</summary>
+        public string LandmarkLeadAsset =>
+            Landmark == null ? null : Core.Blueprints.LandmarkBlueprints.LeadAsset(Landmark, AssetCatalog.Current)?.FullId;
+
+        /// <summary>
+        /// The card's build button: proposes the landmark picked at its real place, for its build price. Nothing
+        /// for one that stands or that is asked of the state.
+        /// </summary>
+        public void BuildLandmark()
+        {
+            if (Landmark == null) return;
+            RefreshLandmark();
+            s_LandmarkCard = null;
+            if (m_LandmarkStands || LandmarkAsksTheState) return;
+            m_LastLandmark = new PlaceBlueprintCommand(Landmark.Key, true); // the whole, at its real place (#1665)
+            SentCommands.Send(m_LastLandmark);
+        }
+
+        /// <summary>Leaves the landmark picked to be asked of the state, for its build price (<see cref="LobbyForLandmarkCommand"/>).</summary>
+        void OfferLandmarkToTheState()
+        {
+            Core.Blueprints.BlueprintEntry entry = Landmark;
+            if (!LobbyForLandmarkCommand.PlaceOf(entry.Key, out Core.Economy.MapPoint at)) return;
+            StateAsks.Offer(this, Core.Politics.LobbyKind.Works, LobbyForLandmarkCommand.TargetOf(entry), new float2(at.X, at.Z),
+                share => new LobbyForLandmarkCommand(entry.Key, share),
+                () => this != null && CurrentMode == Mode.Single && Landmark == entry);
+        }
+
+        /// <summary>The state's permission the landmark picked needs, when it is the state's to build; null for the city's own.</summary>
+        string m_LandmarkStates;
 
         /// <summary>The proposal sent last: its reason is shown when it was refused.</summary>
         PlaceBlueprintCommand m_LastLandmark;
@@ -296,6 +365,8 @@ namespace OpenSquare.Presentation.Tools
             Landmark = null;
             m_LastLandmark = null;
             m_LandmarkFrame = -1;
+            m_LandmarkStates = null;
+            if (s_LandmarkCard == this) s_LandmarkCard = null;
             m_LastMove = null;
             m_Refused = null;
             SkippedCount = 0;
@@ -342,6 +413,7 @@ namespace OpenSquare.Presentation.Tools
             if (entry?.Blueprint == null) return;
             SetMode(Mode.Single);
             Landmark = entry;
+            m_LandmarkStates = PlaceBlueprintCommand.StatePermission(entry);
             RefreshLandmark();
             if (m_LandmarkUnits.Count == 0) return;
             float2 middle = float2.zero;
@@ -562,8 +634,15 @@ namespace OpenSquare.Presentation.Tools
                     RefreshLandmark();
                     // TRANSLATORS: Hint of the prop tool when a real landmark that already stands was picked in the dock (#1665). {0} is the landmark's name
                     if (m_LandmarkStands) return Translations.T("{0} stands in this city, at its real place.", NameUnits.Shown(Landmark.Blueprint.Name));
-                    // TRANSLATORS: Hint of the prop tool when a real landmark was picked in the dock, before the click that proposes it (#1665). {0} is the landmark's name
-                    string whole = Translations.T("{0} is built only at its real place, shown on the map. Click to propose building it there.", NameUnits.Shown(Landmark.Blueprint.Name));
+                    if (LandmarkAsksTheState)
+                    {
+                        // TRANSLATORS: Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
+                        return Translations.T("{0} is the state's to build, at its real place, shown on the map. Click, then ask the state for it. Nothing is built until the state grants it.", NameUnits.Shown(Landmark.Blueprint.Name))
+                               + (StateAsks.HintLine(this) is string asked ? "\n" + asked : string.Empty);
+                    }
+
+                    // TRANSLATORS: Hint of the prop tool when a real landmark was picked in the dock, before the click that opens its card (#1665). {0} is the landmark's name
+                    string whole = Translations.T("{0} is built only at its real place, shown on the map. Click, then press the build button to build it there.", NameUnits.Shown(Landmark.Blueprint.Name));
                     return m_LastLandmark != null && SentCommands.Result(m_LastLandmark).Reason is string notBuilt ? whole + "\n" + Translations.T(notBuilt) : whole;
                 case Mode.Single:
                     // TRANSLATORS: A text in the prop tool. {0} is a name
@@ -1043,8 +1122,9 @@ namespace OpenSquare.Presentation.Tools
                 case Mode.Single when Landmark != null:
                     RefreshLandmark();
                     if (m_LandmarkStands) break; // it stands: nothing to propose
-                    m_LastLandmark = new PlaceBlueprintCommand(Landmark.Key, true); // the whole, at its real place (#1665)
-                    SentCommands.Send(m_LastLandmark);
+                    // The click spends nothing: it opens the landmark's card, whose button builds it (decided 25 Dec 2026).
+                    s_LandmarkCard = this;
+                    if (LandmarkAsksTheState) OfferLandmarkToTheState(); // the state's: the button beside the card asks for it
                     break;
                 case Mode.Single:
                     if (asset != null) CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, Hover, Yaw) { Decks = DeckPicks.Texts(asset) }); // #823

@@ -27,9 +27,11 @@ namespace OpenSquare.Commands
     /// entry for it (#1665): when its year has come, or after it was removed. Proposed, the city pays the build
     /// price its file holds (<see cref="LandmarkInfo.BuildPriceEur"/>, on the budget line <see cref="BuildLine"/>);
     /// short of it, the refusal is the one the game's ways out answer (a loan, #882). Free in the scenario editor.
+    /// A landmark that carries the state's roads or railways is the state's to build and to pay (<see cref="OwnerOf"/>):
+    /// proposing it needs the state's permission, and a mayor asks the state for it (<see cref="LobbyForLandmarkCommand"/>).
     /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>).</para>
     /// </summary>
-    public sealed class PlaceBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    public sealed class PlaceBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IWorldGovernedCommand
     {
         /// <summary>The blueprint's key in the catalogue: its package and file (<c>core.landmarks-portugal/blueprints/ponte-vasco-da-gama</c>).</summary>
         public readonly string Key;
@@ -58,8 +60,20 @@ namespace OpenSquare.Commands
         /// <summary>The budget line a proposed landmark is paid on.</summary>
         public const string BuildLine = "construction:landmarks";
 
-        /// <summary>What the city paid for it, cents; 0 when free or refused.</summary>
+        /// <summary>What was paid for it, cents, by the city or by the state (<see cref="Payer"/>); 0 when free or refused.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>Who pays a proposed landmark: the owner of what it carries (<see cref="OwnerOf"/>), or the state when it builds one it granted.</summary>
+        public Core.Transport.TransportOwner Payer { get; private set; }
+
+        /// <summary>Built by the state for a request it granted (<see cref="StateLandmarkCommand"/>): the state pays, whoever its owner. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
+        /// <summary>
+        /// Reached through one of its pieces (<see cref="PlaceAssetsCommand"/>), whose permission is the city's: a
+        /// landmark of the state's is then refused, since that way would skip the state's permission. Never sent.
+        /// </summary>
+        [Net.NotSent] public bool ThroughAPiece { get; set; }
 
         /// <summary>Why nothing was placed (English marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
@@ -88,6 +102,66 @@ namespace OpenSquare.Commands
         /// </summary>
         public static bool ByHandAllowed =>
             Core.GameSession.IsScenarioEditor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true;
+
+        /// <summary>
+        /// Who owns what a landmark carries (decided 25 Dec 2026, #1665), and so who builds and pays it: the owner of
+        /// the greatest length of its units' decks, by the rules of roads and railways
+        /// (<see cref="Core.Roads.RoadCosts.OwnerOf"/>). A bridge on a state motorway is the state's; a landmark that
+        /// carries nothing (a tower, a palace) or the city's streets is the city's. <paramref name="rail"/> when that
+        /// length is railway, whose minister then answers for it.
+        /// </summary>
+        public static Core.Transport.TransportOwner OwnerOf(BlueprintEntry entry, out bool rail)
+        {
+            rail = false;
+            AssetCatalog assets = AssetCatalog.Current;
+            if (entry?.Blueprint == null || assets == null) return Core.Transport.TransportOwner.Municipal;
+            Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default;
+            // By owner, road then railway: the metres of deck that are theirs.
+            var metres = new double[8];
+            foreach (Blueprint.Unit u in entry.Blueprint.Units)
+            {
+                CatalogAsset asset = assets.Find(u.Asset);
+                if (asset == null) continue;
+                foreach (StructureDeck deck in asset.Definition.Decks)
+                {
+                    Core.Roads.Lanes.CrossSection section = Simulation.Roads.RoadNetworkEditor.LandmarkDeckSection(asset.Definition, deck, sides);
+                    if (section == null) continue;
+                    double length = 0;
+                    for (int i = 1; i < deck.Line.Count; i++)
+                    {
+                        (double x, double y, double z) a = deck.Line[i - 1], b = deck.Line[i];
+                        length += System.Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z));
+                    }
+
+                    int owner = (int)Core.Roads.RoadCosts.OwnerOf(section);
+                    if (owner < 0 || owner > 3) continue;
+                    metres[owner * 2 + (Core.Roads.RoadCosts.IsRail(section) ? 1 : 0)] += length;
+                }
+            }
+
+            int best = 0;
+            double most = 0;
+            for (int owner = 0; owner < 4; owner++)
+            {
+                double theirs = metres[owner * 2] + metres[owner * 2 + 1];
+                if (theirs <= most) continue; // a tie stays with the first: the city before the state
+                most = theirs;
+                best = owner;
+            }
+
+            rail = metres[best * 2 + 1] > metres[best * 2];
+            return (Core.Transport.TransportOwner)best;
+        }
+
+        /// <summary>The state's permission a landmark of the state's needs (its roads' or its railways'); null for the city's own.</summary>
+        public static string StatePermission(BlueprintEntry entry) =>
+            OwnerOf(entry, out bool rail) == Core.Transport.TransportOwner.Municipal ? null
+            : rail ? Core.Politics.Permissions.StateRail : Core.Politics.Permissions.StateRoads;
+
+        /// <summary>Proposed in a game, a landmark of the state's needs the state's permission; anything else the permission to place props.</summary>
+        public string PermissionIn(EntityManager em) =>
+            Proposed && Context == TerraformContext.Game && !StatePays && StatePermission(BlueprintCatalog.Current?.Find(Key)) is string states
+                ? states : Core.Politics.Permissions.PropsPlace;
 
         /// <summary>The context its ground is moved in: free for a proposal, whose build price covers the ground.</summary>
         TerraformContext EarthContext => Proposed ? TerraformContext.ScenarioEditor : Context;
@@ -181,6 +255,12 @@ namespace OpenSquare.Commands
             if (units == null) return Refused(refusal, about);
             bool paid = Proposed && Context == TerraformContext.Game;
             if (paid) cents = PriceCents(blueprint.Landmark);
+            Payer = StatePays ? Core.Transport.TransportOwner.State : OwnerOf(entry, out _);
+            if (paid && ThroughAPiece && Payer != Core.Transport.TransportOwner.Municipal)
+            {
+                // TRANSLATORS: Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
+                return Translations.T("{0} is the state's to build: ask the state for it.", Translations.T(blueprint.Name));
+            }
 
             // At its real place it stands once, whether or not its landmark is unique.
             if (PlacedBlueprints.IsOnMap(entityManager, Key))
@@ -220,9 +300,13 @@ namespace OpenSquare.Commands
                 return Translations.T("{0} cannot be proposed: its file gives no build price.", Translations.T(blueprint.Name));
             }
 
-            // Short of money it is refused with the sentence the ways out know (a loan: WaysOut, #882).
+            // Short of money the city is refused with the sentence the ways out know (a loan: WaysOut, #882). The state pays its own.
             Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
-            if (paid && cents > 0 && budget != null && !budget.CanAfford(cents)) return Translations.Mark("The city cannot afford it.");
+            if (paid && Payer == Core.Transport.TransportOwner.Municipal && cents > 0 && budget != null && !budget.CanAfford(cents))
+            {
+                return Translations.Mark("The city cannot afford it.");
+            }
+
             return null;
         }
 
@@ -247,8 +331,17 @@ namespace OpenSquare.Commands
             }
 
             BlueprintId = PlacedBlueprints.Add(entityManager, Key, entry.PackageVersion, record);
+            if (cents <= 0) return;
+            if (Payer != Core.Transport.TransportOwner.Municipal)
+            {
+                // The state's own (#1665): to its total, as its roads are (RoadBudget.Pay).
+                Core.GameSession.StateRoadSpent += cents / 100.0;
+                CostCents = cents;
+                return;
+            }
+
             Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
-            if (cents > 0 && budget != null)
+            if (budget != null)
             {
                 budget.Pay(BuildLine, cents);
                 CostCents = cents;

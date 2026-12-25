@@ -1537,9 +1537,12 @@ put down by hand. It has one tile among the landmarks and none in the
 blueprints row, and the assets that are its pieces have no tile of their
 own. The tile is there from the date the landmark was built, on a map
 that holds its real place. Picking it takes the camera there and shows
-the whole where it stands in reality; a click proposes building it, for
-the build price its file holds, and when the city is short the card
-offers a loan. One that already stands is only gone to. A road is laid out for the traffic side of the
+the whole where it stands in reality; a click opens its card, with its
+picture, the build price its file holds and a build button, which alone
+builds it. The city pays for its own (short of money, a loan is offered);
+a landmark on the state's roads or railways is the state's to pay, and a
+mayor asks the state for it from the card. One that already stands is
+only gone to. A road is laid out for the traffic side of the
 city it is put down in. A road whose cross-section cannot be built here (its
 package is missing) or a piece this game does not know is left out, and the
 hint says how many and why. The file format is in docs/MODDING.md

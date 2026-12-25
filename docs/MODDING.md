@@ -1274,10 +1274,15 @@ assets, one landmark.
   own picture (or that of the unit nearest its place) and its name; the
   assets that are its units have none, and it has none in the blueprints
   row. The tile is there from the date in `since`, on a map that holds
-  the place. Picking it shows the whole where it stands in reality, and a
-  click proposes building it for its build price, paid by the city
-  (budget line `construction:landmarks`). Short of money, the card offers
-  a loan. It is not turned, moved or undone. A landmark with a unit
+  the place. Picking it shows the whole where it stands in reality. A
+  click on the map opens its card: its picture, its build price and a
+  build button, which alone proposes it. The owner of what it carries
+  pays: the city for its own and for a landmark that carries nothing
+  (budget line `construction:landmarks`; short of money, a loan is
+  offered), the state for one on its roads or railways. A mayor asks
+  the state for such a landmark from the same card, offering a share of
+  the price; the state weighs it as a national project, outside the
+  town's yearly money. It is not turned, moved or undone. A landmark with a unit
   missing from the loaded packages has no tile, and its other units'
   assets keep theirs.
 

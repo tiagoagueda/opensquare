@@ -39,7 +39,7 @@ namespace OpenSquare.Tests
 
         static readonly double HalfSpan = 100.0 / AssetLocation.MetresPerDegree;
 
-        static string Span(string id, double lat, double height) => FormattableString.Invariant($@"id = ""{id}""
+        static string Span(string id, double lat, double height, string preset = "core.motorway") => FormattableString.Invariant($@"id = ""{id}""
 name = ""Span {id}""
 type = ""landmark""
 model = ""model.glb""
@@ -58,7 +58,7 @@ heading_deg = 0.0
 
 [deck-road]
 network = ""road""
-preset = ""core.motorway""
+preset = ""{preset}""
 lanes = [2, 2]
 line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
 ");
@@ -108,18 +108,7 @@ longitude = {Lon + 0.01}
             d.CentreLongitude = Lon;
             MapSession.Open(new TerrainMap(d, new FlatHeightSource(0f)), "Real");
 
-            var files = new Dictionary<string, string>
-            {
-                ["assets/a/asset.toml"] = Span("a", Lat + HalfSpan, 30.0),
-                ["assets/b/asset.toml"] = Span("b", Lat - HalfSpan, 90.0), // the taller one draws more visitors
-                ["assets/tower/asset.toml"] = Tower,
-                ["assets/bench/asset.toml"] = Bench,
-            };
-            foreach (string id in new[] { "a", "b", "tower", "bench" }) files[$"assets/{id}/model.glb"] = "glb";
-            m_Package = ModPackage.FromMemory(Manifest, files);
-            var errors = new List<string>();
-            AssetCatalog.Use(AssetCatalog.Build(new[] { m_Package }, errors));
-            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Spans("core.motorway");
 
             var problems = new List<string>();
             Blueprint blueprint = Blueprint.Parse(TwoSpans, problems, fromPackage: true);
@@ -131,6 +120,31 @@ longitude = {Lon + 0.01}
             BlueprintCatalog.Current = catalog;
         }
 
+        /// <summary>
+        /// The package's assets, the two spans carrying a road of <paramref name="preset"/>: the state's motorway as the
+        /// fixture starts, or one of the city's own (<see cref="CitysSpans"/>). Who owns what a landmark carries builds
+        /// it and pays it (#1665).
+        /// </summary>
+        void Spans(string preset)
+        {
+            m_Package?.Dispose();
+            var files = new Dictionary<string, string>
+            {
+                ["assets/a/asset.toml"] = Span("a", Lat + HalfSpan, 30.0, preset),
+                ["assets/b/asset.toml"] = Span("b", Lat - HalfSpan, 90.0, preset), // the taller one draws more visitors
+                ["assets/tower/asset.toml"] = Tower,
+                ["assets/bench/asset.toml"] = Bench,
+            };
+            foreach (string id in new[] { "a", "b", "tower", "bench" }) files[$"assets/{id}/model.glb"] = "glb";
+            m_Package = ModPackage.FromMemory(Manifest, files);
+            var errors = new List<string>();
+            AssetCatalog.Use(AssetCatalog.Build(new[] { m_Package }, errors));
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+        }
+
+        /// <summary>The two spans carry an avenue of the city's: the landmark is the city's to build and to pay.</summary>
+        void CitysSpans() => Spans("core.avenue");
+
         [TearDown]
         public void TearDown()
         {
@@ -139,6 +153,7 @@ longitude = {Lon + 0.01}
             Core.Setup.GameSetup.Current = m_Setup;
             AssetCatalog.Use(null);
             m_Package.Dispose();
+            m_Package = null;
             MapSession.Close();
             m_World.Dispose();
         }
@@ -758,6 +773,7 @@ longitude = {Lon + 0.01}
         [Test]
         public void ProposedItIsBuiltAtItsRealPlaceForItsBuildPrice()
         {
+            CitysSpans();
             Hold(Prices);
             Core.Economy.MunicipalBudget budget = City(10_000_000_00);
             Assert.That(PlaceBlueprintCommand.IsOnThisMap(Key), Is.True);
@@ -770,6 +786,7 @@ longitude = {Lon + 0.01}
             Assert.That(place.Proposed, Is.True);
             Assert.That(place.Placed, Is.EqualTo(2));
             Assert.That(place.CostCents, Is.EqualTo(2_500_000_00));
+            Assert.That(place.Payer, Is.EqualTo(Core.Transport.TransportOwner.Municipal));
             Assert.That(budget.BalanceCents, Is.EqualTo(7_500_000_00));
             Assert.That(budget.Current.Expenses[PlaceBlueprintCommand.BuildLine], Is.EqualTo(2_500_000_00));
 
@@ -807,6 +824,7 @@ longitude = {Lon + 0.01}
         [Test]
         public void ShortOfMoneyItIsRefusedWithTheSentenceTheWaysOutAnswer()
         {
+            CitysSpans();
             Hold(Prices);
             Core.Economy.MunicipalBudget budget = City(1_000_000_00);
             string why = PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price);
@@ -856,6 +874,93 @@ longitude = {Lon + 0.01}
             Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Is.Null);
             Assert.That(price, Is.EqualTo(0), "a price of nothing");
             Assert.That(Propose(3).Placed, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ALandmarkOnTheStatesMotorwayIsTheStatesToBuildAndToPay()
+        {
+            // Decided 25 Dec 2026 (#1665): the owner of what a landmark carries builds it and pays it.
+            Hold(Prices);
+            BlueprintEntry bridge = BlueprintCatalog.Current.Find(Key);
+            Assert.That(PlaceBlueprintCommand.OwnerOf(bridge, out bool rail), Is.EqualTo(Core.Transport.TransportOwner.State));
+            Assert.That(rail, Is.False);
+            Assert.That(PlaceBlueprintCommand.StatePermission(bridge), Is.EqualTo(Core.Politics.Permissions.StateRoads));
+            Assert.That(new PlaceBlueprintCommand(Key, true).PermissionIn(Em), Is.EqualTo(Core.Politics.Permissions.StateRoads), "proposing it is the state's");
+            Assert.That(new PlaceBlueprintCommand(Key).PermissionIn(Em), Is.EqualTo(Core.Politics.Permissions.PropsPlace), "a new game's own is nobody's proposal");
+            Assert.That(LobbyForLandmarkCommand.TargetOf(bridge), Is.EqualTo(Core.Politics.PoliticsWorld.LandmarkTarget));
+            Assert.That(LobbyForLandmarkCommand.PlaceOf(Key, out Core.Economy.MapPoint at), Is.True);
+            Assert.That((at.X, at.Z), Is.EqualTo((0, 0)), "the middle of its two spans");
+
+            // The city's money is not what builds it: with none in hand the state's office still does, and the state pays.
+            Core.Economy.MunicipalBudget budget = City(0);
+            double before = Core.GameSession.StateRoadSpent;
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out long price), Is.Null);
+            Assert.That(price, Is.EqualTo(2_500_000_00));
+
+            // Through one of its pieces, whose permission is the city's, it is refused.
+            var piece = new PlaceAssetsCommand("test.spans/a", new float2(500f, 500f), 0f);
+            piece.Apply(Em, 1);
+            Assert.That(piece.Placed, Is.EqualTo(0));
+            Assert.That(piece.Reason, Does.Contain("the state's to build"));
+
+            PlaceBlueprintCommand place = Propose();
+            Assert.That(place.Placed, Is.EqualTo(2), place.Reason);
+            Assert.That(place.Payer, Is.EqualTo(Core.Transport.TransportOwner.State));
+            Assert.That(place.CostCents, Is.EqualTo(2_500_000_00));
+            Assert.That(budget.BalanceCents, Is.EqualTo(0), "nothing leaves the city's budget");
+            Assert.That(Core.GameSession.StateRoadSpent - before, Is.EqualTo(2_500_000.0).Within(0.01), "the state's total has it");
+
+            // A landmark that carries nothing is the city's own.
+            TowerOnAHill(TowerPad, Prices);
+            BlueprintEntry tower = BlueprintCatalog.Current.Find(TowerKey);
+            Assert.That(PlaceBlueprintCommand.OwnerOf(tower, out _), Is.EqualTo(Core.Transport.TransportOwner.Municipal));
+            Assert.That(PlaceBlueprintCommand.StatePermission(tower), Is.Null);
+            Assert.That(new PlaceBlueprintCommand(TowerKey, true).PermissionIn(Em), Is.EqualTo(Core.Politics.Permissions.PropsPlace));
+        }
+
+        [Test]
+        public void TheCitysOwnBridgeIsTheCitys()
+        {
+            CitysSpans();
+            Hold(Prices);
+            BlueprintEntry bridge = BlueprintCatalog.Current.Find(Key);
+            Assert.That(PlaceBlueprintCommand.OwnerOf(bridge, out _), Is.EqualTo(Core.Transport.TransportOwner.Municipal));
+            Assert.That(new PlaceBlueprintCommand(Key, true).PermissionIn(Em), Is.EqualTo(Core.Politics.Permissions.PropsPlace));
+            Assert.That(new LobbyForLandmarkCommand(Key, 1_000).Validate(), Is.Null);
+            Assert.That(new LobbyForLandmarkCommand(Key, 10_001).Validate(), Is.Not.Null);
+            Assert.That(new LobbyForLandmarkCommand(null).Validate(), Is.Not.Null);
+        }
+
+        [Test]
+        public void TheStateBuildsTheLandmarkItGrantedAndPaysIt()
+        {
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(0);
+            double before = Core.GameSession.StateRoadSpent;
+            var works = new StateLandmarkCommand(Key);
+            Assert.That(works.Validate(), Is.Null);
+            Assert.That(works.Permission, Is.EqualTo(Core.Politics.Permissions.StateRoads));
+            Assert.That(works.PayloadId, Is.EqualTo("state.landmark"));
+
+            // Kept with a waiting request, it comes back the same.
+            var bytes = new System.IO.MemoryStream();
+            using (var o = new System.IO.BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) works.WritePayload(o);
+            bytes.Position = 0;
+            var back = (StateLandmarkCommand)Core.Politics.ProposalPayloads.Reader("state.landmark")(new System.IO.BinaryReader(bytes));
+            Assert.That(back.Key, Is.EqualTo(Key));
+
+            back.Apply(Em, 1);
+            Assert.That(back.Reason, Is.Null);
+            Assert.That(back.Placed, Is.EqualTo(2));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key));
+            Assert.That(budget.BalanceCents, Is.EqualTo(0));
+            Assert.That(Core.GameSession.StateRoadSpent - before, Is.EqualTo(2_500_000.0).Within(0.01));
+
+            // It stands once: granted again, the state cannot build it and says why.
+            var again = new StateLandmarkCommand(Key);
+            again.Apply(Em, 2);
+            Assert.That(again.Placed, Is.EqualTo(0));
+            Assert.That(again.Reason, Is.Not.Null);
         }
 
         [Test]

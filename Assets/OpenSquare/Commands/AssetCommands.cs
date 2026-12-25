@@ -134,7 +134,7 @@ namespace OpenSquare.Commands
             if (AsBuilt || Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
             Core.Blueprints.BlueprintEntry own = Core.Blueprints.LandmarkBlueprints.Current.Of(AssetId);
             if (own?.Blueprint == null) return false;
-            whole = new PlaceBlueprintCommand(own.Key, true);
+            whole = new PlaceBlueprintCommand(own.Key, true) { ThroughAPiece = true };
             return true;
         }
 
