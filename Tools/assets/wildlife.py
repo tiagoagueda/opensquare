@@ -22,8 +22,11 @@ Conventions
     wingtip-l, -r     the outer wing, nested in its wing at the wrist; flaps about Z after it
     tail-fin          a fish's or a crocodile's tail, at its root; sweeps about Y
     fluke             a whale's, dolphin's or seal's tail, at its root; beats about X
+                      (also a swimming beaver's flat tail and a jellyfish's hanging arms)
     flipper-l, -r     at the shoulder; beats about Z
   "l" is +X, the animal's left as it faces +Z.
+  A school of fish has a tail-fin for each fish: give each its own phase. A penguin's wings hang down at rest and only
+  swing outwards. A wader's feet (heron, flamingo) are a little below y = 0, on the bottom of the shallows.
 - Ids start with animal-. Another pose is a model of its own (animal-gull-standing), registered with pose_of.
 
 Writes the package the same way as the other generators: true 1:1 metric scale, sizes measured from the model, the
