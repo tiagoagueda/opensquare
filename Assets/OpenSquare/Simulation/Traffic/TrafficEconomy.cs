@@ -564,12 +564,12 @@ namespace OpenSquare.Simulation.Traffic
                     // Real road links only: the lorry that brings a ship's oil in comes from the port, not from beyond the map.
                     if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now))
                     {
-                        Boards?.Invoke(shipment.Id, GoodOf(shipment.Good)?.Id, load.MassKg);
+                        Boards?.Invoke(shipment.Id, GoodOf(shipment.Good), load.MassKg);
                         continue;
                     }
 
                     if (Shuttle == null || !Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
-                    else Boards?.Invoke(shipment.Id, GoodOf(shipment.Good)?.Id, load.MassKg);
+                    else Boards?.Invoke(shipment.Id, GoodOf(shipment.Good), load.MassKg);
                 }
 
                 if (byRoad.Count == 0) return;

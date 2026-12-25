@@ -26,6 +26,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "road.low-traffic", Group = "Roads", Order = 0, Name = "Low-traffic neighbourhood: keep through traffic out", Icon = IconKind.Road, LucideIcon = "trees",
+                PutsUpBuildings = () => false,
                 IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.LowTraffic,
                 Toggle = () => road.SetMode(road.CurrentMode == RoadTool.Mode.LowTraffic ? RoadTool.Mode.None : RoadTool.Mode.LowTraffic),
                 Hint = () => road.Hint(),

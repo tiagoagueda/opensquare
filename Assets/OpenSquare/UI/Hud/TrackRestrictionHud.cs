@@ -28,6 +28,7 @@ namespace OpenSquare.UI
             {
                 Id = "track.restriction", Group = Group, Order = 2, Name = "Speed restriction: paint a speed limit over railway track",
                 Icon = IconKind.Train, LucideIcon = "gauge",
+                PutsUpBuildings = () => false,
                 IsActive = Active,
                 Toggle = () =>
                 {

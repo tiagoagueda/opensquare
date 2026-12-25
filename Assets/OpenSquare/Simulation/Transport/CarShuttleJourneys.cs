@@ -60,14 +60,14 @@ namespace OpenSquare.Simulation.Transport
         public DeliveryVehicle Vehicle;
         public float HandlingSeconds;
 
-        /// <summary>What a rolling road's lorry (#1363) sets out with, for the vehicle it drives to the terminal as; not saved.</summary>
-        public GoodDef SetsOutWith;
-
         /// <summary>A coach: its line and its place in the line's runs.</summary>
         public int CoachLine, CoachRun;
 
-        /// <summary>A lorry: the id of its good and its own kilograms, for its card (#1363). Not saved: empty and 0 in a loaded game.</summary>
-        public string Good;
+        /// <summary>
+        /// A lorry: its good and its own kilograms, for its card (#1363). A rolling road's has its good from the start, for the
+        /// vehicle it drives to the terminal as. Not saved: null and 0 in a loaded game.
+        /// </summary>
+        public GoodDef Good;
         public long LoadKg;
     }
 
@@ -197,7 +197,7 @@ namespace OpenSquare.Simulation.Transport
             m_Journeys[j.Ticket] = j;
             if (!fromBeyond)
             {
-                int agent = Drive(from, gate, tick, j.SetsOutWith != null ? TrafficFreightCarrier.ProfileOf(j.SetsOutWith, j.Vehicle) : ProfileOf(j));
+                int agent = Drive(from, gate, tick, j.Good != null ? TrafficFreightCarrier.ProfileOf(j.Good, j.Vehicle) : ProfileOf(j));
                 if (agent >= 0)
                 {
                     j.Leg = ShuttleLeg.ToTerminal;
@@ -249,7 +249,7 @@ namespace OpenSquare.Simulation.Transport
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds, SetsOutWith = good,
+                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds, Good = good,
             }, shuttles, firm, gate, quote.DriveThereSeconds, import, tick);
         }
 

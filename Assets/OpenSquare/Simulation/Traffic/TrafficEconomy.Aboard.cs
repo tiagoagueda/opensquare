@@ -13,8 +13,8 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// Told of each lorry that went by car shuttle or rolling road instead of the road, right after it was taken: its
-        /// shipment, the good's id (null when it is not known) and its own kilograms. For its card alone.
+        /// shipment, its good (null when it is not known) and its own kilograms. For its card alone.
         /// </summary>
-        public Action<long, string, long> Boards { get; set; }
+        public Action<long, GoodDef, long> Boards { get; set; }
     }
 }

@@ -74,9 +74,9 @@ namespace OpenSquare.UI
         // lorry may be; one bound beyond the map shows nothing.
         static void Add(ShuttleJourney j)
         {
-            if (!string.IsNullOrEmpty(j.Good))
+            if (j.Good != null && j.LoadKg > 0)
             {
-                s_Load.Add((j.Good, j.LoadKg));
+                s_Load.Add((j.Good.Id, j.LoadKg));
                 return;
             }
 

@@ -17,7 +17,8 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Whether a tool puts up buildings, zones land for them or lays roads or tracks: not one that plans, paints, plants or
-        /// shapes the ground. The props menu has landmarks too, so its tools say so themselves (<see cref="HudTool.PutsUpBuildings"/>).
+        /// shapes the ground. The props menu has landmarks too, and the roads and tracks menus tools that
+        /// only paint orders, so those say so themselves (<see cref="HudTool.PutsUpBuildings"/>).
         /// </summary>
         public static bool Builds(HudTool tool) =>
             WorksOnTheMap(tool) && (tool.PutsUpBuildings?.Invoke() ?? !(tool.Group is "City" or "Planning" or "Plugins" or "Props" or "Road markings" or "Surfaces" or "Terrain"));
