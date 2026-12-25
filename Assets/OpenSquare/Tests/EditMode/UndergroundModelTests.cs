@@ -220,8 +220,8 @@ namespace OpenSquare.Tests
             Assert.That(plan.Estimate(DigMethod.CutAndCover).Feasible, Is.False, "a 27 m floor is too deep to dig from above");
             Assert.That(plan.Recommended, Is.EqualTo(DigMethod.TunnelBoring));
             DigEstimate tbm = plan.Estimate(DigMethod.TunnelBoring);
-            // 3 km of 10 m bore at 800 €/m³ plus 12 M€ setup: 188 M€ + 12 M€.
-            double perMetre = System.Math.PI * 25.0 * 800.0;
+            // 3 km of 10 m bore at 550 €/m³ (#1679) plus 12 M€ setup: 130 M€ + 12 M€.
+            double perMetre = System.Math.PI * 25.0 * 550.0;
             Assert.That(tbm.CostCents / 100.0, Is.EqualTo(3000.0 * perMetre + 12_000_000.0).Within(3000.0 * perMetre * 0.001));
             Assert.That(tbm.Days, Is.EqualTo(120 + 200));
         }
