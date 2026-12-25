@@ -35,7 +35,7 @@ class Groups(unittest.TestCase):
         packs = [Pack(i) for i in sorted(os.listdir(bw.PACKAGES)) if os.path.isdir(os.path.join(bw.PACKAGES, i, "assets"))]
         groups = bw.grouped(packs)
         self.assertEqual(sorted(p.id for _, _, members in groups for p in members), [p.id for p in packs])
-        self.assertEqual([p.id for g, _, members in groups if g == "Other" for p in members], ["core.nature"])
+        self.assertEqual([p.id for g, _, members in groups if g == "Other" for p in members], [])
         shipped = set(os.listdir(bw.PACKAGES))
         self.assertEqual([i for g in bw.GROUPS for i in g[2] if i not in shipped], [], "named but not shipped")
 

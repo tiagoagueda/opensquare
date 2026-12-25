@@ -61,6 +61,8 @@ GROUPS = [
      [], "core.region-"),
     ("Playing-style rewards", "What the achievements of transit, green and walkable cities unlock: a landmark and three street pieces each.",
      ["core.style-rewards"], None),
+    ("Nature", "Wild and planted trees, bushes and rocks, and the wild animals of land, water and air.",
+     ["core.nature", "core.wildlife"], None),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"], None),
 ]

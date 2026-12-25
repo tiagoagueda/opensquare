@@ -25,7 +25,9 @@ Conventions
   size for a grown tree (the game scales it down while young).
 - Seasonal looks are separate models (wild-oak, wild-oak-autumn,
   wild-oak-winter), variants of the summer one; evergreens have one look.
-- Universal: nothing here belongs to one country.
+- Universal here: the plants of the Americas, Oceania and the cold north are in
+  nature_west.py, those of Asia, the Middle East and Africa in nature_east.py
+  (#964). A species of one region carries regions=[...].
 
 Writes Assets/StreamingAssets/Packages/core.nature/ like the other
 generators: true 1:1 metric scale, sizes measured from the model, the same

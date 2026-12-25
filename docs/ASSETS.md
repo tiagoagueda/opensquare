@@ -2048,7 +2048,7 @@ names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and I
 
 - Each tree carries `climates = [...]`, the climate types it grows in (`ClimateCatalog`'s seven,
   #595). The map's climate picks the species.
-- Region packs do not bring their own trees.
+- Species of one world region are here too, with `regions`; the region packs of wave 15 brought seven of their own.
 - **The first new species** fill the missing climates: tropical, desert, boreal, eucalyptus,
   bamboo and shrubs.
 - **Animals** come in a later wave: birds, then livestock in fields, with simple motion.
@@ -3671,17 +3671,54 @@ Each has a review page and tests like the other packs.
 `core.nature` (`Tools/assets/nature.py`) holds what grows wild on every
 map's woods, heath, marsh and bare rock, drawn by the thousand
 (`WoodsPresenter`, [MAPS.md](MAPS.md) "Woods drawn"), so each model is
-low-poly (24 to about 220 triangles): wild spruce, Scots pine and juniper;
+low-poly (24 to about 260 triangles): wild spruce, Scots pine and juniper;
 oak, beech and birch, each with `-autumn` and `-winter` looks (`season`,
 `variant_of`); holm oak, eucalyptus, laurel, a rainforest tree, a wild palm
 and an acacia; heather and gorse, scrub, a desert saltbush and reeds; a
-boulder, a rock slab and an outcrop. Universal: nothing in it belongs to one
-country. The same script writes the package's `vegetation/*.toml`, the seven
+boulder, a rock slab and an outcrop.
+
+Two modules add more (issue #964). `nature_west.py`: larch with its seasons,
+silver fir, hazel, bilberry and tall grass for every map; Douglas fir, giant
+sequoia, sugar maple, aspen, live oak, saguaro, Joshua tree and sagebrush
+(North America); yellow ipê, kapok, araucaria, prickly pear, agave and
+bougainvillea (Latin America); banksia, ghost gum, grass tree, tree fern and
+bottlebrush (Oceania). `nature_east.py`: mangrove (in tropical marshes),
+bamboo, banana, oleander, thorn bush and desert tussock for every map; ginkgo,
+Japanese maple, Japanese cedar, weeping willow, camphor and azalea (East
+Asia); banyan, neem, mango, flame tree, teak and hibiscus (South Asia);
+frangipani, dipterocarp and sugar palm (South-East Asia); cedar of Lebanon,
+ghaf and pomegranate (Middle East); fever tree, candelabra euphorbia, quiver
+tree, protea and papyrus (Africa). A species of one part of the world carries
+`regions` and is placed by hand; the biomes, which know only the climate, name
+the general ones. The same script writes the package's `vegetation/*.toml`, the seven
 biomes that say which of these stand for each climate's conifers,
 broadleaves, lone trees, shrubs, reeds and rocks; a package may add its own
 biomes or replace one by its id. (The shapes of the ground by climate, `landforms/*.toml`, work the
 same way: [MAPS.md](MAPS.md) "Landforms by climate and rock", issue #961.) They are props too, so a player may place
 them by hand. Tests: `NaturePackTests`, `VegetationTests`.
+
+## Wildlife
+
+`core.wildlife` (`Tools/assets/wildlife.py`, issue #1690) holds 98 models of
+wild animals: on land (`wildlife_land.py`: deer, boar, fox, wolf and bear, and
+each region's own, such as moose, jaguar, giraffe, dromedary, tiger, panda and
+kangaroo), in fresh and salt water (`wildlife_water.py`: ducks, otters,
+crocodiles, fish, dolphins, whales, seals, turtles, penguins) and in the air
+(`wildlife_air.py`: gulls, pigeons, crows, storks, birds of prey, parrots,
+bats, a flock). The game does not draw them yet.
+
+- They are `prop`s whose id starts with `animal-`, which keeps them out of the
+  props menu (`AssetCatalog.AnimalPrefix`): they live on the map by themselves.
+- `fauna/<id>.toml` says where each lives: `habitats` (land, fresh-water,
+  salt-water, air), `climates` (the biomes of `core.nature`), `covers`,
+  `regions` (none: everywhere its climate is), `group` (fewest and most seen
+  together), `speed_mps`, `head_down_deg` (how far the head pitches before the
+  muzzle meets the ground) and `pose_of` (a standing or swimming pose of
+  another).
+- Moving parts are nodes named for what they are: `arm-l`/`arm-r` (front legs),
+  `leg-l`/`leg-r`, `head`, `tail`, `wing-l`/`wing-r` with `wingtip-l`/`wingtip-r`
+  nested in them, `tail-fin`, `fluke`, `flipper-l`/`flipper-r`. The generator's
+  docstring gives each one's axis and the exceptions.
 
 ## The base game's creatures
 
