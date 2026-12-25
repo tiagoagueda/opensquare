@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;

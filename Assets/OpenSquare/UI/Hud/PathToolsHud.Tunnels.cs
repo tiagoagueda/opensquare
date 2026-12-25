@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;

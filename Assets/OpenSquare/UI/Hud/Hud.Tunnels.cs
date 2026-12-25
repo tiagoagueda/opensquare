@@ -1,5 +1,6 @@
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Roads;
@@ -39,7 +40,7 @@ namespace OpenSquare.UI
         /// <summary>What the road tool's tunnel is for, with the road or track in hand.</summary>
         static TunnelUse UseInHand() => RoadTool.Section == null ? TunnelUse.Road : UndergroundTunnels.UseOf(RoadTool.Section);
 
-        static bool TunnelRowShown(RoadTool road, string row) => RoadRowShown(row, road.CurrentMode, RoadTool.Vertical, DeckInHand());
+        static bool TunnelRowShown(RoadTool road, string row) => RoadRowShown(row, road.CurrentMode, RoadTool.Vertical, deckInHand: false);
 
         static void RegisterTunnelOptions(RoadTool road)
         {
