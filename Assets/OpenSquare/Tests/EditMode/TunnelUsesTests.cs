@@ -104,5 +104,41 @@ namespace OpenSquare.Tests
             Assert.That(TunnelUpkeep.RenewalDue(19.9, rules), Is.False);
             Assert.That(TunnelUpkeep.RenewalDue(20, rules), Is.True);
         }
+
+        sealed class Uniform : IGroundModel
+        {
+            readonly DigClass m_Class;
+            public Uniform(DigClass c) { m_Class = c; }
+            public DigClass DigClassAt(float x, float z, float depth) => m_Class;
+            public float WaterTableDepth(float x, float z) => 10f;
+        }
+
+        /// <summary>Price of a level tunnel, millions of euros a kilometre.</summary>
+        static double PerKm(float length, float wet, float depth, float sea, DigClass ground, DigMethod method, TunnelUse use, float kmh, TunnelDesigner.SectionFor section, bool rail, out TunnelDesign d)
+        {
+            var route = new System.Collections.Generic.List<System.Numerics.Vector3>();
+            for (int i = 0; i <= 200; i++) route.Add(new System.Numerics.Vector3(length * i / 200f, -depth, 0f));
+            float a = (length - wet) * 0.5f, b = a + wet;
+            d = TunnelDesigner.Design(route, section, method, rail, !rail, false, new Uniform(ground),
+                (x, z) => x > a && x < b ? -sea : 0f, (x, z) => x > a && x < b ? 0f : float.NaN, use: use, speedKmh: kmh);
+            return d.CostCents / 1e8 / (length / 1000.0);
+        }
+
+        static TunnelDesigner.SectionFor Rails(RailKind kind, float length) =>
+            (shape, ground) => TunnelProfiles.Rail(kind, 2, Electrification.Overhead, RailRules.StandardGaugeMm, shape, TunnelLayout.TwinBore, length, ground);
+
+        [Test]
+        public void TunnelsCostAboutWhatRealOnesDid()
+        {
+            // Gotthard base tunnel, 57 km in hard rock: about CHF 167 million a kilometre.
+            double gotthard = PerKm(57_000f, 0f, 800f, 0f, DigClass.HardRock, DigMethod.TunnelBoring, TunnelUse.MainLine, 230f, Rails(RailKind.Heavy, 57_000f), true, out _);
+            Assert.That(gotthard, Is.InRange(90.0, 220.0), "Gotthard");
+
+            // An undersea two-lane road in rock, blasted: Norway and the Faroes, €15 to €30 million a kilometre; the game adds the EU's escape gallery, €25 million.
+            double fjord = PerKm(7_000f, 4_000f, 130f, 80f, DigClass.HardRock, DigMethod.DrillAndBlast, TunnelUse.Road, 80f,
+                (shape, ground) => TunnelProfiles.Road(new RoadTunnelNeeds { Lanes = 2, LaneWidth = 3.5f, Clearance = 5f, JetFans = true }, shape, TunnelLayout.SingleBore, 7_000f, ground), false, out TunnelDesign f);
+            Assert.That(fjord - f.Equipment.EscapeGallery * TunnelRules.Current.EscapeGalleryPerMetreCents / 1e8 / 7.0, Is.InRange(15.0, 60.0), "fjord road");
+            TestContext.WriteLine($"Gotthard {gotthard:0} M/km, fjord road {fjord:0} M/km with its gallery");
+        }
     }
 }

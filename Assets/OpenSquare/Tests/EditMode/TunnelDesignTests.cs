@@ -267,7 +267,8 @@ namespace OpenSquare.Tests
             TunnelEquipment e = Equip(2_000f, 2, false);
             Assert.That(e.CostCents, Is.GreaterThan(0));
             Assert.That(e.LoadKw, Is.GreaterThan(2_000f * 2 * Rules.LightingKwPerMetre));
-            Assert.That(e.UpkeepPerYearCents, Is.EqualTo(4_000L * Rules.UpkeepPerMetreYearCents));
+            // The bore a metre, and shares of the equipment and the entrances (#1679).
+            Assert.That(e.UpkeepPerYearCents, Is.EqualTo(4_000L * Rules.UpkeepPerMetreYearCents + (long)(e.EquipmentCents * TunnelUpkeep.EquipmentShare + e.PortalsCents * TunnelUpkeep.PortalShare)).Within(1));
         }
 
         // ------------------------------------------------------------ diving under water (#224)

@@ -46,12 +46,14 @@ namespace OpenSquare.Core.Underground
             _ => 150,
         };
 
-        public static long PerYearCents(in TunnelUpkeepBrief t, TunnelUseRules rules)
+        public static long PerYearCents(in TunnelUpkeepBrief t, TunnelUseRules rules) => PerYearCents(t, rules.UpkeepPerMetreYearCents, rules.RenewalYears);
+
+        public static long PerYearCents(in TunnelUpkeepBrief t, long perMetreYearCents, int renewalYears)
         {
             double busy = Math.Min(2.0, Math.Max(0.0, t.PerDay) / BusyPerDay(t.Use));
             double wet = 1.0 + UnderWaterExtra * Math.Max(0f, Math.Min(1f, t.UnderWaterShare));
-            double bore = t.BoreLength * (double)rules.UpkeepPerMetreYearCents * (1.0 + 0.5 * busy) * wet;
-            double overdue = Math.Max(0.0, t.EquipmentAge - rules.RenewalYears);
+            double bore = t.BoreLength * (double)perMetreYearCents * (1.0 + 0.5 * busy) * wet;
+            double overdue = Math.Max(0.0, t.EquipmentAge - renewalYears);
             double equipment = t.EquipmentCents * EquipmentShare * Math.Min(OverdueMost, 1.0 + OverdueGrowth * overdue);
             return (long)Math.Round(bore + equipment + t.PortalsCents * PortalShare);
         }

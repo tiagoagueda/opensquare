@@ -52,14 +52,16 @@ namespace OpenSquare.Core.Underground
         // Tunnel boring machine.
         public long TunnelBoringSetupCents = 1_200_000_000;                                  // machine, launch and reception shafts
         public int TunnelBoringSetupDays = 120;
-        public long[] TunnelBoringPerCubicMetreCents = { 90_000, 80_000, 150_000 };
+        // Hard rock (#1679): the Gotthard's two 9.5 m bores came to about CHF 85 000 a metre of bore, track and systems included.
+        public long[] TunnelBoringPerCubicMetreCents = { 90_000, 80_000, 90_000 };
         public float[] TunnelBoringMetresPerDay = { 12f, 15f, 6f };
         public float TunnelBoringMinCoverDiameters = 1f;
 
         // Drill and blast.
         public long DrillAndBlastSetupCents = 100_000_000;
         public int DrillAndBlastSetupDays = 20;
-        public long[] DrillAndBlastPerCubicMetreCents = { 0, 70_000, 55_000 };               // no blasting in soil
+        // #1679: between Norway's finished road tunnels (NOK 150 000 to 300 000 a metre) and the Lötschberg's (some CHF 50 000 a metre of bore).
+        public long[] DrillAndBlastPerCubicMetreCents = { 0, 45_000, 28_000 };               // no blasting in soil
         public float[] DrillAndBlastMetresPerDay = { 0f, 4f, 5f };
         public float DrillAndBlastMinCoverDiameters = 0.5f;
 

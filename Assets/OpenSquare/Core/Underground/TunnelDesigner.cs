@@ -85,7 +85,7 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public static TunnelDesign Design(IReadOnlyList<Vector3> route, SectionFor sections, DigMethod? method, bool rail, bool twoWayBore,
             bool hardShoulder, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
-            DigRates rates = null, TunnelRules rules = null)
+            DigRates rates = null, TunnelRules rules = null, TunnelUse use = TunnelUse.Road, float speedKmh = 0f)
         {
             rules ??= TunnelRules.Current;
             ground ??= GroundModel.Current;
@@ -110,6 +110,8 @@ namespace OpenSquare.Core.Underground
                 UnderWater = design.Dig.LengthUnderWater,
                 Section = design.Section,
                 Rail = rail,
+                Use = use,
+                SpeedKmh = speedKmh,
                 TwoWayBore = twoWayBore && design.Section.Bores < 2,
                 HardShoulder = hardShoulder,
                 Grade = SteepestGrade(route),

@@ -99,10 +99,12 @@ namespace OpenSquare.Core.Underground
         /// as <see cref="TunnelDesigner.Design"/> builds it.
         /// </summary>
         public static TunnelBrief Brief(IReadOnlyList<Vector3> route, in TunnelSection section, bool rail, bool twoWayBore, bool hardShoulder,
-            Func<float, float, float> surface, Func<float, float, float> water)
+            Func<float, float, float> surface, Func<float, float, float> water, TunnelUse use = TunnelUse.Road, float speedKmh = 0f)
         {
             var brief = new TunnelBrief
             {
+                Use = use,
+                SpeedKmh = speedKmh,
                 Section = section,
                 Rail = rail,
                 TwoWayBore = twoWayBore && section.Bores < 2,
