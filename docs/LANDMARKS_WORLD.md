@@ -159,10 +159,10 @@ Every figure was read on 8 December 2026:
 | 155 | Akashi Kaikyō Bridge (suspension) ★ (done, `core.landmarks-jp`; three pieces; the approach viaducts are left for #925) | Kobe–Awaji | JP | 3 911 m, main span 1 991 m, towers 282.8 m | bridge | 1998 | road: Kobe-Awaji-Naruto Expressway, motorway 3 + 3 lanes |
 | 156 | Rainbow Bridge (two decks) † | Tokyo | JP | 798 m, main span 570 m, towers 127 m | bridge | 1993 | upper deck: Shuto Expressway 11, 2 + 2 lanes; lower deck: road 2 + 2 lanes, the Yurikamome, 2 tracks tagged light rail, electrified by a rail at 600 V 50 Hz; a footway each side |
 | 157 | Great Seto Bridge (a chain of bridges and viaducts) ★ † (done, `core.landmarks-jp`; nine pieces: six bridges and the three viaducts on the islands between them; the approach viaducts at the coasts are left for #925) | Kurashiki–Sakaide | JP | 13 100 m, 9 398 m of it built (OSM); towers up to 194 m | bridge | 1988 | upper deck, road: Seto-Chuo Expressway (E30), motorway 2 + 2 lanes, 80 km/h; lower deck, rail: Honshi-Bisan line, 2 tracks, 1067 mm, 1.5 kV DC overhead, 130 km/h |
-| 158 | Himeji Castle ★ (done, `core.landmarks-jp`; the main keep) | Himeji | JP | 46.4 m (OSM) | historic | 1347 (founded) | — |
+| 158 | Himeji Castle ★ (done, `core.landmarks-jp`; seven pieces: the keeps, the Bizen-maru, the turrets and gates round them, the west bailey) | Himeji | JP | 46.4 m (OSM) | historic | 1347 (founded) | — |
 | 159 | Tōdai-ji, the Great Buddha Hall ★ (done, `core.landmarks-jp`) | Nara | JP | 48.7 m | church | 752 (the hall of 1709) | — |
 | 160 | Tō-ji, the five-storey pagoda ★ (done, `core.landmarks-jp`) | Kyoto | JP | 55 m | church | 1644 | — |
-| 161 | Tokyo Station, the Marunouchi building ★ (done, `core.landmarks-jp`) | Tokyo | JP | 36 m (OSM) | historic | 1914 | — |
+| 161 | Tokyo Station, the Marunouchi building ★ (done, `core.landmarks-jp`; three states: 1914, 1947 and 2012) | Tokyo | JP | 36 m (OSM) | historic | 1914 | — |
 | 162 | Oriental Pearl Tower ★ † (done, `core.landmarks-east-asia`) | Shanghai | CN | 468 m | transmitter_tower | 1998 (Wikidata) | — |
 | 163 | Canton Tower † | Guangzhou | CN | 600 m | transmitter_tower | 2010 | — |
 | 164 | Shanghai Tower † | Shanghai | CN | 632 m | modern | 2014 | — |

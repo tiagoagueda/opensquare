@@ -129,7 +129,7 @@ FIGURES = {
     # Japan
     "akashi-kaikyo-bridge": ("1998-04", 3400, "500 billion yen, 1998"),
     "great-seto-bridge": ("1988-04", 3000, None),
-    "himeji-castle": ("1609", 180, None),
+    "himeji-castle": ("1618", 260, None),
     "to-ji-pagoda": ("1644", 25, None),
     "todai-ji-great-buddha-hall": ("1709", 170, None),
     "tokyo-station-marunouchi": ("2012-10", 400, "50 billion yen, 2012: the restoration, most of it"),
