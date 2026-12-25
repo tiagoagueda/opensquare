@@ -65,6 +65,9 @@ namespace OpenSquare.Core.Air
             return lift;
         }
 
+        /// <summary>Whether a freighter's turn follows its goods: once a cargo shed or a freighter stand has opened. Before, no goods are counted there and its turn is the usual one.</summary>
+        public static bool WorksFreighters(AirportPlan plan) => plan != null && (plan.Cargo.ShedOpened || plan.Cargo.FreighterStandOpened);
+
         /// <summary>The freighter stands of an airport that work now.</summary>
         public static int WorkingFreighterStands(Airport airport)
         {

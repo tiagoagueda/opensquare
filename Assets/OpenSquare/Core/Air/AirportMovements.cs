@@ -206,7 +206,8 @@ namespace OpenSquare.Core.Air
 
             // Freighters on stands of their own (issue #1421) share those stands' movements, as much of them as carried goods; the others the rest.
             double freight = f.FreighterMovementsPerHour > 0 ? f.FreighterMovementsPerHour / f.MovementsPerHourOrDefault : 0, flown = freight > 0 ? AirportCargo.ShareFlown(f) : 0;
-            int freighters = freight > 0 ? all.FindAll(t => t.Design.Freighter).Count : 0;
+            bool apart = freight > 0 || f.HasFreighterStands;   // none of the passengers' movements are freighters'
+            int freighters = apart ? all.FindAll(t => t.Design.Freighter).Count : 0;
 
             // Types logged that are not offered or taken any more were heard all the same.
             int flying = all.Count;
@@ -238,7 +239,7 @@ namespace OpenSquare.Core.Air
             {
                 AircraftType t = all[i];
                 double each = i < flying ? 0.5 / flying : 0;   // half the movements are take-offs, half landings
-                if (freight > 0 && i < flying) each = t.Design.Freighter ? 0.5 * freight * flown / freighters : 0.5 * (1 - freight) / (flying - freighters);
+                if (apart && i < flying) each = t.Design.Freighter ? 0.5 * freight * flown / freighters : 0.5 * (1 - freight) / (flying - freighters);
                 double takeOffs = each / Sharing(f, t, true), landings = each / Sharing(f, t, false);
                 for (int r = 0; r < runways; r++)
                 {

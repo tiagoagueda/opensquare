@@ -68,13 +68,16 @@ namespace OpenSquare.Core.Air
         /// <summary>The most take-offs and landings an hour of freighters on stands of their own, both together, beside <see cref="MovementsPerHour"/>: they come only as goods wait. 0: none.</summary>
         public double FreighterMovementsPerHour;
 
+        /// <summary>Whether it has stands for freighters only.</summary>
+        public bool HasFreighterStands => Stands.Exists(s => s.Use == StandUse.Freighters);
+
         /// <summary>What <see cref="FreighterMovementsPerHour"/> and the wave can carry a day, kilograms both ways (for the share of it flown, <see cref="AirportMovements"/>).</summary>
         public long FreighterKgPerDay;
 
         /// <summary>An integrator's night wave: take-offs and landings an hour, both together, in each hour of the wave (<see cref="AirportIntegrator.InWave"/>). 0: none.</summary>
         public double NightWavePerHour;
 
-        /// <summary>How long a freighter keeps its stand, seconds: its type, the stand's id, the other planes turning round, the freighters among them, and its goods. Null: as <see cref="TurnaroundSeconds"/>. Pure, not saved.</summary>
+        /// <summary>How long a freighter keeps its stand, seconds: its type, the stand's id, the other planes turning round, the freighters among them, and its goods. Null (an airport without cargo parts): as <see cref="TurnaroundSeconds"/>. Pure, not saved.</summary>
         public Func<AircraftType, int, int, int, FlightCargo, double> FreighterTurnSeconds;
     }
 
@@ -117,8 +120,8 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// Brings in an airport's freighters. The scheduled ones are looked for as often as
         /// its freighter stands turn round, slower in the quiet hours and not in banned ones
-        /// (<see cref="ArrivalShare"/>); each comes with the chance that its
-        /// load is there. A night wave's come in its hours whatever waits: most of their
+        /// (<see cref="ArrivalShare"/>); each comes with the chance that one
+        /// flight's load is there. A night wave's come in its hours whatever waits: most of their
         /// parcels only change planes here and are no goods of the city's.
         /// </summary>
         void StepFreighters(AirfieldState s, Airfield f, double seconds)
@@ -161,13 +164,14 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
-        /// The share of a freighter's load that waits for it, 0 to 1: the larger of the goods beyond the map bound for the airport
-        /// and those in its sheds, less what the freighters already there or on their way will take.
+        /// The share of one flight's load that waits for a freighter, 0 to 1: the larger of the goods beyond the map bound for the airport
+        /// and those in its sheds, less what the freighters already there or on their way will take. Not of the loads of all the flights
+        /// a drawn plane stands for: a small airport's goods would never be as many before they are sent on by road.
         /// </summary>
         double LoadShare(long airfieldId, AircraftType type)
         {
-            long room = AirportCargo.HoldKg(type.Design) * Math.Max(1, StandsFor);
-            if (room <= 0 || airfieldId <= 0 || airfieldId > int.MaxValue) return 0;
+            long load = AirportCargo.HoldKg(type.Design);
+            if (load <= 0 || airfieldId <= 0 || airfieldId > int.MaxValue) return 0;
             long outbound = AirFreight.Current.Waiting((int)airfieldId, false, AirCargoOffer.Freighter)?.TotalKg ?? 0;
             foreach (Aircraft a in m_Aircraft)
             {
@@ -176,7 +180,7 @@ namespace OpenSquare.Core.Air
             }
 
             long inbound = AirFreight.Current.Waiting((int)airfieldId, true, AirCargoOffer.Freighter)?.TotalKg ?? 0;
-            return Math.Max(0, Math.Min(1, Math.Max(inbound, outbound) / (double)room));
+            return Math.Max(0, Math.Min(1, Math.Max(inbound, outbound) / (double)load));
         }
 
         /// <summary>The freighters of an airport at their stands, other than <paramref name="except"/>.</summary>

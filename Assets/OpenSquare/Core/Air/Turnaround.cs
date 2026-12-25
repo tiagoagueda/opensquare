@@ -212,7 +212,7 @@ namespace OpenSquare.Core.Air
 
             // Deplane, then clean.
             double deplaneMin = pax > 0 ? pax / (doors * outRate) + bus : 0;
-            double deplaneWait = contact || d.Freighter ? 0 : Wait(s.Stand == StandKind.Remote ? GroundPool.Bus : GroundPool.Stairs, deplaneMin, s.Stand == StandKind.Remote ? Math.Max(1, (int)Math.Ceiling(pax / 110)) : 1);
+            double deplaneWait = contact || (d.Freighter && s.Freight.HasValue) ? 0 : Wait(s.Stand == StandKind.Remote ? GroundPool.Bus : GroundPool.Stairs, deplaneMin, s.Stand == StandKind.Remote ? Math.Max(1, (int)Math.Ceiling(pax / 110)) : 1);
             double deplaneStart = equipIn + deplaneWait, deplaneEnd = deplaneStart + deplaneMin;
             plan.Steps.Add(new TurnStep(TurnTask.Deplane, deplaneStart, deplaneEnd, deplaneWait));
 

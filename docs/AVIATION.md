@@ -723,7 +723,8 @@ the goods it brought and takes (`Turnaround.FreightWork`): full both ways it is
 `cargo.freighter_turn_min_narrow` or `_wide` (75 or 150 minutes), with less its
 share of that, but never under its fuelling, and never faster than the airport's
 cargo buildings pass the tonnes over their front, which the freighters at their
-stands share.
+stands share. Before the first cargo shed or freighter stand has opened it is
+the turn it always was.
 
 ### Ground handling (issue #1417 follow-up)
 
@@ -867,7 +868,7 @@ they hold:
 - a pipeline or rack that does not come within 80 m of a farm brings nothing
   and warns; a farm with neither warns "it will run dry".
 - **rail** (issue #1421, `Core/Air/AirportFuelRail.cs`): every tank rack for
-  oil of a working freight terminal (#1363) within `cargo.rail_fuel_rack_m`
+  oil of a working freight terminal (#1363; not a firm's own siding) within `cargo.rail_fuel_rack_m`
   (500 m) of a farm, its positions at 78 m³ an hour over the terminal's
   opening hours; or, with no rack near, a railway that runs within 80 m of the
   farm and is joined to a line that leaves the map: one position's worth over
@@ -1557,8 +1558,8 @@ first freighter stand has opened; from then on passengers or freighters. A
 freighter must fit a freighter stand, and the runway, the fire cover and the
 fuel ask of it what they ask of every plane. Freighters are looked for as often
 as their stands turn round (`Airfield.FreighterMovementsPerHour`), fewer in the
-quiet hours; each comes with the chance that its load waits, so none comes for
-nothing. An airport with freighter stands only flies those alone. Their draws
+quiet hours; each comes with the chance that one flight's load waits, so none
+comes for nothing. An airport with freighter stands only flies those alone. Their draws
 are their own: the passenger planes of an airport without freighter stands come
 as they did.
 
@@ -1794,8 +1795,8 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   shaped for station parts to adopt once #1362 builds them; the fuel's
   barge supply (#1420) waits for #1363's berths.
 - Air cargo (#1421): the parts, their rules, checks and capacity and the
-  freighters are there; its tools and its trade are not yet. The game has one
-  freighter, a wide-body: a freighter stand below code E stays empty.
+  freighters are there; its tools and its trade are not yet. A
+  freighter stand stays empty while no freighter on offer fits its letter.
 - The de-icing pad and the RNAV procedure have no model, so their tiles show a
   pictogram.
 - A standing runway end's declared approach cannot be changed; the runway

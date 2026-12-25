@@ -226,6 +226,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASmallAirportsGoodsFlyBeforeTheyAreSentOnByRoad()
+        {
+            // 100 t a calendar day (an hour of the planes' clock), three days of it at most: the trade sends older goods by road.
+            var trade = new Trade();
+            AirFreight.Current = trade;
+            Airfield f = Field(4);
+            f.MovementsPerHour = 0;   // no holds of passenger planes to take them
+            f.FreighterMovementsPerHour = 0.75;   // as one code E stand
+            var t = new AirTraffic { Seed = 6, StandsFor = 24 };
+            long made = 0, flown = 0;
+            var freighters = new HashSet<int>();
+            for (int day = 0; day < 30; day++)
+            {
+                trade.OutKg = Math.Min(300_000, trade.OutKg + 100_000);
+                made += 100_000;
+                Run(t, f, 3600, () =>
+                {
+                    foreach (Aircraft a in t.Aircraft)
+                    {
+                        if (a.Type.Design.Freighter && a.Cargo.Stage == CargoStage.Outbound && freighters.Add(a.Id)) flown += a.Cargo.Load.TotalKg;
+                    }
+                });
+            }
+
+            Assert.That(freighters.Count, Is.GreaterThan(5));
+            Assert.That(flown, Is.GreaterThan(made / 2));
+        }
+
+        [Test]
+        public void PassengersComeOnceACargoOnlyAirportHasStandsForThem()
+        {
+            Airfield f = Field(4);
+            f.MovementsPerHour = 0;
+            var t = new AirTraffic { Seed = 5, ArrivalShare = id => 0.3 };   // quiet hours, when most looks bring nobody
+            Run(t, f, 2 * 3600);
+            Assert.That(t.Aircraft, Is.Empty);
+            Run(t, Field(2), 6 * 3600);
+            Assert.That(t.Landings, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void ACargoOnlyAirportFliesItsFreightersAlone()
         {
             AirFreight.Current = new Trade { InKg = 100_000_000, OutKg = 100_000_000 };
@@ -436,6 +477,13 @@ namespace OpenSquare.Tests
             Assert.That(At(AirportMovements.Sources(f, Both, Curfew(CurfewScheme.NightBan, true), flat), 1), Is.EqualTo(5).Within(1e-9));
             Assert.That(At(AirportMovements.Sources(f, Both, Curfew(CurfewScheme.None, false, 8), flat), 1), Is.EqualTo(8).Within(1e-9), "a cap leaves the wave what the others do not fly");
             Assert.That(At(AirportMovements.Sources(f, Both, Curfew(CurfewScheme.NightBan, true, 3), flat), 1), Is.EqualTo(3).Within(1e-9));
+
+            // A runway with no room for freighters: the passengers' movements stay the passenger planes'.
+            Airfield full = Field();
+            full.FreighterMovementsPerHour = 0;
+            List<AirportNoiseSource> none = AirportMovements.Sources(full, Both, null, flat);
+            Assert.That(At(none, 12), Is.EqualTo(6).Within(1e-9));
+            Assert.That(none.Sum(s => s.Movements.Where(m => m.Type.Design.Freighter).Sum(m => m.TakeOffs[12] + m.Landings[12])), Is.EqualTo(0));
 
             // What was logged of the waves weighs in as the other movements do.
             AirTraffic flown = FlyANight(Curfew(CurfewScheme.NightBan, true), out Airfield g);

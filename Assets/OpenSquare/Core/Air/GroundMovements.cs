@@ -113,7 +113,7 @@ namespace OpenSquare.Core.Air
             s.Bridges = stand.Bridges;
             s.Fuel = AirportReview.FuelOf(layout.Plan, stand, airport.Today);
             s.Pools = layout.Ground?.PoolsFor(stand.Id);
-            if (goods != null && d.Freighter) s.Freight = new Turnaround.FreightWork { InT = goods.InT, OutT = goods.OutT, ShedTPerHour = AirportCargo.AirsideTonnesPerHour(layout.Plan, airport.Today, rules) };
+            if (goods != null && d.Freighter && AirportCargo.WorksFreighters(layout.Plan)) s.Freight = new Turnaround.FreightWork { InT = goods.InT, OutT = goods.OutT, ShedTPerHour = AirportCargo.AirsideTonnesPerHour(layout.Plan, airport.Today, rules) };
             return Turnaround.Work(d, s, rules);
         }
 

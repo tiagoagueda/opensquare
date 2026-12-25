@@ -73,6 +73,8 @@ namespace OpenSquare.Tests
             Assert.That(f.Stands.Single().Use, Is.EqualTo(StandUse.Any));
             Assert.That(f.Takes(Freighter), Is.True);
             Assert.That(f.FreighterMovementsPerHour, Is.EqualTo(0));
+            Assert.That(f.FreighterTurnSeconds, Is.Null, "without cargo parts its turn is what it was");
+            Assert.That(GroundMovements.TurnOf(a, passengers, Freighter.Design, null, new FlightCargo()).Minutes, Is.EqualTo(GroundMovements.TurnOf(a, passengers, Freighter.Design).Minutes));
 
             // One still being built changes nothing; the day it opens it does.
             AirportPart own = AirportCargoTests.FreighterStand(a, 100f);

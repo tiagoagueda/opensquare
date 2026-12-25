@@ -348,7 +348,7 @@ namespace OpenSquare.Core.Air
             get
             {
                 if (MovementsPerHour > 0) return MovementsPerHour;
-                if (FreighterMovementsPerHour > 0 || NightWavePerHour > 0) return 0;
+                if (FreighterMovementsPerHour > 0 || NightWavePerHour > 0 || HasFreighterStands) return 0;
                 int longest = LongestRunway;
                 if (longest < 0) return 0;
                 double perDay = Runways.Count * (double)AirLinkCapacity.MovementsPerRunwayPerDay((int)Runways[longest].Length);
@@ -1324,7 +1324,7 @@ namespace OpenSquare.Core.Air
                 {
                     if (IsShut(state.Id)) state.NextArrival = Clock + 60; // look again in a minute
                     else if (ArrivalComes(state)) TryArrival(state, f);
-                    else state.NextArrival = Clock + Math.Min(Interval(f), double.MaxValue) * (0.6 + 0.8 * Draw(state)); // a quieter hour (issue #1436)
+                    else state.NextArrival = Clock + (double.IsInfinity(Interval(f)) ? NoPassengersLookS : Interval(f)) * (0.6 + 0.8 * Draw(state)); // a quieter hour (issue #1436)
                 }
 
                 StepFreighters(state, f, seconds);   // on their own stands, and the night wave (issue #1421)

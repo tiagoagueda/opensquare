@@ -284,10 +284,11 @@ namespace OpenSquare.Core.Air
             }
 
             f.TurnaroundSeconds = (t, standId, busy) => Seconds(t, standId, busy, null);
+            f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
+            if (!AirportCargo.WorksFreighters(plan)) return;
             double shedTPerHour = AirportCargo.AirsideTonnesPerHour(plan, day);
             f.FreighterTurnSeconds = (t, standId, busy, freighters, goods) =>
                 Seconds(t, standId, busy, new Turnaround.FreightWork { InT = goods.InT, OutT = goods.OutT, ShedTPerHour = shedTPerHour, Others = freighters });
-            f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
         }
 
         /// <summary>The airport as the external connections see it (issue #223): its terminal, its runways (issue #1419), a day's passengers.</summary>

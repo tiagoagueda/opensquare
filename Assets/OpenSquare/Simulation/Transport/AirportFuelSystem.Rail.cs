@@ -29,9 +29,9 @@ namespace OpenSquare.Simulation.Transport
 
             if (farms.Count == 0) return;
             double perHour = FreightPlaceRules.Current.Of(LoadingPlaceKind.TankRack)?.CubicMetresPerHour ?? 0;
-            foreach ((Entity terminal, TerminalModel model) in FreightQueries.ModelsOf(em))
+            foreach ((Entity terminal, TerminalModel model) in FreightQueries.Any(em) ? FreightQueries.ModelsOf(em) : new List<(Entity, TerminalModel)>())
             {
-                if (!model.Connected || model.Missing != null) continue;
+                if (!model.Connected || model.Missing != null || model.Firm != 0) continue;   // a firm's own siding serves the firm
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
                 double hours = TerminalBudget.HoursPerYear(TerminalBudget.HoursOf(t.OpenMinute, t.CloseMinute, t.Days)) / 365;
                 foreach (TerminalPlace p in model.Places)
