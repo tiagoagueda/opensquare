@@ -213,7 +213,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < 3; i++)
             {
                 StockClass s = i == 0 ? StockClass.Box : i == 1 ? StockClass.Trailer : own;
-                if (s == StockClass.None || !HasWagon(s) || !AnyPlace(good, s, direction) || !StoresTake(good, s)) continue;
+                if (!TakesAs(good, s, direction)) continue;
                 if (roomKg == null || roomKg(s) > 0) return s;
                 if (first == StockClass.None) first = s;
             }

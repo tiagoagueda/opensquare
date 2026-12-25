@@ -601,7 +601,8 @@ older city stays.
 - **Danger zones** (`FreightZoneOverlay`, lines from `HazardRings`). While a freight
   tool or one that puts up buildings or lays roads or tracks is in hand
   (`ToolCoordinator.BuildsInHand`, `Hud.Builds.cs`; the props tools only with a
-  building in hand, `HudTool.PutsUpBuildings`), lines on the ground run round
+  building in hand, and not those that paint speed limits, lorry routes or
+  low-traffic neighbourhoods, `HudTool.PutsUpBuildings`), lines on the ground run round
   the sites of dangerous goods: amber at the distance to keep, red at the least
   one, one line round zones that meet. Round the part in hand run its own. With a
   part in hand the lines round the others are at the distances to that part: more
@@ -840,13 +841,16 @@ picked. Everything is a picture, its name and figures on mouse-over:
   and, for a store, which of them are at the terminal now; the placard of each UN
   class it takes, with its goods, their UN numbers and the classes it keeps far
   from; the distances to keep; and, faint, what it turns away and why: no mark for
-  dangerous goods, no sockets for chilled ones, or another sort than the tank's.
+  dangerous goods, no sockets for chilled ones, or another sort than the tank's. A
+  lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
+  a place says which goods every store for them turns away for want of a mark.
   The amber warning of a part covers the distances too, for stores as for places.
 
 A rolling road's rows say whether lorries with dangerous goods ride its trains: the
 ramp and the lorry waiting area both need the mark, and what is missing is said in
 amber. A firm's siding says which of the firm's dangerous goods go by train, amber
-when some go by lorry. The vehicle inspector shows the placards of the dangerous
+when some go by lorry, and whether a place, a wagon or a store's mark is missing.
+The vehicle inspector shows the placards of the dangerous
 goods aboard a goods train, the lorries of a rolling road's train, a delivery, and
 a lorry on its way to or from such a train (`DangerousLoadCard`).
 

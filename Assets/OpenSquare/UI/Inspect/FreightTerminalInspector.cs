@@ -146,10 +146,11 @@ namespace OpenSquare.UI
             FillPicked(view);
         }
 
-        /// <summary>The terminal's model, its parts and what is said against them, once for each edit of a terminal or a road.</summary>
+        /// <summary>The terminal's model, its parts and what is said against them, once for each edit of a terminal, a road, or a port or an airport, whose dangerous goods count too.</summary>
         void Learn(EntityManager em, Entity terminal)
         {
             uint roads = unchecked(Simulation.Roads.RoadNetworkEditor.GetVersion(em) * 31 + TransportEditor.Version(em));
+            roads = unchecked((roads * 31 + Simulation.Assets.PlacedAssets.Version(em)) * 31 + (uint)AirportEditor.Book(em).Version);
             if (m_Known == terminal && m_Version == FreightQueries.Version && m_Roads == roads) return;
             m_Known = terminal;
             m_Version = FreightQueries.Version;

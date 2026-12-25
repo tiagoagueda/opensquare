@@ -149,14 +149,30 @@ namespace OpenSquare.UI
             _ => string.Empty,
         };
 
-        /// <summary>The goods a place takes, in the catalogue's order.</summary>
-        public static List<GoodDef> TakenBy(in TerminalPlace place, IReadOnlyList<GoodDef> goods)
+        /// <summary>
+        /// The goods a place takes, in the catalogue's order. Of its terminal, when given: at one for parcels what goes as
+        /// parcels; at a lorry dock the loose goods the terminal takes, for the dock itself needs no mark; and nothing that
+        /// every store there turns away (<see cref="NoStore"/>).
+        /// </summary>
+        public static List<GoodDef> TakenBy(in TerminalPlace place, IReadOnlyList<GoodDef> goods, TerminalModel terminal = null)
         {
+            if (terminal != null && terminal.Parcels) return place.Kind is LoadingPlaceKind.ParcelPlatform or LoadingPlaceKind.GoodsDockRoad ? Of(goods, g => ParcelTraffic.ShareBp(g) > 0) : new List<GoodDef>();
+            if (terminal != null && place.Kind == LoadingPlaceKind.GoodsDockRoad) return Of(goods, g => Loose(terminal, g));
+            if (terminal != null)
+            {
+                TerminalPlace at = place;
+                return TakenBy(place, goods).FindAll(g => !terminal.LacksStoreFor(at, g));
+            }
+
             PlaceRule rule = FreightPlaceRules.Current.Of(place.Kind);
             PlaceFlags flags = place.Flags;
             TankProduct product = place.Product;
             return Of(goods, g => rule != null && rule.Takes(g, flags, product));
         }
+
+        // Whether a terminal takes a good loose, as lorries are loaded with it at a dock.
+        static bool Loose(TerminalModel terminal, GoodDef g) =>
+            StockClasses.Of(g, false) is StockClass s && (s == StockClass.General || s == StockClass.Chilled) && (terminal.TakesAs(g, s, FreightDirection.Export) || terminal.TakesAs(g, s, FreightDirection.Import));
 
         /// <summary>The goods a store keeps, with its marks; at a parcel terminal (<paramref name="parcels"/>) the ones that go as parcels.</summary>
         public static List<GoodDef> TakenBy(in TerminalStore store, IReadOnlyList<GoodDef> goods, bool parcels = false)
@@ -180,7 +196,7 @@ namespace OpenSquare.UI
             (Tank(kind) || !g.IsDangerous || (flags & PlaceFlags.DangerousGoods) != 0) && (g.Cargo != CargoClass.Refrigerated || (flags & PlaceFlags.Reefer) != 0);
 
         /// <summary>What a picked place takes: for a rack its product, how much it works, and the goods.</summary>
-        public static string Takes(in TerminalPlace place, IReadOnlyList<GoodDef> goods)
+        public static string Takes(in TerminalPlace place, IReadOnlyList<GoodDef> goods, TerminalModel terminal = null)
         {
             var lines = new List<string>();
             if (place.Product != TankProduct.None) lines.Add(Product(place.Product));
@@ -194,7 +210,7 @@ namespace OpenSquare.UI
                 if (kg > 0) lines.Add(Translations.T("Up to {0} an hour", DisplayUnits.Mass(kg / 1_000.0)));
             }
 
-            AddTaken(lines, TakenBy(place, goods));
+            AddTaken(lines, TakenBy(place, goods, terminal));
             return string.Join("\n", lines);
         }
 
@@ -220,10 +236,23 @@ namespace OpenSquare.UI
             if (taken.Count > 0) lines.Add(Translations.T("Takes: {0}", Names(taken)));
         }
 
-        /// <summary>What a place turns away that its machines could handle or that is of its sort, each with its reason and picture.</summary>
-        public static List<(string glyph, string text)> Refused(in TerminalPlace place, IReadOnlyList<GoodDef> goods)
+        /// <summary>The goods a place would take but every store for them at its terminal turns away for want of a mark; null for none.</summary>
+        public static string NoStore(in TerminalPlace place, IReadOnlyList<GoodDef> goods, TerminalModel terminal)
+        {
+            TerminalPlace at = place;
+            List<GoodDef> lacking = terminal.Parcels ? new List<GoodDef>() : Of(goods, g => terminal.LacksStoreFor(at, g));
+            // TRANSLATORS: On the card of a railway goods terminal, for a place whose goods the terminal has nowhere to keep. {0} is a list of goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
+            return lacking.Count == 0 ? null : Translations.T("Not taken: {0}. The stores for them here were built without the marks they need", Names(lacking));
+        }
+
+        /// <summary>
+        /// What a place turns away that its machines could handle or that is of its sort, each with its reason and picture;
+        /// nothing at a parcel terminal or a lorry dock, where marks change nothing.
+        /// </summary>
+        public static List<(string glyph, string text)> Refused(in TerminalPlace place, IReadOnlyList<GoodDef> goods, bool parcels = false)
         {
             var list = new List<(string, string)>();
+            if (parcels || place.Kind == LoadingPlaceKind.GoodsDockRoad) return list;
             if (place.Kind == LoadingPlaceKind.TankRack || place.Kind == LoadingPlaceKind.GasRack)
             {
                 OtherProducts(place.Product, goods, list);
@@ -288,13 +317,7 @@ namespace OpenSquare.UI
 
         // ---- the rolling road and firms' sidings ------------------------------------------------
 
-        /// <summary>Whether lorries with dangerous goods ride a terminal's rolling road: a ramp and a lorry park where they wait both have the mark.</summary>
-        public static bool RidesRollingRoad(TerminalModel terminal)
-        {
-            RollingRoadMarks(terminal, out bool ramp, out bool park, out bool _);
-            return ramp && park;
-        }
-
+        // Which of the marks they need are there, to say what is missing.
         static void RollingRoadMarks(TerminalModel terminal, out bool ramp, out bool park, out bool anyPark)
         {
             ramp = park = anyPark = false;
@@ -307,12 +330,12 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <summary>Whether they do, and what is missing.</summary>
+        /// <summary>Whether lorries with dangerous goods ride a terminal's rolling road, and what is missing.</summary>
         public static string RollingRoad(TerminalModel terminal)
         {
             RollingRoadMarks(terminal, out bool ramp, out bool park, out bool anyPark);
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains.
-            if (ramp && park) return Translations.T("Lorries with dangerous goods ride its trains too, but none with explosives");
+            if (terminal.RollingRoadTakesDangerous) return Translations.T("Lorries with dangerous goods ride its trains too, but none with explosives");
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains.
             string text = Translations.T("Lorries with dangerous goods go by road");
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
@@ -324,32 +347,38 @@ namespace OpenSquare.UI
             return text;
         }
 
-        /// <summary>The dangerous goods a firm sends or receives, by whether its siding takes them; null when it has none.</summary>
+        /// <summary>The dangerous goods a firm sends or receives, by whether its siding takes them and why not; null when it has none.</summary>
         /// <param name="all">Whether every one of them goes by train.</param>
         public static string Siding(TerminalModel siding, IndustryDef industry, IReadOnlyList<GoodDef> goods, out bool all)
         {
             all = true;
             if (siding == null || industry == null || goods == null) return null;
-            var its = new SortedDictionary<int, bool>();
+            var its = new SortedDictionary<int, GoodRefusal>();
             void Add(int good, FreightDirection direction)
             {
                 if (good < 0 || good >= goods.Count || goods[good].IsService || !goods[good].IsDangerous) return;
-                its.TryGetValue(good, out bool already);
-                its[good] = already || siding.Takes(goods[good], direction);
+                GoodRefusal why = siding.WhyNot(goods[good], direction);
+                // One way by train is enough; else what comes nearest to it is said.
+                if (its.TryGetValue(good, out GoodRefusal before) && (before == GoodRefusal.None || (why != GoodRefusal.None && why < before))) why = before;
+                its[good] = why;
             }
 
             foreach (GoodRate r in industry.Inputs) Add(r.Good, FreightDirection.Import);
             foreach (int good in industry.Sells) Add(good, FreightDirection.Import);
             foreach (GoodRate r in industry.Outputs) Add(r.Good, FreightDirection.Export);
             if (its.Count == 0) return null;
-            string List(bool taken) => string.Join(", ", its.Where(g => g.Value == taken).Select(g => Numbered(goods[g.Key])));
-            string on = List(true), off = List(false);
-            all = off.Length == 0;
+            string List(GoodRefusal why) => string.Join(", ", its.Where(g => g.Value == why).Select(g => Numbered(goods[g.Key])));
+            string on = List(GoodRefusal.None), noPlace = List(GoodRefusal.NoPlace), noWagon = List(GoodRefusal.NoWagon), noStore = List(GoodRefusal.NoStore);
+            all = its.Values.All(why => why == GoodRefusal.None);
             var lines = new List<string>();
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods, such as "Fuel (UN 1203)".
             if (on.Length > 0) lines.Add(Translations.T("Dangerous goods by train: {0}", on));
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods that no place there takes.
-            if (off.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no place here takes them: {0}", off));
+            if (noPlace.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no place here takes them: {0}", noPlace));
+            // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods that a place there takes, but for which no wagon runs on this gauge of track.
+            if (noWagon.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no wagon on this track carries them: {0}", noWagon));
+            // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
+            if (noStore.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for the stores here were built without the marks they need: {0}", noStore));
             return string.Join("\n", lines);
         }
 

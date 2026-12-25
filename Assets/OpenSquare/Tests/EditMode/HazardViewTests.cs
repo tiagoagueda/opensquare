@@ -259,6 +259,58 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void ALorryDockNeedsNoMarkAndTakesTheLooseGoodsTheTerminalTakes()
+        {
+            IReadOnlyList<GoodDef> goods = FreightFixtures.Goods.Goods;
+            TerminalPlace dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRoad, 2);
+            foreach (PlaceFlags flags in new[] { PlaceFlags.None, PlaceFlags.Reefer })
+            {
+                TerminalPlace rail = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail, 2, flags);
+                TerminalModel t = FreightFixtures.Terminal(1, default, 500f, rail, dock);
+                List<GoodDef> said = HazardFacts.TakenBy(dock, goods, t);
+                Assert.That(said, Is.Not.Empty.And.EqualTo(HazardFacts.TakenBy(rail, goods, t)), $"{flags}");
+                Assert.That(said.Any(g => g.Cargo == CargoClass.Refrigerated), Is.EqualTo(flags == PlaceFlags.Reefer));
+            }
+
+            Assert.That(HazardFacts.Refused(dock, goods), Is.Empty);
+            TerminalModel boxes = FreightFixtures.Terminal(1, default, 500f, FreightFixtures.Place(LoadingPlaceKind.ContainerPad), dock);
+            Assert.That(HazardFacts.TakenBy(dock, goods, boxes), Is.Empty, "nothing loose there");
+        }
+
+        [Test]
+        public void APlaceForParcelsAndItsLorryDockTakeWhatGoesAsParcels()
+        {
+            IReadOnlyList<GoodDef> goods = FreightFixtures.Goods.Goods;
+            TerminalPlace place = FreightFixtures.Place(LoadingPlaceKind.ParcelPlatform), dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRoad, 2);
+            TerminalModel t = FreightFixtures.Terminal(1, default, 200f, place, dock);
+            t.Parcels = true;
+            foreach (TerminalPlace p in new[] { place, dock })
+            {
+                Assert.That(HazardFacts.TakenBy(p, goods, t), Is.Not.Empty.And.EqualTo(goods.Where(g => ParcelTraffic.ShareBp(g) > 0)), $"{p.Kind}");
+                Assert.That(HazardFacts.Refused(p, goods, parcels: true), Is.Empty);
+                Assert.That(HazardFacts.NoStore(p, goods, t), Is.Null);
+            }
+        }
+
+        [Test]
+        public void AMarkedPlaceSaysWhenItsStoresLackTheMark()
+        {
+            GoodDef paint = FreightFixtures.Made("paint", CargoClass.General, UnClass.C3, boxed: true), paper = FreightFixtures.Made("paper", CargoClass.General, boxed: true);
+            var goods = new[] { paint, paper };
+            TerminalPlace pad = FreightFixtures.Place(LoadingPlaceKind.ContainerPad, 1, PlaceFlags.DangerousGoods);
+            TerminalModel t = FreightFixtures.Terminal(1, default, 500f, pad);
+            Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(goods), "no store: what stands beside it is enough");
+            t.Stores.Add(FreightFixtures.Store(FreightStorageKind.ContainerStack, 100));
+            Assert.That(t.Takes(paint, FreightDirection.Export), Is.False);
+            Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(new[] { paper }));
+            Assert.That(HazardFacts.Takes(pad, goods, t), Does.Not.Contain("paint"));
+            Assert.That(HazardFacts.NoStore(pad, goods, t), Does.Contain("Not taken: paint").And.Contain("without the marks"));
+            t.Stores.Add(FreightFixtures.Store(FreightStorageKind.ContainerStack, 100, PlaceFlags.DangerousGoods));
+            Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(goods));
+            Assert.That(HazardFacts.NoStore(pad, goods, t), Is.Null);
+        }
+
         // ---- the rolling road and sidings -----------------------------------------------
 
         [Test]
@@ -272,7 +324,7 @@ namespace OpenSquare.Tests
             }
 
             TerminalModel both = Of(PlaceFlags.DangerousGoods, PlaceFlags.DangerousGoods);
-            Assert.That(HazardFacts.RidesRollingRoad(both), Is.True);
+            Assert.That(both.RollingRoadTakesDangerous, Is.True);
             Assert.That(HazardFacts.RollingRoad(both), Does.Contain("explosives"));
             foreach ((TerminalModel t, string why, int lines) in new[]
             {
@@ -280,7 +332,7 @@ namespace OpenSquare.Tests
                 (Of(PlaceFlags.DangerousGoods, null), "no lorry waiting area", 2), (Of(PlaceFlags.None, null), "ramp", 3),
             })
             {
-                Assert.That(HazardFacts.RidesRollingRoad(t), Is.False);
+                Assert.That(t.RollingRoadTakesDangerous, Is.False);
                 Assert.That(HazardFacts.RollingRoad(t), Does.StartWith("Lorries with dangerous goods go by road").And.Contain(why));
                 Assert.That(HazardFacts.RollingRoad(t).Split('\n').Length, Is.EqualTo(lines));
             }
@@ -298,6 +350,10 @@ namespace OpenSquare.Tests
             Assert.That(all, Is.False);
             Assert.That(text, Does.Contain("by train: Fuel (UN 1203)").And.Contain("Chemicals and plastics (UN 1992)"));
             Assert.That(text, Does.Not.Contain("Milk"));
+            Assert.That(text, Does.Contain("no place here takes them: Chemicals"));
+            siding.Wagons &= ~(1u << (int)StockClass.Oil);
+            Assert.That(HazardFacts.Siding(siding, industry, catalog.Goods, out _), Does.Contain("no wagon on this track carries them: Fuel").And.Contain("no place here takes them: Chemicals"), "each for its own reason");
+            siding.Wagons = uint.MaxValue;
             industry.Sells.Clear();
             industry.Sells.Add(fuel.Index);
             Assert.That(HazardFacts.Siding(siding, industry, catalog.Goods, out all), Is.EqualTo("Dangerous goods by train: Fuel (UN 1203)"));

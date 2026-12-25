@@ -42,7 +42,7 @@ namespace OpenSquare.UI
             long metres = line.Ends[end].QueueMetres(system.Shuttles.Rules);
             queue.Add(FreightTerminalInspector.Shown(park, IconKind.Wait, RollingRoadFacts.CheckIn(figures, metres, system.Shuttles.Rules.LorryMetres), metres >= figures.LaneMetres));
             queue.Add(FreightTerminalInspector.Shown(ramp, IconKind.Train, RollingRoadFacts.TrainOf(figures), false));
-            queue.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(PlaceFlags.DangerousGoods), IconKind.Warning, HazardFacts.RollingRoad(terminal), !HazardFacts.RidesRollingRoad(terminal)));
+            queue.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(PlaceFlags.DangerousGoods), IconKind.Warning, HazardFacts.RollingRoad(terminal), !terminal.RollingRoadTakesDangerous));
             view.Add(queue);
 
             if (line.Runs.Count > 0)

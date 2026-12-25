@@ -37,7 +37,8 @@ namespace OpenSquare.UI
             foreach (TerminalPlace p in m_Model.Places)
             {
                 if (p.Id != part.Id) continue;
-                PartTiles(part, p.Product, HazardFacts.Takes(p, goods), FreightPlaceRules.Current.ClassesOf(p.Kind, p.Flags, p.Product, goods), HazardFacts.TakenBy(p, goods), HazardFacts.Refused(p, goods), view);
+                PartTiles(part, p.Product, HazardFacts.Takes(p, goods, m_Model), FreightPlaceRules.Current.ClassesOf(p.Kind, p.Flags, p.Product, goods), HazardFacts.TakenBy(p, goods, m_Model),
+                    HazardFacts.Refused(p, goods, m_Model.Parcels), view, HazardFacts.NoStore(p, goods, m_Model));
                 return;
             }
 
@@ -49,13 +50,14 @@ namespace OpenSquare.UI
             }
         }
 
-        static void PartTiles(in PartOf part, TankProduct product, string takes, uint classes, List<GoodDef> taken, List<(string glyph, string text)> refused, InspectView view)
+        static void PartTiles(in PartOf part, TankProduct product, string takes, uint classes, List<GoodDef> taken, List<(string glyph, string text)> refused, InspectView view, string noStore = null)
         {
             VisualElement row = Ui.Box("os-dock-option-row");
             row.Add(Shown(product != TankProduct.None ? HazardFacts.GlyphOf(product) : part.Glyph, IconKind.Box, takes.Length == 0 ? part.Name : part.Name + "\n" + takes, false));
             // Lorries with any load but explosives board a marked ramp and wait on a marked lorry park, which take no goods themselves.
             foreach (UnClass c in HazardFacts.In(classes)) row.Add(Shown(FreightGlyphs.Of(c), IconKind.Warning, HazardFacts.Placard(c, taken.Count > 0 ? taken : Goods), false));
             if (classes != 0) row.Add(Shown(null, IconKind.Ruler, HazardFacts.Distances(), false));
+            if (noStore != null) row.Add(Shown(null, IconKind.Warning, noStore, true));
             foreach ((string glyph, string text) in refused)
             {
                 VisualElement tile = Shown(string.IsNullOrEmpty(glyph) ? null : glyph, IconKind.Ban, text, false);

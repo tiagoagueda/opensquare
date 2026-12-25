@@ -67,9 +67,27 @@ namespace OpenSquare.Tests
             Assert.That(new Site(Danger, Stack(500, Danger)).Carries(Acid), Is.True, "both");
             Assert.That(new Site(Danger).Carries(Acid), Is.True, "no store at all: beside the place itself");
             Assert.That(new Site(Danger, Stack(500)).Carries(Cloth), Is.True, "other goods as ever");
-            Assert.That(new Site(Danger, Stack(500)).Work.DangerousLacksStore(StockClass.Box), Is.True, "its card can say why");
-            Assert.That(new Site(Danger, Stack(500, Danger)).Work.DangerousLacksStore(StockClass.Box), Is.False);
-            Assert.That(new Site(PlaceFlags.None, Stack(500)).Work.DangerousLacksStore(StockClass.Box), Is.False, "nobody asked for them");
+        }
+
+        [Test]
+        public void ItSaysWhyAGoodIsNotTaken()
+        {
+            GoodRefusal Why(TerminalModel work, GoodDef good) => work.WhyNot(good, FreightDirection.Export);
+            Assert.That(Why(new Site(Danger, Stack(500, Danger)).Work, Acid), Is.EqualTo(GoodRefusal.None));
+            Assert.That(Why(new Site(PlaceFlags.None, Stack(500)).Work, Acid), Is.EqualTo(GoodRefusal.NoPlace));
+            TerminalModel work = new Site(Danger, Stack(500)).Work;
+            Assert.That(Why(work, Acid), Is.EqualTo(GoodRefusal.NoStore));
+            Assert.That(work.LacksStoreFor(work.Places[0], Acid), Is.True, "its card can say why");
+            Assert.That(work.LacksStoreFor(work.Places[0], Cloth), Is.False);
+            Assert.That(new Site(PlaceFlags.None, Stack(500)).Work is TerminalModel bare && bare.LacksStoreFor(bare.Places[0], Acid), Is.False, "nobody asked for them");
+            TerminalModel cold = new Site(Danger | Cold, Stack(100, Danger)).Work;
+            Assert.That(cold.LacksStoreFor(cold.Places[0], Vaccine), Is.True, "it lacks the other flag");
+
+            TerminalModel gas = Terminal(1, default, 200f, Place(LoadingPlaceKind.GasRack, 1, product: TankProduct.Gas));
+            GoodDef natural = Good("natural_gas");
+            Assert.That(Why(gas, natural), Is.EqualTo(GoodRefusal.None));
+            gas.Wagons &= ~(1u << (int)StockClass.Gas);
+            Assert.That(Why(gas, natural), Is.EqualTo(GoodRefusal.NoWagon));
         }
 
         [Test]

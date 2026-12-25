@@ -35,6 +35,18 @@ namespace OpenSquare.Core.Freight
         }
     }
 
+    /// <summary>Why a terminal does not take a good whole, the nearest to taking it last.</summary>
+    public enum GoodRefusal : byte
+    {
+        /// <summary>It does take it.</summary>
+        None = 0,
+        NoPlace = 1,
+        /// <summary>A place there takes it, but no wagon carries it on this gauge.</summary>
+        NoWagon = 2,
+        /// <summary>A place takes it and a wagon carries it, but its stores lack the flags it needs.</summary>
+        NoStore = 3,
+    }
+
     public sealed partial class TerminalModel
     {
         /// <summary>
@@ -56,28 +68,40 @@ namespace OpenSquare.Core.Freight
             return !any;
         }
 
-        /// <summary>
-        /// Whether dangerous goods of a class are turned away for want of the flag at a store, though a place that works the
-        /// class has it: for its card.
-        /// </summary>
-        public bool DangerousLacksStore(StockClass stock)
+        /// <summary>Whether it takes a good whole as this very class, one way.</summary>
+        public bool TakesAs(GoodDef good, StockClass stock, FreightDirection direction) =>
+            good != null && !Parcels && stock != StockClass.None && HasWagon(stock) && AnyPlace(good, stock, direction) && StoresTake(good, stock);
+
+        /// <summary>Why it does not take a good whole, one way (<see cref="Takes"/>): for its card.</summary>
+        public GoodRefusal WhyNot(GoodDef good, FreightDirection direction)
         {
-            if (StockClasses.ProductOf(stock) != TankProduct.None) return false;
-            bool place = false, any = false;
-            foreach (TerminalPlace p in Places)
+            if (Takes(good, direction)) return GoodRefusal.None;
+            GoodRefusal why = GoodRefusal.NoPlace;
+            if (good == null || Parcels) return why;
+            foreach (StockClass s in new[] { StockClass.Box, StockClass.Trailer, StockClasses.Of(good, false) })
             {
-                PlaceRule rule = FreightPlaceRules.Current.Of(p.Kind);
-                place |= rule != null && p.Positions > 0 && (p.Flags & PlaceFlags.DangerousGoods) != 0 && rule.Works(stock, p.Product);
+                if (s == StockClass.None || !AnyPlace(good, s, direction)) continue;
+                GoodRefusal here = HasWagon(s) ? GoodRefusal.NoStore : GoodRefusal.NoWagon;
+                if (here > why) why = here;
             }
 
-            foreach (TerminalStore s in Stores)
+            return why;
+        }
+
+        /// <summary>Whether one of its places takes a good, but every store of the classes the place works lacks the flags for it: for that place's card.</summary>
+        public bool LacksStoreFor(in TerminalPlace place, GoodDef good)
+        {
+            PlaceRule rule = FreightPlaceRules.Current.Of(place.Kind);
+            if (rule == null || !rule.Takes(good, place.Flags, place.Product)) return false;
+            bool refused = false;
+            foreach (StockClass s in new[] { StockClass.Box, StockClass.Trailer, StockClasses.Of(good, false) })
             {
-                if (s.CapKg <= 0 || !FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels)) continue;
-                if ((s.Flags & PlaceFlags.DangerousGoods) != 0) return false;
-                any = true;
+                if (s == StockClass.None || !rule.Works(s, place.Product)) continue;
+                if (StoresTake(good, s)) return false;
+                refused = true;
             }
 
-            return place && any;
+            return refused;
         }
 
         /// <summary>
