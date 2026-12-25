@@ -4,6 +4,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
