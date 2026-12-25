@@ -565,7 +565,8 @@ amphibian = false          # can also use a runway
 
 The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop` (code C,
 bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
-main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
+main gear span, 18.5 m tail, wake H), the code C `narrow-body-freighter` (the airliner's airframe
+with a cargo door, 22 t), `helicopter`, `police-helicopter` and `evtol-air-taxi`
 (D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
 plane), the `flying-boat` (a twin-turboprop amphibian for 30, code C by its 28.6 m span, 290 km/h),
 the `light-aircraft` and `light-trainer` (code A, with a `field_length_m`, so they fly
@@ -3363,6 +3364,18 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
+  `air-<part>` (`Tools/assets/air_cargo_parts.py`, #1421) are an airport's
+  cargo parts, beside the sheds of core.europe-airports: `air-truck-dock` (one
+  door, 3.75 m), `air-uld-rack` (one 18 m bay of a high-bay store, 22 m high),
+  `air-sort-hub` (126 by 72 m), `air-mail-centre` (54 by 36 m), all dated
+  `transport`; and one 18 by 12 m bay of each room, a prop that is its tool's
+  picture and stands on no map by itself: `air-cargo-room` (cold),
+  `air-dangerous-goods-room`, `air-animal-centre`, `air-vault` and
+  `air-bonded-zone`. Origin on the ground in the middle of the box, the front
+  (airside; a dock's lorry side) at +Z, mirrored. The game stretches each to
+  the drawn part, so the size in `DESIGN` is exactly the model's box, as
+  `AirportCargo.ModelSize` repeats it (`AirCargoModelsTests`). Their glyphs are
+  `os-air-cargo-...` (`AirCargoGlyphs`).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
@@ -3577,7 +3590,9 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `windsock-mast` (`vane`), `afis-hut`, `control-tower-small`, `control-tower` and
   `remote-tower-mast`; `airport-fire-station-small`; fuel parts (`fuel-tank` in its bund,
   `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
-  `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
+  the cargo sheds by grade, `cargo-shed-manual`, `cargo-shed` (standard) and
+  `cargo-shed-automated` (#1421: walls exactly 90 by 40 m, a 5 m canopy over the airside doors beyond them at +Z,
+  a blank back wall for the truck docks the player draws); the piers `terminal-pier` (code C,
   gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
   long sides; the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`; the parts of
   heliports and vertiports (#1443: `heli-pad` and `vertipad`, a 26 m site for a 13 m helicopter

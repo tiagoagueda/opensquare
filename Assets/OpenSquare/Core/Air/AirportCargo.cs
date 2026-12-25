@@ -46,8 +46,11 @@ namespace OpenSquare.Core.Air
         /// <summary>How far a row of docks may stand from the wall it belongs to, metres.</summary>
         public const float DockReachM = 1.5f;
 
-        /// <summary>The models (docs/AVIATION.md "Air cargo"): the shed's of the airports pack, the others of the freight parts.</summary>
-        public const string ShedAsset = AirportPartCatalog.Pack + "cargo-shed", RoomAsset = "core.freight-parts/air-cargo-room", DockAsset = "core.freight-parts/air-truck-dock",
+        /// <summary>The models (docs/AVIATION.md "Air cargo"): the sheds of the airports pack, the others of the freight parts; a room's is its tool's picture.</summary>
+        public const string ManualShedAsset = "core.europe-airports/cargo-shed-manual", ShedAsset = "core.europe-airports/cargo-shed", AutomatedShedAsset = "core.europe-airports/cargo-shed-automated",
+            MailAsset = "core.freight-parts/air-mail-centre", RoomAsset = "core.freight-parts/air-cargo-room",
+            DangerousRoomAsset = "core.freight-parts/air-dangerous-goods-room", AnimalAsset = "core.freight-parts/air-animal-centre", VaultAsset = "core.freight-parts/air-vault",
+            BondedAsset = "core.freight-parts/air-bonded-zone", DockAsset = "core.freight-parts/air-truck-dock",
             RackAsset = "core.freight-parts/air-uld-rack", HubAsset = "core.freight-parts/air-sort-hub";
 
         // ---------------------------------------------------------------- kinds
@@ -104,13 +107,22 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>The model a cargo part is drawn with, or for a room its tool's picture (empty: plain ground).</summary>
-        public static string DefaultAsset(AirportPartKind kind)
+        /// <summary>The model a cargo part is drawn with, a shed's by its grade (no part: the standard one), or for a room its tool's picture (empty: plain ground).</summary>
+        public static string DefaultAsset(AirportPartKind kind, AirportPart part = null)
         {
             switch (kind)
             {
                 case AirportPartKind.CargoShed:
-                case AirportPartKind.MailCentre: return ShedAsset;
+                {
+                    CargoGrade grade = part == null ? CargoGrade.Standard : GradeOf(part);
+                    return grade == CargoGrade.Automated ? AutomatedShedAsset : grade == CargoGrade.Standard ? ShedAsset : ManualShedAsset;
+                }
+
+                case AirportPartKind.MailCentre: return MailAsset;
+                case AirportPartKind.DangerousGoodsRoom: return DangerousRoomAsset;
+                case AirportPartKind.AnimalCentre: return AnimalAsset;
+                case AirportPartKind.Vault: return VaultAsset;
+                case AirportPartKind.BondedZone: return BondedAsset;
                 case AirportPartKind.SortHub: return HubAsset;
                 case AirportPartKind.TruckDocks: return DockAsset;
                 case AirportPartKind.HighBay: return RackAsset;
@@ -118,13 +130,13 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>The footprint a part's model is made to, metres: a building's walls (the shed's model has canopies beyond them), one dock door, one bay of racks.</summary>
+        /// <summary>The footprint a part's model is made to, metres: a shed's walls (its canopy reaches 5 m beyond the front), another building with its canopies, one dock door, one bay of racks.</summary>
         public static (float x, float z) ModelSize(AirportPart p)
         {
             switch (p.Kind)
             {
-                case AirportPartKind.CargoShed:
-                case AirportPartKind.MailCentre: return (90f, 40f);
+                case AirportPartKind.CargoShed: return (90f, 40f);
+                case AirportPartKind.MailCentre: return (BayM * 3, BayM * 2);
                 case AirportPartKind.SortHub: return (BayM * 7, BayM * 4);
                 case AirportPartKind.TruckDocks: return (DockPitchM, DockDepthM);
                 case AirportPartKind.HighBay: return (BayM, BayM);

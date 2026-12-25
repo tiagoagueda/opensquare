@@ -350,7 +350,7 @@ namespace OpenSquare.Tests
             double[] limits = { 15, 24, 36, 52, 65, 80 };
             using ModPackage package = ModPackage.Open(PackageFolder());
             Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
-            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane", "flying-boat", "light-aircraft", "light-trainer" })
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "narrow-body-freighter", "floatplane", "flying-boat", "light-aircraft", "light-trainer" })
             {
                 Dictionary<string, object> t = AircraftTable(id);
                 string letter = (string)t["code_letter"];

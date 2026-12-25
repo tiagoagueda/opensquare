@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
             // The apron roads and yards (#1417 follow-up) are drawn as slabs (SlabOf) until they have models.
             // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) are laid out by HeliportPieces and drawn by HeliportView (#1444).
-            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : AirportCargo.DefaultAsset(kind),   // #1421
+            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : AirportCargo.DefaultAsset(kind, part),   // #1421
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
