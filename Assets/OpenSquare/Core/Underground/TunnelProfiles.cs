@@ -323,7 +323,7 @@ namespace OpenSquare.Core.Underground
             RailRules railRules = null, TunnelRules rules = null) =>
             Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules);
 
-        static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
+        internal static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
         {
             s.Bores = bores;
             if (bores > 1)
@@ -337,7 +337,7 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>Sizes one bore of a shape around symmetric points (x ≥ 0 half-widths, y above the running surface), with a least free area for a round bore.</summary>
-        static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules)
+        internal static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules)
         {
             var s = new TunnelSection { Shape = shape, Bores = 1 };
             float maxX = 0f, maxY = float.NegativeInfinity, minY = float.PositiveInfinity;
