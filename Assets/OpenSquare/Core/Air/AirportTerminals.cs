@@ -119,8 +119,8 @@ namespace OpenSquare.Core.Air
     /// lounges, bus gates), so a station-parts system can take them over as a
     /// station building with platform modules. The modular-hub seam (#1367) is
     /// the rail hub: a station standing in it, or in the hall, is a terminal
-    /// entrance. Cargo loading places (#1363) will join through
-    /// <see cref="ICargoLoadingPlaces"/>. Plain arithmetic in the parts' order,
+    /// entrance. The cargo parts (#1421) are <see cref="AirportCargo"/>'s, their
+    /// loading places too (<see cref="AirportCargo.LoadingPlaces"/>). Plain arithmetic in the parts' order,
     /// the same on every machine.
     /// </summary>
     public static partial class AirportTerminals
@@ -159,7 +159,7 @@ namespace OpenSquare.Core.Air
         /// by the city's roads; the ground under each is checked on its own.
         /// </summary>
         public static bool IsLandside(AirportPartKind k) =>
-            k == AirportPartKind.Kerb || k == AirportPartKind.CarPark || k == AirportPartKind.RailHub || k == AirportPartKind.Hotel;
+            k == AirportPartKind.Kerb || k == AirportPartKind.CarPark || k == AirportPartKind.RailHub || k == AirportPartKind.Hotel || AirportCargo.IsLandside(k);
 
         /// <summary>The terminal building the landside faces: the first terminal (the old single part) or processor hall, or null.</summary>
         public static AirportPart MainBuilding(AirportPlan plan)
@@ -240,6 +240,7 @@ namespace OpenSquare.Core.Air
         /// <summary>A hall's or satellite's footprint snapped up to whole bays (decision AC15); the rest as given.</summary>
         public static void Snap(AirportPart p)
         {
+            AirportCargo.Snap(p);   // the cargo buildings to their own bays (#1421)
             if (p == null || !IsTerminalBuilding(p.Kind)) return;
             (float x, float z) = AirportPartCatalog.Size(p);
             p.SizeX = Math.Max(1, (int)Math.Ceiling(x / BayM - 0.01f)) * BayM;
@@ -458,7 +459,7 @@ namespace OpenSquare.Core.Air
                 AirportPartKind.Hotel => 3.0 * (n == 0 ? 300 : n),
                 AirportPartKind.Utilities => 2_000.0,
                 AirportPartKind.GaTerminal => area * 0.1,
-                _ => 0.0,
+                _ => AirportCargo.GridLoadKw(p),   // the cargo parts' (#1421), 0 for the rest
             };
         }
 
@@ -537,7 +538,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The gate lounge a contact or MARS stand's bridges reach (the nearest open one within <see cref="AerodromeRules.BridgeReachM"/> of its head), or null.</summary>
         public static AirportPart GateOf(AirportPlan plan, AirportPart stand, long day = long.MinValue, AerodromeRules rules = null)
         {
-            if (plan == null || stand == null || !(stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars)) return null;
+            if (plan == null || stand == null || AirportCargo.IsFreighterStand(stand) || !(stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars)) return null;
             AerodromeRules r = rules ?? AerodromeRules.Current;
             (float x, float z) head = StandHead(stand);
             AirportPart best = null;
@@ -1063,6 +1064,7 @@ namespace OpenSquare.Core.Air
             bool needBus = false, wideFlights = false;
             foreach (AirportPart s in plan.Stands())
             {
+                if (AirportCargo.IsFreighterStand(s)) continue;   // no passengers (#1421)
                 if (s.Stand == StandKind.Mars || s.Letter >= CodeLetter.D) wideFlights = true;
                 if (s.Stand == StandKind.Remote) needBus = true;
                 if ((s.Stand == StandKind.Contact || s.Stand == StandKind.Mars) && GateOf(plan, s, long.MinValue, r) == null)
@@ -1175,18 +1177,5 @@ namespace OpenSquare.Core.Air
             int shops = (int)Math.Ceiling(r.RetailM2PerMillion * year / 1_000_000.0 / 50.0) * 50;
             return (checkIn, drops, lanes, desks, belts, shops);
         }
-    }
-
-    /// <summary>
-    /// Where air cargo (#1421) will load and unload at an airport once cargo
-    /// terminals' loading places exist (#1363): a cargo shed or a terminal's
-    /// baggage hall reports its loading places through this, and the turnaround's
-    /// hold work and the cargo flows will read them. Nothing implements it yet;
-    /// it is the documented extension point for #1363 (docs/AVIATION.md "Terminals").
-    /// </summary>
-    public interface ICargoLoadingPlaces
-    {
-        /// <summary>The loading places of an airport's part, in the freight terminals' own terms (#1363): kind, map metres and how many lorries or wagons each takes at once.</summary>
-        void LoadingPlaces(Airport airport, AirportPart part, List<Freight.TerminalPlace> into);
     }
 }

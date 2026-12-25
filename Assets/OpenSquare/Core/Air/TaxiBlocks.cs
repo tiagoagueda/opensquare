@@ -523,7 +523,10 @@ namespace OpenSquare.Core.Air
         /// <summary>Who goes first among planes waiting for the same block: landed planes at the exit, then by plane number; over a network by how long they wait (<see cref="Turn"/>).</summary>
         long Priority(Aircraft a) => m_Net != null ? Turn(a) : ((long)(a.Phase == FlightPhase.TaxiIn ? 0 : 1) << 32) | (uint)a.Id;
 
-        static bool Ready(Aircraft a, bool shut) => a.Phase == FlightPhase.AtStand && a.Wait <= 0 && !shut;
+        bool Ready(Aircraft a, bool shut) => a.Phase == FlightPhase.AtStand && a.Wait <= 0 && !(a.Cargo.Class == MovementClass.NightWave ? m_WaveShut : shut);
+
+        /// <summary>Whether the airport is shut to an integrator's night wave (issue #1421): a curfew may let it through.</summary>
+        bool m_WaveShut;
 
         /// <summary>
         /// Works out, from the planes as they are, who holds which block and
@@ -532,8 +535,12 @@ namespace OpenSquare.Core.Air
         /// airports are skipped); <paramref name="shut"/> when the airport is
         /// shut (no one pushes back).
         /// </summary>
-        public void Begin(IReadOnlyList<Aircraft> planes, bool shut)
+        public void Begin(IReadOnlyList<Aircraft> planes, bool shut) => Begin(planes, shut, shut);
+
+        /// <summary>The same, <paramref name="waveShut"/> when it is shut to a night wave (issue #1421).</summary>
+        public void Begin(IReadOnlyList<Aircraft> planes, bool shut, bool waveShut)
         {
+            m_WaveShut = waveShut;
             Clear();
             See(planes);
 

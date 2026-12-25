@@ -607,6 +607,38 @@ namespace OpenSquare.Tests
             Assert.That(HazardZones.Site(site, FreightQueries.FreightHazards(Em).ConvertAll(p => p.Site)).IsRefused, Is.True);
         }
 
+        /// <summary>An airport whose runway runs along x at some z, with a lorry yard elsewhere.</summary>
+        static Airport AirportAt(float runwayZ, float2 yard)
+        {
+            var plan = new AirportPlan { Ground = AirportGround.Counted };
+            plan.Add(new AirportPart { Kind = AirportPartKind.Runway, WidthM = 45f, Letter = CodeLetter.E, Points = { (-1500f, runwayZ), (1500f, runwayZ) } });
+            plan.Add(new AirportPart { Kind = AirportPartKind.LorryYard, Count = 12, Points = { (yard.x, yard.y) } });
+            return new Airport { Number = 1, TypeId = "airport.regional", Runway = new AirportRunway(0f, runwayZ, 90f, 3_000, 45f, 20f, 20f), Side = 1, Plan = plan };
+        }
+
+        [Test]
+        public void AnAirportsLorryYardDoesNotLieOverATerminalsPart()
+        {
+            float2 at = GroundOf(Rack()).Centre;
+            Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at).WholeLayout, null), Is.EqualTo("A part of a goods terminal stands there"));
+            Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at + new float2(0f, 200f)).WholeLayout, null), Is.Null, "and keeps no distance: it is no building");
+        }
+
+        [Test]
+        public void ATerminalsPartDoesNotLieOnAnAirportOrItsLorryYard()
+        {
+            m_World.CreateSystemManaged<AirportSystem>();
+            AirportBook airports = AirportEditor.Book(Em);
+            Assert.That(CheckRack(300f).Allowed, Is.True);
+            Airport yard = airports.Add(AirportAt(-4_000f, new float2(320f, 12f)));
+            Assert.That(CheckRack(300f).Allowed, Is.False, "over the lorry yard, outside the fence");
+            Assert.That(CheckRack(420f).Allowed, Is.True, "beside it");
+            airports.Remove(yard.Number);
+            Assert.That(CheckRack(300f).Allowed, Is.True);
+            airports.Add(AirportAt(0f, new float2(320f, 4_000f)));
+            Assert.That(CheckRack(300f).Allowed, Is.False, "inside the fence");
+        }
+
         [Test]
         public void ACityWithoutTerminalsPaysNothing()
         {
