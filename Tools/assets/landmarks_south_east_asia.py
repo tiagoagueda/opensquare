@@ -101,10 +101,23 @@ label); the native-script names wait for the assets' translations (#821).
   Rattana Chedi (23482988, 15.8 m across), the Phra Mondop (23482989, 13.5 by 14.3 m), Prasat Phra Thep Bidon (23482990, 32.2
   by 31.7 m), the two golden chedis (229771456 and 229771457, 9 m), the eight prangs east of the gallery (23482991 to
   23482998, 9 m), Ho Phra Nak (23482985), Ho Monthian Tham (23482986) and the Wihan Yot (23482987). The origin is the middle of
-  the grounds' outline, moved by the recentring. Estimated: every height (the pantheon's prang 42 m, the chedi 40 m, the
-  mondop's spire 30 m, the ordination hall's roofs 24 m, the prangs 22 m, the golden chedis 16 m, the halls 12 to 16 m, the
-  gallery 4.5 m to its eaves and 7 m to its ridge). Stylised: the roofs (stacked gables), the spires, the prangs (as Wat
-  Arun's). The other buildings of the Grand Palace are not part of this asset. Drawn in real axes and mirrored for the game.
+  the grounds' outline, moved by the recentring. Seven pieces (#1682), each at its own mapped place: the ordination hall (which has
+  the id, the ticket and the Emerald Buddha), the chedi, the mondop, the pantheon with the two golden chedis before it, the gallery
+  with its court, the raised terrace, the belfry (way 229771450) and the Ho Phra Khanthararat (229771451), the eight prangs, and
+  the three halls to the north. Wikipedia ("Wat Phra Kaew"): the ordination hall, begun in 1783, has blue, yellow and orange
+  roofs and forty-eight square columns, its walls gilding and coloured glass, a row of Garudas along its base; the mondop twenty
+  square columns, green glass and a square tapering spire; the pantheon, begun in 1855, burnt in 1903 and rebuilt under Rama VI,
+  blue-tiled walls and green and orange roofs under a prang; the chedi (1855) gold tiles; the golden chedis a base 8.5 m wide and
+  16 m of height; the scripture hall a yellow and orange roof in four levels; the Ho Phra Nak green and orange; the Wihan Yot
+  a cross under a crown-shaped spire in porcelain; the belfry an octagonal foot and a mondop's spire in porcelain. The prangs'
+  colours from the north to the south are Wikimedia Commons' ("Row of Eight Prangs in Wat Phra Kaew"). No stage before today's: the
+  buildings the game can show were there in 1900 (the pantheon's fire and rebuilding are left out). Estimated: every other height
+  (the pantheon's prang 42 m, the chedi 40 m, the mondop's spire 30 m, the ordination hall's ridge 28.6 m, the prangs 22 m, the
+  halls 13 to 20 m, the belfry 21 m, the gallery 4.4 m to its eaves and 7.4 m to its ridge), the terrace (1.8 m high, its outline
+  drawn round what stands on it) and its six flights of steps, the two gates' places in the gallery, the visitors' share of each
+  piece. Stylised: the roofs' tiers, the finials, the glass, the paintings (a band of one colour). The yaksha giants and the small
+  sema shelters are not drawn. The gallery's east side goes round two of the prangs, as in OSM. The other
+  buildings of the Grand Palace are not part of the site. Drawn in real axes and mirrored for the game.
 - Cristo Rei of Dili, Timor-Leste (1996; rights: see below). Wikidata Q680813 has no height; OSM node 503791961 (tourism=
   artwork, artwork_type=statue, material=copper, height 27, start_date 1996-10-15) gives 27 m: the model is 27 m high, and the
   node is the origin. The round summit platform round it is OSM way 253623227 (36.4 m across, its centre 9.8 m north-east of
@@ -169,6 +182,14 @@ label); the native-script names wait for the assets' translations (#821).
   0.7 m outside OSM's nodes, clear of the motorcycle lanes. Bends: drawn in real axes and mirrored for the game. RIGHTS: built
   in 1985, its designer a firm; the model is a plain structure from the published dimensions and OSM's lines; the owner decides
   whether a rights check is needed before release.
+  Two stages (#1682). Opened on 3 August 1985 (to traffic on 14 September) with six lanes on the central span and four on the rest
+  (Wikipedia, "Penang Bridge"); the viaducts were widened by a lane and a hard shoulder each way (Structurae, "Widening of the Penang
+  Bridge, Malaysia"), the third lane opening on 13 August 2009, for 586 million ringgit (The Nut Graph, 13 August 2009: brought to 2025
+  with Malaysia's consumer prices, about 165 million euros). The motorcycle lanes came with the widening (The Star, 1 March 2003, of the plan
+  for them). So the stage of 1985 has the same line, spans, levels and pylons; its viaducts are 19.3 m wide with two lanes each way on
+  three columns a pier, its main span three each way with a hard shoulder in place of the motorcycle lane. Its carriageways lie where
+  today's do, so that roads built up to it stay joined. Sources differ on how far the six lanes ran from the main span: here they
+  end with it. Estimated: the narrow deck's width and piers, the lanes' 3.5 m, both building prices.
 - Attractions: the hours of Wat Arun, Monas, Pha That Luang, Wat Phra Kaew and Masjid Sultan are OSM's (opening_hours; Masjid
   Sultan's midday break is left out); OSM's capacity:persons (50-100) gives the Cristo Rei's 100; all other hours, every ticket price (in euros, as the game counts) and the other
   capacities are estimates.
@@ -198,6 +219,20 @@ lowpoly.MATERIALS.update({
     "bridge_grey": (0.36, 0.38, 0.40, 0.5, 0.6),     # the Long Bien's steel trusses
     "roof_orange": (0.78, 0.36, 0.12, 0.1, 0.5),     # Wat Phra Kaew's glazed roof tiles
     "roof_green": (0.16, 0.42, 0.26, 0.1, 0.5),
+    "roof_blue": (0.12, 0.22, 0.44, 0.1, 0.5),
+    "roof_yellow": (0.86, 0.62, 0.16, 0.1, 0.5),
+    "glass_gold": (0.62, 0.45, 0.20, 0.4, 0.4),      # its walls: gilding and coloured glass
+    "glass_blue": (0.24, 0.34, 0.56, 0.3, 0.35),
+    "glass_green": (0.17, 0.40, 0.31, 0.3, 0.35),
+    "tile_blue": (0.42, 0.55, 0.68, 0.1, 0.45),      # the pantheon's glazed walls
+    "mural": (0.46, 0.40, 0.33, 0.0, 0.9),           # the gallery's paintings, seen from afar
+    "porcelain_blue": (0.42, 0.52, 0.70, 0.1, 0.5),  # the eight prangs
+    "porcelain_pink": (0.80, 0.58, 0.58, 0.1, 0.5),
+    "porcelain_green": (0.50, 0.65, 0.50, 0.1, 0.5),
+    "porcelain_purple": (0.50, 0.42, 0.58, 0.1, 0.5),
+    "porcelain_sky": (0.60, 0.72, 0.80, 0.1, 0.5),
+    "porcelain_red": (0.62, 0.36, 0.28, 0.1, 0.5),
+    "porcelain_yellow": (0.84, 0.74, 0.44, 0.1, 0.5),
     "copper": (0.62, 0.40, 0.26, 0.7, 0.45),         # the Cristo Rei of Dili
     "sandstone": (0.52, 0.48, 0.41, 0.0, 0.95),      # Angkor Wat, weathered
     "sandstone_dark": (0.40, 0.37, 0.32, 0.0, 0.95),
@@ -904,6 +939,43 @@ def prang_at(m, cx, cz, half, h, y0, mat="porcelain"):
         didx.extend(i + base for i in idx)
 
 
+def pane(m, mat, P, u0, u1, y0, y1, v):
+    """One flat rectangle facing out of a wall (P: a placer, v its distance out): windows, doors and bands."""
+    m.face(mat, [P(u0, y0, v), P(u1, y0, v), P(u1, y1, v), P(u0, y1, v)], P((u0 + u1) / 2, (y0 + y1) / 2, v - 1.0))
+
+
+def arch_pane(m, mat, P, u, y0, y1, hw, v, pointed=False):
+    """One flat arched opening facing out of a wall, hw half its width, y1 the top of its arch."""
+    rise = min(hw * (1.5 if pointed else 1.0), (y1 - y0) * 0.6)
+    pts = [P(u - hw, y0, v), P(u + hw, y0, v), P(u + hw, y1 - rise, v)]
+    if pointed:
+        pts += [P(u + hw * 0.72, y1 - rise * 0.42, v), P(u, y1, v), P(u - hw * 0.72, y1 - rise * 0.42, v)]
+    else:
+        pts += [P(u + hw * 0.71, y1 - rise * 0.29, v), P(u, y1, v), P(u - hw * 0.71, y1 - rise * 0.29, v)]
+    pts.append(P(u - hw, y1 - rise, v))
+    m.face(mat, pts, P(u, (y0 + y1) / 2, v - 1.0))
+
+
+def pbox(m, mat, P, u0, u1, y0, y1, v0, v1):
+    """A box in a placer's frame: across u0..u1, out v0..v1."""
+    p = [P(u, y, v) for y in (y0, y1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def pgable(m, mat, P, u0, u1, y0, y1, v0, v1):
+    """A triangular gable in a placer's frame: its base u0..u1 at y0, its point at y1, v0..v1 thick."""
+    um = (u0 + u1) / 2
+    p = [P(u0, y0, v0), P(u1, y0, v0), P(um, y1, v0), P(u0, y0, v1), P(u1, y0, v1), P(um, y1, v1)]
+    m.solid(mat, p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def flight(m, mat, P, hw, y0, y1, v0, v1, n):
+    """A flight of n steps in a placer's frame: 2 hw wide, from y0 at v1 (outside) up to y1 at v0."""
+    for k in range(n):
+        a = v1 + (v0 - v1) * k / n
+        pbox(m, mat, P, -hw, hw, y0, y0 + (y1 - y0) * (k + 1) / n, v0, a)
+
+
 def gallery(m, pts, width, wall, ridge, outward):
     """A roofed gallery along a closed polygon of (x, z) points, width metres to one side of it (outward or inward)."""
     n = len(pts)
@@ -1149,6 +1221,9 @@ PK_PRANGS = [(13.7521041, 100.4930582), (13.7519278, 100.4930843), (13.7517653, 
 PK_HALLS = [((13.7520143, 100.4922114), 11.3, 24.8, 86.1, 13.0),   # 23482985, Ho Phra Nak
             ((13.7520189, 100.4927758), 17.5, 33.0, 84.5, 16.0),   # 23482986, Ho Monthian Tham
             ((13.7519707, 100.4924905), 20.0, 12.5, 85.8, 12.0)]   # 23482987, Wihan Yot
+PK_TERRACE = (-12.7, -9.0, 21.8, 43.4, 3.0, 1.8)   # the raised terrace Than Phaithi: middle, half sizes, turn, height (estimates)
+PK_BELFRY = (62.2, -11.6)                    # OSM way 229771450, in the grounds' frame
+PK_KHANTHARARAT = (59.3, 35.2)               # OSM way 229771451
 PK_H = 42.0                                  # the pantheon's prang (estimate)
 
 
@@ -1156,84 +1231,557 @@ def pk_at(p):
     return local((PK_LAT, PK_LON), PK_HEADING, p)
 
 
-def wat_phra_kaew_real(m):
-    gallery(m, [pk_at(p) for p in PK_COURT], PK_GALLERY, 4.5, 7.0, outward=True)
-    # the ordination hall: a marble base, white walls and three tiers of orange and green roofs, to 24 m (estimate)
-    (p, w, l, b) = PK_UBOSOT
-    x, z = pk_at(p)
-    d = b - PK_HEADING
-    obox(m, "marble_white", x, z, w / 2, l / 2, d, 0.0, 1.5)
-    obox(m, "whitewash", x, z, w / 2 - 2.0, l / 2 - 2.0, d, 1.5, 11.0)
-    ogable(m, "roof_orange", x, z, w / 2 - 0.5, l / 2 - 0.5, d, 11.0, 7.0)
-    ogable(m, "roof_green", x, z, w / 2 - 3.0, l / 2 - 6.0, d, 14.0, 7.5)
-    ogable(m, "roof_orange", x, z, w / 2 - 5.5, l / 2 - 12.0, d, 17.5, 6.5)
-    # Phra Si Rattana Chedi: a gold bell on round steps, to 40 m (estimate)
-    x, z = pk_at(PK_CHEDI)
-    lathe(m, "gold", x, z, [(0.0, 7.9), (1.5, 7.9), (1.5, 7.0), (3.0, 7.0), (3.0, 6.2), (4.5, 6.2), (8.0, 6.3), (12.0, 5.8),
-                            (15.0, 4.8), (17.0, 3.2), (18.0, 2.0)], seg=20)
-    m.cbox("gold", x, z, 4.4, 4.4, 18.0, 21.0)
-    lathe(m, "gold", x, z, [(21.0, 1.6), (32.0, 0.5), (40.0, 0.0)], seg=12)
-    # the Phra Mondop: a square hall under a stepped gold spire, to 30 m (estimate)
-    (p, w, l, b) = PK_MONDOP
-    x, z = pk_at(p)
-    d = b - PK_HEADING
-    obox(m, "concrete_light", x, z, w / 2, l / 2, d, 0.0, 2.5)
-    obox(m, "roof_green", x, z, w / 2 - 1.2, l / 2 - 1.2, d, 2.5, 11.0)
-    for k, (y0, y1) in enumerate(((11.0, 13.0), (13.0, 15.0), (15.0, 17.0), (17.0, 19.0))):
-        h = 6.0 - k
-        sq_frustum(m, "gold", x, z, h, h * 0.9, y0, y1, d)
-    m.frustum("gold", x, z, 2.0, 0.0, 19.0, 30.0, seg=8)
-    # Prasat Phra Thep Bidon: a cross of two roofed halls and a prang over the crossing, to 42 m (estimate)
+# ---- Thai roofs: tiers of glazed tiles with a border, gilded gables and their finials ------------------------------------
+
+def th_overlay(m, mat, quad, inset, lift, ref):
+    """A strip of tiles on a slope: quad = its lower edge's ends, then the upper edge's (the last over the first), set in from the edges
+    and lifted off the slope, away from ref."""
+    a, b, c, d = quad
+    mix = lambda p, q, t: tuple(p[i] + (q[i] - p[i]) * t for i in range(3))
+    size = lambda p, q: math.sqrt(math.fsum((p[i] - q[i]) ** 2 for i in range(3)))
+    lo, hi, up = size(a, b), size(d, c), size(mix(a, b, 0.5), mix(d, c, 0.5))
+    if up < 2.4 * inset or min(lo, hi) < 2.4 * inset:
+        return
+    e = [b[i] - a[i] for i in range(3)]
+    f = [d[i] - a[i] for i in range(3)]
+    n = (e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
+    k = lift / math.sqrt(math.fsum(q * q for q in n))
+    if math.fsum(n[i] * (a[i] - ref[i]) for i in range(3)) < 0:
+        k = -k
+    out = []
+    for t, flip in ((inset / up, False), (1.0 - inset / up, True)):
+        p, q = mix(a, d, t), mix(b, c, t)
+        s = inset / size(p, q)
+        ends = [mix(p, q, s), mix(p, q, 1.0 - s)]
+        out += ends[::-1] if flip else ends
+    m.face(mat, [tuple(p[i] + n[i] * k for i in range(3)) for p in out], ref)
+
+
+def th_tiles(m, quad, colours, ref, edge=0.35, line=0.45):
+    """The two inner colours of a slope: a line of tiles inside its border, and the field inside that."""
+    th_overlay(m, colours[1], quad, edge, 0.05, ref)
+    th_overlay(m, colours[2], quad, edge + line, 0.10, ref)
+
+
+def th_skirt(m, P, hw0, hd0, y0, hw1, hd1, y1, colours, fascia=0.4):
+    """The lowest tier, running round all four sides: from the eaves (hw0, hd0) at y0 up to (hw1, hd1) at y1."""
+    lo = [(-hw0, -hd0), (hw0, -hd0), (hw0, hd0), (-hw0, hd0)]
+    hi = [(-hw1, -hd1), (hw1, -hd1), (hw1, hd1), (-hw1, hd1)]
+    p = [P(u, y0 - fascia, v) for u, v in lo] + [P(u, y0, v) for u, v in lo] + [P(u, y1, v) for u, v in hi]
+    m.solid(colours[0], p, [(0, 1, 2, 3), (8, 9, 10, 11)] + [(i + k, (i + 1) % 4 + k, (i + 1) % 4 + 4 + k, i + 4 + k) for k in (0, 4) for i in range(4)])
+    for i in range(4):
+        j = (i + 1) % 4
+        th_tiles(m, (P(lo[i][0], y0, lo[i][1]), P(lo[j][0], y0, lo[j][1]), P(hi[j][0], y1, hi[j][1]), P(hi[i][0], y1, hi[i][1])),
+                 colours, P(0.0, y0 - 5.0, 0.0))
+
+
+def th_horn(m, P, u, y, v, out, h, s=0.16):
+    """A chofa: the slender curved finial at the point of a gable, leaning out."""
+    a = [P(u - s, y - 0.3, v - s), P(u + s, y - 0.3, v - s), P(u + s, y - 0.3, v + s), P(u - s, y - 0.3, v + s)]
+    b = [P(u - s * 0.7, y + h * 0.5, v + out * h * 0.38 - s * 0.7), P(u + s * 0.7, y + h * 0.5, v + out * h * 0.38 - s * 0.7),
+         P(u + s * 0.7, y + h * 0.5, v + out * h * 0.38 + s * 0.7), P(u - s * 0.7, y + h * 0.5, v + out * h * 0.38 + s * 0.7)]
+    m.solid("gold", a + b, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    m.solid("gold", b + [P(u, y + h, v + out * h * 0.30)], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+
+
+def th_roof(m, P, sections, layers, colours, horn=2.0, gable="gold", inner="gold_dark"):
+    """A roof in tiers. layers: the cross-section, (half width, height) at the eaves and at the top of each slope, from the lowest; the
+    last ends in the ridge (half width 0). sections: (half length, lift) from the longest and lowest to the shortest and highest."""
+    for n, (hd, lift) in enumerate(sections):
+        drop = 0.35 + (lift - sections[n - 1][1] if n else 0.0)
+        for uo, yo, ui, yi in layers:
+            yo, yi = yo + lift, yi + lift
+            half = [(-uo, yo - drop), (uo, yo - drop), (uo, yo)] + ([(ui, yi), (-ui, yi)] if ui > 0 else [(0.0, yi)]) + [(-uo, yo)]
+            k = len(half)
+            p = [P(u, y, v) for v in (-hd, hd) for u, y in half]
+            m.solid(colours[0], p, [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, (i + 1) % k + k, i + k) for i in range(k)])
+            for s in (-1, 1):
+                th_tiles(m, (P(s * uo, yo, -hd), P(s * uo, yo, hd), P(s * ui, yi, hd), P(s * ui, yi, -hd)), colours, P(0.0, yo - 5.0, 0.0))
+                for e in (-1, 1):                                  # the bargeboards, gilded, along the gable's slopes
+                    v0, v1 = sorted((e * (hd - 0.3), e * (hd + 0.22)))
+                    p = [P(s * u, y, v) for v in (v0, v1) for u, y in ((uo + 0.1, yo - 0.25), (uo + 0.1, yo + 0.3), (ui, yi + 0.35), (ui, yi - 0.2))]
+                    m.solid("gold", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+                    if horn:
+                        th_horn(m, P, s * (uo + 0.05), yo + 0.2, e * hd, e, horn * 0.45, 0.11)
+            for e in (-1, 1):                                      # the gable: gilded, its middle in the shadow of the carving
+                m.face(gable, [P(u, y, e * (hd + 0.04)) for u, y in half], P(0.0, yo, 0.0))
+                top = (yi - yo) * 0.72
+                w0, w1 = uo * 0.72, ui * 0.72
+                pts = [(-w0, yo + 0.15), (w0, yo + 0.15)] + ([(w1, yo + top), (-w1, yo + top)] if ui > 0 else [(0.0, yo + top)])
+                if yi - yo > 1.6:
+                    m.face(inner, [P(u, y, e * (hd + 0.08)) for u, y in pts], P(0.0, yo, 0.0))
+        if horn:
+            for e in (-1, 1):
+                th_horn(m, P, 0.0, layers[-1][3] + lift + 0.2, e * hd, e, horn)
+
+
+def th_column(m, P, u, v, y0, y1, s, mat="porcelain"):
+    """A square column with a gilded foot and a lotus capital."""
+    pbox(m, mat, P, u - s, u + s, y0, y1, v - s, v + s)
+    pbox(m, "gold", P, u - s * 1.25, u + s * 1.25, y0, y0 + 0.5, v - s * 1.25, v + s * 1.25)
+    pbox(m, "gold", P, u - s * 1.4, u + s * 1.4, y1 - 0.9, y1, v - s * 1.4, v + s * 1.4)
+
+
+def th_window(m, P, u, y0, y1, hw, v, crown=1.6):
+    """A gilded window or door under a crown-shaped point, facing out of a wall."""
+    pbox(m, "gold", P, u - hw - 0.35, u + hw + 0.35, y0 - 0.2, y1 + 0.35, v - 0.1, v + 0.14)
+    pane(m, "stone_shadow", P, u - hw, u + hw, y0, y1, v + 0.17)
+    if crown:
+        pgable(m, "gold", P, u - hw - 0.5, u + hw + 0.5, y1 + 0.35, y1 + 0.35 + crown, v - 0.1, v + 0.12)
+
+
+def th_kiosk(m, x, z, y0, s, mat="porcelain"):
+    """A small spired shelter on a gate or beside the steps."""
+    sq_frustum(m, mat, x, z, s, s * 0.9, y0, y0 + 1.6 * s)
+    sq_frustum(m, "gold", x, z, s * 1.2, s * 0.6, y0 + 1.6 * s, y0 + 2.4 * s)
+    m.frustum("gold", x, z, s * 0.6, 0.0, y0 + 2.4 * s, y0 + 5.0 * s, seg=6)
+
+
+# ---- the ordination hall ------------------------------------------------------------------------------------------------
+
+PK_BLUE = ("roof_orange", "roof_yellow", "roof_blue")         # border, line and field of the ordination hall's roof
+PK_GREEN = ("roof_orange", "roof_yellow", "roof_green")
+PK_ORANGE = ("roof_green", "roof_yellow", "roof_orange")
+
+
+def pk_ubosot_real(m):
+    """The ordination hall, its long axis along Z and its front to +Z (the east)."""
+    P = placer(0.0, 0.0, 0.0)
+    w, l = PK_UBOSOT[1] / 2, PK_UBOSOT[2] / 2
+    m.box("marble_white", -w, w, 0.0, 1.0, -l, l)
+    for s in (-1, 1):                                                       # the low wall round the walk about the hall
+        m.box("marble_white", *sorted((s * w, s * (w - 0.4))), 1.0, 1.9, -l, l)
+        for a, b in ((2.6, w - 0.4),):
+            for t in (-1, 1):
+                m.box("marble_white", *sorted((t * a, t * b)), 1.0, 1.9, *sorted((s * l, s * (l - 0.4))))
+    sq_frustum_rect(m, "marble_white", 0.0, 0.0, 12.2, 27.4, 11.9, 27.1, 0.0, 1.0, 2.0)
+    m.box("gold", -8.75, 8.75, 1.9, 3.6, -21.75, 21.75)                      # the gilded base with its row of Garudas
+    for s in (0.0, 180.0):
+        Q = placer(0.0, 0.0, s)
+        flight(m, "marble_white", Q, 2.4, 0.0, 2.0, 27.0, 28.8, 6)
+        flight(m, "marble_white", Q, 2.4, 0.0, 1.0, l - 0.1, l + 1.4, 4)
+        R = placer(0.0, 0.0, s + 90.0)
+        for k in range(18):
+            pane(m, "gold_dark", R, -20.6 + 2.42 * k - 0.62, -20.6 + 2.42 * k + 0.62, 2.3, 3.4, 8.79)
+        for k in range(8):
+            pane(m, "gold_dark", Q, -7.0 + 2.0 * k - 0.5, -7.0 + 2.0 * k + 0.5, 2.3, 3.4, 21.79)
+    m.box("glass_gold", -8.3, 8.3, 3.6, 13.6, -21.3, 21.3)                    # walls of gilding and coloured glass
+    for d in (0.0, 180.0):
+        R = placer(0.0, 0.0, d + 90.0)
+        for k in range(7):
+            u = -18.0 + 6.0 * k
+            th_window(m, R, u, 5.2, 9.0, 0.95, 8.3)
+            if k < 6:
+                pbox(m, "glass_blue", R, u + 2.6, u + 3.4, 3.6, 13.4, 8.2, 8.42)
+        Q = placer(0.0, 0.0, d)
+        for u, hw, top in ((-5.2, 0.95, 8.6), (0.0, 1.35, 9.8), (5.2, 0.95, 8.6)):
+            th_window(m, Q, u, 3.6, top, hw, 21.3, 2.0)
+    n = 0
+    for s in (-1, 1):                                                       # forty-eight square columns round the hall
+        for k in range(17):
+            th_column(m, P, s * 11.0, -25.6 + 3.2 * k, 2.0, 13.4, 0.48)
+            n += 1
+        for k in range(7):
+            th_column(m, P, -8.25 + 2.75 * k, s * 25.6, 2.0, 13.4, 0.48)
+            n += 1
+    assert n == 48
+    m.box("gold_dark", -11.5, 11.5, 13.3, 13.9, -26.1, 26.1)
+    th_skirt(m, P, 13.4, 28.4, 12.9, 9.6, 24.6, 15.6, PK_BLUE)
+    th_roof(m, P, ((24.4, 0.0), (20.6, 1.1), (16.4, 2.2)),
+            ((10.2, 15.5, 7.4, 17.7), (7.9, 17.6, 5.0, 20.4), (5.5, 20.3, 0.0, 26.4)), PK_BLUE, 2.6)
+
+
+# ---- the golden chedi, the library and the pantheon ----------------------------------------------------------------------
+
+def pk_chedi_real(m):
+    """Phra Si Rattana Chedi, 15.8 m across (OSM) and 40 m high (estimate), standing on the raised terrace."""
+    r = 7.9
+    m.frustum("marble_white", 0.0, 0.0, r, r, 0.0, 2.2, seg=28)
+    lathe(m, "gold", 0.0, 0.0, [(2.2, r - 0.3), (3.0, r - 0.3), (3.0, r - 0.7), (3.5, r - 0.7), (3.5, r - 0.9), (4.6, r - 0.9), (4.6, r - 1.4),
+                                (5.2, r - 1.4), (5.6, r - 1.1), (6.1, r - 1.4), (6.7, r - 1.9), (7.1, r - 1.6), (7.6, r - 1.9), (8.2, r - 2.4),
+                                (8.6, r - 2.1), (9.1, r - 2.4)], seg=28)
+    lathe(m, "gold", 0.0, 0.0, [(9.1, 5.6), (9.6, 5.3), (11.0, 4.9), (13.0, 4.6), (15.0, 4.35), (16.6, 3.9), (17.8, 3.2), (18.6, 2.3), (19.0, 1.6)], seg=28)
+    m.cbox("gold", 0.0, 0.0, 4.0, 4.0, 18.7, 20.6)                              # the square throne over the bell
+    m.cbox("gold_dark", 0.0, 0.0, 4.5, 4.5, 20.6, 21.0)
+    m.frustum("gold_dark", 0.0, 0.0, 1.0, 1.0, 21.0, 22.6, seg=12)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        m.frustum("gold", 1.45 * math.cos(a), 1.45 * math.sin(a), 0.2, 0.2, 21.0, 22.6, seg=5)
+    y, rad = 22.6, 2.0
+    for k in range(14):                                                      # the rings of the spire
+        m.frustum("gold", 0.0, 0.0, rad, rad * 0.94, y, y + 0.42, seg=16)
+        m.frustum("gold_dark", 0.0, 0.0, rad * 0.8, rad * 0.8, y + 0.42, y + 0.62, seg=12)
+        y, rad = y + 0.62, rad * 0.905
+    lathe(m, "gold", 0.0, 0.0, [(y, 0.45), (36.0, 0.3), (36.6, 0.5), (37.2, 0.28), (40.0, 0.0)], seg=10)
+    for k in range(4):                                                       # the porches at the four quarters, each with a little chedi on it
+        P = placer(0.0, 0.0, 90.0 * k)
+        pbox(m, "marble_white", P, -1.3, 1.3, 0.0, 1.9, r - 0.6, r + 0.9)
+        flight(m, "marble_white", P, 1.3, 1.8, 2.9, r - 0.6, r + 0.9, 3)
+        pbox(m, "gold", P, -1.5, 1.5, 2.2, 6.6, 4.6, r - 0.4)
+        pane(m, "stone_shadow", P, -0.8, 0.8, 2.9, 5.6, r - 0.36)
+        pgable(m, "gold", P, -1.9, 1.9, 6.6, 8.9, 4.6, r - 0.2)
+        pgable(m, "gold_dark", P, -1.1, 1.1, 6.8, 8.2, r - 0.3, r - 0.14)
+        x, _, z = P(0.0, 0.0, 6.1)
+        lathe(m, "gold", x, z, [(7.2, 0.9), (8.6, 0.8), (9.3, 0.35), (12.2, 0.0)], seg=8)
+
+
+def pk_mondop_real(m):
+    """The Phra Mondop: a square library behind twenty columns, its roof seven small tiers and a tapering spire, 30 m (estimate)."""
+    P = placer(0.0, 0.0, 0.0)
+    h = 7.0
+    sq_frustum(m, "marble_white", 0.0, 0.0, h, h, 0.0, 2.4)
+    sq_frustum(m, "marble_white", 0.0, 0.0, h - 0.6, h - 0.8, 2.4, 3.6)
+    sq_frustum(m, "gold", 0.0, 0.0, 4.6, 4.5, 3.6, 4.6)
+    sq_frustum(m, "glass_green", 0.0, 0.0, 4.2, 4.2, 4.6, 12.4)
+    for k in range(4):
+        Q = placer(0.0, 0.0, 90.0 * k)
+        pbox(m, "marble_white", Q, -1.5, 1.5, 0.0, 1.9, 6.2, 8.2)
+        flight(m, "marble_white", Q, 1.5, 1.8, 3.6, 6.2, 8.2, 5)
+        th_window(m, Q, 0.0, 4.6, 9.0, 1.0, 4.2, 2.4)
+        for s in (-1, 1):
+            pbox(m, "gold", Q, *sorted((s * 3.6, s * 4.25)), 4.6, 12.4, 4.1, 4.3)
+            for u in (1.9, 3.0):
+                pane(m, "gold", Q, s * u - 0.18, s * u + 0.18, 5.4, 11.6, 4.24)
+        for i in range(5):
+            th_column(m, Q, -5.6 + 2.24 * i, 5.6, 3.6, 12.6, 0.32)
+    m.cbox("gold_dark", 0.0, 0.0, 12.2, 12.2, 12.4, 12.9)
+    y, half = 12.6, 7.1
+    for k in range(7):                                                       # the tiers, each with small gilded points along its edge
+        rise = 1.35 - 0.09 * k
+        nxt = half * 0.80
+        m.cbox("gold_dark", 0.0, 0.0, 2 * half, 2 * half, y, y + 0.35)
+        sq_frustum(m, "gold", 0.0, 0.0, half - 0.05, nxt * 0.96, y + 0.35, y + rise)
+        for j in range(4):
+            Q = placer(0.0, 0.0, 90.0 * j)
+            c = half * 0.28
+            pgable(m, "roof_green", Q, -c, c, y + 0.35, y + rise + 0.5, half - 0.9, half - 0.02)
+            th_horn(m, placer(0.0, 0.0, 90.0 * j + 45.0), 0.0, y + 0.4, half * 1.40, 1, 1.0 - 0.07 * k, 0.12)
+        y, half = y + rise, nxt
+    lathe(m, "gold", 0.0, 0.0, [(y, 1.45), (y + 1.0, 1.2), (y + 1.0, 1.45), (y + 1.4, 1.0), (y + 3.0, 0.62), (y + 3.2, 0.8), (y + 3.6, 0.5), (26.5, 0.22),
+                                (26.8, 0.36), (27.2, 0.16), (30.0, 0.0)], seg=10)
+
+
+def pk_golden(m, x, z, y0):
+    """One of the two golden chedis: a square marble base 8.5 m wide, redented tiers of gilded copper and a ringed spire, 16 m tall."""
+    sq_frustum(m, "marble_white", x, z, 4.25, 4.25, 0.0, y0 + 1.6)
+    y, half = y0 + 1.6, 3.5
+    for k in range(4):
+        for a, b in ((1.0, 0.74), (0.74, 1.0), (0.88, 0.88)):
+            m.box("gold", x - half * a, x + half * a, y, y + 1.0, z - half * b, z + half * b)
+        m.box("gold_dark", x - half * 0.93, x + half * 0.93, y + 1.0, y + 1.25, z - half * 0.70, z + half * 0.70)
+        m.box("gold_dark", x - half * 0.70, x + half * 0.70, y + 1.0, y + 1.25, z - half * 0.93, z + half * 0.93)
+        y, half = y + 1.25, half * 0.80
+    lathe(m, "gold", x, z, [(y, 1.55), (y + 0.8, 1.45), (y + 1.7, 1.0), (y + 2.2, 0.5), (y + 2.2, 0.8), (y + 2.6, 0.7)], seg=12)
+    top = y0 + 16.0
+    y += 2.6
+    for k in range(6):
+        r = 0.72 * (1.0 - 0.13 * k)
+        m.frustum("gold", x, z, r, r * 0.72, y, y + 0.55, seg=10)
+        y += 0.55
+    m.frustum("gold", x, z, 0.18, 0.0, y, top, seg=6)
+
+
+def pk_prasat_real(m):
+    """Prasat Phra Thep Bidon: a cross of four halls in blue tiles under green roofs, and a prang over the crossing; the two golden chedis
+    stand before it. Drawn about the crossing, its front to +Z."""
     (p, w, l, b) = PK_PRASAT
-    x, z = pk_at(p)
-    d = b - PK_HEADING
-    for dd, hw, hd in ((d, 6.5, l / 2), (d + 90.0, 6.5, w / 2)):
-        obox(m, "marble_white", x, z, hw + 0.5, hd, dd, 0.0, 2.0)
-        obox(m, "whitewash", x, z, hw, hd - 1.0, dd, 2.0, 12.0)
-        ogable(m, "roof_orange", x, z, hw + 1.0, hd - 0.5, dd, 12.0, 7.0)
-    prang_at(m, x, z, 4.0, PK_H - 19.0, 19.0)
-    # the two golden chedis before it, to 16 m (estimate)
+    x0, z0 = pk_at(p)
+    base = 1.8                                                              # it stands on the raised terrace
+    for k, (half, dy) in enumerate(((l / 2, 0.0), (w / 2, 0.02))):
+        P = placer(0.0, 0.0, 90.0 * k)
+        pbox(m, "marble_white", P, -7.6 - dy, 7.6 + dy, 0.0, base + 1.2 + dy, -half, half)
+        pbox(m, "marble_white", P, -7.0 - dy, 7.0 + dy, base, base + 2.2 + dy, -half + 1.2, half - 1.2)
+        pbox(m, "tile_blue", P, -4.9 - dy, 4.9 + dy, base + 2.2, 13.6 + dy, -half + 3.6, half - 3.6)
+        for e in (0.0, 180.0):
+            Q = placer(0.0, 0.0, 90.0 * k + e)
+            pbox(m, "marble_white", Q, -2.2, 2.2, 0.0, base + 0.1, half - 1.3, half + 1.0)
+            flight(m, "marble_white", Q, 2.2, base, base + 2.2, half - 1.3, half + 1.0, 5)
+            th_window(m, Q, 0.0, base + 2.2, 9.6, 1.35, half - 3.6, 3.0)
+            for s in (-1, 1):
+                th_window(m, Q, s * 3.4, base + 3.4, 7.8, 0.6, half - 3.6, 1.6)
+                for u in (2.6, 6.2):                                        # the porch's columns
+                    th_column(m, Q, s * u, half - 1.7, base + 2.2, 13.2, 0.38)
+                for v in (half - 5.2, half - 8.6):
+                    th_column(m, Q, s * 6.2, v, base + 2.2, 13.2, 0.38)
+                R = placer(0.0, 0.0, 90.0 * k + e + s * 90.0)
+                th_window(m, R, -s * (half - 6.8), base + 3.4, 8.2, 0.7, 4.92, 1.6)
+        th_skirt(m, P, 8.3, half - 0.3, 13.0 + dy, 6.0, half - 2.9, 15.0 + dy, PK_GREEN, 0.5)
+        th_roof(m, P, ((half - 2.8, dy), (half - 5.2, 1.2 + dy), (half - 7.6, 2.4 + dy)),
+                ((6.5, 14.9, 4.4, 16.9), (4.8, 16.8, 0.0, 21.8)), PK_GREEN, 2.2)
+    # the tower: a square stage in the crossing of the ridges, then the prang's rings
+    sq_frustum(m, "gold", 0.0, 0.0, 3.6, 3.3, 20.0, 25.2)
+    for k in range(4):
+        P = placer(0.0, 0.0, 90.0 * k)
+        pgable(m, "gold", P, -2.2, 2.2, 23.4, 27.0, 2.6, 3.9)
+        pgable(m, "gold_dark", P, -1.3, 1.3, 23.6, 25.9, 3.8, 3.96)
+    y, r = 25.2, 3.2
+    for k in range(8):
+        n = r * (0.965 - 0.028 * k)
+        m.frustum("porcelain", 0.0, 0.0, r, n, y, y + 0.95, seg=12)
+        m.frustum("gold", 0.0, 0.0, n * 1.05, n * 0.95, y + 0.95, y + 1.35, seg=12)
+        y, r = y + 1.35, n * 0.97
+    lathe(m, "gold", 0.0, 0.0, [(y, r), (y + 0.8, r * 0.75), (y + 1.2, r * 0.3), (y + 2.6, 0.16)], seg=10)
+    m.frustum("gold", 0.0, 0.0, 0.16, 0.0, y + 2.6, PK_H, seg=6)
+    d = PK_PRASAT[3] - PK_HEADING
+    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
     for q in PK_GOLDEN:
         x, z = pk_at(q)
-        sq_frustum(m, "gold", x, z, 4.45, 4.2, 0.0, 3.0)
-        sq_frustum(m, "gold", x, z, 3.6, 3.4, 3.0, 5.0)
-        lathe(m, "gold", x, z, [(5.0, 3.2), (8.0, 3.0), (10.0, 1.6), (16.0, 0.0)], seg=12)
-    # the eight prangs east of the gallery, to 22 m (estimate)
-    for q in PK_PRANGS:
+        x, z = x - x0, z - z0
+        pk_golden(m, x * c - z * s, x * s + z * c, base)
+
+
+# ---- the painted gallery, the terrace, the prangs and the northern halls, all in the grounds' frame ------------------------
+
+def pk_cloister(m, pts, width):
+    """The gallery of the Ramakien paintings: a wall outside, the paintings on it, square columns towards the court, and an orange roof."""
+    n = len(pts)
+    wall, eave, ridge = 4.6, 4.4, 7.4
+    area = math.fsum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)) / 2
+    side = 1.0 if area > 0 else -1.0
+    turns = []
+    for i in range(n):
+        (ax, az), (bx, bz), (cx, cz) = pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        turns.append(((bx - ax) * (cz - bz) - (bz - az) * (cx - bx)) * side > 0)          # True: the gallery runs on round the corner at b
+    for i in range(n):
+        (ax, az), (bx, bz) = pts[i], pts[(i + 1) % n]
+        length = math.hypot(bx - ax, bz - az)
+        if length < 0.5:
+            continue
+        dx, dz = (bx - ax) / length, (bz - az) / length
+        nx, nz = side * dz, -side * dx
+        after = width if turns[i] else 0.0
+        before = width if turns[i - 1] else 0.0
+        P = lambda u, y, v: (ax + dx * u + nx * v, y, az + dz * u + nz * v)              # u along the side, v out from the court
+        pbox(m, "marble_white", P, -0.2, length + after, 0.0, 0.7, -0.3, width)
+        pbox(m, "whitewash", P, -before, length + after, 0.0, wall, width - 0.7, width)
+        th_mural = [P(u, y, width - 0.74) for u, y in ((-0.0, 1.5), (length, 1.5), (length, 3.9), (-0.0, 3.9))]
+        m.face("mural", th_mural, P(length / 2, 2.5, width))
+        if length > 7.0:
+            k = max(2, int(round(length / 4.2)))
+            for j in range(k + 1):
+                u = 0.35 + (length - 0.7) * j / k
+                pbox(m, "whitewash", P, u - 0.28, u + 0.28, 0.7, eave, 0.05, 0.61)
+        o = 0.7
+        a, b = 0.0, length + after
+        p = [P(a, eave - 0.25, -o), P(b, eave - 0.25, -o), P(b, eave - 0.25, width + o), P(a, eave - 0.25, width + o),
+             P(a, eave, -o), P(b, eave, -o), P(b, eave, width + o), P(a, eave, width + o), P(a, ridge, width / 2), P(b, ridge, width / 2)]
+        m.solid("roof_green", p, [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 9, 8), (7, 6, 9, 8), (4, 7, 8), (5, 6, 9)])
+        ref = P(length / 2, 0.0, width / 2)
+        for v in (-o, width + o):
+            quad = (P(a, eave, v), P(b, eave, v), P(b, ridge, width / 2), P(a, ridge, width / 2))
+            th_overlay(m, "roof_orange", quad, 0.45, 0.05, ref)
+        pbox(m, "whitewash", P, a, b, ridge - 0.25, ridge + 0.2, width / 2 - 0.18, width / 2 + 0.18)
+
+
+def pk_gate(m, x, z, deg, hw=4.6, hd=5.0):
+    """A gate of the gallery: a raised hall with a gilded gable to the court and to the outside."""
+    P = placer(x, z, deg)
+    pbox(m, "whitewash", P, -hw + 0.8, hw - 0.8, 0.0, 7.2, -hd + 0.8, hd - 0.8)
+    for d in (0.0, 180.0):
+        Q = placer(x, z, deg + d)
+        th_window(m, Q, 0.0, 0.2, 4.8, 1.5, hd - 0.8, 1.7)
+        for s in (-1, 1):
+            th_column(m, Q, s * (hw - 1.0), hd - 0.4, 0.0, 7.0, 0.3)
+    th_roof(m, P, ((hd + 0.6, 0.0), (hd - 1.4, 0.8)), ((hw + 0.6, 7.0, 2.6, 9.0), (3.1, 8.9, 0.0, 12.4)), PK_ORANGE, 1.6)
+
+
+def pk_gallery_real(m):
+    court = [pk_at(p) for p in PK_COURT]
+    ring_prism(m, "granite", -24.0, -26.0, court, -0.1, 0.12)                               # the court's paving
+    pk_cloister(m, court, PK_GALLERY)
+    pk_gate(m, -15.3, -71.7, 0.0)                                                         # the west front, and the east one before the pantheon
+    pk_gate(m, -12.4, 59.7, 0.0)
+    x, z, hw, hd, deg, h = PK_TERRACE
+    T = placer(x, z, deg)
+    pbox(m, "marble_white", T, -hw, hw, 0.0, h, -hd, hd)
+    pbox(m, "granite", T, -hw + 0.8, hw - 0.8, h - 0.2, h + 0.05, -hd + 0.8, hd - 0.8)
+    stairs = ((0.0, hd, hw, (-13.0, 0.0, 13.0)), (180.0, hd, hw, (0.0,)), (90.0, hw, hd, (-16.0,)), (270.0, hw, hd, (16.0,)))
+    for d, out, half, us in stairs:                                                     # six flights of steps, and the wall between them
+        Q = placer(x, z, deg + d)
+        u0 = -half
+        for u in us + (half + 2.0,):
+            pbox(m, "marble_white", Q, u0, min(u - 2.0, half), h, h + 1.0, out - 0.4, out)
+            if u < half:
+                flight(m, "marble_white", Q, 2.0, 0.0, h, out - 0.1, out + 2.4, 5)
+                for s in (-1, 1):
+                    kx, _, kz = Q(u, 0.0, out)
+                    qx, _, qz = Q(u + s * 2.35, 0.0, out - 0.3)
+                    th_kiosk(m, qx, qz, h + 0.9, 0.38)
+            u0 = u + 2.0
+    # the belfry: an octagonal foot, a porch on each side and a spire like the library's, all in coloured porcelain (heights: estimates)
+    x, z = PK_BELFRY
+    m.frustum("marble_white", x, z, 4.6, 4.6, 0.0, 1.0, seg=8)
+    m.frustum("porcelain", x, z, 4.0, 3.4, 1.0, 6.4, seg=8)
+    m.frustum("porcelain_pink", x, z, 3.7, 3.7, 6.4, 6.9, seg=8)
+    for k in range(4):
+        Q = placer(x, z, 90.0 * k)
+        pbox(m, "porcelain", Q, -1.5, 1.5, 1.0, 5.2, 2.6, 4.2)
+        pane(m, "stone_shadow", Q, -0.8, 0.8, 1.0, 4.4, 4.23)
+        pgable(m, "porcelain_pink", Q, -1.8, 1.8, 5.2, 7.2, 2.6, 4.35)
+        for s in (-1, 1):
+            th_column(m, Q, s * 2.2, 2.2, 6.9, 11.0, 0.24)
+    m.frustum("bronze", x, z, 0.9, 0.55, 8.4, 10.0, seg=10)
+    m.frustum("bronze", x, z, 0.1, 0.1, 9.9, 11.0, seg=5)
+    y, half = 10.8, 3.4
+    for k in range(5):
+        m.cbox("roof_green", x, z, 2 * half, 2 * half, y, y + 0.3)
+        sq_frustum(m, "porcelain", x, z, half - 0.05, half * 0.74, y + 0.3, y + 1.1)
+        y, half = y + 1.1, half * 0.78
+    lathe(m, "gold", x, z, [(y, 0.95), (y + 1.2, 0.5), (y + 1.4, 0.65), (y + 1.8, 0.3), (y + 5.0, 0.0)], seg=8)
+    # the Ho Phra Khanthararat: a small hall in the south-east corner with a porch and a prang for its spire (heights: estimates)
+    x, z = PK_KHANTHARARAT
+    P = placer(x, z, 0.0)
+    pbox(m, "marble_white", P, -4.2, 4.2, 0.0, 1.1, -4.6, 4.6)
+    pbox(m, "tile_blue", P, -2.7, 2.7, 1.1, 6.6, -3.0, 3.0)
+    for d in (0.0, 180.0, 90.0, 270.0):
+        Q = placer(x, z, d)
+        th_window(m, Q, 0.0, 1.6, 4.2, 0.6, 3.0 if d in (0.0, 180.0) else 2.7, 1.0)
+        for s in (-1, 1):
+            th_column(m, Q, s * 2.9, 3.4 if d in (0.0, 180.0) else 2.9, 1.1, 6.6, 0.22)
+    for k in range(2):
+        th_roof(m, placer(x, z, 90.0 * k), ((4.4, 0.02 * k), (3.0, 0.7 + 0.02 * k)), ((3.9, 6.5, 2.3, 7.9), (2.6, 7.8, 0.0, 10.4)), PK_GREEN, 1.2)
+    lathe(m, "porcelain", x, z, [(10.4, 1.2), (11.6, 1.2), (12.6, 1.12), (13.6, 0.95), (14.4, 0.65), (14.9, 0.25)], seg=10)
+    m.frustum("gold", x, z, 0.12, 0.0, 14.8, 16.4, seg=5)
+
+
+def pk_prangs_real(m):
+    """The eight prangs, from the north to the south, each in the porcelain of its own colour; two of them stand inside the gallery."""
+    for (q, mat) in zip(PK_PRANGS, PK_PRANG_COLOURS):
         x, z = pk_at(q)
-        prang(m, x, z, 4.45, 22.0)
-    # the halls to the north, under orange roofs; the Wihan Yot with a spire (estimates)
-    for k, (q, w, l, b, top) in enumerate(PK_HALLS):
-        x, z = pk_at(q)
-        d = b - PK_HEADING
-        obox(m, "whitewash", x, z, w / 2, l / 2, d, 0.0, top - 6.0)
-        ogable(m, "roof_orange", x, z, w / 2 + 0.5, l / 2 + 0.5, d, top - 6.0, 6.0)
-        if k == 2:
-            m.frustum("gold", x, z, 1.5, 0.0, top, 20.0, seg=8)
+        m.frustum("marble_white", x, z, 4.7, 4.7, 0.0, 0.9, seg=8)
+        y, r = 0.9, 4.2
+        for k in range(3):                                                   # the octagonal foot: three mouldings
+            m.frustum(mat, x, z, r, r * 0.93, y, y + 1.3, seg=8)
+            m.frustum("porcelain", x, z, r * 0.98, r * 0.98, y + 1.3, y + 1.6, seg=8)
+            y, r = y + 1.6, r * 0.86
+        m.frustum(mat, x, z, r, r * 0.95, y, y + 3.0, seg=8)                      # the body, with a niche on each quarter
+        for k in range(4):
+            P = placer(x, z, 90.0 * k)
+            pbox(m, "porcelain", P, -0.85, 0.85, y, y + 2.4, r * 0.6, r * 0.98 + 0.12)
+            pane(m, "stone_shadow", P, -0.45, 0.45, y + 0.3, y + 1.9, r * 0.98 + 0.15)
+            pgable(m, "porcelain", P, -1.1, 1.1, y + 2.4, y + 3.8, r * 0.6, r * 0.98 + 0.18)
+        y += 3.0
+        r *= 0.98
+        for k in range(7):                                                   # the tower's rings, swelling and then closing to a round top
+            n = r * (0.975 - 0.022 * k)
+            m.frustum(mat, x, z, r, n, y, y + 1.32, seg=12)
+            m.frustum("porcelain", x, z, n * 1.04, n * 0.97, y + 1.32, y + 1.6, seg=12)
+            y, r = y + 1.6, n * 0.985
+        lathe(m, mat, x, z, [(y, r), (y + 0.7, r * 0.78), (y + 1.1, r * 0.35)], seg=12)
+        m.frustum("gold", x, z, 0.14, 0.05, y + 1.0, y + 2.2, seg=5)
+        for k in range(2):                                                   # the gilded trident on its top
+            m.cbox("gold", x, z, 0.12 if k else 1.1, 1.1 if k else 0.12, y + 1.6, y + 1.75)
 
 
-def wat_phra_kaew_build(m):
-    wat_phra_kaew_real(m)
-    finish(m, PK_ID)
+def pk_hall(m, x, z, w, l, deg, wall, layers, colours, sections):
+    """A hall on a low marble base with square columns along its sides."""
+    P = placer(x, z, deg)
+    hw, hl = w / 2, l / 2
+    pbox(m, "marble_white", P, -hw, hw, 0.0, 1.0, -hl, hl)
+    pbox(m, "whitewash", P, -hw + 2.2, hw - 2.2, 1.0, wall, -hl + 2.6, hl - 2.6)
+    n = max(3, int(round((l - 2.0) / 3.4)))
+    for s in (-1, 1):
+        R = placer(x, z, deg + s * 90.0)
+        for k in range(n + 1):
+            th_column(m, P, s * (hw - 0.8), (-hl + 1.0) + (l - 2.0) * k / n, 1.0, wall, 0.32)
+        for k in range(n - 2):
+            th_window(m, R, (k - (n - 3) / 2) * (l - 7.0) / max(1, n - 2), 2.0, 4.6, 0.65, hw - 2.2, 1.0)
+        Q = placer(x, z, deg + (0.0 if s > 0 else 180.0))
+        flight(m, "marble_white", Q, 1.8, 0.0, 1.0, hl - 0.1, hl + 1.2, 3)
+        th_window(m, Q, 0.0, 1.0, 4.8, 1.0, hl - 2.6, 1.5)
+        for u in (-1, 1):
+            th_column(m, Q, u * (hw * 0.34), hl - 0.8, 1.0, wall, 0.32)
+    th_skirt(m, P, hw + 0.7, hl + 0.7, wall - 0.2, hw - 1.4, hl - 1.4, wall + 1.3, colours, 0.4)
+    th_roof(m, P, sections, layers, colours, 1.8)
 
 
-PK_LAT2, PK_LON2 = origin_at(wat_phra_kaew_build, PK_ID, PK_LAT, PK_LON, PK_HEADING)
+def pk_halls_real(m):
+    (q, w, l, b, _) = PK_HALLS[0]                                                # Ho Phra Nak, green and orange
+    x, z = pk_at(q)
+    pk_hall(m, x, z, w, l, b - PK_HEADING, 6.4, ((4.7, 7.6, 3.0, 9.1), (3.4, 9.0, 0.0, 13.0)), PK_GREEN, ((l / 2 - 1.4, 0.0), (l / 2 - 4.0, 0.8)))
+    (q, w, l, b, _) = PK_HALLS[1]                                                # Ho Monthian Tham, orange and yellow, in four levels
+    x, z = pk_at(q)
+    pk_hall(m, x, z, w, l, b - PK_HEADING, 7.0, ((7.7, 8.2, 5.4, 10.0), (5.9, 9.9, 3.6, 12.1), (4.0, 12.0, 0.0, 16.4)),
+            ("roof_yellow", "roof_green", "roof_orange"), ((l / 2 - 1.4, 0.0), (l / 2 - 4.4, 0.9), (l / 2 - 7.4, 1.8)))
+    # the Wihan Yot: a cross on plan under a crown-shaped spire, all in porcelain
+    (q, w, l, b, _) = PK_HALLS[2]
+    x, z = pk_at(q)
+    d = b - PK_HEADING
+    for k, (hw, half) in enumerate(((3.6, w / 2), (4.0, l / 2))):
+        P = placer(x, z, d + (90.0 if k == 0 else 0.0))
+        pbox(m, "marble_white", P, -hw - 0.9, hw + 0.9, 0.0, 1.0 + 0.02 * k, -half, half)
+        pbox(m, "porcelain", P, -hw, hw, 1.0, 6.4 + 0.02 * k, -half + 1.0, half - 1.0)
+        for e in (0.0, 180.0):
+            Q = placer(x, z, d + (90.0 if k == 0 else 0.0) + e)
+            flight(m, "marble_white", Q, 1.4, 0.0, 1.0, half - 0.1, half + 1.0, 3)
+            th_window(m, Q, 0.0, 1.0, 4.4, 0.9, half - 1.0, 1.4)
+            for s in (-1, 1):
+                pbox(m, "porcelain_pink", Q, *sorted((s * (hw - 0.5), s * (hw + 0.08))), 1.0, 6.3, half - 1.5, half - 0.92)
+        th_roof(m, P, ((half + 0.1, 0.02 * k), (half - 1.8, 0.8 + 0.02 * k)), ((hw + 0.9, 6.3, 2.2, 8.0), (2.6, 7.9, 0.0, 10.8)), PK_GREEN, 1.4)
+    y, r = 10.2, 2.5
+    for k, mat in enumerate(("porcelain", "porcelain_pink", "porcelain", "porcelain_green", "porcelain")):
+        m.frustum(mat, x, z, r, r * 0.86, y, y + 1.0, seg=12)
+        m.frustum("gold", x, z, r * 0.95, r * 0.95, y + 1.0, y + 1.2, seg=12)
+        y, r = y + 1.2, r * 0.80
+    lathe(m, "gold", x, z, [(y, r), (y + 0.8, r * 0.5), (y + 0.9, r * 0.65), (y + 1.4, r * 0.3), (y + 4.0, 0.0)], seg=10)
 
 
-@landmark(
-    PK_ID, "Wat Phra Kaew",
-    "The Temple of the Emerald Buddha in the grounds of the Grand Palace in Bangkok, from 1785: the ordination hall of "
-    "the Emerald Buddha under tiers of orange and green roofs, the golden Phra Si Rattana Chedi, the library's stepped spire, "
-    "the royal pantheon and a row of eight prangs, within a painted gallery.",
-    "Wat Phra Kaew",
-    dict(latitude=PK_LAT2, longitude=PK_LON2, heading_deg=PK_HEADING, osm="way/230010054"),
-    storeys=1, jobs=200, basement_levels=0, depth_m=4.0)
-def wat_phra_kaew(m):
-    wat_phra_kaew_build(m)
+PK_PRANG_COLOURS = ("porcelain", "porcelain_blue", "porcelain_pink", "porcelain_green", "porcelain_purple", "porcelain_sky", "porcelain_red",
+                    "porcelain_yellow")
 
 
-# OSM opening_hours 08:30-16:30 daily; the ticket (in euros) and the capacity are estimates.
-attraction(PK_ID, "landmark", 8000, 8.5, 16.5, "daily", 15, 120, True)
+def pk_piece(pid, name, description, real_name, place, heading, osm, real, jobs, storeys=1):
+    """A building of the temple, or a part of its grounds drawn about their middle."""
+    def full(m):
+        real(m)
+        finish(m, pid)
+
+    lat, lon = origin_at(full, pid, place[0], place[1], heading)
+    landmark(pid, name, description, real_name, dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm),
+             storeys=storeys, jobs=jobs, basement_levels=0, depth_m=4.0)(full)
+
+
+pk_piece(PK_ID, "Hall of the Emerald Buddha",
+         "The ordination hall of the Temple of the Emerald Buddha in Bangkok, begun in 1783: walls of gilding and coloured glass behind "
+         "forty-eight square columns, under three tiers of blue, yellow and orange roofs. The Emerald Buddha sits inside.",
+         "Phra Ubosot", PK_UBOSOT[0], PK_UBOSOT[3], "way/23482983", pk_ubosot_real, 120)
+pk_piece("wat-phra-kaew-chedi", "Phra Si Rattana Chedi",
+         "The golden bell-shaped chedi of the Temple of the Emerald Buddha, built in 1855 and later covered in gold tiles, under a ringed spire.",
+         "Phra Si Rattana Chedi", PK_CHEDI, PK_MONDOP[3], "way/23482988", pk_chedi_real, 0)
+pk_piece("wat-phra-kaew-mondop", "Phra Mondop",
+         "The library of the Temple of the Emerald Buddha: a square hall of green glass and gold behind twenty columns, its roof in small tiers "
+         "under a tapering spire.",
+         "Phra Mondop", PK_MONDOP[0], PK_MONDOP[3], "way/23482989", pk_mondop_real, 10)
+pk_piece("wat-phra-kaew-pantheon", "Royal Pantheon",
+         "Prasat Phra Thep Bidon, the royal pantheon of the Temple of the Emerald Buddha: four halls in blue tiles under green and orange roofs, "
+         "crossed under a tall prang, with two golden chedis before them.",
+         "Prasat Phra Thep Bidon", PK_PRASAT[0], PK_PRASAT[3], "way/23482990", pk_prasat_real, 20)
+pk_piece("wat-phra-kaew-gallery", "Ramakien Gallery",
+         "The gallery round the Temple of the Emerald Buddha, painted along its whole length with the story of the Ramakien, with its gates, its "
+         "court, the raised marble terrace, the belfry and a small chapel in the corner.",
+         "Phra Rabiang", (PK_LAT, PK_LON), PK_HEADING, "relation/10124", pk_gallery_real, 40)
+pk_piece("wat-phra-kaew-prangs", "Eight Prangs of Wat Phra Kaew",
+         "Eight slender towers in a row before the Temple of the Emerald Buddha, each in porcelain of its own colour.",
+         "Phra Atsada Maha Chedi", (PK_LAT, PK_LON), PK_HEADING, "way/23482991", pk_prangs_real, 0)
+pk_piece("wat-phra-kaew-halls", "Northern Halls of Wat Phra Kaew",
+         "The three buildings along the north side of the Temple of the Emerald Buddha: the scripture hall, the Wihan Yot under its porcelain "
+         "crown and the mausoleum Ho Phra Nak.",
+         "Ho Phra Monthian Tham", (PK_LAT, PK_LON), PK_HEADING, "way/23482986", pk_halls_real, 10)
+
+# OSM opening_hours 08:30-16:30 daily; the ticket (in euros), for the whole temple, and the capacities, 8,000 together, are estimates.
+attraction(PK_ID, "landmark", 3500, 8.5, 16.5, "daily", 15, 120, True)
+attraction("wat-phra-kaew-chedi", "landmark", 500, 8.5, 16.5, "daily", 0, 15, True)
+attraction("wat-phra-kaew-mondop", "landmark", 500, 8.5, 16.5, "daily", 0, 15, True)
+attraction("wat-phra-kaew-pantheon", "landmark", 1000, 8.5, 16.5, "daily", 0, 20, True)
+attraction("wat-phra-kaew-gallery", "landmark", 2000, 8.5, 16.5, "daily", 0, 45, True)
+attraction("wat-phra-kaew-halls", "landmark", 500, 8.5, 16.5, "daily", 0, 15, True)
+
+PACK["sites"] = {PK_ID: {
+    "name": "Wat Phra Kaew", "real_name": "Wat Phra Kaew", "main": PK_ID,
+    "description": "The Temple of the Emerald Buddha, in the grounds of the Grand Palace in Bangkok: the hall of the Emerald Buddha, the golden chedi, the library "
+                   "and the pantheon on their raised terrace, the halls to the north and a row of eight prangs, round the painted gallery's court.",
+    "pieces": ["wat-phra-kaew-gallery", PK_ID, "wat-phra-kaew-chedi", "wat-phra-kaew-mondop", "wat-phra-kaew-pantheon", "wat-phra-kaew-halls",
+               "wat-phra-kaew-prangs"], "ground": "pad"}}
 
 
 # =============================================================================
@@ -1296,43 +1844,6 @@ def at_place(lat, lon, heading, x, z):
     """The point x metres to the right of the heading and z metres along it from (lat, lon)."""
     h = math.radians(heading)
     return move(lat, lon, x * math.cos(h) + z * math.sin(h), -x * math.sin(h) + z * math.cos(h))
-
-
-def pane(m, mat, P, u0, u1, y0, y1, v):
-    """One flat rectangle facing out of a wall (P: a placer, v its distance out): windows, doors and bands."""
-    m.face(mat, [P(u0, y0, v), P(u1, y0, v), P(u1, y1, v), P(u0, y1, v)], P((u0 + u1) / 2, (y0 + y1) / 2, v - 1.0))
-
-
-def arch_pane(m, mat, P, u, y0, y1, hw, v, pointed=False):
-    """One flat arched opening facing out of a wall, hw half its width, y1 the top of its arch."""
-    rise = min(hw * (1.5 if pointed else 1.0), (y1 - y0) * 0.6)
-    pts = [P(u - hw, y0, v), P(u + hw, y0, v), P(u + hw, y1 - rise, v)]
-    if pointed:
-        pts += [P(u + hw * 0.72, y1 - rise * 0.42, v), P(u, y1, v), P(u - hw * 0.72, y1 - rise * 0.42, v)]
-    else:
-        pts += [P(u + hw * 0.71, y1 - rise * 0.29, v), P(u, y1, v), P(u - hw * 0.71, y1 - rise * 0.29, v)]
-    pts.append(P(u - hw, y1 - rise, v))
-    m.face(mat, pts, P(u, (y0 + y1) / 2, v - 1.0))
-
-
-def pbox(m, mat, P, u0, u1, y0, y1, v0, v1):
-    """A box in a placer's frame: across u0..u1, out v0..v1."""
-    p = [P(u, y, v) for y in (y0, y1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
-    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-
-
-def pgable(m, mat, P, u0, u1, y0, y1, v0, v1):
-    """A triangular gable in a placer's frame: its base u0..u1 at y0, its point at y1, v0..v1 thick."""
-    um = (u0 + u1) / 2
-    p = [P(u0, y0, v0), P(u1, y0, v0), P(um, y1, v0), P(u0, y0, v1), P(u1, y0, v1), P(um, y1, v1)]
-    m.solid(mat, p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
-
-
-def flight(m, mat, P, hw, y0, y1, v0, v1, n):
-    """A flight of n steps in a placer's frame: 2 hw wide, from y0 at v1 (outside) up to y1 at v0."""
-    for k in range(n):
-        a = v1 + (v0 - v1) * k / n
-        pbox(m, mat, P, -hw, hw, y0, y0 + (y1 - y0) * (k + 1) / n, v0, a)
 
 
 def vault(m, mat, P, hw, y0, rise, v0, v1, seg=6):
@@ -2410,6 +2921,7 @@ PB_FAST = 3977.6                             # from here east the eastbound road
 PB_ROAD_X, PB_LANE = 5.6, 3.2                # each carriageway's middle, and its three lanes' width
 PB_MOTO_X, PB_MOTO_W = 11.6, 2.5             # each motorcycle lane's middle and width
 PB_EDGE = 12.95                              # the deck's half width (the OSM outline: about 13.3)
+PB_OLD_EDGE, PB_OLD_LANE = 9.65, 3.5         # the viaducts as built in 1985: half width, and the width of their two lanes (estimates)
 PB_LEG_X = 14.2                              # the pylons' legs: OSM's nodes 13.5 m from the line, set clear of the motorcycle lanes
 
 
@@ -2533,7 +3045,9 @@ def pb_block(m, mat, place, s, along, x0, x1, y0, y1):
     m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
-def pb_deck(m, pid, place, piers, main):
+def pb_deck(m, pid, place, piers, main, old=False):
+    if old:
+        return pb_deck_1985(m, pid, place, piers, main)
     stations = [piers[0]]
     for a, b in zip(piers, piers[1:]):
         stations += [(a + b) / 2, b]
@@ -2563,6 +3077,45 @@ def pb_deck(m, pid, place, piers, main):
             for x in (PB_ROAD_X - 0.5 * PB_LANE, PB_ROAD_X + 0.5 * PB_LANE):
                 pb_mark(m, place, a + (b - a) * 0.15, a + (b - a) * 0.38, s * x)
                 pb_mark(m, place, a + (b - a) * 0.65, a + (b - a) * 0.88, s * x)
+    pb_lamps(m, pid, place, piers)
+
+
+def pb_deck_1985(m, pid, place, piers, main):
+    """The deck before the widening: two lanes each way on the viaducts, three on the main span; no lanes for motorcycles."""
+    stations = [piers[0]]
+    for a, b in zip(piers, piers[1:]):
+        stations += [(a + b) / 2, b]
+    line = lambda mat, x0, x1, lo, hi: pb_strip(m, mat, place, stations, x0, x1, lo, hi)
+    edge = PB_EDGE if main else PB_OLD_EDGE
+    line("concrete", -edge, edge, -0.5, -0.06)
+    line("concrete_light", -0.45, 0.45, -0.06, 0.9)
+    for s in (-1, 1):
+        for mat, a, b, lo, hi in (("asphalt", 0.45, edge - 0.25, -0.06, 0.0), ("concrete_light", edge - 0.25, edge, -0.06, 1.0)):
+            a, b = sorted((s * a, s * b))
+            line(mat, a, b, lo, hi)
+        if main:
+            a, b = sorted((s * 10.4, s * PB_EDGE))
+            line("concrete", a, b, -PB_DEPTH, -0.5)
+    if main:
+        for k in range(1, 44):
+            s = piers[0] + (piers[-1] - piers[0]) * k / 44
+            pb_block(m, "concrete_dark", place, s, 0.5, -10.4, 10.4, pb_road(s) - 1.7, pb_road(s) - 0.5)
+    else:
+        for x in (-8.4, -4.2, 0.0, 4.2, 8.4):                          # the viaduct's beams
+            line("concrete", x - 0.45, x + 0.45, -PB_DEPTH, -0.5)
+    solid = 1.5 * PB_LANE if main else PB_OLD_LANE
+    for a, b in zip(stations, stations[1:]):
+        for s in (-1, 1):
+            for x in (PB_ROAD_X - solid, PB_ROAD_X + solid):
+                pb_mark(m, place, a, b, s * x)
+            for x in ((PB_ROAD_X - 0.5 * PB_LANE, PB_ROAD_X + 0.5 * PB_LANE) if main else (PB_ROAD_X,)):
+                pb_mark(m, place, a + (b - a) * 0.15, a + (b - a) * 0.38, s * x)
+                pb_mark(m, place, a + (b - a) * 0.65, a + (b - a) * 0.88, s * x)
+    pb_lamps(m, pid, place, piers)
+
+
+def pb_lamps(m, pid, place, piers):
+    """The lamps over the median, one a viaduct's span."""
     for a, b in zip(piers, piers[1:]):
         n = max(1, int(round((b - a) / 40.0)))
         for k in range(n):
@@ -2576,9 +3129,16 @@ def pb_deck(m, pid, place, piers, main):
             lamp_light(pid, x, y + 9.9, z)
 
 
-def pb_pier(m, place, s):
-    """A viaduct's pier: a crosshead on four columns, on a pile cap at the water."""
+def pb_pier(m, place, s, old=False):
+    """A viaduct's pier: a crosshead on four columns (three before the widening), on a pile cap at the water."""
     y = pb_road(s) - PB_DEPTH
+    if old:
+        pb_block(m, "concrete", place, s, 2.2, -9.2, 9.2, y - 1.5, y)
+        for x in (-6.4, 0.0, 6.4):
+            pb_block(m, "concrete", place, s, 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
+        pb_block(m, "concrete_dark", place, s, 4.6, -9.4, 9.4, -0.6, 1.4)
+        pb_block(m, "concrete_dark", place, s, 3.2, -8.2, 8.2, -6.0, -0.6)
+        return
     pb_block(m, "concrete", place, s, 2.2, -12.2, 12.2, y - 1.5, y)
     for x in (-9.6, -3.2, 3.2, 9.6):
         pb_block(m, "concrete", place, s, 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
@@ -2613,8 +3173,9 @@ def pb_pylon(m, pid, place, s):
                 m.beam("steel", (a[0], top, a[1]), (b[0], pb_road(t) + 0.9, b[1]), 0.24)
 
 
-def pb_tables(place, piers, main, at):
+def pb_tables(place, piers, main, at, old=False):
     s0, s1 = piers[0], piers[-1]
+    narrow = old and not main
     mid = sorted(set(piers) | ({s0 + (s1 - s0) * k / 12 for k in range(13)} if main else set()))
     solids = []
     for s in piers:
@@ -2624,12 +3185,12 @@ def pb_tables(place, piers, main, at):
                 solids.append((x, z, 2.4, 3.2, PB_TOWER_H))
         else:
             x, z = at(*place(s, 0.0))
-            solids.append((x, z, 12.6, 2.3, pb_road(s) - PB_DEPTH - 1.5))
+            solids.append((x, z, 9.4 if narrow else 12.6, 2.3, pb_road(s) - PB_DEPTH - 1.5))
     deck = []
     for s in mid:
         x, z = at(*place(s, 0.0))
         deck.append((x, z, pb_road(s) - PB_DEPTH))
-    out = ["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(PB_EDGE)}", "deck_x = 0.0",
+    out = ["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(PB_OLD_EDGE if narrow else PB_EDGE)}", "deck_x = 0.0",
            f"deck_depth_m = {num(PB_DEPTH + 1.0)}", ""]
 
     def line(x, back):
@@ -2643,8 +3204,11 @@ def pb_tables(place, piers, main, at):
     fast = 80 if s0 >= PB_FAST - 1.0 else 70
     for name, x, back, speed in (("road-eastbound", -PB_ROAD_X, False, fast), ("road-westbound", PB_ROAD_X, True, 70)):
         # The trunk road one way: its lanes stay in the middle of the line; the motorway's keep its reserve and stand 2.5 m off it.
-        out += [f"[deck-{name}]", 'network = "road"', 'preset = "core.trunk-road"', "lanes = [3, 0]", f"lane_width_m = {num(PB_LANE)}",
+        out += [f"[deck-{name}]", 'network = "road"', 'preset = "core.trunk-road"', f"lanes = [{2 if narrow else 3}, 0]",
+                f"lane_width_m = {num(PB_OLD_LANE if narrow else PB_LANE)}",
                 f"speed_kmh = {speed}", f"line = {line(x, back)}", ""]
+    if old:
+        return "\n".join(out)
     # OSM ways 762641599 and 762641598: highway=path, motorcycle=designated, bicycle=no, foot=no, one lane, one way.
     for name, x, back in (("motorcycles-eastbound", -PB_MOTO_X, False), ("motorcycles-westbound", PB_MOTO_X, True)):
         out += [f"[deck-{name}]", 'network = "road"', 'preset = "core.rural-road"', "lanes = [1, 0]", f"lane_width_m = {num(PB_MOTO_W)}",
@@ -2652,33 +3216,38 @@ def pb_tables(place, piers, main, at):
     return "\n".join(out)
 
 
-def pb_register(pid, name, piers, osm, what, main=False):
+def pb_register(pid, name, piers, osm, what, main=False, old=False):
     s0, s1 = piers[0], piers[-1]
     mid, heading, place = PB_SWEEP.frame(s0, s1)
 
     def full(m):
-        pb_deck(m, pid, place, piers, main)
+        pb_deck(m, pid, place, piers, main, old)
         for s in piers:
             if s in PB_TOWERS:
                 pb_pylon(m, pid, place, s)
             else:
-                pb_pier(m, place, s)
+                pb_pier(m, place, s, old and not main)
         finish(m, pid)
 
     lat, lon = origin_at(full, pid, mid[0], mid[1], heading)
     lat, lon = (m + (o - m) / GAME_SCALE for m, o in zip(mid, (lat, lon)))
     sx, sz = SHIFTS[pid]
-    EXTRA[pid] = pb_tables(place, piers, main, lambda x, z: (-x - sx + 0.0, z - sz + 0.0))
+    EXTRA[pid] = pb_tables(place, piers, main, lambda x, z: (-x - sx + 0.0, z - sz + 0.0), old)
+    if old:
+        lanes = ("Three lanes each way with a hard shoulder" if main else "Two lanes each way") + ", before the widening of 2009"
+    else:
+        lanes = "A motorway of three lanes each way, with a lane for motorcycles outside each carriageway"
     landmark(
         pid, name,
         f"A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage {s0:.0f} "
-        f"to {s1:.0f} m from the island): {what}. A motorway of three lanes each way, with a lane for motorcycles outside each "
-        "carriageway; traffic keeps left. Joins its neighbours end to end.",
+        f"to {s1:.0f} m from the island): {what}. {lanes}; traffic keeps left. Joins its neighbours end to end.",
         "Penang Bridge", dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm),
         structure=dict(road_speed_kmh=70, datum="sea"), jobs=0, basement_levels=0, depth_m=10.0)(full)
 
 
-def pb_all():
+def pb_all(old=False):
+    """The eight pieces of today's bridge, or with old those of the bridge of 1985."""
+    end_id, end_name = ("-1985", " (1985)") if old else ("", "")
     west = pb_piers(0.0, PB_MAIN[0], 68)
     east = pb_piers(PB_MAIN[1], PB_FAST, 21)
     curve = pb_piers(PB_FAST, 5400.0, 36)
@@ -2686,20 +3255,29 @@ def pb_all():
     end = pb_piers(7400.0, PB_LEN, 15)
     outline, eastern = "way/601267471", "way/706111877"
     span = lambda ps: f"a concrete viaduct of {ps[-1] - ps[0]:.0f} m on piers about {(ps[-1] - ps[0]) / (len(ps) - 1):.0f} m apart"
-    pb_register(f"{PB_ID}-west-1", "Penang Bridge, island viaduct 1", west[:35], "way/336762725", span(west[:35]))
-    pb_register(f"{PB_ID}-west-2", "Penang Bridge, island viaduct 2", west[34:], "way/336762725",
-                span(west[34:]) + ", climbing to the main span")
-    pb_register(PB_ID, "Penang Bridge, main span", [PB_MAIN[0], PB_TOWERS[0], PB_TOWERS[1], PB_MAIN[1]], outline,
+    pb_register(f"{PB_ID}-west-1{end_id}", "Penang Bridge, island viaduct 1" + end_name, west[:35], "way/336762725", span(west[:35]), old=old)
+    pb_register(f"{PB_ID}-west-2{end_id}", "Penang Bridge, island viaduct 2" + end_name, west[34:], "way/336762725",
+                span(west[34:]) + ", climbing to the main span", old=old)
+    pb_register(f"{PB_ID}-main-1985" if old else PB_ID, "Penang Bridge, main span" + end_name, [PB_MAIN[0], PB_TOWERS[0], PB_TOWERS[1], PB_MAIN[1]], outline,
                 "the cable-stayed bridge over the shipping channel, spans of 107.5, 225 and 107.5 m, 33 m above the sea, hung from four "
-                "free-standing concrete pylons 101 m high", main=True)
-    pb_register(f"{PB_ID}-east-1", "Penang Bridge, mainland viaduct 1", east, "way/336762725", span(east) + ", coming down from the main span")
-    pb_register(f"{PB_ID}-east-2", "Penang Bridge, mainland viaduct 2", curve, eastern, span(curve) + ", with the long bend")
-    pb_register(f"{PB_ID}-east-3", "Penang Bridge, mainland viaduct 3", far, eastern, span(far))
-    pb_register(f"{PB_ID}-east-4", "Penang Bridge, mainland viaduct 4", end[:9], eastern, span(end[:9]) + ", turning north-east")
-    pb_register(f"{PB_ID}-east-5", "Penang Bridge, mainland viaduct 5", end[8:], eastern, span(end[8:]) + ", down to the shore of the mainland")
+                "free-standing concrete pylons 101 m high", main=True, old=old)
+    pb_register(f"{PB_ID}-east-1{end_id}", "Penang Bridge, mainland viaduct 1" + end_name, east, "way/336762725", span(east) + ", coming down from the main span", old=old)
+    pb_register(f"{PB_ID}-east-2{end_id}", "Penang Bridge, mainland viaduct 2" + end_name, curve, eastern, span(curve) + ", with the long bend", old=old)
+    pb_register(f"{PB_ID}-east-3{end_id}", "Penang Bridge, mainland viaduct 3" + end_name, far, eastern, span(far), old=old)
+    pb_register(f"{PB_ID}-east-4{end_id}", "Penang Bridge, mainland viaduct 4" + end_name, end[:9], eastern, span(end[:9]) + ", turning north-east", old=old)
+    pb_register(f"{PB_ID}-east-5{end_id}", "Penang Bridge, mainland viaduct 5" + end_name, end[8:], eastern, span(end[8:]) + ", down to the shore of the mainland", old=old)
+
 
 
 pb_all()
+pb_all(old=True)
+
+PACK["stages"] = {PB_ID: {"upgrade": 165, "earlier": [{
+    "id": PB_ID + "-1985", "name": "Penang Bridge (1985)", "main": PB_ID + "-main-1985",
+    "description": "The bridge between Penang Island and the mainland as it opened in 1985: six lanes on the main span and four on the "
+                   "viaducts on either side, which were widened in 2009.",
+    "pieces": [f"{PB_ID}-{piece}-1985" for piece in ("west-1", "west-2", "main", "east-1", "east-2", "east-3", "east-4", "east-5")],
+    "since": "1985-08", "price": 580}]}}
 
 
 # =============================================================================

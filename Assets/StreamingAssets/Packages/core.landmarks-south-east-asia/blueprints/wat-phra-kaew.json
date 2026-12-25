@@ -3,13 +3,20 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Wat Phra Kaew",
   "author": "OpenSquare",
+  "description": "The Temple of the Emerald Buddha, in the grounds of the Grand Palace in Bangkok: the hall of the Emerald Buddha, the golden chedi, the library and the pantheon on their raised terrace, the halls to the north and a row of eight prangs, round the painted gallery's court.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Wat Phra Kaew", "unique": true, "location": {"latitude": 13.7515265, "longitude": 100.4926171, "osm": "way/230010054"}, "since": "1785", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
+  "landmark": {"real_name": "Wat Phra Kaew", "unique": true, "location": {"latitude": 13.7511775, "longitude": 100.492606, "osm": "way/23482983"}, "since": "1785", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-91.87, 80.2], [-74.21, -96.78], [91.87, -80.2], [74.21, 96.78]], "blend_m": 13.9}
+    {"id": "pad", "mode": "level", "outline": [[-94.41, 127.7], [-84.6, -59.52], [96.33, -50.04], [86.52, 137.18]], "blend_m": 15.1}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-south-east-asia/wat-phra-kaew", "at": {"latitude": 13.7515265, "longitude": 100.4926171, "heading_deg": 84.3}}
+    {"id": "gallery", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-gallery", "at": {"latitude": 13.7515263, "longitude": 100.4926149, "heading_deg": 84.3}},
+    {"id": "main", "asset": "core.landmarks-south-east-asia/wat-phra-kaew", "at": {"latitude": 13.7511775, "longitude": 100.492606, "heading_deg": 87.0}},
+    {"id": "chedi", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-chedi", "at": {"latitude": 13.7516185, "longitude": 100.492287, "heading_deg": 87.2}},
+    {"id": "mondop", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-mondop", "at": {"latitude": 13.7516168, "longitude": 100.4924831, "heading_deg": 87.2}},
+    {"id": "pantheon", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-pantheon", "at": {"latitude": 13.7516588, "longitude": 100.4927676, "heading_deg": 87.4}},
+    {"id": "halls", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-halls", "at": {"latitude": 13.7519891, "longitude": 100.4925153, "heading_deg": 84.3}},
+    {"id": "prangs", "asset": "core.landmarks-south-east-asia/wat-phra-kaew-prangs", "at": {"latitude": 13.7515436, "longitude": 100.4931482, "heading_deg": 84.3}}
   ]
 }

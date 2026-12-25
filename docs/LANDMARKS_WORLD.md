@@ -185,7 +185,7 @@ Every figure was read on 8 December 2026:
 |---|---|---|---|---|---|---|---|
 | 177 | Petronas Towers ★ † (done, `core.landmarks-south-east-asia`) | Kuala Lumpur | MY | 452 m (1 483 ft) | modern | 1999 | — |
 | 178 | Kuala Lumpur Tower † | Kuala Lumpur | MY | 421 m | transmitter_tower | 1996 | — |
-| 179 | Penang Bridge ★ † (done, `core.landmarks-south-east-asia`; the 8 km that OSM maps as bridge, in eight pieces) | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, a 3-lane one-way carriageway each way, and a 1-lane one-way motorcycle lane outside each |
+| 179 | Penang Bridge ★ † (done, `core.landmarks-south-east-asia`; the 8 km that OSM maps as bridge, in eight pieces, with a stage of 1985 before the widening of 2009) | George Town–Seberang Perai | MY | 13.5 km | bridge | 1985 | road: motorway, a 3-lane one-way carriageway each way, and a 1-lane one-way motorcycle lane outside each |
 | 180 | Marina Bay Sands † | Singapore | SG | ? | modern | 2010 | — |
 | 181 | Shwedagon Pagoda ★ (done, `core.landmarks-south-east-asia`) | Yangon | MM | 112 m | church | ? | — |
 | 182 | Angkor Wat ★ (done, `core.landmarks-south-east-asia`; the temple, not its moat and outer enclosure) | Siem Reap | KH | ? | church | 12th century (Wikidata: 1200) | — |
@@ -202,7 +202,7 @@ Every figure was read on 8 December 2026:
 | 284 | Ananda Temple ★ (done, `core.landmarks-south-east-asia`) | Bagan | MM | ? | church | 1091 | — |
 | 285 | Pha That Luang ★ (done, `core.landmarks-south-east-asia`) | Vientiane | LA | ? | church | 1566 | — |
 | 286 | Patuxai † | Vientiane | LA | ? (OSM's 174 m is not a height) | historic | 1968 | — |
-| 287 | Wat Phra Kaew ★ (done, `core.landmarks-south-east-asia`; the temple and its gallery, not the Grand Palace) | Bangkok | TH | ? | church | 1785 | — |
+| 287 | Wat Phra Kaew ★ (done, `core.landmarks-south-east-asia`; the temple in seven pieces, its gallery among them, not the Grand Palace) | Bangkok | TH | ? | church | 1785 | — |
 | 288 | Ampera Bridge † | Palembang | ID | 1 117 m, main span 61 m | bridge | 1965 | road: lanes ? (not found in OSM by its Wikidata id) |
 | 289 | Istiqlal Mosque † | Jakarta | ID | ? | church | 1978 | — |
 | 290 | San Agustin Church ★ (done, `core.landmarks-south-east-asia`) | Manila | PH | 28 m (OSM), 67.14 m long | church | 1571 (begun) | — |
@@ -215,13 +215,13 @@ Every figure was read on 8 December 2026:
 
 | # | Structure | City | CC | Size | G | Opened | Networks |
 |---|---|---|---|---|---|---|---|
-| 190 | Taj Mahal ★ (done, `core.landmarks-in`) | Agra | IN | 73 m | historic | 1653 | — |
+| 190 | Taj Mahal ★ (done, `core.landmarks-in`; the mausoleum, the mosque, the guest house, the great gate and the garden) | Agra | IN | 73 m | historic | 1653 | — |
 | 191 | Howrah Bridge (Rabindra Setu, cantilever) ★ (done, `core.landmarks-in`) | Kolkata | IN | 655.7 m, 85 m high | bridge | 1943 | road: one two-way carriageway (primary), lanes not tagged (?) |
 | 192 | Qutb Minar ★ (done, `core.landmarks-in`) | Delhi | IN | 72.5 m | historic | ? | — |
 | 193 | India Gate ★ (done, `core.landmarks-in`) | New Delhi | IN | 42 m | historic | 1931 | — |
 | 194 | Gateway of India ★ (done, `core.landmarks-in`) | Mumbai | IN | 26 m | historic | 1924 | — |
 | 195 | Bandra–Worli Sea Link † | Mumbai | IN | 5.6 km (3.5 mi), pylon 126 m, main spans 250 m (820 ft) | bridge | 2009 | road: motorway 4 + 4 lanes |
-| 196 | Chenab Rail Bridge (arch) ★ † (done, `core.landmarks-in`; the arch only; the approach viaduct is left for #925) | Reasi | IN | 1 315 m, height ? | bridge | 2025 | rail: Katra–Banihal line, 1 track, 1676 mm, 25 kV 50 Hz overhead |
+| 196 | Chenab Rail Bridge (arch) ★ † (done, `core.landmarks-in`; the arch and both approaches, 1 315 m in three pieces) | Reasi | IN | 1 315 m, height ? | bridge | 2025 | rail: Katra–Banihal line, 1 track, 1676 mm, 25 kV 50 Hz overhead |
 | 197 | Pamban Railway Bridge (the new one) † | Rameswaram | IN | 2 065 m (the old bridge; the new one ?) | bridge | ? (the old bridge 1914) | rail: the new bridge, 1676 mm, 25 kV 50 Hz overhead, track count ? (OSM has two ways); the old bascule bridge beside it is disused |
 | 198 | Lotus Temple † | New Delhi | IN | ? | church | 1986 | — |
 | 199 | Faisal Mosque † | Islamabad | PK | 90 m | church | 1986 | — |
@@ -365,9 +365,9 @@ Every figure was read on 8 December 2026:
 | 260 | Flinders Street Station ★ (done, `core.landmarks-au`) | Melbourne | AU | ? | historic | 1854 (the first station; the present building ?) | — |
 | 261 | Royal Exhibition Building ★ (done, `core.landmarks-au`) | Melbourne | AU | 67 m (OSM, the dome; 20 m for the body) | historic | 1879 | — |
 | 262 | Parliament House † | Canberra | AU | ? | modern | 1988 | — |
-| 263 | St Mary's Cathedral ★ (done, `core.landmarks-au`) | Sydney | AU | 74.6 m | church | 1838 (the first church) | — |
+| 263 | St Mary's Cathedral ★ (done, `core.landmarks-au`, with a stage of 1928 before the spires of 2000) | Sydney | AU | 74.6 m | church | 1838 (the first church) | — |
 | 264 | Sky Tower ★ † (done, `core.landmarks-oceania`) | Auckland | NZ | 328 m | transmitter_tower | 1997 | — |
-| 265 | Auckland Harbour Bridge (cantilever truss) ★ (done, `core.landmarks-oceania`; its reversible lanes wait for #926) | Auckland | NZ | 1 020 m, main span 243.8 m | bridge | 1959 | road: Auckland Northern Motorway, 8 lanes on three carriageways: 4 on the middle one (tagged two-way, 1 + 1 given a direction) and 2 one-way on each outer one |
+| 265 | Auckland Harbour Bridge (cantilever truss) ★ (done, `core.landmarks-oceania`, with a stage of 1959 before the clip-ons; its reversible lanes wait for #926) | Auckland | NZ | 1 020 m, main span 243.8 m | bridge | 1959 | road: Auckland Northern Motorway, 8 lanes on three carriageways: 4 on the middle one (tagged two-way, 1 + 1 given a direction) and 2 one-way on each outer one |
 | 266 | Cardboard Cathedral † | Christchurch | NZ | ? | church | 2013 | — |
 | 267 | Dunedin Railway Station ★ (done, `core.landmarks-oceania`) | Dunedin | NZ | ? (OSM 8 m for the body) | historic | 1906 | — |
 | 268 | National Parliament House † | Port Moresby | PG | ? | modern | ? | — |
@@ -381,7 +381,7 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
   main structure; its approach viaducts and ramps are built in the game by
   snapping ordinary viaducts to the deck ends (#925). This covers the
   Golden Gate, Brooklyn, Akashi Kaikyō, Nanjing (whose three rail approach
-  pieces were removed), Chenab, Padma, Rio–Niterói, Maputo–Katembe (now
+  pieces were removed), Padma, Rio–Niterói, Maputo–Katembe (now
   one piece, from anchorage to anchorage), Sydney Harbour and Queen Emma
   bridges.
 - **Odd lanes wait for #926**: the Auckland Harbour Bridge's reversible
@@ -421,7 +421,7 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 185 | Long Biên Bridge | length | 1 730.7 m | 1 680 m | OSM |
 | 190 | Taj Mahal | height | 68 m | 73 m | Wikidata |
 | 191 | Howrah Bridge | length | 663 m | 655.7 m | OSM |
-| 196 | Chenab Rail Bridge | length | 493 m (the arch) | 1 315 m (with a viaduct) | OSM |
+| 196 | Chenab Rail Bridge | length | 493 m (the arch's way), 1 315 m (all three ways) | 1 315 m | both |
 | 203 | Padma Bridge | length | 5 980 m | 6 150 m | OSM |
 | 213 | Azadi Tower | height | 62 m | 45 m | Wikidata |
 | 213 | Azadi Tower | length | 68.9 × 40 m (outline) | 63 m | OSM for the plinth |
