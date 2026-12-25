@@ -280,7 +280,7 @@ FIGURES = {
     "brooklyn-bridge": ("1883-05", 1100, None),
     "chrysler-building": ("1930-05", 260, "15 million US dollars, 1930"),
     "golden-gate-bridge": ("1937-05", 1300, None),
-    "hell-gate-bridge": ("1917-03", 500, None),
+    "hell-gate-bridge": ("1917-03", 415, "18.5 million US dollars, 1917"),
     "iolani-palace": ("1882-11", 45, None),
     "statue-of-liberty": ("1886-10", 130, None),
     "united-states-capitol": ("1866", 1900, None),

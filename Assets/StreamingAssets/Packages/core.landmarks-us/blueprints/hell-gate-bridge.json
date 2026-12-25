@@ -3,11 +3,17 @@
   "requires": ["landmark", "units"],
   "name": "Hell Gate Bridge",
   "author": "OpenSquare",
+  "description": "New York's railway crossing of the Hell Gate as one landmark, 4.9 km long: the steel arch over the strait and the viaducts of its approaches, from Astoria in Queens across Wards and Randalls Islands to the Bronx.",
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hell Gate Bridge", "unique": true, "location": {"latitude": 40.7825334, "longitude": -73.9220211, "osm": "way/394608567"}, "since": "1917-03", "build_price_eur": 500000000, "rebuild_price_eur": 500000000},
+  "landmark": {"real_name": "Hell Gate Bridge", "unique": true, "location": {"latitude": 40.7825334, "longitude": -73.9220211, "osm": "way/394608567"}, "since": "1917-03", "build_price_eur": 415000000, "rebuild_price_eur": 415000000},
   "units": [
-    {"id": "whole", "asset": "core.landmarks-us/hell-gate-bridge", "at": {"latitude": 40.7825334, "longitude": -73.9220211, "heading_deg": 134.7}}
+    {"id": "queens", "asset": "core.landmarks-us/hell-gate-bridge-queens", "at": {"latitude": 40.7751306, "longitude": -73.9136508, "heading_deg": 144.34}},
+    {"id": "main", "asset": "core.landmarks-us/hell-gate-bridge", "at": {"latitude": 40.7825334, "longitude": -73.9220211, "heading_deg": 134.7}},
+    {"id": "wards-island", "asset": "core.landmarks-us/hell-gate-bridge-wards-island", "at": {"latitude": 40.7885464, "longitude": -73.9240698, "heading_deg": 187.84}},
+    {"id": "randalls-island", "asset": "core.landmarks-us/hell-gate-bridge-randalls-island", "at": {"latitude": 40.7967094, "longitude": -73.9175815, "heading_deg": 223.99}},
+    {"id": "bronx", "asset": "core.landmarks-us/hell-gate-bridge-bronx", "at": {"latitude": 40.80184, "longitude": -73.9112786, "heading_deg": 217.37}},
+    {"id": "bronx-freight", "asset": "core.landmarks-us/hell-gate-bridge-bronx-freight", "at": {"latitude": 40.8017447, "longitude": -73.9111232, "heading_deg": 218.04}}
   ]
 }
