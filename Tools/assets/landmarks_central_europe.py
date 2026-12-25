@@ -42,6 +42,14 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   stylised: the deck 9 m above the river, the pylons' height (48 m: memory), their gate shape, the chains' sag and their
   two-per-side layout, the lions' size, the lamps. The speed limit (30 km/h) is an estimate. Symmetric about its centre
   line, no mirror.
+  Stages (#1667; Hungarian Wikipedia, "Szechenyi lanchid", read 25 December 2026): opened 20 November 1849 with a shallow
+  deck, a hanger every 1.8 m, chain plates 26 cm high, wood-block paving and no stiffening girder: only timber trusses of
+  St Andrew's crosses, the railing itself. Closed on 3 February 1914, all its iron replaced (steel girders, hangers every
+  3.6 m, plates 36 cm high) on the old piers and in the old form, opened again on 27 November 1915; blown up on 18 January
+  1945; opened again on 20 November 1949 in the form of 1915, with 76 per cent of the old chains. So the bridge of 1849 has a
+  model of its own (chain_bridge_of, first=True), and those of 1915 and 1949 share today's: the carriageway through the
+  pylons grew only from 5.4 to 6.45 m in 1949, which does not show here. No source gives the first deck's whole width: it
+  is drawn as wide as today's, with the same deck ends. The prices are estimates.
 - Most SNP, Bratislava (1972): 430.8 m, a 303 m main span, a pylon 84.6 m above the ground (95 m above the mean Danube,
   Wikipedia and OSM way 378574918), a deck 21 m wide with four road lanes, the UFO 25.8 m across (the OSM outline). The
   bridge's axis, from the OSM lines of the Most SNP, bears 177.1 degrees to Petrzalka, where the pylon stands; the 303 m span
@@ -84,6 +92,10 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   tower is centred on its footprint's bounds (centre_bounds). Broadcast (Wikipedia): FM (Radio Belgrade on three
   frequencies, Hit FM, Karolina: five stations) and three DVB-T2 multiplexes. Stylised or estimated: the legs' and shaft's
   sizes, the gallery's width, the mast's lattice. [attraction]: the hours, ticket and capacity are estimates.
+  Stages (#1667): the first tower, built 1961 to 1965, 202.87 m (srbija.gov.rs), destroyed on 29 April 1999 (English
+  Wikipedia), and today's, built after the same design and opened on 21 April 2010; both read 25 December 2026. They differ
+  by the mast's 1.8 m, so avala_tower() draws either. The new tower cost about 13 million US dollars (trend.az); the first
+  one's price and its broadcast are estimates.
 - Gliwice Radio Tower, wooden: 111 or 112 m (the OSM way 89954086 and Wikipedia say 112; docs/LANDMARKS.md 111), four
   platforms at 40.4, 55.3, 80 and 109.7 m, the top platform 2.13 m square (Wikipedia), impregnated larch with brass joints.
   The base's width (8 m) and the bracing's layout are estimates (the OSM outline, 22 m square, is wider than the lattice and
@@ -123,6 +135,11 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   underside follows the bent walkway ([x, z, underside] points, issue #591) at 2.85 m above the water (the yokes' cross beams,
   an estimate), 4.6 m wide, 4.75 m deep to the ridge; the pile yokes are not solids. [attraction]: free and always open, capacity and stay
   estimates.
+  Stages (#1667; German Wikipedia and swissinfo.ch, read 25 December 2026): the bridge was last shortened, by a few metres at the
+  right bank, about 1897 and 1898, and not since, so what stood until the fire of the night of 17 to 18 August 1993 shares
+  today's model. The fire took the middle, about two thirds by one account; the two bridge heads and the Wasserturm were
+  saved. That loss has a model of its own (kapell_real, burnt=True); where the standing ends stop is an estimate. Rebuilt for
+  3.4 million Swiss francs and opened again on 14 April 1994.
 - Grande Dixence Dam, Valais, no. 97. English Wikipedia (read 8 December 2026): a concrete gravity dam, 285 m high, the crest 700 m
   long and 15 m wide at 2,365 m above the sea, 200 m thick at the base, 6 million m3 of concrete, built 1950 to 1961,
   commissioned 1965; the Lac des Dix holds 400 million m3. The OSM way 26306915 (waterway=dam, height=285, concrete) outlines
@@ -183,6 +200,8 @@ PACK = dict(
     comment="Unique landmarks of Central Europe, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},       # works of several buildings (landmark_blueprints.py)
+    stages={},      # landmarks that changed over time
 )
 
 # Extra asset.toml tables per asset id (after [lights]) and the lights themselves.
@@ -401,6 +420,7 @@ EXTRA[PARLIAMENT_ID] = ""
 # =============================================================================
 
 CHAIN_ID = "szechenyi-chain-bridge"
+CHAIN_1849_ID = "szechenyi-chain-bridge-1849"
 CH_LEN, CH_MAIN = 375.0, 202.0            # Wikipedia: total and main span
 CH_HALF = CH_LEN / 2
 CH_P = CH_MAIN / 2                        # the pylons stand 101 m either side of the middle
@@ -432,38 +452,40 @@ def chain_y(z):
     structure=dict(road_speed_kmh=30),
     storeys=1, jobs=0, basement_levels=0, depth_m=10.0)
 def chain_bridge(m):
-    lights = LIGHTS.setdefault(CHAIN_ID, [])
+    chain_bridge_of(m, CHAIN_ID)
+
+
+@landmark(
+    CHAIN_1849_ID, "Szechenyi Chain Bridge (1849)",
+    "The first permanent bridge between Buda and Pest as William Tierney Clark designed it and Adam Clark built it, opened on 20 "
+    "November 1849: iron chains between two stone gate pylons, a hanger every 1.8 m, and a light deck paved with wood blocks and "
+    "stiffened only by its railings of crossed timbers. All its iron was replaced in 1914 and 1915; the pylons and the lions stayed.",
+    "Szechenyi lanchid",
+    dict(latitude=CHAIN_LAT, longitude=CHAIN_LON, heading_deg=CHAIN_HEADING, osm="way/172699280"),
+    structure=dict(road_speed_kmh=30),
+    storeys=1, jobs=0, basement_levels=0, depth_m=10.0)
+def chain_bridge_1849(m):
+    chain_bridge_of(m, CHAIN_1849_ID, first=True)
+
+
+def chain_bridge_of(m, light_id, first=False):
+    """The bridge since 1915, with its steel stiffening girders; first: the one of 1849 on the same piers and pylons."""
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     hw = CH_WIDTH / 2
+    if first:
+        chain_deck_1849(m, hw)
+        chain_masonry(m, hw, CHAIN_1849_UNDER)
+        chain_iron_1849(m)
+        chain_lamps(m, light_id, hw, 50.0)
+        return
     # The deck: a plate girder and the roadway with a footway each side, as long as the bridge.
     m.box("iron", -hw, hw, CH_DECK - 1.8, CH_DECK - 0.4, -CH_HALF, CH_HALF)
     m.box("asphalt", -4.4, 4.4, CH_DECK - 0.4, CH_DECK, -CH_HALF, CH_HALF)
     for s in (-1, 1):
         m.box("paving", *sorted((s * 4.4, s * hw)), CH_DECK - 0.4, CH_DECK + 0.1, -CH_HALF, CH_HALF)
         m.box("iron", *sorted((s * (hw - 0.1), s * (hw + 0.15))), CH_DECK + 0.1, CH_DECK + 1.2, -CH_HALF, CH_HALF)
-    # The abutments, a stone block each end, and the stone lions on their pedestals.
-    for sz in (-1, 1):
-        zc = sz * (CH_HALF - 5.0)
-        m.box("concrete", -hw - 1.5, hw + 1.5, 0.0, CH_DECK - 1.8, zc - 5.0, zc + 5.0)
-        for sx in (-1, 1):
-            x, z = sx * (hw + 1.2), sz * (CH_HALF - 2.0)
-            m.box("concrete_light", x - 1.3, x + 1.3, 0.0, CH_DECK + 1.0, z - 1.3, z + 1.3)
-            lion_z = z
-            m.box("concrete_dark", x - 0.8, x + 0.8, CH_DECK + 1.0, CH_DECK + 2.0, lion_z - 1.3, lion_z + 1.3)
-            m.box("concrete_dark", x - 0.65, x + 0.65, CH_DECK + 2.0, CH_DECK + 3.0, lion_z - 0.4, lion_z + 0.6)
-    # Piers in the river and the two gate pylons: two stone legs round the roadway and a lintel with a cornice.
-    for sz in (-1, 1):
-        zc = sz * CH_P
-        m.box("concrete", -hw - 1.0, hw + 1.0, 0.0, CH_DECK - 1.8, zc - 4.5, zc + 4.5)
-        for sx in (-1, 1):
-            lo, hi = sorted((sx * 3.4, sx * (hw + 0.5)))
-            m.box("concrete_light", lo, hi, CH_DECK - 1.8, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
-        m.box("concrete_light", -hw - 0.5, hw + 0.5, CH_DECK + 9.0, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
-        m.box("concrete_light", -hw - 0.8, hw + 0.8, CH_PYLON_TOP - 10.0, CH_PYLON_TOP - 7.5, zc - 4.0, zc + 4.0)
-        m.box("concrete_light", -hw - 0.3, hw + 0.3, CH_PYLON_TOP - 7.5, CH_PYLON_TOP - 1.5, zc - 3.0, zc + 3.0)
-        m.box("concrete_dark", -hw - 0.9, hw + 0.9, CH_PYLON_TOP - 1.5, CH_PYLON_TOP, zc - 3.8, zc + 3.8)
-        # the arch's soffit: a slab over the roadway opening
-        m.box("concrete", -3.4, 3.4, CH_DECK + 7.5, CH_DECK + 9.0, zc - 3.4, zc + 3.4)
+    chain_masonry(m, hw, CHAIN_UNDER)
     # Chains (two on each side, one over the other) and hangers.
     def chain(z0, z1, dy):
         for sx in (-1, 1):
@@ -480,24 +502,113 @@ def chain_bridge(m):
             chain(za, zb, dy)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            m.box("concrete", sx * CH_CHAIN_X - 1.0, sx * CH_CHAIN_X + 1.0, 0.0, CH_DECK + 2.4, sz * (CH_HALF - 6.0) - 1.0, sz * (CH_HALF - 6.0) + 1.0)
+            chain_anchor(m, sx, sz)
         for k in range(-47, 48):
             z = k * 4.0
             if abs(z) < CH_P - 2.0 or CH_P + 2.0 < abs(z) < CH_HALF - 8.0:
                 if abs(z) > CH_P + 2.0 and abs(z) < CH_P + 6.0:
                     continue
                 m.box("iron", sx * CH_CHAIN_X - 0.07, sx * CH_CHAIN_X + 0.07, CH_DECK + 0.1, chain_y(z), z - 0.07, z + 0.07)
-    # Lamps on the parapet, every 25 m.
-    for k in range(-7, 8):
+    chain_lamps(m, light_id, hw, 25.0)
+
+
+def chain_anchor(m, sx, sz):
+    m.box("concrete", sx * CH_CHAIN_X - 1.0, sx * CH_CHAIN_X + 1.0, 0.0, CH_DECK + 2.4, sz * (CH_HALF - 6.0) - 1.0, sz * (CH_HALF - 6.0) + 1.0)
+
+
+def chain_lamps(m, light_id, hw, step):
+    """Lamps on the parapet, every `step` metres."""
+    n = int(175.0 / step)
+    for k in range(-n, n + 1):
         for sx in (-1, 1):
-            lamp(CHAIN_ID, m, sx * (hw + 0.0), CH_DECK + 1.2, k * 25.0, 4.5)
+            lamp(light_id, m, sx * (hw + 0.0), CH_DECK + 1.2, k * step, 4.5)
+
+
+def chain_deck_1849(m, hw):
+    """The first deck: shallow iron cross beams, a roadway of wood blocks, and railings of crossed timbers, which were all that
+    spread a load between the hangers."""
+    m.box("iron", -hw, hw, CH_DECK - 0.7, CH_DECK - 0.4, -CH_HALF, CH_HALF)
+    m.box("timber_dark", -4.4, 4.4, CH_DECK - 0.4, CH_DECK, -CH_HALF, CH_HALF)
+    n = int(CH_HALF / 3.6)
+    for k in range(-n, n + 1):
+        m.box("iron", -hw, hw, CH_DECK - 1.0, CH_DECK - 0.7, k * 3.6 - 0.12, k * 3.6 + 0.12)
+    for s in (-1, 1):
+        m.box("timber", *sorted((s * 4.4, s * hw)), CH_DECK - 0.4, CH_DECK + 0.1, -CH_HALF, CH_HALF)
+        x, y0, y1 = s * (hw - 0.1), CH_DECK + 0.1, CH_DECK + 1.75
+        for a, b in ((-CH_HALF, -CH_P - 3.4), (-CH_P + 3.4, CH_P - 3.4), (CH_P + 3.4, CH_HALF)):
+            for y in (y0 + 0.1, y1):
+                m.box("timber", x - 0.13, x + 0.13, y - 0.1, y + 0.1, a, b)
+            bays = round((b - a) / 3.6)
+            for i in range(bays):
+                za, zb = a + 0.1 + (b - a - 0.2) * i / bays, a + 0.1 + (b - a - 0.2) * (i + 1) / bays
+                m.beam("timber", (x, y0, za), (x, y1, zb), 0.17)
+                m.beam("timber", (x, y1, za), (x, y0, zb), 0.17)
+                m.box("timber", x - 0.1, x + 0.1, y0, y1, zb - 0.1, zb + 0.1)
+
+
+def chain_iron_1849(m):
+    """The first chains, two thirds of today's depth, and their hangers every 1.8 m."""
+    ends = CH_HALF - 6.0
+    runs = [[-CH_P + CH_MAIN * k / 24 for k in range(25)], [CH_P, ends], [-CH_P, -ends]]
+    for sx in (-1, 1):
+        x = sx * CH_CHAIN_X
+        for dy in (0.0, 0.8):
+            for zs in runs:
+                for z0, z1 in zip(zs, zs[1:]):
+                    m.beam("iron", (x, chain_y(z0) + dy, z0), (x, chain_y(z1) + dy, z1), 0.38)
+        for sz in (-1, 1):
+            chain_anchor(m, sx, sz)
+        for k in range(-100, 101):
+            z = k * 1.8
+            if abs(z) < CH_P - 3.6 or CH_P + 3.6 < abs(z) < CH_HALF - 8.0:
+                top = chain_y(z)
+                q = [(x + a, y, z + b) for y in (CH_DECK - 0.6, top) for a, b in ((-0.06, -0.05), (0.06, -0.05), (0.0, 0.07))]
+                m.solid("iron", q, [(0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def chain_masonry(m, hw, under):
+    """What has stood since 1849 (the lions since 1852): abutments, piers and pylons; under: the deck's underside."""
+    # The abutments, a stone block each end, and the stone lions on their pedestals.
+    for sz in (-1, 1):
+        zc = sz * (CH_HALF - 5.0)
+        m.box("concrete", -hw - 1.5, hw + 1.5, 0.0, under, zc - 5.0, zc + 5.0)
+        for sx in (-1, 1):
+            x, z = sx * (hw + 1.2), sz * (CH_HALF - 2.0)
+            m.box("concrete_light", x - 1.3, x + 1.3, 0.0, CH_DECK + 1.0, z - 1.3, z + 1.3)
+            lion_z = z
+            m.box("concrete_dark", x - 0.8, x + 0.8, CH_DECK + 1.0, CH_DECK + 2.0, lion_z - 1.3, lion_z + 1.3)
+            m.box("concrete_dark", x - 0.65, x + 0.65, CH_DECK + 2.0, CH_DECK + 3.0, lion_z - 0.4, lion_z + 0.6)
+    # Piers in the river and the two gate pylons: two stone legs round the roadway and a lintel with a cornice.
+    for sz in (-1, 1):
+        zc = sz * CH_P
+        m.box("concrete", -hw - 1.0, hw + 1.0, 0.0, under, zc - 4.5, zc + 4.5)
+        for sx in (-1, 1):
+            lo, hi = sorted((sx * 3.4, sx * (hw + 0.5)))
+            m.box("concrete_light", lo, hi, CH_DECK - 1.8, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
+        m.box("concrete_light", -hw - 0.5, hw + 0.5, CH_DECK + 9.0, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
+        m.box("concrete_light", -hw - 0.8, hw + 0.8, CH_PYLON_TOP - 10.0, CH_PYLON_TOP - 7.5, zc - 4.0, zc + 4.0)
+        m.box("concrete_light", -hw - 0.3, hw + 0.3, CH_PYLON_TOP - 7.5, CH_PYLON_TOP - 1.5, zc - 3.0, zc + 3.0)
+        m.box("concrete_dark", -hw - 0.9, hw + 0.9, CH_PYLON_TOP - 1.5, CH_PYLON_TOP, zc - 3.8, zc + 3.8)
+        # the arch's soffit: a slab over the roadway opening
+        m.box("concrete", -3.4, 3.4, CH_DECK + 7.5, CH_DECK + 9.0, zc - 3.4, zc + 3.4)
 
 
 CHAIN_UNDER = CH_DECK - 1.8
-EXTRA[CHAIN_ID] = (
-    deck_table("road", [(0.0, CH_DECK, -CH_HALF), (0.0, CH_DECK, CH_HALF)], network="road", preset="core.local-street", lanes=[1, 1], lane_width_m=3.5)
-    + "\n" + clearance_table([(0.0, -CH_P, 8.8, 4.5, CH_PYLON_TOP), (0.0, CH_P, 8.8, 4.5, CH_PYLON_TOP)],
-                             [(-CH_HALF, CHAIN_UNDER), (CH_HALF, CHAIN_UNDER)], CH_WIDTH / 2, 11.0))
+CHAIN_1849_UNDER = CH_DECK - 1.0
+for chain_id, chain_under in ((CHAIN_ID, CHAIN_UNDER), (CHAIN_1849_ID, CHAIN_1849_UNDER)):
+    EXTRA[chain_id] = (
+        deck_table("road", [(0.0, CH_DECK, -CH_HALF), (0.0, CH_DECK, CH_HALF)], network="road", preset="core.local-street", lanes=[1, 1], lane_width_m=3.5)
+        + "\n" + clearance_table([(0.0, -CH_P, 8.8, 4.5, CH_PYLON_TOP), (0.0, CH_P, 8.8, 4.5, CH_PYLON_TOP)],
+                                 [(-CH_HALF, chain_under), (CH_HALF, chain_under)], CH_WIDTH / 2, 11.0))
+PACK["stages"][CHAIN_ID] = {
+    "upgrade": 75,                                       # new girders and a quarter of the chains on the old piers
+    "earlier": [
+        {"id": CHAIN_1849_ID, "pieces": [CHAIN_1849_ID], "since": "1849-11", "price": 110},
+        {"id": "szechenyi-chain-bridge-1915", "pieces": [CHAIN_ID], "since": "1915-11", "until": "1945-01", "price": 120, "upgrade": 60,
+         "name": "Szechenyi Chain Bridge (1915)",
+         "description": "The Chain Bridge with its new steel, opened on 27 November 1915: heavier chains, fewer hangers and girders that keep "
+                        "the deck stiff, between the stone pylons of 1849. It was blown up on 18 January 1945 and opened again in this "
+                        "form in 1949."}]}
 
 
 # =============================================================================
@@ -783,6 +894,8 @@ attraction(KAMZIK_ID, "other", 0, 0, 0, "daily", 0, 0, none=True,
 
 AVALA_ID = "avala-tower"
 AVALA_H = 204.68
+AVALA_1965_ID = "avala-tower-1965"
+AVALA_1965_H = 202.87             # the Serbian government on the rebuilding (srbija.gov.rs)
 
 
 def tri(r, rot=0.0):
@@ -800,7 +913,25 @@ def tri(r, rot=0.0):
     broadcast=dict(antenna_height_m=196.0, tv_range_km=70.0, tv_channels=3, radio_range_km=70.0, radio_stations=5),
     storeys=8, jobs=25, basement_levels=1, depth_m=8.0)
 def avala(m):
-    lights = LIGHTS.setdefault(AVALA_ID, [])
+    avala_tower(m, AVALA_ID, AVALA_H)
+
+
+@landmark(
+    AVALA_1965_ID, "Avala Tower (1965)",
+    "The first television tower on Avala hill above Belgrade, finished in 1965 after a design by Uglješa Bogunovic: a concrete "
+    "shaft of triangular plan on three legs, a glazed viewing gallery between about 102 and 135 m and a steel mast, 202.87 m in all. "
+    "It carried Belgrade's television until bombs brought it down on 29 April 1999.",
+    "Avalski toranj",
+    dict(latitude=AVALA_LAT, longitude=AVALA_LON, heading_deg=0.0, osm=AVALA_OSM),
+    broadcast=dict(antenna_height_m=194.0, tv_range_km=70.0, tv_channels=3, radio_range_km=70.0, radio_stations=3),
+    storeys=8, jobs=25, basement_levels=1, depth_m=8.0)
+def avala_1965(m):
+    avala_tower(m, AVALA_1965_ID, AVALA_1965_H)
+
+
+def avala_tower(m, light_id, height):
+    """Either tower: they differ in their height alone, which is the mast's."""
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     # The tripod: three legs from a ring of radius 13 m (estimate) to the shaft at 62 m, tied by triangular girdles.
     feet = tri(9.0, math.pi / 2)
@@ -838,18 +969,24 @@ def avala(m):
             j = (i + 1) % 3
             m.beam("steel", (p1[i][0], y1, p1[i][1]), (p1[j][0], y1, p1[j][1]), 0.22)
             m.beam("steel", (p0[i][0], y0, p0[i][1]), (p1[j][0], y1, p1[j][1]), 0.18)
-    banded(m, 0, 0, 170.0, 200.0, 0.8, 4, seg=8)
-    m.frustum("steel", 0, 0, 0.4, 0.0, 200.0, AVALA_H, seg=6)
+    tube = round(height - 4.68, 2)
+    banded(m, 0, 0, 170.0, tube, 0.8, 4, seg=8)
+    m.frustum("steel", 0, 0, 0.4, 0.0, tube, height, seg=6)
     dishes(m, 150.0, 2.0, 3, 2.0)
     for y in (136.65, 170.0):
-        beacon(AVALA_ID, m, 0.0, y, 1.0)
-    beacon(AVALA_ID, m, 0.0, AVALA_H - 1.0, 0.0)
-    centre_bounds(m, AVALA_ID)
+        beacon(light_id, m, 0.0, y, 1.0)
+    beacon(light_id, m, 0.0, height - 1.0, 0.0)
+    centre_bounds(m, light_id)
 
 
 attraction(AVALA_ID, "landmark", 400, 10, 22, "daily", 4, 45,
            note="The gallery reopened with the rebuilt tower in 2010. The hours, the ticket (4 euros, about 470 dinars) and the capacity are "
                 "estimates: no source for them was found.")
+attraction(AVALA_1965_ID, "landmark", 400, 10, 22, "daily", 4, 45,
+           note="The first tower had the same gallery. The hours, the ticket and the capacity are the present tower's, estimates.")
+PACK["stages"][AVALA_ID] = {
+    "upgrade": 24,                                       # nothing stood: the whole tower again
+    "earlier": [{"id": AVALA_1965_ID, "pieces": [AVALA_1965_ID], "since": "1965", "until": "1999-04", "price": 23}]}
 
 
 # =============================================================================
@@ -1481,10 +1618,66 @@ def along(m, mat, a, b, section, ext=0.0):
     m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
 
 
-def kapell_real(m):
-    """Drawn in real axes (+X east, +Z north) about KAP_REF."""
+def kapell_point(k, t):
+    """The point t metres along the path's k-th stretch (from its end if t is negative)."""
+    (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+    ln = math.hypot(bx - ax, bz - az)
+    f = (t if t >= 0 else ln + t) / ln
+    return ax + (bx - ax) * f, az + (bz - az) * f
+
+
+# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 34 m to the
+# Kapellplatz (the sources say the two bridge heads; the lengths are estimates).
+KAP_SOUTH_END = kapell_point(1, 22.0)
+KAP_NORTH_END = kapell_point(3, -34.0)
+
+
+def kapell_ruin(m):
+    """The burnt middle: charred pile yokes in the river, their cross beams, and what is left of the deck and the posts on some."""
+    d, char = KAP_DECK, "paint_black"
+    run = [KAP_SOUTH_END, KAP_PATH[2], KAP_PATH[3], KAP_NORTH_END]
+    i = 0
+    for a, b in zip(run, run[1:]):
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        fx, fz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        rx, rz = fz, -fx
+        n = max(1, round(ln / KAP_YOKE))
+        for k in range(1, n + 1):
+            i += 1
+            t = ln * k / n
+            if b == KAP_NORTH_END and k == n:
+                break
+            cx, cz = a[0] + fx * t, a[1] + fz * t
+            for j, u in enumerate((-1.2, 0.0, 1.2)):
+                m.beam(char, (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4), cz + rz * u), 0.33)
+            if i % 3:
+                m.beam(char, (cx - rx * 1.5, d - 1.7, cz - rz * 1.5), (cx + rx * 1.5, d - 1.7, cz + rz * 1.5), 0.3)
+            if i % 4 == 1:                                    # a stretch of the deck's beams, down in the water at one end
+                tt = min(ln, t + 6.5)
+                for u in (-0.9, 0.7):
+                    m.beam(char, (cx + rx * u, d - 1.4, cz + rz * u), (a[0] + fx * tt + rx * u, 0.2, a[1] + fz * tt + rz * u), 0.28)
+    # The two raw ends: charred deck beams, wall plates and ridge sticking out of the standing roofs.
+    for (x, z), k, s in ((KAP_SOUTH_END, 1, 1.0), (KAP_NORTH_END, 3, -1.0)):
+        (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+        ln = math.hypot(bx - ax, bz - az)
+        fx, fz = s * (bx - ax) / ln, s * (bz - az) / ln
+        w = KAP_HALF - 0.4
+        for u, y, out in ((-w, d - 0.3, 2.4), (0.0, d - 0.3, 1.6), (w, d - 0.3, 2.9), (-w, d + KAP_EAVE - 0.15, 1.3), (w, d + KAP_EAVE - 0.15, 2.0),
+                          (0.0, d + KAP_RIDGE - 0.3, 1.5)):
+            m.beam(char, (x - fx * 0.5 + fz * u, y, z - fz * 0.5 - fx * u), (x + fx * out + fz * u, y - 0.12 * out, z + fz * out - fx * u), 0.24)
+        for u in (-w, w):                                     # the yoke under the end
+            m.beam(char, (x + fz * u * 0.7, 0.0, z - fx * u * 0.7), (x + fz * u * 0.7, d - 0.5, z - fx * u * 0.7), 0.35)
+        m.beam(char, (x + fz * w, d - 0.75, z - fx * w), (x - fz * w, d - 0.75, z + fx * w), 0.3)
+
+
+def kapell_real(m, burnt=False):
+    """Drawn in real axes (+X east, +Z north) about KAP_REF. burnt: as the fire of August 1993 left it."""
     d = KAP_DECK
-    for a, b in zip(KAP_PATH, KAP_PATH[1:]):
+    stretches = list(zip(KAP_PATH, KAP_PATH[1:]))
+    if burnt:
+        stretches = [stretches[0], (KAP_PATH[1], KAP_SOUTH_END), (KAP_NORTH_END, KAP_PATH[4])]
+        kapell_ruin(m)
+    for a, b in stretches:
         ext = KAP_HALF * 0.5
         # The deck, the walkway's planks, the side walls (a solid parapet with open bays above) and the roof.
         along(m, "timber_dark", a, b, [(-KAP_HALF + 0.3, d - 0.6), (KAP_HALF - 0.3, d - 0.6), (KAP_HALF - 0.3, d), (-KAP_HALF + 0.3, d)], ext)
@@ -1540,25 +1733,25 @@ def kapell_real(m):
                     [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
-def kapell_deck_line():
+def kapell_deck_line(asset_id=KAPELL_ID, path=None):
     """The walkway's line in the finished model's axes: mirrored, then moved as finish() moved the model."""
-    sx, sz = SHIFTS[KAPELL_ID]
-    return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in KAP_PATH]
+    sx, sz = SHIFTS[asset_id]
+    return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in path or KAP_PATH]
 
 
 KAP_UNDER = KAP_DECK - 1.15       # the underside: the yokes' cross beams under the deck (1.0 m down, 0.3 m deep)
 
 
-def kapell_clearance():
+def kapell_clearance(asset_id=KAPELL_ID):
     """[clearance]: the Wasserturm a solid (its outline's box, 35 m), the deck's underside along the walkway's bent line
     (points [x, z, underside]), as wide as the roof, deep to its ridge; the river under it stays open."""
-    sx, sz = SHIFTS[KAPELL_ID]
+    sx, sz = SHIFTS[asset_id]
     xs = [x for x, _ in KAP_TOWER]
     zs = [z for _, z in KAP_TOWER]
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
     tower = (round(-cx - sx, 2) + 0.0, round(cz - sz, 2) + 0.0, round((max(xs) - min(xs)) / 2, 2), round((max(zs) - min(zs)) / 2, 2),
              KAP_TOWER_H)
-    deck = [(x, z, KAP_UNDER) for x, _, z in kapell_deck_line()]
+    deck = [(x, z, KAP_UNDER) for x, _, z in kapell_deck_line(asset_id)]
     return clearance_table([tower], deck, KAP_HALF, KAP_DECK + KAP_RIDGE - KAP_UNDER)
 
 
@@ -1584,6 +1777,39 @@ def kapellbruecke(m):
     finish(m, KAPELL_ID)
     EXTRA[KAPELL_ID] = (deck_table("path", kapell_deck_line(), network="path", preset="core.footpath") + "\n" + kapell_clearance()
                         + "\n" + KAP_ATTRACTION)
+
+
+KAPELL_1993_ID = "kapellbruecke-1993"
+KAP93_LAT, KAP93_LON = origin_at(lambda m: (kapell_real(m, burnt=True), finish(m, KAPELL_1993_ID)), KAPELL_1993_ID, KAP_REF[0], KAP_REF[1], 0.0)
+
+
+@landmark(
+    KAPELL_1993_ID, "Kapellbrücke after the fire (1993)",
+    "What the fire of the night of 17 to 18 August 1993 left of Lucerne's covered bridge: the two bridge heads under their roofs, the "
+    "Wasserturm, and between them charred piles in the Reuss. Most of the painted panels were lost. The bridge was rebuilt at once "
+    "and opened again on 14 April 1994.",
+    "Kapellbrücke",
+    dict(latitude=KAP93_LAT, longitude=KAP93_LON, heading_deg=0.0, osm="way/396669328"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=4.0)
+def kapellbruecke_1993(m):
+    kapell_real(m, burnt=True)
+    finish(m, KAPELL_1993_ID)
+    south, north = [KAP_PATH[0], KAP_PATH[1], KAP_SOUTH_END], [KAP_NORTH_END, KAP_PATH[4]]
+    EXTRA[KAPELL_1993_ID] = (
+        deck_table("path-south", kapell_deck_line(KAPELL_1993_ID, south), network="path", preset="core.footpath", join="start") + "\n"
+        + deck_table("path-north", kapell_deck_line(KAPELL_1993_ID, north), network="path", preset="core.footpath", join="end") + "\n"
+        + kapell_clearance(KAPELL_1993_ID) + "\n"
+        + KAP_ATTRACTION.replace("A public footbridge, open day and night and free; the Wasserturm is rarely open (German Wikipedia), so it is not counted.",
+                                 "Seen from the quays: nobody crosses.").replace("capacity = 6000", "capacity = 2000"))
+
+
+PACK["stages"][KAPELL_ID] = {
+    "upgrade": 4.4,                                      # 3.4 million Swiss francs, 1994
+    "earlier": [
+        {"id": "kapellbruecke-1898", "pieces": [KAPELL_ID], "since": "1898", "price": 9, "name": "Kapellbrücke before the fire (1898)",
+         "description": "The covered bridge of about 1365 at the length it has had since its last shortening, a few metres at the right bank "
+                        "about 1898, with a triangular painting on each of its roof trusses. Most of it burnt in August 1993."},
+        {"id": KAPELL_1993_ID, "pieces": [KAPELL_1993_ID], "since": "1993-08", "loss": True, "rebuild": 5}]}
 
 
 # =============================================================================
