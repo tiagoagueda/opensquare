@@ -79,7 +79,7 @@ namespace OpenSquare.Core.Air
                 Warn(Translations.Mark("The lorry yard has {0} bays; {1} would keep the truck docks working."), dockId, bays, (int)Math.Ceiling(docks * r.Cargo.LorryBaysPerDock - 1e-9));
             }
 
-            // Every air route crosses the border, so without this a new shed ends the airport's cargo (T11).
+            // Without this only trade inside the country goes by air once the shed is open (T11, #1693).
             AirportPart firstShed = plan.First(AirportPartKind.CargoShed);
             // TRANSLATORS: A check of the airport tool: customs keep goods from abroad in a bonded zone, a room in a cargo shed; without one no goods may cross the border by air.
             if (firstShed != null && LacksBonded(plan, r)) Warn(Translations.Mark("No bonded zone in a cargo shed: no goods go over the border."), firstShed.Id);
