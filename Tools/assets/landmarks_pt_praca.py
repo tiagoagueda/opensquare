@@ -29,8 +29,8 @@ Facades from Wikimedia Commons photographs: a stone arcade, yellow walls with st
 floor, small windows under the cornice, a balustrade, tiled roofs; the towers and the arch all stone. The levels between
 OSM's heights, the roofs' pitch and the backs of the buildings are estimates.
 
-Visitors: the square is free and never shuts; the arch's viewpoint sells a ticket (Visit Lisboa: 3.50 euros, daily; its
-hours have varied, 10 to 19 is used) and holds few people at a time, so its 700 a day is an estimate, taken out of the
+Visitors: the square is free and never shuts; the arch's viewpoint sells a ticket (3.50 euros in a 2026 visitors' guide;
+daily, 10 to 19) and holds few people at a time, so its 700 a day is an estimate, taken out of the
 30 000 the one model had. The wings are ministries, cafes and a post of the tourist board: no attraction of their own.
 """
 
@@ -502,7 +502,7 @@ def register(g):
 
     piece(SQUARE, square, "Praça do Comércio",
           "Lisbon's great waterfront square, laid out after the earthquake of 1755 where the royal palace had stood: a paved field of lozenges open to the Tagus, with Machado de Castro's bronze statue of King José I on horseback in the middle, unveiled in 1775.",
-          "Praça do Comércio", "way/677181958", 1, 4, 120, attraction(29300, 40, True))
+          "Praca do Comercio", "way/677181958", 1, 4, 120, attraction(29300, 40, True))
     piece(ARCH, rua_augusta_arch, "Rua Augusta Arch",
           "The triumphal arch between the Praça do Comércio and Rua Augusta, finished in 1873: six tall columns, the figures of Viriato, Vasco da Gama, Pombal and Nuno Álvares Pereira, the rivers Tagus and Douro at its sides and Glory on top, crowning Genius and Valour. A lift and a spiral stair lead to the viewpoint on its roof, open since 2013.",
           "Arco da Rua Augusta", "way/41683195", 6, 6, 20,

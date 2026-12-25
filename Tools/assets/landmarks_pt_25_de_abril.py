@@ -234,7 +234,7 @@ def register(g):
 
     @landmark(PILAR, "Pilar 7 Bridge Experience",
               "The visitor centre of the 25 de Abril Bridge, open since September 2017 in Alcântara. The visit starts on Avenida da Índia, passes through the anchorage where the main cables are held, and takes a panoramic lift in a steel tower beside Pilar 7 to a viewpoint at the level of the road, about 70 m over the street, with a glass box whose floor and walls look down on the city, the Tagus and the traffic.",
-              "Experiência Pilar 7",
+              "Experiencia Pilar 7",
               dict(zip(("latitude", "longitude"), g["offset_location"](at, ox, oz)), osm="way/1385138192", **place),
               storeys=2, jobs=20, visitors=60, basement_levels=0, depth_m=4.0, icon="landmark", structure=dict(datum="sea"))
     def pilar_7(m):

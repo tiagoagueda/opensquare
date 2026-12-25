@@ -26,7 +26,7 @@ footprint = [[-67.0, -70.5], [67.0, -70.5], [67.0, 70.5], [-67.0, 70.5]]
 
 [landmark]
 unique = true
-real_name = "Praça do Comércio"
+real_name = "Praca do Comercio"
 
 [location]
 latitude = 38.7075295

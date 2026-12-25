@@ -2495,7 +2495,7 @@ aq_tables()
 # transit_*.py do: each defines register(g), called with this file's globals (landmark, Mesh, LIGHTS,
 # TABLES, to_game_axes, rows, deck_table, hull, span...), and adds its assets to this pack in the same run.
 # A module that is not there yet is skipped.
-for _module in ("landmarks_pt_25_de_abril", "landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_praca", "landmarks_pt_vasco_da_gama"):
+for _module in ("landmarks_pt_25_de_abril", "landmarks_pt_jeronimos", "landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_praca", "landmarks_pt_vasco_da_gama"):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _module + ".py")):
         importlib.import_module(_module).register(globals())
 
