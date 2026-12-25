@@ -8,6 +8,7 @@ using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Assets;
@@ -15,6 +16,7 @@ using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
@@ -164,6 +166,72 @@ namespace OpenSquare.Simulation.Freight
             foreach ((Entity e, MonorailDepot _) in MonorailDepotEditor.Depots(em))
             {
                 if (MonorailDepotEditor.Built(em, e) is MonorailDepotLayout depot) Add(MonorailDepotEditor.YardRect(depot));
+            }
+
+            AddEntrances(em);
+            AddLines(em);
+        }
+
+        // What stands at the street of things under the ground, and the lifts between streets.
+        void AddEntrances(EntityManager em)
+        {
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<StationEntrance>()))
+            using (NativeArray<Entity> stations = q.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in stations)
+                {
+                    foreach (StationEntrance s in em.GetBuffer<StationEntrance>(e, true)) Add(UndergroundStationEditor.EntranceFootprint(s.Position.xz, s.Yaw));
+                }
+            }
+
+            foreach ((Entity _, UndergroundMall mall) in UndergroundMallEditor.Malls(em))
+            {
+                if (!(UndergroundMalls.Type(mall.Type.ToString()) is MallType type)) continue;
+                foreach (Rect2 pavilion in UndergroundMallEditor.Pavilions(type, mall)) Add(pavilion);
+            }
+
+            foreach ((Entity _, StreetLift lift) in StreetLiftEditor.Lifts(em))
+            {
+                if (StreetLifts.Type(lift.Type.ToString()) is StreetLiftType type) Add(StreetLiftEditor.TowerGround(type, lift.Bottom, lift.Top));
+            }
+        }
+
+        // The buildings of funiculars, ferries, ski runs and seaplane bases.
+        void AddLines(EntityManager em)
+        {
+            foreach ((Entity e, Funicular line) in FunicularLines.All(em))
+            {
+                if (!(line.TypeInfo is FunicularType type)) continue;
+                foreach (Rect2 station in FunicularLines.StationFootprints(type, line.Bottom, line.Top, FunicularLines.Track(em, e, line), out _)) Add(station);
+            }
+
+            foreach ((Entity e, FerryLine line) in FerryEditor.Lines(em))
+            {
+                FerryType type = FerryCatalog.Type(line.TypeId);
+                FerryRoute route = FerryEditor.Route(em, e);
+                if (type == null || route.Points.Count < 2) continue;
+                List<long> berths = FerryEditor.PierBerths(em, e);
+                for (int i = 0; i < route.Piers && i < berths.Count; i++)
+                {
+                    if (berths[i] == 0) Add(FerryEditor.Footprint(type, route, i));   // at a berth it is the port's
+                }
+            }
+
+            foreach ((Entity e, SkiRun run) in SkiRunEditor.Runs(em))
+            {
+                if (!run.Snowmaking) continue;
+                List<float3> points = SkiRunEditor.Points(em, e);
+                if (points.Count > 0) Add(SkiRunEditor.PumpHouse(points[points.Count - 1]));
+            }
+
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            if (seaplanes == null) return;
+            foreach (SeaplaneBase b in seaplanes.Book.Bases)
+            {
+                foreach (AirportPart p in b.Plan.Parts)
+                {
+                    if (!SeaplanePartCatalog.IsWaterPart(p.Kind) && p.Points.Count > 0) Add(AirportEditor.FootprintOf(p));
+                }
             }
         }
 

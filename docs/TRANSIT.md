@@ -5353,7 +5353,8 @@ rack never has one.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another
-  terminal's keep the whole distance.
+  terminal's keep the whole distance. A parcel place on a platform keeps it too
+  (`FreightQueries.CheckPlatform`).
 - **Others' dangerous sites** count for a part being drawn, whoever owns them: the
   tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
   new one of these near a goods terminal is refused too. Among themselves, and
@@ -5362,7 +5363,8 @@ rack never has one.
   themselves and keep what stands beside them, but have a zone towards what comes. A
   house rebuilt bigger may stand as near as the old one, a road no wider stays, and
   a part resized is judged only against what it was not too near to already. An undo
-  asks only for the limit, and only of what is not a converted yard's.
+  asks only for the limit, and only of what is not a converted yard's, whether it
+  puts back a part, a road or a building (`FreightZones.PuttingBack`).
 
 `HazardSites` is the one list and is kept until a terminal, a track, a port's or an
 airport's part or the ground changes, for every growing building asks it.

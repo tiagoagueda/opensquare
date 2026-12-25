@@ -36,7 +36,7 @@ namespace OpenSquare.Simulation.Freight
         public static string BuildingRefusal(EntityManager em, in Rect2 footprint, Rect2? replaces = null)
         {
             if (PartRefusal(em, footprint) is string there) return there;
-            foreach (HazardSite s in Dangerous(em))
+            foreach (HazardSite s in Dangerous(em, !PuttingBack))
             {
                 if (!HazardZones.Building(footprint, Only(s)).IsRefused) continue;
                 if (replaces.HasValue && HazardZones.Distance(footprint, s.Footprint) >= HazardZones.Distance(replaces.Value, s.Footprint) - 0.01f) continue;
@@ -71,7 +71,7 @@ namespace OpenSquare.Simulation.Freight
             return null;
         }
 
-        /// <summary>Set while an undo gives roads the sections they had: a converted yard's parts, which stood nearer, do not count against them.</summary>
+        /// <summary>Set while an undo gives roads the sections they had, or puts buildings back: a converted yard's parts, which stood nearer, do not count against them.</summary>
         internal static bool PuttingBack;
 
         /// <summary>Why a road or track may not become another section: it would be a wider road, too near dangerous goods. One no wider may stay as near as it is.</summary>
@@ -206,13 +206,13 @@ namespace OpenSquare.Simulation.Freight
         static readonly List<HazardSite> s_Dangerous = new List<HazardSite>();
 
         // The terminals' places and stores with dangerous goods.
-        static List<HazardSite> Dangerous(EntityManager em)
+        static List<HazardSite> Dangerous(EntityManager em, bool converted = true)
         {
             s_Dangerous.Clear();
             if (!FreightQueries.Any(em)) return s_Dangerous;
             foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em))
             {
-                if (p.Site.Classes != 0) s_Dangerous.Add(p.Site);
+                if (p.Site.Classes != 0 && (converted || !p.Converted)) s_Dangerous.Add(p.Site);
             }
 
             return s_Dangerous;

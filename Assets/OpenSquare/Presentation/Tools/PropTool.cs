@@ -705,7 +705,7 @@ namespace OpenSquare.Presentation.Tools
             m_SitingKey = key;
             m_SitingAt = Time.unscaledTime;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            m_Refused = world != null && world.IsCreated ? PropSiting.Refusals(world.EntityManager, asset.Definition, m_Points, m_Yaws, MovingId) : null;
+            m_Refused = world != null && world.IsCreated ? PropSiting.Previewed(world.EntityManager, asset.Definition, m_Points, m_Yaws, MovingId) : null;
             SkippedCount = 0;
             if (m_Refused == null) return;
             foreach (string r in m_Refused)

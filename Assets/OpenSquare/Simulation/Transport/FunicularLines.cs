@@ -363,7 +363,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>The ground of a line's two stations, the lower first, and how tall they are.</summary>
-        static Rect2[] StationFootprints(FunicularType type, float3 bottom, float3 top, FunicularTrack track, out float height)
+        internal static Rect2[] StationFootprints(FunicularType type, float3 bottom, float3 top, FunicularTrack track, out float height)
         {
             float2 d = top.xz - bottom.xz;
             float2 straight = math.lengthsq(d) > 1e-4f ? math.normalize(d) : new float2(0f, 1f);

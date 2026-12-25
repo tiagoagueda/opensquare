@@ -73,6 +73,30 @@ namespace OpenSquare.Commands
             return any ? refused : null;
         }
 
+        /// <summary>
+        /// What the tool's ghost shows: <see cref="Refusals"/>, and what goods terminals keep free of it (#1363), which the
+        /// commands ask copy by copy.
+        /// </summary>
+        public static string[] Previewed(EntityManager em, AssetDefinition d, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
+        {
+            string[] refused = Refusals(em, d, points, yaws, exceptPlacedId);
+            if (d == null || points == null || d.Unique || d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0 || !Simulation.Freight.FreightQueries.Any(em)) return refused;
+            float2 half = new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f;
+            bool building = Simulation.Freight.FreightZones.IsBuilding(d);
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (refused?[i] != null) continue;
+                math.sincos(math.radians(yaws[i]), out float sin, out float cos);
+                var ground = new Rect2(points[i], new float2(sin, cos), half);
+                string goods = building ? Simulation.Freight.FreightZones.BuildingRefusal(em, ground) : Simulation.Freight.FreightZones.PartRefusal(em, ground);
+                if (goods == null) continue;
+                refused ??= new string[points.Count];
+                refused[i] = goods;
+            }
+
+            return refused;
+        }
+
         /// <summary>The first reason in a result of <see cref="Refusals"/>, or null.</summary>
         public static string First(string[] refusals)
         {
