@@ -132,7 +132,7 @@ namespace OpenSquare.Tests
             Entity clock = Em.CreateEntity(typeof(SimClock));
             Em.SetComponentData(clock, SimClock.Create(7, Start));
             CrossSection rail = RoadPresets.Get(RailPresets.DefaultId(kind, 2, Electrification.Overhead, RailRules.Current));
-            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-750, 40, 0), new float3(750, 40, 0)), rail, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-750, 40, 0), new float3(750, 40, 0)), rail, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
             using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             Assert.That(all.Length, Is.EqualTo(1));
