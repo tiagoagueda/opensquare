@@ -403,6 +403,11 @@ namespace OpenSquare.Presentation.Traffic
             return travelled;
         }
 
+        static readonly List<ScreenDoorOpening.Train> s_StandingTrains = new List<ScreenDoorOpening.Train>();
+
+        /// <summary>The trains standing at a stop with their doors open or moving, as last drawn (#1679): the screen doors beside them open alike.</summary>
+        internal static IReadOnlyList<ScreenDoorOpening.Train> StandingTrains => s_StandingTrains;
+
         /// <summary>
         /// Buses, trolleybuses and trams standing at a stop: out of traffic while
         /// they dwell, drawn where they pulled in, front at the stop, with their
@@ -410,6 +415,7 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         void DrawStanding(TrafficSim sim)
         {
+            s_StandingTrains.Clear();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             IReadOnlyList<Lane> lanes = sim.Network.Lanes;
@@ -432,6 +438,13 @@ namespace OpenSquare.Presentation.Traffic
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
                     AgentProfile profile = line.ProfileFor(run);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d), profile.Length);
+                    // The platform's screen doors open with the train's (#1679, StationPartsView).
+                    if (doors > 0f && lanes[run.Lane].Kind == LaneKind.Rail)
+                    {
+                        float3 back = d >= profile.Length ? OnGround(path.PointAt(d - profile.Length), lanes[run.Lane].OnSurface) : front - path.DirectionAt(d) * profile.Length;
+                        s_StandingTrains.Add(new ScreenDoorOpening.Train(front, back, doors, side));
+                    }
+
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
