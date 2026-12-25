@@ -262,7 +262,7 @@ namespace OpenSquare.Core.Air
             // A stand the tower cannot see turns its planes round more slowly (issue #1418, AX8: a follow-me leads them).
             double hiddenS = AerodromeRules.Current.Atc.HiddenStandDelayMin * 60;
             AtcSurvey survey = AtcSurvey;
-            f.TurnaroundSeconds = (t, standId, busy) =>
+            double Seconds(AircraftType t, int standId, int busy, Turnaround.FreightWork? freight)
             {
                 Turnaround.Setting here = setting;
                 AirportPart stand = parts.Find(s => s.Id == standId);
@@ -277,10 +277,16 @@ namespace OpenSquare.Core.Air
                 // The vehicles of the stand's yard (#1417 follow-up), shared with the turns at its other stands: the airport's turns by its share.
                 here.Pools = ground?.PoolsFor(standId);
                 here.Busy = ground != null && ground.UsesYards ? (int)Math.Round(busy * ground.ShareOf(standId)) : busy;
+                here.Freight = freight;   // null but for a freighter whose goods are known (issue #1421)
                 double minutes = Turnaround.Work(t.Design, here).Minutes;
                 double seconds = minutes > 0 ? minutes * 60 : t.TurnaroundSeconds;
                 return survey != null && survey.HiddenStands.Contains(standId) ? seconds + hiddenS : seconds;
-            };
+            }
+
+            f.TurnaroundSeconds = (t, standId, busy) => Seconds(t, standId, busy, null);
+            double shedTPerHour = AirportCargo.AirsideTonnesPerHour(plan, day);
+            f.FreighterTurnSeconds = (t, standId, busy, freighters, goods) =>
+                Seconds(t, standId, busy, new Turnaround.FreightWork { InT = goods.InT, OutT = goods.OutT, ShedTPerHour = shedTPerHour, Others = freighters });
             f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
         }
 
@@ -390,6 +396,31 @@ namespace OpenSquare.Core.Air
             }
 
             if (changed) Revision++;
+            return changed;
+        }
+
+        // What the integrators were last asked for: nothing changes for them until one of these does.
+        uint m_IntegratorsRevision;
+        long m_IntegratorsDay = long.MinValue;
+        bool m_IntegratorsNight, m_IntegratorsAsked;
+
+        /// <summary>
+        /// The express firms (issue #1421, <see cref="AirportIntegrator.Step"/>) as the airports, the day and the curfew
+        /// are now; the simulation calls it every step, after <see cref="Advance"/>. Whether one came or left.
+        /// A firm's coming and going follows from saved state alone, so a game just loaded or joined does the same.
+        /// </summary>
+        public bool StepIntegrators(AirportCurfew curfew)
+        {
+            if (Day == long.MinValue) return false;
+            bool night = AirportIntegrator.NightAllowed(curfew);
+            if (m_IntegratorsAsked && m_IntegratorsRevision == Revision && m_IntegratorsDay == Day && m_IntegratorsNight == night) return false;
+            bool changed = false;
+            foreach (Airport a in m_Airports) changed |= AirportIntegrator.Step(a, night);
+            if (changed) Revision++;   // its flights and its posts
+            m_IntegratorsAsked = true;
+            m_IntegratorsRevision = Revision;
+            m_IntegratorsDay = Day;
+            m_IntegratorsNight = night;
             return changed;
         }
 
@@ -583,8 +614,10 @@ namespace OpenSquare.Core.Air
             if (book == null || budget == null || plane?.Type == null || plane.AirfieldId <= 0 || plane.AirfieldId > int.MaxValue) return;
             Airport airport = book.Find((int)plane.AirfieldId);
             if (airport == null) return;
-            int seats = Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
-            (long landing, long passengers) = Airports.LandingCharges(airport.Type, seats);
+            // A freighter pays by the tonne it can carry and brings no passengers (issue #1421).
+            bool freighter = plane.Type.Design.Freighter;
+            int seats = freighter ? 0 : Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
+            (long landing, long passengers) = freighter ? (FreighterLandingCents(plane.Type.Design), 0L) : Airports.LandingCharges(airport.Type, seats);
             (long retail, long parking) = Takings(airport, seats);
             if (airport.Plan != null && airport.Plan.Ownership == AirportOwnership.Concession)
             {
@@ -594,7 +627,7 @@ namespace OpenSquare.Core.Air
             else
             {
                 budget.Receive(LandingLine, landing);
-                budget.Receive(PassengerLine, passengers);
+                if (!freighter) budget.Receive(PassengerLine, passengers);
                 BookAtc(airport, budget);
                 if (retail > 0) budget.Receive(RetailLine, retail);
                 if (parking > 0) budget.Receive(ParkingLine, parking);
@@ -602,6 +635,13 @@ namespace OpenSquare.Core.Air
 
             BookFuel(airport, budget, plane.Type);
             AirportHandling.Book(airport, budget, plane);
+        }
+
+        /// <summary>What a freighter pays to land, cents: by the tonnes it can carry (<see cref="AirCargoRules.FreighterLandingEurT"/>).</summary>
+        public static long FreighterLandingCents(AircraftDesign d, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            return (long)Math.Round(AirportCargo.HoldKg(d, r) / 1_000.0 * r.Cargo.FreighterLandingEurT * 100);
         }
 
         /// <summary>The state air navigation service's fee for each landing (issue #1418, AC6), paid by the operator.</summary>

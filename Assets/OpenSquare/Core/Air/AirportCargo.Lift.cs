@@ -52,15 +52,43 @@ namespace OpenSquare.Core.Air
                 break;
             }
 
+            // The runway's room beside the passenger flights, movements over the airside's hours (no rate known: enough).
+            double room = c.RunwayMovementsPerHour > 0 ? Math.Max(0, c.RunwayMovementsPerHour - c.MovementsPerHour) * r.Cargo.AirsideHours : double.PositiveInfinity;
             foreach (AirportPart s in airport.Plan.Stands())
             {
                 if (!IsFreighterStand(s) || !OpenOn(s, airport.Today) || !(airport.Layout.Ground?.Opens(s, r) ?? true)) continue;
-                int movements = 2 * (int)Math.Floor(FreighterTurnsPerDay(s.Letter, r));
+                int movements = (int)Math.Min(2 * Math.Floor(FreighterTurnsPerDay(s.Letter, r)), Math.Max(0, Math.Floor(room - lift.FreighterMovementsPerDay)));
                 lift.FreighterMovementsPerDay += movements;
                 lift.FreighterKgPerDay += (long)Math.Round(movements * (s.Letter >= CodeLetter.D ? r.Cargo.FreighterTWide : r.Cargo.FreighterTNarrow) * 1_000);
             }
 
             return lift;
+        }
+
+        /// <summary>The freighter stands of an airport that work now.</summary>
+        public static int WorkingFreighterStands(Airport airport)
+        {
+            if (airport?.Plan == null) return 0;
+            int n = 0;
+            foreach (AirportPart s in airport.Plan.Stands()) n += IsFreighterStand(s) && StandWorks(airport, s) ? 1 : 0;
+            return n;
+        }
+
+        /// <summary>What the sheds pass over their front in an hour of the airside's day, tonnes: 0 when none works, and nothing holds the freighters back.</summary>
+        public static double AirsideTonnesPerHour(AirportPlan plan, long day, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            return CapacityOf(plan, day, AirCargoCapacity.Unknown, r).AirsideKgPerDay / 1_000.0 / Math.Max(1, r.Cargo.AirsideHours);
+        }
+
+        /// <summary>
+        /// The share of its freighters' movements an airport flies, 0 to 1, for the noise they are expected to make: the last whole
+        /// day's goods over what its freighters could carry. A day without goods brings no freighter.
+        /// </summary>
+        public static double ShareFlown(Airfield f)
+        {
+            if (f == null || f.FreighterKgPerDay <= 0 || f.Id <= 0 || f.Id > int.MaxValue) return 0;
+            return Math.Max(0, Math.Min(1, (AirFreight.Current.UseOf((int)f.Id)?.KgPerDay ?? 0) / (double)f.FreighterKgPerDay));
         }
     }
 }

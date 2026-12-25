@@ -325,7 +325,8 @@ namespace OpenSquare.Core.Air
             return s;
         }
 
-        static bool StandWorks(Airport airport, AirportPart stand) => stand.IsOpenOn(airport.Today) && (airport.Layout?.Ground?.Opens(stand) ?? true);
+        /// <summary>Whether a stand is open and, where the rules ask for one, reached by an apron road.</summary>
+        internal static bool StandWorks(Airport airport, AirportPart stand) => stand.IsOpenOn(airport.Today) && (airport.Layout?.Ground?.Opens(stand) ?? true);
 
         // ---------------------------------------------------------------- from then on (decisions T11, T13)
 

@@ -718,6 +718,13 @@ stand and the planes turning round there) at an airport of parts, which also
 turns away the types it cannot take (`Airfield.Admits`) and those whose
 crosswind limit today's wind exceeds (`Airfield.CrosswindLimitKt`).
 
+A **freighter's** turn (issue #1421, `Airfield.FreighterTurnSeconds`) follows
+the goods it brought and takes (`Turnaround.FreightWork`): full both ways it is
+`cargo.freighter_turn_min_narrow` or `_wide` (75 or 150 minutes), with less its
+share of that, but never under its fuelling, and never faster than the airport's
+cargo buildings pass the tonnes over their front, which the freighters at their
+stands share.
+
 ### Ground handling (issue #1417 follow-up)
 
 An apron service road (`AirportPartKind.ServiceRoad`, the road kind
@@ -752,7 +759,8 @@ handler or a self-handling airline) and gives them yards
 it (#1432): the models' `handler_livery` slot is drawn in it
 (`AirportHandling.LiveryOf`; a handler without a colour has the airport
 company's, apron yellow unless the player sets another). A turn's fee (`fee_cents_per_seat`,
-`wide_body_factor` for code D and up) goes to its stand's handler: the
+`wide_body_factor` for code D and up; a freighter's is
+`cargo.freighter_handling_eur_t` for each tonne it can carry) goes to its stand's handler: the
 airport company's is the operator's (the city's, `tariff:airport_handling`,
 or the concessionaire's, who pays the city its `concession_fee_bp`), a
 licensed handler pays the operator `licence_fee_bp` of it
@@ -858,9 +866,18 @@ they hold:
   36 m³ each);
 - a pipeline or rack that does not come within 80 m of a farm brings nothing
   and warns; a farm with neither warns "it will run dry".
-- Rail and barge supply (decision AF4) wait for #1363's loading places. The
-  seam is `AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode, day)`: give
-  each mode its part kind and a case there; `Step` is the only reader.
+- **rail** (issue #1421, `Core/Air/AirportFuelRail.cs`): every tank rack for
+  oil of a working freight terminal (#1363) within `cargo.rail_fuel_rack_m`
+  (500 m) of a farm, its positions at 78 m³ an hour over the terminal's
+  opening hours; or, with no rack near, a railway that runs within 80 m of the
+  farm and is joined to a line that leaves the map: one position's worth over
+  the airside's 16 hours. A day's trains of a rack go to one airport or
+  another, not to both. The litres that came by rail are not kept in the save.
+  The fuel comes after the pipeline's and before the road tankers'; no strike
+  or break stops it.
+- Barge supply (decision AF4) waits for its berths. The seam is
+  `AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode, day)`: give it its
+  case there; `Step` adds it.
 
 **Where a pipeline's fuel comes from** (issue #1442, `Core/Air/AirportFuelSources.cs`).
 The far end of a pipeline (the one not at a farm) joins, within 250 m, whichever
@@ -1114,7 +1131,9 @@ within its own runway range.
   those leaving on it (`passenger_charge_cents`, 12 € each, at the 80 % load
   factor): `tariff:airport_landing` and `tariff:airport_passengers` (or the
   concession's fee), and the fuel above. A plane's seats are those of the
-  planning class nearest its length (`Airports.AircraftOfLength`).
+  planning class nearest its length (`Airports.AircraftOfLength`). A freighter
+  has none: it pays `cargo.freighter_landing_eur_t` for each tonne it can
+  carry, and no passenger charge (issue #1421).
 
 ### Air traffic control (issue #1418)
 
@@ -1509,7 +1528,8 @@ the least of four, and `Limit` names it.
   proportion to the rate at another grade, 5 000 at a sort hub.
 - **Airside face**: a container an hour for each 5 m of front on an open apron.
 - **Lift** (`AirportCargo.LiftOf`): the holds of the passenger movements the
-  airport's parts allow, and the turns of its open freighter stands. It is an
+  airport's parts allow, and the turns of its open freighter stands, no more
+  than the runways have room for beside the passenger flights. It is an
   estimate, not a count of the planes flown.
 
 A building counts from the day it, a dock against it and an apron before it are
@@ -1530,6 +1550,36 @@ a freighter.
   Until then they may use passenger stands. Passenger planes never use a
   freighter stand, and it counts neither for the airport's passengers nor for
   its largest aircraft.
+
+**Freighters fly** (`AirTraffic.Freight.cs`). Each stand tells the flights whom
+it is for (`Stand.Use`, from `AirportCargo.StandTakes`): any plane, until the
+first freighter stand has opened; from then on passengers or freighters. A
+freighter must fit a freighter stand, and the runway, the fire cover and the
+fuel ask of it what they ask of every plane. Freighters are looked for as often
+as their stands turn round (`Airfield.FreighterMovementsPerHour`), fewer in the
+quiet hours; each comes with the chance that its load waits, so none comes for
+nothing. An airport with freighter stands only flies those alone. Their draws
+are their own: the passenger planes of an airport without freighter stands come
+as they did.
+
+**The goods aboard.** Every plane with a hold is offered to the air trade
+(`AirFreight.Current`) when it is drawn, when it has reached its stand (what it
+brought comes off, what waits goes on) and when it leaves the map. A drawn plane
+carries the goods of the flights it stands for (`AirTraffic.StandsFor`, 24 at
+every pace), because the planes keep the movement clock and the economy the
+calendar. After a diversion the goods come off where it landed; a plane that is
+gone with its airport gives them back.
+
+**The express firm** (decision AK2, `AirportIntegrator`) moves into a sort hub
+that has its docks and apron once a freighter stand is open and the airport may
+work at night: a tower and a lit windsock (`AtcStatus.Night`), and no curfew on a
+night wave in any hour from 23:00 to 04:00. It brings its own staff and pays
+rent. When one of the three is gone it flies no wave, and after
+`integrator_leave_days` days it leaves; the hub then stands empty until another
+comes. Its **night wave** (`Airfield.NightWavePerHour`, `MovementClass.NightWave`)
+is as many freighters as carry `movements_share_night` of what the hubs sort in a
+day, at most one for each freighter stand. They come whatever waits: most of
+their parcels only change planes here.
 
 **The rules** are the sub-table `aerodrome_rules.cargo` (and a region's
 `cargo`). Its defaults are in `AirCargoRules` and, the same, in the default ruleset. Values
@@ -1659,9 +1709,13 @@ loaded or joined part way through an hour goes on with that hour's count. The us
 daily profile. The calendar's hour is only a few minutes of flying, so on its own the count would let more
 through than the quota: the arrivals are thinned to it as well (`AirportNoiseSession.ArrivalShare`).
 
-**Hook for integrator night waves (#1421).** `AirportCurfew.Allows(hour, MovementClass.NightWave)`
-is what the cargo lane asks: a curfew stops the wave unless the ruleset sets `night_waves_exempt`
-(an airport built for them). Nothing flies a wave yet.
+**Integrators' night waves (#1421).** The gate is asked with the flight's class
+(`IMovementGate.Closed(airfield, MovementClass)`) and answers by `AirportCurfew.Allows`: a curfew stops
+the wave unless the ruleset sets `night_waves_exempt` (an airport built for them). An exempt wave flies in
+the banned hours and past the quota, but not past the cap, and its movements count in the hour for all.
+The contours hear it: its movements are logged apart (`RunwayState.WaveLogged`), and until enough is
+logged they are estimated from `Airfield.NightWavePerHour` in the wave's hours. The freighters by day are
+heard by the share of their capacity that carried goods on the last whole day.
 
 **Rules.** The sub-table `aerodrome_rules.noise` (read by `NoiseRules`, with its own `regions`; the
 region of the country applies, `AerodromeRules.NoiseNow`):
@@ -1737,10 +1791,11 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   `GroundVehicles.All`.
 - Handlers do not yet bid for a licence.
 - Terminals are built from their own airport parts (#1416, "Terminals"),
-  shaped for station parts to adopt once #1362 builds them; the fuel's rail
-  and barge supply (#1420) waits for #1363's loading places.
-- Air cargo (#1421): the parts, their rules, checks and capacity are there;
-  its tools, its trade and its freighters are not yet.
+  shaped for station parts to adopt once #1362 builds them; the fuel's
+  barge supply (#1420) waits for #1363's berths.
+- Air cargo (#1421): the parts, their rules, checks and capacity and the
+  freighters are there; its tools and its trade are not yet. The game has one
+  freighter, a wide-body: a freighter stand below code E stays empty.
 - The de-icing pad and the RNAV procedure have no model, so their tiles show a
   pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
@@ -1976,6 +2031,8 @@ issue #955, tested by `ArrivalHoldingTests`),
 category and diversions, issue #1449, tested by `FlightDiversionTests`),
 `Core/Air/AirportMovements.cs` (the day's profile and the movement log,
 issue #1436, tested by `AirportMovementsTests`),
+`Core/Air/AirTraffic.Freight.cs` (freighters and the goods aboard, issue
+#1421, tested by `FreighterFlightsTests`),
 `Simulation/Transport/AirTrafficSystem.cs` (`AirTrafficSession` and the
 system that flies them every tick), `AirTrafficSaveSection.cs`,
 `Presentation/Transport/AircraftView.cs` (the models, nose up as they
