@@ -455,6 +455,13 @@ namespace OpenSquare.Core.Air
                 case "hall": return AirportPartCatalog.Pack + "terminal-large";
                 case "satellite": return AirportPartCatalog.Pack + "terminal-small";
                 case "pier": return AirportPartCatalog.Pack + "terminal-pier";
+                case "cargo-shed":   // air cargo (#1421)
+                case "cargo-mail": return AirportCargo.ShedAsset;
+                case "cargo-room": return AirportCargo.RoomAsset;
+                case "cargo-docks": return AirportCargo.DockAsset;
+                case "cargo-highbay": return AirportCargo.RackAsset;
+                case "cargo-sort": return AirportCargo.HubAsset;
+                case "cargo-stand": return AirportPartCatalog.Pack + "aircraft-stand";
                 default: return null;
             }
         }
