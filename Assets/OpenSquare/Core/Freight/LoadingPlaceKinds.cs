@@ -10,7 +10,7 @@ namespace OpenSquare.Core.Freight
         Track = 0,
         /// <summary>A rectangle on the ground, by a road.</summary>
         Ground = 1,
-        /// <summary>An airport's part (<see cref="Air.ICargoLoadingPlaces"/>): reported, never saved.</summary>
+        /// <summary>An airport's part (<see cref="Air.AirportCargo.LoadingPlaces"/>): reported, never saved.</summary>
         Airport = 2,
         /// <summary>A port's quay; not used yet.</summary>
         Quay = 3,

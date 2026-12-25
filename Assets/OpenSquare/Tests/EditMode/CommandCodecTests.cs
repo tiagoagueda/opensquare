@@ -269,6 +269,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheAirCargoCommandsTravelAndKeepToTheirLimits()
+        {
+            SetAirportCargoRoomCommand room = Sent(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.Vault, 500, true));
+            Assert.That((room.Number, room.ShedId, room.Kind, room.M2, room.Editor), Is.EqualTo((3, 12, (int)AirportPartKind.Vault, 500, false)));
+            SetAirportCargoCommand grade = Sent(new SetAirportCargoCommand(3, 12, CargoGrade.Automated, true));
+            Assert.That((grade.Number, grade.ShedId, grade.Grade, grade.Editor), Is.EqualTo((3, 12, 2, false)));
+            AssertRefusedOnTheWire(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.CargoShed, 500, false), "a shed is no room");
+            AssertRefusedOnTheWire(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.Vault, 2_000_000_000, false), "a vault as large as a city");
+            AssertRefusedOnTheWire(new SetAirportCargoCommand(3, 12, (CargoGrade)7, false), "no such grade");
+        }
+
+        [Test]
         public void ThePartInsideAYardCommandDoesNotCarryTheEditorsRight()
         {
             var part = new AddAirportPartCommand(3, Yard(), editor: true);

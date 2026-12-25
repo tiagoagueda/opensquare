@@ -162,6 +162,8 @@ namespace OpenSquare.Simulation.Freight
                 bool fuel = p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.FuelRack;
                 if (fuel && SiteRefusal(em, FreightQueries.FuelSite(p)) is string near) return near;
                 if (StandsAsBuilding(p) && BuildingRefusal(em, AirportEditor.FootprintOf(p)) is string refusal) return refusal;
+                // A lorry yard is open ground outside the fence (#1421): it keeps no distance, but it does not lie over a terminal's part.
+                if (!StandsAsBuilding(p) && AirportCargo.IsLandside(p.Kind) && PartRefusal(em, AirportEditor.FootprintOf(p)) is string over) return over;
             }
 
             return null;

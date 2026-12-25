@@ -134,6 +134,10 @@ namespace OpenSquare.Commands
         public static UndoBuildCommand ForTransitLine(long builtMs, ulong builtTick, int number, float3[] points) =>
             new UndoBuildCommand(UndoKind.TransitLine, builtMs, builtTick, points: points, ids: new[] { number });
 
+        /// <summary>Undoes a cargo part of an airport (issue #1421), by the airport's number, the part's id there, its kind and where it stands.</summary>
+        public static UndoBuildCommand ForAirportPart(long builtMs, ulong builtTick, int number, int part, int kind, float3 at) =>
+            new UndoBuildCommand(UndoKind.AirportCargoPart, builtMs, builtTick, points: new[] { at }, ids: new[] { number, part, kind });
+
         /// <summary>
         /// The most ticks between a build and its undo: the minute at the
         /// fastest speed (16x), twice over. Anything older is refused on

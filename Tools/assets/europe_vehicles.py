@@ -1359,8 +1359,8 @@ def fin(m, mat, z_root, root_chord, tip_chord, height, sweep, y0, thick=0.3):
     m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
-@vehicle("narrow-body-airliner", "Narrow-body airliner", "A single-aisle twin-jet airliner for European routes, about 180 seats.", "air", 840, passengers=180, cargo=3.0)
-def narrow_body_airliner(m):
+def narrow_body_body(m, windows=True, fin_mat="paint_navy"):
+    """A single-aisle twin-jet airframe at code C: the airliner's, or without cabin windows the freighter's."""
     L, span, r = 37.6, 35.8, 1.98
     hl = L / 2
     yc = 2.0 + r  # fuselage axis above the ground on the gear
@@ -1369,15 +1369,37 @@ def narrow_body_airliner(m):
     m.tube("paint_white", (0, yc, -hl + 7.0), (0, yc + 1.2, -hl), r, 0.35, seg=14)
     m.box("glass", -1.2, 1.2, yc + 0.5, yc + 1.0, hl - 3.6, hl - 2.7)
     for sx in (-1, 1):
-        m.box("window", sx * r - 0.05, sx * r + 0.05, yc + 0.3, yc + 0.7, -hl + 8.0, hl - 6.0)
+        if windows:
+            m.box("window", sx * r - 0.05, sx * r + 0.05, yc + 0.3, yc + 0.7, -hl + 8.0, hl - 6.0)
         swept_wing(m, "paint_silver", 2.5, 6.5, 1.5, span / 2, 7.0, yc - 1.5, yc - 0.3, 0.5, sx)
         m.tube("paint_grey", (sx * 5.75, yc - 2.2, 3.6), (sx * 5.75, yc - 2.2, -0.6), 1.05, 0.8, seg=12)
         swept_wing(m, "paint_white", -hl + 4.5, 3.6, 1.5, 6.3, 3.0, yc + 0.2, yc + 0.8, 0.25, sx)
         m.box("paint_grey", sx * 2.6 - 0.15, sx * 2.6 + 0.15, 0.0, yc - 1.4, -1.6, -0.6)
         spin_wheel(m, "tyre", sx * 2.6, 0.58, -1.1, 0.58, 0.4)
-    fin(m, "paint_navy", -hl + 6.0, 5.5, 2.0, 7.0, 5.0, yc + 0.8)
+    fin(m, fin_mat, -hl + 6.0, 5.5, 2.0, 7.0, 5.0, yc + 0.8)
     m.box("paint_grey", -0.1, 0.1, 0.0, yc - 1.0, hl - 5.6, hl - 5.2)
     spin_wheel(m, "tyre", 0, 0.38, hl - 5.4, 0.38, 0.3)
+
+
+@vehicle("narrow-body-airliner", "Narrow-body airliner", "A single-aisle twin-jet airliner for European routes, about 180 seats.", "air", 840, passengers=180, cargo=3.0)
+def narrow_body_airliner(m):
+    narrow_body_body(m)
+
+
+@vehicle("narrow-body-freighter", "Narrow-body freighter", "A twin-jet freighter on the single-aisle airframe, about 22 t of cargo in containers on the main deck and loose in two holds, with a side cargo door: ICAO code C, for regional and overnight express flights.", "air", 840, passengers=0, cargo=22.0)
+def narrow_body_freighter(m):
+    narrow_body_body(m, windows=False, fin_mat="paint_orange")
+    hl, r, yc = 18.8, 1.98, 3.98
+    wx = math.sqrt(r * r - 0.6 * 0.6)
+    # The main-deck cargo door, port side (glTF +X) ahead of the wing: a panel on the fuselage's curve in a dark frame.
+    for grow, mat, out in ((0.12, "paint_black", 0.015), (0.0, "paint_grey", 0.03)):
+        z0, z1 = hl - 11.6 - grow, hl - 8.2 + grow
+        a0, a1 = math.radians(-8) - grow / r, math.radians(62) + grow / r
+        ring = [((r + out) * math.cos(a0 + (a1 - a0) * k / 6), yc + (r + out) * math.sin(a0 + (a1 - a0) * k / 6)) for k in range(7)]
+        for (xa, ya), (xb, yb) in zip(ring, ring[1:]):
+            m.face(mat, [(xa, ya, z0), (xa, ya, z1), (xb, yb, z1), (xb, yb, z0)], centre=(0.0, yc, (z0 + z1) / 2))
+    for sx in (-1, 1):
+        m.box("window", sx * wx - 0.05, sx * wx + 0.05, yc + 0.4, yc + 0.75, hl - 6.0, hl - 5.0)    # the crew's windows
 
 
 @vehicle("regional-turboprop", "Regional turboprop", "A high-wing twin turboprop for short regional flights, about 70 seats.", "air", 510, passengers=70, cargo=1.0)
@@ -1775,6 +1797,7 @@ CAPACITY = {
     "regional-turboprop":   (70, 0, 0, 4, 10.0, "general", 1, 5, False, 20, 1),
     "wide-body-airliner":   (350, 0, 0, 14, 160.0, "general", 3, 5, False, 90, 1),
     "air-freighter":        (0, 0, 0, 3, 650.0, "general", 0, 0, False, 90, 1),
+    "narrow-body-freighter": (0, 0, 0, 2, 185.0, "general", 0, 0, False, 60, 1),
     "floatplane":           (6, 0, 0, 1, 1.0, "general", 1, 8, False, 15, 1),
     "flying-boat":          (30, 0, 0, 3, 8.0, "general", 1, 8, False, 20, 1),
     "light-aircraft":       (3, 0, 0, 1, 0.5, "general", 2, 10, False, 5, 1),
@@ -1849,6 +1872,7 @@ PERFORMANCE = {
     "regional-turboprop":   (2.2, 2.0, 3.5, 3700, 13.5, 23.0, 0, 18.0, 0),
     "wide-body-airliner":   (1.8, 1.8, 3.5, 55000, 167.0, 351.0, 0, 40.0, 0),
     "air-freighter":        (1.7, 1.8, 3.5, 55000, 144.0, 347.0, 0, 38.0, 0),
+    "narrow-body-freighter": (1.9, 2.0, 4.0, 20000, 41.0, 79.0, 0, 22.0, 0),
     "floatplane":           (1.2, 1.0, 2.0, 340, 1.0, 2.4, 0, 0, 0),
     "flying-boat":          (1.3, 1.2, 2.0, 3500, 12.9, 19.7, 0, 0, 0),
     "light-aircraft":       (1.5, 1.5, 2.5, 134, 0.77, 1.16, 3, 6.0, 0),
@@ -1925,6 +1949,7 @@ ENERGY = {
     "regional-turboprop":   ("kerosene", 1.85, 1500, None, 0, 0, "single", 4700, 15, 60, 115),
     "wide-body-airliner":   ("kerosene", 10.3, 14000, None, 0, 0, "single", 26000, 110, 220, 128),
     "air-freighter":        ("kerosene", 9.8, 9000, None, 0, 0, "single", 24800, 105, 210, 128),
+    "narrow-body-freighter": ("kerosene", 3.9, 3700, None, 0, 0, "single", 9750, 37, 103, 125),
     "floatplane":           ("avgas", 0.55, 700, None, 0, 0, "single", 1400, 8, 40, 95),
     "flying-boat":          ("kerosene", 3.2, 2000, None, 0, 0, "single", 8100, 26, 90, 104),
     "light-aircraft":       ("avgas", 0.18, 1200, None, 0, 0, "single", 400, 1.0, 12, 100),
@@ -2001,6 +2026,7 @@ COSTS = {
     "regional-turboprop":   (25_000_000, 25, 25_000_000, "straight_line", 10, 2.0, 250_000, 3, 80_000, 0.4),
     "wide-body-airliner":   (330_000_000, 25, 90_000_000, "straight_line", 10, 6.0, 1_800_000, 3, 120_000, 0.4),
     "air-freighter":        (160_000_000, 30, 90_000_000, "straight_line", 10, 5.5, 1_500_000, 3, 120_000, 0.4),
+    "narrow-body-freighter": (35_000_000, 30, 50_000_000, "straight_line", 10, 3.0, 500_000, 3, 100_000, 0.4),
     "floatplane":           (2_200_000, 30, 6_000_000, "straight_line", 10, 0.6, 40_000, 3, 30_000, 0.4),
     "flying-boat":          (35_000_000, 35, 10_000_000, "straight_line", 10, 3.0, 450_000, 3, 40_000, 0.4),
     "light-aircraft":       (420_000, 30, 3_000_000, "straight_line", 20, 0.25, 6_000, 3, 20_000, 0.4),
@@ -2165,6 +2191,8 @@ AIRCRAFT = {
                                length_m=73.9, fuselage_width_m=6.2, boarding_doors=4, holds=3, fuel_l_per_km=10.3),
     "air-freighter": dict(code_letter="E", omgws_m=10.9, omgws_band=4, tail_height_m=18.5, approach_speed_kt=148, wake_category="H",
                           length_m=63.7, fuselage_width_m=6.2, boarding_doors=1, holds=4, fuel_l_per_km=9.8),
+    "narrow-body-freighter": dict(code_letter="C", omgws_m=8.7, omgws_band=3, tail_height_m=11.8, approach_speed_kt=140, wake_category="M",
+                                  length_m=37.6, fuselage_width_m=3.95, boarding_doors=1, holds=3, fuel_l_per_km=3.9),
     "helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
                        perf_class=1, rtod_m=120.0, fuel_l_per_km=0.9),
     "police-helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
@@ -2217,7 +2245,7 @@ ROLES = {
     "tram": "tram", "heritage-tram": "tram", "hill-tram": "tram", "heritage-streetcar": "tram", "metro-car": "metro", "commuter-train-car": "train", "high-speed-power-car": "train",
     "high-speed-coach": "train", "electric-locomotive": "locomotive", "container-wagon": "wagon",
     "tank-wagon": "wagon", "hopper-wagon": "wagon", "ro-pax-ferry": "ship", "container-feeder": "ship",
-    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
+    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "narrow-body-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
     "light-aircraft": "aircraft", "light-trainer": "aircraft",
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",

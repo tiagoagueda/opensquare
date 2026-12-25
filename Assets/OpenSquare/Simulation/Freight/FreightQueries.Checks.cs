@@ -506,6 +506,16 @@ namespace OpenSquare.Simulation.Freight
                 if (Meets(f.Footprint(type))) return SomethingThere;
             }
 
+            foreach (Core.Air.Airport airport in AirportEditor.Book(em).All)
+            {
+                if (airport.Layout == null) continue;
+                if (Meets(AirportEditor.Footprint(airport.Layout))) return SomethingThere;
+                foreach (Rect2 r in ground)
+                {
+                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks and lorry yard lie outside the fence (#1421)
+                }
+            }
+
             // The simple tests look at every building: only where the whole lies over one is it worth asking piece by piece.
             var around = new Rect2((all.xy + all.zw) * 0.5f, new float2(0f, 1f), (all.zw - all.xy) * 0.5f);
             bool buildings = OnBuilding(em, around, lot), utilities = TransportEditor.OverlapsUtility(em, around);
