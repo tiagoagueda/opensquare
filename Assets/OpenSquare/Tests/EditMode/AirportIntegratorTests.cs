@@ -61,6 +61,32 @@ namespace OpenSquare.Tests
             return new AirportCurfew(scheme, 0, rules);
         }
 
+        [Test]
+        public void WhatKeepsAnExpressFirmOutIsNamedOneByOne()
+        {
+            (AirportBook book, Airport a) = Airport();
+            const IntegratorNeed All = IntegratorNeed.Hub | IntegratorNeed.FreighterStand | IntegratorNeed.NightControl;
+            Assert.That(AirportIntegrator.MissingFor(a, true), Is.EqualTo(All));
+            AirportPart hub = Hub(a);
+            book.Touch(a);
+            Assert.That(AirportIntegrator.MissingFor(a, true), Is.EqualTo(IntegratorNeed.FreighterStand | IntegratorNeed.NightControl));
+            Assert.That(Warnings(a, hub).Count(w => w.StartsWith("No parcel company")), Is.EqualTo(2), "the checks say them too");
+            AirportCargoTests.FreighterStand(a, 100f);
+            NightKit(a);
+            book.Touch(a);
+            Assert.That(AirportIntegrator.MissingFor(a, true), Is.EqualTo(IntegratorNeed.None));
+            Assert.That(AirportIntegrator.MissingFor(a, false), Is.EqualTo(IntegratorNeed.NightFlights));
+            Assert.That((AirportIntegrator.Suits(a, true), AirportIntegrator.Suits(a, false)), Is.EqualTo((true, false)));
+            Assert.That(Warnings(a, hub).Any(w => w.StartsWith("No parcel company")), Is.False);
+        }
+
+        static string[] Warnings(Airport a, AirportPart part)
+        {
+            var found = new System.Collections.Generic.List<AirportFinding>();
+            AirportCargo.Check(new AirportLayout(a.Type, a.Runway, a.Plan), found);
+            return found.Where(f => f.PartId == part.Id && f.Level == FindingLevel.Warn).Select(f => f.English).ToArray();
+        }
+
         // ---------------------------------------------------------------- the stands (T13)
 
         [Test]

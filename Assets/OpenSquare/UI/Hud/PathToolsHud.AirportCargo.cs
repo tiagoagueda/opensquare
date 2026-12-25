@@ -90,18 +90,20 @@ namespace OpenSquare.UI
             // TRANSLATORS: The mouse-over of an option of the tool that puts truck docks at an airport's cargo shed; a click takes the next value. [ and ] are keys.
             CargoStepOption(group, 459, "docks", "doors", Translations.Mark("The doors of the row of truck docks: click for the next, or [ and ]"), IconKind.Freight,
                 // TRANSLATORS: Beside a lorry in the truck docks' option: as many doors as the shed's floor needs. Short text: keep the translation short too
-                () => s_CargoDoors[s_CargoDoor] == 0 ? Translations.T("as needed") : DisplayUnits.Number(s_CargoDoors[s_CargoDoor]), () => s_CargoDoor = (s_CargoDoor + 1) % s_CargoDoors.Length);
+                () => s_CargoDoors[s_CargoDoor] == 0 ? Translations.T("as needed") : DisplayUnits.Number(s_CargoDoors[s_CargoDoor]), () => s_CargoDoor = (s_CargoDoor + 1) % s_CargoDoors.Length,
+                AirCargoGlyphs.Of(AirportPartKind.TruckDocks));
             // TRANSLATORS: The mouse-over of an option of the tool that places an airport's lorry yard; a click takes the next value. [ and ] are keys.
             CargoStepOption(group, 460, "yard", "bays", Translations.Mark("The bays of the lorry yard: click for the next, or [ and ]"), IconKind.SurfaceParking,
-                () => DisplayUnits.Number(s_CargoBays[s_CargoBay]), () => s_CargoBay = (s_CargoBay + 1) % s_CargoBays.Length);
+                () => DisplayUnits.Number(s_CargoBays[s_CargoBay]), () => s_CargoBay = (s_CargoBay + 1) % s_CargoBays.Length, AirCargoGlyphs.Of(AirportPartKind.LorryYard));
             // TRANSLATORS: The mouse-over of an option of the tool that places a parcel sort hub at an airport; a click takes the next value. [ and ] are keys.
             CargoStepOption(group, 461, "sort", "hub-size", Translations.Mark("The size of the sort hub, by the parcels it sorts in an hour: click for the next, or [ and ]"), IconKind.Package,
-                () => DisplayUnits.Number(AerodromeRules.Current.Cargo.HubParcels(s_CargoHub)), () => s_CargoHub = (s_CargoHub + 1) % 3);
+                () => DisplayUnits.Number(AerodromeRules.Current.Cargo.HubParcels(s_CargoHub)), () => s_CargoHub = (s_CargoHub + 1) % 3, AirCargoGlyphs.Of(AirportPartKind.SortHub));
             // TRANSLATORS: The mouse-over of an option of the tool that places a stand for cargo planes; a click takes the other value.
             CargoStepOption(group, 461, "stand", "stand-kind", Translations.Mark("The freighter stand placed: at a cargo shed, or out on the apron; click for the other"), IconKind.Arrivals,
-                () => StandName(s_CargoRemote ? StandKind.Remote : StandKind.Contact), () => s_CargoRemote = !s_CargoRemote);
+                () => StandName(s_CargoRemote ? StandKind.Remote : StandKind.Contact), () => s_CargoRemote = !s_CargoRemote, AirCargoGlyphs.FreighterStand);
 
             CargoPrices();
+            CargoGlyphs();
         }
 
         // ---------------------------------------------------------------- the options
@@ -120,22 +122,43 @@ namespace OpenSquare.UI
 
         static void CargoGradeOption(string group, int order, CargoGrade grade, [Localised] string name) => HudRegistry.Register(new HudMenuOption
         {
-            Id = CargoPrefix + "option.grade-" + (int)grade, Group = group, Row = "cargo-grade", Order = order, Name = name, Icon = IconKind.Warehouse, LucideIcon = AirCargoText.GradeGlyph(grade),
+            Id = CargoPrefix + "option.grade-" + (int)grade, Group = group, Row = "cargo-grade", Order = order, Name = name, Icon = IconKind.Warehouse, LucideIcon = AirCargoGlyphs.Of(grade),
             Shown = InHand("shed"), IsSelected = () => s_CargoGrade == (int)grade, Select = () => s_CargoGrade = (int)grade,
             Price = () => HudPrice.Each(AirportPartCatalog.PriceCents(new AirportPart { Kind = AirportPartKind.CargoShed, Value = (int)grade })),
         });
 
         static void CargoRoomOption(string group, int order, int index, [Localised] string name) => HudRegistry.Register(new HudMenuOption
         {
-            Id = CargoPrefix + "option.room-" + (index + 1), Group = group, Row = "cargo-rooms", Order = order, Name = name, Icon = IconKind.Box, LucideIcon = AirCargoText.RoomGlyph(s_CargoRooms[index]),
+            Id = CargoPrefix + "option.room-" + (index + 1), Group = group, Row = "cargo-rooms", Order = order, Name = name, Icon = IconKind.Box, LucideIcon = AirCargoGlyphs.Of(s_CargoRooms[index]),
             Shown = InHand("room"), IsSelected = () => s_CargoRoom == index, Select = () => s_CargoRoom = index,
             Price = () => HudPrice.Each(AirportPartCatalog.PriceCents(new AirportPart { Kind = s_CargoRooms[index], Count = Math.Max(0, s_CargoRoomSteps[s_CargoRoomStep]) })),
         });
 
-        static void CargoStepOption(string group, int order, string tool, string id, [Localised] string name, IconKind icon, Func<string> value, Action select) => HudRegistry.Register(new HudMenuOption
+        static void CargoStepOption(string group, int order, string tool, string id, [Localised] string name, IconKind icon, Func<string> value, Action select, string glyph = null) => HudRegistry.Register(new HudMenuOption
         {
-            Id = CargoPrefix + "option." + id, Group = group, Row = "cargo-" + id, Order = order, Name = name, Icon = icon, Shown = InHand(tool), Value = value, Select = select,
+            Id = CargoPrefix + "option." + id, Group = group, Row = "cargo-" + id, Order = order, Name = name, Icon = icon, LucideIcon = glyph, Shown = InHand(tool), Value = value, Select = select,
         });
+
+        /// <summary>The cargo area's own glyphs on its tools and on the options that step through sizes.</summary>
+        static void CargoGlyphs()
+        {
+            foreach (HudTool tool in HudRegistry.Tools)
+            {
+                string glyph = tool.Id switch
+                {
+                    CargoPrefix + "shed" => AirCargoGlyphs.Shed,
+                    CargoPrefix + "room" => AirCargoGlyphs.Of(AirportPartKind.ColdRoom),
+                    CargoPrefix + "highbay" => AirCargoGlyphs.Of(AirportPartKind.HighBay),
+                    CargoPrefix + "docks" => AirCargoGlyphs.Of(AirportPartKind.TruckDocks),
+                    CargoPrefix + "yard" => AirCargoGlyphs.Of(AirportPartKind.LorryYard),
+                    CargoPrefix + "sort" => AirCargoGlyphs.Of(AirportPartKind.SortHub),
+                    CargoPrefix + "mail" => AirCargoGlyphs.Of(AirportPartKind.MailCentre),
+                    CargoPrefix + "stand" => AirCargoGlyphs.FreighterStand,
+                    _ => null,
+                };
+                if (glyph != null) tool.LucideIcon = tool.Picture = glyph;
+            }
+        }
 
         static void CargoPrices()
         {

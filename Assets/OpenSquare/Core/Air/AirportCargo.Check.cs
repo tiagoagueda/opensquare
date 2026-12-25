@@ -115,7 +115,13 @@ namespace OpenSquare.Core.Air
             if (docks == 0) warn(Translations.Mark("No truck docks: it will not open."), b.Id, none);
             // TRANSLATORS: A check of the airport tool: a cargo building has few truck docks (doors where lorries load); {0} is how many it has, {1} how many it should have.
             else if (docks < advised) warn(Translations.Mark("It has {0} truck docks; {1} would serve all of its floor."), b.Id, new object[] { docks, advised });
-            if (b.Kind != AirportPartKind.CargoShed) return;
+            if (b.Kind != AirportPartKind.CargoShed)
+            {
+                // TRANSLATORS: A check of the airport tool, for a parcel sort hub or a mail centre: before the airport's first cargo shed opens, the city's goods do not pass through it.
+                if (!plan.Cargo.ShedOpened && plan.First(AirportPartKind.CargoShed) == null) warn(Translations.Mark("The city's goods come through it only once a cargo shed has opened here."), b.Id, none);
+                if (b.Kind == AirportPartKind.SortHub && !plan.Cargo.Integrator.IsIn) CheckHub(plan, b, warn);
+                return;
+            }
 
             double used = 0;
             int last = 0;
@@ -128,6 +134,18 @@ namespace OpenSquare.Core.Air
 
             // TRANSLATORS: A check of the airport tool: the rooms (cold room, vault and so on) and tall racks in a cargo shed need more floor than it has.
             if (used > AreaM2(b) + 0.01) refuse(Translations.Mark("The shed has no floor left for it."), last);
+        }
+
+        /// <summary>What keeps a parcel company out of a sort hub, as far as the parts say, those being built counted: a curfew is on the airport's card.</summary>
+        static void CheckHub(AirportPlan plan, AirportPart hub, Action<string, int, object[]> warn)
+        {
+            object[] none = Array.Empty<object>();
+            bool stand = false;
+            foreach (AirportPart s in plan.Stands()) stand |= IsFreighterStand(s);
+            // TRANSLATORS: A check of the airport tool, for a parcel sort hub: it needs a stand for cargo planes only.
+            if (!stand) warn(Translations.Mark("No parcel company moves in without a freighter stand."), hub.Id, none);
+            // TRANSLATORS: A check of the airport tool, for a parcel sort hub: the airport cannot work at night. AFIS is a flight information unit.
+            if (!AtcStatus.Of(plan, long.MinValue).Night) warn(Translations.Mark("No parcel company moves in without flights at night: a lit windsock, and a tower or AFIS."), hub.Id, none);
         }
 
         /// <summary>A cargo part over a stand or another building refuses, on the later of the two (the one being placed).</summary>

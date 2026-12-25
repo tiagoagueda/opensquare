@@ -116,8 +116,10 @@ namespace OpenSquare.UI
                     ? Translations.T("The road tankers cannot come today.")
                     // TRANSLATORS: What road tankers can bring to an airport's fuel farm in a day, on mouse-over. {0} is a volume of fuel
                     : Translations.T("By road tanker: up to {0} a day.", Litres(s.RoadL)), p.RoadPermille, p.RoadDown ? UiTone.Bad : UiTone.Good, p.RoadDown));
-            // TRANSLATORS: A note in an airport's card. A tanker rack is where road tankers unload.
-            if (!p.KeepsUp) view.Note(Translations.T("Less fuel can come than the planes take: add a pipeline or a tanker rack."));
+            // TRANSLATORS: What tank trains can bring to an airport's fuel farm in a day, on mouse-over. {0} is a volume of fuel
+            if (s.RailL > 0) view.Add(BarRow(IconKind.Train, Translations.T("By rail: up to {0} a day.", Litres(s.RailL)), p.RailPermille, UiTone.Good));
+            // TRANSLATORS: A note in an airport's card. A tanker rack is where road tankers unload; a rack for tank wagons is a part of a railway goods terminal.
+            if (!p.KeepsUp) view.Note(Translations.T("Less fuel can come than the planes take: add a pipeline, a tanker rack, or a rack for oil tank wagons near the tanks."));
         }
 
         static string LevelText(in FuelStatus s) => s.Level switch

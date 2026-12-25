@@ -45,13 +45,19 @@ namespace OpenSquare.UI
                 view.Add(m_Sheds);
             }
 
-            Use(p, view);
-            Goods(p, view);
+            Use(a, p, view);
+            if (s.ShedOpened) Goods(p, view);
         }
 
         /// <summary>What each part of the chain handles in a day, on one scale; the least one is marked.</summary>
         static void Capacity(AirportCargoPanel p, InspectView view)
         {
+            if (p.WaitsForShed)
+            {
+                view.Note(AirCargoText.WaitsForShed());
+                return;
+            }
+
             if (p.Bars.Count == 0)
             {
                 // TRANSLATORS: A note in an airport's card: none of its cargo buildings can work yet; the pictures under it say why on mouse-over.
@@ -101,14 +107,19 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <summary>The last whole day's cargo against the capacity, what waits, the freighter stands and the parcel company.</summary>
-        static void Use(AirportCargoPanel p, InspectView view)
+        /// <summary>A day's cargo against the capacity, what waits, the freighter stands and the parcel company.</summary>
+        static void Use(Airport a, AirportCargoPanel p, InspectView view)
         {
             AirportCargoStatus s = p.Status;
             AirCargoUse u = s.Use;
-            // TRANSLATORS: An airport's cargo over the last whole day, on mouse-over. {0} and {1} are masses
-            string day = Translations.T("Yesterday {0} came in and {1} went out.", AirCargoText.Mass(u.In.TotalKg), AirCargoText.Mass(u.Out.TotalKg));
-            if (s.Capacity.Buildings > 0)
+            // TRANSLATORS: An airport's cargo in a day, over the last days, on mouse-over. {0} and {1} are masses
+            string day = Translations.T("In a day {0} came in and {1} went out.", AirCargoText.Mass(u.In.TotalKg), AirCargoText.Mass(u.Out.TotalKg));
+            if (u.ByRoadKg > 0) day += "\n" + AirCargoText.ByRoad(u);
+            if (!s.ShedOpened)
+            {
+                // No shed decides yet: the goods go as before, and none of these numbers is about them.
+            }
+            else if (s.Capacity.Buildings > 0)
             {
                 UiTone tone = s.Band == AirCargoBand.Full ? UiTone.Bad : s.Band == AirCargoBand.Busy ? UiTone.Warn : UiTone.Good;
                 // TRANSLATORS: How full an airport's cargo is, on mouse-over. {0} is a number of percent, {1} a mass
@@ -151,7 +162,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: A row of an airport's card: an express parcel company works in its sort hub.
             view.Row(IconKind.Moon, Translations.T("A parcel company is here"), leaves
                 // TRANSLATORS: Beside "A parcel company is here" in an airport's card, on mouse-over.
-                ? Translations.T("It will leave: it needs a sort hub, a freighter stand and flights at night.")
+                ? Translations.T("It will leave.") + "\n" + AirCargoText.CompanyNeeds(a)
                 // TRANSLATORS: Beside "A parcel company is here" in an airport's card, on mouse-over.
                 : Translations.T("It sorts parcels at night in the sort hub."), leaves ? FactTone.Warning : FactTone.Normal);
         }
@@ -166,32 +177,29 @@ namespace OpenSquare.UI
                 var icon = new Icon(AirCargoText.TreatmentGlyph(g.Treatment)) { pickingMode = PickingMode.Position };
                 icon.style.marginRight = 4f;
                 if (!g.Taken) icon.style.opacity = DimOpacity;
-                icon.tooltip = AirCargoText.Goods(g, p.Status.ShedOpened) + Moved(g.Treatment, p.Status.Use);
+                icon.tooltip = AirCargoText.Goods(g) + Moved(g.Treatment, p.Status.Use);
                 row.Add(icon);
             }
 
-            if (p.Status.ShedOpened)
-            {
-                var border = new Icon(AirCargoText.RoomGlyph(AirportPartKind.BondedZone)) { pickingMode = PickingMode.Position };
-                if (p.BondedRefuses) border.style.opacity = DimOpacity;
-                border.tooltip = AirCargoText.Border(p);
-                row.Add(border);
-            }
-
+            var border = new Icon(AirCargoGlyphs.Of(AirportPartKind.BondedZone)) { pickingMode = PickingMode.Position };
+            if (p.BondedRefuses) border.style.opacity = DimOpacity;
+            border.tooltip = AirCargoText.Border(p);
+            row.Add(border);
             view.Add(row);
             if (p.BondedRefuses) view.Note(AirCargoText.Border(p));
         }
 
         static string Moved(AirTreatment t, AirCargoUse u) => u.In[t] + u.Out[t] <= 0 ? string.Empty
-            // TRANSLATORS: Under a kind of goods in an airport's card, on mouse-over: what flew the day before. {0} and {1} are masses
-            : "\n" + Translations.T("Yesterday {0} in, {1} out", AirCargoText.Mass(u.In[t]), AirCargoText.Mass(u.Out[t]));
+            // TRANSLATORS: Under a kind of goods in an airport's card, on mouse-over: how much of it a day, over the last days. {0} and {1} are masses
+            : "\n" + Translations.T("{0} in and {1} out in a day", AirCargoText.Mass(u.In[t]), AirCargoText.Mass(u.Out[t]));
 
         // ---------------------------------------------------------------- the buildings
 
         void SetSheds(Airport a, AirportCargoStatus s)
         {
             var sb = new StringBuilder();
-            sb.Append(a.Number).Append('|').Append(Translations.Culture.Name);
+            sb.Append(a.Number).Append('|').Append(Translations.Culture.Name).Append('|')
+                .Append((int)AirportIntegrator.MissingFor(a, AirportIntegrator.NightAllowed(OpenSquare.Simulation.Transport.AirportNoiseSession.Curfew)));
             foreach (CargoBuildingState b in s.Buildings)
             {
                 sb.Append('|').Append(b.Building.Id).Append(':').Append((int)b.Lacks).Append(':').Append(b.Building.Value);
@@ -217,16 +225,16 @@ namespace OpenSquare.UI
             AirportPart b = state.Building;
             VisualElement row = Ui.Box("os-dock-option-row");
             row.style.alignItems = Align.Center;
-            Icon icon = state.Lacks != CargoLack.None ? new Icon(IconKind.Warning) : new Icon(b.Kind == AirportPartKind.MailCentre ? "mail" : b.Kind == AirportPartKind.SortHub ? "package-plus" : "package");
+            Icon icon = state.Lacks != CargoLack.None ? new Icon(IconKind.Warning) : new Icon(AirCargoGlyphs.Of(b.Kind));
             icon.pickingMode = PickingMode.Position;
-            icon.tooltip = AirCargoText.Building(a.Plan, state);
+            icon.tooltip = AirCargoText.Building(a, state);
             row.Add(icon);
             if (b.Kind != AirportPartKind.CargoShed) return row;
             foreach (CargoGrade grade in new[] { CargoGrade.Manual, CargoGrade.Standard, CargoGrade.Automated }) row.Add(GradeTile(a, b, grade));
             foreach (AirportPart p in AirportCargoPlacing.HangingOn(a.Plan, b))
             {
                 if (p.Kind == AirportPartKind.TruckDocks) continue;
-                var room = new Icon(AirCargoText.GlyphOf(p)) { pickingMode = PickingMode.Position };
+                var room = new Icon(AirCargoGlyphs.Of(p.Kind)) { pickingMode = PickingMode.Position };
                 bool open = p.IsOpenOn(a.Today);
                 if (!open) room.style.opacity = DimOpacity;
                 room.tooltip = AirCargoText.Capital(AirCargoText.Part(p)) + "\n" + DisplayUnits.Area(AirportCargo.AreaM2(p)) +
@@ -249,7 +257,7 @@ namespace OpenSquare.UI
             tile.AddToClassList("os-tool");
             tile.AddToClassList("os-option");
             tile.EnableInClassList("os-on", on);
-            tile.Add(new Icon(AirCargoText.GradeGlyph(grade)));
+            tile.Add(new Icon(AirCargoGlyphs.Of(grade)));
             long cents = AirportCargoPlacing.GradeCents(a.Plan, shed, grade);
             string text = AirCargoText.Capital(AirCargoText.Grade(grade));
             // TRANSLATORS: On a button in an airport's card that changes how a cargo shed is worked, on mouse-over: nothing is paid back for a cheaper way.

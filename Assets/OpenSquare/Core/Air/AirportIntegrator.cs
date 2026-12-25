@@ -2,6 +2,28 @@ using System;
 
 namespace OpenSquare.Core.Air
 {
+    /// <summary>What an airport misses for an express firm to move into its sort hub (<see cref="AirportIntegrator.MissingFor"/>).</summary>
+    [Flags]
+    public enum IntegratorNeed : byte
+    {
+        None = 0,
+
+        /// <summary>A sort hub that lacks nothing else.</summary>
+        Hub = 1,
+
+        /// <summary>An open freighter stand.</summary>
+        FreighterStand = 2,
+
+        /// <summary>A lit windsock, and a tower or an information unit that works at night.</summary>
+        NightControl = 4,
+
+        /// <summary>A night without a curfew for its flights.</summary>
+        NightFlights = 8,
+
+        /// <summary>The airport is shut.</summary>
+        Airport = 16,
+    }
+
     /// <summary>
     /// The express firm of an airport's sort hub (issue #1421, decision AK2;
     /// docs/AVIATION.md "Air cargo"): it moves in once a hub is ready for it, a
@@ -46,9 +68,19 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Whether an airport has what an integrator asks for: a sort hub, a freighter stand, and the right (<paramref name="nightAllowed"/>) and the lights and controllers to work at night.</summary>
-        public static bool Suits(Airport airport, bool nightAllowed) =>
-            nightAllowed && airport?.Plan != null && airport.IsOpenOn(airport.Today) && HubOf(airport) != null && AirportCargo.WorkingFreighterStands(airport) > 0 &&
-            AtcStatus.Of(airport.Plan, airport.Today).Night;
+        public static bool Suits(Airport airport, bool nightAllowed) => MissingFor(airport, nightAllowed) == IntegratorNeed.None;
+
+        /// <summary>Everything an integrator misses at an airport, for its card and the console.</summary>
+        public static IntegratorNeed MissingFor(Airport airport, bool nightAllowed)
+        {
+            if (airport?.Plan == null || !airport.IsOpenOn(airport.Today)) return IntegratorNeed.Airport;
+            IntegratorNeed need = IntegratorNeed.None;
+            if (HubOf(airport) == null) need |= IntegratorNeed.Hub;
+            if (AirportCargo.WorkingFreighterStands(airport) == 0) need |= IntegratorNeed.FreighterStand;
+            if (!AtcStatus.Of(airport.Plan, airport.Today).Night) need |= IntegratorNeed.NightControl;
+            if (!nightAllowed) need |= IntegratorNeed.NightFlights;
+            return need;
+        }
 
         /// <summary>Lets an integrator in, notes since when it lacks something, or lets it go, as the airport is today. Whether anything of it changed.</summary>
         public static bool Step(Airport airport, bool nightAllowed, AerodromeRules rules = null)

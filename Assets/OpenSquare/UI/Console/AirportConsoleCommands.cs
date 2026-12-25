@@ -354,6 +354,8 @@ namespace OpenSquare.UI
                     double.IsInfinity(f.CoverDays) ? "-" : f.CoverDays.ToString("0.0", CultureInfo.InvariantCulture), f.Level));
                 // TRANSLATORS: Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
                 sb.Append('\n').Append(Translations.T("Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty.", f.DemandPerDayL / 1000, f.PipelineL / 1000, f.RoadL / 1000, f.DryDays));
+                // TRANSLATORS: Console output in the airport console commands. {0} is the m³ of fuel a day tank trains can bring
+                if (f.RailL > 0) sb.Append('\n').Append(Translations.T("By rail: up to {0} m³ a day.", f.RailL / 1000));
                 AppendFuelSupply(sb, a);
                 return sb.ToString();
             }

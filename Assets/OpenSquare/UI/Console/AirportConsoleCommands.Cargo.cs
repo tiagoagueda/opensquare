@@ -111,18 +111,24 @@ namespace OpenSquare.UI
                 sb.Append(b.Holds ? "> " : "  ").Append(Translations.T("{0}: up to {1} a day", AirCargoText.Limit(b.Limit), AirCargoText.Mass(b.KgPerDay))).Append('\n');
             }
 
-            // TRANSLATORS: Console output of airport cargo, over the last whole day. {0} to {2} are masses
-            sb.Append(Translations.T("Yesterday {0} came in and {1} went out; {2} waits.", AirCargoText.Mass(s.Use.In.TotalKg), AirCargoText.Mass(s.Use.Out.TotalKg), AirCargoText.Mass(s.Use.Waiting.TotalKg))).Append('\n');
-            if (s.Capacity.Buildings > 0)
+            if (p.WaitsForShed) sb.Append(AirCargoText.WaitsForShed()).Append('\n');
+            if (s.ShedOpened)
+            {
+                // TRANSLATORS: Console output of airport cargo, over the last days. {0} to {2} are masses
+                sb.Append(Translations.T("In a day {0} came in and {1} went out; {2} waits.", AirCargoText.Mass(s.Use.In.TotalKg), AirCargoText.Mass(s.Use.Out.TotalKg), AirCargoText.Mass(s.Use.Waiting.TotalKg))).Append('\n');
+                if (s.Use.ByRoadKg > 0) sb.Append(AirCargoText.ByRoad(s.Use)).Append('\n');
+            }
+
+            if (s.ShedOpened && s.Capacity.Buildings > 0)
             {
                 // TRANSLATORS: Console output of airport cargo. {0} is a number of percent, {1} a mass
                 sb.Append(Translations.T("{0} % of the {1} it can handle in a day", DisplayUnits.Number(s.Share * 100, "0"), AirCargoText.Mass(s.Capacity.KgPerDay))).Append('\n');
             }
 
-            if (s.Capacity.Buildings > 0 && s.Band != AirCargoBand.Free) sb.Append(AirCargoText.Warning(s)).Append('\n');
+            if (s.ShedOpened && s.Capacity.Buildings > 0 && s.Band != AirCargoBand.Free) sb.Append(AirCargoText.Warning(s)).Append('\n');
             foreach (CargoGoods g in p.Goods)
             {
-                if (!g.Taken) sb.Append(AirCargoText.Goods(g, true).Replace("\n", ": ")).Append('\n');
+                if (!g.Taken) sb.Append(AirCargoText.Goods(g).Replace("\n", ": ")).Append('\n');
             }
 
             if (p.BondedRefuses) sb.Append(AirCargoText.Border(p)).Append('\n');
@@ -134,7 +140,7 @@ namespace OpenSquare.UI
 
             foreach (CargoBuildingState b in s.Buildings)
             {
-                sb.Append(b.Building.Id.ToString(CultureInfo.InvariantCulture)).Append(": ").Append(AirCargoText.Building(a.Plan, b).Replace("\n", ", "));
+                sb.Append(b.Building.Id.ToString(CultureInfo.InvariantCulture)).Append(": ").Append(AirCargoText.Building(a, b).Replace("\n", ", "));
                 if (b.Building.Kind == AirportPartKind.CargoShed) sb.Append(", ").Append(AirCargoText.Grade(AirportCargo.GradeOf(b.Building)));
                 foreach ((string word, AirportPartKind kind) in s_CargoRoomWords)
                 {

@@ -177,7 +177,7 @@ namespace OpenSquare.Tests
             }
         }
 
-        /// <summary>The freight parts' air cargo models come with their own change: until they do, only the names are checked.</summary>
+        /// <summary>In whichever package it is.</summary>
         [Test]
         public void EveryCargoToolHasAPictureOfAModel()
         {
@@ -194,9 +194,7 @@ namespace OpenSquare.Tests
                 string asset = AirportPlacing.PictureOf("transport.airport.cargo-" + id);
                 Assert.IsNotNull(asset, id);
                 string[] parts = asset.Split('/');
-                bool there = File.Exists(Path.Combine(packages, parts[0], "assets", parts[1], "asset.toml"));
-                if (parts[0] == "core.freight-parts") StringAssert.StartsWith("air-", parts[1]);
-                else Assert.IsTrue(there, asset);
+                Assert.IsTrue(File.Exists(Path.Combine(packages, parts[0], "assets", parts[1], "asset.toml")), asset);
             }
 
             Assert.IsNull(AirportPlacing.PictureOf("transport.airport.cargo-yard"), "paved ground: a pictogram");
@@ -313,15 +311,66 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void WithoutAShedThePanelTakesEveryKindOfGoods()
+        public void BeforeTheFirstShedThePanelSaysNothingOfGoodsOrLimits()
         {
             Airport a = AirportCargoTests.Field();
             AirportCargoPanel p = AirportCargoPanel.Of(a);
             Assert.IsFalse(p.HasParts);
             CollectionAssert.IsEmpty(p.Bars);
-            Assert.AreEqual(AirTreatments.Count, p.Goods.Count);
-            Assert.IsTrue(p.Goods.All(g => g.Taken && g.Needs == null));
+            CollectionAssert.IsEmpty(p.Goods, "they go as before, by their price");
+            Assert.IsFalse(p.WaitsForShed);
+
+            // A mail centre alone works, but none of the city's goods come through it.
+            AirportPart mail = AirportCargoTests.Building(a, 100f, AirportPartKind.MailCentre, 0, 54f);
+            AirportCargoTests.Docks(a, mail, 4);
+            AirportCargoTests.FreighterStand(a, 300f);
+            AirportCargo.Step(a);
+            Assert.IsFalse(a.Plan.Cargo.ShedOpened);
+            p = AirportCargoPanel.Of(a);
+            Assert.IsTrue(p.HasParts && p.WaitsForShed);
+            Assert.AreEqual(1, p.Status.Capacity.Buildings);
+            CollectionAssert.IsEmpty(p.Bars);
+            CollectionAssert.IsEmpty(p.Goods);
+            Assert.AreEqual(0, p.UsePermille);
+            Assert.IsTrue(Warned(a, mail, "only once a cargo shed has opened"));
+            AirportCargoTests.Building(a, 300f);
+            Assert.IsFalse(Warned(a, mail, "only once a cargo shed has opened"), "one is there");
             Assert.IsNull(AirportCargoPanel.Of(new Airport { Number = 2 }), "an airport of the old fixed layout");
+        }
+
+        static bool Warned(Airport a, AirportPart part, string words)
+        {
+            var found = new System.Collections.Generic.List<AirportFinding>();
+            AirportCargo.Check(new AirportLayout(a.Type, a.Runway, a.Plan), found);
+            return found.Any(f => f.PartId == part.Id && f.Level == FindingLevel.Warn && f.English.Contains(words));
+        }
+
+        [Test]
+        public void GoodsOnlyFreightersCarryAreRefusedWithoutAFreighterStand()
+        {
+            Airport a = AirportCargoTests.Finished(out AirportPart shed);
+            a.Today = 1_000;
+            AirportCargoTests.Room(a, shed, AirportPartKind.DangerousGoodsRoom, 400);
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.FireStation, Value = 10, Points = { (300f, 150f) } });
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.Terminal, Value = 800, SizeX = 60f, SizeZ = 30f, Points = { (450f, -620f) } });
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.Stand, Stand = StandKind.Remote, Letter = CodeLetter.C, HeadingDeg = 180f, Points = { (450f, -520f) } });
+            a.Invalidate();
+            AirportCargo.Step(a);
+            Assert.IsTrue(a.Plan.Cargo.ShedOpened && a.Plan.Cargo.FreighterStandOpened);
+            AirportCargoPanel p = AirportCargoPanel.Of(a);
+            CargoGoods Of(AirTreatment t) => p.Goods.Single(g => g.Treatment == t);
+            foreach (AirTreatment t in new[] { AirTreatment.Outsize, AirTreatment.Dangerous }) Assert.IsTrue(Of(t).Taken && !Of(t).NeedsFreighter, t.ToString());
+
+            a.Plan.Remove(a.Plan.Stands().First(AirportCargo.IsFreighterStand).Id);
+            a.Invalidate();
+            p = AirportCargoPanel.Of(a);
+            Assert.That(p.Status.Capacity.KgPerDay, Is.GreaterThan(0), "the holds of the passenger planes");
+            Assert.IsTrue(Of(AirTreatment.General).Taken);
+            foreach (AirTreatment t in new[] { AirTreatment.Outsize, AirTreatment.Dangerous })
+            {
+                Assert.IsTrue(!Of(t).Taken && Of(t).NeedsFreighter && Of(t).Needs == null, t.ToString());
+                Assert.AreEqual(0, Of(t).MostKg);
+            }
         }
 
         [Test]
@@ -423,6 +472,7 @@ namespace OpenSquare.Tests
             AirportCargoTests.Docks(a, shed, 8);
             AirportCargoTests.FreighterStand(a, 300f);
             foreach (AirportPart part in a.Plan.Parts) part.OpensDay = long.MinValue;
+            AirportCargo.Step(a);
             var trade = new Trade();
             AirFreight.Current = trade;
             try

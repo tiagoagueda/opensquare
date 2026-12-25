@@ -2,6 +2,7 @@ using System.Text;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
+using OpenSquare.Simulation.Transport;
 
 namespace OpenSquare.UI
 {
@@ -49,39 +50,54 @@ namespace OpenSquare.UI
             _ => Translations.T("bonded zone"),
         };
 
-        /// <summary>A room's pictogram, by its glyph's name.</summary>
-        public static string RoomGlyph(AirportPartKind kind) => kind switch
-        {
-            AirportPartKind.ColdRoom => "os-freight-reefer",
-            AirportPartKind.DangerousGoodsRoom => "os-freight-dangerous",
-            AirportPartKind.AnimalCentre => "rabbit",
-            AirportPartKind.Vault => "gem",
-            _ => "lock",
-        };
-
-        /// <summary>The pictogram of a room or a high-bay store.</summary>
-        public static string GlyphOf(AirportPart p) => AirportCargo.IsRoom(p.Kind) ? RoomGlyph(p.Kind) : "rows-3";
-
         /// <summary>A name at the start of a line.</summary>
         public static string Capital(string name) => string.IsNullOrEmpty(name) ? name : char.ToUpper(name[0], Translations.Culture) + name.Substring(1);
 
-        /// <summary>A cargo building's name, floor and doors, and what it lacks.</summary>
-        public static string Building(AirportPlan plan, in CargoBuildingState state)
+        /// <summary>A cargo building's name, floor and doors, and what it lacks; a sort hub's with what keeps a parcel company out.</summary>
+        public static string Building(Airport airport, in CargoBuildingState state)
         {
+            AirportPlan plan = airport.Plan;
             AirportPart b = state.Building;
             // TRANSLATORS: Under an airport's cargo building, on mouse-over: how many doors for lorries stand at its back. {0} is a number
             string text = Capital(Part(b)) + "\n" + DisplayUnits.Area(AirportCargo.AreaM2(b)) + "\n" + Translations.N(AirportCargo.DocksAt(plan, b), "{0} truck dock", "{0} truck docks");
             // TRANSLATORS: Why an airport's cargo building does not work yet. {0} is a list (as "no open truck docks")
-            return state.Lacks == CargoLack.None ? text : text + "\n" + Translations.T("It does not work: {0}.", Lacks(state.Lacks));
+            if (state.Lacks != CargoLack.None) text += "\n" + Translations.T("It does not work: {0}.", Lacks(state.Lacks));
+            string missing = (state.Lacks & CargoLack.Integrator) != 0 ? CompanyNeeds(airport) : string.Empty;
+            return missing.Length > 0 ? text + "\n" + missing : text;
+        }
+
+        /// <summary>What a parcel company still misses at an airport, or nothing.</summary>
+        public static string CompanyNeeds(Airport airport)
+        {
+            IntegratorNeed need = AirportIntegrator.MissingFor(airport, AirportIntegrator.NightAllowed(AirportNoiseSession.Curfew));
+            var text = new StringBuilder();
+            void Add(IntegratorNeed one, string words)
+            {
+                if ((need & one) != 0) text.Append(text.Length > 0 ? ", " : string.Empty).Append(words);
+            }
+
+            // TRANSLATORS: What a parcel company needs at an airport, one of a list: the hall where it sorts must be finished. Short text: keep the translation short too
+            Add(IntegratorNeed.Hub, Translations.T("a finished sort hub with truck docks and an apron"));
+            // TRANSLATORS: What a parcel company needs at an airport, one of a list. Short text: keep the translation short too
+            Add(IntegratorNeed.FreighterStand, Translations.T("an open freighter stand"));
+            // TRANSLATORS: What a parcel company needs at an airport, one of a list: what lets planes land in the dark. AFIS is a flight information unit. Short text: keep the translation short too
+            Add(IntegratorNeed.NightControl, Translations.T("a lit windsock and a tower or AFIS for the night"));
+            // TRANSLATORS: What a parcel company needs at an airport, one of a list: the city's policy forbids its night flights. Short text: keep the translation short too
+            Add(IntegratorNeed.NightFlights, Translations.T("no curfew on its night flights"));
+            // TRANSLATORS: What a parcel company needs at an airport, one of a list. Short text: keep the translation short too
+            Add(IntegratorNeed.Airport, Translations.T("an open airport"));
+            // TRANSLATORS: Under an airport's sort hub, on mouse-over. {0} is a list (as "an open freighter stand")
+            return text.Length == 0 ? string.Empty : Translations.T("A parcel company needs: {0}.", text.ToString());
         }
 
         /// <summary>A kind of goods and whether the airport takes it: the most in a day, or what its refusal is for.</summary>
-        public static string Goods(in CargoGoods g, bool shedsDecide)
+        public static string Goods(in CargoGoods g)
         {
             string text = Capital(Treatment(g.Treatment));
-            if (!shedsDecide) return text;
             // TRANSLATORS: Under a kind of goods an airport takes. {0} is a mass
             if (g.Taken) return text + "\n" + Translations.T("Up to {0} a day", Mass(g.MostKg));
+            // TRANSLATORS: Under a kind of goods an airport does not take: only cargo planes carry it, and none can stand there.
+            if (g.NeedsFreighter) return text + "\n" + Translations.T("Refused: only cargo planes carry it, and it needs a freighter stand.");
             if (g.Ordered && g.Needs is AirportPartKind there)
             {
                 // TRANSLATORS: Under a kind of goods an airport does not take yet. {0} is a room in its cargo sheds (as "cold room")
@@ -111,6 +127,14 @@ namespace OpenSquare.UI
             ? Translations.T("The cargo is full: goods wait or go elsewhere. What holds it back: {0}.", Limit(s.Capacity.Limit))
             // TRANSLATORS: A warning in an airport's card. {0} is what limits its cargo (as "the truck docks")
             : Translations.T("The cargo is nearly full. What will hold it back: {0}.", Limit(s.Capacity.Limit));
+
+        /// <summary>What went by lorry in the end though it was booked to fly; empty for nothing.</summary>
+        public static string ByRoad(AirCargoUse use) => use.ByRoadKg <= 0 ? string.Empty
+            // TRANSLATORS: Under an airport's cargo in a day: part of it waited too long for a plane and left by lorry. {0} is a mass
+            : Translations.T("{0} of it went by road: no plane had room in time.", Mass(use.ByRoadKg));
+
+        // TRANSLATORS: In an airport's card and the console: a sort hub or mail centre is open, but the airport has had no cargo shed yet.
+        public static string WaitsForShed() => Translations.T("The city's goods come through these buildings only once a cargo shed has opened here.");
 
         // TRANSLATORS: Beside "0 freighter stands" in an airport's card.
         public static string NoFreighterStand() => Translations.T("None is open: no cargo plane comes.");
@@ -159,8 +183,6 @@ namespace OpenSquare.UI
             // TRANSLATORS: How an airport's cargo shed is worked: by machines, with automatic stores. Short text: keep the translation short too
             _ => Translations.T("automated"),
         };
-
-        public static string GradeGlyph(CargoGrade grade) => grade == CargoGrade.Manual ? "os-yard-forklift" : grade == CargoGrade.Standard ? "rows-3" : "bot";
 
         /// <summary>What holds the cargo back.</summary>
         public static string Limit(AirCargoLimit limit) => limit switch
