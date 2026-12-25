@@ -315,6 +315,10 @@ namespace OpenSquare.Tests
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
                 @"view.Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);",   // a depot's trains in their line's colour (#1145)
             }),
+            ["Transport/CanalTunnelView.cs"] = ("the dark water and the towpaths in canal tunnels (#1679)", new[]
+            {
+                @"m_Materials = new[] { CityMaterials.Lit(new Color(0.10f, 0.20f, 0.22f), 0.9f), CityMaterials.Lit(new Color(0.55f, 0.52f, 0.47f)) };",
+            }),
             ["Transport/RopewayView.cs"] = ("ropeway towers, cable and cabins, and each line's own colour (data)", new[]
             {
                 @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)),",

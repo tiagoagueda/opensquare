@@ -228,6 +228,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<(float t, float height)> Breaks = new List<(float t, float height)>();
 
+        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679); also in <see cref="Breaks"/>.</summary>
+        public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
+
         /// <summary>The dig method asked for, or null for the recommended one.</summary>
         public DigMethod? Dig;
 

@@ -46,6 +46,7 @@ namespace OpenSquare.Presentation.Transport
 
             TerrainMap map = MapSession.Current;
             float sea = TideClock.SeaLevelNow(map.Definition);
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
             foreach (Boat boat in ShippingSession.Traffic.Boats)
             {
                 BoatType type = boat.Type;
@@ -59,6 +60,13 @@ namespace OpenSquare.Presentation.Transport
                 var xz = new float2(p.X, p.Y);
                 float surface = map.WaterSurfaceAt(xz);
                 float y = float.IsNaN(surface) || map.Definition.IsTidal(surface) ? sea : surface;
+                if (float.IsNaN(surface) && world != null && world.IsCreated)
+                {
+                    // In a canal tunnel (#1679) the water is the tunnel's own.
+                    float inside = CanalTunnelLines.WaterAt(world.EntityManager, xz);
+                    if (!float.IsNaN(inside)) y = inside;
+                }
+
                 float yaw = AssetModels.YawOf(new float2(h.X, h.Y));
                 var at = new Vector3(p.X, y, p.Y);
                 if (type.Model != null && AssetModels.Draw(type.Model, at, yaw))

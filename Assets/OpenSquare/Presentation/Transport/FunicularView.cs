@@ -3,6 +3,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace OpenSquare.Presentation.Transport
         static readonly Color StationColor = new(0.78f, 0.74f, 0.66f);
         static readonly Color CarColor = new(0.96f, 0.78f, 0.12f);
         static readonly Color CarRoofColor = new(0.92f, 0.92f, 0.9f);
+
+        static readonly Color StairsColor = new(0.62f, 0.61f, 0.58f);
 
         Mesh m_Cube;
 
@@ -77,9 +80,10 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 DrawTrack(f, type);
+                if (m_Track.Graded) DrawBelowGround(em, e, f, type);
                 DrawStation(f, type, 0f, -1f);
                 DrawStation(f, type, f.LengthM, 1f);
-                FunicularState state = FunicularLines.StateAt(f, clock.Tick);
+                FunicularState state = FunicularLines.StateAt(em, e, f, clock.Tick);
                 DrawCar(f, type, state.CarA, 1f);
                 DrawCar(f, type, state.CarB, -1f);
             }
@@ -107,7 +111,7 @@ namespace OpenSquare.Presentation.Transport
         {
             float half = LoopLength(type) * 0.5f + type.CarLengthM;
             float d = math.abs(along - f.LengthM * 0.5f);
-            float gap = type.GaugeMm / 1000f + 1f;
+            float gap = Funiculars.LoopSpacing(type);
             return d >= half ? 0f : gap * 0.5f * math.smoothstep(half, half - type.CarLengthM, d);
         }
 
@@ -136,6 +140,45 @@ namespace OpenSquare.Presentation.Transport
 
                 last = p;
             }
+        }
+
+        /// <summary>
+        /// The stairs beside the track in its tunnels, and over a station below ground the small building its stairs and
+        /// lift come up in (#1679). The bore itself is the tunnel view's.
+        /// </summary>
+        void DrawBelowGround(EntityManager em, Entity e, in Funicular f, FunicularType type)
+        {
+            if (em.HasBuffer<LineTunnel>(e))
+            {
+                float side = Funiculars.CarWidth(type) * 0.5f + 0.55f;
+                foreach (LineTunnel t in em.GetBuffer<LineTunnel>(e, true))
+                {
+                    if (t.Wide) continue; // the loop's second track and the platforms take their place
+                    float a = m_Track.AlongAt(t.From), b = m_Track.AlongAt(t.To);
+                    int steps = math.max(1, (int)math.ceil((b - a) / 6f));
+                    Vector3 last = FunicularLines.PointAlong(f, m_Track, a);
+                    for (int i = 1; i <= steps; i++)
+                    {
+                        Vector3 p = FunicularLines.PointAlong(f, m_Track, math.lerp(a, b, i / (float)steps));
+                        Box(last, p, 0.7f, 0.12f, StairsColor, 0f, side);
+                        last = p;
+                    }
+                }
+            }
+
+            DrawEntrance(f.Bottom);
+            DrawEntrance(f.Top);
+        }
+
+        void DrawEntrance(float3 station)
+        {
+            if (!Core.Terrain.MapSession.HasMap) return;
+            float ground = Core.Terrain.MapSession.GroundHeight(station.x, station.z);
+            if (ground - station.y < FunicularTunnels.BuriedFrom) return;
+            var at = new Vector3(station.x, ground, station.z);
+            Vector3 half = Vector3.forward * 3f;
+            Box(at - half, at + half, 5f, 3.4f, StationColor);
+            Box(at - half * 1.15f, at + half * 1.15f, 5.8f, 0.3f, TrackColor, 3.4f);
         }
 
         void DrawStation(in Funicular f, FunicularType type, float along, float outward)

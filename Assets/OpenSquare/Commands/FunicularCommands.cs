@@ -32,6 +32,15 @@ namespace OpenSquare.Commands
 
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>It goes into the ground where it is deep enough (#1679): metres of the rails below the ground at each station.</summary>
+        public readonly bool Tunnel;
+        public readonly float FromDepth, ToDepth;
+
+        /// <summary>Metres below the ground at each of <see cref="Bends"/>, where the grade then changes; NaN keeps the grade. Empty for one even grade.</summary>
+        public readonly float[] BendDepths;
+
+        public FunicularDig Dig => new FunicularDig { Tunnel = Tunnel, BottomDepth = FromDepth, TopDepth = ToDepth, BendDepths = BendDepths };
+
         public Entity Placed { get; private set; }
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
@@ -54,7 +63,17 @@ namespace OpenSquare.Commands
         }
 
         public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends, bool editor)
+            : this(type, from, to, bends, default(FunicularDig), editor)
         {
+        }
+
+        /// <summary>A line that may go into the ground (#1679); <paramref name="dig"/>'s bottom is <paramref name="from"/>, its top <paramref name="to"/>.</summary>
+        public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends, FunicularDig dig, bool editor)
+        {
+            Tunnel = dig.Tunnel;
+            FromDepth = dig.BottomDepth;
+            ToDepth = dig.TopDepth;
+            BendDepths = dig.BendDepths ?? new float[0];
             Type = type;
             From = from;
             To = to;
@@ -62,7 +81,20 @@ namespace OpenSquare.Commands
             Editor = editor;
         }
 
-        public string Validate() => CommandLimits.Count("Bends", Bends, MaxBends);
+        public string Validate()
+        {
+            string wrong = CommandLimits.First(
+                CommandLimits.Count("Bends", Bends, MaxBends),
+                CommandLimits.Count("BendDepths", BendDepths, MaxBends),
+                CommandLimits.Range("FromDepth", FromDepth, 0f, FunicularTunnels.DeepestStation),
+                CommandLimits.Range("ToDepth", ToDepth, 0f, FunicularTunnels.DeepestStation));
+            for (int i = 0; wrong == null && BendDepths != null && i < BendDepths.Length; i++)
+            {
+                if (!float.IsNaN(BendDepths[i])) wrong = CommandLimits.Range("BendDepths", BendDepths[i], -100f, 2_000f);
+            }
+
+            return wrong;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -70,7 +102,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends);
+                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends, Dig);
                 if (estimate > 0 && !budget.CanAfford(estimate))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -78,7 +110,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Placed = FunicularLines.Place(entityManager, type, From, To, Bends, tick, Editor, out string reason, out long cost);
+            Placed = FunicularLines.Place(entityManager, type, From, To, Bends, Dig, tick, Editor, out string reason, out long cost);
             Reason = reason;
             if (Placed != Entity.Null && cost > 0)
             {

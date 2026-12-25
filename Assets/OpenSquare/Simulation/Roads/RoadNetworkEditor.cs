@@ -489,6 +489,8 @@ namespace OpenSquare.Simulation.Roads
             // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
             long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
+            // A tram, light railway or bus road that dives in the middle of a street gets a ramp there (#1679).
+            if (section != null && mode.Tunnels()) (shape.Tunnel.InStreetStart, shape.Tunnel.InStreetEnd) = StreetEnds.Of(em, curve, section);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
@@ -645,10 +647,13 @@ namespace OpenSquare.Simulation.Roads
             // Where it crosses other roads: a junction, or over or under them.
             phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
-            foreach (var crossing in CollectCrossings(em, curve, curve.Length(), startNode, endNode))
+            var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
+            PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
+            foreach (var crossing in crossings)
             {
+                (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            start.y, end.y, section, mode, out float height))
+                            startY, endY, section, mode, out float height))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -667,7 +672,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                start.y, end.y, mode, section.HalfWidth))
+                                startY, endY, mode, section.HalfWidth))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -690,9 +695,7 @@ namespace OpenSquare.Simulation.Roads
             // Over a drawn platform on the level (#1388): a level or grade crossing laid across it. A bridge or tunnel clearing it passes.
             // Nor over a freight loading place, or through the zone dangerous goods keep free (#1363).
             bool separate = mode.Elevates() || mode.Tunnels();
-            if (plan.Valid && (Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, separate) ??
-                               Freight.FreightGuard.CrossingRefusal(em, curve, start.y, end.y, separate, section) ??
-                               Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth)) is string across)
+            if (plan.Valid && AcrossRefusal(em, plan, curve, start.y, end.y, separate, section) is string across)
             {
                 plan.Issue = RoadPlan.Problem.Platform;
                 plan.PlatformReason = across;
@@ -722,6 +725,14 @@ namespace OpenSquare.Simulation.Roads
             var dives = new HashSet<float>();
             if (tunnels)
             {
+                foreach ((float t, float height) bend in plan.Underpass)
+                {
+                    stops.Add(bend);
+                    dives.Add(bend.t);
+                    plan.Breaks.Add(bend);
+                }
+
+                stops.Sort((x, y) => x.t.CompareTo(y.t));
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
@@ -1003,13 +1014,13 @@ namespace OpenSquare.Simulation.Roads
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
             if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
-                && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
+                && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
             }
 
             if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
-                && over >= RoadEngineering.MinClearance(below) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
+                && over >= UndergroundTunnels.PassesUnder(SegmentCrossSection.Read(em, segment)))
             {
                 return CrossingKind.Separate;
             }
@@ -1364,9 +1375,10 @@ namespace OpenSquare.Simulation.Roads
                     crossed = FindSegment(em, crossing.point, 1f, out tCrossed);
                 }
 
+                (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startHeight, endHeight, section, mode, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, out _) == CrossingKind.Separate)
                 {
                     continue;
                 }
@@ -2354,6 +2366,7 @@ namespace OpenSquare.Simulation.Roads
             RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(segment) : default;
             bool carried = em.HasComponent<SharedStructure>(segment);
             SharedStructure share = carried ? em.GetComponentData<SharedStructure>(segment) : default;
+            Underground.PathTunnelHours? pathHours = em.HasComponent<Underground.PathTunnelHours>(segment) ? em.GetComponentData<Underground.PathTunnelHours>(segment) : (Underground.PathTunnelHours?)null; // #1679
             bool filtered = em.HasComponent<RoadModalFilter>(segment);
             RoadModalFilter filter = filtered ? em.GetComponentData<RoadModalFilter>(segment) : default;
             List<LaneControlEntry> controls = LaneControlEditor.Get(em, segment); // #926: both pieces keep its reversible lanes or turns
@@ -2405,6 +2418,11 @@ namespace OpenSquare.Simulation.Roads
             if (tunnelled)
             {
                 SplitTunnel(em, tunnel, left.Length(), right.Length(), leftSegment, rightSegment);
+                if (pathHours is Underground.PathTunnelHours hours)
+                {
+                    em.AddComponentData(leftSegment, hours);
+                    em.AddComponentData(rightSegment, hours);
+                }
             }
 
             CarrySharedStructure(em, segment, carried, share, leftSegment, rightSegment);   // #34

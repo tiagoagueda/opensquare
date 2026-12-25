@@ -173,7 +173,8 @@ namespace OpenSquare.Simulation.Underground
                 return TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover, (shape, ground) => TunnelProfiles.DoubleDeck(needs, shape));
             }
 
-            return TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover,
+            float cover = UseOf(section) == TunnelUse.FootCycle ? TunnelLineProfiles.PathCover : RoadEngineering.TunnelMinCover;   // an underpass lies right under the street (#1679)
+            return TunnelDesigner.TunnelFrom(cover,
                 (shape, ground) => Bores(section, needs, shape, TunnelLayout.SingleBore, 0f, ground),
                 (shape, ground) => Bores(section, needs, shape, TunnelLayout.TwinBore, 0f, ground));
         }
@@ -328,7 +329,7 @@ namespace OpenSquare.Simulation.Underground
             TunnelForm form = TunnelForm.Plain)
         {
             RoadTunnelNeeds needs = NeedsOf(section);
-            needs.JetFans = length >= TunnelRules.Current.MechanicalVentilationFrom;
+            needs.JetFans = HasFans(section, length);
             form = TunnelForms.Built(form);
             return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form), form, ground);
         }
@@ -377,6 +378,18 @@ namespace OpenSquare.Simulation.Underground
             return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil);
         }
 
+        /// <summary>Whether jet fans hang from the roof: long tunnels with exhaust in them, not a tram's or a path's (#1679).</summary>
+        static bool HasFans(CrossSection section, float length) =>
+            length >= TunnelRules.Current.MechanicalVentilationFrom && TunnelRules.Current.For(UseOf(section)).JetFans;
+
+        /// <summary>
+        /// How far under a road or railway a new tunnel of this section must pass, its surface below the
+        /// other's: its clear height, roof and floor; a path's box right under the street (#1679).
+        /// </summary>
+        public static float PassesUnder(CrossSection section) => UseOf(section) == TunnelUse.FootCycle
+            ? TunnelFrom(section) - 0.3f   // the crossed surface may lie a little over or under the ground read beside it
+            : RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor;
+
         /// <summary>Whether a section is a railway (its tunnels sized for trains, not road traffic).</summary>
         static bool IsRailway(CrossSection section) => section.Network == TrackNetwork.Rail;
 
@@ -397,7 +410,7 @@ namespace OpenSquare.Simulation.Underground
                 trams |= lane.Type == LaneType.LightRail;
             }
 
-            return cars ? TunnelUse.Road : buses ? TunnelUse.BusRoad : trams ? TunnelUse.Tram : TunnelUse.Road;
+            return cars ? TunnelUse.Road : buses ? TunnelUse.BusRoad : trams ? TunnelUse.Tram : section.Class == RoadClass.Footway ? TunnelUse.FootCycle : TunnelUse.Road;
         }
 
         /// <summary>The speed trains are built to run at on this section, or a road's speed limit, km/h: fast ones get other entrances.</summary>
@@ -416,6 +429,18 @@ namespace OpenSquare.Simulation.Underground
         static TunnelSection Bores(CrossSection section, RoadTunnelNeeds road, TunnelShape shape, TunnelLayout layout, float length, DigClass ground,
             TunnelForm form = TunnelForm.Plain)
         {
+            if (UseOf(section) == TunnelUse.FootCycle)
+            {
+                float walk = 0f, cycle = 0f;
+                foreach (LaneSpec lane in section.Lanes)
+                {
+                    if (lane.Type == LaneType.Sidewalk) walk += lane.Width;
+                    else if (lane.Type == LaneType.Biking) cycle += lane.Width;
+                }
+
+                return TunnelLineProfiles.Path(walk, cycle, shape, length);
+            }
+
             if ((shape == TunnelShape.Circular || shape == TunnelShape.Box) && HasDecks(section, road, form))
             {
                 return TunnelProfiles.DoubleDeck(road, shape);
@@ -904,7 +929,7 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 RoadTunnelNeeds runNeeds = needs;
-                runNeeds.JetFans = length >= TunnelRules.Current.MechanicalVentilationFrom;
+                runNeeds.JetFans = HasFans(section, length);
                 TunnelWish asked = wish;
                 if (runs.Count > 1)
                 {

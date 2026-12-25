@@ -26,9 +26,10 @@ namespace OpenSquare.UI
             {
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
-                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major]]",
+                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major] | hours <from> <to>|always]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
-                    + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire.",
+                    + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
+                    + "hours sets when the foot or cycle tunnel there is shut at night.",
                 Run = Run,
             });
         }
@@ -45,6 +46,7 @@ namespace OpenSquare.UI
                 "adr" => Adr(args),
                 "close" => Close(args),
                 "fire" => Fire(args),
+                "hours" => Hours(args),
                 _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half] or tunnel fire [car|lorry|major]."),
             };
         }
@@ -129,6 +131,35 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new CloseTunnelForWorksCommand(tunnel.At, days, half));
             // TRANSLATORS: "Closing half the tunnel's lane": Console output in the tunnel console commands. {0} is the days | "Closing the tunnel for {0} day": Console output in the tunnel console commands. {0} is the days
             return half ? Translations.T("Closing half the tunnel's lanes for {0} days of works.", days) : Translations.T("Closing the tunnel for {0} days of works.", days);
+        }
+
+        /// <summary>When the foot or cycle tunnel where the camera looks is shut at night (#1679): "hours 22:00 6:00", or "hours always" for open day and night.</summary>
+        static string Hours(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            TunnelOperationsSystem.Tunnel tunnel = world != null && world.IsCreated ? PathTunnelHoursSystem.Find(world.EntityManager, ViewCentre(), 60f) : null;
+            if (tunnel == null)
+            {
+                // TRANSLATORS: Console output: no tunnel for walking or cycling is where the camera looks.
+                return Translations.T("Look at a foot or cycle tunnel first.");
+            }
+
+            if (args.Length == 2 && args[1].ToLowerInvariant() == "always")
+            {
+                CommandQueue.Enqueue(new SetPathTunnelHoursCommand(tunnel.At, 0, 0));
+                // TRANSLATORS: Console output: the foot or cycle tunnel is no longer shut at night.
+                return Translations.T("Open day and night.");
+            }
+
+            if (args.Length < 3 || !NightClosing.TryParse(args[1], out int from) || !NightClosing.TryParse(args[2], out int to))
+            {
+                // TRANSLATORS: Console output: how to say when a foot tunnel is shut. Keep the words "always" and the times as they are.
+                return Translations.T("Give the times it shuts and opens, such as 22:00 6:00, or always.");
+            }
+
+            CommandQueue.Enqueue(new SetPathTunnelHoursCommand(tunnel.At, from, to));
+            // TRANSLATORS: Console output. {0} is the time a foot tunnel shuts in the evening, {1} the time it opens
+            return Translations.T("Shut from {0} to {1}.", args[1], args[2]);
         }
 
         /// <summary>Sets off a fire in the road tunnel where the camera looks (issue #235): a scenario's or a tester's event.</summary>

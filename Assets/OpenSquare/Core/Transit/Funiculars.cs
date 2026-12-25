@@ -105,6 +105,40 @@ namespace OpenSquare.Core.Transit
         /// <summary>Own formation: the furthest and the average height of the track above (or below) the ground, metres.</summary>
         public float MaxEarthworksM;
         public float MeanEarthworksM;
+
+        /// <summary>Metres of it in tunnel, what the tunnels cost with their stations below ground, cents, and the days they take to dig (#1679).</summary>
+        public float TunnelM;
+        public long TunnelCents;
+        public int TunnelDays;
+    }
+
+    /// <summary>
+    /// How a funicular on its own formation goes into the ground (#1679): how deep its stations lie, and at which
+    /// depth it passes each bend, so its grade may change there. Where it runs deep enough it is a tunnel.
+    /// </summary>
+    public struct FunicularDig
+    {
+        /// <summary>False: a line laid on the ground, as before.</summary>
+        public bool Tunnel;
+
+        /// <summary>Metres of the rails below the ground at the bottom and the top station.</summary>
+        public float BottomDepth, TopDepth;
+
+        /// <summary>Metres below the ground at each bend, from the bottom; NaN or left out keeps one even grade past it.</summary>
+        public float[] BendDepths;
+
+        /// <summary>The same line named from its other end.</summary>
+        public readonly FunicularDig Turned()
+        {
+            var d = new FunicularDig { Tunnel = Tunnel, BottomDepth = TopDepth, TopDepth = BottomDepth };
+            if (BendDepths != null)
+            {
+                d.BendDepths = (float[])BendDepths.Clone();
+                Array.Reverse(d.BendDepths);
+            }
+
+            return d;
+        }
     }
 
     /// <summary>
@@ -127,6 +161,82 @@ namespace OpenSquare.Core.Transit
         public readonly List<float> X = new List<float>();
         public readonly List<float> Z = new List<float>();
         public readonly List<float> S = new List<float>();
+
+        /// <summary>Metres along the ground plane to each point the player picked: 0, the middle of each bend, the length.</summary>
+        public readonly List<float> PointS = new List<float>();
+
+        /// <summary>
+        /// Where the grade changes, and the rails' height there (#1679): metres along the ground plane, the height,
+        /// metres along the track. Empty for one even grade, or a street line on the ground.
+        /// </summary>
+        public readonly List<float> GradeS = new List<float>(), GradeY = new List<float>(), GradeAlong = new List<float>();
+
+        /// <summary>Its heights are its own (<see cref="GradeS"/>).</summary>
+        public bool Graded => GradeS.Count >= 2;
+
+        /// <summary>Sets where the grade changes, both ends included, in order.</summary>
+        public void SetGrades(IReadOnlyList<(float s, float y)> points)
+        {
+            GradeS.Clear();
+            GradeY.Clear();
+            GradeAlong.Clear();
+            foreach ((float s, float y) in points)
+            {
+                int last = GradeS.Count - 1;
+                if (last >= 0 && s - GradeS[last] < 0.01f) continue;
+                float ds = last >= 0 ? s - GradeS[last] : 0f, dy = last >= 0 ? y - GradeY[last] : 0f;
+                GradeAlong.Add(last >= 0 ? GradeAlong[last] + (float)Math.Sqrt(ds * ds + dy * dy) : 0f);
+                GradeS.Add(s);
+                GradeY.Add(y);
+            }
+        }
+
+        static float Between(List<float> from, List<float> to, float at)
+        {
+            for (int i = 1; i < from.Count; i++)
+            {
+                if (at <= from[i] || i == from.Count - 1)
+                {
+                    float span = from[i] - from[i - 1];
+                    return to[i - 1] + (to[i] - to[i - 1]) * (span > 1e-6f ? Math.Max(0f, Math.Min(1f, (at - from[i - 1]) / span)) : 0f);
+                }
+            }
+
+            return to.Count > 0 ? to[0] : 0f;
+        }
+
+        /// <summary>The rails' height <paramref name="horizontal"/> metres along the ground plane (a graded track's).</summary>
+        public float HeightAt(float horizontal) => Between(GradeS, GradeY, horizontal);
+
+        /// <summary>Metres along the track as metres along the ground plane, and back (a graded track's).</summary>
+        public float HorizontalAt(float along) => Between(GradeAlong, GradeS, along);
+        public float AlongAt(float horizontal) => Between(GradeS, GradeAlong, horizontal);
+
+        /// <summary>The track's running line, points at most <paramref name="step"/> metres apart, every corner and change of grade among them (a graded track's).</summary>
+        public List<System.Numerics.Vector3> Route(float step)
+        {
+            var at = new List<float>(S);
+            at.AddRange(GradeS);
+            at.Sort();
+            var route = new List<System.Numerics.Vector3>();
+            float before = 0f;
+            for (int i = 0; i < at.Count; i++)
+            {
+                float s = Math.Min(at[i], HorizontalM);
+                if (i > 0 && s - before < 0.05f) continue;
+                int pieces = i == 0 ? 1 : Math.Max(1, (int)Math.Ceiling((s - before) / step));
+                for (int k = 1; k <= pieces; k++)
+                {
+                    float d = before + (s - before) * k / pieces;
+                    At(d, out float x, out float z);
+                    route.Add(new System.Numerics.Vector3(x, HeightAt(d), z));
+                }
+
+                before = s;
+            }
+
+            return route;
+        }
 
         /// <summary>Why it cannot be laid (English, marked for translation), or null.</summary>
         public string Problem;
@@ -239,11 +349,13 @@ namespace OpenSquare.Core.Transit
             }
 
             track.Add(points[0].x, points[0].z);
+            track.PointS.Add(0f);
             for (int i = 1; i + 1 < n; i++)
             {
                 if (tangent[i] < 0.01f)
                 {
                     track.Add(points[i].x, points[i].z);
+                    track.PointS.Add(track.HorizontalM);
                     continue;
                 }
 
@@ -257,17 +369,23 @@ namespace OpenSquare.Core.Transit
                 pz /= pl;
                 float cx = ax + px * radius, cz = az + pz * radius;
                 int m = Math.Max(2, (int)Math.Ceiling(turn[i] / ArcStep));
+                float arcFrom = track.S[track.Count - 1] + Distance(track.X[track.Count - 1], track.Z[track.Count - 1], ax, az);
                 for (int k = 0; k <= m; k++)
                 {
                     double phi = turn[i] * k / m;
                     float c = (float)Math.Cos(phi), sn = (float)Math.Sin(phi);
                     track.Add(cx + (ax - cx) * c + ux[i - 1] * radius * sn, cz + (az - cz) * c + uz[i - 1] * radius * sn);
                 }
+
+                track.PointS.Add((arcFrom + track.HorizontalM) * 0.5f);
             }
 
             track.Add(points[n - 1].x, points[n - 1].z);
+            track.PointS.Add(track.HorizontalM);
             return track;
         }
+
+        static float Distance(float ax, float az, float bx, float bz) => (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
 
         /// <summary>The point <paramref name="horizontal"/> metres along the track from the bottom station, in plan.</summary>
         public void At(float horizontal, out float x, out float z)
@@ -468,6 +586,47 @@ namespace OpenSquare.Core.Transit
             return p;
         }
 
+        /// <summary>
+        /// The profile of a line with heights of its own (<see cref="FunicularTrack.SetGrades"/>, #1679) over ground
+        /// surveyed at evenly spaced points: its earthworks are counted only where it is less than
+        /// <paramref name="tunnelFrom"/> below the ground, deeper being a tunnel.
+        /// </summary>
+        public static FunicularProfile Profile(FunicularTrack track, IReadOnlyList<float> ground, float tunnelFrom)
+        {
+            var p = new FunicularProfile { HorizontalM = track.HorizontalM };
+            int n = track.GradeS.Count;
+            p.RiseM = track.GradeY[n - 1] - track.GradeY[0];
+            p.LengthM = track.GradeAlong[n - 1];
+            p.AverageGradientPct = p.HorizontalM > 0f ? p.RiseM / p.HorizontalM * 100f : 0f;
+            for (int i = 1; i < n; i++)
+            {
+                float g = (track.GradeY[i] - track.GradeY[i - 1]) / Math.Max(0.01f, track.GradeS[i] - track.GradeS[i - 1]) * 100f;
+                p.SteepestGradientPct = Math.Max(p.SteepestGradientPct, g);
+                if (g < 0f) p.DipPct = Math.Max(p.DipPct, -g);
+            }
+
+            double sum = 0;
+            for (int i = 0; i < ground.Count; i++)
+            {
+                float under = ground[i] - track.HeightAt(p.HorizontalM * i / (ground.Count - 1));
+                if (under >= tunnelFrom) continue;
+                p.MaxEarthworksM = Math.Max(p.MaxEarthworksM, Math.Abs(under));
+                sum += Math.Abs(under);
+            }
+
+            p.MeanEarthworksM = (float)(sum / ground.Count);
+            return p;
+        }
+
+        /// <summary>Metres between the two tracks of a passing loop: room for two cars side by side.</summary>
+        public static float LoopSpacing(FunicularType type) => Math.Max(type.GaugeMm / 1000f + 1f, CarWidth(type) + 0.4f);
+
+        /// <summary>Width of a car, metres, as the game's stand-in draws it.</summary>
+        public static float CarWidth(FunicularType type) => type.Street ? 2.1f : OpenSquare.Core.Underground.TunnelLineProfiles.FunicularCarWidth;
+
+        /// <summary>Length of the passing loop with its switches, metres: half of it lies to each side of the middle.</summary>
+        public static float LoopLength(FunicularType type) => type.CarLengthM * 4.5f;
+
         /// <summary>Why a line of this type cannot have this profile (untranslated), or null when it can.</summary>
         public static string Check(FunicularType type, in FunicularProfile p)
         {
@@ -493,7 +652,10 @@ namespace OpenSquare.Core.Transit
 
             if (p.DipPct > 0f)
             {
-                return Translations.Mark("The street must climb all the way up.");
+                return type.Street
+                    ? Translations.Mark("The street must climb all the way up.")
+                    // TRANSLATORS: why a funicular cannot be built: its track, cut into the hill or in a tunnel, would go down somewhere on the way up.
+                    : Translations.Mark("The track must climb all the way up.");
             }
 
             if (p.SteepestGradientPct > type.MaxGradientPct)
@@ -519,7 +681,7 @@ namespace OpenSquare.Core.Transit
 
             double earthworks = type.Street ? 1.0 : 1.0 + 0.15 * p.MeanEarthworksM;
             long track = (long)Math.Round(type.TrackCentsPerMetre * (double)p.LengthM * earthworks);
-            return track + 2 * type.StationCents + 2 * type.CarCents;
+            return track + 2 * type.StationCents + 2 * type.CarCents + p.TunnelCents;
         }
 
         // ------------------------------------------------------------ motion
