@@ -121,6 +121,7 @@ namespace OpenSquare.Simulation.Transport
             var lines = MonorailEditor.Family(em, number);
             Entity self = MonorailEditor.FindLine(em, number);
             if (self == Entity.Null) return 0;
+            if (BeingDug(em, self)) return 0;   // its tunnels, or those of a line it runs on (#1679)
             lines.Add((self, em.GetComponentData<MonorailLine>(self)));
             lines.Sort((a, b) => a.line.Number.CompareTo(b.line.Number));
             var trains = new List<int>(lines.Count);
@@ -136,6 +137,19 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return MonorailDepots.InService(trains, kept, FamilyBays(em, number))[at];
+        }
+
+        static bool BeingDug(EntityManager em, Entity line)
+        {
+            if (Underground.LineTunnels.UnderConstruction(em, line)) return true;
+            MonorailLine l = em.GetComponentData<MonorailLine>(line);
+            foreach (int host in new[] { l.Shared > 0 ? l.Host : 0, l.EndShared > 0 ? l.EndHost : 0 })
+            {
+                Entity e = host == 0 ? Entity.Null : MonorailEditor.FindLine(em, host);
+                if (e != Entity.Null && Underground.LineTunnels.UnderConstruction(em, e)) return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -156,6 +170,7 @@ namespace OpenSquare.Simulation.Transport
 
             MonorailLine l = em.GetComponentData<MonorailLine>(e);
             type = MonorailCatalog.Type(l.TypeId);
+            if (MonorailEditor.BelowGround(em, e, l, new MonorailWaypoint(click.x, click.z, false))) return new MonorailDepotLayout { Problem = MonorailEditor.NoSwitchBelow };
             List<MonorailSupport> beam = MonorailEditor.OwnBeam(em, e, l);
             return MonorailDepots.Plan(type, beam, l.Shared, click.x, click.z, yard.x, yard.z, MonorailEditor.SwitchesOn(em, line), MonorailEditor.Ground);
         }

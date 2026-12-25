@@ -19,8 +19,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "monorail",
-                Usage = "[straddle | suspended <x1> <z1> [via] <x2> <z2>... | trains <number> <count> | remove <number> | depot <x> <z> <yard x> <yard z> | depot remove <number>]",
-                Help = "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second).",
+                Usage = "[straddle | suspended <x1> <z1> [via] <x2> <z2>... [tunnel [<depth>|- ...]] | trains <number> <count> | remove <number> | depot <x> <z> <yard x> <yard z> | depot remove <number>]",
+                Help = "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station; after 'tunnel' it goes straight on through hills between its stations, or dives as many metres under the ground between them as the numbers say, one for each pair of stations, - for a pair above ground), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second).",
                 Run = Run,
             });
         }
@@ -93,8 +93,24 @@ namespace OpenSquare.UI
             var points = new List<float3>();
             var stations = new List<bool>();
             bool bend = false;
+            var depths = new List<float>();
             for (int i = 1; i < args.Length; i++)
             {
+                if (string.Equals(args[i], "tunnel", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    // #1679: the rest are depths, one for each pair of stations.
+                    for (i++; i < args.Length; i++)
+                    {
+                        if (args[i] == "-") depths.Add(float.NaN);
+                        else if (float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float d) && d >= 0f && d <= MonorailTunnels.DeepestDive) depths.Add(d);
+                        // TRANSLATORS: Console output in the monorail console commands. {0} is what the player typed; {1} is the most metres
+                        else return Translations.T("'{0}' is not a depth (0 to {1:0} m, or - for none).", args[i], MonorailTunnels.DeepestDive);
+                    }
+
+                    if (depths.Count == 0) depths.Add(0f);
+                    break;
+                }
+
                 if (string.Equals(args[i], "via", System.StringComparison.OrdinalIgnoreCase))
                 {
                     bend = true;
@@ -116,7 +132,7 @@ namespace OpenSquare.UI
             }
 
             MonorailType type = MonorailCatalog.Type(typeId);
-            string check = MonorailEditor.Check(Em, type, points, stations, Core.GameSession.IsScenarioEditor, out MonorailLayout layout);
+            string check = MonorailEditor.Check(Em, type, points, stations, depths, Core.GameSession.IsScenarioEditor, out MonorailLayout layout);
             if (check != null)
             {
                 return Translations.T(check);
@@ -125,11 +141,15 @@ namespace OpenSquare.UI
             double cycle = layout.CycleSeconds(type);
             int trains = Monorails.DefaultTrains(type, cycle);
             int headway = Monorails.HeadwaySeconds(cycle, trains);
-            CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations));
+            CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations, depths, 0, Core.GameSession.IsScenarioEditor));
             // TRANSLATORS: Console output in the monorail console commands. {0} is the t; {1} is the beam metres; {2} is the piers; {3} is the stations; {4} is the trains; {5} is the headway; {6} is the capacity per hour; {7} is a value; {8} is an amount of money
             return Translations.T("Building a {0}: {1:0} m of beam on {2} piers, {3} stations, {4} trains every {5} s ({6} people an hour each way), {7:0} min end to end, for {8}.",
                 Translations.T(type.Name), layout.BeamMetres, layout.Piers, layout.Stations, trains, headway,
-                Monorails.CapacityPerHour(type, headway), (cycle / 2.0 - MonorailJunctions.TerminusSeconds(type)) / 60.0, MunicipalBudget.Money(layout.BuildCents(type, trains)));
+                Monorails.CapacityPerHour(type, headway), (cycle / 2.0 - MonorailJunctions.TerminusSeconds(type)) / 60.0, MunicipalBudget.Money(layout.BuildCents(type, trains)))
+                + (layout.Tunnels == null ? string.Empty
+                    // TRANSLATORS: Console output in the monorail console commands, after what the line costs. {0} is metres of tunnel; {1} the most metres below the ground; {2} an amount of money; {3} days
+                    : " " + Translations.T("Of that {0:0} m in tunnel, up to {1:0} m deep, for {2}; it opens after {3} days.",
+                        layout.Tunnels.Length, layout.Tunnels.Deepest, MunicipalBudget.Money(layout.Tunnels.CostCents + layout.CuttingCents), layout.Tunnels.Days));
         }
 
         // monorail depot <x> <z> <yard x> <yard z> | monorail depot remove <number> (#1145)

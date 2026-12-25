@@ -33,6 +33,12 @@ namespace OpenSquare.Commands
 
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>
+        /// Where it goes into the ground (#1679), for each pair of stations, the last for the rest: NaN stays above, 0 goes straight on
+        /// through a hill, more dives so many metres under the lowest ground between them. Empty for a line with no tunnels.
+        /// </summary>
+        public readonly float[] Depths;
+
         public Entity Line { get; private set; }
         public int Number { get; private set; }
         public string Reason { get; private set; }
@@ -44,7 +50,14 @@ namespace OpenSquare.Commands
         }
 
         public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, int trains, bool editor)
+            : this(type, points, stations, null, trains, editor)
         {
+        }
+
+        /// <summary>A line that may go into the ground (#1679).</summary>
+        public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, IEnumerable<float> depths, int trains, bool editor)
+        {
+            Depths = depths == null ? new float[0] : new List<float>(depths).ToArray();
             Type = type;
             Points = new List<float3>(points).ToArray();
             Stations = stations == null ? null : new List<bool>(stations).ToArray();
@@ -58,7 +71,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths);
                 if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(entityManager, type, layout, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -66,7 +79,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Trains, Editor, out string reason, out long cost);
+            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost);
             Reason = reason;
             if (Line == Entity.Null)
             {

@@ -432,6 +432,9 @@ namespace OpenSquare.Presentation.Transport
                 float yaw = Heading(before, after);
                 var at = new float3(s[i].X, s[i].Y, s[i].Z);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(s[i].X, s[i].Z) : 0f;
+                // Where the beam comes down to a tunnel (#1679) it has no piers of its own height, only footings.
+                float over = s[i].Y - ground;
+                bool low = !s[i].Pier && !s[i].Station && over > 1f && over < type.BeamHeightM * 0.9f;
                 if (s[i].Station && Ready(stationKey))
                 {
                     // The model, its platforms at the cars' floor; what stands on the ground carried on down to it.
@@ -464,7 +467,7 @@ namespace OpenSquare.Presentation.Transport
                         }
                     }
                 }
-                else if (s[i].Pier && !carried)
+                else if ((s[i].Pier || low) && !carried)
                 {
                     if (type.Suspended)
                     {
@@ -482,7 +485,7 @@ namespace OpenSquare.Presentation.Transport
                     {
                         // A column and a cap carrying both beams.
                         float cap = s[i].Y - BeamDepth - 1f;
-                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, yaw, new float3(1.6f, cap - ground + 0.5f, 1.6f));
+                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, yaw, new float3(1.6f, math.max(0.3f, cap - ground + 0.5f), 1.6f));
                         m_Builder.AddBoxAt(PierBucket, at, cap, yaw, new float3(type.BeamGaugeM + 2f, 1f, 1.6f));
                     }
                 }
