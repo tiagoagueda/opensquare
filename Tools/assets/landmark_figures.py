@@ -198,7 +198,7 @@ FIGURES = {
     "oceanario-de-lisboa": ("1998-05", 130, None),
     "palacio-da-pena": ("1854", 110, None),
     "pavilhao-de-portugal": ("1998-05", 60, None),
-    "ponte-25-de-abril": ("1966-08", 800, None),
+    "ponte-25-de-abril": ("2017-09", 1106, "2.2 billion escudos, 1966, the railway and the widening of 1999 (an estimate) and 5.3 million euros, 2017"),
     "ponte-da-arrabida": ("1963-06", 53, "126 million Portuguese escudos, 1963"),
     "ponte-de-sao-joao": ("1991-06", 110, None),
     "ponte-infante-d-henrique": ("2003-03", 30, None),

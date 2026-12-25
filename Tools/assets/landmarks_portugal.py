@@ -248,6 +248,9 @@ PACK = dict(
 # module adds it in register(g), from the same numbers its assets are written from.
 BLUEPRINTS = {}
 
+# Sites of several buildings, and landmarks that changed over time: landmark_blueprints.py says what they hold (#1682, #1667).
+SITES, STAGES = {}, {}
+
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, visitors=0,
              basement_levels=1, depth_m=None, icon="landmark", structure=None):
@@ -552,16 +555,22 @@ def lane_gantry(m, z, road, tx):
                 m.box("sign_green", x - 0.25, x + 0.25, road + 5.85, road + 6.35, z + face * 0.45, z + face * 0.5)
 
 
-def ponte_25_de_abril(m):
+ROAD_1966 = 8.2      # half the deck of 1966: two lanes each way and the dividing guardrail, between the two trusses
+
+
+def ponte_25_de_abril(m, light_id="ponte-25-de-abril", rail=True):
+    """The bridge as it is today; with rail=False as it opened in 1966: one pair of main cables, a road of four
+    lanes and nothing in the truss under it."""
     b = BRIDGE
-    lights = LIGHTS.setdefault("ponte-25-de-abril", [])
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     half_main = b["main"] / 2
     z_n, z_face, z_s = b["north_end"], b["south_face"], b["south_end"]
     bents = (b["bent_north"], b["bent_south"])
     tx, cx = b["truss_x"], b["cable_x"]
     R = above_road
-    top, bottom, rail = R(-0.6), R(-0.6 - b["truss_depth"]), R(-RAIL_UNDER_ROAD)
+    top, bottom, rails = R(-0.6), R(-0.6 - b["truss_depth"]), R(-RAIL_UNDER_ROAD)
+    road_x = tx + 0.6 if rail else ROAD_1966
 
     # Panel points of the trusses, and the cuts long members are drawn between (every
     # second panel point; the road's curve is a millimetre off a chord that long).
@@ -626,7 +635,7 @@ def ponte_25_de_abril(m):
     zs = [bents[0] + (bents[1] - bents[0]) * k / steps for k in range(steps + 1)]
     zs = sorted(set([round(z, 3) for z in zs] + [-half_main, half_main]))
     south_anchor = (b["south_anchor_x"], road_y(z_face) - 6.0, z_face)
-    for lift in (0.0, 1.9):
+    for lift in (0.0, 1.9) if rail else (0.0,):
         for s in (-1, 1):
             for za, zb in zip(zs, zs[1:]):
                 m.tube("bridge_red", (s * cx, cable_y(za) + lift, za), (s * cx, cable_y(zb) + lift, zb), 0.33, 0.33, seg=6)
@@ -656,27 +665,29 @@ def ponte_25_de_abril(m):
                 m.beam("bridge_red", (x, bottom(za) + 1.0, za), (x, top(zb) - 1.0, zb), 0.55)
         if i % 2 == 0:
             m.box("bridge_red", -tx, tx, bottom(z), bottom(z) + 0.8, z - 0.4, z + 0.4)  # floor beams under the railway
+        if not rail:
+            m.box("bridge_red", -tx + 0.5, tx - 0.5, top(z) - 0.9, top(z), z - 0.3, z + 0.3)       # the beams the road lies on
 
-    # Upper deck: the motorway, three lanes each way, a steel guardrail between the
-    # carriageways, red railings at the edges, lane marks.
-    run(m, "asphalt", -tx - 0.6, tx + 0.6, deck_cuts, top, R(0.0))
+    # Upper deck: the motorway, three lanes each way (two in 1966), a steel guardrail between
+    # the carriageways, red railings at the edges, lane marks.
+    run(m, "asphalt", -road_x, road_x, deck_cuts, top, R(0.0))
     run(m, "paint_silver", -0.3, 0.3, deck_cuts, R(0.0), R(0.35))
     run(m, "paint_silver", -0.12, 0.12, deck_cuts, R(0.35), R(0.8))
     for s in (-1, 1):
-        xr = s * (tx + 0.4)
+        xr = s * (tx + 0.4 if rail else road_x - 0.2)
         run(m, "bridge_red", xr - 0.08, xr + 0.08, deck_cuts, R(1.0), R(1.15))   # top rail
         run(m, "bridge_red", xr - 0.06, xr + 0.06, deck_cuts, R(0.5), R(0.58))   # middle rail
         z = z_n
         while z <= z_s:
             m.box("bridge_red", xr - 0.07, xr + 0.07, road_y(z), road_y(z) + 1.15, z - 0.07, z + 0.07)
             z += 5.0
-        for lane in (4.05, 7.5):
+        for lane in (4.05, 7.5) if rail else (4.05,):
             x = s * lane
             z = z_n + 2.0
             while z + 4.5 < z_s:
                 span(m, "paint_white", x - 0.08, x + 0.08, z, z + 4.5, R(0.0), R(0.02))
                 z += 12.0
-        for edge in (0.75, 10.9):
+        for edge in (0.75, 10.9 if rail else 7.45):
             x = s * edge
             run(m, "paint_white", x - 0.08, x + 0.08, deck_cuts, R(0.0), R(0.02))
 
@@ -684,7 +695,7 @@ def ponte_25_de_abril(m):
     # with one arm reaching over the carriageway to its lamp (none through a bent's strut).
     post_h, reach = 12.0, 2.6
     for s in (-1, 1):
-        xp = s * (tx + 0.1)
+        xp = s * (tx + 0.1 if rail else road_x - 0.35)
         z = z_n + (12.5 if s < 0 else 37.5)
         while z < z_s:
             if min(abs(z - zb) for zb in bents) > 3.0:
@@ -697,35 +708,37 @@ def ponte_25_de_abril(m):
                 lights.append(("warm", xh, y + post_h + 0.6, z))
             z += 50.0
 
-    for z in b["gantries"]:
-        lane_gantry(m, z, road_y(z), tx)
+    if rail:
+        for z in b["gantries"]:
+            lane_gantry(m, z, road_y(z), tx)
 
     # Lower deck: the double-track railway inside the truss, Iberian gauge, with its
     # catenary, from Pilar 7 into the tunnel in the Almada anchorage.
     gallery = z_face + 45.0
-    rail_cuts = cuts + [gallery]
-    run(m, "concrete_dark", -6.2, 6.2, cuts, R(-0.6 - b["truss_depth"] + 0.8), rail)
-    span(m, "concrete_dark", -4.6, 4.6, z_face, gallery, R(-0.6 - b["truss_depth"] + 0.8), rail)
-    gauge = 1.668 + 0.07
-    for track in (-2.1, 2.1):
-        sleepers(m, lambda s, a, track=track: (track + a, rail(s) + 0.02, s), rail_cuts[0], rail_cuts[-1])     # #988
-        for r in (-1, 1):
-            x = track + r * gauge / 2
-            run(m, "steel", x - 0.04, x + 0.04, rail_cuts, rail, R(-RAIL_UNDER_ROAD + 0.17))
-        for wire in (5.5, 6.6):
-            run(m, "iron", track - 0.03, track + 0.03, rail_cuts, R(-RAIL_UNDER_ROAD + wire), R(-RAIL_UNDER_ROAD + wire + 0.06))
-    z = z_n + 25.0
-    while z < z_face:
-        y = rail(z)
-        for s in (-1, 1):
-            m.beam("paint_grey", (s * 6.0, y, z), (s * 6.0, y + 7.4, z), 0.22)
-        m.beam("paint_grey", (-6.0, y + 7.4, z), (6.0, y + 7.4, z), 0.22)
-        z += 50.0
+    if rail:
+        rail_cuts = cuts + [gallery]
+        run(m, "concrete_dark", -6.2, 6.2, cuts, R(-0.6 - b["truss_depth"] + 0.8), rails)
+        span(m, "concrete_dark", -4.6, 4.6, z_face, gallery, R(-0.6 - b["truss_depth"] + 0.8), rails)
+        gauge = 1.668 + 0.07
+        for track in (-2.1, 2.1):
+            sleepers(m, lambda s, a, track=track: (track + a, rails(s) + 0.02, s), rail_cuts[0], rail_cuts[-1])     # #988
+            for r in (-1, 1):
+                x = track + r * gauge / 2
+                run(m, "steel", x - 0.04, x + 0.04, rail_cuts, rails, R(-RAIL_UNDER_ROAD + 0.17))
+            for wire in (5.5, 6.6):
+                run(m, "iron", track - 0.03, track + 0.03, rail_cuts, R(-RAIL_UNDER_ROAD + wire), R(-RAIL_UNDER_ROAD + wire + 0.06))
+        z = z_n + 25.0
+        while z < z_face:
+            y = rails(z)
+            for s in (-1, 1):
+                m.beam("paint_grey", (s * 6.0, y, z), (s * 6.0, y + 7.4, z), 0.22)
+            m.beam("paint_grey", (-6.0, y + 7.4, z), (6.0, y + 7.4, z), 0.22)
+            z += 50.0
 
     # Lisbon: Pilar 6 on the quay; Pilar 7 past Avenida da India, twin concrete walls under
-    # the end of the deck with the glass lift and the viewing platform of its visitor
-    # centre; behind it, the anchorage: a low central block and, either side, the two
-    # wedge-shaped blocks the cables run into.
+    # the end of the deck (the visitor centre of 2017 beside it is pilar_7's); behind it, the
+    # anchorage: a low central block and, either side, the two wedge-shaped blocks the cables
+    # run into.
     zp = b["pier_6"]
     for s in (-1, 1):
         m.cbox("concrete", s * tx, zp, 3.0, 4.0, -2.0, bottom(zp))
@@ -735,11 +748,6 @@ def ponte_25_de_abril(m):
         m.box("concrete_light", *sorted((s * 10.5, s * 14.5)), -2.0, under, z_n - 6.0, z_n + 6.0)
     m.box("concrete_light", -14.5, 14.5, under - 4.0, under, z_n - 6.0, z_n + 6.0)
     m.box("concrete_light", -14.5, 14.5, 28.0, 31.0, z_n - 5.0, z_n + 5.0)
-    m.box("glass", 14.5, 20.0, 0.0, under - 3.0, z_n + 6.0, z_n + 12.0)                # the lift
-    m.box("paint_grey", 14.5, 20.0, under - 3.0, under - 2.4, z_n + 6.0, z_n + 12.0)
-    m.box("concrete_light", 14.5, 22.0, under - 5.0, under - 4.6, z_n - 5.0, z_n + 6.0)  # the viewing platform
-    m.box("glass", 21.8, 22.0, under - 4.6, under - 3.4, z_n - 5.0, z_n + 6.0)
-    m.box("glass", 14.5, 22.0, under - 4.6, under - 3.4, z_n - 5.0, z_n - 4.8)
     m.box("concrete_light", -19.5, 19.5, -2.0, 20.0, -1239.0, z_n - 6.0)
     ax, ay, az = b["north_anchor"]
     for s in (-1, 1):
@@ -748,7 +756,8 @@ def ponte_25_de_abril(m):
 
     # Almada: the anchorage on the cliff, a block as wide as two decks whose top carries
     # the road onto land. The railway runs into its river face through the portal of the
-    # Pragal tunnel (OSM Tunel do Pragal), one bore for both tracks, 10 m under the road.
+    # Pragal tunnel (OSM Tunel do Pragal), one bore for both tracks, 10 m under the road. Without
+    # the railway the face is drawn whole (what stood there before 1999 was not found).
     bore, crown = 4.6, 7.2          # the bore's half width, and its height over the rails
     crown_y = R(-RAIL_UNDER_ROAD + crown)
     for s in (-1, 1):
@@ -757,14 +766,20 @@ def ponte_25_de_abril(m):
         m.cbox("concrete", s * south_anchor[0], z_face - 1.5, 4.0, 3.0, south_anchor[1] - 3.0, south_anchor[1] + 3.0)  # where the cables go in
         span(m, "concrete_light", *sorted((s * 39.6, s * 40.0)), z_face, z_s, top, R(0.5))        # parapets
         m.box("concrete_light", *sorted((s * (tx + 0.6), s * 40.0)), top(z_face), top(z_face) + 1.1, z_face, z_face + 0.4)
-        span(m, "concrete_dark", *sorted((s * (bore - 0.1), s * bore)), z_face, gallery, rail, crown_y)   # sooty lining
+        if rail:
+            span(m, "concrete_dark", *sorted((s * (bore - 0.1), s * bore)), z_face, gallery, rails, crown_y)   # sooty lining
+        else:
+            span(m, "asphalt", *sorted((s * road_x, s * (tx + 0.6))), z_face, z_s, top, R(0.0))      # the paved shoulder on land
+    if not rail:
+        span(m, "concrete_light", -bore, bore, z_face, z_s, -10.0, top)
+        return
     span(m, "concrete_light", -bore, bore, z_face, z_s, -10.0, R(-0.6 - b["truss_depth"] + 0.8))
     span(m, "concrete_light", -bore, bore, z_face, z_s, crown_y, top)
     span(m, "concrete_dark", -bore, bore, z_face, gallery, R(-RAIL_UNDER_ROAD + crown - 0.1), crown_y)
-    m.box("paint_black", -bore, bore, rail(gallery), crown_y(gallery), gallery, gallery + 0.3)       # darkness beyond
-    span(m, "concrete_light", -bore, bore, gallery + 0.3, z_s, rail, crown_y)
+    m.box("paint_black", -bore, bore, rails(gallery), crown_y(gallery), gallery, gallery + 0.3)       # darkness beyond
+    span(m, "concrete_light", -bore, bore, gallery + 0.3, z_s, rails, crown_y)
     # The portal's frame, proud of the face: jambs, a lintel, and haunches that round the bore's corners.
-    y0, y1 = rail(z_face) - 0.6, crown_y(z_face)
+    y0, y1 = rails(z_face) - 0.6, crown_y(z_face)
     m.box("concrete", -bore - 1.4, bore + 1.4, y1, y1 + 1.8, z_face - 1.2, z_face)
     for s in (-1, 1):
         m.box("concrete", *sorted((s * bore, s * (bore + 1.4))), y0, y1, z_face - 1.2, z_face)
@@ -940,9 +955,10 @@ def viaduct_piers():
     return sorted({round(s, 2) for s in piers if 0.0 < s < length})
 
 
-def viaduto_norte(m):
+def viaduto_norte(m, light_id=VIADUCT_ID, rail=True):
+    """The viaduct as it is today; with rail=False as in 1966: a deck of four lanes on its twin columns, and nothing under it."""
     v, b = VIADUCT, BRIDGE
-    lights = LIGHTS.setdefault(VIADUCT_ID, [])
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     pts, along = viaduct_axis()
     length = along[-1]
@@ -980,16 +996,17 @@ def viaduto_norte(m):
     cuts = [length * k / steps for k in range(steps + 1)]
     gauge = 1.668 + 0.07
     tt = v["truss_t"]
-    rail_end = viaduct_rail_end()
+    rail_end = viaduct_rail_end() if rail else 0.0    # nothing of the railway is drawn beyond it
+    edge_x = 11.8 if rail else ROAD_1966              # the roadway's edge, inside the parapet
     for s0, s1 in zip(cuts, cuts[1:]):
         # The motorway: a concrete box girder with a wide deck slab, parapets, the
         # guardrail between the carriageways, edge lines.
-        ribbon("concrete_light", s0, s1, -12.6, 12.6, -1.0, -0.55)
+        ribbon("concrete_light", s0, s1, -edge_x - 0.8, edge_x + 0.8, -1.0, -0.55)
         ribbon("concrete_light", s0, s1, -5.6, 5.6, -2.8, -1.0)
-        ribbon("asphalt", s0, s1, -11.8, 11.8, -0.6, 0.0)
+        ribbon("asphalt", s0, s1, -edge_x, edge_x, -0.6, 0.0)
         for s in (-1, 1):
-            ribbon("concrete_light", s0, s1, *sorted((s * 11.8, s * 12.6)), -0.6, 1.0)
-            for edge in (0.75, 10.9):
+            ribbon("concrete_light", s0, s1, *sorted((s * edge_x, s * (edge_x + 0.8))), -0.6, 1.0)
+            for edge in (0.75, 10.9 if rail else 7.45):
                 ribbon("paint_white", s0, s1, s * edge - 0.08, s * edge + 0.08, 0.0, 0.02)
         ribbon("paint_silver", s0, s1, -0.3, 0.3, 0.0, 0.35)
         ribbon("paint_silver", s0, s1, -0.12, 0.12, 0.35, 0.8)
@@ -1008,10 +1025,10 @@ def viaduto_norte(m):
                 ribbon("steel", s0, s1, x - 0.04, x + 0.04, rail_dy, rail_dy + 0.17)
             for h in (5.5, 6.6):
                 ribbon("iron", s0, s1, track - 0.03, track + 0.03, rail_dy + h, rail_dy + h + 0.06)
-    for track in (-2.1, 2.1):                         # the sleepers under both tracks (#988)
+    for track in (-2.1, 2.1) if rail else ():         # the sleepers under both tracks (#988)
         sleepers(m, lambda s_, a, track=track: p(s_, track + a, rail_dy + 0.02), 0.0, rail_end)
 
-    for lane in (4.05, 7.5):
+    for lane in (4.05, 7.5) if rail else (4.05,):
         for s in (-1, 1):
             d = 2.0
             while d + 4.5 < length:
@@ -1019,7 +1036,7 @@ def viaduto_norte(m):
                 d += 12.0
 
     panels = max(1, round(rail_end / v["panel"]))
-    nodes = [rail_end * k / panels for k in range(panels + 1)]
+    nodes = [rail_end * k / panels for k in range(panels + 1)] if rail else []
     for i, s_ in enumerate(nodes):
         for s in (-1, 1):
             m.beam("bridge_red", p(s_, s * tt, bottom_dy + 1.0), p(s_, s * tt, top_dy - 1.0), 0.4)
@@ -1043,23 +1060,28 @@ def viaduto_norte(m):
             base = [p(sp + ds * 3.0, s * ct + dt * 2.0, -6.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
             head = [p(sp + ds * 2.4, s * ct + dt * 1.5, yr(sp) - 1.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
             m.solid("concrete_light", base + head, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-        ribbon("concrete_light", sp - 2.0, sp + 2.0, -ct - 1.6, ct + 1.6, bottom_dy - 2.2, bottom_dy)
+        if rail:
+            ribbon("concrete_light", sp - 2.0, sp + 2.0, -ct - 1.6, ct + 1.6, bottom_dy - 2.2, bottom_dy)
+        else:                                         # the cross head under the deck slab, which the box girder runs through
+            ribbon("concrete_light", sp - 2.4, sp + 2.4, -ct - 1.6, ct + 1.6, -3.4, -1.0)
     # The abutment where the motorway reaches the hillside.
     ribbon("concrete_light", length - 3.0, length + 3.0, -13.0, 13.0, -6.0, yr(length) - 0.6, True)
 
     # Street lamps every 50 m, staggered, as on the bridge; and the lane-control gantry
     # just past Pilar 7 (OSM way 1042075143).
+    lx = edge_x - 0.4
     for s in (-1, 1):
         d = 12.5 if s < 0 else 37.5
         while d < length - 5.0:
-            x, y, z = p(d, s * 11.4, 0.0)
+            x, y, z = p(d, s * lx, 0.0)
             m.frustum("paint_grey", x, z, 0.16, 0.11, y, y + 12.0, seg=8)
-            m.beam("paint_grey", (x, y + 12.0, z), p(d, s * (11.4 - 2.6), 12.9), 0.12)
-            m.beam("paint_grey", p(d, s * (11.4 - 2.5), 12.87), p(d, s * (11.4 - 3.4), 12.87), 0.3)
-            m.beam("light_warm", p(d, s * (11.4 - 2.55), 12.68), p(d, s * (11.4 - 3.35), 12.68), 0.2)
-            lights.append(("warm",) + p(d, s * (11.4 - 2.95), 12.6))
+            m.beam("paint_grey", (x, y + 12.0, z), p(d, s * (lx - 2.6), 12.9), 0.12)
+            m.beam("paint_grey", p(d, s * (lx - 2.5), 12.87), p(d, s * (lx - 3.4), 12.87), 0.3)
+            m.beam("light_warm", p(d, s * (lx - 2.55), 12.68), p(d, s * (lx - 3.35), 12.68), 0.2)
+            lights.append(("warm",) + p(d, s * (lx - 2.95), 12.6))
             d += 50.0
-    lane_gantry(m, -1214.0, yr(b["north_end"] - (-1214.0)), b["truss_x"])
+    if rail:
+        lane_gantry(m, -1214.0, yr(b["north_end"] - (-1214.0)), b["truss_x"])
 
     # From the bridge's axes to the viaduct's own, centred on its ground plan.
     ox, oz = viaduct_origin()
@@ -1105,12 +1127,13 @@ def deck_table(name, line, **keys):
 # Linha do Sul (double track, Iberian gauge, 25 kV 50 Hz, 60 km/h) on the lower one: the
 # limits are [structure]'s. Lanes as the model's markings, about 3.4 m.
 MOTORWAY = dict(network="road", preset="core.motorway", lanes=[3, 3], lane_width_m=3.4)
+MOTORWAY_1966 = MOTORWAY | dict(lanes=[2, 2])      # two lanes each way, until the fifth lane of 1990 and the sixth of 1998
 LINHA_DO_SUL = dict(network="rail", rail="heavy", tracks=2, electrification="overhead", power="25kV 50Hz", gauge_mm=1668)
 
 
-def ponte_tables():
-    """The bridge's decks and clearance, in the model's (mirrored) axes: everything here
-    lies on x = 0 or is symmetric about it, so the mirror changes nothing but is kept."""
+def ponte_tables(asset_id="ponte-25-de-abril", with_rail=True):
+    """The bridge's decks and clearance, in the model's axes: everything here lies on x = 0 or is
+    symmetric about it, so the mirror changes nothing. with_rail: as today; otherwise as in 1966."""
     b = BRIDGE
     z_n, z_face, z_s = b["north_end"], b["south_face"], b["south_end"]
     half_main = b["main"] / 2
@@ -1121,18 +1144,15 @@ def ponte_tables():
     gallery = z_face + 45.0
     road = [(0.0, road_y(z), z) for z in (z_n, 0.0, z_s)]
     rail = [(0.0, road_y(z) - RAIL_UNDER_ROAD, z) for z in (z_n, 0.0, gallery)]
-    text = deck_table("motorway", road, **MOTORWAY) + "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
+    text = deck_table("motorway", road, **(MOTORWAY if with_rail else MOTORWAY_1966))
+    if with_rail:
+        text += "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
 
-    def mirrored(x):
-        return -x + 0.0
-
-    # Solids: the two towers on their caissons, the cable bents, Pilar 6, Pilar 7 with its
-    # lift, the two anchorages. Boxes [x, z, half_x, half_z, top].
+    # Solids: the two towers on their caissons, the cable bents, Pilar 6, Pilar 7, the two anchorages. Boxes [x, z, half_x, half_z, top].
     solids = [(0.0, zt, 23.0, 12.0, b["tower_top"]) for zt in (-half_main, half_main)]
     solids += [(0.0, zb, 17.5, 3.5, road_y(zb) + b["bent_rise"] + 1.9) for zb in (b["bent_north"], b["bent_south"])]
     solids.append((0.0, b["pier_6"], b["truss_x"] + 1.5, 2.0, road_y(b["pier_6"]) - under))
     solids.append((0.0, z_n, 14.5, 6.0, road_y(z_n)))
-    solids.append((mirrored(18.25), z_n + 3.5, 3.75, 8.5, road_y(z_n) - under - 2.4))    # the lift and viewing platform
     solids.append((0.0, (-1259.0 + z_n - 6.0) / 2, 39.0, (z_n - 6.0 + 1259.0) / 2, 38.0))  # the Lisbon anchorage
     solids.append((0.0, (z_face - 14.0 + z_s) / 2, 40.0, (z_s - z_face + 14.0) / 2, road_y(z_face) + 0.5))  # Almada's
     # The deck's underside (the truss's bottom chord) from Pilar 7 to the Almada anchorage, every
@@ -1149,7 +1169,7 @@ def ponte_tables():
         f"deck_depth_m = {num(under + 7.4)}",
         "",
     ])
-    TABLES["ponte-25-de-abril"] = text
+    TABLES[asset_id] = text
 
 
 def viaduct_road():
@@ -1172,7 +1192,7 @@ def viaduct_road():
     return length, at, lambda s: road0 - fall0 * s - bend * s * s
 
 
-def viaduct_tables():
+def viaduct_tables(asset_id=VIADUCT_ID, with_rail=True):
     """The viaduct's decks and clearance in its model's axes: centred on its ground plan, x mirrored
     as the game draws glTF (the viaduct curves to the bridge's -X, so the mirror matters here)."""
     v = VIADUCT
@@ -1197,7 +1217,11 @@ def viaduct_tables():
     road = [on_axis(length * k / n, 0.0) for k in range(n + 1)]
     rail_end = viaduct_rail_end()
     rail = [on_axis(rail_end * k / n, -RAIL_UNDER_ROAD) for k in range(n + 1)]
-    text = deck_table("motorway", road, **MOTORWAY) + "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
+    text = deck_table("motorway", road, **(MOTORWAY if with_rail else MOTORWAY_1966))
+    if with_rail:
+        text += "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
+    else:
+        under = 3.4                                    # the cross heads' underside: no railway hangs there
 
     # Solids: each pier's two columns, one box each, and the abutment (#1112). A box round the
     # whole pier, 23 m across, took in the 15 m between its columns, where streets pass under
@@ -1235,12 +1259,12 @@ def viaduct_tables():
         "[clearance]",
         f"solids = {rows(solids)}",
         f"deck = {rows(deck)}",
-        "deck_half_width_m = 12.6",
+        f"deck_half_width_m = {num(12.6 if with_rail else 11.1)}",
         "deck_x = 0.0",
         f"deck_depth_m = {num(under + 7.4)}",
         "",
     ])
-    TABLES[VIADUCT_ID] = text
+    TABLES[asset_id] = text
 
 
 ponte_tables()
@@ -2448,7 +2472,7 @@ aq_tables()
 # transit_*.py do: each defines register(g), called with this file's globals (landmark, Mesh, LIGHTS,
 # TABLES, to_game_axes, rows, deck_table, hull, span...), and adds its assets to this pack in the same run.
 # A module that is not there yet is skipped.
-for _module in ("landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_vasco_da_gama"):
+for _module in ("landmarks_pt_25_de_abril", "landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_vasco_da_gama"):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _module + ".py")):
         importlib.import_module(_module).register(globals())
 
@@ -2517,6 +2541,7 @@ def main():
     args = ap.parse_args()
     out = os.path.join(args.root, PACK_ID)
     PACK["own_blueprints"] = BLUEPRINTS   # the rest are landmark_blueprints.py's
+    PACK["sites"], PACK["stages"] = SITES, STAGES
     # Same folder handling and manifest as the city packs; only the asset.toml gains tables.
     europe_city.asset_toml = lambda a, lo, hi, script: asset_toml(a, lo, hi)
     try:
