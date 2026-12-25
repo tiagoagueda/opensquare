@@ -11,7 +11,7 @@ broadcasting", and docs/LANDMARKS.md for the backlog (entries 79, 78, 45, 62, 47
 the figures below, never traced from drawings or photographs.
 
 Where the figures come from: Wikipedia's articles on each structure (English, and Slovak, Polish for some) and OpenStreetMap,
-read on 6 December 2026. A figure marked "memory" is from memory and approximate; one marked "estimate" is mine. The
+read on 6 December 2026 unless a line says otherwise. A figure marked "memory" is from memory and approximate; one marked "estimate" is mine. The
 position of each is the middle of the smallest rectangle enclosing its OSM outline (or the OSM point), derived from the
 geometry, never from memory. Nominatim answered every request with an error (HTTP 629 from its cache) all through the
 session, so the geometry was read from the Overpass API instead (same OSM data), with the same User-Agent.
@@ -21,15 +21,26 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   The long axis bears 6 degrees (along the Danube) and the main front faces the river, east: heading 96. Stylised, not
   verified: the 16-sided drum and dome (drum 31 m across: memory), the wings' heights, the two chambers and corner towers'
   positions, the pinnacles, the steps. Symmetric about its centre line, so no X mirror.
-- Prague Castle and St Vitus Cathedral (OSM ways 1568419131 and 1568419039): the outline's rectangle is 558.3 by 183.5 m,
-  its long axis bearing 70.8 degrees, and the heading is that axis (+Z east), as for the Alhambra. The wall is the outline
-  simplified to 28 points (Douglas-Peucker at 8 m), 11 m high, 3 m thick, with a tower at every second corner (stylised). St
-  Vitus: the cathedral's outline is 125.3 by 59.5 m (Wikipedia: 124 by 60 m), its centre 77 m from the castle's middle to the
-  west and 25 m to the north; the Main Tower 102.8 m and the two west towers about 82 m (Wikipedia). Everything else (nave 28 m
-  wide, choir, apse, the transept's position, flying buttresses, the Old Royal Palace and the Vladislav Hall, St George's
-  Basilica, the Theresian wings, the Matthias Gate, the Powder Tower and the east block) is a block in about its real
-  place, sizes estimated; the real building heights are not in the sources. Drawn in real axes and mirrored (to_game_axes),
-  then moved so the middle of its bounds is on the origin; the [location] is moved the same way (origin_at).
+- Prague Castle (#1682), a site in eight pieces, each built on its OSM outline (read 25 December 2026) in the axes of the castle's
+  outline (way 1568419131: 558.3 by 183.5 m, its long axis bearing 70.8 degrees, +Z east): the New Royal Palace round the first two
+  courts and along the south front (relation 3367557: height 25, hipped red roofs), St Vitus (way 1568419039 and its building
+  parts, on its own axis, 69.4 degrees), the Old Royal Palace with All Saints' (way 1568419129), St George's (way 1568419057 and
+  relation 28652), the Rosenberg (28649) and Lobkowicz (3367881) palaces, the Golden Lane with the White Tower, Daliborka, the
+  Burgrave's House and the Black Tower (36 m), and the Powder Tower (35 m) with Vikarska Street. They replace the one model of
+  before, whose ring of fourteen towers was invented and whose blocks stood only about in their places. Ranges are drawn as straight
+  pieces of the outline with even rows of windows; a height without an OSM tag follows its storeys, an estimate, as are the
+  window counts, the paving and the colours not tagged. The castle stands level here: the real courts step down to the east.
+  St Vitus: 124 by 60 m, west towers 82 m, vault 33 m (Wikipedia); the great south tower 102.8 m (English Wikipedia; Czech Wikipedia
+  has 96.6 and OSM 99); ridge 54 m, chapels, buttress lines 7.2 m apart and flyers from the OSM building parts. Its helm, tracery,
+  portals and the mosaic over the Golden Gate are stylised.
+  Stages (#1667): today's from September 1929, when the finished cathedral was opened to the public (28 September 1929; it had
+  been consecrated again on 12 May). The stage of 1899: the west front with its two towers was complete by 1892 (celebrated on 15
+  October 1892: virtualni.praha.eu, "Cathedral of St Vitus"), and the west front, nave and crossing were built from 1872 to 1899
+  under Josef Mocker (Prague Castle Archive); when he died on 16 January 1899 the towers, nave and transept stood, without vaults and
+  window tracery, the buttresses unfinished and an iron roof frame going up (Czech Wikipedia on the cathedral; all read 25 December
+  2026). So it was not a choir and one tower alone in 1900. How far the frame had come, the scaffolds, and the height of the
+  unfinished buttresses are estimates. The obelisk of 1928 is drawn with the finished cathedral, so it is not there in 1899.
+  Prices are estimates. The visitors and jobs of the old model are shared among the pieces.
 - Charles Bridge, Prague: 515.8 m long, 9.5 m wide (nearly 10), 16 arches, 13 m of clearance (Wikipedia; the OSM way
   119016167, which carries no towers, is 502.6 by 33 m, its axis bearing 103 degrees: that is the heading, +Z to the Old Town).
   30 statues, 15 a side (Wikipedia). Stylised or from memory: the arches' spans (16.6 m at the ends to 23.4 m in the middle
@@ -42,6 +53,14 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   stylised: the deck 9 m above the river, the pylons' height (48 m: memory), their gate shape, the chains' sag and their
   two-per-side layout, the lions' size, the lamps. The speed limit (30 km/h) is an estimate. Symmetric about its centre
   line, no mirror.
+  Stages (#1667; Hungarian Wikipedia, "Szechenyi lanchid", read 25 December 2026): opened 20 November 1849 with a shallow
+  deck, a hanger every 1.8 m, chain plates 26 cm high, wood-block paving and no stiffening girder: only timber trusses of
+  St Andrew's crosses, the railing itself. Closed on 3 February 1914, all its iron replaced (steel girders, hangers every
+  3.6 m, plates 36 cm high) on the old piers and in the old form, opened again on 27 November 1915; blown up on 18 January
+  1945; opened again on 20 November 1949 in the form of 1915, with 76 per cent of the old chains. So the bridge of 1849 has a
+  model of its own (chain_bridge_of, first=True), and those of 1915 and 1949 share today's: the carriageway through the
+  pylons grew only from 5.4 to 6.45 m in 1949, which does not show here. No source gives the first deck's whole width: it
+  is drawn as wide as today's, with the same deck ends. The prices are estimates.
 - Most SNP, Bratislava (1972): 430.8 m, a 303 m main span, a pylon 84.6 m above the ground (95 m above the mean Danube,
   Wikipedia and OSM way 378574918), a deck 21 m wide with four road lanes, the UFO 25.8 m across (the OSM outline). The
   bridge's axis, from the OSM lines of the Most SNP, bears 177.1 degrees to Petrzalka, where the pylon stands; the 303 m span
@@ -84,6 +103,10 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   tower is centred on its footprint's bounds (centre_bounds). Broadcast (Wikipedia): FM (Radio Belgrade on three
   frequencies, Hit FM, Karolina: five stations) and three DVB-T2 multiplexes. Stylised or estimated: the legs' and shaft's
   sizes, the gallery's width, the mast's lattice. [attraction]: the hours, ticket and capacity are estimates.
+  Stages (#1667): the first tower, built 1961 to 1965, 202.87 m (srbija.gov.rs), destroyed on 29 April 1999 (English
+  Wikipedia), and today's, built after the same design and opened on 21 April 2010; both read 25 December 2026. They differ
+  by the mast's 1.8 m, so avala_tower() draws either. The new tower cost about 13 million US dollars (trend.az); the first
+  one's price and its broadcast are estimates.
 - Gliwice Radio Tower, wooden: 111 or 112 m (the OSM way 89954086 and Wikipedia say 112; docs/LANDMARKS.md 111), four
   platforms at 40.4, 55.3, 80 and 109.7 m, the top platform 2.13 m square (Wikipedia), impregnated larch with brass joints.
   The base's width (8 m) and the bracing's layout are estimates (the OSM outline, 22 m square, is wider than the lattice and
@@ -123,6 +146,11 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   underside follows the bent walkway ([x, z, underside] points, issue #591) at 2.85 m above the water (the yokes' cross beams,
   an estimate), 4.6 m wide, 4.75 m deep to the ridge; the pile yokes are not solids. [attraction]: free and always open, capacity and stay
   estimates.
+  Stages (#1667; German Wikipedia and swissinfo.ch, read 25 December 2026): the bridge was last shortened, by a few metres at the
+  right bank, about 1897 and 1898, and not since, so what stood until the fire of the night of 17 to 18 August 1993 shares
+  today's model. The fire took the middle, about two thirds by one account; the two bridge heads and the Wasserturm were
+  saved. That loss has a model of its own (kapell_real, burnt=True); where the standing ends stop is an estimate. Rebuilt for
+  3.4 million Swiss francs and opened again on 14 April 1994.
 - Grande Dixence Dam, Valais, no. 97. English Wikipedia (read 8 December 2026): a concrete gravity dam, 285 m high, the crest 700 m
   long and 15 m wide at 2,365 m above the sea, 200 m thick at the base, 6 million m3 of concrete, built 1950 to 1961,
   commissioned 1965; the Lac des Dix holds 400 million m3. The OSM way 26306915 (waterway=dam, height=285, concrete) outlines
@@ -149,7 +177,7 @@ are placed on the towers as in the Spanish pack; none was verified on site.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north: the Parliament's river front (96), the
 Chain Bridge's axis from Buda to Pest (73.9), the Charles Bridge's axis to the Old Town (103), Most SNP's axis to Petrzalka
-(177.1), the castle's long axis to the east (70.8), St Stephen's west front (305), the palace's front on Marszalkowska (249.9);
+(177.1), the castle's long axis to the east (70.8; its cathedral's choir, 69.4), St Stephen's west front (305), the palace's front on Marszalkowska (249.9);
 the round or three-fold towers and the Gliwice lattice face north, except the Vitosha tower (0.6, a short side of its outline);
 the Kapellbruecke and the Grande Dixence Dam are drawn in real axes, heading 0.
 
@@ -170,6 +198,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lowpoly  # noqa: E402
 from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -183,6 +212,8 @@ PACK = dict(
     comment="Unique landmarks of Central Europe, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},       # works of several buildings (landmark_blueprints.py)
+    stages={},      # landmarks that changed over time
 )
 
 # Extra asset.toml tables per asset id (after [lights]) and the lights themselves.
@@ -206,13 +237,13 @@ def landmark(id, name, description, real_name, location, broadcast=None, structu
     return wrap
 
 
-def attraction(asset_id, kind, capacity, open_h, close_h, days, ticket, stay, outdoor=False, none=False, note=None):
+def attraction(asset_id, kind, capacity, open_h, close_h, days, ticket, stay, outdoor=False, none=False, note=None, points=None):
     """The [attraction] table (docs/ASSETS.md, Roles); `none` for a landmark closed to visitors."""
     lines = ([f"# {note}"] if note else []) + ["[attraction]"]
     if none:
         lines.append("none = true")
     else:
-        lines += [f'kind = "{kind}"', 'points = "auto"', f"capacity = {capacity}", f"open = {num(open_h)}", f"close = {num(close_h)}",
+        lines += [f'kind = "{kind}"', f'points = {points or chr(34) + "auto" + chr(34)}', f"capacity = {capacity}", f"open = {num(open_h)}", f"close = {num(close_h)}",
                   f'days = "{days}"']
         if ticket:
             lines.append(f"ticket = {num(ticket)}")
@@ -401,6 +432,7 @@ EXTRA[PARLIAMENT_ID] = ""
 # =============================================================================
 
 CHAIN_ID = "szechenyi-chain-bridge"
+CHAIN_1849_ID = "szechenyi-chain-bridge-1849"
 CH_LEN, CH_MAIN = 375.0, 202.0            # Wikipedia: total and main span
 CH_HALF = CH_LEN / 2
 CH_P = CH_MAIN / 2                        # the pylons stand 101 m either side of the middle
@@ -432,38 +464,40 @@ def chain_y(z):
     structure=dict(road_speed_kmh=30),
     storeys=1, jobs=0, basement_levels=0, depth_m=10.0)
 def chain_bridge(m):
-    lights = LIGHTS.setdefault(CHAIN_ID, [])
+    chain_bridge_of(m, CHAIN_ID)
+
+
+@landmark(
+    CHAIN_1849_ID, "Szechenyi Chain Bridge (1849)",
+    "The first permanent bridge between Buda and Pest as William Tierney Clark designed it and Adam Clark built it, opened on 20 "
+    "November 1849: iron chains between two stone gate pylons, a hanger every 1.8 m, and a light deck paved with wood blocks and "
+    "stiffened only by its railings of crossed timbers. All its iron was replaced in 1914 and 1915; the pylons and the lions stayed.",
+    "Szechenyi lanchid",
+    dict(latitude=CHAIN_LAT, longitude=CHAIN_LON, heading_deg=CHAIN_HEADING, osm="way/172699280"),
+    structure=dict(road_speed_kmh=30),
+    storeys=1, jobs=0, basement_levels=0, depth_m=10.0)
+def chain_bridge_1849(m):
+    chain_bridge_of(m, CHAIN_1849_ID, first=True)
+
+
+def chain_bridge_of(m, light_id, first=False):
+    """The bridge since 1915, with its steel stiffening girders; first: the one of 1849 on the same piers and pylons."""
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     hw = CH_WIDTH / 2
+    if first:
+        chain_deck_1849(m, hw)
+        chain_masonry(m, hw, CHAIN_1849_UNDER)
+        chain_iron_1849(m)
+        chain_lamps(m, light_id, hw, 50.0)
+        return
     # The deck: a plate girder and the roadway with a footway each side, as long as the bridge.
     m.box("iron", -hw, hw, CH_DECK - 1.8, CH_DECK - 0.4, -CH_HALF, CH_HALF)
     m.box("asphalt", -4.4, 4.4, CH_DECK - 0.4, CH_DECK, -CH_HALF, CH_HALF)
     for s in (-1, 1):
         m.box("paving", *sorted((s * 4.4, s * hw)), CH_DECK - 0.4, CH_DECK + 0.1, -CH_HALF, CH_HALF)
         m.box("iron", *sorted((s * (hw - 0.1), s * (hw + 0.15))), CH_DECK + 0.1, CH_DECK + 1.2, -CH_HALF, CH_HALF)
-    # The abutments, a stone block each end, and the stone lions on their pedestals.
-    for sz in (-1, 1):
-        zc = sz * (CH_HALF - 5.0)
-        m.box("concrete", -hw - 1.5, hw + 1.5, 0.0, CH_DECK - 1.8, zc - 5.0, zc + 5.0)
-        for sx in (-1, 1):
-            x, z = sx * (hw + 1.2), sz * (CH_HALF - 2.0)
-            m.box("concrete_light", x - 1.3, x + 1.3, 0.0, CH_DECK + 1.0, z - 1.3, z + 1.3)
-            lion_z = z
-            m.box("concrete_dark", x - 0.8, x + 0.8, CH_DECK + 1.0, CH_DECK + 2.0, lion_z - 1.3, lion_z + 1.3)
-            m.box("concrete_dark", x - 0.65, x + 0.65, CH_DECK + 2.0, CH_DECK + 3.0, lion_z - 0.4, lion_z + 0.6)
-    # Piers in the river and the two gate pylons: two stone legs round the roadway and a lintel with a cornice.
-    for sz in (-1, 1):
-        zc = sz * CH_P
-        m.box("concrete", -hw - 1.0, hw + 1.0, 0.0, CH_DECK - 1.8, zc - 4.5, zc + 4.5)
-        for sx in (-1, 1):
-            lo, hi = sorted((sx * 3.4, sx * (hw + 0.5)))
-            m.box("concrete_light", lo, hi, CH_DECK - 1.8, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
-        m.box("concrete_light", -hw - 0.5, hw + 0.5, CH_DECK + 9.0, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
-        m.box("concrete_light", -hw - 0.8, hw + 0.8, CH_PYLON_TOP - 10.0, CH_PYLON_TOP - 7.5, zc - 4.0, zc + 4.0)
-        m.box("concrete_light", -hw - 0.3, hw + 0.3, CH_PYLON_TOP - 7.5, CH_PYLON_TOP - 1.5, zc - 3.0, zc + 3.0)
-        m.box("concrete_dark", -hw - 0.9, hw + 0.9, CH_PYLON_TOP - 1.5, CH_PYLON_TOP, zc - 3.8, zc + 3.8)
-        # the arch's soffit: a slab over the roadway opening
-        m.box("concrete", -3.4, 3.4, CH_DECK + 7.5, CH_DECK + 9.0, zc - 3.4, zc + 3.4)
+    chain_masonry(m, hw, CHAIN_UNDER)
     # Chains (two on each side, one over the other) and hangers.
     def chain(z0, z1, dy):
         for sx in (-1, 1):
@@ -480,24 +514,113 @@ def chain_bridge(m):
             chain(za, zb, dy)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            m.box("concrete", sx * CH_CHAIN_X - 1.0, sx * CH_CHAIN_X + 1.0, 0.0, CH_DECK + 2.4, sz * (CH_HALF - 6.0) - 1.0, sz * (CH_HALF - 6.0) + 1.0)
+            chain_anchor(m, sx, sz)
         for k in range(-47, 48):
             z = k * 4.0
             if abs(z) < CH_P - 2.0 or CH_P + 2.0 < abs(z) < CH_HALF - 8.0:
                 if abs(z) > CH_P + 2.0 and abs(z) < CH_P + 6.0:
                     continue
                 m.box("iron", sx * CH_CHAIN_X - 0.07, sx * CH_CHAIN_X + 0.07, CH_DECK + 0.1, chain_y(z), z - 0.07, z + 0.07)
-    # Lamps on the parapet, every 25 m.
-    for k in range(-7, 8):
+    chain_lamps(m, light_id, hw, 25.0)
+
+
+def chain_anchor(m, sx, sz):
+    m.box("concrete", sx * CH_CHAIN_X - 1.0, sx * CH_CHAIN_X + 1.0, 0.0, CH_DECK + 2.4, sz * (CH_HALF - 6.0) - 1.0, sz * (CH_HALF - 6.0) + 1.0)
+
+
+def chain_lamps(m, light_id, hw, step):
+    """Lamps on the parapet, every `step` metres."""
+    n = int(175.0 / step)
+    for k in range(-n, n + 1):
         for sx in (-1, 1):
-            lamp(CHAIN_ID, m, sx * (hw + 0.0), CH_DECK + 1.2, k * 25.0, 4.5)
+            lamp(light_id, m, sx * (hw + 0.0), CH_DECK + 1.2, k * step, 4.5)
+
+
+def chain_deck_1849(m, hw):
+    """The first deck: shallow iron cross beams, a roadway of wood blocks, and railings of crossed timbers, which were all that
+    spread a load between the hangers."""
+    m.box("iron", -hw, hw, CH_DECK - 0.7, CH_DECK - 0.4, -CH_HALF, CH_HALF)
+    m.box("timber_dark", -4.4, 4.4, CH_DECK - 0.4, CH_DECK, -CH_HALF, CH_HALF)
+    n = int(CH_HALF / 3.6)
+    for k in range(-n, n + 1):
+        m.box("iron", -hw, hw, CH_DECK - 1.0, CH_DECK - 0.7, k * 3.6 - 0.12, k * 3.6 + 0.12)
+    for s in (-1, 1):
+        m.box("timber", *sorted((s * 4.4, s * hw)), CH_DECK - 0.4, CH_DECK + 0.1, -CH_HALF, CH_HALF)
+        x, y0, y1 = s * (hw - 0.1), CH_DECK + 0.1, CH_DECK + 1.75
+        for a, b in ((-CH_HALF, -CH_P - 3.4), (-CH_P + 3.4, CH_P - 3.4), (CH_P + 3.4, CH_HALF)):
+            for y in (y0 + 0.1, y1):
+                m.box("timber", x - 0.13, x + 0.13, y - 0.1, y + 0.1, a, b)
+            bays = round((b - a) / 3.6)
+            for i in range(bays):
+                za, zb = a + 0.1 + (b - a - 0.2) * i / bays, a + 0.1 + (b - a - 0.2) * (i + 1) / bays
+                m.beam("timber", (x, y0, za), (x, y1, zb), 0.17)
+                m.beam("timber", (x, y1, za), (x, y0, zb), 0.17)
+                m.box("timber", x - 0.1, x + 0.1, y0, y1, zb - 0.1, zb + 0.1)
+
+
+def chain_iron_1849(m):
+    """The first chains, two thirds of today's depth, and their hangers every 1.8 m."""
+    ends = CH_HALF - 6.0
+    runs = [[-CH_P + CH_MAIN * k / 24 for k in range(25)], [CH_P, ends], [-CH_P, -ends]]
+    for sx in (-1, 1):
+        x = sx * CH_CHAIN_X
+        for dy in (0.0, 0.8):
+            for zs in runs:
+                for z0, z1 in zip(zs, zs[1:]):
+                    m.beam("iron", (x, chain_y(z0) + dy, z0), (x, chain_y(z1) + dy, z1), 0.38)
+        for sz in (-1, 1):
+            chain_anchor(m, sx, sz)
+        for k in range(-100, 101):
+            z = k * 1.8
+            if abs(z) < CH_P - 3.6 or CH_P + 3.6 < abs(z) < CH_HALF - 8.0:
+                top = chain_y(z)
+                q = [(x + a, y, z + b) for y in (CH_DECK - 0.6, top) for a, b in ((-0.06, -0.05), (0.06, -0.05), (0.0, 0.07))]
+                m.solid("iron", q, [(0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def chain_masonry(m, hw, under):
+    """What has stood since 1849 (the lions since 1852): abutments, piers and pylons; under: the deck's underside."""
+    # The abutments, a stone block each end, and the stone lions on their pedestals.
+    for sz in (-1, 1):
+        zc = sz * (CH_HALF - 5.0)
+        m.box("concrete", -hw - 1.5, hw + 1.5, 0.0, under, zc - 5.0, zc + 5.0)
+        for sx in (-1, 1):
+            x, z = sx * (hw + 1.2), sz * (CH_HALF - 2.0)
+            m.box("concrete_light", x - 1.3, x + 1.3, 0.0, CH_DECK + 1.0, z - 1.3, z + 1.3)
+            lion_z = z
+            m.box("concrete_dark", x - 0.8, x + 0.8, CH_DECK + 1.0, CH_DECK + 2.0, lion_z - 1.3, lion_z + 1.3)
+            m.box("concrete_dark", x - 0.65, x + 0.65, CH_DECK + 2.0, CH_DECK + 3.0, lion_z - 0.4, lion_z + 0.6)
+    # Piers in the river and the two gate pylons: two stone legs round the roadway and a lintel with a cornice.
+    for sz in (-1, 1):
+        zc = sz * CH_P
+        m.box("concrete", -hw - 1.0, hw + 1.0, 0.0, under, zc - 4.5, zc + 4.5)
+        for sx in (-1, 1):
+            lo, hi = sorted((sx * 3.4, sx * (hw + 0.5)))
+            m.box("concrete_light", lo, hi, CH_DECK - 1.8, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
+        m.box("concrete_light", -hw - 0.5, hw + 0.5, CH_DECK + 9.0, CH_PYLON_TOP - 10.0, zc - 3.4, zc + 3.4)
+        m.box("concrete_light", -hw - 0.8, hw + 0.8, CH_PYLON_TOP - 10.0, CH_PYLON_TOP - 7.5, zc - 4.0, zc + 4.0)
+        m.box("concrete_light", -hw - 0.3, hw + 0.3, CH_PYLON_TOP - 7.5, CH_PYLON_TOP - 1.5, zc - 3.0, zc + 3.0)
+        m.box("concrete_dark", -hw - 0.9, hw + 0.9, CH_PYLON_TOP - 1.5, CH_PYLON_TOP, zc - 3.8, zc + 3.8)
+        # the arch's soffit: a slab over the roadway opening
+        m.box("concrete", -3.4, 3.4, CH_DECK + 7.5, CH_DECK + 9.0, zc - 3.4, zc + 3.4)
 
 
 CHAIN_UNDER = CH_DECK - 1.8
-EXTRA[CHAIN_ID] = (
-    deck_table("road", [(0.0, CH_DECK, -CH_HALF), (0.0, CH_DECK, CH_HALF)], network="road", preset="core.local-street", lanes=[1, 1], lane_width_m=3.5)
-    + "\n" + clearance_table([(0.0, -CH_P, 8.8, 4.5, CH_PYLON_TOP), (0.0, CH_P, 8.8, 4.5, CH_PYLON_TOP)],
-                             [(-CH_HALF, CHAIN_UNDER), (CH_HALF, CHAIN_UNDER)], CH_WIDTH / 2, 11.0))
+CHAIN_1849_UNDER = CH_DECK - 1.0
+for chain_id, chain_under in ((CHAIN_ID, CHAIN_UNDER), (CHAIN_1849_ID, CHAIN_1849_UNDER)):
+    EXTRA[chain_id] = (
+        deck_table("road", [(0.0, CH_DECK, -CH_HALF), (0.0, CH_DECK, CH_HALF)], network="road", preset="core.local-street", lanes=[1, 1], lane_width_m=3.5)
+        + "\n" + clearance_table([(0.0, -CH_P, 8.8, 4.5, CH_PYLON_TOP), (0.0, CH_P, 8.8, 4.5, CH_PYLON_TOP)],
+                                 [(-CH_HALF, chain_under), (CH_HALF, chain_under)], CH_WIDTH / 2, 11.0))
+PACK["stages"][CHAIN_ID] = {
+    "upgrade": 75,                                       # new girders and a quarter of the chains on the old piers
+    "earlier": [
+        {"id": CHAIN_1849_ID, "pieces": [CHAIN_1849_ID], "since": "1849-11", "price": 110},
+        {"id": "szechenyi-chain-bridge-1915", "pieces": [CHAIN_ID], "since": "1915-11", "until": "1945-01", "price": 120, "upgrade": 60,
+         "name": "Szechenyi Chain Bridge (1915)",
+         "description": "The Chain Bridge with its new steel, opened on 27 November 1915: heavier chains, fewer hangers and girders that keep "
+                        "the deck stiff, between the stone pylons of 1849. It was blown up on 18 January 1945 and opened again in this "
+                        "form in 1949."}]}
 
 
 # =============================================================================
@@ -783,6 +906,8 @@ attraction(KAMZIK_ID, "other", 0, 0, 0, "daily", 0, 0, none=True,
 
 AVALA_ID = "avala-tower"
 AVALA_H = 204.68
+AVALA_1965_ID = "avala-tower-1965"
+AVALA_1965_H = 202.87             # the Serbian government on the rebuilding (srbija.gov.rs)
 
 
 def tri(r, rot=0.0):
@@ -800,7 +925,25 @@ def tri(r, rot=0.0):
     broadcast=dict(antenna_height_m=196.0, tv_range_km=70.0, tv_channels=3, radio_range_km=70.0, radio_stations=5),
     storeys=8, jobs=25, basement_levels=1, depth_m=8.0)
 def avala(m):
-    lights = LIGHTS.setdefault(AVALA_ID, [])
+    avala_tower(m, AVALA_ID, AVALA_H)
+
+
+@landmark(
+    AVALA_1965_ID, "Avala Tower (1965)",
+    "The first television tower on Avala hill above Belgrade, finished in 1965 after a design by Uglješa Bogunovic: a concrete "
+    "shaft of triangular plan on three legs, a glazed viewing gallery between about 102 and 135 m and a steel mast, 202.87 m in all. "
+    "It carried Belgrade's television until bombs brought it down on 29 April 1999.",
+    "Avalski toranj",
+    dict(latitude=AVALA_LAT, longitude=AVALA_LON, heading_deg=0.0, osm=AVALA_OSM),
+    broadcast=dict(antenna_height_m=194.0, tv_range_km=70.0, tv_channels=3, radio_range_km=70.0, radio_stations=3),
+    storeys=8, jobs=25, basement_levels=1, depth_m=8.0)
+def avala_1965(m):
+    avala_tower(m, AVALA_1965_ID, AVALA_1965_H)
+
+
+def avala_tower(m, light_id, height):
+    """Either tower: they differ in their height alone, which is the mast's."""
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     # The tripod: three legs from a ring of radius 13 m (estimate) to the shaft at 62 m, tied by triangular girdles.
     feet = tri(9.0, math.pi / 2)
@@ -838,18 +981,24 @@ def avala(m):
             j = (i + 1) % 3
             m.beam("steel", (p1[i][0], y1, p1[i][1]), (p1[j][0], y1, p1[j][1]), 0.22)
             m.beam("steel", (p0[i][0], y0, p0[i][1]), (p1[j][0], y1, p1[j][1]), 0.18)
-    banded(m, 0, 0, 170.0, 200.0, 0.8, 4, seg=8)
-    m.frustum("steel", 0, 0, 0.4, 0.0, 200.0, AVALA_H, seg=6)
+    tube = round(height - 4.68, 2)
+    banded(m, 0, 0, 170.0, tube, 0.8, 4, seg=8)
+    m.frustum("steel", 0, 0, 0.4, 0.0, tube, height, seg=6)
     dishes(m, 150.0, 2.0, 3, 2.0)
     for y in (136.65, 170.0):
-        beacon(AVALA_ID, m, 0.0, y, 1.0)
-    beacon(AVALA_ID, m, 0.0, AVALA_H - 1.0, 0.0)
-    centre_bounds(m, AVALA_ID)
+        beacon(light_id, m, 0.0, y, 1.0)
+    beacon(light_id, m, 0.0, height - 1.0, 0.0)
+    centre_bounds(m, light_id)
 
 
 attraction(AVALA_ID, "landmark", 400, 10, 22, "daily", 4, 45,
            note="The gallery reopened with the rebuilt tower in 2010. The hours, the ticket (4 euros, about 470 dinars) and the capacity are "
                 "estimates: no source for them was found.")
+attraction(AVALA_1965_ID, "landmark", 400, 10, 22, "daily", 4, 45,
+           note="The first tower had the same gallery. The hours, the ticket and the capacity are the present tower's, estimates.")
+PACK["stages"][AVALA_ID] = {
+    "upgrade": 24,                                       # nothing stood: the whole tower again
+    "earlier": [{"id": AVALA_1965_ID, "pieces": [AVALA_1965_ID], "since": "1965", "until": "1999-04", "price": 23}]}
 
 
 # =============================================================================
@@ -1097,19 +1246,24 @@ attraction(STEPHANS_ID, "landmark", 6000, 6, 22, "daily", 0, 45,
 # Prague Castle and St Vitus Cathedral
 # =============================================================================
 #
-# Drawn in real-world axes about the middle of the OSM outline's smallest enclosing rectangle (+Z along its long axis,
-# to the east, the heading; +X a right angle clockwise from it, so the south side), mirrored for the game, then moved so
-# the middle of its bounds is on its origin. Points below are (z, x) metres from that middle.
+# A site in eight pieces, each drawn from its OSM outline in real axes about CASTLE_OSM, the middle of the outline's smallest enclosing
+# rectangle (+Z along its long axis, to the east, the heading; +X a right angle clockwise from it, so the south side), then mirrored
+# and moved to the middle of its bounds (finish). Corners of ranges are written (z, x), as the plan was read. The cathedral has its own axes.
 
 CASTLE_ID = "prague-castle"
 CASTLE_HEADING = 70.8
-CASTLE_OSM = (50.0908630, 14.4017330)
-# The outer outline of the castle (OSM way 1568419131, 340 points), simplified to 28 with Douglas-Peucker at 8 m.
-CASTLE_RING = [(259.0, 8.9), (59.6, 37.3), (-7.8, 61.8), (-22.5, 55.6), (-22.1, 64.7), (-36.9, 64.9), (-35.3, 44.4), (-127.2, 91.7),
-               (-195.5, 68.3), (-261.7, 80.5), (-279.1, 1.0), (-244.8, -7.0), (-250.5, -66.1), (-260.5, -65.9), (-248.6, -91.6),
-               (-97.6, -79.1), (-70.3, -91.7), (-62.4, -80.9), (-77.7, -70.0), (13.7, -76.0), (12.3, -57.7), (38.2, -52.1),
-               (37.1, -77.1), (131.2, -62.2), (148.3, -79.2), (259.9, -68.8), (262.6, -16.2), (279.1, -16.9)]
-VITUS_ZX = (-77.1, -25.1)                 # the cathedral's middle (OSM way 1568419039: 125.3 by 59.5 m, its axis 1.4 degrees from the castle's)
+CASTLE_OSM = (50.0908630, 14.4017330)     # the middle of the OSM outline's smallest enclosing rectangle (way 1568419131)
+VITUS_ID, VITUS_1899_ID = "prague-castle-st-vitus", "prague-castle-st-vitus-1899"
+VITUS_OSM, VITUS_HEADING = (50.0907700, 14.4007900), 69.4      # the cathedral's own axes: 1.4 degrees from the castle's
+lowpoly.MATERIALS.update({
+    "pc_stone": (0.64, 0.57, 0.47, 0.0, 0.95),         # the cathedral's newer half
+    "pc_stone_old": (0.50, 0.44, 0.36, 0.0, 0.95),     # its sandstone of the 14th century, dark with age
+    "pc_slate": (0.37, 0.38, 0.42, 0.0, 0.7),
+    "pc_gold": (0.83, 0.64, 0.24, 0.5, 0.4),
+    "pc_george": (0.66, 0.27, 0.18, 0.0, 0.9),         # St George's red Baroque front
+    "pc_rosenberg": (0.80, 0.86, 0.77, 0.0, 0.9),      # the Rosenberg Palace's pale green (OSM building:colour #DBF4E0)
+    "pc_oculus": (0.13, 0.17, 0.30, 0.0, 0.5),         # clock faces
+})
 
 
 def obox(m, mat, cx, cz, hw, hd, deg, y0, y1):
@@ -1126,109 +1280,898 @@ def wall_between(m, mat, a, b, t, y0, y1):
     poly_prism(m, mat, [(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)], y0, y1)
 
 
-# =============================================================================
-# Sagrada Família
-# =============================================================================
+def pane(m, mat, p, t, n, w, y0, y1, head="flat", proud=0.07):
+    """One flat opening on a wall: p its foot's middle on the wall (x, z), t along the wall, n outward (unit vectors). head: flat,
+    round or pointed, all of the opening w wide from y0 to y1."""
+    h = w / 2
+    if head == "flat":
+        shape = [(-h, y0), (h, y0), (h, y1), (-h, y1)]
+    elif head == "round":
+        shape = [(-h, y0), (h, y0)] + [(h * math.cos(a), y1 - h + h * math.sin(a)) for a in (0.0, math.pi / 4, math.pi / 2, 3 * math.pi / 4, math.pi)]
+    else:
+        s = y1 - 0.95 * w
+        shape = [(-h, y0), (h, y0), (h, s), (0.62 * h, s + 0.55 * w), (0.0, y1), (-0.62 * h, s + 0.55 * w), (-h, s)]
+    m.face(mat, [(p[0] + t[0] * u + n[0] * proud, y, p[1] + t[1] * u + n[1] * proud) for u, y in shape], (p[0] - n[0], (y0 + y1) / 2, p[1] - n[1]))
 
 
+def traceried(m, trim, p, t, n, w, y0, y1, lights=3, proud=0.07):
+    """A pointed Gothic window with its stone mullions and a bar where its tracery starts."""
+    pane(m, "window", p, t, n, w, y0, y1, "pointed", proud)
+    top = y1 - 0.62 * w
+    for k in range(1, lights):
+        u = -w / 2 + w * k / lights
+        pane(m, trim, (p[0] + t[0] * u, p[1] + t[1] * u), t, n, 0.24, y0, top, "flat", proud + 0.06)
+    pane(m, trim, p, t, n, w * 0.94, top, top + 0.35, "flat", proud + 0.06)
 
-def castle_real(m):
-    wall, roof = "concrete_light", "slate"
-    # The outer wall and its towers.
-    n = len(CASTLE_RING)
-    for i in range(n):
-        (za, xa), (zb, xb) = CASTLE_RING[i], CASTLE_RING[(i + 1) % n]
-        wall_between(m, "concrete", (xa, za), (xb, zb), 3.0, 0.0, 11.0)
-        wall_between(m, "concrete_dark", (xa, za), (xb, zb), 3.6, 11.0, 12.0)
-        if i % 2 == 0:
-            m.frustum("concrete", xa, za, 5.0, 4.6, 0.0, 19.0, seg=8)
-            m.frustum(roof, xa, za, 6.0, 0.0, 19.0, 28.0, seg=8)
-    zc, xc = VITUS_ZX
-    # St Vitus: the nave and aisles (28 m), the choir (24 m) and the apse at the east end, roofs of green copper.
-    z_w, z_e = zc - 62.6, zc + 62.6
-    m.box(wall, xc - 14.0, xc + 14.0, 0.0, 24.0, z_w, z_w + 80.0)
-    m.gable_roof("copper_green", xc - 14.4, xc + 14.4, z_w, z_w + 80.0, 24.0, 14.0, along="z")
-    m.box(wall, xc - 12.0, xc + 12.0, 0.0, 24.0, z_w + 80.0, z_e - 12.0)
-    m.gable_roof("copper_green", xc - 12.4, xc + 12.4, z_w + 80.0, z_e - 12.0, 24.0, 12.0, along="z")
-    m.frustum(wall, xc, z_e - 12.0, 12.0, 12.0, 0.0, 24.0, seg=10)
-    m.frustum("copper_green", xc, z_e - 12.0, 12.4, 0.0, 24.0, 36.0, seg=10)
-    zt = z_w + 80.0 - 14.0                                       # the transept
-    m.box(wall, xc - 30.0, xc + 30.0, 0.0, 24.0, zt - 11.0, zt + 11.0)
-    m.gable_roof("copper_green", xc - 30.4, xc + 30.4, zt - 11.4, zt + 11.4, 24.0, 12.0, along="x")
-    for side in (-1, 1):                                          # flying buttresses and their piers
-        for k in range(10):
-            z = z_w + 6.0 + k * 11.0
-            if abs(z - zt) < 13.0:
+
+def disc(m, mat, p, t, n, r, y, proud=0.07, seg=12):
+    m.face(mat, [(p[0] + t[0] * r * math.cos(2 * math.pi * i / seg) + n[0] * proud, y + r * math.sin(2 * math.pi * i / seg),
+                  p[1] + t[1] * r * math.cos(2 * math.pi * i / seg) + n[1] * proud) for i in range(seg)], (p[0] - n[0], y, p[1] - n[1]))
+
+
+def edge(a, b, inside):
+    """The unit vector from a to b, the outward normal (away from the point inside) and the length."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dz)
+    t = (dx / ln, dz / ln)
+    n = (t[1], -t[0])
+    if n[0] * (inside[0] - a[0]) + n[1] * (inside[1] - a[1]) > 0:
+        n = (-n[0], -n[1])
+    return t, n, ln
+
+
+def pane_row(m, mat, a, b, inside, levels, w, step, margin=1.6, head="flat", proud=0.07):
+    """Rows of openings along the wall from a to b (x, z), evenly `step` metres apart or a little less."""
+    t, n, ln = edge(a, b, inside)
+    count = max(1, int((ln - 2 * margin) / step) + 1)
+    for k in range(count):
+        u = ln / 2 if count == 1 else margin + (ln - 2 * margin) * k / (count - 1)
+        for y0, y1 in levels:
+            pane(m, mat, (a[0] + t[0] * u, a[1] + t[1] * u), t, n, w, y0, y1, head, proud)
+
+
+def wing(m, quad, eave, rise, wall="render_cream", roof="terracotta", levels=(), sides="ac", hips=(0.0, 0.0), w=1.4, step=4.2, over=0.5, trim=True, y0=0.0,
+         head="flat"):
+    """A range of a building on four corners [A, B, C, D], each (z, x) in the castle's axes: its ridge runs from the middle of D-A to
+    that of B-C, pulled in by the hips. sides: which walls have windows: a (A-B), b (B-C), c (C-D), d (D-A)."""
+    q = [(x, z) for z, x in quad]
+    mid = (math.fsum(p[0] for p in q) / 4, math.fsum(p[1] for p in q) / 4)
+    poly_prism(m, wall, q, y0, eave)
+    if trim:
+        poly_prism(m, "trim_white", q, eave - 0.45, eave + 0.05, grow=0.22)
+    for name, i in (("a", 0), ("b", 1), ("c", 2), ("d", 3)):
+        if name in sides and levels:
+            pane_row(m, "window", q[i], q[(i + 1) % 4], mid, levels, w, step, head=head)
+    if rise <= 0:
+        return
+    out = []
+    for i in range(4):
+        (px, pz), (ax, az), (bx, bz) = q[i], q[i - 1], q[(i + 1) % 4]
+        la, lb = math.hypot(px - ax, pz - az), math.hypot(px - bx, pz - bz)
+        out.append((px + over * ((px - ax) / la + (px - bx) / lb), pz + over * ((pz - az) / la + (pz - bz) / lb)))
+    r0 = ((out[3][0] + out[0][0]) / 2, (out[3][1] + out[0][1]) / 2)
+    r1 = ((out[1][0] + out[2][0]) / 2, (out[1][1] + out[2][1]) / 2)
+    ln = math.hypot(r1[0] - r0[0], r1[1] - r0[1])
+    fx, fz = (r1[0] - r0[0]) / ln, (r1[1] - r0[1]) / ln
+    r0, r1 = (r0[0] + fx * hips[0], r0[1] + fz * hips[0]), (r1[0] - fx * hips[1], r1[1] - fz * hips[1])
+    p = [(x, eave + 0.05, z) for x, z in out] + [(r0[0], eave + rise, r0[1]), (r1[0], eave + rise, r1[1])]
+    m.solid(roof, p, [(0, 1, 2, 3), (0, 1, 5, 4), (2, 3, 4, 5), (3, 0, 4), (1, 2, 5)])
+
+
+def paved(m, *quads, mat="paving"):
+    for quad in quads:
+        poly_prism(m, mat, [(x, z) for z, x in quad], 0.0, 0.08)
+
+
+def paved_at(m, y, quad, mat="paving"):
+    poly_prism(m, mat, [(x, z) for z, x in quad], y, y + 0.1)
+
+
+def ngon(cx, cz, r, n, turn=0.0):
+    """The corners of a regular polygon, one side's middle at `turn` radians from +Z towards +X."""
+    return [(cx + r * math.sin(turn + math.pi / n + 2 * math.pi * k / n), cz + r * math.cos(turn + math.pi / n + 2 * math.pi * k / n)) for k in range(n)]
+
+
+def cap(m, mat, ring, y0, apex, y1):
+    """A pyramid over any convex ring of corners."""
+    n = len(ring)
+    m.solid(mat, [(x, y0, z) for x, z in ring] + [(apex[0], y1, apex[1])], [tuple(range(n))] + [(i, (i + 1) % n, n) for i in range(n)])
+
+
+def turned_profile(m, mat, cx, cz, profile, seg=8):
+    """Stacked frusta through a profile of (radius, height)."""
+    for (r0, y0), (r1, y1) in zip(profile, profile[1:]):
+        m.frustum(mat, cx, cz, r0, r1, y0, y1, seg=seg)
+
+
+# --- the New Royal Palace: the ranges round the first two courtyards and along the south front -------------------------------
+
+PALACE_LEVELS = ((2.2, 5.2), (8.0, 11.2), (13.6, 16.0))
+
+
+def palace_real(m):
+    lv = PALACE_LEVELS
+    # The honour court, open to the west: two ranges with their end pavilions.
+    wing(m, [(-266.0, -2.0), (-244.5, -7.0), (-243.0, 3.0), (-264.0, 6.5)], 17.0, 5.5, levels=lv, hips=(0.0, 0.0))
+    wing(m, [(-278.8, 1.0), (-265.0, -2.2), (-262.0, 13.4), (-275.3, 16.5)], 18.0, 7.0, levels=lv, sides="acdb", hips=(6.0, 6.0))
+    wing(m, [(-250.5, 68.3), (-230.0, 62.0), (-229.0, 77.4), (-249.0, 77.4)], 17.0, 5.5, levels=lv)
+    wing(m, [(-265.4, 64.5), (-252.0, 61.3), (-248.4, 77.3), (-261.5, 80.4)], 18.0, 7.0, levels=lv, sides="acdb", hips=(6.0, 6.0))
+    # The range between the first and the second court, bent twice, with the Matthias Gate in its west front.
+    wing(m, [(-250.8, -76.0), (-244.5, -7.0), (-228.4, -7.0), (-235.5, -76.0)], 18.0, 7.0, levels=lv)
+    wing(m, [(-244.5, -7.0), (-239.0, 19.0), (-225.8, 19.0), (-228.4, -7.0)], 18.0, 7.0, levels=lv)
+    wing(m, [(-239.0, 19.0), (-229.8, 62.0), (-221.5, 62.0), (-225.8, 19.0)], 18.0, 7.0, levels=lv)
+    m.box("concrete_light", 25.0, 38.5, 0.0, 12.5, -239.8, -234.5)
+    m.box("concrete_light", 24.4, 39.1, 12.5, 13.6, -240.3, -234.5)
+    m.solid("concrete_light", [(27.0, 13.6, -240.0), (36.5, 13.6, -240.0), (31.75, 16.6, -240.0), (27.0, 13.6, -236.0), (36.5, 13.6, -236.0),
+                               (31.75, 16.6, -236.0)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    west = ((1.0, 0.0), (0.0, -1.0))
+    pane(m, "door", (31.75, -239.8), *west, 4.6, 0.0, 8.4, "round")
+    for x in (26.8, 36.7):
+        pane(m, "door", (x, -239.8), *west, 1.9, 0.0, 4.6)
+    pane(m, "pc_gold", (31.75, -240.3), *west, 5.4, 12.75, 13.35)
+    for x in (25.7, 28.1, 35.4, 37.8):
+        m.box("trim_white", x - 0.45, x + 0.45, 0.0, 12.5, -240.2, -239.8)
+    # The Spanish Hall and the Rudolph Gallery behind it, along the Deer Moat, and the way out to the north.
+    wing(m, [(-248.3, -91.4), (-184.0, -81.8), (-184.5, -69.0), (-249.4, -75.5)], 19.0, 7.0, levels=((3.0, 6.0), (9.5, 16.0)), sides="abd", hips=(6.0, 5.0),
+         w=1.8, step=5.4)
+    wing(m, [(-236.0, -74.8), (-184.5, -69.2), (-182.0, -54.0), (-233.0, -53.4)], 18.0, 7.0, levels=lv, sides="c")
+    m.box("render_cream", -72.2, -66.0, 0.0, 14.0, -260.0, -250.0)
+    m.pyramid_roof("terracotta", -72.6, -65.6, -260.4, -249.6, 14.0, 5.0)
+    wing(m, [(-185.5, -70.0), (-142.5, -63.8), (-145.0, -44.0), (-182.0, -54.0)], 17.0, 7.5, levels=lv, sides="abc", hips=(0.0, 7.0))
+    # The range between the second and the third court.
+    wing(m, [(-182.0, -54.0), (-180.0, 0.0), (-157.5, 0.0), (-160.6, -46.8)], 18.0, 7.5, levels=lv)
+    wing(m, [(-180.0, 0.0), (-175.6, 32.5), (-155.8, 32.5), (-157.5, 0.0)], 18.0, 7.5, levels=lv)
+    wing(m, [(-175.6, 32.5), (-172.0, 64.0), (-154.0, 64.0), (-155.8, 32.5)], 18.0, 7.5, levels=lv, sides="c")
+    # The south front, 200 m of it over the gardens and the Lesser Town, down to the Old Royal Palace.
+    wing(m, [(-230.0, 58.5), (-193.0, 55.5), (-194.5, 68.4), (-230.0, 77.4)], 18.0, 7.0, levels=lv)
+    wing(m, [(-194.0, 48.5), (-147.0, 66.0), (-150.0, 83.8), (-195.3, 68.3)], 18.0, 7.0, levels=lv)
+    wing(m, [(-147.0, 67.0), (-121.0, 72.6), (-127.0, 91.6), (-150.0, 83.8)], 18.0, 7.0, levels=lv, sides="ac")
+    wing(m, [(-121.0, 72.6), (-66.0, 44.5), (-60.0, 63.6), (-127.0, 91.6)], 18.0, 7.0, levels=lv)
+    wing(m, [(-66.5, 44.7), (-52.5, 38.0), (-50.0, 49.2), (-60.5, 57.0)], 18.0, 6.0, levels=lv)
+    # A porch with columns on the south front's bend (stylised), as the Theresian Wing has towards the third court.
+    m.box("trim_white", 68.4, 70.4, 0.0, 6.0, -139.0, -131.0)
+    # The chapel of the Holy Cross in the second court.
+    poly_prism(m, "render_cream", [(18.0, -195.2), (47.8, -193.0), (46.6, -180.2), (18.0, -183.2)], 0.0, 13.0)
+    m.frustum("render_cream", 20.0, -189.2, 6.1, 6.1, 0.0, 13.0, seg=12)
+    poly_prism(m, "trim_white", [(18.0, -195.2), (47.8, -193.0), (46.6, -180.2), (18.0, -183.2)], 12.5, 13.1, grow=0.25)
+    m.solid("copper_green", [(19.0, 13.1, -195.4), (48.0, 13.1, -193.2), (46.8, 13.1, -180.0), (19.0, 13.1, -183.0), (25.0, 20.0, -189.0), (42.0, 20.0, -187.6)],
+            [(0, 1, 2, 3), (0, 1, 5, 4), (2, 3, 4, 5), (3, 0, 4), (1, 2, 5)])
+    m.frustum("copper_green", 20.0, -189.2, 6.4, 0.0, 13.1, 19.0, seg=12)
+    turned_profile(m, "copper_green", 31.0, -188.5, [(1.5, 18.5), (1.5, 23.5), (2.0, 24.2), (0.9, 26.5), (0.0, 29.0)], seg=8)
+    pane_row(m, "window", (20.0, -195.0), (46.0, -193.1), (30.0, -188.0), ((4.0, 10.0),), 1.8, 5.5, head="round")
+    # The Old Provost's Residence beside the cathedral.
+    wing(m, [(-139.6, -4.8), (-121.0, -4.2), (-118.4, 17.0), (-138.3, 17.8)], 12.0, 6.5, wall="whitewash", levels=((2.0, 4.4), (7.0, 9.6)), sides="abcd",
+         hips=(7.0, 7.0), step=3.6)
+    # Kohl's fountain in the second court.
+    m.frustum("concrete", -2.0, -205.0, 4.6, 4.6, 0.0, 1.1, seg=12)
+    m.frustum("water", -2.0, -205.0, 4.1, 4.1, 1.0, 1.15, seg=12)
+    turned_profile(m, "concrete", -2.0, -205.0, [(0.8, 1.1), (0.6, 3.6), (1.9, 4.0), (0.5, 4.3), (0.4, 6.0), (0.0, 7.4)], seg=8)
+    # The grille across the honour court, its piers and the two groups of fighting giants.
+    a, b = (17.5, -275.0), (63.5, -265.8)
+    t, _, ln = edge(a, b, (40.0, -250.0))
+    for k in range(9):
+        u = ln * k / 8
+        x, z = a[0] + t[0] * u, a[1] + t[1] * u
+        big = k in (3, 5)
+        m.cbox("concrete_light", x, z, 1.8 if big else 1.0, 1.8 if big else 1.0, 0.0, 4.2 if big else 3.2)
+        if big:
+            m.frustum("concrete_dark", x, z, 0.9, 0.5, 4.2, 6.4, seg=6)
+            m.ellipsoid("concrete_dark", x, 6.9, z, 0.7, 0.8, 0.9, seg=6, rings=4)
+        elif k not in (0, 8):
+            m.frustum("concrete_light", x, z, 0.4, 0.15, 3.2, 4.4, seg=6)
+    for k in range(int(ln / 0.95)):
+        u = 0.95 * k + 0.4
+        if abs(u - ln / 2) > 2.6:
+            m.box("iron", a[0] + t[0] * u - 0.05, a[0] + t[0] * u + 0.05, 0.0, 2.7, a[1] + t[1] * u - 0.05, a[1] + t[1] * u + 0.05)
+    for lo, hi in ((0.0, ln / 2 - 2.6), (ln / 2 + 2.6, ln)):
+        for y in (0.4, 2.4):
+            m.beam("iron", (a[0] + t[0] * lo, y, a[1] + t[1] * lo), (a[0] + t[0] * hi, y, a[1] + t[1] * hi), 0.12)
+    # The courts' paving.
+    paved(m, [(-275.0, 14.0), (-262.0, 6.0), (-243.0, 1.5), (-239.0, 19.0), (-229.8, 62.0), (-252.0, 63.0), (-265.5, 64.8)],
+          [(-234.0, -54.0), (-181.0, -54.0), (-175.5, 33.0), (-181.0, 56.0), (-222.0, 60.0), (-226.0, 19.0)],
+          [(-161.0, -46.0), (-139.0, -40.0), (-139.0, 73.0), (-147.0, 67.0), (-154.5, 60.0)], [(-139.0, 1.0), (-52.0, 1.0), (-55.0, 38.0), (-121.0, 73.0), (-139.0, 70.0)],
+          [(-139.0, -47.0), (-17.0, -47.0), (-17.0, -5.0), (-42.6, 4.0), (-52.0, 1.0), (-139.0, 1.0)])
+
+
+# --- the cathedral ----------------------------------------------------------------------------------------------------------
+
+VX = -16.7                                 # the vessel's axis, in the cathedral's axes (x to the south, z to the east)
+V_HALF, V_EAVE, V_RIDGE = 5.75, 38.0, 54.0
+V_AISLE, V_OUT = 12.6, 20.4                # the inner aisle and the chapels, metres from the axis
+V_LOW, V_LEAN = 15.5, 20.5                 # the chapels' eaves and where their roofs meet the vessel
+V_APSE = 32.2                              # the centre of the apse
+V_CHOIR = [3.4, 10.6, 17.8, 25.0, 32.2]    # the buttresses' lines, 7.2 m apart
+V_NAVE = [-53.6, -46.3, -39.0, -31.7, -24.4]
+V_TR0, V_TR1 = -17.2, -5.8                 # the transept
+VT_X, VT_Z, VT_HALF = 0.3, -28.2, 7.6      # the great south tower
+
+
+def vitus_pinnacle(m, mat, x, z, y0, y1, r):
+    m.cbox(mat, x, z, 2 * r, 2 * r, y0, y0 + (y1 - y0) * 0.35)
+    m.frustum(mat, x, z, r * 1.7, 0.0, y0 + (y1 - y0) * 0.35, y1, seg=4)
+
+
+def vitus_buttress(m, mat, z, side, full=True, top=24.0):
+    """A pier against the chapels, the one that rises between aisle and chapel, their pinnacles and the double flyers."""
+    x = lambda u: VX + side * u
+    m.box(mat, *sorted((x(V_OUT - 0.4), x(V_OUT + 2.2))), 0.0, top, z - 0.75, z + 0.75)
+    if not full:
+        return
+    vitus_pinnacle(m, mat, x(V_OUT + 0.9), z, top, 32.0, 0.6)
+    m.box(mat, *sorted((x(V_AISLE - 0.7), x(V_AISLE + 0.9))), V_LOW, 33.0, z - 0.65, z + 0.65)
+    vitus_pinnacle(m, mat, x(V_AISLE + 0.1), z, 33.0, 41.0, 0.6)
+    m.beam(mat, (x(V_AISLE), 31.5, z), (x(V_HALF), 36.0, z), 0.8)
+    m.beam(mat, (x(V_AISLE), 25.0, z), (x(V_HALF), 30.0, z), 0.8)
+    m.beam(mat, (x(V_OUT + 0.6), 22.5, z), (x(V_AISLE), 28.5, z), 0.8)
+
+
+def vitus_chapels(m, mat, side, z0, z1, outer=V_OUT, roof="pc_slate"):
+    """The aisle and the chapels of one side from z0 to z1, with their lean-to roof and parapet."""
+    x = lambda u: VX + side * u
+    m.box(mat, *sorted((x(V_HALF), x(outer))), 0.0, V_LOW, z0, z1)
+    p = [(x(V_HALF), V_LOW, z0), (x(outer), V_LOW, z0), (x(V_HALF), V_LEAN, z0), (x(V_HALF), V_LOW, z1), (x(outer), V_LOW, z1), (x(V_HALF), V_LEAN, z1)]
+    m.solid(roof, p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    if outer == V_OUT:
+        m.box(mat, *sorted((x(outer - 0.3), x(outer + 0.25))), V_LOW - 0.5, V_LOW + 1.2, z0, z1)
+
+
+def vitus_bay(m, mat, side, z0, z1, high=True, low=True):
+    """The windows of one bay: the chapel's and the clerestory's."""
+    t, n, z, w = (0.0, 1.0), (float(side), 0.0), (z0 + z1) / 2, z1 - z0
+    if low:
+        traceried(m, mat, (VX + side * V_OUT, z), t, n, min(4.4, w - 2.0), 3.4, 13.6)
+    if high:
+        traceried(m, mat, (VX + side * V_HALF, z), t, n, min(5.2, w - 1.8), 21.8, 36.4, 4)
+
+
+def vitus_spin(a, r, side=0.0):
+    """The point r from the apse's centre at the angle a from the axis, and `side` metres across."""
+    return VX + r * math.sin(a) + side * math.cos(a), V_APSE + r * math.cos(a) - side * math.sin(a)
+
+
+def vitus_chevet(m, mat):
+    """The apse, the ambulatory round it, five radiating chapels and the buttresses between them."""
+    def half(r):
+        return [vitus_spin(math.radians(a), r) for a in (-90, -54, -18, 18, 54, 90)]
+    poly_prism(m, mat, half(V_HALF), 0.0, V_EAVE)
+    poly_prism(m, mat, half(V_AISLE), 0.0, V_LOW)
+    lo, hi = half(V_AISLE), half(V_HALF)
+    m.solid("pc_slate", [(x, V_LOW, z) for x, z in lo] + [(x, V_LEAN, z) for x, z in hi],
+            [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
+    cap(m, "pc_slate", half(V_HALF + 0.4), V_EAVE, (VX, V_APSE), V_RIDGE)
+    for d in (-72, -36, 0, 36, 72):
+        a = math.radians(d)
+        n, t = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a))
+        ap = V_HALF * math.cos(math.radians(18))
+        traceried(m, mat, vitus_spin(a, ap), t, n, 2.6, 21.8, 36.4, 2)
+        cx, cz = vitus_spin(a, 14.6)
+        ring = ngon(cx, cz, 5.0, 8, a)
+        poly_prism(m, mat, ring, 0.0, V_LOW)
+        poly_prism(m, mat, ring, V_LOW - 0.5, V_LOW + 0.6, grow=0.2)
+        cap(m, "pc_slate", ring, V_LOW + 0.6, (cx, cz), V_LOW + 7.5)
+        for turn in (-45, 0, 45):
+            b = a + math.radians(turn)
+            r = 5.0 * math.cos(math.pi / 8)
+            traceried(m, mat, (cx + r * math.sin(b), cz + r * math.cos(b)), (math.cos(b), -math.sin(b)), (math.sin(b), math.cos(b)), 2.2, 3.4, 13.4, 2)
+    for d in (-54, -18, 18, 54):
+        a = math.radians(d)
+        poly_prism(m, mat, [vitus_spin(a, r, s) for r, s in ((17.6, -0.7), (20.2, -0.7), (20.2, 0.7), (17.6, 0.7))], 0.0, 24.0)
+        poly_prism(m, mat, [vitus_spin(a, r, s) for r, s in ((11.9, -0.6), (13.5, -0.6), (13.5, 0.6), (11.9, 0.6))], V_LOW, 33.0)
+        vitus_pinnacle(m, mat, *vitus_spin(a, 18.9), 24.0, 32.0, 0.6)
+        vitus_pinnacle(m, mat, *vitus_spin(a, 12.7), 33.0, 41.0, 0.6)
+        for (r0, y0), (r1, y1) in (((12.6, 31.5), (V_HALF, 36.0)), ((12.6, 25.0), (V_HALF, 30.0)), ((19.0, 22.5), (12.6, 28.5))):
+            (x0, z0), (x1, z1) = vitus_spin(a, r0), vitus_spin(a, r1)
+            m.beam(mat, (x0, y0, z0), (x1, y1, z1), 0.8)
+        vitus_pinnacle(m, mat, *vitus_spin(a, V_HALF + 0.3), V_EAVE, V_EAVE + 5.0, 0.4)
+
+
+def vitus_vessel(m, mat, z0, z1, lines):
+    """The high walls, the roof with its parapets and the pinnacles on them."""
+    m.box(mat, VX - V_HALF, VX + V_HALF, 0.0, V_EAVE, z0, z1)
+    m.gable_roof("pc_slate", VX - V_HALF - 0.4, VX + V_HALF + 0.4, z0, z1, V_EAVE, V_RIDGE - V_EAVE, along="z")
+    for s in (-1, 1):
+        m.box(mat, *sorted((VX + s * (V_HALF + 0.4), VX + s * (V_HALF + 0.8))), V_EAVE - 0.7, V_EAVE + 1.4, z0, z1)
+        for z in lines:
+            vitus_pinnacle(m, mat, VX + s * (V_HALF + 0.6), z, V_EAVE + 1.0, V_EAVE + 5.5, 0.4)
+
+
+def vitus_great_tower(m, mat="pc_stone_old"):
+    """The great south tower: the Gothic shaft, the Renaissance gallery with its four turrets, and the Baroque helm."""
+    x, z, h = VT_X, VT_Z, VT_HALF
+    m.box(mat, x - h, x + h, 0.0, 55.0, z - h, z + h)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.cbox(mat, x + sx * (h - 1.0), z + sz * (h - 1.0), 2.9, 2.9, 0.0, 53.0)
+            tx, tz = x + sx * (h - 1.2), z + sz * (h - 1.2)
+            m.frustum("pc_stone", tx, tz, 1.5, 1.5, 56.4, 63.0, seg=8)
+            turned_profile(m, "copper_green", tx, tz, [(1.8, 63.0), (1.7, 64.6), (0.8, 66.4), (0.5, 67.4), (0.0, 71.5)], seg=8)
+    for y in (16.5, 38.0):
+        m.box(mat, x - h - 0.35, x + h + 0.35, y, y + 0.9, z - h - 0.35, z + h + 0.35)
+    m.box("pc_stone", x - h - 0.9, x + h + 0.9, 55.0, 56.4, z - h - 0.9, z + h + 0.9)
+    for s in (-1, 1):                                                      # the gallery's balustrade
+        m.box("pc_stone", *sorted((x + s * (h + 0.5), x + s * (h + 0.8))), 56.4, 57.5, z - h - 0.8, z + h + 0.8)
+        m.box("pc_stone", x - h - 0.8, x + h + 0.8, 56.4, 57.5, *sorted((z + s * (h + 0.5), z + s * (h + 0.8))))
+    south, west, east, north = ((0.0, 1.0), (1.0, 0.0)), ((1.0, 0.0), (0.0, -1.0)), ((1.0, 0.0), (0.0, 1.0)), ((0.0, 1.0), (-1.0, 0.0))
+    for t, n in (south, west, east, north):
+        px, pz = x + n[0] * h, z + n[1] * h
+        for u in (-2.6, 2.6):
+            pane(m, "window", (px + t[0] * u, pz + t[1] * u), t, n, 2.7, 42.6, 53.0, "pointed")
+        disc(m, "pc_oculus", (px, pz), t, n, 1.5, 40.8, proud=0.09)
+        pane(m, "pc_gold", (px, pz), t, n, 0.2, 40.8, 42.0, proud=0.14)
+    # The great window over the street side, behind its gilded grille.
+    t, n = south
+    p = (x + h, z)
+    pane(m, "window", p, t, n, 6.4, 18.6, 36.8, "pointed")
+    for k in range(1, 8):
+        pane(m, "pc_gold", (p[0], p[1] - 3.2 + 0.8 * k), t, n, 0.16, 18.6, 31.4 + 0.7 * min(k, 8 - k), proud=0.13)
+    for k in range(6):
+        pane(m, "pc_gold", p, t, n, 6.2, 19.6 + 2.3 * k, 19.8 + 2.3 * k, proud=0.13)
+    pane(m, "door", p, t, n, 2.6, 0.0, 5.0, "pointed")
+    # The octagon and the helm: a bell, a lantern, an onion and the lion on the point.
+    ring = ngon(x, z, 6.9, 8)
+    poly_prism(m, "pc_stone", ring, 56.4, 65.6)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        r = 6.9 * math.cos(math.pi / 8)
+        pane(m, "window", (x + r * math.sin(a), z + r * math.cos(a)), (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a)), 2.0, 58.2, 63.8, "round")
+    poly_prism(m, "pc_stone", ngon(x, z, 7.5, 8), 65.6, 66.6)
+    turned_profile(m, "copper_green", x, z, [(7.1, 66.6), (7.5, 69.0), (6.9, 72.0), (5.0, 75.6), (3.1, 78.4), (2.5, 80.0)], seg=8)
+    m.frustum("copper_green", x, z, 2.1, 2.1, 80.0, 86.0, seg=8)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        r = 2.1 * math.cos(math.pi / 8)
+        pane(m, "window", (x + r * math.sin(a), z + r * math.cos(a)), (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a)), 0.8, 81.0, 85.0, "round")
+    turned_profile(m, "copper_green", x, z, [(2.6, 86.0), (2.9, 87.6), (2.0, 90.0), (0.9, 92.6), (0.6, 95.0)], seg=8)
+    m.frustum("pc_gold", x, z, 0.5, 0.0, 95.0, 102.8, seg=6)
+    m.ellipsoid("pc_gold", x, 96.4, z, 0.9, 0.9, 0.9, seg=6, rings=4)
+
+
+def vitus_west_front(m, mat="pc_stone"):
+    """The west front of 1892: two towers with stone spires, the rose, three portals."""
+    west = ((1.0, 0.0), (0.0, -1.0))
+    zc, half = -66.6, 4.6
+    m.box(mat, VX - 6.4, VX + 6.4, 0.0, V_EAVE + 1.0, -70.4, -62.0)
+    g = [(VX - 6.4, V_EAVE + 1.0), (VX + 6.4, V_EAVE + 1.0), (VX, V_RIDGE + 2.2)]
+    m.solid(mat, [(x, y, -70.4) for x, y in g] + [(x, y, -69.2) for x, y in g], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    vitus_pinnacle(m, mat, VX, -69.8, V_RIDGE + 1.4, V_RIDGE + 7.0, 0.45)
+    disc(m, "window", (VX, -70.4), *west, 5.2, 25.6, seg=16)
+    for k in range(6):
+        a = math.pi * k / 6
+        c, s = math.cos(a), math.sin(a)
+        m.face(mat, [(VX + r * c - w * s, 25.6 + r * s + w * c, -70.52) for r, w in ((-5.2, -0.14), (5.2, -0.14), (5.2, 0.14), (-5.2, 0.14))], (VX, 25.6, -60.0))
+    disc(m, mat, (VX, -70.4), *west, 1.0, 25.6, proud=0.17, seg=8)
+    m.box(mat, VX - 6.4, VX + 6.4, 17.2, 18.4, -70.9, -70.4)
+    m.box(mat, VX - 6.4, VX + 6.4, 33.4, 34.4, -70.9, -70.4)
+    for x in (-3.6, 0.0, 3.6):
+        pane(m, "window", (VX + x, -70.4), *west, 1.6, V_EAVE + 2.2, V_EAVE + (9.5 if x == 0.0 else 5.5), "pointed")
+    for u, w, y in ((0.0, 6.0, 10.6), (-10.9, 4.2, 8.0), (10.9, 4.2, 8.0)):
+        # each portal: its gable, the deep arch, the doors under the carved field
+        x, h = VX + u, w / 2 + 0.9
+        zf = -70.4 if u == 0.0 else zc - half
+        m.solid(mat, [(x + a, b, z) for z in (zf, zf - 0.9) for a, b in ((-h, 0.0), (h, 0.0), (h, y - 0.42 * w), (0.0, y + 3.0), (-h, y - 0.42 * w))],
+                [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)])
+        pane(m, "pc_stone_old", (x, zf - 0.9), *west, w, 0.0, y, "pointed")
+        pane(m, "door", (x, zf - 0.9), *west, w * 0.7, 0.0, y * 0.5, proud=0.13)
+    for s in (-1, 1):
+        x = VX + s * 10.9
+        m.cbox(mat, x, zc, 2 * half, 2 * half, 0.0, 46.0)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                m.cbox(mat, x + sx * (half - 0.4), zc + sz * (half - 0.4), 1.6, 1.6, 0.0, 46.6)
+                vitus_pinnacle(m, mat, x + sx * (half - 0.7), zc + sz * (half - 0.7), 46.6, 58.0, 0.75)
+        for y in (17.2, 33.4, 45.2):
+            m.cbox(mat, x, zc, 2 * half + 1.0, 2 * half + 1.0, y, y + 0.9)
+        for t, n in (west, ((0.0, 1.0), (float(s), 0.0))):
+            p = (x + n[0] * half, zc + n[1] * half)
+            traceried(m, mat, p, t, n, 4.2, 19.6, 32.2, 3)
+            for u in (-1.6, 1.6):
+                pane(m, "window", (p[0] + t[0] * u, p[1] + t[1] * u), t, n, 1.9, 35.2, 44.6, "pointed")
+        for u in (-1.6, 1.6):                                             # the towers' backs, over the nave's roofs
+            pane(m, "window", (x + u, zc + half), (1.0, 0.0), (0.0, 1.0), 1.9, 35.2, 44.6, "pointed")
+        ring = ngon(x, zc, 4.2, 8)
+        poly_prism(m, mat, ring, 46.0, 60.0)
+        poly_prism(m, mat, ring, 59.4, 60.4, grow=0.35)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            r = 4.2 * math.cos(math.pi / 8)
+            pane(m, "window", (x + r * math.sin(a), zc + r * math.cos(a)), (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a)), 1.7, 48.0, 58.6, "pointed")
+            vitus_pinnacle(m, mat, x + 4.2 * math.sin(a + math.pi / 8), zc + 4.2 * math.cos(a + math.pi / 8), 60.4, 65.0, 0.3)
+        turned_profile(m, "pc_stone_old", x, zc, [(3.7, 60.4), (2.3, 68.0), (1.15, 75.0), (0.55, 80.0)], seg=8)
+        m.frustum("pc_stone_old", x, zc, 1.0, 0.0, 80.0, 82.4, seg=4)
+
+
+def vitus_transept(m, mat="pc_stone"):
+    """The finished transept: the front of the Golden Gate to the south, its gables, its roof and the fleche over the crossing."""
+    zc, s_end, n_end = (V_TR0 + V_TR1) / 2, VX + 29.4, VX - 21.9
+    m.box(mat, n_end, s_end, 0.0, V_EAVE, V_TR0, V_TR1)
+    m.gable_roof("pc_slate", n_end + 0.5, s_end - 0.5, V_TR0 - 0.35, V_TR1 + 0.35, V_EAVE, V_RIDGE - V_EAVE, along="x")
+    for x, s in ((n_end, -1), (s_end, 1)):
+        t, n = (0.0, 1.0), (float(s), 0.0)
+        g = [(V_TR0, V_EAVE), (V_TR1, V_EAVE), (zc, V_RIDGE + 2.0)]
+        m.solid(mat, [(x, y, z) for z, y in g] + [(x - s * 1.0, y, z) for z, y in g], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        vitus_pinnacle(m, mat, x - s * 0.5, zc, V_RIDGE + 1.2, V_RIDGE + 6.0, 0.45)
+        for z in (V_TR0 + 0.4, V_TR1 - 0.4):
+            m.frustum(mat, x - s * 0.6, z, 1.5, 1.4, 0.0, 44.0, seg=8)
+            m.frustum(mat, x - s * 0.6, z, 1.7, 0.0, 44.0, 53.0, seg=8)
+        for u in (-1.7, 1.7):
+            pane(m, "window", (x, zc + u), t, n, 1.7, V_EAVE + 2.0, V_EAVE + 7.0, "pointed")
+        traceried(m, mat, (x, zc), t, n, 7.4, 17.0 if s > 0 else 9.0, 36.0, 6)
+    # The Golden Gate: three arches under the mosaic of the Last Judgment.
+    t, n = (0.0, 1.0), (1.0, 0.0)
+    m.box("pc_stone_old", s_end, s_end + 2.4, 0.0, 14.2, V_TR0, V_TR1)
+    for u, w, y in ((0.0, 3.0, 8.4), (-3.7, 2.4, 7.4), (3.7, 2.4, 7.4)):
+        pane(m, "door", (s_end + 2.4, zc + u), t, n, w, 0.0, y, "pointed")
+        pane(m, "pc_gold", (s_end + 2.4, zc + u), t, n, w + 0.7, 9.0, 13.2)
+    for z, s in ((V_TR0, -1), (V_TR1, 1)):
+        for u in (-17.6, -13.2, 13.2, 17.6, 25.0) if s > 0 else (-17.6, -13.2):
+            traceried(m, mat, (VX + u, z), (1.0, 0.0), (0.0, float(s)), 3.2, 24.0, 36.0, 2)
+    m.frustum("pc_slate", VX, zc, 2.0, 1.6, V_RIDGE - 3.0, V_RIDGE + 4.0, seg=8)
+    turned_profile(m, "copper_green", VX, zc, [(1.3, V_RIDGE + 4.0), (1.3, V_RIDGE + 8.5), (1.8, V_RIDGE + 8.6), (0.8, V_RIDGE + 15.0), (0.0, V_RIDGE + 26.0)], seg=8)
+
+
+def scaffold(m, a, b, height, step=3.4, lift=4.0, deep=1.5):
+    """A builder's scaffold of poles along the ground line a to b (x, z), its second row `deep` metres to the right."""
+    t, _, ln = edge(a, b, (0.0, 0.0))
+    n = (t[1], -t[0])
+    count = max(1, round(ln / step))
+    for k in range(count + 1):
+        for d in (0.0, deep):
+            x, z = a[0] + t[0] * ln * k / count + n[0] * d, a[1] + t[1] * ln * k / count + n[1] * d
+            m.box("timber", x - 0.1, x + 0.1, 0.0, height + (1.5 if (k + int(d)) % 2 else 0.4), z - 0.1, z + 0.1)
+    for j in range(1, int(height / lift) + 1):
+        y = j * lift
+        poly_prism(m, "timber", [(a[0] + n[0] * d + t[0] * u, a[1] + n[1] * d + t[1] * u) for u, d in ((-0.4, -0.1), (ln + 0.4, -0.1), (ln + 0.4, deep + 0.1),
+                                                                                                    (-0.4, deep + 0.1))], y - 0.1, y)
+    for k in range(count):
+        y0 = (k % 3) * lift
+        p, q = (ln * k / count, ln * (k + 1) / count)
+        m.beam("timber", (a[0] + t[0] * p + n[0] * deep, y0, a[1] + t[1] * p + n[1] * deep), (a[0] + t[0] * q + n[0] * deep, y0 + 2 * lift, a[1] + t[1] * q + n[1] * deep), 0.12)
+
+
+def vitus_shell(m, mat="pc_stone"):
+    """The new half as Mocker left it in 1899: walls without vaults, tracery or roof, the first iron trusses, scaffolds."""
+    wall, top = 1.3, 36.6
+    zc = (V_TR0 + V_TR1) / 2
+    m.box("paving", VX - V_HALF, VX + V_HALF, 0.0, 0.35, -62.0, V_TR1)
+    m.box("paving", VX - 21.9, VX + 29.4, 0.0, 0.3, V_TR0, V_TR1)
+
+    def open_wall(horizontal, at, inner, stops, holes, y0):
+        """A wall with window openings: solid to y0, piers between the holes, a course over them. horizontal: along X."""
+        def put(u0, u1, a, b):
+            if u1 - u0 > 0.02:
+                (m.box(mat, u0, u1, a, b, *sorted((at, inner))) if horizontal else m.box(mat, *sorted((at, inner)), a, b, u0, u1))
+        put(stops[0], stops[1], 0.0, y0)
+        put(stops[0], stops[1], 35.4, top)
+        u = stops[0]
+        for h0, h1 in holes:
+            put(u, h0, y0, 35.4)
+            u = h1
+        put(u, stops[1], y0, 35.4)
+
+    marks = [-62.0] + V_NAVE + [V_TR0]
+    holes = [((a + b) / 2 - 2.5, (a + b) / 2 + 2.5) for a, b in zip(marks, marks[1:])]
+    for s in (-1, 1):
+        open_wall(False, VX + s * V_HALF, VX + s * (V_HALF - wall), (-62.0, V_TR0), holes, 21.8)
+        for z in V_NAVE:                                                  # stumps where the pinnacles are to stand
+            m.cbox(mat, VX + s * (V_HALF - 0.4), z, 1.2, 1.2, top, top + 1.4)
+    for z, inner, s in ((V_TR0, V_TR0 + wall, -1), (V_TR1, V_TR1 - wall, 1)):
+        open_wall(True, z, inner, (VX - 21.9, VX - V_HALF), [(VX - 19.2, VX - 16.0), (VX - 14.8, VX - 11.6)], 24.0)
+        open_wall(True, z, inner, (VX + V_HALF, VX + 29.4), [(VX + 11.6, VX + 14.8), (VX + 16.0, VX + 19.2), (VX + 23.4, VX + 26.6)], 24.0)
+    for x, inner in ((VX - 21.9, VX - 21.9 + wall), (VX + 29.4, VX + 29.4 - wall)):
+        open_wall(False, x, inner, (V_TR0, V_TR1), [(zc - 3.7, zc + 3.7)], 17.0)
+        for z in (V_TR0 + 0.4, V_TR1 - 0.4):
+            m.frustum(mat, x + (0.6 if inner > x else -0.6), z, 1.5, 1.4, 0.0, 38.4, seg=8)
+    # The Golden Gate of the 14th century, with its mosaic, before the new front.
+    m.box("pc_stone_old", VX + 29.4, VX + 31.8, 0.0, 14.2, V_TR0, V_TR1)
+    for u, w, y in ((0.0, 3.0, 8.4), (-3.7, 2.4, 7.4), (3.7, 2.4, 7.4)):
+        pane(m, "door", (VX + 31.8, zc + u), (0.0, 1.0), (1.0, 0.0), w, 0.0, y, "pointed")
+        pane(m, "pc_gold", (VX + 31.8, zc + u), (0.0, 1.0), (1.0, 0.0), w + 0.7, 9.0, 13.2)
+    # The wall that has closed the choir since the Middle Ages, taken down when the two halves were joined.
+    m.box("render_grey", VX - V_HALF, VX + V_HALF, 0.0, V_EAVE, V_TR1 - 0.9, V_TR1)
+    g = [(VX - V_HALF - 0.4, V_EAVE), (VX + V_HALF + 0.4, V_EAVE), (VX, V_RIDGE + 0.4)]
+    m.solid("render_grey", [(x, y, V_TR1 - 0.9) for x, y in g] + [(x, y, V_TR1) for x, y in g], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # The roof's iron frame, begun from the west.
+    trusses = [-60.6 + 3.65 * k for k in range(9)]
+    for z in trusses:
+        for s in (-1, 1):
+            m.beam("iron", (VX + s * 5.2, top, z), (VX, 52.6, z), 0.32)
+            m.beam("iron", (VX + s * 2.6, top, z), (VX + s * 2.6, 44.6, z), 0.2)
+        m.beam("iron", (VX - 5.2, top + 0.15, z), (VX + 5.2, top + 0.15, z), 0.26)
+        m.beam("iron", (VX - 2.7, 44.4, z), (VX + 2.7, 44.4, z), 0.22)
+    for u, y in ((0.0, 52.6), (-2.7, 44.6), (2.7, 44.6)):
+        m.beam("iron", (VX + u, y, trusses[0]), (VX + u, y, trusses[-1] + 1.8), 0.24)
+    scaffold(m, (VX - 23.6, V_TR1 + 1.0), (VX - 23.6, V_TR0 - 1.0), 40.0)
+    scaffold(m, (VX - 8.0, -52.0), (VX - 8.0, -20.0), 40.0, step=4.0)
+    scaffold(m, (VX + 32.6, V_TR0 - 0.4), (VX + 32.6, V_TR1 + 0.4), 38.0)
+
+
+def vitus_real(m, first=False):
+    """The cathedral in its own axes (+X south, +Z east) about VITUS_OSM. first: as it stood from 1899, its new half a shell."""
+    old, new = "pc_stone_old", "pc_stone"
+    # The choir of the 14th century.
+    vitus_vessel(m, old, V_TR1, V_APSE, V_CHOIR[:-1])
+    for s in (-1, 1):
+        vitus_chapels(m, old, s, V_TR1, V_APSE)
+        for z0, z1 in zip([V_TR1] + V_CHOIR, V_CHOIR):
+            vitus_bay(m, old, s, z0, z1)
+        for z in V_CHOIR:
+            vitus_buttress(m, old, z, s)
+    vitus_chevet(m, old)
+    vitus_great_tower(m)
+    vitus_west_front(m)
+    # The new half, 1873 to 1929: the nave's aisles, the tower taking the place of three of the south one's bays.
+    marks = [-62.0] + V_NAVE + [V_TR0]
+    roof = "zinc" if first else "pc_slate"
+    vitus_chapels(m, new, -1, -62.0, V_TR0, roof=roof)
+    vitus_chapels(m, new, 1, -62.0, VT_Z - VT_HALF, roof=roof)
+    vitus_chapels(m, new, 1, VT_Z - VT_HALF, V_TR0, outer=VT_X - VT_HALF - VX + 0.1, roof=roof)
+    for i, (z0, z1) in enumerate(zip(marks, marks[1:])):
+        for s in (-1, 1):
+            south = s > 0 and z1 > VT_Z - VT_HALF
+            vitus_bay(m, new, s, z0, z1, high=not first, low=not south)
+    for i, z in enumerate(V_NAVE):
+        for s in (-1, 1):
+            if s > 0 and z > VT_Z - VT_HALF - 1.0:
                 continue
-            x_in, x_out = xc + side * 14.0, xc + side * 21.0
-            m.box("concrete", *sorted((x_out - 0.8, x_out + 0.8)), 0.0, 24.0, z - 0.8, z + 0.8)
-            m.beam("concrete", (x_out, 21.0, z), (x_in, 27.0, z), 1.1)
-            m.frustum("concrete", x_out, z, 0.7, 0.0, 24.0, 30.0, seg=4)
-    # The west front: two Gothic towers (about 82 m) with spires, and the great window.
-    for side in (-1, 1):
-        x = xc + side * 9.0
-        m.box(wall, x - 5.5, x + 5.5, 0.0, 56.0, z_w - 0.5, z_w + 11.0)
-        m.box("concrete_dark", x - 4.5, x + 4.5, 56.0, 66.0, z_w + 0.5, z_w + 10.0)
-        spire(m, "copper_green", x, z_w + 5.25, 5.0, 66.0, 82.0, seg=8, steps=3)
-    m.box("window", xc - 3.0, xc + 3.0, 6.0, 34.0, z_w - 0.7, z_w - 0.45)
-    # The Main Tower, 102.8 m, at the south transept, with its Baroque helm (gallery, onion, lantern).
-    tx, tz = xc + 30.0 - 7.0, zt
-    m.box(wall, tx - 7.0, tx + 7.0, 0.0, 56.0, tz - 7.0, tz + 7.0)
-    m.box("concrete_dark", tx - 7.6, tx + 7.6, 56.0, 58.0, tz - 7.6, tz + 7.6)
-    m.frustum(wall, tx, tz, 6.2, 5.6, 58.0, 70.0, seg=8)
-    m.frustum("concrete_dark", tx, tz, 7.0, 7.0, 70.0, 72.0, seg=8)
-    m.frustum("slate", tx, tz, 6.0, 8.0, 72.0, 80.0, seg=8)
-    m.frustum("slate", tx, tz, 8.0, 3.0, 80.0, 94.0, seg=8)
-    m.frustum("copper_green", tx, tz, 2.2, 1.6, 94.0, 98.0, seg=8)
-    m.frustum("steel", tx, tz, 1.4, 0.0, 98.0, 102.8, seg=6)
-    # The Old Royal Palace with the Vladislav Hall, east of the cathedral, and St George's Basilica beyond it.
-    pz = z_e + 8.0
-    m.box("render_cream", xc - 22.0, xc + 20.0, 0.0, 16.0, pz, pz + 66.0)
-    m.gable_roof("terracotta", xc - 22.5, xc + 20.5, pz - 0.5, pz + 66.5, 16.0, 9.0, along="z")
-    m.box("render_cream", xc + 20.0, xc + 40.0, 0.0, 22.0, pz + 20.0, pz + 40.0)
-    m.pyramid_roof("terracotta", xc + 19.5, xc + 40.5, pz + 19.5, pz + 40.5, 22.0, 9.0)
-    gz = pz + 82.0
-    m.box("brick_red", xc - 8.0, xc + 8.0, 0.0, 17.0, gz, gz + 42.0)
-    m.gable_roof("roof_red", xc - 8.4, xc + 8.4, gz, gz + 42.0, 17.0, 6.0, along="z")
-    for side in (-1, 1):
-        m.box("brick_red", xc + side * 5.0 - 2.5, xc + side * 5.0 + 2.5, 0.0, 30.0, gz - 0.5, gz + 5.0)
-        m.pyramid_roof("terracotta", xc + side * 5.0 - 2.8, xc + side * 5.0 + 2.8, gz - 0.8, gz + 5.3, 30.0, 7.0)
-    # The Theresian wings round the first and second courtyards at the west end, and the Matthias Gate.
-    for side in (-1, 1):
-        x0, x1 = sorted((side * 42.0, side * 60.0))
-        m.box("render_cream", x0, x1, 0.0, 17.0, -255.0, -130.0)
-        m.gable_roof(roof, x0 - 0.5, x1 + 0.5, -255.5, -129.5, 17.0, 6.0, along="z")
-    m.box("render_cream", -42.0, 42.0, 0.0, 18.0, -145.0, -128.0)
-    m.gable_roof(roof, -42.5, 42.5, -145.5, -127.5, 18.0, 6.0, along="x")
-    m.box("concrete_light", -6.0, 6.0, 0.0, 13.0, -272.0, -266.0)
-    m.box("concrete_light", -10.0, 10.0, 13.0, 16.0, -273.0, -265.0)
-    # The garden-side South Gardens' wall and the Powder Tower and the Lobkowicz block at the east end.
-    m.box("render_cream", xc + 40.0, xc + 58.0, 0.0, 14.0, 75.0, 140.0)
-    m.gable_roof(roof, xc + 39.5, xc + 58.5, 74.5, 140.5, 14.0, 6.0, along="z")
-    m.frustum("concrete", -50.0, 150.0, 6.5, 6.0, 0.0, 28.0, seg=10)
-    m.frustum("copper_green", -50.0, 150.0, 7.0, 0.0, 28.0, 38.0, seg=10)
+            vitus_buttress(m, new, z, s, full=not first, top=(17.5, 21.0, 19.0, 16.6, 18.0)[i] if first else 24.0)
+    if first:
+        vitus_shell(m)
+        return
+    vitus_vessel(m, new, -69.2, V_TR0 + 0.5, V_NAVE)
+    vitus_transept(m)
+    # The granite obelisk of 1928 in the court before it: here and not with the palace, so that it stands with the finished church only.
+    m.cbox("concrete", 38.0, -68.0, 2.6, 2.6, 0.0, 1.2)
+    m.frustum("concrete_light", 38.0, -68.0, 1.15, 0.85, 1.2, 15.6, seg=4)
+    m.frustum("pc_gold", 38.0, -68.0, 0.85, 0.0, 15.6, 17.2, seg=4)
 
 
-CASTLE_LAT, CASTLE_LON = origin_at(lambda m: (castle_real(m), finish(m, CASTLE_ID)), CASTLE_ID, CASTLE_OSM[0], CASTLE_OSM[1], CASTLE_HEADING)
+# --- the other pieces, in the castle's axes ---------------------------------------------------------------------------------
+
+def old_palace_real(m):
+    """The Old Royal Palace: the Vladislav Hall across its middle, the Diet before it, the Ludwig Wing to the south, All Saints'."""
+    cream, red = "render_cream", "terracotta"
+    wing(m, [(-55.5, 5.6), (-42.8, 4.2), (-35.5, 44.3), (-50.6, 49.0)], 18.0, 7.0, levels=((3.0, 5.6), (8.4, 11.0), (13.8, 16.2)), sides="abd", hips=(6.0, 0.0))
+    # The hall: tall Renaissance windows under a very steep roof with two rows of dormers.
+    wing(m, [(-40.0, 19.6), (24.6, 17.0), (24.6, 37.2), (-37.0, 39.0)], 18.5, 13.0, levels=((10.2, 16.2),), sides="ac", hips=(6.5, 6.5), w=3.0, step=8.6)
+    for z in (-24.0, -12.0, 0.0, 12.0):
+        for s in (-1, 1):
+            x = 28.2 + s * 7.4
+            m.box(cream, x - 1.0, x + 1.0, 19.0, 23.4, z - 1.0, z + 1.0)
+            m.pyramid_roof(red, x - 1.3, x + 1.3, z - 1.3, z + 1.3, 23.4, 2.6)
+    # The Diet and the Riders' Staircase towards St George's Square, and the entrance hall.
+    wing(m, [(-15.0, -6.2), (10.2, -7.4), (10.4, 18.4), (-7.6, 19.2)], 15.0, 6.5, levels=((4.0, 9.0),), sides="abd", hips=(8.0, 8.0), w=2.2, step=5.2)
+    wing(m, [(10.2, -0.8), (24.2, -1.0), (24.8, 17.6), (10.4, 18.4)], 13.0, 5.0, levels=((3.0, 8.5),), sides="ab", hips=(0.0, 5.0), w=2.0, step=5.0, head="pointed")
+    # The Ludwig Wing, from whose windows the governors were thrown in 1618.
+    wing(m, [(-37.0, 38.0), (-23.4, 38.0), (-22.4, 64.8), (-37.0, 64.8)], 20.0, 6.0, levels=((3.0, 5.4), (8.6, 11.4), (14.6, 17.6)), sides="bcd", hips=(0.0, 0.0), step=3.8)
+    m.pyramid_roof(red, 50.0, 65.4, -37.5, -21.9, 20.05, 8.0)
+    # The terrace over the lower floors, along the south front.
+    wing(m, [(-22.6, 46.5), (59.8, 38.0), (60.2, 43.2), (-22.4, 55.4)], 7.0, 0.0, wall="stone_masonry", levels=((2.0, 4.6),), sides="c", step=6.0, trim=False)
+    paved_at(m, 7.0, [(-22.4, 46.7), (59.6, 38.2), (60.0, 43.0), (-22.2, 55.2)])
+    poly_prism(m, "render_cream", [(47.4, -12.6), (58.6, -12.6), (61.2, -8.4), (59.0, -4.4), (47.4, -4.4)], 0.0, 12.0)
+    cap(m, "copper_green", [(47.4, -12.9), (58.9, -12.9), (61.6, -8.4), (59.3, -4.1), (47.4, -4.1)], 12.0, (54.0, -8.5), 16.5)
+    # The church of All Saints: a Gothic choir with buttresses under a hipped roof.
+    x0, x1 = 21.6, 34.4
+    m.box("concrete_light", x0, x1, 0.0, 14.0, 24.6, 50.0)
+    m.box("concrete_light", 17.2, 37.4, 0.0, 11.0, 24.6, 40.6)
+    apse = [(x0, 50.0), (x1, 50.0), (32.6, 54.6), (28.0, 56.6), (23.4, 54.6)]
+    poly_prism(m, "concrete_light", apse, 0.0, 14.0)
+    p = [(x0 - 0.4, 14.0, 24.6), (x1 + 0.4, 14.0, 24.6), (x1 + 0.4, 14.0, 50.0), (x0 - 0.4, 14.0, 50.0), (28.0, 21.0, 24.6), (28.0, 21.0, 50.0)]
+    m.solid(red, p, [(0, 1, 2, 3), (0, 3, 5, 4), (1, 2, 5, 4), (0, 1, 4), (3, 2, 5)])
+    cap(m, red, [(x0 - 0.4, 50.0), (x1 + 0.4, 50.0), (33.0, 54.9), (28.0, 57.0), (23.0, 54.9)], 14.0, (28.0, 50.0), 21.0)
+    for z in (43.0, 47.6):
+        for s, x in ((-1, x0), (1, x1)):
+            traceried(m, "concrete_light", (x, z), (0.0, 1.0), (float(s), 0.0), 2.4, 4.0, 12.4, 2)
+            m.box("concrete_light", *sorted((x, x + s * 1.4)), 0.0, 11.5, z + 1.9, z + 2.8)
+    for a, b in zip(apse[1:4], apse[2:5]):
+        t, n, ln = edge(a, b, (28.0, 50.0))
+        traceried(m, "concrete_light", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), t, n, 2.2, 4.0, 12.4, 2)
+    turned_profile(m, "copper_green", 28.0, 30.0, [(1.0, 20.0), (1.0, 23.0), (1.4, 23.2), (0.0, 28.0)], seg=8)
+    paved(m, [(-42.5, 4.0), (-15.0, -6.0), (-7.6, 19.4), (-40.0, 20.0)], [(-23.0, 38.6), (24.0, 37.0), (24.0, 43.0), (-23.0, 47.0)])
 
 
-@landmark(
-    CASTLE_ID, "Prague Castle and St Vitus Cathedral",
-    "The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a "
-    "walled ring 558 m by 184 m round three courtyards, the Gothic St Vitus Cathedral (124 m long, its Main Tower 102.8 m "
-    "with the two west towers of about 82 m), the Old Royal Palace with the Vladislav Hall, St George's Basilica and the Theresian "
-    "wings at the west gate. A stylised plan: the walls and towers are the OSM outline simplified; the other buildings are "
-    "blocks in their places, not replicas.",
-    "Prazsky hrad",
-    dict(latitude=CASTLE_LAT, longitude=CASTLE_LON, heading_deg=CASTLE_HEADING, osm="way/1568419131"),
-    storeys=4, jobs=400, basement_levels=0, depth_m=8.0)
-def prague_castle(m):
-    castle_real(m)
-    finish(m, CASTLE_ID)
+def st_george_real(m):
+    """St George's Basilica: the red Baroque front, the Romanesque nave with its two white towers, and the convent beside it."""
+    white, red = "concrete_light", "terracotta"
+    xc = -18.2
+    west = ((1.0, 0.0), (0.0, -1.0))
+    m.box(white, xc - 4.6, xc + 4.6, 0.0, 15.0, 48.0, 90.0)
+    m.gable_roof(red, xc - 5.0, xc + 5.0, 48.0, 90.4, 15.0, 6.5, along="z")
+    for s, x1 in ((-1, xc - 8.0), (1, xc + 8.2)):
+        m.box(white, *sorted((xc + s * 4.6, x1)), 0.0, 8.6, 48.0, 88.0)
+        x0 = xc + s * 4.6
+        m.solid(red, [(x0, 8.6, 48.0), (x1, 8.6, 48.0), (x0, 11.6, 48.0), (x0, 8.6, 88.0), (x1, 8.6, 88.0), (x0, 11.6, 88.0)],
+                [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        for k in range(7):
+            pane(m, "window", (xc + s * 4.6, 51.0 + 4.0 * k), (0.0, 1.0), (float(s), 0.0), 1.0, 12.2, 14.4, "round")
+        pane_row(m, "window", (x1, 57.0), (x1, 74.0), (xc, 66.0), ((3.0, 6.4),), 1.1, 4.4, head="round")
+    m.frustum(white, xc, 90.0, 4.1, 4.1, 0.0, 11.0, seg=12)
+    m.frustum(red, xc, 90.0, 4.5, 0.0, 11.0, 15.0, seg=12)
+    # The towers, white marl with rows of small arched openings, under stone pyramids.
+    for x in (-27.4, -10.9):
+        m.cbox(white, x, 79.5, 5.4, 5.4, 0.0, 29.5)
+        for y in (11.5, 17.2, 22.4, 29.0):
+            m.cbox(white, x, 79.5, 5.9, 5.9, y, y + 0.5)
+        m.cbox("concrete", x, 79.5, 5.0, 5.0, 29.5, 30.0)
+        m.solid(white, [(x - 2.8, 29.8, 76.7), (x + 2.8, 29.8, 76.7), (x + 2.8, 29.8, 82.3), (x - 2.8, 29.8, 82.3), (x, 40.0, 79.5)],
+                [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+        for t, n in (west, ((1.0, 0.0), (0.0, 1.0)), ((0.0, 1.0), (1.0, 0.0)), ((0.0, 1.0), (-1.0, 0.0))):
+            p = (x + n[0] * 2.7, 79.5 + n[1] * 2.7)
+            for y, us in ((13.0, (0.0,)), (18.4, (-0.9, 0.9)), (23.8, (-1.4, 0.0, 1.4))):
+                for u in us:
+                    pane(m, "window", (p[0] + t[0] * u, p[1] + t[1] * u), t, n, 0.95 if len(us) > 1 else 1.3, y, y + 3.2, "round")
+    # The front of about 1670, brick red with white pilasters, volutes and a gable.
+    front = "pc_george"
+    m.box(front, xc - 8.2, xc + 8.2, 0.0, 13.2, 46.2, 48.4)
+    m.box(front, xc - 5.2, xc + 5.2, 13.2, 19.6, 46.2, 48.4)
+    m.solid(front, [(xc + a, y, z) for z in (46.4, 48.2) for a, y in ((-5.2, 19.6), (5.2, 19.6), (0.0, 23.4))], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    for s in (-1, 1):
+        m.solid(front, [(xc + s * a, y, z) for z in (46.5, 48.1) for a, y in ((5.2, 13.2), (8.0, 13.2), (5.2, 17.6))], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    m.box("trim_white", xc - 8.6, xc + 8.6, 12.6, 13.4, 45.8, 48.4)
+    m.box("trim_white", xc - 5.5, xc + 5.5, 19.2, 19.9, 45.9, 48.4)
+    m.box("trim_white", xc - 8.4, xc + 8.4, 0.0, 1.0, 45.9, 46.2)
+    for x in (-7.6, -4.7, -2.4, 2.4, 4.7, 7.6):
+        m.box("trim_white", xc + x - 0.4, xc + x + 0.4, 1.0, 12.6, 45.85, 46.2)
+        if abs(x) < 5:
+            m.box("trim_white", xc + x - 0.35, xc + x + 0.35, 13.4, 19.2, 45.9, 46.2)
+    pane(m, "door", (xc, 46.2), *west, 2.4, 0.0, 4.6, "round")
+    pane(m, "window", (xc, 46.2), *west, 2.4, 6.4, 11.4, "round")
+    pane(m, "window", (xc, 46.2), *west, 2.2, 14.2, 18.4, "round")
+    for x in (-6.15, 6.15, -3.55, 3.55):
+        pane(m, "window", (xc + x, 46.2), *west, 1.3, 3.0, 6.0, "round")
+        pane(m, "window", (xc + x, 46.2), *west, 1.3, 8.2, 11.0)
+    # The Baroque chapel of St John of Nepomuk at the front's right, and St Ludmila's beside the choir.
+    m.box(front, -10.0, -3.6, 0.0, 10.5, 47.0, 55.2)
+    m.box("trim_white", -10.0, -3.3, 10.0, 10.7, 46.7, 55.5)
+    m.frustum(front, -6.8, 51.1, 3.0, 3.0, 10.7, 12.6, seg=8)
+    turned_profile(m, "copper_green", -6.8, 51.1, [(3.3, 12.6), (2.9, 14.4), (1.6, 16.0), (0.7, 16.6), (0.7, 18.2), (0.0, 19.6)], seg=8)
+    pane(m, "window", (-6.8, 47.0), *west, 1.8, 3.0, 8.0, "round")
+    m.box(white, -10.0, -5.6, 0.0, 9.0, 73.2, 84.0)
+    m.frustum(white, -8.2, 90.0, 3.9, 3.9, 0.0, 9.0, seg=8)
+    m.frustum(red, -8.2, 90.0, 4.3, 0.0, 9.0, 13.5, seg=8)
+    m.gable_roof(red, -10.4, -5.2, 73.0, 88.0, 9.0, 3.2, along="z")
+    m.box(white, -10.0, -5.6, 0.0, 9.0, 84.0, 88.0)
+    # The convent round its garth, and the ranges to the east that close the block.
+    lv = ((2.0, 4.0), (5.8, 7.8), (9.4, 11.2))
+    wing(m, [(43.0, -75.8), (95.4, -74.2), (94.0, -59.0), (44.0, -60.0)], 12.6, 5.5, levels=lv, step=3.8, hips=(7.0, 0.0), sides="acd")
+    wing(m, [(43.6, -62.0), (45.8, -26.2), (51.8, -28.0), (50.0, -62.0)], 12.6, 4.0, levels=lv, step=3.8, sides="ac")
+    wing(m, [(46.0, -32.6), (92.0, -31.6), (92.0, -26.0), (46.2, -26.8)], 12.6, 3.6, levels=lv, step=3.8, sides="ac")
+    wing(m, [(87.4, -60.0), (87.0, -26.4), (98.0, -26.0), (98.4, -57.0)], 12.6, 4.6, levels=lv, step=3.8, sides="ac")
+    wing(m, [(94.0, -69.6), (131.0, -68.4), (131.0, -56.0), (95.0, -56.8)], 13.0, 5.0, levels=lv, step=3.8, hips=(0.0, 0.0))
+    wing(m, [(117.0, -60.0), (117.0, -29.0), (132.3, -24.0), (131.0, -60.0)], 13.0, 5.0, levels=lv, step=3.8, hips=(0.0, 0.0))
+    wing(m, [(98.0, -39.4), (118.0, -38.8), (117.0, -29.0), (98.0, -28.8)], 13.0, 4.0, levels=lv, step=3.8, sides="ac")
+    wing(m, [(103.0, -25.0), (130.0, -31.0), (132.4, -23.4), (103.0, -12.8)], 13.0, 4.6, levels=lv, step=3.8, hips=(4.0, 0.0), sides="acd")
+    paved(m, [(-17.0, -57.6), (10.0, -56.0), (46.0, -37.0), (46.0, -3.0), (24.0, -1.4), (-15.0, -6.6)], [(50.0, -60.0), (87.0, -59.4), (87.0, -32.0), (51.6, -32.6)])
 
 
-attraction(CASTLE_ID, "landmark", 10000, 9, 17, "daily", 14, 180,
-           note="Estimates, not read from the castle's pages: a circuit ticket about 350 CZK (14 euros), 9:00 to 17:00 in winter.")
+def rosenberg_real(m):
+    """The Rosenberg Palace, later the Institute of Noblewomen, between Jirska Street and the gardens: three courts in a row."""
+    lv = ((2.0, 4.2), (6.4, 8.6), (10.6, 12.8), (14.4, 16.0))
+    k = dict(levels=lv, step=3.9, wall="pc_rosenberg")
+    wing(m, [(44.0, 3.4), (95.0, -2.4), (98.0, 7.0), (46.0, 13.6)], 17.0, 5.5, hips=(6.0, 0.0), sides="acd", **k)
+    wing(m, [(95.0, -2.4), (137.0, -14.8), (139.5, -5.0), (98.0, 7.0)], 17.0, 5.5, **k)
+    wing(m, [(137.0, -14.8), (165.0, -20.6), (166.0, -11.0), (139.5, -5.0)], 17.0, 5.5, sides="a", **k)
+    wing(m, [(165.0, -20.6), (202.0, -21.4), (201.6, -13.6), (166.0, -11.6)], 17.0, 5.5, **k)
+    wing(m, [(60.0, 23.8), (100.0, 18.8), (98.5, 31.4), (59.8, 37.2)], 17.0, 5.5, hips=(0.0, 0.0), sides="acd", **k)
+    wing(m, [(100.0, 18.8), (141.0, 8.6), (142.0, 25.4), (98.5, 31.4)], 17.0, 5.5, **k)
+    wing(m, [(141.0, 8.6), (201.4, -2.6), (201.6, 13.4), (142.0, 25.4)], 17.0, 5.5, **k)
+    wing(m, [(69.6, 9.0), (57.6, 10.0), (57.6, 30.0), (71.4, 28.0)], 17.0, 5.0, sides="a", **k)
+    wing(m, [(98.0, 3.0), (100.0, 26.0), (111.4, 22.0), (108.4, 1.0)], 17.0, 5.0, **k)
+    wing(m, [(139.0, -9.0), (141.4, 14.0), (165.8, 10.0), (164.0, -14.0)], 17.0, 6.0, **k)
+    wing(m, [(185.0, -16.0), (186.8, 6.0), (201.6, 4.0), (201.6, -16.0)], 17.0, 5.0, sides="a", **k)
+    # The portal of the institute, with its columns, towards the square.
+    m.box("trim_white", -1.6, 1.8, 0.0, 7.0, 59.0, 66.0)
+    for z in (59.8, 65.2):
+        m.frustum("trim_white", -2.2, z, 0.5, 0.45, 0.0, 6.4, seg=8)
+    m.box("trim_white", -2.9, 1.8, 6.4, 7.4, 58.6, 66.4)
+    # The turrets along the garden front.
+    for z, x in ((73.0, 37.0), (95.4, 33.6), (117.0, 29.8), (149.0, 22.6), (171.0, 17.8), (193.0, 15.2)):
+        m.frustum("pc_rosenberg", x, z, 3.2, 3.2, 0.0, 14.0, seg=8)
+        m.frustum("terracotta", x, z, 3.7, 0.0, 14.0, 18.0, seg=8)
+
+
+def lobkowicz_real(m):
+    """The Lobkowicz Palace at the castle's east end, round its court, down to the eastern gate."""
+    lv = ((2.0, 4.6), (7.0, 9.8), (11.6, 13.4))
+    k = dict(levels=lv, step=4.0)
+    wing(m, [(202.6, -21.0), (252.0, -18.4), (250.0, -11.8), (202.6, -12.6)], 14.6, 4.6, hips=(4.0, 0.0), sides="acd", **k)
+    wing(m, [(202.6, -20.0), (202.6, 13.0), (210.6, 11.6), (210.0, -18.0)], 14.6, 4.6, sides="ac", **k)
+    wing(m, [(202.6, 1.0), (240.0, -1.0), (240.0, 9.8), (202.6, 13.4)], 14.6, 5.4, hips=(0.0, 0.0), **k)
+    wing(m, [(230.0, -18.0), (230.4, 8.0), (240.6, 8.0), (239.6, -18.0)], 14.6, 4.8, sides="ac", **k)
+    wing(m, [(249.0, -18.4), (239.0, 0.0), (250.4, 3.8), (262.4, -16.0)], 14.6, 5.0, sides="abcd", hips=(3.0, 4.0), **k)
+    m.box("trim_white", -21.8, -20.4, 0.0, 6.0, 221.5, 227.0)
+    pane(m, "door", (-21.8, 224.2), (0.0, 1.0), (-1.0, 0.0), 2.8, 0.0, 4.8, "round")
+    # The terrace over the old castle steps, and the east gate beside the Black Tower.
+    poly_prism(m, "stone_masonry", [(8.6, 258.6), (2.4, 252.4), (-15.8, 262.4), (-12.4, 269.4), (-7.8, 275.0)], 0.0, 4.0)
+    poly_prism(m, "paving", [(8.2, 258.6), (2.6, 252.8), (-15.4, 262.6), (-12.2, 269.0), (-7.8, 274.4)], 4.0, 4.1)
+    paved(m, [(203.0, -14.0), (240.0, -14.0), (240.0, 2.0), (203.0, 2.0)])
+
+
+GOLDEN_WALLS = ["render_ochre", "shutter_blue", "render_pink", "whitewash", "render_sage", "brick_red", "render_cream", "render_ochre", "whitewash",
+                "render_pink", "brick_yellow", "render_sage", "render_ochre", "shutter_blue", "render_cream", "render_pink"]
+GOLDEN_ENDS = [151.6, 155.0, 160.1, 164.8, 170.1, 175.0, 179.8, 185.3, 190.4, 195.0, 199.0, 203.6, 213.7, 218.8, 228.7, 233.6, 243.4]
+
+
+def golden_lane_real(m):
+    """The north-east corner: the Golden Lane's little houses under the wall walk, the White Tower, Daliborka, the Burgrave's
+    House, the Black Tower over the east gate, and the houses along Jirska Street."""
+    red = "terracotta"
+    front = lambda z: -69.8 + (z - 152.0) * 0.0411                        # the lane's south side: the houses follow the wall
+    for i, (z0, z1) in enumerate(zip(GOLDEN_ENDS, GOLDEN_ENDS[1:])):
+        x = front((z0 + z1) / 2) + 1.7
+        eave = (2.9, 3.4, 2.7, 3.1, 2.8, 3.6)[i % 6]
+        wall = GOLDEN_WALLS[i]
+        m.box(wall, x - 3.4, x, 0.0, eave, z0 + 0.03, z1 - 0.03)
+        p = [(x + 0.35, eave, z0), (x + 0.35, eave, z1), (x - 3.4, eave + 2.3, z1), (x - 3.4, eave + 2.3, z0), (x - 3.4, eave, z0), (x - 3.4, eave, z1)]
+        m.solid(red, p, [(0, 1, 2, 3), (0, 1, 5, 4), (4, 5, 2, 3), (0, 3, 4), (1, 2, 5)])
+        t, n = (0.0, 1.0), (1.0, 0.0)
+        door = z0 + (0.28 if i % 2 else 0.72) * (z1 - z0)
+        pane(m, "door", (x, door), t, n, 0.95, 0.0, 2.0, "round" if i % 3 == 0 else "flat")
+        for f in ((0.62, 0.84) if i % 2 else (0.14, 0.40)):
+            u = z0 + f * (z1 - z0)
+            pane(m, "trim_white", (x, u), t, n, 1.1, 0.85, 1.95)
+            pane(m, "window", (x, u), t, n, 0.8, 1.0, 1.8, proud=0.13)
+        m.cbox("whitewash", x - 2.4, z0 + 0.5 * (z1 - z0), 0.55, 0.55, eave + 1.2, eave + 3.0)
+    # The wall behind them with its covered defence walk.
+    for a, b in ((151.6, 199.0), (199.0, 243.4), (243.4, 259.4)):
+        xa, xb = front(a) - 1.7, front(b) - 1.7
+        wing(m, [(a, xa - 2.3), (b, xb - 2.3), (b, xb), (a, xa)], 7.4, 1.9, wall="whitewash", levels=((5.6, 6.5),), sides="ac", w=0.7, step=3.4, trim=False, over=0.3)
+    wall_between(m, "stone_masonry", (-68.8, 259.0), (-57.6, 263.6), 1.8, 0.0, 6.5)
+    wall_between(m, "stone_masonry", (-57.6, 263.6), (-46.4, 264.8), 1.8, 0.0, 6.5)
+    # The White Tower and Daliborka, round towers of about 1490, prisons both.
+    m.frustum("stone_masonry", -74.0, 145.2, 5.4, 5.2, 0.0, 13.0, seg=14)
+    m.frustum(red, -74.0, 145.2, 6.0, 0.0, 13.0, 19.5, seg=14)
+    wing(m, [(136.0, -73.8), (151.6, -73.2), (151.6, -68.6), (139.0, -68.4)], 7.4, 2.4, wall="whitewash", trim=False)
+    m.frustum("stone_masonry", -79.0, 268.2, 5.4, 5.2, 0.0, 14.5, seg=14)
+    m.frustum(red, -79.0, 268.2, 5.9, 0.0, 14.5, 20.0, seg=14)
+    for a in range(0, 14, 2):
+        b = 2 * math.pi * a / 14
+        for cx, cz, y in ((-74.0, 145.2, 9.4), (-79.0, 268.2, 10.4)):
+            r = 5.3 * math.cos(math.pi / 14)
+            pane(m, "window", (cx + r * math.sin(b), cz + r * math.cos(b)), (math.cos(b), -math.sin(b)), (math.sin(b), math.cos(b)), 0.8, y, y + 1.6, proud=0.16)
+    wing(m, [(263.6, -73.0), (264.4, -64.6), (271.4, -65.4), (270.6, -74.0)], 6.0, 3.0, wall="stone_masonry", trim=False, levels=((2.4, 4.0),), sides="ac")
+    wall_between(m, "stone_masonry", (-64.6, 268.6), (-46.6, 273.6), 1.4, 0.0, 4.0)
+    # The Supreme Burgrave's House with its white Renaissance gables, now the Toy Museum.
+    wing(m, [(207.6, -63.2), (240.2, -61.8), (239.4, -51.2), (207.8, -51.4)], 9.6, 6.5, wall="whitewash", levels=((2.0, 4.2), (5.8, 8.2)), sides="abcd", step=3.4, trim=False)
+    for z in (213.0, 221.0, 229.0, 236.0):
+        p = [(-51.2, 9.6, z - 2.6), (-51.2, 9.6, z + 2.6), (-51.2, 14.2, z), (-56.6, 9.6, z - 2.6), (-56.6, 9.6, z + 2.6), (-56.6, 14.2, z)]
+        m.solid("whitewash", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        pane(m, "window", (-51.2, z), (0.0, 1.0), (1.0, 0.0), 1.1, 10.4, 12.2)
+    m.box("whitewash", -51.4, -47.4, 0.0, 6.0, 222.0, 226.6)
+    m.pyramid_roof(red, -51.8, -47.0, 221.6, 227.0, 6.0, 3.0)
+    # The Black Tower, square and dark, and the guard house against it.
+    black = [(-33.6, 255.2), (-34.2, 266.0), (-21.0, 264.2), (-22.4, 253.4)]
+    poly_prism(m, "concrete_dark", black, 0.0, 27.0)
+    poly_prism(m, "concrete_dark", black, 26.2, 27.2, grow=0.4)
+    cap(m, red, [(-34.4, 254.4), (-35.0, 266.8), (-20.2, 264.9), (-21.6, 252.6)], 27.2, (-27.8, 259.7), 36.0)
+    for a, b in zip(black, black[1:] + black[:1]):
+        pane_row(m, "window", a, b, (-27.8, 259.7), ((9.0, 11.0), (17.0, 19.0), (23.0, 25.0)), 1.0, 5.0, margin=3.4)
+    wing(m, [(256.8, -46.4), (265.4, -45.4), (265.8, -34.4), (255.2, -33.8)], 11.0, 5.0, wall="render_cream", levels=((2.0, 4.0), (6.4, 8.6)), sides="acd", hips=(4.0, 0.0))
+    # The houses between the lane and Jirska Street.
+    lv = ((1.8, 3.8), (5.4, 7.4))
+    wing(m, [(147.4, -61.8), (167.0, -65.8), (167.0, -51.8), (147.0, -49.0)], 9.0, 5.0, levels=lv, sides="acd", hips=(5.0, 0.0), step=3.4)
+    wing(m, [(167.0, -65.8), (174.8, -65.2), (174.6, -51.4), (167.0, -51.8)], 8.6, 4.4, wall="whitewash", levels=lv, sides="abc", step=3.4)
+    wing(m, [(131.4, -62.0), (147.2, -61.8), (146.6, -50.6), (131.6, -52.0)], 6.0, 4.0, wall="whitewash", levels=((1.8, 3.8),), sides="ac", step=3.6)
+    wing(m, [(144.6, -36.0), (163.8, -42.6), (164.0, -29.2), (144.8, -27.6)], 12.0, 5.0, levels=((2.0, 4.0), (5.8, 7.8), (9.2, 11.0)), sides="acd", hips=(5.0, 0.0), step=3.6)
+    wing(m, [(163.8, -43.0), (180.5, -43.4), (180.6, -29.8), (164.2, -29.2)], 9.4, 5.0, wall="render_ochre", levels=lv, sides="abc", hips=(0.0, 5.0), step=3.6)
+    wing(m, [(179.0, -61.4), (189.4, -61.8), (189.4, -49.2), (179.0, -49.6)], 7.6, 4.0, wall="render_pink", levels=lv[:1], sides="abcd", hips=(4.0, 4.0), step=3.4)
+    wing(m, [(189.4, -62.0), (207.4, -62.4), (207.6, -52.4), (189.4, -51.6)], 7.6, 4.0, levels=lv[:1], sides="ac", step=3.4)
+    wing(m, [(185.2, -52.0), (183.0, -29.8), (189.4, -29.6), (191.8, -52.0)], 7.6, 3.4, levels=lv[:1], sides="abc", hips=(0.0, 3.0), step=3.4)
+    # The lane and the street, down to the gate.
+    paved(m, [(131.0, -28.0), (150.0, -27.4), (202.0, -29.6), (202.0, -21.4), (165.0, -20.8), (131.0, -13.0)], [(202.0, -48.0), (254.0, -48.0), (253.6, -21.0), (240.0, -19.6), (202.0, -21.4)],
+          [(152.0, -68.0), (243.0, -64.4), (243.0, -62.0), (175.0, -65.0), (152.0, -66.2)])
+
+
+def powder_tower_real(m):
+    """The north side behind the cathedral: the Powder Tower (Mihulka), Vikarska Street, the Chapter Deanery and the New Provost's House."""
+    red = "terracotta"
+    m.frustum("stone_masonry", -82.4, -71.4, 9.2, 9.0, 0.0, 26.0, seg=20)
+    m.frustum("stone_masonry", -82.4, -71.4, 9.5, 9.5, 25.2, 26.0, seg=20)
+    m.frustum(red, -82.4, -71.4, 10.0, 0.0, 26.0, 35.0, seg=20)
+    for k in range(0, 20, 2):
+        a = 2 * math.pi * k / 20
+        r = 9.05 * math.cos(math.pi / 20)
+        for y in ((8.0, 18.5) if k % 4 else (13.0, 21.5)):
+            pane(m, "window", (-82.4 + r * math.sin(a), -71.4 + r * math.cos(a)), (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a)), 1.0, y, y + 1.8, proud=0.18)
+    lv1, lv2 = ((1.6, 3.6),), ((1.8, 3.8), (5.2, 7.2))
+    wing(m, [(-143.4, -80.4), (-98.0, -79.0), (-98.2, -66.2), (-143.8, -64.2)], 7.0, 5.0, wall="whitewash", levels=lv1, step=3.8)
+    wing(m, [(-142.4, -63.8), (-101.8, -66.0), (-102.0, -59.6), (-142.6, -56.6)], 7.4, 3.4, wall="render_ochre", levels=lv2, step=3.6, sides="bcd", hips=(0.0, 0.0))
+    wing(m, [(-98.0, -79.6), (-80.2, -79.0), (-81.0, -61.0), (-101.4, -60.4)], 9.0, 5.0, levels=lv2, step=3.6, sides="ac")
+    wing(m, [(-80.0, -72.0), (-59.2, -68.4), (-58.8, -59.4), (-80.8, -61.0)], 7.6, 4.0, wall="whitewash", levels=lv2, step=3.6)
+    wing(m, [(-59.2, -68.6), (-17.0, -70.6), (-17.4, -58.2), (-58.8, -59.4)], 9.4, 5.0, wall="render_pink", levels=lv2, step=3.6)
+    wing(m, [(-16.8, -76.8), (-1.4, -76.0), (-1.2, -56.2), (-17.2, -58.0)], 9.0, 5.0, wall="render_ochre", levels=lv2, step=3.6, hips=(0.0, 5.0))
+    wing(m, [(-1.2, -70.0), (13.4, -76.0), (12.2, -57.8), (-1.2, -56.2)], 8.6, 4.6, wall="whitewash", levels=lv2, step=3.6)
+    wing(m, [(12.0, -57.8), (44.2, -52.2), (45.6, -37.0), (10.2, -40.2)], 11.0, 5.5, levels=((1.8, 3.8), (5.0, 7.0), (8.2, 10.0)), sides="abcd", hips=(6.0, 6.0), step=3.6)
+    paved(m, [(-139.0, -56.8), (-102.0, -60.0), (-17.0, -58.4), (-17.0, -47.0), (-139.0, -47.0)])
+
+
+def castle_piece(asset_id, build, at=CASTLE_OSM, heading=CASTLE_HEADING):
+    """Where the piece's finished model has its origin, as a [location]."""
+    lat, lon = origin_at(build, asset_id, at[0], at[1], heading, finish_build=True)
+    return dict(latitude=lat, longitude=lon, heading_deg=heading)
+
+
+def castle_asset(asset_id, name, description, real_name, build, osm, storeys, jobs, capacity, stay, points, note=None, at=CASTLE_OSM, heading=CASTLE_HEADING):
+    loc = castle_piece(asset_id, build, at, heading)
+    if osm:
+        loc["osm"] = osm
+
+    @landmark(asset_id, name, description, real_name, loc, storeys=storeys, jobs=jobs, basement_levels=0, depth_m=8.0)
+    def built(m):
+        build(m)
+        finish(m, asset_id)
+    # the pieces are one attraction: the terms of the one with the most points (the palace), the capacities added up, the tickets
+    # averaged by capacity, so the castle's one ticket stands on every piece
+    attraction(asset_id, "landmark", capacity, 9, 17, "daily", 14, stay, points=points,
+               note=note or "One ticket covers the whole castle: 14 euros on each piece. The hours and the capacity are estimates.")
+
+
+castle_asset(
+    CASTLE_ID, "New Royal Palace of Prague Castle",
+    "The ranges that Maria Theresa's builders joined into one palace round the honour court and the second court of Prague Castle and along "
+    "200 m of its south front, today the seat of the Czech president. The Matthias Gate of 1614 stands in the west front, the Spanish "
+    "Hall over the Deer Moat, and the chapel of the Holy Cross in the second court.",
+    "Novy kralovsky palac", palace_real, "way/1568419131", 4, 200, 1500, 180, 250,
+    note="One ticket covers the whole castle: about 350 CZK (14 euros), an estimate, as are the hours and the capacity. The stay is the whole castle's.")
+VITUS_NOTE = "One ticket covers the whole castle: 14 euros on each piece. The hours are OSM's (November to March), the capacity is an estimate."
+castle_asset(
+    VITUS_ID, "St Vitus Cathedral",
+    "The cathedral of Prague, begun in 1344 by Matthias of Arras and Peter Parler and finished in 1929: the dark Gothic choir with its double "
+    "flying buttresses and ring of chapels, the great south tower under its green Baroque helm, the Golden Gate with its mosaic, and the lighter "
+    "nave and west front with two spires of 82 m that Josef Mocker and Kamil Hilbert added.",
+    "Katedrala svateho Vita", vitus_real, "way/1568419039", 1, 40, 3500, 60, 200, note=VITUS_NOTE, at=VITUS_OSM, heading=VITUS_HEADING)
+castle_asset(
+    VITUS_1899_ID, "St Vitus Cathedral, unfinished (1899)",
+    "St Vitus as it stood when its architect Josef Mocker died in January 1899: the Gothic choir and the great south tower of the 14th "
+    "century, the west front with its two spires finished in 1892, and between them the walls of the new nave and transept, without vaults, "
+    "tracery or buttresses, under the first trusses of an iron roof.",
+    "Katedrala svateho Vita", lambda m: vitus_real(m, first=True), "way/1568419039", 1, 40, 2000, 40, 150,
+    note="The choir served as the church. The hours and the capacity are estimates.", at=VITUS_OSM, heading=VITUS_HEADING)
+castle_asset(
+    "prague-castle-old-royal-palace", "Old Royal Palace",
+    "The palace of the kings of Bohemia, south-east of the cathedral: Benedikt Rejt's Vladislav Hall of about 1500 with its tall windows under a steep "
+    "roof, the Ludwig Wing from whose window two governors were thrown in 1618, the Diet, the Riders' Staircase, and the church of All Saints.",
+    "Stary kralovsky palac", old_palace_real, "way/1568419129", 3, 40, 1400, 45, 120)
+castle_asset(
+    "prague-castle-st-george", "St George's Basilica and Convent",
+    "The oldest church standing in Prague Castle, founded about 920 and rebuilt after a fire in 1142: a Romanesque basilica with two white "
+    "towers behind a red Baroque front, and the first convent in Bohemia round its garth.",
+    "Bazilika svateho Jiri", st_george_real, "way/1568419057", 3, 30, 800, 30, 90)
+castle_asset(
+    "prague-castle-rosenberg-palace", "Rosenberg Palace",
+    "The palace of the Rosenberg family on the castle's south side, made over from 1753 into the Institute of Noblewomen: three courts in a row "
+    "between Jirska Street and the gardens.",
+    "Rozmbersky palac", rosenberg_real, "relation/28649", 5, 25, 600, 30, 60)
+castle_asset(
+    "prague-castle-lobkowicz-palace", "Lobkowicz Palace",
+    "The easternmost palace of Prague Castle, rebuilt in the Baroque style in the 17th century round an arcaded court, and a museum of the "
+    "Lobkowicz family's collections, beside the steps down from the east gate.",
+    "Lobkovicky palac", lobkowicz_real, "relation/3367881", 4, 30, 600, 45, 60)
+castle_asset(
+    "prague-castle-golden-lane", "Golden Lane and its towers",
+    "A row of tiny coloured houses built into the arches of the castle's north wall from the 16th century, between the White Tower and Daliborka, "
+    "two round prison towers, with the Burgrave's House, the square Black Tower over the east gate and the houses along Jirska Street.",
+    "Zlata ulicka", golden_lane_real, "way/1568419097", 2, 25, 1200, 40, 100)
+castle_asset(
+    "prague-castle-powder-tower", "Powder Tower and Vikarska Street",
+    "The largest of the round towers on the castle's north side, built about 1490 for its cannon and later a bell founder's and alchemist's workshop, "
+    "also called Mihulka, with the houses of Vikarska Street, the Chapter Deanery and the New Provost's House behind the cathedral.",
+    "Prasna vez", powder_tower_real, "way/1568419103", 2, 10, 400, 20, 50)
+
+CASTLE_REST = ["prague-castle-old-royal-palace", "prague-castle-st-george", "prague-castle-rosenberg-palace", "prague-castle-lobkowicz-palace",
+               "prague-castle-golden-lane", "prague-castle-powder-tower"]
+PACK["sites"][CASTLE_ID] = {
+    "name": "Prague Castle", "real_name": "Prazsky hrad", "main": CASTLE_ID,
+    "description": "The largest ancient castle complex in the world, on the hill above the Vltava, the seat of Czech rulers for a thousand years: "
+                   "558 m from the Matthias Gate to the Black Tower, with the New Royal Palace round its courts, St Vitus Cathedral, finished in 1929, "
+                   "the Old Royal Palace with the Vladislav Hall, St George's Basilica, two noble palaces and the Golden Lane.",
+    "pieces": [CASTLE_ID, VITUS_ID] + CASTLE_REST, "ground": "hill"}
+PACK["stages"][CASTLE_ID] = {
+    "upgrade": 85,                                       # the cathedral's vaults, roofs, tracery, buttresses and south front
+    "earlier": [{
+        "id": "prague-castle-1899", "name": "Prague Castle (1899)", "real_name": "Prazsky hrad", "main": CASTLE_ID,
+        "description": "Prague Castle while its cathedral was still a building site: the Gothic choir and tower at one end, the new west front with "
+                       "its two spires at the other, and between them a nave and a transept without vaults or roof. It was finished in 1929.",
+        "pieces": [CASTLE_ID, VITUS_1899_ID] + CASTLE_REST, "ground": "hill", "since": "1899", "price": 1420}]}
 
 
 # =============================================================================
@@ -1481,10 +2424,66 @@ def along(m, mat, a, b, section, ext=0.0):
     m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
 
 
-def kapell_real(m):
-    """Drawn in real axes (+X east, +Z north) about KAP_REF."""
+def kapell_point(k, t):
+    """The point t metres along the path's k-th stretch (from its end if t is negative)."""
+    (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+    ln = math.hypot(bx - ax, bz - az)
+    f = (t if t >= 0 else ln + t) / ln
+    return ax + (bx - ax) * f, az + (bz - az) * f
+
+
+# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 34 m to the
+# Kapellplatz (the sources say the two bridge heads; the lengths are estimates).
+KAP_SOUTH_END = kapell_point(1, 22.0)
+KAP_NORTH_END = kapell_point(3, -34.0)
+
+
+def kapell_ruin(m):
+    """The burnt middle: charred pile yokes in the river, their cross beams, and what is left of the deck and the posts on some."""
+    d, char = KAP_DECK, "paint_black"
+    run = [KAP_SOUTH_END, KAP_PATH[2], KAP_PATH[3], KAP_NORTH_END]
+    i = 0
+    for a, b in zip(run, run[1:]):
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        fx, fz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        rx, rz = fz, -fx
+        n = max(1, round(ln / KAP_YOKE))
+        for k in range(1, n + 1):
+            i += 1
+            t = ln * k / n
+            if b == KAP_NORTH_END and k == n:
+                break
+            cx, cz = a[0] + fx * t, a[1] + fz * t
+            for j, u in enumerate((-1.2, 0.0, 1.2)):
+                m.beam(char, (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4), cz + rz * u), 0.33)
+            if i % 3:
+                m.beam(char, (cx - rx * 1.5, d - 1.7, cz - rz * 1.5), (cx + rx * 1.5, d - 1.7, cz + rz * 1.5), 0.3)
+            if i % 4 == 1:                                    # a stretch of the deck's beams, down in the water at one end
+                tt = min(ln, t + 6.5)
+                for u in (-0.9, 0.7):
+                    m.beam(char, (cx + rx * u, d - 1.4, cz + rz * u), (a[0] + fx * tt + rx * u, 0.2, a[1] + fz * tt + rz * u), 0.28)
+    # The two raw ends: charred deck beams, wall plates and ridge sticking out of the standing roofs.
+    for (x, z), k, s in ((KAP_SOUTH_END, 1, 1.0), (KAP_NORTH_END, 3, -1.0)):
+        (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+        ln = math.hypot(bx - ax, bz - az)
+        fx, fz = s * (bx - ax) / ln, s * (bz - az) / ln
+        w = KAP_HALF - 0.4
+        for u, y, out in ((-w, d - 0.3, 2.4), (0.0, d - 0.3, 1.6), (w, d - 0.3, 2.9), (-w, d + KAP_EAVE - 0.15, 1.3), (w, d + KAP_EAVE - 0.15, 2.0),
+                          (0.0, d + KAP_RIDGE - 0.3, 1.5)):
+            m.beam(char, (x - fx * 0.5 + fz * u, y, z - fz * 0.5 - fx * u), (x + fx * out + fz * u, y - 0.12 * out, z + fz * out - fx * u), 0.24)
+        for u in (-w, w):                                     # the yoke under the end
+            m.beam(char, (x + fz * u * 0.7, 0.0, z - fx * u * 0.7), (x + fz * u * 0.7, d - 0.5, z - fx * u * 0.7), 0.35)
+        m.beam(char, (x + fz * w, d - 0.75, z - fx * w), (x - fz * w, d - 0.75, z + fx * w), 0.3)
+
+
+def kapell_real(m, burnt=False):
+    """Drawn in real axes (+X east, +Z north) about KAP_REF. burnt: as the fire of August 1993 left it."""
     d = KAP_DECK
-    for a, b in zip(KAP_PATH, KAP_PATH[1:]):
+    stretches = list(zip(KAP_PATH, KAP_PATH[1:]))
+    if burnt:
+        stretches = [stretches[0], (KAP_PATH[1], KAP_SOUTH_END), (KAP_NORTH_END, KAP_PATH[4])]
+        kapell_ruin(m)
+    for a, b in stretches:
         ext = KAP_HALF * 0.5
         # The deck, the walkway's planks, the side walls (a solid parapet with open bays above) and the roof.
         along(m, "timber_dark", a, b, [(-KAP_HALF + 0.3, d - 0.6), (KAP_HALF - 0.3, d - 0.6), (KAP_HALF - 0.3, d), (-KAP_HALF + 0.3, d)], ext)
@@ -1540,25 +2539,25 @@ def kapell_real(m):
                     [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
-def kapell_deck_line():
+def kapell_deck_line(asset_id=KAPELL_ID, path=None):
     """The walkway's line in the finished model's axes: mirrored, then moved as finish() moved the model."""
-    sx, sz = SHIFTS[KAPELL_ID]
-    return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in KAP_PATH]
+    sx, sz = SHIFTS[asset_id]
+    return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in path or KAP_PATH]
 
 
 KAP_UNDER = KAP_DECK - 1.15       # the underside: the yokes' cross beams under the deck (1.0 m down, 0.3 m deep)
 
 
-def kapell_clearance():
+def kapell_clearance(asset_id=KAPELL_ID):
     """[clearance]: the Wasserturm a solid (its outline's box, 35 m), the deck's underside along the walkway's bent line
     (points [x, z, underside]), as wide as the roof, deep to its ridge; the river under it stays open."""
-    sx, sz = SHIFTS[KAPELL_ID]
+    sx, sz = SHIFTS[asset_id]
     xs = [x for x, _ in KAP_TOWER]
     zs = [z for _, z in KAP_TOWER]
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
     tower = (round(-cx - sx, 2) + 0.0, round(cz - sz, 2) + 0.0, round((max(xs) - min(xs)) / 2, 2), round((max(zs) - min(zs)) / 2, 2),
              KAP_TOWER_H)
-    deck = [(x, z, KAP_UNDER) for x, _, z in kapell_deck_line()]
+    deck = [(x, z, KAP_UNDER) for x, _, z in kapell_deck_line(asset_id)]
     return clearance_table([tower], deck, KAP_HALF, KAP_DECK + KAP_RIDGE - KAP_UNDER)
 
 
@@ -1584,6 +2583,39 @@ def kapellbruecke(m):
     finish(m, KAPELL_ID)
     EXTRA[KAPELL_ID] = (deck_table("path", kapell_deck_line(), network="path", preset="core.footpath") + "\n" + kapell_clearance()
                         + "\n" + KAP_ATTRACTION)
+
+
+KAPELL_1993_ID = "kapellbruecke-1993"
+KAP93_LAT, KAP93_LON = origin_at(lambda m: (kapell_real(m, burnt=True), finish(m, KAPELL_1993_ID)), KAPELL_1993_ID, KAP_REF[0], KAP_REF[1], 0.0)
+
+
+@landmark(
+    KAPELL_1993_ID, "Kapellbrücke after the fire (1993)",
+    "What the fire of the night of 17 to 18 August 1993 left of Lucerne's covered bridge: the two bridge heads under their roofs, the "
+    "Wasserturm, and between them charred piles in the Reuss. Most of the painted panels were lost. The bridge was rebuilt at once "
+    "and opened again on 14 April 1994.",
+    "Kapellbrücke",
+    dict(latitude=KAP93_LAT, longitude=KAP93_LON, heading_deg=0.0, osm="way/396669328"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=4.0)
+def kapellbruecke_1993(m):
+    kapell_real(m, burnt=True)
+    finish(m, KAPELL_1993_ID)
+    south, north = [KAP_PATH[0], KAP_PATH[1], KAP_SOUTH_END], [KAP_NORTH_END, KAP_PATH[4]]
+    EXTRA[KAPELL_1993_ID] = (
+        deck_table("path-south", kapell_deck_line(KAPELL_1993_ID, south), network="path", preset="core.footpath", join="start") + "\n"
+        + deck_table("path-north", kapell_deck_line(KAPELL_1993_ID, north), network="path", preset="core.footpath", join="end") + "\n"
+        + kapell_clearance(KAPELL_1993_ID) + "\n"
+        + KAP_ATTRACTION.replace("A public footbridge, open day and night and free; the Wasserturm is rarely open (German Wikipedia), so it is not counted.",
+                                 "Seen from the quays: nobody crosses.").replace("capacity = 6000", "capacity = 2000"))
+
+
+PACK["stages"][KAPELL_ID] = {
+    "upgrade": 4.4,                                      # 3.4 million Swiss francs, 1994
+    "earlier": [
+        {"id": "kapellbruecke-1898", "pieces": [KAPELL_ID], "since": "1898", "price": 9, "name": "Kapellbrücke before the fire (1898)",
+         "description": "The covered bridge of about 1365 at the length it has had since its last shortening, a few metres at the right bank "
+                        "about 1898, with a triangular painting on each of its roof trusses. Most of it burnt in August 1993."},
+        {"id": KAPELL_1993_ID, "pieces": [KAPELL_1993_ID], "since": "1993-08", "loss": True, "rebuild": 5}]}
 
 
 # =============================================================================
