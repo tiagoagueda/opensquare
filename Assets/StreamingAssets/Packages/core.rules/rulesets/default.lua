@@ -1227,8 +1227,8 @@ return {
     { name = "Labour Thanksgiving Day", date = "11-23", substitute = "next_monday", countries = { "JP" } },
     { name = "Independence Movement Day", date = "03-01", countries = { "KR" } },
     { name = "Children's Day", date = "05-05", countries = { "KR" } },
-    { name = "Memorial Day", date = "06-06", countries = { "KR" } },
-    { name = "National Foundation Day", date = "10-03", countries = { "KR" } },
+    { name = "Korean Memorial Day", date = "06-06", countries = { "KR" } },
+    { name = "Korean National Foundation Day", date = "10-03", countries = { "KR" } },
     { name = "Hangul Day", date = "10-09", countries = { "KR" } },
     -- The United Kingdom, Ireland, the United States, Canada and Australia.
     { name = "Early May bank holiday", month = 5, weekday = "monday", week = 1, countries = { "GB", "IE" } },

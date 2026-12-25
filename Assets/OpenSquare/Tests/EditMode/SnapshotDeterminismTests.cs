@@ -434,6 +434,7 @@ namespace OpenSquare.Tests
         /// </summary>
         [TestCase(true, TestName = "EverySection_CityWithShortage_EverySystem")]
         [TestCase(false, TestName = "EverySection_CityWithShortage_SmallSet")]
+        [Timeout(TestTimeouts.Slow)]
         public void AShortageGoesOnAlikeAfterASnapshot(bool everySystem)
         {
             End = SnapshotTick + 900;
