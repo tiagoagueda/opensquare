@@ -497,7 +497,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (HeliportParts.OverRefusal(trial, added) is string pad) return pad;
             if (gradients && AirportReview.Refuses(GradientFindings(layout, added.Id), out string steep)) return steep;
-            return CheckSite(em, layout, editor, a);
+            return CheckSite(em, layout, editor, a) ?? CheckCargo(em, layout, added, editor, a);   // truck docks and lorry yards stand outside the airport's ground (#1421)
         }
 
         /// <summary>
@@ -584,7 +584,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>An airport's parts; an old fixed layout's as it would be converted.</summary>
         internal static AirportPlan PlanOf(AirportLayout layout) => layout.Plan ?? AirportPresets.FromLegacy(layout);
 
-        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>). Whether it was there.</summary>
+        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>), a cargo building with its rooms, racks and docks (#1421). Whether it was there.</summary>
         public static bool RemovePart(EntityManager em, int number, int partId, out string reason)
         {
             AirportBook book = Book(em);
@@ -612,6 +612,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             reason = null;
+            foreach (AirportPart hanging in AirportCargoPlacing.HangingOn(a.Plan, part)) a.Plan.Remove(hanging.Id);
             a.Plan.Remove(partId);
             book.Touch(a);
             return true;
