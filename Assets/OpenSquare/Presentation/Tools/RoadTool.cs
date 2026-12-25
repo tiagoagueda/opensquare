@@ -234,6 +234,11 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The size of roundabout the roundabout tool places. Set by the roads menu and the <c>road roundabout</c> console command.</summary>
         public static RoundaboutSize RoundaboutSize { get; set; } = RoundaboutSize.SingleLane;
 
+        /// <summary>Metres below the ground of the roundabouts placed (#1679); 0 for on it.</summary>
+        public static float RoundaboutDepth { get; set; }
+
+        float m_RoundaboutPlannedDepth;
+
         /// <summary>Raised when <see cref="Vertical"/> changes through <see cref="SetVertical"/>.</summary>
         public static event System.Action VerticalChanged;
 
@@ -364,6 +369,7 @@ namespace OpenSquare.Presentation.Tools
             StarterLines = true;
             Vertical = RoadVerticalMode.FollowTerrain;
             RoundaboutSize = RoundaboutSize.SingleLane;
+            RoundaboutDepth = 0f;
             VerticalChanged = null;
             Bridge = BridgeStyle.Auto;
             Walls = false;
@@ -718,7 +724,7 @@ namespace OpenSquare.Presentation.Tools
                 else if (mouse.leftButton.wasPressedThisFrame && m_RoundaboutPlan != null && m_RoundaboutPlan.Valid &&
                     RoundaboutStateRefusal(m_RoundaboutPlan) == null)
                 {
-                    CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize) { AsState = ActsAsState });
+                    CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize, GameSession.TerraformContext, RoundaboutDepth) { AsState = ActsAsState });
                 }
 
                 return;
@@ -864,10 +870,11 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Hover = ground;
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_RoundaboutPlan == null || m_RoundaboutPlan.Size != RoundaboutSize || m_RoundaboutPlannedVersion != version ||
+            if (m_RoundaboutPlan == null || m_RoundaboutPlan.Size != RoundaboutSize || m_RoundaboutPlannedDepth != RoundaboutDepth || m_RoundaboutPlannedVersion != version ||
                 math.distancesq(m_RoundaboutPlannedAt, ground) > 0.25f)
             {
-                m_RoundaboutPlan = RoadNetworkEditor.PlanRoundabout(em, ground, RoundaboutSize);
+                m_RoundaboutPlan = RoadNetworkEditor.PlanRoundabout(em, ground, RoundaboutSize, RoundaboutDepth);
+                m_RoundaboutPlannedDepth = RoundaboutDepth;
                 m_RoundaboutPlannedAt = ground;
                 m_RoundaboutPlannedVersion = version;
             }
@@ -1227,6 +1234,8 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
             // TRANSLATORS: A text in the road tool. {0} is the t; {1} is a length
             string what = Translations.T("{0}, {1} across.", Translations.T(RoundaboutDesign.Name(size)), DisplayUnits.Length(spec.InscribedDiameter));
+            // TRANSLATORS: A text in the road tool, about a roundabout placed in a tunnel. {0} is a length
+            if (RoundaboutDepth > 0f) what += " " + Translations.T("{0} below the ground.", DisplayUnits.Length(RoundaboutDepth));
             RoundaboutPlan plan = m_RoundaboutPlan;
             if (plan == null)
             {
@@ -1434,6 +1443,8 @@ namespace OpenSquare.Presentation.Tools
                     line += " " + Translations.T(TunnelForms.Name(plan.Tunnel.Form)) + ".";
                 }
 
+                line += EntranceLine(plan.Tunnel);
+
                 string safety = SafetyLine(plan.Tunnel);
                 if (safety.Length > 0)
                 {
@@ -1535,6 +1546,39 @@ namespace OpenSquare.Presentation.Tools
             && !Core.Politics.GovernanceSession.LocalMay(RoadCosts.StatePermission(section))
             && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.PoliticsLobby)
             && Core.Politics.PoliticsSession.Current != null;
+
+        /// <summary>The entrances a planned tunnel gets, where it has any, and a warning where trains must slow down for want of a hood (#1679).</summary>
+        static string EntranceLine(in Simulation.Underground.UndergroundTunnels.Result t)
+        {
+            string line = "";
+            TunnelPortalKind a = t.PortalStart, b = t.PortalEnd;
+            if (a == TunnelPortalKind.Auto) a = b;
+            if (b == TunnelPortalKind.Auto) b = a;
+            if (a != TunnelPortalKind.Auto)
+            {
+                string first = Entrance(a, t.PortalStart != TunnelPortalKind.Auto ? t.HoodStart : t.HoodEnd);
+                string last = Entrance(b, t.PortalEnd != TunnelPortalKind.Auto ? t.HoodEnd : t.HoodStart);
+                line = " " + (first == last
+                    // TRANSLATORS: A text in the road tool. {0} is a kind of tunnel entrance, such as "straight wall"
+                    ? Translations.T("Entrances: {0}.", first)
+                    // TRANSLATORS: A text in the road tool. {0} and {1} are kinds of tunnel entrance, at its start and at its end
+                    : Translations.T("Entrances: {0} and {1}.", first, last));
+            }
+
+            if (t.SlowKmh > 0f)
+            {
+                // TRANSLATORS: A warning in the road tool before a railway tunnel is built. A hood is a long roof before the entrance. {0} is a speed; {1} is a length
+                line += " " + Translations.T("Trains must slow to {0} at an entrance: a hood of {1} lets them run on.", DisplayUnits.Speed(t.SlowKmh), DisplayUnits.Length(t.NeedsHood));
+            }
+
+            return line;
+
+            static string Entrance(TunnelPortalKind kind, float hood)
+            {
+                string name = Translations.T(TunnelPortals.Name(kind)).ToLowerInvariant();
+                return hood > 0f ? name + " " + DisplayUnits.Length(hood) : name;
+            }
+        }
 
         /// <summary>The safety works a planned tunnel gets, in a few words.</summary>
         static string SafetyLine(in Simulation.Underground.UndergroundTunnels.Result t)
