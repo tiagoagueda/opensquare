@@ -113,23 +113,24 @@ namespace OpenSquare.Core.Underground
             // Limits.
             if (!t.Rail)
             {
-                if (length > rules.RoadMaxLength)
+                if (TunnelUses.IsRoad(use) && length > rules.RoadMaxLength)
                 {
                     e.Problem = Translations.Mark("Longer than the rules allow for a road tunnel.");
                 }
-                else if (t.TwoWayBore && length > rules.SingleBoreTwoWayMaxLength)
+                else if (TunnelUses.IsRoad(use) && t.TwoWayBore && length > rules.SingleBoreTwoWayMaxLength)
                 {
                     e.Problem = Translations.Mark("Too long for traffic both ways in one bore; build twin bores.");
                 }
                 else if (t.Grade > (road ? rules.RoadMaxGrade : inside.MaxGrade > 0f ? inside.MaxGrade : float.PositiveInfinity) + 0.0005f)
                 {
-                    e.Problem = Translations.Mark("Too steep for a road tunnel.");
+                    // TRANSLATORS: Why a tunnel cannot be built; the second is for one of trams, buses, or people on foot and bicycles.
+                    e.Problem = road ? Translations.Mark("Too steep for a road tunnel.") : Translations.Mark("Too steep inside the tunnel.");
                 }
             }
 
             // Lighting.
             e.Lit = true;
-            e.LitInside = length >= rules.LightingFrom;
+            e.LitInside = length >= rules.LightingFrom || use == TunnelUse.FootCycle;   // nobody walks into the dark (#1679)
             e.LoadKw += e.Portals * rules.ThresholdZoneKw * (TunnelUses.IsRoad(use) ? 1f : 0f);
             if (e.LitInside)
             {

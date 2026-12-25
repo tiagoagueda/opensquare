@@ -110,7 +110,7 @@ namespace OpenSquare.Core.Underground
             r[(int)TunnelUse.VacuumTube] = new TunnelUseRules { Incident = TunnelIncident.PressureLoss, FitOutPerMetreCents = 600_000, UpkeepPerMetreYearCents = 25_000 };
             r[(int)TunnelUse.Monorail] = new TunnelUseRules { Incident = TunnelIncident.Fire, FitOutPerMetreCents = 300_000, UpkeepPerMetreYearCents = 16_000 };
             r[(int)TunnelUse.Funicular] = new TunnelUseRules { PortalShare = 0.5, StairsAlongside = true, Incident = TunnelIncident.Fire, FitOutPerMetreCents = 200_000, UpkeepPerMetreYearCents = 10_000 };
-            r[(int)TunnelUse.FootCycle] = new TunnelUseRules { PortalShare = 0.2, MaxGrade = 0.05f, ExitsFrom = 600f, ExitSpacing = 600f, FitOutPerMetreCents = 120_000, UpkeepPerMetreYearCents = 8_000 };
+            r[(int)TunnelUse.FootCycle] = new TunnelUseRules { PortalShare = 0.2, MaxGrade = 0.08f, ExitsFrom = 600f, ExitSpacing = 600f, FitOutPerMetreCents = 120_000, UpkeepPerMetreYearCents = 8_000 };
             r[(int)TunnelUse.Canal] = new TunnelUseRules { PortalShare = 0.5, ExitsFrom = 1_000f, ExitSpacing = 1_000f, FitOutPerMetreCents = 100_000, UpkeepPerMetreYearCents = 8_000, RenewalYears = 40 };
             return r;
         }
