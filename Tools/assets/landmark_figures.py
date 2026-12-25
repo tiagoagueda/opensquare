@@ -25,7 +25,7 @@ FIGURES = {
     "sydney-opera-house": ("1973-10", 720, "102 million Australian dollars, 1973"),
     # Brazil
     "cristo-redentor": ("1931-10", 4.8, "250,000 US dollars, 1931"),
-    "maracana-stadium": ("1950-06", 450, None),
+    "maracana-stadium": ("2013-06", 450, None),
     "ponte-hercilio-luz": ("1926-05", 160, None),
     "ponte-rio-niteroi": ("1974-03", 2200, None),
     "teatro-amazonas": ("1896-12", 70, None),
@@ -164,9 +164,9 @@ FIGURES = {
     "bridge-of-the-americas": ("1962-10", 190, "20 million US dollars, 1962"),
     "cn-tower": ("1976-06", 220, "63 million Canadian dollars, 1976"),
     "el-castillo-chichen-itza": ("1100", 40, None),
-    "lions-gate-bridge": ("1938-11", 250, None),
+    "lions-gate-bridge": ("1938-11", 300, None),
     "mexico-city-metropolitan-cathedral": ("1813", 500, None),
-    "quebec-bridge": ("1917-12", 250, "22 million Canadian dollars, 1919"),
+    "quebec-bridge": ("1952-05", 265, None),
     # North Europe
     "erasmusbrug": ("1996-09", 300, "165 million euros, 1996"),
     "euromast": ("1960", 28, None),
