@@ -593,6 +593,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OnDemandMobilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />

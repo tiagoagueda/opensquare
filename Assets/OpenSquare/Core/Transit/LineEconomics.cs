@@ -12,11 +12,22 @@ namespace OpenSquare.Core.Transit
     {
         public TransitMode Mode;
 
-        /// <summary>Length of one round, km.</summary>
+        /// <summary>Length of one round, km, the run beyond the map included (<see cref="OutsideLinks.LegMetres"/>, as the accounts have it).</summary>
         public double RoundKm;
 
-        /// <summary>Seconds of driving over one round, without stopping.</summary>
+        /// <summary>Seconds of driving over one round, beyond the map too, without stopping or the rest at the far town (<see cref="FarRestSeconds"/>).</summary>
         public double DrivingSeconds;
+
+        /// <summary>How far beyond the map the line's far town is, km (<see cref="OutsideLinks"/>); 0 for a line that stays on it.</summary>
+        public int OutsideKm;
+
+        /// <summary>Seconds a vehicle rests at the far town: part of the round, and paid, but not driving (#1650).</summary>
+        public double FarRestSeconds;
+
+        public readonly bool LeavesMap => OutsideKm > 0;
+
+        /// <summary>Length of one round on the map only, km: what riders in town may ride.</summary>
+        public readonly double OnMapKm => LeavesMap ? Math.Max(0, RoundKm - OutsideLinks.OutsideMetres(Mode, OutsideKm) / 1000.0) : RoundKm;
 
         /// <summary>Stops called at over one round, and termini where vehicles rest.</summary>
         public int Calls;
@@ -31,29 +42,54 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// From a line's legs as a running service knows them: metres and
         /// expected seconds (dwell included) of each, and the dwell it planned
-        /// per stop.
+        /// per stop. The leg <paramref name="outsideIndex"/> (-1: none) leaves the
+        /// map for a town <paramref name="outsideKm"/> beyond it: its metres are
+        /// those on the map, its seconds have the time away in them.
         /// </summary>
-        public static LineGeometry FromLegs(TransitMode mode, IReadOnlyList<float> legMetres, IReadOnlyList<float> legSeconds, float plannedDwell, int termini, int terminiWithoutLoop = 0)
+        public static LineGeometry FromLegs(TransitMode mode, IReadOnlyList<float> legMetres, IReadOnlyList<float> legSeconds, float plannedDwell, int termini, int terminiWithoutLoop = 0,
+            int outsideIndex = -1, int outsideKm = 0)
         {
-            double metres = 0, seconds = 0;
+            bool leaves = outsideKm > 0 && outsideIndex >= 0 && outsideIndex < legMetres.Count;
+            float outsideMetres = leaves ? OutsideLinks.OutsideMetres(mode, outsideKm) : 0f;
+            double metres = 0, seconds = 0, farRest = 0;
             for (int i = 0; i < legMetres.Count; i++)
             {
-                metres += legMetres[i];
-                seconds += Math.Max(0, legSeconds[i] - plannedDwell);
+                bool leavesHere = leaves && i == outsideIndex;
+                metres += OutsideLinks.LegMetres(legMetres[i], leavesHere, outsideMetres);
+                double driving = Math.Max(0, legSeconds[i] - plannedDwell);
+                if (leavesHere)
+                {
+                    farRest = Math.Min(driving, OutsideLinks.FarLayoverSeconds(mode));
+                    driving -= farRest;
+                }
+
+                seconds += driving;
             }
 
             return new LineGeometry
             {
                 Mode = mode, RoundKm = metres / 1000.0, DrivingSeconds = seconds, Calls = legMetres.Count, Termini = Math.Max(1, termini),
-                TerminiWithoutLoop = Math.Max(0, terminiWithoutLoop),
+                TerminiWithoutLoop = Math.Max(0, terminiWithoutLoop), OutsideKm = leaves ? OutsideLinks.ClampKm(mode, outsideKm) : 0, FarRestSeconds = farRest,
             };
         }
 
-        /// <summary>From straight-line stop spacing (before any vehicle has run it): streets a quarter longer, at <paramref name="metresPerSecond"/>.</summary>
-        public static LineGeometry FromStraightLine(TransitMode mode, double roundMetres, int calls, int termini, double metresPerSecond, double detour = 1.25)
+        /// <summary>
+        /// From straight-line stop spacing (before any vehicle has run it): streets a quarter longer, at <paramref name="metresPerSecond"/>;
+        /// with <paramref name="outsideKm"/> above 0, the trip to a town that far beyond the map and back too.
+        /// </summary>
+        public static LineGeometry FromStraightLine(TransitMode mode, double roundMetres, int calls, int termini, double metresPerSecond, double detour = 1.25, int outsideKm = 0)
         {
             double metres = roundMetres * detour;
-            return new LineGeometry { Mode = mode, RoundKm = metres / 1000.0, DrivingSeconds = metres / Math.Max(0.1, metresPerSecond), Calls = calls, Termini = Math.Max(1, termini) };
+            var line = new LineGeometry { Mode = mode, RoundKm = metres / 1000.0, DrivingSeconds = metres / Math.Max(0.1, metresPerSecond), Calls = calls, Termini = Math.Max(1, termini) };
+            if (outsideKm > 0)
+            {
+                line.OutsideKm = OutsideLinks.ClampKm(mode, outsideKm);
+                line.RoundKm = OutsideLinks.LegMetres((float)metres, true, OutsideLinks.OutsideMetres(mode, outsideKm)) / 1000.0;
+                line.FarRestSeconds = OutsideLinks.FarLayoverSeconds(mode);
+                line.DrivingSeconds += OutsideLinks.OutsideSeconds(mode, outsideKm) - line.FarRestSeconds;
+            }
+
+            return line;
         }
     }
 
@@ -83,7 +119,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Comfortable places an hour past a stop in one direction at the busiest headway.</summary>
         public int PeakPlacesPerHour;
 
-        /// <summary>A weekday's departures, vehicle-km and vehicle-hours.</summary>
+        /// <summary>A weekday's departures, vehicle-km and vehicle-hours (those its crew is paid for).</summary>
         public int WeekdayDepartures;
         public double WeekdayVehicleKm;
         public double WeekdayVehicleHours;
@@ -102,6 +138,14 @@ namespace OpenSquare.Core.Transit
         /// <summary>Exhaust CO₂ over a year, tonnes.</summary>
         public double YearlyCo2Tonnes;
 
+        /// <summary>
+        /// A line that leaves the map: the passengers to and from beyond it over a year (<see cref="OutsideLinks.Passengers"/>,
+        /// by the hour each vehicle sets off) and the ticket each pays (<see cref="OutsideLinks.FareCents"/>); 0 for others,
+        /// and for a car shuttle, which takes nobody on foot.
+        /// </summary>
+        public long YearlyOutsideRiders;
+        public long OutsideFareCents;
+
         /// <summary>Cost per place-km offered over the year, cents (what a seat or standing place costs to run a kilometre).</summary>
         public double CentsPerPlaceKm;
 
@@ -119,8 +163,15 @@ namespace OpenSquare.Core.Transit
         {
             float dwell = DwellModel.PlannedSeconds(type, new StopBoarding(false, false, fareCheck: FareChecks.At(line.Fare, StopFareEquipment.Unknown))); // by the line's fare check (#1556)
             // A hauled train's locomotive runs round its coaches at the termini: more trains for the same headway.
-            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.Calls * dwell), line.Termini, RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop));
+            // Not at the far town, whose own loop is in the time away.
+            int runRound = line.LeavesMap ? RunRound.AtTerminus(type, line.TerminiWithoutLoop == 0) : RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop);
+            // The whole round, the rest at the far town too, as the service plans it (BusService.Line.Plan): what the headway takes in vehicles.
+            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound);
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };
+            // The crew's time: the rest at the far town is the one at that end, so the plan's layover there is not paid on top (#1650).
+            double crewSeconds = line.LeavesMap ? plan.CycleSeconds - plan.LayoverSeconds : plan.CycleSeconds;
+            bool outsideRiders = line.LeavesMap && ShuttleTrain.Of(Core.Assets.AssetCatalog.Current, type) == null;
+            if (outsideRiders) e.OutsideFareCents = OutsideLinks.FareCents(line.Mode, line.OutsideKm);
             int peak = timetable.PeakHeadwaySeconds;
             e.PeakVehicles = plan.VehiclesFor(peak);
             e.PeakPlacesPerHour = peak > 0 ? (int)(3600L * type.ComfortCapacity / peak) : 0;
@@ -130,9 +181,10 @@ namespace OpenSquare.Core.Transit
             double yearlyKm = 0, placeKm = 0;
             for (int d = 0; d < 3; d++)
             {
-                int departures = timetable.DepartureMinutes((ServiceDay)d).Count;
+                List<int> minutes = timetable.DepartureMinutes((ServiceDay)d);
+                int departures = minutes.Count;
                 double km = departures * line.RoundKm;
-                double hours = departures * plan.CycleSeconds / 3600.0;
+                double hours = departures * crewSeconds / 3600.0;
                 long running = (long)Math.Round(type.CostPerKmCents * km + type.HourCostCents * hours);
                 if (d == 0)
                 {
@@ -145,6 +197,13 @@ namespace OpenSquare.Core.Transit
                 yearlyRunning += running * daysPerYear[d];
                 yearlyKm += km * daysPerYear[d];
                 placeKm += km * type.Capacity * daysPerYear[d];
+                if (!outsideRiders) continue;
+                foreach (int minute in minutes)
+                {
+                    int hour = minute / 60;
+                    e.YearlyOutsideRiders += (long)daysPerYear[d]
+                        * (OutsideLinks.Passengers(line.Mode, type.Capacity, hour, intoTown: false) + OutsideLinks.Passengers(line.Mode, type.Capacity, hour, intoTown: true));
+                }
             }
 
             if (type.RangeLimited && e.WeekdayVehicleKm > 0)
@@ -246,11 +305,14 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The same for a plan: real riders a weekday must bring, at <paramref name="averageFareCents"/> each, to
         /// cover a weekday's share of the year's costs (running and fixed, over the days of a year); -1
-        /// when the fare is nothing.
+        /// when the fare is nothing. On a line that leaves the map those to and from beyond it come first, as
+        /// many as its vehicles carry and at their own ticket (<see cref="FleetEstimate.OutsideFareCents"/>); riders in
+        /// town, at <paramref name="averageFareCents"/>, pay the rest. That fare is
+        /// <see cref="FareRules.TypicalSingle"/> in the lines panel and the line wizard alike.
         /// </summary>
         public static long BreakEvenRidersPerWeekday(FleetEstimate estimate, long averageFareCents)
         {
-            if (estimate == null || averageFareCents <= 0)
+            if (estimate == null || (averageFareCents <= 0 && estimate.OutsideFareCents <= 0))
             {
                 return -1;
             }
@@ -262,7 +324,14 @@ namespace OpenSquare.Core.Transit
             }
 
             long perDay = days > 0 ? (estimate.YearlyCents + days - 1) / days : estimate.WeekdayRunningCents;
-            return (perDay + averageFareCents - 1) / averageFareCents;
+            long outside = estimate.OutsideFareCents > 0 && days > 0 ? estimate.YearlyOutsideRiders / days : 0;
+            long left = perDay - outside * estimate.OutsideFareCents;
+            if (outside > 0 && left <= 0)
+            {
+                return (perDay + estimate.OutsideFareCents - 1) / estimate.OutsideFareCents;
+            }
+
+            return averageFareCents > 0 ? outside + (left + averageFareCents - 1) / averageFareCents : -1;
         }
 
         /// <summary>The report of <paramref name="day"/>, whose riders each stand for <paramref name="tripsPerRider"/> real trips (<see cref="TransitStatsBook.TripsPerRider"/>).</summary>

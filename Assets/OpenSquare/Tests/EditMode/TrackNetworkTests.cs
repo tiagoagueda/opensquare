@@ -250,6 +250,40 @@ namespace OpenSquare.Tests
             Assert.That(book.Stats.KgCarried, Is.EqualTo(50_000));
         }
 
+        /// <summary>A round of a passenger train that leaves the map (#1650): what the accounts book for it is what the vehicle cards count.</summary>
+        [Test]
+        public void ARoundBeyondTheMapIsBookedAsTheVehicleCardsCountIt()
+        {
+            var sim = new TrafficSim(StraightRailway());
+            var line = new BusLineInput
+            {
+                Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(120), VehicleType = "commuter.emu4",
+                Depot = (2, new float2(-150, 6)), Buses = 1, Powered = true, Outside = (CoachLinks.EdgeKey(1), new float2(295, 6)), OutsideKm = OutsideLinks.MinDistanceKm(TransitMode.CommuterRail),
+            };
+            line.Stops.Add((2, new float2(-150, 6)));
+            Assert.That(BusService.Reachable(sim, line, out long from, out long to), Is.True, $"cut from {from} to {to}");
+
+            var trains = new BusService();
+            trains.Rebuild(sim, new[] { line }, 0);
+            BusService.Line running = trains.Lines[0];
+            LineGeometry Geometry() => LineGeometry.FromLegs(running.Type.Mode, running.LegMetres, running.LegSeconds, running.PlannedDwell, running.Termini.Count,
+                running.TerminiWithoutLoop.Count, running.OutsideIndex, running.OutsideKm);
+            double roundKm = Geometry().RoundKm;
+            Assert.That(roundKm, Is.GreaterThan(2 * running.OutsideKm));
+            Assert.That(FleetEstimate.For(running.Type, Geometry(), Timetable.Every(120)).CycleSeconds, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
+
+            LineDayStats booked = trains.Book.Line(1);
+            ulong tick = 0;
+            for (int i = 0; i < 60 * 60 * SimConstants.TicksPerSecond && booked.VehicleKm < 2 * running.OutsideKm * trains.TimeScale; i++)
+            {
+                sim.Step(++tick);
+                trains.Update(tick, GameCalendar.ToMilliseconds(2027, 4, 14, 12));
+            }
+
+            Assert.That(trains.Stats.NoRoute, Is.Zero);
+            Assert.That(booked.VehicleKm, Is.EqualTo(roundKm * trains.TimeScale).Within(0.01));
+        }
+
         [Test]
         public void TrainsKeepToABlockEachAndNeverShareAPlatform()
         {

@@ -112,6 +112,15 @@ Year's Day; `PublicHolidayCalendar.ServiceDaysPerYear`), what
 buying the fleet costs, CO₂, and the cost per place-km. The lines panel
 shows one card per vehicle; `bus vehicles <line>` lists them.
 
+A line that leaves the map counts its run beyond it in the round
+(`OutsideLinks.LegMetres`, as the accounts and the fleet's odometer do, #1650),
+so cost, CO₂ and range cover the whole trip, before the line runs too. The rest
+at the far town (`LineGeometry.FarRestSeconds`) is not driving, but is part of
+the round: the vehicles needed follow the service's own plan, and the crew is
+paid for it in place of a layover at that end. On every line the estimates pay
+the crew's layover at the termini in town as well, which the accounts book no
+hours for.
+
 ### How the modes compare (issue #429)
 
 The base game's vehicles (core.europe-vehicles, `TransitVehicleCatalog.BaseTypes`)
@@ -4199,8 +4208,17 @@ riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
 Each vehicle's card in the lines panel's comparison has the same figure for a
 weekday: the riders it needs for fares to cover its year (running and fleet
 costs over the days of a year) if each pays the price of a single ticket;
-nothing while fares are free. That price leaves out discounts, passes, charges
-by distance or zone, and fare evasion.
+nothing while fares are free. With fares by distance the ticket is the one for
+a sixth of the round on the map, a usual ride (`FareRules.TypicalSingle`). It
+leaves out discounts, passes, zones and fare evasion.
+
+On a line that leaves the map, riders to and from beyond it count first, as many
+as its vehicles carry over the timetable, each at the ticket beyond the map
+("Lines beyond the map" above); riders in town pay what is left of the costs
+(#1650). They pay with free travel in town too, so there the figure shows only
+when they cover the costs alone. The accounts still book one fare for
+each simulated rider from beyond the map, whatever the pace (#1581), so such a
+line earns less than the figure takes it to.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4208,8 +4226,8 @@ already give real trips. Only counts of simulated riders (`Boardings`) are
 multiplied by `TripsPerRider`; `LineDayReport.Riders` is the scaled count to
 compare with.
 
-The line wizard's card shows the same figure before the line is built (#715);
-with fares by distance it adds the charge for a sixth of the round.
+The line wizard's card shows the same figure before the line is built (#715),
+at the same ticket.
 
 ### Departures from a terminus (#1332)
 
