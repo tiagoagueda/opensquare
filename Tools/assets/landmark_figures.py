@@ -30,8 +30,8 @@ FIGURES = {
     "ponte-rio-niteroi": ("1974-03", 2200, None),
     "teatro-amazonas": ("1896-12", 70, None),
     # Caribbean
-    "barbados-parliament-buildings": ("1874", 25, None),
-    "brimstone-hill-fortress": ("1794", 45, None),
+    "barbados-parliament-buildings": ("1886", 25, None),
+    "brimstone-hill-fortress": ("1794", 60, None),
     "castillo-san-felipe-del-morro": ("1787", 160, None),
     "citadelle-laferriere": ("1820", 140, None),
     "gran-teatro-de-la-habana": ("1915", 110, None),

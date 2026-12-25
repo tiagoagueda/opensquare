@@ -117,12 +117,12 @@ Every figure was read on 8 December 2026:
 | 271 | Catedral Primada de América (Santa María de la Encarnación) ★ (done, `core.landmarks-caribbean`) | Santo Domingo | DO | 16 m | church | 1514 (begun) | — |
 | 272 | Faro a Colón † | Santo Domingo | DO | ? | modern | 1992 | — |
 | 273 | Citadelle Laferrière ★ (done, `core.landmarks-caribbean`) | Milot | HT | ? | historic | 1820 | — |
-| 274 | Brimstone Hill Fortress ★ (done, `core.landmarks-caribbean`; the citadel, Fort George, with its bastions, west outwork and east wall) | Saint Kitts | KN | ? | historic | ? | — |
+| 274 | Brimstone Hill Fortress ★ (done, `core.landmarks-caribbean`; the citadel, Fort George, with its bastions, west outwork and east wall; the Prince of Wales Bastion, a lower work, the west walls, the barracks' ruins and the visitors' pavilions) | Saint Kitts | KN | ? | historic | ? | — |
 | 275 | Queen Emma Bridge (swing bridge) ★ (done, `core.landmarks-caribbean`; fixed, the swing is not modelled; the short fixed span at the north-west end is left for #925) | Willemstad | CW | ? | bridge | 1888 | path: one shared walking and cycling way (highway=pedestrian, bicycle=yes) |
 | 276 | Queen Juliana Bridge † | Willemstad | CW | 500 m, 56.4 m high | bridge | 1974 | road: lanes ? (not read) |
 | 277 | Havana Cathedral ★ (done, `core.landmarks-caribbean`) | Havana | CU | 34 m long, height ? | church | 1777 | — |
 | 278 | Gran Teatro de La Habana ★ (done, `core.landmarks-caribbean`) | Havana | CU | ? | historic | 1915 | — |
-| 279 | Parliament Buildings ★ (done, `core.landmarks-caribbean`; both buildings) | Bridgetown | BB | ? | historic | 1874 | — |
+| 279 | Parliament Buildings ★ (done, `core.landmarks-caribbean`; both buildings, each a piece) | Bridgetown | BB | ? | historic | 1874 | — |
 | 280 | The Red House ★ (done, `core.landmarks-caribbean`) | Port of Spain | TT | 34 m high, 152 m long | historic | 1907 | — |
 
 ## South America
@@ -564,11 +564,12 @@ power or coverage could be sourced for either, and none is estimated
   not 175 m: the game's elevation data smooths the narrow gorge away, and at
   48 m the road meets both rims. The rock under its towers goes down to that
   ground and stands inside the slopes on a real map.
-- **274 (Brimstone Hill)**: only the citadel, Fort George, is built, with the
-  outwork and the wall that OSM maps beside it. The bastion 100 m to the
-  south-west (way 670829576), the barracks and the western walls stand well
-  below it on the hillside; one flat model cannot hold both levels, so they
-  would be assets of their own.
+- **274 (Brimstone Hill)**: the citadel, Fort George, stands on its hilltop;
+  the Prince of Wales Bastion, a lower work, the west walls, the barracks'
+  ruins and the visitors' pavilions are pieces of their own on the slopes
+  below, on the ground as it lies. OSM names only the barracks; the Prince of
+  Wales Bastion is known by its shape. The Magazine Bastion, the road's gates
+  and the lime kiln are not mapped under those names and are left out.
 - **305 (Pyramids of Meroë)**: built as the 40 pyramid footprints
   OpenStreetMap maps inside the site's outline (way 313649889); OSM does
   not number them and tags no heights. No height per pyramid is published

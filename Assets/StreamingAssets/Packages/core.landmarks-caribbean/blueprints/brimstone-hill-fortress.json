@@ -3,13 +3,19 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Brimstone Hill Fortress",
   "author": "OpenSquare",
+  "description": "The British hilltop fortress on Saint Kitts, a World Heritage Site: the citadel, Fort George, on the top, and on the slopes below it the Prince of Wales Bastion, the walls across the road, the ruins of the barracks and the visitors' pavilions.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Brimstone Hill Fortress", "unique": true, "location": {"latitude": 17.3477498, "longitude": -62.8360048, "osm": "relation/9330515"}, "since": "1794", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
+  "landmark": {"real_name": "Brimstone Hill Fortress", "unique": true, "location": {"latitude": 17.3477498, "longitude": -62.8360048, "osm": "relation/9330515"}, "since": "1794", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 226.6, "outline": [[75.8, 69.97], [-91.16, 48.28], [-75.8, -69.97], [91.16, -48.28]], "blend_m": 25.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-caribbean/brimstone-hill-fortress", "at": {"latitude": 17.3477498, "longitude": -62.8360048, "heading_deg": 172.6}}
+    {"id": "fortress", "asset": "core.landmarks-caribbean/brimstone-hill-fortress", "at": {"latitude": 17.3477498, "longitude": -62.8360048, "heading_deg": 172.6}},
+    {"id": "prince-of-wales-bastion", "asset": "core.landmarks-caribbean/brimstone-hill-prince-of-wales-bastion", "at": {"latitude": 17.3468592, "longitude": -62.837031, "heading_deg": 240.9}},
+    {"id": "lower-work", "asset": "core.landmarks-caribbean/brimstone-hill-lower-work", "at": {"latitude": 17.3459931, "longitude": -62.8376124, "heading_deg": 287.8}},
+    {"id": "west-walls", "asset": "core.landmarks-caribbean/brimstone-hill-west-walls", "at": {"latitude": 17.3473746, "longitude": -62.838403, "heading_deg": 270.0}},
+    {"id": "barracks", "asset": "core.landmarks-caribbean/brimstone-hill-barracks", "at": {"latitude": 17.3479375, "longitude": -62.8348929, "heading_deg": 62.7}},
+    {"id": "pavilions", "asset": "core.landmarks-caribbean/brimstone-hill-pavilions", "at": {"latitude": 17.3471008, "longitude": -62.8359157, "heading_deg": 173.3}}
   ]
 }

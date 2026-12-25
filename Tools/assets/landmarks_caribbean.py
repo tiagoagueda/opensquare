@@ -72,10 +72,15 @@ House), else OSM's (Morro Castle in Havana); neither has one for the other seven
   9330515 (its outline, way 670829571, 64.0 m east to west and 54.0 m north to south, with the bastions and spurs at its
   corners; its parade, way 670829572), the outwork round its west side (way 670829574) and the wall to the east (way
   805400237). The heading, 172.6, is square to the south wall. The park's other works stand well below on the hillside,
-  each on its own level, and are not drawn: the bastion 100 m south-west (way 670829576), the barracks' ruins (way
-  1377080660), the western walls (way 683564480). No height in Wikidata or OSM. Estimated: all heights (the ramparts 9 m,
-  the parapet 10.4 m, the parade 3.6 m, the outworks 4.4 and 2.9 m), the steps and the gate, the casemates' arches, the
-  cannons, the flag, the colours, the capacity and the stay.
+  each on its own level, and are pieces of their own: the Prince of Wales Bastion 100 m south-west (way 670829576, without a
+  name in OSM: known by its shape in photographs; restored first and reopened in 1973), a long work below it (way 670829577; no source found names it), the
+  western walls beside the road's bends (way 683564480), the barracks' ruins (way 1377080660, "Barracks") and the three
+  houses at the head of the road (ways 670829573, 1426224242 and 670829575). OSM does not map the Magazine Bastion, the
+  road's gates or the lime kiln under those names, so none is drawn; the terrace walls of way 805400236 and the earthworks
+  are left out. No height in Wikidata or OSM. Estimated: all heights (the ramparts 9 m, the parapet 10.4 m, the parade
+  3.6 m, the outworks 4.4 and 2.9 m; the bastion's platform 5 m, the lower work 6 m, the west walls 3.6 m), the steps and
+  the gate, the casemates' arches, the lower work's vaults, which of the barracks' arches still stand, the pavilions' looks,
+  the cannons, the flag, the colours, the jobs, the capacity and the stay.
 - Gran Teatro de La Habana (opened 1915; Wikidata Q1461939). OSM: relation 19355360 (amenity=theatre, 6 levels), its
   outline (way 23905470) and light court (way 1414923031); three round corner towers, 5.5 m across (5 levels) and 3.7 m
   across above (6 levels), ways 936188237 to 936188242, at the south-east, north-east and south-west corners (OSM maps
@@ -86,10 +91,13 @@ House), else OSM's (Morro Castle in Havana); neither has one for the other seven
   the stay. The winged figures and the four marble groups of the front are simple shapes, not copies.
 - Parliament Buildings, Bridgetown (1874; Wikidata Q7138905). OSM: the west building, way 385175773 (62.9 by 21.3 m,
   long axis 177.1, the heading, towards the square on the south), and the east building, way 385175774 (72.0 by 28.0 m,
-  long axis 157.9; it carries the name and the Wikidata id, so it is the [location]'s object). The clock's dials are
-  7 ft across (barbadosparliament.com, the building's history). No height in Wikidata or OSM. Estimated: all heights (the
-  walls 11 m, the tower 25 m to its battlements and 29.4 m to its pinnacles, the flagpole 34 m), the tower's place at the
-  south end of the west building's bay and its size (5.8 m), the turret, the arcades' bays, the roofs' shape and colour,
+  long axis 157.9; it carries the name and the Wikidata id): two pieces, the
+  main one the west building, which has the clock tower. The west building was finished in 1872 and the east one, with both
+  chambers, in 1873; Parliament has met there since June 1874 (barbadosparliament.com). The tower first stood on the east
+  building; the soft ground had it taken down in 1884, and the west one has had it since 1886 (barbadosparliament.com; Wikipedia), from when today's state
+  is dated. The clock's dials are 7 ft across (barbadosparliament.com, the building's history). No height in Wikidata or OSM.
+  Estimated: all heights (the walls 11 m, the tower 25 m to its battlements and 29.4 m to its pinnacles, the flagpole
+  34 m), the tower's place at the south end of the west building's bay and its size (5.8 m), the turret, the arcades' bays, the roofs' shape and colour,
   the railing between the buildings, the capacity and the stay.
 - The Red House, Port of Spain (1907; Wikidata Q7759880: 34 m high, 152 m long). OSM: way 138155533, its outline 142.0
   by 44.8 m on 89.5 degrees, the heading, towards Woodford Square (OSM's plan is used; Wikidata's 152 m disagrees with
@@ -110,6 +118,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from landmark_kit import Kit, coord, move, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+import landmark_blueprints  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -120,6 +129,7 @@ PACK = dict(
     comment="Unique landmarks of the Caribbean islands, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},
 )
 
 LIGHTS = {}
@@ -237,8 +247,9 @@ def sentry_box(m, x, z, y):
     m.frustum("render_cream", x, z, 1.3, 0.2, y + 2.4, y + 3.6, seg=8)
 
 
-def attraction(lines):
-    return "\n".join(["[attraction]", 'kind = "landmark"', 'points = "auto"'] + lines + [""])
+def attraction(lines, points='"auto"'):
+    """points: a number for the pieces of a site, whose piece with the most speaks for the whole."""
+    return "\n".join(["[attraction]", 'kind = "landmark"', f"points = {points}"] + lines + [""])
 
 
 # =============================================================================
@@ -1118,17 +1129,248 @@ BRIM_LAT2, BRIM_LON2 = origin_at(brim_build, BRIM_ID, BRIM_LAT, BRIM_LON, BRIM_H
     "Open to visitors.",
     "Brimstone Hill Fortress",
     dict(latitude=BRIM_LAT2, longitude=BRIM_LON2, heading_deg=BRIM_HEADING, osm="relation/9330515"),
-    storeys=2, jobs=25, basement_levels=0, depth_m=4.0)
+    storeys=2, jobs=12, basement_levels=0, depth_m=4.0)
 def brimstone_hill_fortress(m):
     brim_build(m)
 
 
 EXTRA[BRIM_ID] = attraction([
-    # The capacity and the stay are estimates; OSM gives no hours.
-    "capacity = 800",
+    # The capacity and the stay are estimates, the fortress's 800 shared with the bastion and the pavilions; OSM gives no hours.
+    "capacity = 500",
     "stay = 90",
     "outdoor = true",
-])
+], 96)
+
+
+# The works below the citadel, each a model of its own on the hillside's own ground: OSM's outlines, east and north metres from
+# BRIM_LAT, BRIM_LON as above. Their walls go well down into the slope. The heights of the ground are 30 m elevation data's.
+
+def site_piece(id, name, description, real_name, osm, at, heading, real, storeys=1, jobs=0, visited=None, depth=4.0):
+    """One building of a site: real(m) draws it in real axes about `at` (latitude, longitude), +Z its heading."""
+    def build(m):
+        real(m)
+        finish(m, id)
+
+    lat, lon = origin_at(build, id, at[0], at[1], heading)
+    PACK["assets"].append(dict(
+        id=id, name=name, description=description, type="landmark", zones=[], storeys=storeys, households=0, jobs=jobs, visitors=0,
+        basement_levels=0, depth_m=depth, footing=None, icon="landmark", centred=False, recentre=False, build=build,
+        real_name=real_name, location=dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm), broadcast=None, structure=None))
+    EXTRA[id] = attraction(visited[1], visited[0]) if visited else "[attraction]\nnone = true\n"
+
+
+def brim_about(e, n):
+    return move(BRIM_LAT, BRIM_LON, e, n)
+
+
+def brim_xz(pts, middle, heading):
+    return en_xz([(e - middle[0], n - middle[1]) for e, n in pts], heading)
+
+
+def broken_bay(m, mat, w, t0, t1, y0, spring, rise, top, thick):
+    """A bay of a wall with a round-arched opening through it, 0.7 m of pier on each side."""
+    a, b = t0 + 0.7, t1 - 0.7
+    wall_box(m, mat, w, t0, a, y0, top, -thick, 0.0)
+    wall_box(m, mat, w, b, t1, y0, top, -thick, 0.0)
+    mid, half = (a + b) / 2, (b - a) / 2
+    pts = [(mid - half * math.cos(math.pi * k / 6), spring + rise * math.sin(math.pi * k / 6)) for k in range(7)]
+    for (ta, ya), (tb, yb) in zip(pts, pts[1:]):
+        c = [on_wall(w, ta, -thick), on_wall(w, tb, -thick), on_wall(w, tb, 0.0), on_wall(w, ta, 0.0)]
+        p = [(x, y, z) for (x, z), y in zip(c, (ya, yb, yb, ya))] + [(x, top, z) for x, z in c]
+        m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+# The Prince of Wales Bastion (OSM way 670829576): two arms and a blunt point towards the sea, a gun platform round a lawn.
+PWB_AT, PWB_HEADING = (-110.0, -11.0), 240.9
+PWB_PLAN = [(-89.3, 12.2), (-133.2, -12.3), (-136.7, -30.5), (-114.1, -34.9), (-81.7, -14.9), (-84.3, -10.7), (-93.1, -16.1), (-93.9, -14.9),
+            (-114.4, -27.6), (-126.9, -23.6), (-125.0, -17.7), (-97.1, -0.8), (-97.9, 0.0), (-86.1, 6.6)]
+PWB_LAWN = [(-86.1, 6.6), (-97.9, 0.0), (-97.1, -0.8), (-125.0, -17.7), (-126.9, -23.6), (-114.4, -27.6), (-93.9, -14.9), (-93.1, -16.1), (-84.3, -10.7)]
+PWB_LEVEL = 5.0                                     # the platform over the ground in its middle: level with the ground behind it
+
+
+def pwb_real(m):
+    y, deep = PWB_LEVEL, -14.0
+    outer = brim_xz(PWB_PLAN, PWB_AT, PWB_HEADING)
+    plan = ccw(outer)
+    outline_prism(m, "concrete_dark", plan, deep, y, roof="stone_masonry")
+    outline_prism(m, "concrete_dark", ccw(brim_xz(PWB_LAWN, PWB_AT, PWB_HEADING)), deep, y - 0.3, roof="grass")
+    turn = area2(outer) > 0
+    for k in range(4):                              # the parapet along the four outer walls, a gun in each embrasure
+        w = wall(outer[k], outer[k + 1]) if turn else wall(outer[k + 1], outer[k])
+        wall_box(m, "render_cream", w, 0.0, w[3], y - 0.9, y - 0.6, -0.1, 0.2)
+        for t0, t1 in ((0.0, 0.9), (w[3] - 0.9, w[3])):
+            for i in range(5):
+                wall_box(m, "render_cream", w, t0, t1, deep + 9.0 + 1.8 * i, deep + 10.0 + 1.8 * i, -0.1, 0.07)
+        middles, pitch = bays(w, 7.4, 0.0)
+        wall_box(m, "concrete_dark", w, 0.0, w[3], y, y + 0.7, -1.3, 0.0)
+        for t in middles:
+            wall_box(m, "concrete_dark", w, t - pitch / 2, t - 0.6, y + 0.7, y + 1.7, -1.3, 0.0)
+            wall_box(m, "concrete_dark", w, t + 0.6, t + pitch / 2, y + 0.7, y + 1.7, -1.3, 0.0)
+            x, z = on_wall(w, t, -2.6)
+            cannon(m, x, z, y, w[2][0], w[2][1])
+    # The two stone houses at the back, on the ends of the arms.
+    for p, q, r in ((13, 0, 1), (5, 4, 3)):
+        a, b = outer[p], outer[q]
+        c = outer[r]
+        side = wall(b, c)
+        s = 1.0 if (a[0] - b[0]) * side[2][0] + (a[1] - b[1]) * side[2][1] > 0 else -1.0
+        o = sorted((s * 1.4, s * 5.6))
+        gable_block(m, "concrete_dark", "stone_masonry", side, 0.6, 8.6, o[0], o[1], y, y + 2.8, y + 4.3)
+        inner = wall(on_wall(side, 8.6, s * 5.6), on_wall(side, 0.6, s * 5.6)) if s > 0 else wall(on_wall(side, 0.6, s * 5.6), on_wall(side, 8.6, s * 5.6))
+        for t in (2.0, 6.0):
+            panel(m, "render_cream", inner, t, 1.3, y + 1.0, y + 2.3)
+            panel(m, "window", inner, t, 0.8, y + 1.2, y + 2.1, proud=0.12)
+        panel(m, "render_cream", inner, 4.0, 1.5, y, y + 2.4, ROUND)
+        panel(m, "door", inner, 4.0, 1.0, y, y + 2.1, ROUND, proud=0.12)
+    x, z = brim_xz([(-96.0, 4.6)], PWB_AT, PWB_HEADING)[0]
+    m.frustum("trim_white", x, z, 0.1, 0.07, y, y + 9.0, seg=6)
+
+
+# The long work on the ledge below it (OSM way 670829577): what it was is in no source; drawn as a vaulted gun platform.
+LWK_AT, LWK_HEADING = (-171.1, -112.0), 287.8
+LWK_PLAN = [(-168.4, -87.4), (-183.2, -133.6), (-173.9, -136.6), (-159.1, -90.3)]
+
+
+def lwk_real(m):
+    plan = ccw(brim_xz(LWK_PLAN, LWK_AT, LWK_HEADING))
+    outline_prism(m, "concrete_dark", plan, -7.0, 5.0, roof="stone_masonry")
+    band(m, "render_cream", plan, 4.1, 4.4, out=0.15, thick=0.3)
+    band(m, "concrete_dark", plan, 5.0, 6.1, thick=0.9)
+    front = max(walls(plan), key=lambda w: (round(w[3]), w[2][1]))
+    for t in bays(front, 5.2, 1.5)[0]:
+        panel(m, "render_cream", front, t, 3.4, 0.4, 3.8, ROUND)
+        panel(m, SHADE, front, t, 2.6, 0.4, 3.4, ROUND, proud=0.12)
+    for w in walls(plan, 5.0):
+        for t0, t1 in ((0.0, 0.8), (w[3] - 0.8, w[3])):
+            for i in range(3):
+                wall_box(m, "render_cream", w, t0, t1, 0.4 + 1.5 * i, 1.2 + 1.5 * i, -0.1, 0.07)
+
+
+# The walls across the road up, on the west side (OSM way 683564480), and the ground under each of their corners, metres above the sea.
+WWK_AT, WWK_HEADING, WWK_SEA = (-255.0, 42.0), 270.0, 142.0
+WWK_PLAN = [(-205.0, 57.4, 155.0), (-240.6, 46.4, 146.0), (-244.5, 62.4, 146.0), (-305.1, 62.3, 131.0), (-270.2, 23.5, 139.0), (-237.7, 20.9, 145.0)]
+
+
+def wwk_real(m):
+    pts = brim_xz([p[:2] for p in WWK_PLAN], WWK_AT, WWK_HEADING)
+    closed = area2(pts) > 0
+    for k in range(5):
+        a, b, ya, yb = pts[k], pts[k + 1], WWK_PLAN[k][2] - WWK_SEA, WWK_PLAN[k + 1][2] - WWK_SEA
+        w = wall(a, b) if closed else wall(b, a)
+        if not closed:
+            ya, yb = yb, ya
+        n = max(1, int(round(w[3] / 6.0)))
+        for i in range(n):                          # stepping down the slope
+            t0, t1 = w[3] * i / n, w[3] * (i + 1) / n
+            y = ya + (yb - ya) * (i + 0.5) / n
+            wall_box(m, "concrete_dark", w, t0, t1, y - 7.0, y + 3.6, -1.4, 0.0)
+            wall_box(m, "stone_masonry", w, t0, t1, y + 3.6, y + 3.9, -1.5, 0.1)
+            if i % 2 == 0:
+                panel(m, SHADE, w, (t0 + t1) / 2, 0.5, y + 1.7, y + 2.7)
+    for (x, z), p in zip(pts, WWK_PLAN):            # the corners' piers, their stones pale
+        y = p[2] - WWK_SEA
+        m.cbox("concrete_dark", x, z, 2.4, 2.4, y - 7.0, y + 4.6)
+        m.cbox("render_cream", x, z, 2.7, 2.7, y + 4.6, y + 5.0)
+
+
+# The barracks' ruins (OSM way 1377080660, building=ruins): broken walls of arches without a roof.
+BRK_AT, BRK_HEADING = (117.5, 104.2), 62.7
+BRK_PLAN = [(105.1, 113.7), (117.0, 119.8), (129.9, 94.8), (118.0, 88.7)]
+
+
+def brk_real(m):
+    plan = ccw(brim_xz(BRK_PLAN, BRK_AT, BRK_HEADING))
+    outline_prism(m, "concrete_dark", offset(plan, 0.5), -5.0, 0.25, roof="grass")
+    dark, pale = "concrete_dark", "stone_masonry"
+    for j, w in enumerate(walls(plan)):
+        n = int(round(w[3] / 4.0))
+        step = w[3] / n
+        for k in range(n):
+            t0, t1 = k * step, (k + 1) * step
+            state = (k * 5 + j * 3) % 7              # which bays still stand
+            if state in (0, 2, 4, 5):
+                broken_bay(m, pale if state == 2 else dark, w, t0, t1, 0.2, 2.4, 1.2, 4.3 + 0.35 * (state % 3), 0.8)
+            elif state == 3:
+                wall_box(m, dark, w, t0, t1, 0.2, 1.5, -0.8, 0.0)
+                wall_box(m, dark, w, t0, t0 + 1.3, 1.5, 3.1, -0.8, 0.0)
+        for t, top in ((0.0, 7.6), (w[3] - 1.7, 6.2 + 0.6 * j)):   # the corners and chimneys stand highest
+            wall_box(m, dark, w, t, t + 1.7, 0.2, top, -1.0, 0.05)
+            wall_box(m, dark, w, t + 0.4, t + 1.2, top, top + 0.7, -0.8, -0.1)
+            for i in range(4):
+                wall_box(m, "render_cream", w, t, t + 0.6, 0.6 + 1.4 * i, 1.2 + 1.4 * i, -0.2, 0.1)
+    long = max(walls(plan), key=lambda w: w[3])
+    for f in (0.34, 0.67):                           # the cross walls, broken down towards the middle
+        t = long[3] * f
+        wall_box(m, dark, long, t - 0.4, t + 0.4, 0.2, 5.4, -5.0, -0.8)
+        wall_box(m, dark, long, t - 0.4, t + 0.4, 0.2, 2.2, -8.2, -5.0)
+
+
+# The buildings at the head of the road, today for the visitors (OSM ways 670829573, 1426224242 and 670829575).
+PAV_AT, PAV_HEADING = (9.0, 12.0), 173.3
+PAV_PLANS = [([(-5.6, 25.8), (-4.6, 17.0), (16.8, 19.4), (15.8, 28.3)], 1.4),
+             ([(-12.2, 7.6), (-8.2, -2.4), (4.8, 2.8), (0.8, 12.8)], 0.0),
+             ([(14.6, 5.5), (19.8, -3.8), (31.5, 2.6), (26.3, 11.9)], 0.4)]
+
+
+def pav_real(m):
+    for pts, y in PAV_PLANS:
+        plan = ccw(brim_xz(pts, PAV_AT, PAV_HEADING))
+        outline_prism(m, "stone_masonry", plan, -6.0, y + 0.5, roof="paving")
+        y += 0.5
+        inner = offset(plan, -1.9)
+        outline_prism(m, "stone_masonry", inner, y - 0.1, y + 3.0)
+        for w in walls(inner, 3.0):
+            middles = bays(w, 3.2, 0.5)[0]
+            for k, t in enumerate(middles):
+                if k == len(middles) // 2:
+                    panel(m, "falu_red", w, t, 1.7, y, y + 2.6)
+                    panel(m, "trim_white", w, t, 1.0, y, y + 2.2, proud=0.12)
+                else:
+                    panel(m, "trim_white", w, t, 1.4, y + 0.8, y + 2.4)
+                    panel(m, "window", w, t, 1.0, y + 1.0, y + 2.2, proud=0.12)
+        for w in walls(offset(plan, -0.25), 3.0):    # the white verandas
+            middles, pitch = bays(w, 2.6, 0.0)
+            for t in [middles[0] - pitch / 2 + pitch * k for k in range(len(middles))]:
+                wall_box(m, "trim_white", w, t, t + 0.16, y, y + 2.6, -0.16, 0.0)
+            wall_box(m, "trim_white", w, 0.0, w[3], y + 2.4, y + 2.65, -0.18, 0.02)
+            for t in [t for k, t in enumerate(middles) if k != len(middles) // 2]:
+                wall_box(m, "trim_white", w, t - pitch / 2, t + pitch / 2, y + 0.85, y + 0.95, -0.12, -0.04)
+        w = max(walls(plan), key=lambda k: round(k[3], 1))
+        depth = max(k[3] for k in walls(plan) if abs(k[1][0] * w[1][0] + k[1][1] * w[1][1]) < 0.5)
+        gable_block(m, "zinc", "slate", w, -0.4, w[3] + 0.4, -depth - 0.4, 0.4, y + 2.6, y + 2.75, y + 5.6, hip=depth / 2)
+
+
+_PARK = "Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts"
+site_piece(
+    "brimstone-hill-prince-of-wales-bastion", "Prince of Wales Bastion",
+    f"A bastion of {_PARK}: a gun platform round a lawn on high walls of black volcanic stone, its cannons pointing out to sea, with two small stone "
+    "houses at the back. The first part to be restored, reopened in 1973.",
+    "Prince of Wales Bastion", "way/670829576", brim_about(*PWB_AT), PWB_HEADING, pwb_real, depth=14.0, jobs=4, visited=(40, ["capacity = 200", "stay = 30", "outdoor = true"]))
+site_piece(
+    "brimstone-hill-lower-work", "Lower Work of Brimstone Hill",
+    f"A long vaulted work of black volcanic stone on a ledge below the bastions of {_PARK}, facing the sea.",
+    "Brimstone Hill lower work", "way/670829577", brim_about(*LWK_AT), LWK_HEADING, lwk_real, depth=7.0)
+site_piece(
+    "brimstone-hill-west-walls", "West Walls of Brimstone Hill",
+    f"The walls across the road that climbs to {_PARK}: black volcanic stone with loopholes, stepping down the slope beside the hairpin bends.",
+    "Brimstone Hill west walls", "way/683564480", brim_about(*WWK_AT), WWK_HEADING, wwk_real, depth=18.0)
+site_piece(
+    "brimstone-hill-barracks", "Barracks of Brimstone Hill",
+    f"The ruins of a barracks of {_PARK}: broken walls of dark stone with round arches, open to the sky and the sea.",
+    "Brimstone Hill barracks", "way/1377080660", brim_about(*BRK_AT), BRK_HEADING, brk_real, storeys=2, depth=5.0)
+site_piece(
+    "brimstone-hill-pavilions", "Pavilions of Brimstone Hill",
+    f"The three houses at the head of the road below the citadel of {_PARK}, for its visitors: stone walls, white verandas and grey hipped roofs.",
+    "Brimstone Hill pavilions", "way/670829573", brim_about(*PAV_AT), PAV_HEADING, pav_real, depth=6.0, jobs=9, visited=(20, ["capacity = 100", "stay = 30", "outdoor = false"]))
+BRIM_LOWER = ["brimstone-hill-prince-of-wales-bastion", "brimstone-hill-lower-work", "brimstone-hill-west-walls", "brimstone-hill-barracks",
+              "brimstone-hill-pavilions"]
+# The hill of the blueprint is the citadel's own; the other parts stand 15 to 95 m lower and take the slope as it is.
+landmark_blueprints.NO_PAD.update(BRIM_LOWER)
+PACK["sites"][BRIM_ID] = {
+    "name": "Brimstone Hill Fortress", "real_name": "Brimstone Hill Fortress", "main": BRIM_ID,
+    "description": "The British hilltop fortress on Saint Kitts, a World Heritage Site: the citadel, Fort George, on the top, and on the slopes below it the "
+                   "Prince of Wales Bastion, the walls across the road, the ruins of the barracks and the visitors' pavilions.",
+    "pieces": [BRIM_ID] + BRIM_LOWER, "ground": "hill"}
 
 
 # =============================================================================
@@ -1338,6 +1580,9 @@ BGI_WEST = [(-31.68, -26.24), (-35.4, -26.31), (-36.17, -28.65), (-37.51, -30.19
 BGI_EAST = [(5.68, 47.88), (28.74, -8.88), (26.87, -14.08), (23.53, -15.66), (19.97, -16.25), (14.08, -14.11), (4.34, 8.03),
             (-2.3, 6.26), (-8.06, 8.03), (-11.6, 16.0), (-9.82, 20.43), (-2.74, 24.41), (-10.27, 40.35), (-8.06, 49.2),
             (-1.42, 51.42)]
+BGI_WEST_AT, BGI_EAST_AT = (-38.1, 0.0), (8.6, 17.6)  # their middles
+BGI_EAST_ID = "barbados-parliament-east-building"
+BGI_EAST_HEADING = 157.9                            # the east building's long axis
 BGI_ARCADES = ((-33.0, -5.2), (4.34, 8.03))         # an end of each building's two-storey arcade on the court
 BGI_BAY = ((-27.97, 11.13), (-26.63, -4.29))        # the west building's bay with the clock tower at its south end
 BGI_EAVES = 9.8                                     # estimated, as all the heights here
@@ -1397,29 +1642,38 @@ def bgi_wing(m, raw, arcade_at, bay=None):
     return plan
 
 
-def bgi_real(m):
-    west, east = en_xz(BGI_WEST, BGI_HEADING), en_xz(BGI_EAST, BGI_HEADING)
-    arcade_w, arcade_e = en_xz(BGI_ARCADES, BGI_HEADING)
-    plan_w = ccw(west)
-    b0 = en_xz(BGI_BAY, BGI_HEADING)[0]
-    bay = bgi_edge(plan_w, b0)
-    bgi_wing(m, west, arcade_w, bay)
-    plan_e = bgi_wing(m, east, arcade_e)
-    # The low hipped roofs behind the parapets.
-    long_w = max(walls(plan_w), key=lambda w: w[3])
-    gable_block(m, "zinc", "roof_red", long_w, 1.2, long_w[3] - 1.2, -12.6, -1.2, BGI_EAVES, BGI_EAVES + 0.2, BGI_EAVES + 3.4, hip=5.0)
+def bgi_xz(pts, middle, heading):
+    return en_xz([(e - middle[0], n - middle[1]) for e, n in pts], heading)
+
+
+def bgi_east(m):
+    """The east building, about its own middle and along its own axis."""
+    here = lambda pts: bgi_xz(pts, BGI_EAST_AT, BGI_EAST_HEADING)
+    plan_e = bgi_wing(m, here(BGI_EAST), here(BGI_ARCADES)[1])
+    # The low hipped roof behind the parapet.
     long_e = max(walls(plan_e), key=lambda w: w[3])
     gable_block(m, "zinc", "roof_red", long_e, 4.0, long_e[3] - 6.0, -13.2, -1.2, BGI_EAVES, BGI_EAVES + 0.2, BGI_EAVES + 3.4, hip=5.0)
     # The east building's hall towards the court, its gable and pinnacles.
     face = wall(on_wall(long_e, long_e[3], -30.0), on_wall(long_e, 0.0, -30.0))
-    e8, e9, e10, e11 = (en_xz([p], BGI_HEADING)[0] for p in ((-8.06, 8.03), (-11.6, 16.0), (-9.82, 20.43), (-2.74, 24.41)))
+    e8, e9, e10, e11 = (here([p])[0] for p in ((-8.06, 8.03), (-11.6, 16.0), (-9.82, 20.43), (-2.74, 24.41)))
     centre = ((e8[0] + e11[0]) / 2, (e8[1] + e11[1]) / 2)
     along = (centre[0] - face[0][0]) * face[1][0] + (centre[1] - face[0][1]) * face[1][1]
     deep = (centre[0] - face[0][0]) * face[2][0] + (centre[1] - face[0][1]) * face[2][1]
     gable_block(m, "render_cream", "roof_red", face, along - 5.2, along + 5.2, deep - 14.0, deep + 1.0, BGI_EAVES, BGI_WALL + 0.2, BGI_WALL + 4.4, across=True)
     for p in (e8, e9, e10, e11):
         pinnacle(m, "whitewash", p[0], p[1], 0.8, BGI_WALL, BGI_WALL + 3.4)
-    # The west building's bay: the clock tower at its south end, the gabled entrance with its green doors, the turret.
+
+
+def bgi_west(m):
+    """The west building, with the clock tower and the railing across the court."""
+    here = lambda pts: bgi_xz(pts, BGI_WEST_AT, BGI_HEADING)
+    west, arcade_w = here(BGI_WEST), here(BGI_ARCADES)[0]
+    plan_w = ccw(west)
+    bay = bgi_edge(plan_w, here(BGI_BAY)[0])
+    bgi_wing(m, west, arcade_w, bay)
+    long_w = max(walls(plan_w), key=lambda w: w[3])
+    gable_block(m, "zinc", "roof_red", long_w, 1.2, long_w[3] - 1.2, -12.6, -1.2, BGI_EAVES, BGI_EAVES + 0.2, BGI_EAVES + 3.4, hip=5.0)
+    # The bay: the clock tower at its south end, the gabled entrance with its green doors, the turret.
     south_first = bay[1][1] < 0                      # +Z is the south: does the wall run away from it?
     size = 5.8
     t0 = 0.0 if south_first else bay[3] - size
@@ -1470,7 +1724,7 @@ def bgi_real(m):
     fx, fz = (tower[0][0] + tower[2][0]) / 2, (tower[0][1] + tower[2][1]) / 2
     flag(m, fx, fz, BGI_TOWER, BGI_TOWER + 9.0, ("blue_paint", "yellow_paint", "blue_paint"))
     # The green cast-iron railing between the two buildings, to the square.
-    a, b = en_xz([(-31.9, -25.6), (14.2, -13.9)], BGI_HEADING)
+    a, b = here([(-31.9, -25.6), (14.2, -13.9)])
     w = wall(a, b)
     w = w if w[2][1] > 0 else wall(b, a)
     wall_box(m, "concrete_light", w, 0.0, w[3], 0.0, 0.4, -0.2, 0.2)
@@ -1487,31 +1741,28 @@ def bgi_real(m):
     lamp_light(BGI_ID, *_lamp(bay, bay[3] / 2, 2.0, 4.0))
 
 
-def bgi_build(m):
-    bgi_real(m)
-    finish(m, BGI_ID)
+def bgi_place(at):
+    return move(BGI_LAT, BGI_LON, at[0], at[1])
 
 
-BGI_LAT2, BGI_LON2 = origin_at(bgi_build, BGI_ID, BGI_LAT, BGI_LON, BGI_HEADING)
-
-
-@landmark(
+# The jobs, the capacity (120 and 500 for both), the stay and the points are estimates; OSM gives no hours.
+site_piece(
     BGI_ID, "Parliament Buildings, Bridgetown",
-    "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends "
-    "and pointed arcades on the court between them, and the clock tower of the west building.",
-    "Parliament Buildings",
-    dict(latitude=BGI_LAT2, longitude=BGI_LON2, heading_deg=BGI_HEADING, osm="way/385175774"),
-    storeys=2, jobs=120, basement_levels=0, depth_m=3.0)
-def barbados_parliament_buildings(m):
-    bgi_build(m)
-
-
-EXTRA[BGI_ID] = attraction([
-    # The capacity and the stay are estimates; OSM gives no hours.
-    "capacity = 500",
-    "stay = 45",
-    "outdoor = false",
-])
+    "The west building of the Parliament of Barbados, finished in 1872: coral stone walls with a rounded end, a pointed arcade on the "
+    "court, and the clock tower, moved here from the east building in 1886.",
+    "Parliament Buildings", "way/385175773", bgi_place(BGI_WEST_AT), BGI_HEADING, bgi_west, storeys=2, depth=3.0, jobs=60,
+    visited=(100, ["capacity = 300", "stay = 45", "outdoor = false"]))
+site_piece(
+    BGI_EAST_ID, "Parliament Buildings, east building",
+    "The east building of the Parliament of Barbados in Bridgetown, finished in 1873, where both its chambers sit: coral stone walls with "
+    "a rounded end, a pointed arcade on the court and a gabled hall between pinnacles.",
+    "Parliament Buildings, east building", "way/385175774", bgi_place(BGI_EAST_AT), BGI_EAST_HEADING, bgi_east, storeys=2, depth=3.0, jobs=60,
+    visited=(60, ["capacity = 200", "stay = 45", "outdoor = false"]))
+PACK["sites"][BGI_ID] = {
+    "name": "Parliament Buildings, Bridgetown", "real_name": "Parliament Buildings", "main": BGI_ID,
+    "description": "The two neo-Gothic buildings of the Parliament of Barbados round their court, finished in 1874: coral stone walls, pointed arcades and the "
+                   "clock tower of the west building.",
+    "pieces": [BGI_ID, BGI_EAST_ID], "ground": "pad"}
 
 
 # =============================================================================
