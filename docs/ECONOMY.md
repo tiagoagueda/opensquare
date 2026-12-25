@@ -240,7 +240,9 @@ kilograms a day (none when its sheds are shut or gone), and
   stand opens, one narrow freighter in and out where a stand is large enough for
   it. Every air route goes abroad, so while `needs_bonded` holds a shed with no
   bonded zone trades nothing. Goods booked in a day fill that day's floors, and
-  the sheds hold at most 2 days' work.
+  the sheds hold at most 2 days' work for flights out, or as many days as lie
+  between two drawn planes where that is more (a fast calendar,
+  `AirFreightBook.StandsFor`); as much again may wait beyond the map for flights in.
 - **Shares go first.** On freight cost alone a road nearly always wins, and
   nobody sends express for the cheap freight. So when a firm is about to trade
   beyond the map another way, the good's shares go by the cheapest airport that
@@ -253,8 +255,9 @@ kilograms a day (none when its sheds are shut or gone), and
   served; what does not fit waits for the next. An import goes on by lorry from
   the docks. A shipment is delivered when its last part is. After a diversion the
   goods come off where the plane is; those of a plane that is lost wait again.
-  What no plane took in 3 days goes by road to or from another airport (a road
-  feeder service), through the shed and with its fee. Goods of an airport that is
+  What no plane took in 3 days, and in the time two planes that take it should
+  have come, goes by road to or from another airport (a road feeder service),
+  through the shed and with its fee; the panel tells it apart from what flew. Goods of an airport that is
   removed are handed on at once; those in a room that is removed still fly.
 - **Money.** `tariff:airport_cargo`: each hour the handling fee on the goods
   that went through (`fee_eur_t`), and each day the rent of the cargo buildings

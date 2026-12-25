@@ -875,9 +875,10 @@ they hold:
 - **rail** (issue #1421, `Core/Air/AirportFuelRail.cs`): every tank rack for
   oil of a working freight terminal (#1363; not a firm's own siding) within `cargo.rail_fuel_rack_m`
   (500 m) of a farm, its positions at 78 m³ an hour over the terminal's
-  opening hours; or, with no rack near, a railway that runs within 80 m of the
-  farm and is joined to a line that leaves the map: one position's worth over
-  the airside's 16 hours. A day's trains of a rack go to one airport or
+  opening hours; or, with no rack near, a siding laid to the farm (a track that
+  enters its ground or ends within 80 m of it, `FuelMap.IsSiding`; a line that
+  only passes brings nothing) and joined to a line that leaves the map: one
+  position's worth over the airside's 16 hours. A day's trains of a rack go to one airport or
   another, not to both. The litres that came by rail are not kept in the save.
   The fuel comes after the pipeline's and before the road tankers'; no strike
   or break stops it.
@@ -1532,7 +1533,16 @@ grade; truck docks away from a building's back. Warned, so that the parts may
 come in any order: no apron at the front or no truck docks (it will not open);
 fewer docks than one for 140 m² of floor, or than the wall has room for; no
 lorry yard, or fewer than one bay a dock (1.2 are advised); a contact freighter
-stand more than 60 m from a cargo building.
+stand more than 60 m from a cargo building; a sort hub or mail centre at an
+airport that never had a cargo shed; and at a sort hub without an express firm,
+no freighter stand or no control for the night.
+
+A dangerous goods room is a room, not a hazard site (`HazardZones`): its goods
+are packed, a day's worth, and leave by plane. Of an airport only its fuel farms
+and racks are sites. A cargo building placed near a goods terminal's tanks or
+racks keeps their distance as every airport building does; a lorry yard is open
+ground, which only may not lie over a terminal's part, nor the part over it or
+inside the airport's fence.
 
 **Capacity** (`AirportCargo.CapacityOf`), kilograms a calendar day both ways:
 the least of four, and `Limit` names it.
@@ -1545,7 +1555,8 @@ the least of four, and `Limit` names it.
 - **Airside face**: a container an hour for each 5 m of front on an open apron.
 - **Lift** (`AirportCargo.LiftOf`): the holds of the passenger movements the
   airport's parts allow, and the turns of its open freighter stands, no more
-  than the runways have room for beside the passenger flights. It is an
+  than the runways have room for beside the passenger flights (or alone, at an
+  airport without any) in the airside's 16 hours. It is an
   estimate, not a count of the planes flown.
 
 A building counts from the day it, a dock against it and an apron before it are
@@ -1567,23 +1578,32 @@ a freighter.
   freighter stand, and it counts neither for the airport's passengers nor for
   its largest aircraft.
 
+Until either is set the airport flies as it always did: freighters of code D and
+larger come among its planes, smaller ones do not (`Airfield.NarrowFreighters`).
+
 **Freighters fly** (`AirTraffic.Freight.cs`). Each stand tells the flights whom
 it is for (`Stand.Use`, from `AirportCargo.StandTakes`): any plane, until the
 first freighter stand has opened; from then on passengers or freighters. A
 freighter must fit a freighter stand, and the runway, the fire cover and the
-fuel ask of it what they ask of every plane. Freighters are looked for as often
+fuel ask of it what they ask of every plane. One already on its way lands even if
+its last stand has shut or grown too small. Freighters are looked for as often
 as their stands turn round (`Airfield.FreighterMovementsPerHour`), fewer in the
 quiet hours; each comes with the chance that one flight's load waits, so none
-comes for nothing. An airport with freighter stands only flies those alone. Their draws
+comes for nothing, and where too little waits the next look is sooner. An airport with freighter stands only flies those alone. Their draws
 are their own: the passenger planes of an airport without freighter stands come
 as they did.
 
 **The goods aboard.** Every plane with a hold is offered to the air trade
 (`AirFreight.Current`) when it is drawn, when it has reached its stand (what it
 brought comes off, what waits goes on) and when it leaves the map. A drawn plane
-carries the goods of the flights it stands for (`AirTraffic.StandsFor`, 24 at
-every pace), because the planes keep the movement clock and the economy the
-calendar. After a diversion the goods come off where it landed; a plane that is
+carries the goods of the flights it stands for (`AirTraffic.StandsFor`: 24, 168
+or 720 at a day, a week or a month an hour), because the planes keep the movement
+clock and the economy the calendar. So at a fast pace planes come many calendar
+days apart: the sheds store, and goods wait, for as long as that takes
+([ECONOMY.md](ECONOMY.md) "Air cargo"), and the panel's day is a day's part of
+what they brought. The noise contours count the freighters by the share of their
+lift that flew, as it was when the movement logs were last handed on
+(`AirfieldState.FreightFlown`, saved); goods that left by road are not in it. After a diversion the goods come off where it landed; a plane that is
 gone with its airport gives them back.
 
 **The express firm** (decision AK2, `AirportIntegrator`) moves into a sort hub
@@ -1592,7 +1612,8 @@ work at night: a tower and a lit windsock (`AtcStatus.Night`), and no curfew on 
 night wave in any hour from 23:00 to 04:00. It brings its own staff and pays
 rent. When one of the three is gone it flies no wave, and after
 `integrator_leave_days` days it leaves; the hub then stands empty until another
-comes. Its **night wave** (`Airfield.NightWavePerHour`, `MovementClass.NightWave`)
+comes. What it misses (`AirportIntegrator.MissingFor`) is named at the hub in the
+panel and by `airport cargo`. Its **night wave** (`Airfield.NightWavePerHour`, `MovementClass.NightWave`)
 is as many freighters as carry `movements_share_night` of what the hubs sort in a
 day, at most one for each freighter stand. They come whatever waits: most of
 their parcels only change planes here.
@@ -1625,11 +1646,13 @@ nothing back when it is cheaper; what is open stays open.
 
 **Its panel** is in the airport's card (`AirportInspector.Cargo`, worked out by
 `AirportCargoPanel`), also opened by a click on its docks or yard: a bar each for
-floor, docks, front and flights, the one that holds the rest back marked; the
-day's use, with a warning from 90 % and another from 100 %; what waits; each kind
-of goods lit, or dim with the room it needs (or that is there and does not work
-yet); whether goods may go over the border; each building with what it lacks,
-its rooms and its three grades to click. The card by the cursor, the panel
+floor, docks, front and flights, the one that holds the rest back marked; a
+day's use, with what of it went by road, and a warning from 90 % and another from
+100 %; what waits; each kind of goods lit, or dim with the room it needs (or that
+is there and does not work yet), or for outsize and dangerous goods with the
+freighter stand they need; whether goods may go over the border; each building with what it lacks,
+its rooms and its three grades to click. Before the first shed has opened it
+shows no limits, use or kinds of goods, for none decides anything yet. The card by the cursor, the panel
 (on mouse-over) and `airport cargo` say what the first shed and the first
 freighter stand change for good, before they are ordered.
 
@@ -1821,8 +1844,8 @@ airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
 `freight.air` (`AirFreightSaveSection`, version 1, Order 534; issue #1421): the air
-cargo waiting, aboard planes and on lorries, and what each airport's sheds did
-([SAVES.md](SAVES.md)).
+cargo waiting, aboard planes and on lorries, and what each airport's sheds did and
+sent by road ([SAVES.md](SAVES.md)).
 
 `transport.airport-fuel` (`AirportFuelSaveSection`, version 1, Order 587; issues #1440
 and #1442): whether the system ran and its tankers drove on the traffic, then the
@@ -2326,7 +2349,7 @@ over an hour of the movement clock) and `AirTraffic.NoiseLines` still gives nois
 airliner's paths, but the noise layers no longer take them: their reach is 500 m. The contours do not
 follow the flown routes after the climb-out.
 
-**Saving.** Section `air.flights` (version 5): the clock, the next id, the
+**Saving.** Section `air.flights` (version 6): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
 last take-off and arrival, the noise and what was last heard); every plane;
 then the go-arounds so far and each plane's stack level and height and
@@ -2337,7 +2360,7 @@ for life, never reused, so taking a stand away moves no other plane; an
 old airport's stand is its place plus one, which is also the id its stand
 part gets when the airport is converted (the stands become its first
 parts), so its planes stay put. A version 1 or 2 save's places are read as
-those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids. Since version 5 (issues #1449 and #1436) it also keeps the diversions so far, how each plane flies its approach, whether it has diverted and, on its way, from where, and each runway's movement logs, appended; an older save's planes fly the instrument approach, and its logs start empty.
+those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids. Since version 5 (issues #1449 and #1436) it also keeps the diversions so far, how each plane flies its approach, whether it has diverted and, on its way, from where, and each runway's movement logs, appended; an older save's planes fly the instrument approach, and its logs start empty. Since version 6 (issue #1421) it also keeps each airport's next freighter and night wave, the share of its freighters that flew with goods, the waves' logs and each plane's class and goods; an older save's planes are scheduled flights with nothing aboard.
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
