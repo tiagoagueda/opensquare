@@ -38,5 +38,6 @@ osm = "way/267159678"
 kind = "landmark"
 points = "auto"
 capacity = 150
+ticket = 30
 stay = 30
 outdoor = true

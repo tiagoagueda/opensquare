@@ -41,6 +41,7 @@ capacity = 2500
 open = 8
 close = 17
 days = "daily"
+ticket = 13
 stay = 45
 outdoor = true
 owner = "state"

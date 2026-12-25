@@ -197,12 +197,14 @@ namespace OpenSquare.Tests
 
             // The pyramid's ticket: OSM's charge (1500 EGP for foreigners), about 28 euros; the plateau's monuments are the state's.
             Assert.That(a[Pyramid].Attraction.Spec.TicketCents, Is.EqualTo(2800));
+            Assert.That(a[Pyramid].Attraction.Spec.Points, Is.EqualTo(300), "a number: the size-based points end at 250");
             Assert.That(a[Pyramid].Attraction.Spec.Outdoor, Is.True);
             Assert.That(a[Pyramid].Attraction.Spec.Owner, Is.EqualTo(AttractionOwner.State));
             foreach (string id in new[] { Sphinx, Khafre, Menkaure, ValleyTemple })
             {
                 Assert.That(a[id].Attraction.Spec.Owner, Is.EqualTo(AttractionOwner.State), id);
-                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(0), $"{id}: the pyramid's ticket is the plateau's");
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(1300), $"{id}: the plateau's ticket, an estimate");
+                Assert.That(a[id].Attraction.Spec.Points, Is.LessThan(a[Pyramid].Attraction.Spec.Points), $"{id}: the pyramid speaks for the site");
             }
 
             Assert.That(a[KhufuQueens].Attraction.None, Is.True, "nobody comes for the small pyramids alone");

@@ -99,8 +99,10 @@ Heading: heading_deg is where the model's front (+Z) faces, clockwise from north
 symmetric Sphinx and tower are not; the plateau's other pieces and the mosques of Ibn Tulun and Muhammad Ali are mirrored.
 
 Attractions: hours, capacities and stays are estimates. Tickets (euros): the pyramid's 28 is OSM's charge tag (1500 EGP
-for foreigners) at an estimated rate and the whole plateau's, so its other pieces ask for none; the tower's (10) is an
-estimate. Nobody comes for the queens' pyramids alone ([attraction] none).
+for foreigners) at an estimated rate; the 13 of the Sphinx and the plateau's other pieces (the plateau's own ticket) and the
+tower's 10 are estimates. A site is one attraction in the game: its terms are those of the piece with the most points (the Great
+Pyramid's 300, a size-based piece has 250 at most), its capacity the sum, its ticket the average by capacity. Nobody comes for the
+queens' pyramids alone ([attraction] none).
 
 Original work, MIT like the rest of the repository. Writes Assets/StreamingAssets/Packages/core.landmarks-eg/ the same
 way as europe_city.py: true 1:1 metric scale, the same bytes on every run.
@@ -219,7 +221,7 @@ def great_pyramid(m):
 
 
 EXTRA[PYRAMID_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 6000", "open = 8", "close = 17", 'days = "daily"',
+    'kind = "landmark"', "points = 300", "capacity = 6000", "open = 8", "close = 17", 'days = "daily"',
     "ticket = 28", "stay = 90", "outdoor = true", 'owner = "state"'])
 
 
@@ -263,7 +265,7 @@ def great_sphinx(m):
 
 EXTRA[SPHINX_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 5000", "open = 8", "close = 17", 'days = "daily"',
-    "stay = 45", "outdoor = true", 'owner = "state"'])
+    "ticket = 13", "stay = 45", "outdoor = true", 'owner = "state"'])
 
 
 # =============================================================================
@@ -290,7 +292,7 @@ def giza_register(pid, real, name, description, lat, lon, heading, osm, visitors
              storeys=1, jobs=0, basement_levels=0, depth_m=4.0)(build)
     EXTRA[pid] = attraction([
         'kind = "landmark"', 'points = "auto"', f"capacity = {visitors}", "open = 8", "close = 17", 'days = "daily"',
-        f"stay = {stay}", "outdoor = true", 'owner = "state"']) if visitors else attraction(["none = true"])
+        "ticket = 13", f"stay = {stay}", "outdoor = true", 'owner = "state"']) if visitors else attraction(["none = true"])
 
 
 # Khafre's pyramid: 215.25 m a side and 143.5 m high when built, 136.4 m now; the casing is left on its top third.

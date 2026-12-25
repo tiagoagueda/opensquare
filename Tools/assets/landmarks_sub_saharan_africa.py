@@ -2184,7 +2184,9 @@ def fasil_ghebbi(m):
 
 
 # OSM's charge for the whole enclosure, 35 USD, about 30 euros.
-EXTRA[FG_ID] = attraction("landmark", 800, 60, True).replace("stay = ", "ticket = 30\nstay = ")
+# One attraction in the game: the terms of the piece with the most points, the capacities added, the ticket averaged by capacity.
+FG_TICKET = ("stay = ", "ticket = 30\nstay = ")                          # the enclosure's, so every visited piece's
+EXTRA[FG_ID] = attraction("landmark", 800, 60, True).replace(*FG_TICKET).replace('points = "auto"', "points = 100")
 
 
 # ---- the rest of the enclosure: six more castles and halls, and the walls (#1682) ----------------------------------------
@@ -2722,7 +2724,7 @@ def gd_register(part, real, name, description, lat, lon, heading, osm, visitors,
     lat2, lon2 = origin_at(build, pid, lat, lon, heading)
     landmark(pid, name, description, name, dict(latitude=lat2, longitude=lon2, heading_deg=heading, osm=osm),
              storeys=storeys, jobs=2 if visitors else 0, basement_levels=0, depth_m=3.0)(build)
-    EXTRA[pid] = attraction("landmark", visitors, 30, True) if visitors else NOT_VISITED
+    EXTRA[pid] = attraction("landmark", visitors, 30, True).replace(*FG_TICKET) if visitors else NOT_VISITED
     return pid
 
 

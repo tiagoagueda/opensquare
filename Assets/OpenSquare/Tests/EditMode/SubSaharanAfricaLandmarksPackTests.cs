@@ -431,7 +431,8 @@ namespace OpenSquare.Tests
             Assert.That(a[Fasil].Attraction.Spec.TicketCents, Is.EqualTo(3000), "OSM's charge of 35 USD for the enclosure");
             foreach (string id in new[] { Iyasu, Library, Chancellery, Dawit, Bakaffa, Mentewab })
             {
-                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(0), $"{id}: the main castle's ticket is the enclosure's");
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(3000), $"{id}: the enclosure's one ticket");
+                Assert.That(a[id].Attraction.Spec.Points, Is.LessThan(a[Fasil].Attraction.Spec.Points), $"{id}: the main castle speaks for the site");
             }
 
             foreach (string id in new[] { FasilWalls, KatembeNorth, KatembeSouth })

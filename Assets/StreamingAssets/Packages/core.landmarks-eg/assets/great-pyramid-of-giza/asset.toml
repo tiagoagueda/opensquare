@@ -36,7 +36,7 @@ osm = "way/4420397"
 
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 300
 capacity = 6000
 open = 8
 close = 17
