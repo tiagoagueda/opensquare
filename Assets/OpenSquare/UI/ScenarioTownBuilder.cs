@@ -178,11 +178,23 @@ namespace OpenSquare.UI
             Debug.LogError(LogPrefix + why);
         }
 
+        /// <summary>
+        /// Waits for the main menu, and for the content that updates itself from git when the game starts: no game
+        /// starts meanwhile (<see cref="GameContent.StartGame"/>). After ten minutes the game is tried all the same,
+        /// so that it says why.
+        /// </summary>
+        static IEnumerator MenuReady()
+        {
+            while (!GameFlow.InMenu) yield return null;
+            for (int f = 0; f < 10; f++) yield return null;
+            float until = Time.realtimeSinceStartup + 600f;
+            while (Core.Modding.GitInstaller.AnyJobRunning && Time.realtimeSinceStartup < until) yield return null;
+        }
+
         IEnumerator Build()
         {
             ScenarioTownPlan plan = m_Plan;
-            while (!GameFlow.InMenu) yield return null;
-            for (int f = 0; f < 10; f++) yield return null;
+            yield return MenuReady();
 
             // ---- The map: a generator and its seed, in the package's own folder ----
             string mapFolder = Path.Combine(m_Out, plan.MapPath.Replace('/', Path.DirectorySeparatorChar));

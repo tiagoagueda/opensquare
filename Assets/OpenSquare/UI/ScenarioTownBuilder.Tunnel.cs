@@ -62,8 +62,7 @@ namespace OpenSquare.UI
         {
             TunnelTownsPlan plan = m_Tunnel;
             ScenarioTownPlan main = plan.Main;
-            while (!GameFlow.InMenu) yield return null;
-            for (int f = 0; f < 10; f++) yield return null;
+            yield return MenuReady();
 
             // ---- The map: a real one, only read ----
             string mapFolder = Path.GetFullPath(DevCommandLine.Value(MapFlag) ?? Path.Combine(MapStorage.DefaultMapsFolder, plan.MapFolder));
