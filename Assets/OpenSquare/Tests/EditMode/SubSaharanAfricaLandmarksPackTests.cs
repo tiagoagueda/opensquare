@@ -14,7 +14,7 @@ namespace OpenSquare.Tests
     /// Tools/assets/landmarks_sub_saharan_africa.py): the Hillbrow Tower, the Maputo-Katembe Bridge (its suspension bridge and two viaducts), Maputo's
     /// railway station, the Fortress of São Miguel in Luanda, the Great Mosque of Djenné and the Victoria Falls Bridge
     /// (docs/LANDMARKS_WORLD.md entries 235, 239, 240, 243, 248 and 252), and of issue #1586 Fort São Sebastião on the Island of
-    /// Mozambique, the Dona Ana Bridge in two pieces, the Royal Fortress of São Filipe in Cidade Velha and Fasilides' Castle in
+    /// Mozambique, the Dona Ana Bridge in two pieces, the Royal Fortress of São Filipe in Cidade Velha and Fasil Ghebbi in
     /// Gondar (241, 242, 245 and 247). Heights from Wikidata where it has them, geometry from OpenStreetMap.
     /// </summary>
     public class SubSaharanAfricaLandmarksPackTests
@@ -32,6 +32,13 @@ namespace OpenSquare.Tests
         const string Sebastiao = "fortaleza-de-sao-sebastiao";
         const string Filipe = "fortaleza-real-de-sao-filipe";
         const string Fasil = "fasil-ghebbi";
+        const string Iyasu = "fasil-ghebbi-iyasu-palace";
+        const string Library = "fasil-ghebbi-library";
+        const string Chancellery = "fasil-ghebbi-chancellery";
+        const string Dawit = "fasil-ghebbi-dawit-hall";
+        const string Bakaffa = "fasil-ghebbi-bakaffa-castle";
+        const string Mentewab = "fasil-ghebbi-mentewab-castle";
+        const string FasilWalls = "fasil-ghebbi-walls";
         const string DonaAnaSena = "dona-ana-bridge-sena";
         const string DonaAnaMutarara = "dona-ana-bridge-mutarara";
 
@@ -83,7 +90,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(14), "ten landmarks, the Maputo-Katembe Bridge in three pieces, the Dona Ana Bridge in two, the Victoria Falls Bridge in two stages");
+                Assert.That(count, Is.EqualTo(21), "ten landmarks, Fasil Ghebbi in eight pieces, the Maputo-Katembe Bridge in three, the Dona Ana Bridge in two, the Victoria Falls Bridge in two stages");
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -107,6 +114,13 @@ namespace OpenSquare.Tests
             Assert.That(a[Sebastiao].RealName, Is.EqualTo("Fort Sao Sebastiao"));
             Assert.That(a[Filipe].RealName, Is.EqualTo("Royal Fortress of Sao Filipe"));
             Assert.That(a[Fasil].RealName, Is.EqualTo("Fasilides' Castle"));
+            Assert.That(a[Iyasu].RealName, Is.EqualTo("Palace of Iyasu I"));
+            Assert.That(a[Library].RealName, Is.EqualTo("Library of Yohannes I"));
+            Assert.That(a[Chancellery].RealName, Is.EqualTo("Chancellery of Yohannes I"));
+            Assert.That(a[Dawit].RealName, Is.EqualTo("Dawit III's Hall"));
+            Assert.That(a[Bakaffa].RealName, Is.EqualTo("Bakaffa's Castle"));
+            Assert.That(a[Mentewab].RealName, Is.EqualTo("Mentewab's Castle"));
+            Assert.That(a[FasilWalls].RealName, Is.EqualTo("Walls of Fasil Ghebbi"));
             Assert.That(a[DonaAnaSena].RealName, Is.EqualTo("Dona Ana Bridge"));
             Assert.That(a[DonaAnaMutarara].RealName, Is.EqualTo("Dona Ana Bridge"));
 
@@ -149,6 +163,17 @@ namespace OpenSquare.Tests
             Assert.That(a[Fasil].HeightMetres, Is.EqualTo(32).Within(0.1));
             Assert.That(a[Fasil].WidthMetres, Is.EqualTo(49.2).Within(1));
             Assert.That(a[Fasil].DepthMetres, Is.EqualTo(32.3).Within(2));
+            // The rest of Fasil Ghebbi: the Zamani Project's survey (Mentewab's castle from photographs), the wall OSM's ring.
+            Assert.That(a[Iyasu].HeightMetres, Is.EqualTo(17.9).Within(0.3));
+            Assert.That(a[Library].HeightMetres, Is.EqualTo(10.8).Within(0.3));
+            Assert.That(a[Chancellery].HeightMetres, Is.EqualTo(17.8).Within(0.3));
+            Assert.That(a[Dawit].WidthMetres, Is.EqualTo(30.8).Within(0.5));
+            Assert.That(a[Dawit].HeightMetres, Is.EqualTo(8.9).Within(0.3));
+            Assert.That(a[Bakaffa].WidthMetres, Is.EqualTo(56.5).Within(1));
+            Assert.That(a[Bakaffa].HeightMetres, Is.EqualTo(15).Within(0.3));
+            Assert.That(a[Mentewab].HeightMetres, Is.EqualTo(18.4).Within(0.3));
+            Assert.That(a[FasilWalls].WidthMetres, Is.EqualTo(312).Within(3), "turned as the main castle is");
+            Assert.That(a[FasilWalls].DepthMetres, Is.EqualTo(290.4).Within(3));
             // The Dona Ana Bridge: OSM's main structure is 2 993.2 m; seven spans of 50.3 m and fourteen of 80 m, then nineteen of 80 m.
             // The pieces are laid out in the game's metres (111 320 to a degree), 0.11 per cent longer: 2 996.5 m.
             Assert.That(a[DonaAnaSena].DepthMetres, Is.EqualTo(1474.3).Within(0.5));
@@ -166,6 +191,8 @@ namespace OpenSquare.Tests
                 (Djenne, 13.9051, -4.5554), (Victoria, -17.9283, 25.8572), (Katembe, -25.9728, 32.5575),
                 (KatembeNorth, -25.9637, 32.5604), (KatembeSouth, -25.9824, 32.5542),
                 (Sebastiao, -15.0291, 40.7435), (Filipe, 14.9160, -23.6018), (Fasil, 12.6075, 37.4700),
+                (Iyasu, 12.6077, 37.4703), (Library, 12.6079, 37.4698), (Chancellery, 12.6082, 37.4694), (Dawit, 12.6086, 37.4701),
+                (Bakaffa, 12.6093, 37.4697), (Mentewab, 12.6095, 37.4702), (FasilWalls, 12.6083, 37.4698),
                 (DonaAnaSena, -17.4437, 35.0453), (DonaAnaMutarara, -17.4400, 35.0589),
             };
             foreach ((string id, double lat, double lon) in places)
@@ -194,6 +221,13 @@ namespace OpenSquare.Tests
             Assert.That(a[Sebastiao].Location.Osm, Is.EqualTo("way/206235094"));
             Assert.That(a[Filipe].Location.Osm, Is.EqualTo("way/77275911"));
             Assert.That(a[Fasil].Location.Osm, Is.EqualTo("way/267159704"));
+            Assert.That(a[Iyasu].Location.Osm, Is.EqualTo("way/267159675"));
+            Assert.That(a[Library].Location.Osm, Is.EqualTo("way/267159693"));
+            Assert.That(a[Chancellery].Location.Osm, Is.EqualTo("way/182025517"));
+            Assert.That(a[Dawit].Location.Osm, Is.EqualTo("way/182025103"));
+            Assert.That(a[Bakaffa].Location.Osm, Is.EqualTo("way/267159678"));
+            Assert.That(a[Mentewab].Location.Osm, Is.EqualTo("way/267159703"));
+            Assert.That(a[FasilWalls].Location.Osm, Is.EqualTo("way/1536242568"));
             Assert.That(a[DonaAnaSena].Location.Osm, Is.EqualTo("way/32776288"));
             Assert.That(a[DonaAnaMutarara].Location.Osm, Is.EqualTo("way/32776288"));
         }
@@ -383,7 +417,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Victoria1905].Attraction.None, Is.False);
             Assert.That(a[Hillbrow].Attraction.None, Is.True, "no source says it is open to visitors");
             Assert.That(a[Station].Attraction.None, Is.True);
-            foreach (string id in new[] { Sebastiao, Filipe, Fasil })
+            foreach (string id in new[] { Sebastiao, Filipe, Fasil, Iyasu, Library, Chancellery, Dawit, Bakaffa, Mentewab })
             {
                 Assert.That(a[id].Attraction.None, Is.False, id);
                 Assert.That(a[id].Attraction.Spec.Kind, Is.EqualTo(AttractionKind.Landmark), id);
@@ -395,6 +429,15 @@ namespace OpenSquare.Tests
             Assert.That(a[Filipe].Attraction.Spec.TicketCents, Is.EqualTo(0), "OSM says there is a fee, not how much");
             Assert.That(a[Sebastiao].Attraction.Spec.TicketCents, Is.EqualTo(0), "no source gives a ticket");
             Assert.That(a[Fasil].Attraction.Spec.TicketCents, Is.EqualTo(3000), "OSM's charge of 35 USD for the enclosure");
+            foreach (string id in new[] { Iyasu, Library, Chancellery, Dawit, Bakaffa, Mentewab })
+            {
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(0), $"{id}: the main castle's ticket is the enclosure's");
+            }
+
+            foreach (string id in new[] { FasilWalls, KatembeNorth, KatembeSouth })
+            {
+                Assert.That(a[id].Attraction.None, Is.True, $"{id}: nobody comes for it alone");
+            }
             // No source gives what the Hillbrow Tower transmits: nothing declared. Its aviation lights are.
             Assert.That(a[Hillbrow].Broadcast, Is.Null);
             Assert.That(a[Hillbrow].Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.GreaterThanOrEqualTo(3));

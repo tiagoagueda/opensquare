@@ -344,7 +344,7 @@ Every figure was read on 8 December 2026:
 | 244 | Memorial António Agostinho Neto † | Luanda | AO | ? | historic | ? | — |
 | 245 | Royal Fortress of São Filipe ★ (done, `core.landmarks-sub-saharan-africa`) | Cidade Velha | CV | walls 111 × 102 m (OSM) | historic | 1593 | — |
 | 246 | Kenyatta International Convention Centre † | Nairobi | KE | 105 m | modern | 1974 | — |
-| 247 | Fasil Ghebbi (Fasilides' castle) ★ (done, `core.landmarks-sub-saharan-africa`; the main castle only) | Gondar | ET | 32 m (Lonely Planet) | historic | 17th century | — |
+| 247 | Fasil Ghebbi (Fasilides' castle) ★ (done, `core.landmarks-sub-saharan-africa`; eight pieces: the castles, the halls, the library, the chancellery and the wall) | Gondar | ET | 32 m (Lonely Planet) | historic | 17th century | — |
 | 248 | Great Mosque of Djenné ★ (done, `core.landmarks-sub-saharan-africa`) | Djenné | ML | 16 m, 75 m long | church | 1907 | — |
 | 249 | Basilica of Our Lady of Peace † | Yamoussoukro | CI | 158 m | church | 1989 | — |
 | 250 | Third Mainland Bridge † | Lagos | NG | 10 500 m | bridge | 1990 | road: two one-way motorway carriageways, lanes ? |

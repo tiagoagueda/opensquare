@@ -105,7 +105,7 @@ pinnacles) is stylised.
   barracks (en.wikipedia names them; OSM does not map them); stylised: embrasures, guns, sentry boxes, the gate's portal, the
   cistern's vault. [attraction] landmark, outdoor, OSM's hours; no ticket, as OSM gives no amount; capacity and stay estimated.
 - Fasilides' Castle, Fasil Ghebbi, Gondar (17th century). Wikidata Q464695 is the whole enclosure (OSM way 1536242568, charge 35
-  USD) and has no height; only the main castle is built: OSM way 267159704, with node 3162884813 (its name) inside it: the block of 23 by 21
+  USD) and has no height; the main castle: OSM way 267159704, with node 3162884813 (its name) inside it: the block of 23 by 21
   m, round towers of 3.8 m radius at three corners and of 2.3 m at the fourth, a projection on the south-east and an arm 19 m
   long on the north-west. Its height, 32 m, is Lonely Planet's ("32m tall"; one other source gives the 32 m to the square tower,
   which is the top here too). Heading 61.4, the front between two of the large towers. Estimated: every height below the top (the roof 15.5 m, the domes'
@@ -113,6 +113,16 @@ pinnacles) is stylised.
   sources say the south-west corner); stylised: the openings, the wooden balconies, the battlements, and the arm drawn as an
   outside stair to the upper floor. [attraction] landmark, outdoor: OSM's charge as 30 euros; no hours in OSM; capacity and
   stay estimated.
+- The rest of Fasil Ghebbi (#1682), one site with that castle: the palace of Iyasu I (way 267159675), the library (way
+  267159693) and the chancellery (way 182025517, "Fasiladas' Archive") of Yohannes I, Dawit III's Hall (way 182025103), Bakaffa's
+  castle with its stables (ways 267159678 and 342847641), Mentewab's castle (way 267159703) and the enclosure's wall (way
+  1536242568). Positions and headings are OSM's. Plans, heights and openings: the Zamani Project's laser survey of 2018
+  (zamaniproject.org, "Fasil Ghebbi, Gondar": elevations with a 1 or 5 m grid) for all but Mentewab's castle, whose heights are
+  estimated from photographs (string course 5.2 m, roof 11.2 m, tower 16.4 m). The ground there falls about 15 m from the castles
+  to the enclosure's north end; the site stands on one level pad, so Bakaffa's hall, 7 m high on its court and 12 m on the
+  valley side, is drawn 9 m high. en.wikipedia: the emperors, 70 000 m2, a wall of 900 m with twelve gates; OSM maps a ring of
+  1 050 m and five gates. Estimated: the wall's height (4.2 m), its gatehouses, the places of seven gates, the low walls of
+  vanished rooms, the price of the whole. Left out: the steam baths, the lions' cages, the churches.
 - Dona Ana Bridge, Sena to Mutarara (1934; Wikidata Q1239603: 3 670 m, 1935). OSM: the railway on the main structure, way
   32776288 (one track, gauge 1067, electrified no, no maxspeed): straight, 2 993.2 m, bearing 74.2 from the Sena end; beyond
   it ways 410111566 (564 m) and 410111569 (114 m) are the approach viaducts on plate girders, which are not built (#925): Betar,
@@ -189,6 +199,9 @@ def lamp(light_id, m, x, y, z, height=9.0):
     m.box("steel", x - 0.12, x + 0.12, y, y + height, z - 0.12, z + 0.12)
     m.box("light_warm", x - 0.35, x + 0.35, y + height, y + height + 0.35, z - 0.35, z + 0.35)
     LIGHTS.setdefault(light_id, []).append(("warm", round(x, 2) + 0.0, round(y + height + 0.15, 2), round(z, 2) + 0.0))
+
+
+NOT_VISITED = "[attraction]\nnone = true\n"      # without a table a landmark draws visitors by its size
 
 
 def attraction(kind, capacity, stay, outdoor):
@@ -1107,7 +1120,7 @@ def kt_piece(pid, part, real, name, description, s0, s1, solids, under):
         basement_levels=0, depth_m=10.0, footing=None, icon="landmark", centred=False, recentre=False, build=build,
         real_name=KT_REAL, location=dict(latitude=lat, longitude=lon, heading_deg=f.heading, osm="way/378386159"),
         broadcast=None, structure=dict(road_speed_kmh=60, datum="sea")))
-    EXTRA[pid] = kt_tables(pid, f, s0, s1, solids, under)
+    EXTRA[pid] = kt_tables(pid, f, s0, s1, solids, under) + ("" if pid == KT_ID else "\n" + NOT_VISITED)
 
 
 def kt_under(s):
@@ -2172,6 +2185,583 @@ def fasil_ghebbi(m):
 
 # OSM's charge for the whole enclosure, 35 USD, about 30 euros.
 EXTRA[FG_ID] = attraction("landmark", 800, 60, True).replace("stay = ", "ticket = 30\nstay = ")
+
+
+# ---- the rest of the enclosure: six more castles and halls, and the walls (#1682) ----------------------------------------
+#
+# Plans and elevations: the Zamani Project's laser survey of 2018 (its published sheets with a metre grid), Mentewab's castle from
+# photographs. Each is drawn about its OSM outline's middle, +z to its front. The enclosure falls away to the north and west; here
+# it is level, so each building has the height it has on its uphill or its entrance side.
+
+GD_STONE, GD_LIGHT, GD_RED = "basalt_brown", "basalt_light", "tuff_red"
+
+
+def gd_wall(m, mat, a, b, t, y0, y1, holes=(), ring=None, ends=True):
+    """A wall t thick whose outer face runs from a to b (x, z), the outside on the right; holes: (distance of the middle from a,
+    width, sill, top) round-headed openings one can see through. ring: the material of a surround on the outside."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    dx, dz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+
+    def p(u, v, y):                                                   # u along, v into the wall
+        return a[0] + dx * u - dz * v, y, a[1] + dz * u + dx * v
+
+    def arch(h, u):
+        """The opening's top at u: a semicircle on its jambs, in four chords."""
+        c, w, _, top = h
+        r = w / 2
+        xs = [-r, -r * 0.7071, 0.0, r * 0.7071, r]
+        hs = [0.0, 0.7071 * r, r, 0.7071 * r, 0.0]
+        return top - r + lerp_table(list(zip(xs, hs)), u - c)
+
+    cuts = {0.0, length}
+    for c, w, _, _ in holes:
+        cuts |= {round(c + k * w / 2, 4) for k in (-1.0, -0.7071, 0.0, 0.7071, 1.0)}
+    cuts = sorted(cuts)
+    for u0, u1 in zip(cuts, cuts[1:]):
+        if u1 - u0 < 1e-3:
+            continue
+        mid = (u0 + u1) / 2
+        low = (y0, y0)
+        for h in sorted((h for h in holes if abs(h[0] - mid) < h[1] / 2), key=lambda h: h[2]):
+            if h[2] > low[0] + 1e-6 or h[2] > low[1] + 1e-6:
+                gd_cell(m, mat, p, u0, u1, t, low, (h[2], h[2]), low[0] > y0)
+            low = (arch(h, u0), arch(h, u1))
+        gd_cell(m, mat, p, u0, u1, t, low, (y1, y1), low != (y0, y0))
+    for c, w, sill, top in holes:                                       # the jambs
+        for s in (-1, 1):
+            u = c + s * w / 2
+            m.face(mat, [p(u, 0.0, sill), p(u, t, sill), p(u, t, top - w / 2), p(u, 0.0, top - w / 2)], p(u + s, t / 2, sill))
+        if ring:
+            gd_ring(m, ring, lambda u, v, y: p(c + u, v, y), w, sill, top)
+    if ends:
+        for u, s in ((0.0, 1.0), (length, -1.0)):
+            m.face(mat, [p(u, 0.0, y0), p(u, t, y0), p(u, t, y1), p(u, 0.0, y1)], p(u + s, t / 2, y0))
+
+
+def gd_cell(m, mat, p, u0, u1, t, low, high, under):
+    """A piece of wall between two heights at each of its ends: its two faces, its top and, over an opening, its soffit."""
+    c = p((u0 + u1) / 2, t / 2, (low[0] + high[0]) / 2)
+    for v in (0.0, t):
+        m.face(mat, [p(u0, v, low[0]), p(u1, v, low[1]), p(u1, v, high[1]), p(u0, v, high[0])], c)
+    m.face(mat, [p(u0, 0.0, high[0]), p(u1, 0.0, high[1]), p(u1, t, high[1]), p(u0, t, high[0])], c)
+    if under:
+        m.face(mat, [p(u0, 0.0, low[0]), p(u1, 0.0, low[1]), p(u1, t, low[1]), p(u0, t, low[0])], c)
+
+
+def gd_ring(m, mat, p, w, sill, top, thick=0.32, proud=0.1):
+    """A surround of dressed red stone round an opening: two jambs and five voussoir blocks."""
+    r = w / 2
+    spring = top - r
+    inner = [(-r, sill), (-r, spring)] + [(-r * math.cos(math.pi * k / 6), spring + r * math.sin(math.pi * k / 6)) for k in range(1, 6)] + [(r, spring), (r, sill)]
+    q = r + thick
+    outer = [(-q, sill), (-q, spring)] + [(-q * math.cos(math.pi * k / 6), spring + q * math.sin(math.pi * k / 6)) for k in range(1, 6)] + [(q, spring), (q, sill)]
+    for i in range(len(inner) - 1):
+        quad = [inner[i], inner[i + 1], outer[i + 1], outer[i]]
+        c = p(math.fsum(x for x, _ in quad) / 4, 0.0, math.fsum(y for _, y in quad) / 4)
+        m.face(mat, [p(x, -proud, y) for x, y in quad], c)
+        for (x0, ya), (x1, yb) in ((inner[i], inner[i + 1]), (outer[i], outer[i + 1])):
+            m.face(mat, [p(x0, -proud, ya), p(x1, -proud, yb), p(x1, 0.0, yb), p(x0, 0.0, ya)], c)
+
+
+def gd_shell(m, mat, box, t, y1, front=(), right=(), back=(), left=(), ring=GD_RED, y0=0.0):
+    """Four walls without a roof round a rectangle (x0, x1, z0, z1); the openings of each side as (x or z of the middle, width,
+    sill, top)."""
+    x0, x1, z0, z1 = box
+    gd_wall(m, mat, (x1, z1), (x0, z1), t, y0, y1, [(x1 - c, w, a, b) for c, w, a, b in front], ring)
+    gd_wall(m, mat, (x0, z0), (x1, z0), t, y0, y1, [(c - x0, w, a, b) for c, w, a, b in back], ring)
+    gd_wall(m, mat, (x1, z0 + t), (x1, z1 - t), t, y0, y1, [(c - z0 - t, w, a, b) for c, w, a, b in right], ring, ends=False)
+    gd_wall(m, mat, (x0, z1 - t), (x0, z0 + t), t, y0, y1, [(z1 - t - c, w, a, b) for c, w, a, b in left], ring, ends=False)
+
+
+def gd_merlons(m, mat, a, b, y, t=0.45, step=1.55, w=0.85, h=1.1):
+    """Rounded merlons along the outer face from a to b, as Gondar's battlements have."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    dx, dz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+    n = max(1, int(round((length - w) / step)))
+    prof = [(-w / 2, 0.0), (w / 2, 0.0), (w / 2, 0.62 * h), (w * 0.27, h), (-w * 0.27, h), (-w / 2, 0.62 * h)]
+    for k in range(n + 1):
+        u = w / 2 + (length - w) * k / n
+        pts = [(a[0] + dx * (u + q) - dz * v, y + r, a[1] + dz * (u + q) + dx * v) for v in (0.0, t) for q, r in prof]
+        m.solid(mat, pts, [(0, 1, 2, 3, 4, 5), (6, 7, 8, 9, 10, 11)] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
+
+
+def gd_crown(m, mat, box, y, **kw):
+    x0, x1, z0, z1 = box
+    gd_merlons(m, mat, (x1, z1), (x0, z1), y, **kw)
+    gd_merlons(m, mat, (x0, z0), (x1, z0), y, **kw)
+    gd_merlons(m, mat, (x1, z0 + 1.0), (x1, z1 - 1.0), y, **kw)
+    gd_merlons(m, mat, (x0, z1 - 1.0), (x0, z0 + 1.0), y, **kw)
+
+
+def gd_course(m, box, y, out=0.12, h=0.25, mat=GD_LIGHT):
+    """A string course round a rectangle: four strips on its faces, so that a roofless shell stays open."""
+    x0, x1, z0, z1 = box
+    m.box(mat, x0 - out, x1 + out, y, y + h, z1 - 0.1, z1 + out)
+    m.box(mat, x0 - out, x1 + out, y, y + h, z0 - out, z0 + 0.1)
+    m.box(mat, x1 - 0.1, x1 + out, y, y + h, z0 + 0.1, z1 - 0.1)
+    m.box(mat, x0 - out, x0 + 0.1, y, y + h, z0 + 0.1, z1 - 0.1)
+
+
+def gd_steps(m, mat, x0, x1, z0, z1, y0, y1, along, n):
+    """A solid outside stair on a rectangle, rising towards +x, -x, +z or -z."""
+    for k in range(n):
+        f0, f1 = k / n, (k + 1) / n
+        top = y0 + (y1 - y0) * f1
+        if along == "+x":
+            m.box(mat, x0 + (x1 - x0) * f0, x0 + (x1 - x0) * f1, 0.0, top, z0, z1)
+        elif along == "-x":
+            m.box(mat, x1 - (x1 - x0) * f1, x1 - (x1 - x0) * f0, 0.0, top, z0, z1)
+        elif along == "+z":
+            m.box(mat, x0, x1, 0.0, top, z0 + (z1 - z0) * f0, z0 + (z1 - z0) * f1)
+        else:
+            m.box(mat, x0, x1, 0.0, top, z1 - (z1 - z0) * f1, z1 - (z1 - z0) * f0)
+
+
+def gd_slope(m, mat, a, b, t, ya, yb):
+    """A wall t thick from a to b (its middle line) whose top goes from ya to yb."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    nx, nz = (b[1] - a[1]) / length * t / 2, -(b[0] - a[0]) / length * t / 2
+    q = [(a[0] - nx, a[1] - nz, ya), (a[0] + nx, a[1] + nz, ya), (b[0] + nx, b[1] + nz, yb), (b[0] - nx, b[1] - nz, yb)]
+    m.solid(mat, [(x, 0.0, z) for x, z, _ in q] + [(x, y, z) for x, z, y in q],
+            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def gd_dome(m, x, z, r, y0, y1, top, mat=GD_STONE, cap=GD_LIGHT, taper=0.2):
+    """A round tower with its plastered dome."""
+    m.frustum(mat, x, z, r, r - taper, y0, y1, seg=18)
+    m.frustum(cap, x, z, r - taper + 0.15, r - taper + 0.15, y1 - 0.25, y1, seg=18)
+    m.ellipsoid(cap, x, y1, z, r - taper, top - y1, r - taper, seg=18, rings=10)
+
+
+# The palace of Iyasu I: a roofless hall of two storeys, north-west front; at its north-east end a tower under a barrel vault with an
+# apse and a round one with a dome and a winding stair, at the other end a ruined square tower and an outside stair.
+
+def iyasu_real(m):
+    hall = (-10.1, 7.1, -2.4, 4.3)
+    doors = [(3.6, 1.9, 0.0, 3.4), (-1.5, 2.0, 0.0, 3.4), (-6.6, 2.0, 0.0, 3.4)]
+    upper = [(3.0, 1.1, 5.8, 8.4), (-2.0, 1.2, 5.8, 8.5), (-6.9, 1.2, 5.8, 8.5)]
+    rear = [(1.6, 1.0, 1.2, 3.6), (-4.2, 1.0, 1.2, 3.6), (3.4, 1.1, 5.8, 8.4), (-0.6, 1.1, 5.8, 8.2), (-4.0, 1.2, 5.8, 8.4)]
+    gd_shell(m, GD_STONE, hall, 0.95, 13.5, front=doors + upper, back=rear, right=[(0.6, 1.3, 0.0, 3.2), (0.6, 1.2, 5.6, 8.6)],
+             left=[(1.6, 1.4, 5.6, 8.4)])
+    m.box("gravel", hall[0] + 0.5, hall[1] - 0.5, 0.0, 0.06, hall[2] + 0.5, hall[3] - 0.5)
+    for y in (5.35, 12.2):
+        gd_course(m, hall, y)
+    gd_crown(m, GD_STONE, hall, 13.5, step=1.75, w=1.0, h=1.15)
+    # the vaulted tower and its apse
+    tx0, tx1, tz0, tz1 = 7.1, 11.5, 2.6, 6.9
+    m.box(GD_STONE, tx0, tx1, 0.0, 15.6, tz0, tz1)
+    m.box(GD_LIGHT, tx0 - 0.12, tx1 + 0.12, 12.2, 12.45, tz0 - 0.12, tz1 + 0.12)
+    n = 10
+    arc = [(tz1 + 0.1 - (tz1 - tz0 + 0.2) * (1 - math.cos(math.pi * k / n)) / 2, 15.6 + 2.35 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    pts = [(x, y, z) for x in (tx0 - 0.1, tx1 + 0.1) for z, y in arc]
+    m.solid("render_ochre", pts, [tuple(range(n + 1)), tuple(range(n + 1, 2 * n + 2))]
+            + [(i, (i + 1) % (n + 1), n + 1 + (i + 1) % (n + 1), n + 1 + i) for i in range(n + 1)])
+    zc = (tz0 + tz1) / 2
+    gd_dome(m, tx1, zc, 2.25, 0.0, 14.6, 16.7)
+    fg_opening(m, (tx0 + tx1) / 2, tz1, 0.0, 0.8, 12.6, 14.4)
+    fg_opening(m, tx1 - 1.0, tz1, 0.0, 0.5, 8.6, 10.0)
+    for deg in (40.0, 90.0, 140.0):
+        fg_opening(m, *turned(tx1, zc, deg, 0.0, 2.05), deg, 0.5, 12.7, 14.0)
+    # the round tower, and the stair that winds up round it to the upper floor's door between the two
+    cx, cz, r, ro = 7.7, -3.3, 2.35, 4.0
+    gd_dome(m, cx, cz, r, 0.0, 15.0, 16.9)
+    for deg in (100.0, 180.0):
+        for y in (4.2, 9.5):
+            fg_opening(m, *turned(cx, cz, deg, 0.0, r - 0.2 * y / 15.0 - 0.03), deg, 0.35, y, y + 1.0)
+    k0, steps = 205.0, 18
+    for k in range(steps):
+        d0, d1 = k0 - 200.0 * k / steps, k0 - 200.0 * (k + 1) / steps
+        y = 0.4 + 5.2 * (k + 1) / steps
+        for r0, r1, top, mat in ((r - 0.25, ro - 0.4, y, "stone_masonry"), (ro - 0.4, ro, y + 1.7, GD_STONE)):
+            ring = [turned(cx, cz, d, 0.0, q) for d, q in ((d0, r0), (d0, r1), (d1, r1), (d1, r0))]
+            poly_prism(m, mat, ring, 0.0, top)
+    # the ruined square tower at the south corner, open on one side
+    q = (-11.7, -6.7, -6.6, -2.4)
+    gd_wall(m, GD_STONE, (q[1], q[2]), (q[1], q[3]), 0.85, 0.0, 14.8, [(2.1, 0.9, 5.8, 8.2)], GD_RED)
+    gd_wall(m, GD_STONE, (q[0], q[2]), (q[1], q[2]), 0.85, 0.0, 9.2, [(2.6, 1.1, 5.8, 8.2)], GD_RED)
+    gd_wall(m, GD_STONE, (q[0], q[3]), (q[0], q[2]), 0.85, 0.0, 14.8, [(2.0, 0.9, 5.8, 8.0), (2.0, 1.0, 10.8, 13.0)], GD_RED)
+    gd_wall(m, GD_STONE, (q[1], q[3]), (q[0], q[3]), 0.85, 13.5, 17.4, [(2.4, 1.1, 14.6, 16.7)], GD_RED)
+    gd_wall(m, GD_STONE, (hall[0], q[3]), (q[0], q[3]), 0.85, 0.0, 13.5)
+    m.box(GD_STONE, q[0], q[0] + 0.85, 14.8, 16.2, q[3] - 1.8, q[3])
+    m.box(GD_STONE, q[1] - 0.85, q[1], 14.8, 15.9, q[3] - 1.3, q[3])
+    # the outside stair at the south-west end
+    gd_steps(m, "stone_masonry", -17.6, -11.4, 0.6, 2.9, 0.3, 5.6, "+x", 16)
+    m.box("stone_masonry", -11.4, hall[0] + 0.05, 0.0, 5.6, 0.6, 2.9)
+    gd_slope(m, GD_STONE, (-17.6, 3.2), (hall[0], 3.2), 0.6, 1.4, 6.7)
+    gd_slope(m, GD_STONE, (-17.6, 0.35), (-11.7, 0.35), 0.5, 1.2, 5.9)
+
+
+# The hall of Dawit III: a long roofless shell with one round corner tower.
+
+def dawit_real(m):
+    box = (-14.4, 14.4, -5.5, 5.5)
+    front = [(11.2, 1.2, 2.9, 5.2), (-1.2, 1.2, 2.9, 5.2), (-10.2, 1.2, 2.9, 5.2), (11.2, 1.2, 0.0, 2.1)]
+    back = [(-8.0, 1.2, 2.9, 5.1), (0.9, 1.2, 2.9, 5.1), (13.0 - 1.2, 1.1, 2.9, 5.1), (-8.0, 1.2, 0.0, 2.4)]
+    gd_shell(m, GD_STONE, box, 0.85, 7.9, front=front, back=back, right=[(2.0, 1.5, 3.2, 6.5), (-2.9, 1.3, 3.8, 6.2)],
+             left=[(-2.3, 1.5, 3.0, 5.9), (2.0, 1.2, 3.7, 5.9)])
+    gd_course(m, box, 7.0)
+    gd_course(m, box, 2.45, h=0.2)
+    gd_crown(m, GD_STONE, box, 7.9, step=1.5, w=0.85, h=1.0)
+    for x in (4.6, -5.8):
+        fg_opening(m, x, box[3], 0.0, 1.3, 0.0, 1.9, "stone_masonry")
+    m.box("gravel", box[0] + 0.5, box[1] - 0.5, 0.0, 0.06, box[2] + 0.5, box[3] - 0.5)
+    # the round tower at the south corner, broken off at the top
+    m.frustum(GD_STONE, -14.4, 5.4, 1.95, 1.7, 0.0, 8.9, seg=16)
+    m.frustum(GD_LIGHT, -14.4, 5.4, 1.85, 1.85, 6.9, 7.15, seg=16)
+    m.frustum("iron", -14.4, 5.4, 1.15, 1.15, 8.9, 8.93, seg=12)
+    fg_opening(m, *turned(-14.4, 5.4, 330.0, 0.0, 1.76), 330.0, 0.35, 5.2, 6.4)
+    # the room in that corner
+    gd_wall(m, GD_STONE, (-14.0, -0.6), (-6.6, -0.6), 0.7, 0.0, 4.6, [(5.2, 1.1, 0.0, 2.2)])
+    gd_wall(m, GD_STONE, (-6.6, -0.6), (-6.6, 5.0), 0.7, 0.0, 4.6)
+    # low walls of vanished rooms along the back
+    for a, b in (((-2.2, -5.5), (-2.2, -8.2)), ((-2.2, -8.2), (2.2, -8.2)), ((2.2, -8.2), (2.2, -5.5))):
+        gd_slope(m, "stone_masonry", a, b, 0.6, 0.8, 0.8)
+
+
+# The library: a square house of two storeys in ochre plaster, its roof behind a pierced balustrade; the walled ranges beside it.
+
+def library_real(m):
+    x0, x1, z0, z1 = -5.9, 5.9, -5.5, 5.5
+    wall, trim = "render_ochre", "basalt_light"
+    m.box(wall, x0, x1, 0.0, 8.5, z0, z1)
+    for x in (x0 + 0.5, x1 - 0.5):
+        for z in (z0 + 0.5, z1 - 0.5):
+            m.cbox(wall, x, z, 1.3, 1.3, 0.0, 8.5)
+    for y in (4.75, 8.4):
+        gd_course(m, (x0 - 0.15, x1 + 0.15, z0 - 0.15, z1 + 0.15), y, 0.14, 0.26, trim)
+    m.box("paving", x0, x1, 8.5, 8.6, z0, z1)
+    # the balustrade: piers with crossed red stones between, a rail, and the merlons
+    t = 0.4
+    for a, b in (((x1, z1), (x0, z1)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x0, z1), (x0, z0))):
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        dx, dz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+
+        def at(u, v, y):
+            return a[0] + dx * u - dz * v, y, a[1] + dz * u + dx * v
+
+        gd_wall(m, wall, (a[0] + dz * 0.05, a[1] - dx * 0.05), (b[0] + dz * 0.05, b[1] - dx * 0.05), t, 9.5, 9.8)
+        n = 4
+        for k in range(n + 1):
+            u = 0.45 + (length - 0.9) * k / n
+            q = [at(u + s, v, 0.0) for s, v in ((-0.4, 0.0), (0.4, 0.0), (0.4, t), (-0.4, t))]
+            poly_prism(m, wall, [(p[0], p[2]) for p in q], 8.6, 9.5)
+        for k in range(n):
+            u0, u1 = 0.85 + (length - 0.9) * k / n, 0.05 + (length - 0.9) * (k + 1) / n
+            for j in range(3):
+                p0, p1 = u0 + (u1 - u0) * j / 3, u0 + (u1 - u0) * (j + 1) / 3
+                m.beam(GD_RED, at(p0, t / 2, 8.62), at(p1, t / 2, 9.5), 0.14)
+                m.beam(GD_RED, at(p1, t / 2, 8.62), at(p0, t / 2, 9.5), 0.14)
+        gd_merlons(m, wall, a, b, 9.8, t=t, step=1.42, w=0.62, h=1.0)
+    # the front: a door and a wide arch below, five small windows above
+    fg_opening(m, 3.0, z1, 0.0, 1.9, 0.0, 3.3, "door")
+    fg_opening(m, -2.2, z1, 0.0, 3.7, 0.0, 3.4)
+    for x, w, y0, y1 in ((4.3, 0.7, 5.6, 7.3), (2.1, 0.7, 5.6, 7.3), (0.0, 1.0, 5.1, 7.6), (-2.1, 0.7, 5.6, 7.3), (-4.3, 0.7, 5.6, 7.3)):
+        fg_opening(m, x, z1, 0.0, w, y0, y1)
+    # the north-west side with its stair to the upper floor
+    fg_opening(m, x1, -3.9, 90.0, 1.3, 5.0, 7.3, "door")
+    fg_opening(m, x1, -1.0, 90.0, 1.0, 5.2, 7.2)
+    fg_opening(m, x1, 3.3, 90.0, 0.6, 5.6, 7.2)
+    fg_opening(m, x1, 0.4, 90.0, 1.2, 0.0, 2.8, "door")
+    panel(m, "window", x1, 3.2, 90.0, 1.1, 1.2, 2.8, arched=False)
+    gd_steps(m, "stone_masonry", 7.6, 13.8, -4.9, -2.9, 0.3, 5.0, "-x", 15)
+    m.box("stone_masonry", x1, 7.6, 0.0, 5.0, -4.9, -2.9)
+    gd_slope(m, GD_STONE, (15.4, -5.2), (x1, -5.2), 0.6, 2.3, 6.0)
+    gd_slope(m, wall, (13.8, -2.7), (x1 + 0.2, -2.7), 0.4, 1.2, 5.9)
+    # the other two sides
+    fg_opening(m, x0, 2.6, 270.0, 0.7, 5.4, 7.3)
+    panel(m, "window", x0, -1.4, 270.0, 0.95, 5.4, 6.7, arched=False)
+    for x in (-2.0, 2.6):
+        fg_opening(m, x, z0, 180.0, 0.8, 5.4, 7.2)
+    # the yard, the gate and the long roofless range to the south-east
+    for a, b, h in (((-5.9, -2.7), (-12.8, -2.7), 5.6), ((-12.8, -2.7), (-12.8, -8.0), 5.2), ((-12.8, -8.0), (-6.2, -8.4), 5.0),
+                    ((-6.2, -8.4), (-5.2, -5.4), 5.4)):
+        gd_slope(m, GD_STONE, a, b, 0.75, h, h)
+    gd_wall(m, GD_STONE, (-12.8, -2.4), (-16.9, -2.4), 0.8, 0.0, 7.2, [(2.05, 2.1, 0.0, 4.3), (2.05, 0.8, 5.3, 6.4)])
+    corners = [(-16.9, -2.4), (-40.2, -0.4), (-40.6, -5.0), (-17.3, -7.0)]
+    for i in range(4):
+        a, b = corners[i], corners[(i + 1) % 4]
+        gd_wall(m, GD_STONE, a, b, 0.75, 0.0, 5.1, [(2.3, 1.2, 0.0, 2.3)] if i == 1 else [(6.0, 0.8, 1.4, 2.7), (15.0, 0.8, 1.4, 2.7)] if i == 2 else [])
+    poly_prism(m, "gravel", [(-17.5, -3.2), (-39.7, -1.2), (-40.0, -4.4), (-17.9, -6.4)], 0.0, 0.06)
+
+
+# The chancellery of Yohannes I, the royal archive: a small roofless hall on two arches, a slender square tower and a stair that turns
+# round two of its sides.
+
+def chancellery_real(m):
+    box = (-6.7, 6.7, 0.4, 7.4)
+    front = [(2.8, 3.0, 0.0, 3.9), (-2.8, 2.8, 0.0, 3.9), (2.4, 1.2, 6.5, 9.2), (0.0, 0.6, 7.4, 9.0), (-2.6, 1.3, 6.5, 9.2)]
+    back = [(-1.4, 1.8, 0.0, 3.4), (2.2, 1.7, 0.0, 3.4), (-3.4, 1.1, 6.5, 9.0), (-1.0, 0.7, 7.3, 8.8), (1.4, 1.2, 6.5, 9.0)]
+    gd_shell(m, GD_STONE, box, 0.75, 10.7, front=front, back=back, right=[(4.4, 1.2, 0.0, 3.8), (4.4, 1.1, 7.3, 9.2)],
+             left=[(4.6, 1.1, 0.0, 2.9), (4.4, 1.1, 6.5, 9.2)])
+    gd_course(m, box, 6.1, h=0.22)
+    gd_course(m, box, 10.1, h=0.22)
+    gd_crown(m, GD_STONE, box, 10.7, step=1.25, w=0.65, h=1.1, t=0.4)
+    m.box("gravel", box[0] + 0.4, box[1] - 0.4, 0.0, 0.06, box[2] + 0.4, box[3] - 0.4)
+    # the square tower
+    q = (3.5, 7.1, -2.4, 1.2)
+    m.taper(GD_STONE, q[1] - q[0] + 0.3, q[1] - q[0], 0.0, 16.7, q[2] - 0.15, q[3] + 0.15, q[2], q[3], cx=(q[0] + q[1]) / 2)
+    for y in (13.6, 16.3):
+        gd_course(m, q, y, 0.14, 0.22)
+    m.box("paving", q[0] + 0.3, q[1] - 0.3, 16.7, 16.75, q[2] + 0.3, q[3] - 0.3)
+    gd_crown(m, GD_STONE, q, 16.7, step=0.95, w=0.55, h=1.1, t=0.4)
+    for x, z, deg in (((q[0] + q[1]) / 2, q[3], 0.0), ((q[0] + q[1]) / 2, q[2], 180.0), (q[1], (q[2] + q[3]) / 2, 90.0), (q[0], (q[2] + q[3]) / 2, 270.0)):
+        panel(m, "window", x, z, deg, 0.75, 14.3, 15.6, arched=False, proud=0.06)
+    # the round stair turret at the other corner, broken off
+    m.frustum(GD_STONE, -7.2, 0.6, 1.75, 1.55, 0.0, 9.4, seg=14)
+    m.frustum("iron", -7.2, 0.6, 1.0, 1.0, 9.4, 9.43, seg=12)
+    m.box(GD_STONE, -7.6, -6.7, 9.4, 11.0, 0.4, 1.4)
+    # the stair: up along the back to the corner, then along the side to the upper floor
+    gd_steps(m, "stone_masonry", 0.2, 6.9, -4.2, -2.4, 0.3, 4.1, "+x", 13)
+    m.box("stone_masonry", 6.9, 9.1, 0.0, 4.1, -4.2, -2.0)
+    gd_steps(m, "stone_masonry", 7.1, 9.1, -2.0, 2.6, 4.1, 6.3, "+z", 8)
+    m.box("stone_masonry", 6.7, 9.1, 0.0, 6.3, 2.6, 7.0)
+    gd_slope(m, GD_STONE, (0.2, -4.4), (9.5, -4.4), 0.45, 0.9, 5.2)
+    gd_slope(m, GD_STONE, (9.3, -4.4), (9.3, 2.6), 0.45, 5.2, 7.5)
+    gd_slope(m, GD_STONE, (9.3, 2.6), (9.3, 7.4), 0.45, 7.5, 7.5)
+    gd_slope(m, GD_STONE, (6.7, 7.2), (9.5, 7.2), 0.45, 7.5, 7.5)
+    fg_opening(m, 9.52, 4.4, 90.0, 1.7, 0.0, 4.4, "door")
+    # the garden wall and its small gate
+    gd_wall(m, GD_STONE, (-6.4, -5.8), (-9.6, -4.6), 0.7, 0.0, 3.6, [(1.7, 1.5, 0.0, 2.7)])
+    gd_slope(m, "stone_masonry", (-6.6, -5.6), (-6.9, -1.0), 0.6, 2.4, 2.4)
+    gd_slope(m, "stone_masonry", (-6.4, -6.0), (9.8, -8.2), 0.6, 1.5, 1.3)
+
+
+# The palace of Bakaffa: a long hall under a flat roof behind close battlements, a round domed tower, a wing, and the stables opposite.
+
+def bakaffa_real(m):
+    hall, wing = (-27.0, 23.0, -6.6, 0.8), (16.7, 23.0, 0.8, 10.2)
+    top = 9.0
+    for box in (hall, wing):
+        m.box(GD_STONE, *box[:2], 0.0, top, *box[2:])
+        m.box("paving", box[0] + 0.45, box[1] - 0.45, top, top + 0.06, box[2] + 0.45, box[3] - 0.45)
+    side = (23.0, 26.8, -1.3, 2.7)
+    m.box(GD_STONE, *side[:2], 0.0, 7.2, *side[2:])
+    m.box("paving", side[0] + 0.3, side[1] - 0.45, 7.2, 7.26, side[2] + 0.45, side[3] - 0.45)
+    m.box("whitewash", hall[1], hall[1] + 0.06, 0.3, 6.6, hall[2] + 0.2, side[2])                # the limewashed end
+    low = dict(t=0.45, step=1.45, w=0.8, h=1.05)
+    gd_merlons(m, GD_STONE, (23.0, 10.2), (16.7, 10.2), top, **low)
+    gd_merlons(m, GD_STONE, (16.7, 10.2), (16.7, 0.8), top, **low)
+    gd_merlons(m, GD_STONE, (23.0, 0.8), (23.0, 9.2), top, **low)
+    gd_merlons(m, GD_STONE, (16.7, 0.8), (-25.6, 0.8), top, **low)
+    gd_merlons(m, GD_STONE, (-27.0, -6.6), (23.0, -6.6), top, **low)
+    gd_merlons(m, GD_STONE, (23.0, -5.6), (23.0, 0.0), top, **low)
+    gd_merlons(m, GD_STONE, (-27.0, -1.5), (-27.0, -5.6), top, **low)
+    gd_merlons(m, GD_STONE, (26.8, 2.7), (23.0, 2.7), 7.2, **low)
+    gd_merlons(m, GD_STONE, (23.0, -1.3), (26.8, -1.3), 7.2, **low)
+    gd_merlons(m, GD_STONE, (26.8, -0.3), (26.8, 1.7), 7.2, **low)
+    for y in (4.3, 8.4):
+        m.box(GD_LIGHT, hall[0] - 0.1, 23.1, y, y + 0.22, hall[2] - 0.1, hall[2])
+        m.box(GD_LIGHT, hall[0], 16.7, y, y + 0.22, hall[3], hall[3] + 0.1)
+        m.box(GD_LIGHT, 16.6, 23.1, y, y + 0.22, 10.2, 10.3)
+        m.box(GD_LIGHT, 16.6, 16.7, y, y + 0.22, 0.9, 10.2)
+        m.box(GD_LIGHT, 23.0, 23.1, y, y + 0.22, 2.7, 10.2)
+    # the round tower at the west end
+    gd_dome(m, -27.3, 0.4, 2.3, 0.0, 12.6, 15.0)
+    for deg in (270.0, 0.0):
+        fg_opening(m, *turned(-27.3, 0.4, deg, 0.0, 2.1), deg, 0.5, 10.6, 11.7)
+    # small windows to the north, doors to the court on the south, the wing's openings
+    for k in range(7):
+        fg_opening(m, 12.0 - 6.0 * k, hall[3], 0.0, 0.7, 5.4, 6.9)
+    for k in range(3):
+        fg_opening(m, 6.0 - 14.0 * k, hall[3], 0.0, 0.5, 2.0, 3.0)
+    for x, w in ((19.0, 1.6), (9.0, 1.4), (-1.0, 1.6), (-11.0, 1.4), (-22.0, 1.6)):
+        fg_opening(m, x, hall[2], 180.0, w, 0.0, 3.2, "door")
+    for x in (14.0, 4.0, -6.0, -16.5):
+        fg_opening(m, x, hall[2], 180.0, 0.8, 5.4, 7.0)
+    fg_opening(m, hall[1] + 0.06, -4.2, 90.0, 1.7, 0.0, 3.7, "door")
+    fg_opening(m, 21.3, 10.2, 0.0, 0.9, 5.2, 6.8)
+    fg_opening(m, 18.6, 10.2, 0.0, 1.0, 4.9, 7.0)
+    for z, w, y0, y1, mat in ((8.4, 0.9, 1.0, 2.4, "window"), (5.4, 1.7, 0.0, 2.7, "door"), (8.4, 0.8, 5.2, 6.9, "window"), (5.4, 0.9, 5.0, 7.3, "window")):
+        fg_opening(m, 23.0, z, 90.0, w, y0, y1, mat)
+    fg_opening(m, side[1], 0.7, 90.0, 1.5, 0.0, 3.6, "door")
+    fg_opening(m, -27.0, -4.0, 270.0, 1.6, 0.0, 3.6, "door")
+    # the stables across the court, roofless, and the two walls that join them to the hall
+    q = [(-20.6, -18.4), (22.0, -23.0), (21.2, -27.2), (-22.0, -23.4)]
+    holes = {0: [(3.4 + 6.0 * k, 1.1, 0.0, 2.4) for k in range(7)], 2: [(4.0 + 8.6 * k, 0.7, 2.0, 3.2) for k in range(5)]}
+    for i in range(4):
+        a, b = q[(i + 1) % 4], q[i]
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        gd_wall(m, GD_STONE, a, b, 0.8, 0.0, 4.6, [(length - c, w, y0, y1) for c, w, y0, y1 in holes.get(i, [])])
+        gd_merlons(m, GD_STONE, a, b, 4.6, t=0.45, step=1.55, w=0.8, h=0.95)
+    poly_prism(m, "gravel", [(-20.6, -19.2), (21.2, -23.7), (20.6, -26.5), (-21.2, -22.7)], 0.0, 0.06)
+    gd_slope(m, GD_STONE, (-26.4, -6.6), (-21.6, -19.0), 0.7, 5.2, 4.6)
+    gd_slope(m, GD_STONE, (-20.4, -6.6), (-17.2, -18.6), 0.7, 5.2, 4.6)
+
+
+# Mentewab's castle: two storeys of brown stone with red dressings, a square tower over the front.
+
+def mentewab_real(m):
+    x0, x1, z0, z1 = -7.9, 8.1, -2.1, 10.4
+    top = 11.2
+    m.box("stone_masonry", x0 - 0.2, x1 + 0.2, 0.0, 0.4, z0 - 0.2, z1 + 0.2)
+    m.box(GD_LIGHT, x0, x1, 0.0, top, z0, z1)
+    m.box("paving", x0 + 0.5, x1 - 0.5, top, top + 0.06, z0 + 0.5, z1 - 0.5)
+    for y in (5.2, 10.8):
+        gd_course(m, (x0, x1, z0, z1), y, 0.14, 0.24, GD_STONE)
+    q = (-2.6, 3.0, 5.0, z1)
+    for a, b in (((x1, z1), (q[1] + 0.2, z1)), ((q[0] - 0.2, z1), (x0, z1)), ((x0, z0), (x1, z0)), ((x1, z0 + 1.0), (x1, z1 - 1.0)),
+                 ((x0, z1 - 1.0), (x0, z0 + 1.0))):
+        gd_merlons(m, GD_STONE, a, b, top + 0.5, t=0.5, step=1.4, w=0.75, h=1.05)
+    for a, b in (((x1, z1), (x0, z1)), ((x0, z0), (x1, z0)), ((x1, z0 + 0.5), (x1, z1 - 0.5)), ((x0, z1 - 0.5), (x0, z0 + 0.5))):
+        gd_wall(m, GD_STONE, a, b, 0.5, top, top + 0.5)
+    # the tower, with the arch of a bell in its front battlement
+    m.box(GD_LIGHT, q[0], q[1], top, 16.4, q[2], q[3] + 0.05)
+    gd_course(m, (q[0], q[1], q[2], q[3] + 0.05), 16.2, 0.14, 0.24, GD_STONE)
+    mid = (q[0] + q[1]) / 2
+    for a, b in (((q[1], z1), (q[0], z1)), ((q[0], q[2]), (q[1], q[2])), ((q[1], q[2] + 0.5), (q[1], z1 - 0.5)), ((q[0], z1 - 0.5), (q[0], q[2] + 0.5))):
+        gd_wall(m, GD_STONE, a, b, 0.5, 16.4, 16.9)
+    gd_wall(m, GD_STONE, (mid + 1.0, z1 + 0.05), (mid - 1.0, z1 + 0.05), 0.55, 16.4, 18.4, [(1.0, 1.0, 16.9, 18.0)], GD_RED)
+    gd_merlons(m, GD_STONE, (q[1], z1), (mid + 1.2, z1), 16.9, t=0.5, step=0.95, w=0.5, h=1.15)
+    gd_merlons(m, GD_STONE, (mid - 1.2, z1), (q[0], z1), 16.9, t=0.5, step=0.95, w=0.5, h=1.15)
+    for a, b in (((q[0], q[2]), (q[1], q[2])), ((q[1], q[2] + 0.9), (q[1], z1 - 0.9)), ((q[0], z1 - 0.9), (q[0], q[2] + 0.9))):
+        gd_merlons(m, GD_STONE, a, b, 16.9, t=0.5, step=1.2, w=0.65, h=1.1)
+    fg_opening(m, mid, z1 + 0.05, 0.0, 1.1, 11.4, 14.0, "door")
+    for x in (q[0] + 0.9, q[1] - 0.9):
+        obox(m, "timber_dark", x, z1 + 0.4, 0.12, 0.45, 0.0, 11.0, 11.2)
+    # the front: three doors below, three tall windows above, with the red crosses and niches between them
+    for x in (5.5, 0.2, -5.0):
+        fg_opening(m, x, z1, 0.0, 1.7, 0.0, 3.8, "door")
+        fg_opening(m, x, z1, 0.0, 1.5, 6.0, 9.1)
+        m.box(GD_RED, x - 0.14, x + 0.14, 9.7, 10.5, z1, z1 + 0.1)
+        m.box(GD_RED, x - 0.36, x + 0.36, 10.0, 10.25, z1, z1 + 0.09)
+    for x in (2.9, -2.45):
+        panel(m, GD_RED, x, z1, 0.0, 1.2, 6.2, 8.2)
+        panel(m, GD_LIGHT, x, z1, 0.0, 0.7, 6.4, 7.7, proud=0.12)
+        m.box(GD_RED, x - 0.45, x + 0.45, 8.2, 8.35, z1, z1 + 0.1)
+        m.box(GD_RED, x - 0.12, x + 0.12, 8.35, 9.0, z1, z1 + 0.1)
+    for x, deg in ((x1, 90.0), (x0, 270.0)):
+        for z in (7.6, 3.6):
+            fg_opening(m, x, z, deg, 1.0, 6.0, 8.6)
+        fg_opening(m, x, 5.6, deg, 1.3, 0.0, 3.2, "door")
+    for x in (-5.0, -1.6):
+        fg_opening(m, x, z0, 180.0, 1.0, 6.0, 8.4)
+        fg_opening(m, x, z0, 180.0, 1.0, 1.4, 3.6)
+    # the low range behind
+    w = (0.3, 6.7, -12.4, z0)
+    m.box(GD_STONE, w[0], w[1], 0.0, 5.0, w[2], w[3])
+    m.box("paving", w[0] + 0.4, w[1] - 0.4, 5.0, 5.05, w[2] + 0.4, w[3])
+    gd_merlons(m, GD_STONE, (w[0], w[2]), (w[1], w[2]), 5.0, t=0.4, w=0.7, h=0.9)
+    gd_merlons(m, GD_STONE, (w[1], w[2] + 1.0), (w[1], w[3] - 0.4), 5.0, t=0.4, w=0.7, h=0.9)
+    gd_merlons(m, GD_STONE, (w[0], w[3] - 0.4), (w[0], w[2] + 1.0), 5.0, t=0.4, w=0.7, h=0.9)
+    for z in (-9.6, -5.4):
+        fg_opening(m, w[1], z, 90.0, 1.2, 0.0, 2.7, "door")
+        fg_opening(m, w[0], z, 270.0, 0.8, 1.4, 2.8)
+
+
+# The enclosure's wall: OSM's ring (way 1536242568), with the gates on it, and the wall between Bakaffa's wing and Mentewab's castle.
+
+FG_RING = [(12.6083683, 37.4706865), (12.6079114, 37.4706345), (12.6074214, 37.4705696), (12.6069436, 37.4704776), (12.6068984, 37.4704602),
+           (12.6067807, 37.4703824), (12.6067396, 37.4702587), (12.606848, 37.4699155), (12.6069039, 37.4697685), (12.6069196, 37.469727),
+           (12.6069098, 37.4697071), (12.6069, 37.4696872), (12.6068996, 37.4696713), (12.606806, 37.4696734), (12.6068932, 37.4693256),
+           (12.6070131, 37.4691403), (12.6071143, 37.4690405), (12.6076916, 37.4691619), (12.6076806, 37.4692834), (12.6080225, 37.4692806),
+           (12.6081231, 37.4692311), (12.6081603, 37.4690842), (12.608567, 37.4691633), (12.6086284, 37.4688145), (12.6087202, 37.4688428),
+           (12.6088593, 37.4689093), (12.6092307, 37.4693068), (12.6096181, 37.4697333), (12.6097069, 37.4702233), (12.6097042, 37.470533),
+           (12.6097436, 37.470606), (12.6096799, 37.4706421), (12.6096602, 37.4706533), (12.6095816, 37.4706581), (12.6094975, 37.4705137),
+           (12.6093406, 37.4703223), (12.6089751, 37.470352), (12.6089241, 37.4703546), (12.6089153, 37.4701742), (12.6087009, 37.4701879),
+           (12.608547, 37.4704242), (12.608377, 37.4705968)]
+FG_COURT = [[(12.6094606, 37.4697925), (12.6095323, 37.4697781), (12.6095879, 37.4700675)], [(12.6094543, 37.4700944), (12.6094321, 37.4700989)],
+            [(12.6083579, 37.4703246), (12.6084181, 37.4702763), (12.6084993, 37.470118), (12.6085595, 37.4699786)]]
+FG_WALL_AT = (12.60830, 37.46985)
+# The gates: metres along the ring from its first point (OSM maps five on it: the places of the others are estimated).
+FG_GATES = [70.0, 165.0, 247.0, 330.0, 420.0, 510.0, 625.0, 706.0, 800.0, 880.0, 960.0, 1010.0]
+
+
+def fg_walls_real(m):
+    ring = outline_xz(FG_WALL_AT, FG_HEADING, FG_RING)
+    cum = [0.0]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    high = 4.2
+
+    def stretch_of(a, b, h=high):
+        """A stretch of wall with its rounded coping."""
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        if length < 0.3:
+            return
+        ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        p, q = (a[0] - ux * 0.3, a[1] - uz * 0.3), (b[0] + ux * 0.3, b[1] + uz * 0.3)            # the corners closed
+        gd_slope(m, GD_STONE, p, q, 0.9, h, h)
+        n = (uz * 0.55, -ux * 0.55)
+        pts = [(s[0] + n[0] * k, y, s[1] + n[1] * k) for s in (p, q) for k, y in ((-1, h), (1, h), (0.4, h + 0.35), (-0.4, h + 0.35))]
+        m.solid(GD_LIGHT, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+    for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):
+        length = cum[i + 1] - cum[i]
+        ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        s = 0.0
+        for g in FG_GATES:
+            if cum[i] <= g < cum[i + 1]:
+                c = min(max(g - cum[i], 3.2), length - 3.2)
+                stretch_of((a[0] + ux * s, a[1] + uz * s), (a[0] + ux * (c - 2.6), a[1] + uz * (c - 2.6)))
+                gx, gz = a[0] + ux * c, a[1] + uz * c
+                # a gatehouse: two walls with the archway through them, a vault's roof and battlements
+                deg = math.degrees(math.atan2(uz, -ux))                                             # facing the ring's right, outwards
+                p = [turned(gx, gz, deg, u, v) for u, v in ((2.6, 1.7), (-2.6, 1.7), (-2.6, -1.7), (2.6, -1.7))]
+                gd_wall(m, GD_STONE, p[0], p[1], 0.7, 0.0, 6.0, [(2.6, 2.4, 0.0, 3.6)], GD_RED)
+                gd_wall(m, GD_STONE, p[2], p[3], 0.7, 0.0, 6.0, [(2.6, 2.4, 0.0, 3.6)], GD_RED)
+                for u in (-1, 1):
+                    obox(m, GD_STONE, *turned(gx, gz, deg, u * 1.9, 0.0), 0.7, 1.05, deg, 0.0, 5.8)
+                obox(m, GD_STONE, gx, gz, 1.3, 1.05, deg, 3.75, 5.8)
+                gd_merlons(m, GD_STONE, p[0], p[1], 6.0, t=0.45, step=1.4, w=0.75, h=0.9)
+                gd_merlons(m, GD_STONE, p[2], p[3], 6.0, t=0.45, step=1.4, w=0.75, h=0.9)
+                s = c + 2.6
+        stretch_of((a[0] + ux * s, a[1] + uz * s), b)
+    for line in FG_COURT:
+        pts = outline_xz(FG_WALL_AT, FG_HEADING, line)
+        for a, b in zip(pts, pts[1:]):
+            stretch_of(a, b, 3.2)
+
+
+def gd_register(part, real, name, description, lat, lon, heading, osm, visitors, storeys):
+    pid = f"{FG_ID}-{part}"
+
+    def build(m):
+        real(m)
+        finish(m, pid)
+
+    lat2, lon2 = origin_at(build, pid, lat, lon, heading)
+    landmark(pid, name, description, name, dict(latitude=lat2, longitude=lon2, heading_deg=heading, osm=osm),
+             storeys=storeys, jobs=2 if visitors else 0, basement_levels=0, depth_m=3.0)(build)
+    EXTRA[pid] = attraction("landmark", visitors, 30, True) if visitors else NOT_VISITED
+    return pid
+
+
+FG_PIECES = [
+    FG_ID,
+    gd_register("iyasu-palace", iyasu_real, "Palace of Iyasu I",
+                "The palace of Emperor Iyasu I in the royal enclosure of Gondar, of the end of the 17th century: a hall of two storeys, "
+                "now roofless, with a tower under a barrel vault and a round one with a dome.",
+                12.607698, 37.4702926, 319.9, "way/267159675", 150, 2),
+    gd_register("library", library_real, "Library of Yohannes I",
+                "The library of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a square house of two "
+                "storeys in ochre plaster under a pierced balustrade, with walled yards beside it.",
+                12.6079891, 37.4697217, 230.0, "way/267159693", 60, 2),
+    gd_register("chancellery", chancellery_real, "Chancellery of Yohannes I",
+                "The chancellery and archive of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a small "
+                "hall over two arches, now without its roof, with a slender square tower.",
+                12.608243, 37.469408, 200.0, "way/182025517", 60, 2),
+    gd_register("dawit-hall", dawit_real, "Dawit III's Hall",
+                "The hall that Emperor Dawit III built for song and dance in the royal enclosure of Gondar, about 1720: a long hall "
+                "with a round corner tower, now without its roof.",
+                12.6086414, 37.4700631, 213.0, "way/182025103", 100, 1),
+    gd_register("bakaffa-castle", bakaffa_real, "Bakaffa's Castle",
+                "The long banqueting hall of Emperor Bakaffa in the royal enclosure of Gondar, of the 1720s: a flat roof behind close "
+                "battlements, a round tower with a dome, and the stables across the court.",
+                12.6093311, 37.4696683, 345.0, "way/267159678", 150, 2),
+    gd_register("mentewab-castle", mentewab_real, "Mentewab's Castle",
+                "The castle of Empress Mentewab in the royal enclosure of Gondar, of the second quarter of the 18th century: two storeys of brown stone with red "
+                "dressings and Gondar's crosses, and a square tower over the front.",
+                12.6095407, 37.4701752, 255.0, "way/267159703", 100, 2),
+    gd_register("walls", fg_walls_real, "Walls of Fasil Ghebbi",
+                "The wall round the royal enclosure of Gondar, about 1 km long, and its gates.",
+                *FG_WALL_AT, FG_HEADING, "way/1536242568", 0, 1),
+]
+
+SITES[FG_ID] = {
+    "name": "Fasil Ghebbi", "real_name": "Fasil Ghebbi", "main": FG_ID,
+    "description": "The royal enclosure of Gondar as one landmark: the castles, the halls, the library and the chancellery of Ethiopia's emperors of the 17th and 18th centuries, inside their wall.",
+    "pieces": FG_PIECES, "ground": "pad",
+}
 
 
 # =============================================================================

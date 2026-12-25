@@ -249,7 +249,7 @@ FIGURES = {
     "torrespana-el-piruli": ("1982-06", 9, "350 million Spanish pesetas, 1982"),
     # Africa south of the Sahara
     "dona-ana-bridge": ("1934", 125, "1.74 million pounds, 1934"),
-    "fasil-ghebbi": ("1645", 18, None),
+    "fasil-ghebbi": ("1645", 55, None),
     "fortaleza-de-sao-miguel": ("1576", 45, None),
     "fortaleza-de-sao-sebastiao": ("1620", 80, None),
     "fortaleza-real-de-sao-filipe": ("1593", 25, None),
